@@ -7,7 +7,7 @@
  *   3. every literal key those files pass to t() exists in the source catalog.
  * Exit 1 on any error. Node 24 runs the TS module directly (type stripping).
  */
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -46,8 +46,28 @@ for (const target of config.targets) {
   for (const k of r.untranslated) warn(`${target}: "${k}" is identical to the source`);
 }
 
-console.log(`Shell files (${config.shellFiles.length})`);
-for (const file of config.shellFiles) {
+/** Every non-test .ts/.tsx under a directory (repo-relative) — a whole app tree counts as shell. */
+function sourceFilesUnder(dir) {
+  const out = [];
+  const walk = (d) => {
+    for (const name of readdirSync(d)) {
+      if (name === "node_modules" || name.startsWith(".")) continue;
+      const p = join(d, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.tsx?$/.test(name) && !/\.(test|spec)\.tsx?$|\.d\.ts$/.test(name))
+        out.push(relative(root, p));
+    }
+  };
+  if (existsSync(join(root, dir))) walk(join(root, dir));
+  else warn(`${dir}: directory not found (moved? update check.config.json)`);
+  return out;
+}
+const shellFiles = [
+  ...new Set([...config.shellFiles, ...(config.shellDirs ?? []).flatMap(sourceFilesUnder)]),
+];
+
+console.log(`Shell files (${shellFiles.length})`);
+for (const file of shellFiles) {
   const path = join(root, file);
   if (!existsSync(path)) {
     warn(`${file}: not found (moved? update check.config.json)`);

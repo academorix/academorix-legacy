@@ -43,16 +43,16 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
 
   const confirmSignOut = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert("Sign out?", "You'll need to sign in again to see your academy.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("mobile.me.signOutTitle"), t("mobile.me.signOutBody"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Sign out",
+        text: t("mobile.me.signOut"),
         style: "destructive",
         onPress: () => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           void signOut().then(
-            () => toast.show({ label: "Signed out" }),
-            () => toast.show({ variant: "danger", label: "Couldn't sign out. Try again." }),
+            () => toast.show({ label: t("mobile.me.signedOut") }),
+            () => toast.show({ variant: "danger", label: t("mobile.me.signOutFailed") }),
           );
         },
       },
@@ -63,7 +63,11 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
     <Screen onRefresh={() => tenant.refetch()}>
       <View
         accessible
-        accessibilityLabel={`${me.user.firstName} ${me.user.lastName}, ${me.user.email}, viewing as ${PERSONAS[persona].label}`}
+        accessibilityLabel={t("mobile.me.profileA11y", {
+          name: `${me.user.firstName} ${me.user.lastName}`,
+          email: me.user.email,
+          persona: t(PERSONAS[persona].labelKey),
+        })}
         className="items-center gap-3 pt-2"
       >
         <Avatar
@@ -79,7 +83,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           </Text>
           <Text className="font-body text-sm text-muted">{me.user.email}</Text>
         </View>
-        <Pill label={PERSONAS[persona].label} tone="accent" />
+        <Pill label={t(PERSONAS[persona].labelKey)} tone="accent" />
       </View>
 
       {/* Spec 045: sample-data notice and the academy setup (owners finish it in the console). */}
@@ -88,11 +92,11 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
       <CampaignsCard />
 
       <View className="gap-2">
-        <Eyebrow className="px-1">Academy</Eyebrow>
+        <Eyebrow className="px-1">{t("common.academy")}</Eyebrow>
         {academy ? (
           <View
             accessible
-            accessibilityLabel={`Academy: ${academy.name}`}
+            accessibilityLabel={t("mobile.me.academyA11y", { name: academy.name })}
             className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-4"
           >
             <Crest
@@ -107,7 +111,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
               </Text>
               {membership ? (
                 <Text className="font-body text-sm text-muted">
-                  {membership.personas.map((p) => PERSONAS[p].label).join(" · ")}
+                  {membership.personas.map((p) => t(PERSONAS[p].labelKey)).join(" · ")}
                 </Text>
               ) : null}
             </View>
@@ -123,8 +127,8 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
         <ListGroup className="rounded-md">
           <Row
             icon={ArrowLeftRight}
-            title="Switch profile"
-            description={`Viewing as ${PERSONAS[persona].label}`}
+            title={t("mobile.shell.switchProfile")}
+            description={t("mobile.me.viewingAs", { persona: t(PERSONAS[persona].labelKey) })}
             onPress={() => router.push("/switch-profile")}
           />
         </ListGroup>
@@ -133,8 +137,8 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
       <CareLinks />
 
       <ListGroup className="rounded-md">
-        <Row icon={Settings} title="Settings" href="/settings" />
-        <Row icon={Megaphone} title="Announcements" href="/announcements" />
+        <Row icon={Settings} title={t("mobile.header.settings")} href="/settings" />
+        <Row icon={Megaphone} title={t("mobile.header.announcements")} href="/announcements" />
         {/* Help & support (spec 046, 6.1): help for this profile screen. */}
         <Row
           icon={LifeBuoy}
@@ -146,7 +150,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
       <ListGroup className="rounded-md">
         <ListGroup.Item
           accessibilityRole="button"
-          accessibilityLabel="Sign out"
+          accessibilityLabel={t("mobile.me.signOut")}
           onPress={confirmSignOut}
         >
           <ListGroup.ItemPrefix>
@@ -154,7 +158,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           </ListGroup.ItemPrefix>
           <ListGroup.ItemContent>
             <ListGroup.ItemTitle className="font-body-semibold text-danger">
-              Sign out
+              {t("mobile.me.signOut")}
             </ListGroup.ItemTitle>
           </ListGroup.ItemContent>
         </ListGroup.Item>

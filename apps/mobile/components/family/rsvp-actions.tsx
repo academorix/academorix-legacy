@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Alert, Platform, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { useI18n } from "@/lib/i18n";
 
 import { ReasonSheet } from "./reason-sheet";
 import { useRsvpAction } from "./use-rsvp-action";
@@ -39,11 +40,13 @@ export function RsvpActions({
   size?: "sm" | "md";
   emphasis?: "primary" | "neutral";
 }) {
+  const { t } = useI18n();
   const { respond, isPending, pendingVars } = useRsvpAction();
   const [reasonOpen, setReasonOpen] = useState(false);
   const busy = isPending && pendingVars?.athleteId === rsvp.athleteId;
   const name = rsvp.athlete.firstName;
-  const who = self ? "you" : name;
+  const whoKind = self ? "self" : "other";
+  const cantTitle = t("mobile.family.rsvp.cantMakeItTitle", { who: whoKind, name });
 
   const send = (status: RsvpStatus, note?: string) =>
     void respond({
@@ -58,17 +61,21 @@ export function RsvpActions({
   const askReason = () => {
     if (Platform.OS === "ios") {
       Alert.prompt(
-        self ? "Can't make it?" : `${name} can't make it?`,
-        "Let the coaches know why.",
+        cantTitle,
+        t("mobile.family.rsvp.letCoachesKnow"),
         [
-          { text: "Keep going", style: "cancel" },
+          { text: t("mobile.family.rsvp.keepGoing"), style: "cancel" },
           {
-            text: "Cancel RSVP",
+            text: t("mobile.family.rsvp.cancelRsvp"),
             style: "destructive",
             onPress: (reason?: string) => {
               const r = reason?.trim();
               if (r) send("cancelled", r);
-              else Alert.alert("A reason is required", "Please add a short reason to cancel.");
+              else
+                Alert.alert(
+                  t("mobile.family.rsvp.reasonRequired"),
+                  t("mobile.family.rsvp.reasonRequiredBody"),
+                );
             },
           },
         ],
@@ -94,11 +101,13 @@ export function RsvpActions({
           variant={emphasis === "primary" ? "primary" : "secondary"}
           isDisabled={busy}
           className="flex-1"
-          accessibilityLabel={`Mark ${who} as going`}
+          accessibilityLabel={t("mobile.family.rsvp.markGoingA11y", { who: whoKind, name })}
           onPress={() => send("confirmed")}
         >
           {emphasis === "primary" ? null : <Icon as={Check} size={16} strokeWidth={2.25} />}
-          <Button.Label className="font-body-semibold">Going</Button.Label>
+          <Button.Label className="font-body-semibold">
+            {t("mobile.labels.rsvp.confirmed")}
+          </Button.Label>
         </Button>
       ) : null}
       {canDecline ? (
@@ -109,21 +118,23 @@ export function RsvpActions({
           className="flex-1"
           accessibilityLabel={
             declineTo === "cancelled"
-              ? `Cancel ${self ? "your" : `${name}'s`} RSVP`
-              : `Mark ${who} as not going`
+              ? t("mobile.family.rsvp.cancelA11y", { who: whoKind, name })
+              : t("mobile.family.rsvp.markNotGoingA11y", { who: whoKind, name })
           }
           onPress={() => (declineTo === "cancelled" ? askReason() : send("declined"))}
         >
-          <Button.Label className="font-body-semibold">Can't make it</Button.Label>
+          <Button.Label className="font-body-semibold">
+            {t("mobile.family.rsvp.cantMakeIt")}
+          </Button.Label>
         </Button>
       ) : null}
       {Platform.OS !== "ios" ? (
         <ReasonSheet
           isOpen={reasonOpen}
           onOpenChange={setReasonOpen}
-          title={self ? "Can't make it?" : `${name} can't make it?`}
-          description="Let the coaches know why."
-          confirmLabel="Cancel RSVP"
+          title={cantTitle}
+          description={t("mobile.family.rsvp.letCoachesKnow")}
+          confirmLabel={t("mobile.family.rsvp.cancelRsvp")}
           onSubmit={(r) => send("cancelled", r)}
         />
       ) : null}

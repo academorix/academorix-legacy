@@ -11,9 +11,11 @@ import { Pill } from "@/components/ui/pill";
 import { shortDate } from "@/lib/format";
 
 import { isPayable } from "./money";
+import { useI18n } from "@/lib/i18n";
 
 /** One invoice (always per child — the family view groups, never merges). */
 export function InvoiceRow({ invoice, childName }: { invoice: Invoice; childName?: string }) {
+  const { t } = useI18n();
   const s = INVOICE[invoice.status];
   const open = isPayable(invoice);
   const amount = formatMoney(open ? invoice.amountDue : invoice.total);
@@ -21,7 +23,7 @@ export function InvoiceRow({ invoice, childName }: { invoice: Invoice; childName
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`Invoice ${invoice.number}${childName ? ` for ${childName}` : ""}, ${amount}, ${s.label}`}
+      accessibilityLabel={`Invoice ${invoice.number}${childName ? ` for ${childName}` : ""}, ${amount}, ${t(s.labelKey)}`}
       onPress={() => router.push({ pathname: "/invoices/[id]", params: { id: invoice.id } })}
       className="flex-row items-center gap-3 px-4 py-3"
     >
@@ -41,7 +43,7 @@ export function InvoiceRow({ invoice, childName }: { invoice: Invoice; childName
       </View>
       <View className="items-end gap-1">
         <Text className="font-heading-semibold text-base text-foreground">{amount}</Text>
-        <Pill label={s.label} tone={s.tone} />
+        <Pill label={t(s.labelKey)} tone={s.tone} />
       </View>
       <Icon as={ChevronRight} mirror size={18} color="muted" />
     </PressableFeedback>

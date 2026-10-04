@@ -5,6 +5,7 @@ import { RecentList } from "@/components/athlete/recent-list";
 import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { Empty } from "@/components/ui/empty";
 import { Section } from "@/components/ui/section";
+import { useT } from "@/lib/i18n";
 
 import { FootbarCard } from "@/components/wearables/footbar-card";
 import { DevelopmentCard, FixturesCard } from "@/components/development/development-card";
@@ -24,14 +25,15 @@ export function AthleteProgress({
   detail: AthleteDetail;
   showRecent?: boolean;
 }) {
+  const t = useT();
   const a = detail;
   return (
     <View className="gap-6">
       {a.enrollments.length === 0 ? (
         <Empty
           illustration="team-pennant"
-          title="No progress yet"
-          description="Coaches' assessments will appear here once there's a team to train with."
+          title={t("mobile.athleteProgress.empty.title")}
+          description={t("mobile.athleteProgress.empty.description")}
         />
       ) : (
         a.enrollments.map((e) => (
@@ -52,7 +54,7 @@ export function AthleteProgress({
       <AttendancePanel rate={a.attendanceRate} recent={a.recent} />
 
       {showRecent && a.recent.length > 0 ? (
-        <Section title="Recent" pictogram="attendance">
+        <Section title={t("mobile.athleteProgress.recent")} pictogram="attendance">
           <RecentList items={a.recent} />
         </Section>
       ) : null}

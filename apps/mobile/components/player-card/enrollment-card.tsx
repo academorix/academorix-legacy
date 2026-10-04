@@ -56,18 +56,23 @@ export function EnrollmentCard({
   detail: AthleteDetail;
   enrollment: EnrollmentOf<AthleteDetail>;
 }) {
+  const t = useT();
   const extras = usePlayerCardExtras(detail.athlete.id);
   if (extras.data) return <Loaded detail={detail} enrollment={enrollment} x={extras.data} />;
   return (
     <View
       accessible
-      accessibilityLabel={extras.isError ? "Player card unavailable" : "Loading player card"}
+      accessibilityLabel={
+        extras.isError
+          ? t("mobile.playerCard.enrollment.unavailable")
+          : t("mobile.playerCard.enrollment.loading")
+      }
       className="h-64 items-center justify-center rounded-md border border-border bg-surface-secondary"
     >
       {extras.isError ? (
         <Pressable accessibilityRole="button" onPress={() => void extras.refetch()}>
           <Text className="font-body-semibold text-sm text-foreground">
-            Couldn't load the card. Tap to retry.
+            {t("mobile.playerCard.enrollment.retry")}
           </Text>
         </Pressable>
       ) : null}
@@ -85,7 +90,8 @@ function Loaded({
   x: PlayerCardExtras;
 }) {
   const a = detail.athlete;
-  const theme = sportTheme(enrollment.sportKey);
+  const t = useT();
+  const theme = sportTheme(t, enrollment.sportKey);
   const wide = useIsWide();
   const hide = x.numbersHidden;
 
@@ -106,7 +112,6 @@ function Loaded({
   );
   const badges = useMemo(() => specials.map(specialBadge), [specials]);
   // Achieved goals grant the "Goal achieved" award: one badge with the count.
-  const t = useT();
   const goals = useAthleteGoals(a.id);
   const achieved = goals.data?.past.filter((g) => g.status === "achieved").length ?? 0;
   const extraBadges = useMemo<ExtraBadge[]>(
@@ -178,7 +183,7 @@ function Loaded({
 
       {hide ? (
         <Text className="px-1 font-body text-xs text-muted">
-          Tier only: the academy shows numbers from age {x.hideNumbersUnderAge}.
+          {t("mobile.playerCard.enrollment.tierOnly", { age: x.hideNumbersUnderAge })}
         </Text>
       ) : null}
 
@@ -198,10 +203,12 @@ function Loaded({
             variant="secondary"
             size="sm"
             onPress={() => setAwarding(true)}
-            accessibilityLabel={`Award ${a.firstName} a special card`}
+            accessibilityLabel={t("mobile.playerCard.enrollment.awardA11y", { name: a.firstName })}
           >
             <Icon as={Award} size={16} />
-            <Button.Label className="font-body-semibold">Award card</Button.Label>
+            <Button.Label className="font-body-semibold">
+              {t("mobile.playerCard.enrollment.award")}
+            </Button.Label>
           </Button>
         ) : null}
         <ShareCardButton
@@ -219,7 +226,7 @@ function Loaded({
       </View>
       {!x.photoConsent && (x.can.awardSpecial || detail.can.editConsents) ? (
         <Text className="px-1 text-right font-body text-xs text-muted">
-          No photo on the card: photo consent hasn't been given.
+          {t("mobile.playerCard.enrollment.noPhotoConsent")}
         </Text>
       ) : null}
 
@@ -257,10 +264,11 @@ function SpecialRail({
   onToggle: (k: SpecialCardKind) => void;
   base: PlayerCardView;
 }) {
+  const t = useT();
   return (
     <View className="gap-2">
       <Text className="px-1 font-body-semibold text-xs uppercase tracking-wider text-muted">
-        Special cards
+        {t("mobile.playerCard.enrollment.specialCards")}
       </Text>
       <ScrollView
         horizontal
@@ -272,7 +280,11 @@ function SpecialRail({
             key={s.id}
             accessibilityRole="button"
             accessibilityState={{ selected: showing === s.kind }}
-            accessibilityLabel={`${s.label}${s.title ? `, ${s.title}` : ""}, awarded by ${s.awardedByName}. ${showing === s.kind ? "Showing on the card" : "Show on the card"}`}
+            accessibilityLabel={t("mobile.playerCard.enrollment.specialA11y", {
+              label: s.title ? `${s.label}, ${s.title}` : s.label,
+              by: s.awardedByName,
+              showing: showing === s.kind ? "yes" : "no",
+            })}
             onPress={() => onToggle(s.kind)}
             style={{ width: 200, opacity: showing && showing !== s.kind ? 0.6 : 1 }}
           >
@@ -291,6 +303,7 @@ function PhotoButton({
   athleteId: PlayerCardExtras["athleteId"];
   x: PlayerCardExtras;
 }) {
+  const t = useT();
   const set = useSetCardPhoto();
   const { toast } = useToast();
   const [lifting, setLifting] = useState(false);
@@ -301,7 +314,7 @@ function PhotoButton({
     setLifting(false);
     if (!r.ok) {
       if (r.reason === "denied")
-        toast.show({ variant: "warning", label: "Allow photo access in Settings to add a photo" });
+        toast.show({ variant: "warning", label: t("mobile.playerCard.enrollment.photoDenied") });
       return;
     }
     set.mutate(
@@ -310,12 +323,15 @@ function PhotoButton({
         onSuccess: () =>
           toast.show({
             variant: "success",
-            label: r.cutoutUri ? "Photo added — background removed" : "Photo added",
+            label: r.cutoutUri
+              ? t("mobile.playerCard.enrollment.photoAddedCutout")
+              : t("mobile.playerCard.enrollment.photoAdded"),
           }),
         onError: (e) =>
           toast.show({
             variant: "danger",
-            label: e instanceof Error ? e.message : "Couldn't save the photo",
+            label:
+              e instanceof Error ? e.message : t("mobile.playerCard.enrollment.photoSaveFailed"),
           }),
       },
     );
@@ -328,11 +344,19 @@ function PhotoButton({
       size="sm"
       isDisabled={busy}
       onPress={() => void onPick()}
-      accessibilityLabel={has ? "Change the card photo" : "Add a photo to the card"}
+      accessibilityLabel={
+        has
+          ? t("mobile.playerCard.enrollment.changePhotoA11y")
+          : t("mobile.playerCard.enrollment.addPhotoA11y")
+      }
     >
       {busy ? <ButtonSpinner /> : <Icon as={has ? ImageIcon : Camera} size={16} />}
       <Button.Label className="font-body-semibold">
-        {lifting ? "Removing background…" : has ? "Change photo" : "Add photo"}
+        {lifting
+          ? t("mobile.playerCard.enrollment.removingBackground")
+          : has
+            ? t("mobile.playerCard.enrollment.changePhoto")
+            : t("mobile.playerCard.enrollment.addPhoto")}
       </Button.Label>
     </Button>
   );

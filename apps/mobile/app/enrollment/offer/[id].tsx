@@ -12,6 +12,8 @@ import { Pill } from "@/components/ui/pill";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { DataNum, Title } from "@/components/ui/typography";
+import { formatDate } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 
 /**
@@ -20,6 +22,7 @@ import { verticalScrollProps } from "@/lib/scroll";
  * Declining frees the place for the next family; a short reason is optional.
  */
 export default function OfferSheet() {
+  const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: OfferId }>();
   const q = useFamilyEnrollment();
   const respond = useRespondOffer();
@@ -32,8 +35,10 @@ export default function OfferSheet() {
   if (!o)
     return (
       <View className="gap-2 px-5 pt-6">
-        <Title>Offer</Title>
-        <Text className="font-body text-sm text-muted">This offer is no longer available.</Text>
+        <Title>{t("mobile.enrollment.offer.title")}</Title>
+        <Text className="font-body text-sm text-muted">
+          {t("mobile.enrollment.offer.unavailable")}
+        </Text>
       </View>
     );
 
@@ -48,20 +53,28 @@ export default function OfferSheet() {
       if (accept && r.payLink) {
         toast.show({
           variant: "success",
-          label: `${o.child.firstName} has a place on ${o.teamName}`,
-          description: "Pay the first invoice to confirm it.",
+          label: t("mobile.enrollment.offer.placeOn", {
+            child: o.child.firstName,
+            team: o.teamName,
+          }),
+          description: t("mobile.enrollment.offer.payFirst"),
         });
         router.replace(`/pay/${r.payLink.invoiceId}`);
       } else {
-        toast.show({ variant: "default", label: accept ? "Place accepted" : "Offer declined" });
+        toast.show({
+          variant: "default",
+          label: accept
+            ? t("mobile.enrollment.offer.accepted")
+            : t("mobile.enrollment.offer.declined"),
+        });
         router.back();
       }
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({
         variant: "danger",
-        label: "Couldn't send your answer",
-        description: isApiError(e) ? e.message : "Try again.",
+        label: t("mobile.enrollment.offer.sendFailed"),
+        description: isApiError(e) ? e.message : t("mobile.enrollment.offer.tryAgain"),
       });
     }
   };
@@ -74,33 +87,44 @@ export default function OfferSheet() {
       keyboardShouldPersistTaps="handled"
     >
       <View className="gap-1">
-        <Title>A place for {o.child.firstName}</Title>
+        <Title>{t("mobile.enrollment.offer.placeFor", { child: o.child.firstName })}</Title>
         <Text className="font-body text-sm text-muted">{o.teamName}</Text>
       </View>
       <Card className="gap-2">
         {o.countdown ? (
           <View className="flex-row items-baseline gap-1.5">
             <DataNum className="text-2xl">{o.countdown.label}</DataNum>
-            <Text className="font-body text-sm text-muted">left to answer</Text>
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.enrollment.offer.leftToAnswer")}
+            </Text>
           </View>
         ) : (
           <Pill
-            label={o.state === "expired" ? "Expired" : "Answered"}
+            label={
+              o.state === "expired"
+                ? t("mobile.enrollment.offer.expired")
+                : t("mobile.enrollment.offer.answered")
+            }
             tone={o.state === "expired" ? "danger" : "neutral"}
           />
         )}
-        {o.countdown?.urgent ? <Pill label="Last day to answer" tone="warning" /> : null}
+        {o.countdown?.urgent ? (
+          <Pill label={t("mobile.enrollment.offer.lastDay")} tone="warning" />
+        ) : null}
         <Text className="font-body text-sm text-muted">
-          Answer by{" "}
-          {new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(
-            new Date(o.expiresAt),
-          )}
-          . If there's no answer by then, the place goes to the next child on the waitlist.
+          {t("mobile.enrollment.offer.answerBy", {
+            date: formatDate(new Date(o.expiresAt), {
+              dateStyle: "medium",
+              timeStyle: "short",
+            }),
+          })}
         </Text>
         {o.plan ? (
           <Text className="font-body text-sm text-foreground">
-            Membership: {o.plan.name} · {formatMoney(o.plan.price)} + VAT. The first invoice is
-            issued when you accept.
+            {t("mobile.enrollment.offer.membership", {
+              plan: o.plan.name,
+              price: formatMoney(o.plan.price),
+            })}
           </Text>
         ) : null}
       </Card>
@@ -108,7 +132,9 @@ export default function OfferSheet() {
         <View className="gap-2">
           <Button size="lg" isDisabled={respond.isPending} onPress={() => void answer(true)}>
             {respond.isPending ? <ButtonSpinner /> : null}
-            <Button.Label className="font-body-semibold">Accept the place</Button.Label>
+            <Button.Label className="font-body-semibold">
+              {t("mobile.enrollment.offer.accept")}
+            </Button.Label>
           </Button>
           <Button
             size="lg"
@@ -116,18 +142,18 @@ export default function OfferSheet() {
             isDisabled={respond.isPending}
             onPress={() => setDeclining(true)}
           >
-            <Button.Label>Decline</Button.Label>
+            <Button.Label>{t("mobile.enrollment.offer.decline")}</Button.Label>
           </Button>
         </View>
       ) : null}
       {open && declining ? (
         <View className="gap-3">
           <TextField>
-            <Label>Reason (optional)</Label>
+            <Label>{t("mobile.enrollment.offer.reason")}</Label>
             <TextArea
               value={reason}
               onChangeText={setReason}
-              placeholder="Helps the academy plan"
+              placeholder={t("mobile.enrollment.offer.reasonPlaceholder")}
               numberOfLines={3}
               maxLength={500}
             />
@@ -139,10 +165,10 @@ export default function OfferSheet() {
             onPress={() => void answer(false)}
           >
             {respond.isPending ? <ButtonSpinner /> : null}
-            <Button.Label>Decline the place</Button.Label>
+            <Button.Label>{t("mobile.enrollment.offer.declinePlace")}</Button.Label>
           </Button>
           <Button variant="ghost" onPress={() => setDeclining(false)}>
-            <Button.Label>Back</Button.Label>
+            <Button.Label>{t("mobile.enrollment.offer.back")}</Button.Label>
           </Button>
         </View>
       ) : null}

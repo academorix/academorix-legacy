@@ -9,12 +9,14 @@ import { Card, Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
 
 import { ALLERGY_SEVERITY } from "./labels";
+import { useI18n } from "@/lib/i18n";
 
 /** Read-only medical card: allergies first (with what to do), then conditions, medication, contacts. */
 export function MedicalCardView({ card }: { card: MedicalCard }) {
+  const { t } = useI18n();
   return (
     <View className="gap-6">
-      <Section title="Allergies">
+      <Section title={t("mobile.safety.medicalCardView.allergies")}>
         {card.allergies.length ? (
           <View className="gap-2">
             {card.allergies.map((a, i) => {
@@ -24,16 +26,23 @@ export function MedicalCardView({ card }: { card: MedicalCard }) {
                 <View
                   key={`${a.name}-${i}`}
                   accessible
-                  accessibilityLabel={`Allergy: ${a.name}, ${sev.label}.${a.action ? ` What to do: ${a.action}` : ""}`}
+                  accessibilityLabel={t("mobile.safety.medicalCardView.allergyA11y", {
+                    name: a.name,
+                    severity: t(sev.labelKey),
+                    hasAction: a.action ? "yes" : "no",
+                    action: a.action ?? "",
+                  })}
                   className={`gap-1.5 rounded-md border p-4 ${serious ? "border-danger bg-danger-soft" : "border-border bg-surface"}`}
                 >
                   <View className="flex-row items-center justify-between gap-2">
                     <Text className="font-body-bold text-base text-foreground">{a.name}</Text>
-                    <Pill label={sev.label} tone={sev.tone} />
+                    <Pill label={t(sev.labelKey)} tone={sev.tone} />
                   </View>
                   {a.action ? (
                     <Text className="font-body text-sm text-foreground">
-                      <Text className="font-body-semibold">What to do: </Text>
+                      <Text className="font-body-semibold">
+                        {t("mobile.safety.medicalCardView.whatToDo")}{" "}
+                      </Text>
                       {a.action}
                     </Text>
                   ) : null}
@@ -42,11 +51,13 @@ export function MedicalCardView({ card }: { card: MedicalCard }) {
             })}
           </View>
         ) : (
-          <Text className="px-1 font-body text-muted">No known allergies.</Text>
+          <Text className="px-1 font-body text-muted">
+            {t("mobile.safety.medicalCardView.noAllergies")}
+          </Text>
         )}
       </Section>
 
-      <Section title="Conditions">
+      <Section title={t("mobile.safety.medicalCardView.conditions")}>
         {card.conditions.length ? (
           <Card className="gap-3">
             {card.conditions.map((c, i) => (
@@ -57,11 +68,13 @@ export function MedicalCardView({ card }: { card: MedicalCard }) {
             ))}
           </Card>
         ) : (
-          <Text className="px-1 font-body text-muted">None recorded.</Text>
+          <Text className="px-1 font-body text-muted">
+            {t("mobile.safety.medicalCardView.noneRecorded")}
+          </Text>
         )}
       </Section>
 
-      <Section title="Medication">
+      <Section title={t("mobile.safety.medicalCardView.medication")}>
         {card.medications.length ? (
           <Card className="gap-1.5">
             {card.medications.map((m, i) => (
@@ -71,17 +84,23 @@ export function MedicalCardView({ card }: { card: MedicalCard }) {
             ))}
           </Card>
         ) : (
-          <Text className="px-1 font-body text-muted">None recorded.</Text>
+          <Text className="px-1 font-body text-muted">
+            {t("mobile.safety.medicalCardView.noneRecorded")}
+          </Text>
         )}
       </Section>
 
-      <Section title="Emergency contacts">
+      <Section title={t("mobile.safety.medicalCardView.emergencyContacts")}>
         <View className="overflow-hidden rounded-md border border-border bg-surface">
           {card.emergencyContacts.map((c, i) => (
             <Pressable
               key={`${c.phone}-${i}`}
               accessibilityRole="button"
-              accessibilityLabel={`Call ${c.name}, ${c.relationship}, ${c.phone}`}
+              accessibilityLabel={t("mobile.safety.medicalCardView.callA11y", {
+                name: c.name,
+                relationship: c.relationship,
+                phone: c.phone,
+              })}
               onPress={() => void Linking.openURL(`tel:${c.phone.replace(/[^\d+]/g, "")}`)}
               className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
             >
@@ -98,13 +117,15 @@ export function MedicalCardView({ card }: { card: MedicalCard }) {
       </Section>
 
       <View className="flex-row items-center justify-between px-1">
-        <Text className="font-body text-sm text-muted">Blood type</Text>
+        <Text className="font-body text-sm text-muted">
+          {t("mobile.safety.medicalCardView.bloodType")}
+        </Text>
         <Text className="font-body-semibold text-sm text-foreground">
-          {card.bloodType ?? "Not recorded"}
+          {card.bloodType ?? t("mobile.safety.medicalCardView.notRecorded")}
         </Text>
       </View>
       <Text className="px-1 font-body text-xs text-muted">
-        Last updated {shortDate(card.updatedAt)}
+        {t("mobile.safety.medicalCardView.lastUpdated", { date: shortDate(card.updatedAt) })}
       </Text>
     </View>
   );

@@ -18,7 +18,7 @@ import { Callout } from "@/components/safety/callout";
 import {
   AUTH_STATE,
   CODE_STATE,
-  RELATIONSHIP_LABELS,
+  RELATIONSHIP_LABEL_KEYS,
   WEEKDAYS,
   countdown,
   errorText,
@@ -33,6 +33,7 @@ import { DataNum } from "@/components/ui/typography";
 import { dayLabel, shortDate, time } from "@/lib/format";
 import { Empty } from "@/components/ui/empty";
 import { useI18n } from "@/lib/i18n";
+import type { T } from "@/lib/message";
 
 /** Who may collect a child, their one-time codes, and the pickup history. */
 export default function PickupScreen() {
@@ -42,7 +43,7 @@ export default function PickupScreen() {
   const issue = useIssuePickupCode();
   const { toast } = useToast();
 
-  const issueFor = (authorisationId: string | null, name: string) => {
+  const issueFor = (authorisationId: string | null, name: string | null) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     issue.mutate(
       { athleteId, authorisationId },
@@ -54,8 +55,10 @@ export default function PickupScreen() {
         onError: (e) =>
           toast.show({
             variant: "danger",
-            label: `Couldn't issue a code for ${name}`,
-            description: errorText(e),
+            label: name
+              ? t("mobile.safety.pickup.couldntIssueFor", { name })
+              : t("mobile.safety.pickup.couldntIssueForYou"),
+            description: errorText(t, e),
           }),
       },
     );
@@ -63,7 +66,7 @@ export default function PickupScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "Pickup" }} />
+      <Stack.Screen options={{ title: t("mobile.safety.pickup.title") }} />
       <QueryState query={q}>
         {(d) => {
           const first = d.athleteName.split(" ")[0] ?? d.athleteName;
@@ -74,12 +77,15 @@ export default function PickupScreen() {
           return (
             <Screen onRefresh={() => q.refetch()}>
               {d.policy.requireCodeForNonGuardians ? (
-                <Callout tone="info" title="Codes at the gate" icon={KeyRound}>
-                  {`Anyone who isn't ${first}'s guardian needs a one-time code to collect. Codes last ${Math.round(d.policy.codeTtlMinutes / 60)} hours.`}
+                <Callout tone="info" title={t("mobile.safety.pickup.gateTitle")} icon={KeyRound}>
+                  {t("mobile.safety.pickup.gateBody", {
+                    first,
+                    hours: Math.round(d.policy.codeTtlMinutes / 60),
+                  })}
                 </Callout>
               ) : null}
 
-              <Section title="Live codes">
+              <Section title={t("mobile.safety.pickup.liveCodes")}>
                 {live.length ? (
                   <View className="gap-3">
                     {live.map((c) => (
@@ -87,22 +93,26 @@ export default function PickupScreen() {
                     ))}
                   </View>
                 ) : (
-                  <Text className="px-1 font-body text-muted">No live codes.</Text>
+                  <Text className="px-1 font-body text-muted">
+                    {t("mobile.safety.pickup.noLiveCodes")}
+                  </Text>
                 )}
                 <Button
                   variant="secondary"
                   isDisabled={issue.isPending}
-                  onPress={() => issueFor(null, "you")}
-                  accessibilityLabel={`Issue a pickup code for yourself to collect ${first}`}
+                  onPress={() => issueFor(null, null)}
+                  accessibilityLabel={t("mobile.safety.pickup.issueForSelfLabel", { first })}
                 >
                   {issue.isPending ? <Spinner size="sm" /> : <Icon as={KeyRound} size={16} />}
-                  <Button.Label className="font-body-semibold">Code for me</Button.Label>
+                  <Button.Label className="font-body-semibold">
+                    {t("mobile.safety.pickup.codeForMe")}
+                  </Button.Label>
                 </Button>
               </Section>
 
               <Section
-                title="Who can collect"
-                action="Add"
+                title={t("mobile.safety.pickup.whoCanCollect")}
+                action={t("mobile.safety.pickup.add")}
                 onAction={() =>
                   router.push({ pathname: "/safety/pickup-person", params: { athleteId } })
                 }
@@ -122,14 +132,16 @@ export default function PickupScreen() {
                   onPress={() =>
                     router.push({ pathname: "/safety/pickup-person", params: { athleteId } })
                   }
-                  accessibilityLabel={`Add a person who may collect ${first}`}
+                  accessibilityLabel={t("mobile.safety.pickup.addPersonLabel", { first })}
                 >
                   <Icon as={UserPlus} size={16} color="accent-foreground" />
-                  <Button.Label className="font-body-semibold">Add a person</Button.Label>
+                  <Button.Label className="font-body-semibold">
+                    {t("mobile.safety.pickup.addPerson")}
+                  </Button.Label>
                 </Button>
               </Section>
 
-              <Section title="History">
+              <Section title={t("mobile.safety.common.history")}>
                 {d.history.length ? (
                   <View className="gap-2">
                     {d.history.map((h) => (
@@ -149,54 +161,71 @@ export default function PickupScreen() {
 }
 
 function LiveCode({ athleteId, code }: { athleteId: Id<"athlete">; code: PickupCodeView }) {
+  const { t } = useI18n();
   const now = useNow(15_000);
   const cancel = useCancelPickupCode();
   const { toast } = useToast();
-  const left = countdown(code.expiresAt, now);
-  const who = code.forName ?? "You";
+  const left = countdown(t, code.expiresAt, now);
+  const isSelf = code.forName === null || code.forName === undefined;
+  const who = code.forName ?? "";
   const askCancel = () =>
-    Alert.alert("Cancel this code?", `${code.code} will stop working at the gate straight away.`, [
-      { text: "Keep", style: "cancel" },
-      {
-        text: "Cancel code",
-        style: "destructive",
-        onPress: () =>
-          cancel.mutate(
-            { code: code.code },
-            {
-              onSuccess: () => {
-                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                toast.show({ variant: "success", label: "Code cancelled" });
+    Alert.alert(
+      t("mobile.safety.pickup.cancelCodeTitle"),
+      t("mobile.safety.pickup.cancelCodeBody", { code: code.code }),
+      [
+        { text: t("mobile.safety.common.keep"), style: "cancel" },
+        {
+          text: t("mobile.safety.common.cancelCode"),
+          style: "destructive",
+          onPress: () =>
+            cancel.mutate(
+              { code: code.code },
+              {
+                onSuccess: () => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  toast.show({
+                    variant: "success",
+                    label: t("mobile.safety.common.codeCancelled"),
+                  });
+                },
+                onError: (e) =>
+                  toast.show({
+                    variant: "danger",
+                    label: t("mobile.safety.common.couldntCancel"),
+                    description: errorText(t, e),
+                  }),
               },
-              onError: (e) =>
-                toast.show({
-                  variant: "danger",
-                  label: "Couldn't cancel",
-                  description: errorText(e),
-                }),
-            },
-          ),
-      },
-    ]);
+            ),
+        },
+      ],
+    );
+  const expiry = left
+    ? t("mobile.safety.pickup.expiresIn", { left })
+    : t("mobile.labels.state.expired");
   return (
     <Card className="gap-3">
       <PressableFeedback
         accessibilityRole="button"
-        accessibilityLabel={`Pickup code for ${who}: ${code.code.split("").join(" ")}. ${left ? `Expires in ${left}` : "Expired"}. Opens the code to share`}
+        accessibilityLabel={t("mobile.safety.pickup.codeLabel", {
+          isSelf: isSelf ? "yes" : "no",
+          name: who,
+          code: code.code.split("").join(" "),
+          expiry,
+        })}
         onPress={() =>
           router.push({ pathname: "/safety/code", params: { athleteId, code: code.code } })
         }
         className="flex-row items-center gap-3"
       >
         <View className="flex-1 gap-1">
-          <Text className="font-body-semibold text-sm text-muted">For {who}</Text>
+          <Text className="font-body-semibold text-sm text-muted">
+            {t("mobile.safety.pickup.forName", { isSelf: isSelf ? "yes" : "no", name: who })}
+          </Text>
           <DataNum className="text-3xl tracking-[6px]">{code.code}</DataNum>
         </View>
         <View className="items-end gap-1">
-          <Pill label={CODE_STATE[code.state].label} tone={CODE_STATE[code.state].tone} />
-          <Text className="font-body text-xs text-muted">
-            {left ? `Expires in ${left}` : "Expired"}
-          </Text>
+          <Pill label={t(CODE_STATE[code.state].labelKey)} tone={CODE_STATE[code.state].tone} />
+          <Text className="font-body text-xs text-muted">{expiry}</Text>
         </View>
       </PressableFeedback>
       <Button
@@ -204,18 +233,23 @@ function LiveCode({ athleteId, code }: { athleteId: Id<"athlete">; code: PickupC
         variant="danger-soft"
         isDisabled={cancel.isPending}
         onPress={askCancel}
-        accessibilityLabel={`Cancel pickup code for ${who}`}
+        accessibilityLabel={t("mobile.safety.pickup.cancelCodeLabel", {
+          isSelf: isSelf ? "yes" : "no",
+          name: who,
+        })}
       >
-        <Button.Label className="font-body-semibold">Cancel code</Button.Label>
+        <Button.Label className="font-body-semibold">
+          {t("mobile.safety.common.cancelCode")}
+        </Button.Label>
       </Button>
     </Card>
   );
 }
 
-function daysText(p: PickupPersonView): string | null {
+function daysText(t: T, p: PickupPersonView): string | null {
   if (!p.days) return null;
   return WEEKDAYS.filter((w) => p.days!.includes(w.day))
-    .map((w) => w.short)
+    .map((w) => t(w.shortKey))
     .join(", ");
 }
 
@@ -230,21 +264,29 @@ function PersonCard({
   busy: boolean;
   onIssue: () => void;
 }) {
+  const { t } = useI18n();
   const revoke = useRevokePickupPerson();
   const { toast } = useToast();
   const { firstName, lastName } = splitName(p.name);
   const st = AUTH_STATE[p.state];
-  const validity = `${p.validUntil ? `${shortDate(p.validFrom)} – ${shortDate(p.validUntil)}` : `From ${shortDate(p.validFrom)}`}${daysText(p) ? ` · ${daysText(p)}` : ""}`;
+  const validity = `${
+    p.validUntil
+      ? t("mobile.safety.pickup.validityRange", {
+          from: shortDate(p.validFrom),
+          to: shortDate(p.validUntil),
+        })
+      : t("mobile.safety.pickup.validityFrom", { date: shortDate(p.validFrom) })
+  }${daysText(t, p) ? ` · ${daysText(t, p)}` : ""}`;
   const editable = !p.isGuardian && p.state !== "revoked";
 
   const askRevoke = () =>
     Alert.alert(
-      `Remove ${p.name}?`,
-      "They won't be able to collect from now on. Any live codes for them stop working.",
+      t("mobile.safety.pickup.removeTitle", { name: p.name }),
+      t("mobile.safety.pickup.removeBody"),
       [
-        { text: "Keep", style: "cancel" },
+        { text: t("mobile.safety.common.keep"), style: "cancel" },
         {
-          text: "Remove",
+          text: t("mobile.safety.common.remove"),
           style: "destructive",
           onPress: () =>
             revoke.mutate(
@@ -254,14 +296,14 @@ function PersonCard({
                   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                   toast.show({
                     variant: "success",
-                    label: `${p.name} removed from the pickup list`,
+                    label: t("mobile.safety.pickup.removed", { name: p.name }),
                   });
                 },
                 onError: (e) =>
                   toast.show({
                     variant: "danger",
-                    label: "Couldn't remove",
-                    description: errorText(e),
+                    label: t("mobile.safety.pickup.couldntRemove"),
+                    description: errorText(t, e),
                   }),
               },
             ),
@@ -276,15 +318,17 @@ function PersonCard({
         <View className="flex-1 gap-1">
           <Text className="font-body-semibold text-base text-foreground">{p.name}</Text>
           <Text className="font-body text-sm text-muted">
-            {p.isGuardian ? "Guardian" : RELATIONSHIP_LABELS[p.relationship]}
+            {p.isGuardian
+              ? t("mobile.safety.pickup.guardian")
+              : t(RELATIONSHIP_LABEL_KEYS[p.relationship])}
             {p.phone ? ` · ${isolate(p.phone)}` : ""}
           </Text>
           <View className="flex-row flex-wrap gap-1.5 pt-1">
-            <Pill label={st.label} tone={st.tone} />
+            <Pill label={t(st.labelKey)} tone={st.tone} />
             {p.photoRef ? (
-              <Pill label="Photo on file" tone="neutral" icon={Camera} />
+              <Pill label={t("mobile.safety.pickup.photoOnFile")} tone="neutral" icon={Camera} />
             ) : (
-              <Pill label="No photo" tone="neutral" icon={null} />
+              <Pill label={t("mobile.safety.pickup.noPhoto")} tone="neutral" icon={null} />
             )}
           </View>
           {!p.isGuardian ? (
@@ -301,10 +345,12 @@ function PersonCard({
               className="flex-1"
               isDisabled={busy}
               onPress={onIssue}
-              accessibilityLabel={`Issue a one-time pickup code for ${p.name}`}
+              accessibilityLabel={t("mobile.safety.pickup.issueCodeLabel", { name: p.name })}
             >
               <Icon as={KeyRound} size={14} />
-              <Button.Label className="font-body-semibold">Issue code</Button.Label>
+              <Button.Label className="font-body-semibold">
+                {t("mobile.safety.pickup.issueCode")}
+              </Button.Label>
             </Button>
           ) : null}
           <Button
@@ -314,18 +360,22 @@ function PersonCard({
             onPress={() =>
               router.push({ pathname: "/safety/pickup-person", params: { athleteId, id: p.id } })
             }
-            accessibilityLabel={`Edit ${p.name}`}
+            accessibilityLabel={t("mobile.safety.pickup.editLabel", { name: p.name })}
           >
-            <Button.Label className="font-body-semibold">Edit</Button.Label>
+            <Button.Label className="font-body-semibold">
+              {t("mobile.safety.common.edit")}
+            </Button.Label>
           </Button>
           <Button
             size="sm"
             variant="danger-soft"
             isDisabled={revoke.isPending}
             onPress={askRevoke}
-            accessibilityLabel={`Remove ${p.name} from the pickup list`}
+            accessibilityLabel={t("mobile.safety.pickup.removeLabel", { name: p.name })}
           >
-            <Button.Label className="font-body-semibold">Remove</Button.Label>
+            <Button.Label className="font-body-semibold">
+              {t("mobile.safety.common.remove")}
+            </Button.Label>
           </Button>
         </View>
       ) : null}
@@ -333,7 +383,7 @@ function PersonCard({
         <View className="flex-row items-center gap-1.5">
           <Icon as={Phone} size={12} color="muted" />
           <Text className="font-body text-xs text-muted">
-            The coach can call this number at the gate.
+            {t("mobile.safety.pickup.coachCanCall")}
           </Text>
         </View>
       ) : null}
@@ -342,14 +392,20 @@ function PersonCard({
 }
 
 function HistoryRow({ event: h }: { event: PickupEventView }) {
+  const { t } = useI18n();
   const blocked = h.outcome === "blocked";
   const line = blocked
-    ? `Blocked: ${h.collectorName} at ${time(h.at)}`
-    : `Picked up by ${h.collectorName} at ${time(h.at)}`;
+    ? t("mobile.safety.pickup.lineBlocked", { name: h.collectorName, time: time(h.at) })
+    : t("mobile.safety.pickup.linePickedUp", { name: h.collectorName, time: time(h.at) });
   return (
     <View
       accessible
-      accessibilityLabel={`${line}, ${dayLabel(h.at)}. ${h.reason}. Checked by ${h.verifiedByName}`}
+      accessibilityLabel={t("mobile.safety.pickup.historyLabel", {
+        line,
+        day: dayLabel(h.at),
+        reason: h.reason,
+        name: h.verifiedByName,
+      })}
       className={`flex-row gap-3 rounded-md border p-3 ${blocked ? "border-danger bg-danger-soft" : "border-border bg-surface"}`}
     >
       <Icon
@@ -364,8 +420,12 @@ function HistoryRow({ event: h }: { event: PickupEventView }) {
           {line}
         </Text>
         <Text className="font-body text-xs text-muted">
-          {dayLabel(h.at)}
-          {h.eventTitle ? ` · ${h.eventTitle}` : ""} · checked by {h.verifiedByName}
+          {t("mobile.safety.pickup.historyMeta", {
+            day: dayLabel(h.at),
+            hasTitle: h.eventTitle ? "yes" : "no",
+            title: h.eventTitle ?? "",
+            name: h.verifiedByName,
+          })}
         </Text>
         {blocked ? <Text className="font-body text-xs text-foreground">{h.reason}</Text> : null}
       </View>

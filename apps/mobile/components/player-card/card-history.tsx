@@ -2,7 +2,8 @@ import type { CardHistoryEntry } from "@academorix/domain";
 import { ScrollView, Text, View } from "react-native";
 
 import { Eyebrow } from "@/components/ui/typography";
-import { transition } from "@/lib/i18n";
+import { PLAYER_TIER_KEY } from "@/lib/domain-labels";
+import { transition, useI18n } from "@/lib/i18n";
 
 import { PlayerCard } from "./player-card";
 
@@ -12,15 +13,16 @@ import { PlayerCard } from "./player-card";
  * colour). Hidden until there are two seasons to compare.
  */
 export function CardHistory({ entries }: { entries: readonly CardHistoryEntry[] }) {
+  const { t } = useI18n();
   if (entries.length < 2) return null;
   return (
     <View className="gap-2">
-      <Eyebrow>Card history</Eyebrow>
+      <Eyebrow>{t("mobile.playerCard.history")}</Eyebrow>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 12, paddingEnd: 16 }}
-        accessibilityLabel={`Card history, ${entries.length} seasons`}
+        accessibilityLabel={t("mobile.playerCard.historyA11y", { count: entries.length })}
       >
         {entries.map((e) => (
           <View key={e.seasonId} className="w-40 gap-1.5">
@@ -30,7 +32,12 @@ export function CardHistory({ entries }: { entries: readonly CardHistoryEntry[] 
             </Text>
             {e.evolved ? (
               <Text className="font-body-semibold text-xs text-muted">
-                Evolved · {transition(e.evolved.fromLabel, e.evolved.toLabel)}
+                {t("mobile.playerCard.evolved", {
+                  change: transition(
+                    t(PLAYER_TIER_KEY[e.evolved.from]),
+                    t(PLAYER_TIER_KEY[e.evolved.to]),
+                  ),
+                })}
               </Text>
             ) : null}
           </View>

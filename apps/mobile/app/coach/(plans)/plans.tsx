@@ -11,6 +11,7 @@ import { Pill } from "@/components/ui/pill";
 import { ListSkeleton, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Heading } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
 
 type PlanId = NonNullable<ReturnType<typeof useStudioPlans>["data"]>[number]["id"];
 
@@ -52,6 +53,7 @@ function Row({
 
 /** Coach Plans — Coach Studio on the phone: match-day lineups, session plans, tactics boards. */
 export default function CoachPlans() {
+  const { t } = useI18n();
   const boards = useStudioBoards();
   const plans = useStudioPlans();
   const lineups = useStudioLineups();
@@ -67,8 +69,8 @@ export default function CoachPlans() {
     return (
       <Empty
         illustration="empty-week"
-        title="No session plans yet"
-        description="Boards, session plans and lineups you build in Coach Studio show up here."
+        title={t("mobile.coach.plans.emptyTitle")}
+        description={t("mobile.coach.plans.emptyBody")}
       />
     );
 
@@ -76,12 +78,19 @@ export default function CoachPlans() {
     <Screen onRefresh={() => Promise.all([boards.refetch(), plans.refetch(), lineups.refetch()])}>
       {loading ? <ListSkeleton rows={4} /> : null}
       {lineups.data?.length ? (
-        <Section title="Lineups" pictogram="programme-team">
+        <Section title={t("mobile.coach.plans.lineups")} pictogram="programme-team">
           {lineups.data.map((l) => (
             <Row
               key={l.id}
-              badge={l.eventId ? <Pill label="Match set" tone="success" /> : null}
-              detail={`${l.team.name} · ${formation(l.formationId)?.name ?? "No formation"} · ${l.starters} + ${l.bench} subs`}
+              badge={
+                l.eventId ? <Pill label={t("mobile.coach.plans.matchSet")} tone="success" /> : null
+              }
+              detail={t("mobile.coach.plans.lineupDetail", {
+                team: l.team.name,
+                formation: formation(l.formationId)?.name ?? t("mobile.coach.plans.noFormation"),
+                starters: l.starters,
+                bench: l.bench,
+              })}
               title={l.title}
               onPress={() => router.push({ pathname: "/studio/lineup/[id]", params: { id: l.id } })}
             />
@@ -89,12 +98,18 @@ export default function CoachPlans() {
         </Section>
       ) : null}
       {plans.data?.length ? (
-        <Section title="Session plans" pictogram="session">
+        <Section title={t("mobile.coach.plans.sessionPlans")} pictogram="session">
           {plans.data.map((p) => (
             <Row
               key={p.id}
-              badge={p.eventId ? <Pill label="Attached" tone="success" /> : null}
-              detail={`${p.team?.name ?? "No team"} · ${p.blocks} blocks · ${p.minutes} min`}
+              badge={
+                p.eventId ? <Pill label={t("mobile.coach.plans.attached")} tone="success" /> : null
+              }
+              detail={t("mobile.coach.plans.planDetail", {
+                team: p.team?.name ?? t("mobile.coach.plans.noTeam"),
+                blocks: p.blocks,
+                minutes: p.minutes,
+              })}
               title={p.title}
               selected={wide && p.id === shownPlanId}
               onPress={() =>
@@ -107,12 +122,27 @@ export default function CoachPlans() {
         </Section>
       ) : null}
       {boards.data?.length ? (
-        <Section title="Boards" pictogram="class">
+        <Section title={t("mobile.coach.plans.boards")} pictogram="class">
           {boards.data.map((b) => (
             <Row
               key={b.id}
-              badge={b.sharedWithAthletes ? <Pill label="Shared" tone="accent" /> : null}
-              detail={`${b.team?.name ?? "Personal"} · ${b.surfaceId ? surface(b.surfaceId).label : b.mode === "sets" ? "Swim sets" : "Sequence"}${b.frames ? ` · ${b.frames} steps` : ""}`}
+              badge={
+                b.sharedWithAthletes ? (
+                  <Pill label={t("mobile.coach.plans.shared")} tone="accent" />
+                ) : null
+              }
+              detail={t(
+                b.frames ? "mobile.coach.plans.boardDetailSteps" : "mobile.coach.plans.boardDetail",
+                {
+                  team: b.team?.name ?? t("mobile.coach.plans.personal"),
+                  kind: b.surfaceId
+                    ? surface(b.surfaceId).label
+                    : b.mode === "sets"
+                      ? t("mobile.coach.plans.swimSets")
+                      : t("mobile.coach.plans.sequence"),
+                  frames: b.frames,
+                },
+              )}
               title={b.title}
               onPress={() => router.push({ pathname: "/studio/board/[id]", params: { id: b.id } })}
             />
@@ -132,8 +162,8 @@ export default function CoachPlans() {
           <DetailPlaceholder>
             <Empty
               illustration="empty-week"
-              title="No session plan selected"
-              description="Session plans you build in Coach Studio preview here."
+              title={t("mobile.coach.plans.noneSelectedTitle")}
+              description={t("mobile.coach.plans.noneSelectedBody")}
             />
           </DetailPlaceholder>
         )

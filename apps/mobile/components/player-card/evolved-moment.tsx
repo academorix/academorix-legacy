@@ -12,7 +12,8 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { transition } from "@/lib/i18n";
+import { PLAYER_TIER_KEY } from "@/lib/domain-labels";
+import { transition, useT } from "@/lib/i18n";
 
 /**
  * The "evolved" moment: when a new assessment raises the card's tier, the card lifts and
@@ -30,6 +31,7 @@ export function EvolvedMoment({
   /** Called once the moment has played (e.g. to remember the tier was seen). */
   onDone?: () => void;
 }) {
+  const t = useT();
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
   const rotate = useSharedValue(0);
@@ -74,14 +76,17 @@ export function EvolvedMoment({
           style={bannerStyle}
           accessibilityLiveRegion="polite"
           accessibilityRole="alert"
-          accessibilityLabel={`Card evolved from ${evolution.fromLabel} to ${evolution.toLabel}`}
+          accessibilityLabel={t("mobile.playerCard.evolved.a11y", {
+            from: t(PLAYER_TIER_KEY[evolution.from]),
+            to: t(PLAYER_TIER_KEY[evolution.to]),
+          })}
           className="flex-row items-center gap-2 self-start rounded-full border border-border bg-surface px-3 py-1.5"
         >
           <Text className="font-body-bold text-xs uppercase tracking-wider text-foreground">
-            Evolved
+            {t("mobile.playerCard.evolved.banner")}
           </Text>
           <Text className="font-body-semibold text-sm text-foreground">
-            {transition(evolution.fromLabel, evolution.toLabel)}
+            {transition(t(PLAYER_TIER_KEY[evolution.from]), t(PLAYER_TIER_KEY[evolution.to]))}
           </Text>
         </Animated.View>
       ) : null}

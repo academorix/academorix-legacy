@@ -24,6 +24,7 @@ import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Saved cards — brand, last 4 and expiry only (the provider holds the card). One default,
@@ -31,16 +32,17 @@ import { Card, Section } from "@/components/ui/section";
  * (expired cards can't be default/autopay, a card funding a plan can't be removed).
  */
 export default function PaymentMethods() {
+  const { t } = useI18n();
   const q = useSavedPaymentMethods();
   return (
     <>
       <Stack.Screen
         options={{
-          title: "Payment methods",
+          title: t("mobile.header.paymentMethods"),
           headerRight: () => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Add a card"
+              accessibilityLabel={t("mobile.header.addCard")}
               hitSlop={10}
               onPress={() => router.push("/payment-methods/new")}
             >
@@ -55,13 +57,13 @@ export default function PaymentMethods() {
             {methods.length === 0 ? (
               <Empty
                 icon={CreditCard}
-                title="No saved cards"
-                description="Save a card to pay invoices in a tap, or switch on autopay."
-                actionLabel="Add a card"
+                title={t("mobile.paymentMethods.emptyTitle")}
+                description={t("mobile.paymentMethods.emptyDesc")}
+                actionLabel={t("mobile.header.addCard")}
                 onAction={() => router.push("/payment-methods/new")}
               />
             ) : (
-              <Section title="Saved">
+              <Section title={t("mobile.paymentMethods.saved")}>
                 <Card className="p-0">
                   {methods.map((m, i) => (
                     <Fragment key={m.id}>
@@ -71,8 +73,7 @@ export default function PaymentMethods() {
                   ))}
                 </Card>
                 <Text className="px-1 font-body text-xs text-muted">
-                  Autopay charges one card automatically when an invoice is issued. You can save up
-                  to 5 cards.
+                  {t("mobile.paymentMethods.autopayNote")}
                 </Text>
               </Section>
             )}
@@ -80,16 +81,18 @@ export default function PaymentMethods() {
               <Button
                 variant="secondary"
                 onPress={() => router.push("/payment-methods/new")}
-                accessibilityLabel="Add a card"
+                accessibilityLabel={t("mobile.header.addCard")}
               >
                 <Icon as={Plus} size={18} />
-                <Button.Label className="font-body-semibold">Add a card</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.header.addCard")}
+                </Button.Label>
               </Button>
             ) : null}
             <View className="flex-row items-center gap-2 px-1">
               <Icon as={Lock} size={14} color="muted" />
               <Text className="flex-1 font-body text-xs text-muted">
-                We never see or store your full card number or security code.
+                {t("mobile.paymentMethods.privacy")}
               </Text>
             </View>
           </Screen>
@@ -100,6 +103,7 @@ export default function PaymentMethods() {
 }
 
 function MethodItem({ method: m }: { method: SavedPaymentMethod }) {
+  const { t } = useI18n();
   const { toast } = useToast();
   const setDefault = useSetDefaultPaymentMethod();
   const setAutopay = useSetAutopay();
@@ -109,41 +113,47 @@ function MethodItem({ method: m }: { method: SavedPaymentMethod }) {
   const soon = isCardExpiringSoon(m, today);
   const wallet = m.brand === "apple_pay" || m.brand === "google_pay";
   const label = describeMethod(m);
-  const expiry = paymentMethodExpiry(m);
+  const expiry = paymentMethodExpiry(m, expired);
   const busy = setDefault.isPending || setAutopay.isPending || remove.isPending;
 
   const makeDefault = async () => {
     try {
       await setDefault.mutateAsync({ paymentMethodId: m.id });
-      toastSuccess(toast, "Default card updated", label);
+      toastSuccess(toast, t("mobile.paymentMethods.defaultUpdated"), label);
     } catch (e) {
-      toastFailure(toast, "Couldn't change the default", e);
+      toastFailure(toast, t("mobile.paymentMethods.defaultFailed"), e);
     }
   };
   const toggleAutopay = async (enabled: boolean) => {
     try {
       await setAutopay.mutateAsync({ paymentMethodId: m.id, enabled });
-      toastSuccess(toast, enabled ? "Autopay on" : "Autopay off", label);
+      toastSuccess(
+        toast,
+        enabled ? t("mobile.paymentMethods.autopayOn") : t("mobile.paymentMethods.autopayOff"),
+        label,
+      );
     } catch (e) {
-      toastFailure(toast, "Couldn't change autopay", e);
+      toastFailure(toast, t("mobile.paymentMethods.autopayFailed"), e);
     }
   };
   const confirmRemove = () =>
     Alert.alert(
-      `Remove ${label}?`,
+      t("mobile.paymentMethods.removeTitle", { label }),
       m.autopay
-        ? "Autopay uses this card — invoices won't be paid automatically until you pick another."
-        : "You can add it again at any time.",
+        ? t("mobile.paymentMethods.removeAutopayBody")
+        : t("mobile.paymentMethods.removeBody"),
       [
-        { text: "Keep", style: "cancel" },
+        { text: t("mobile.ui.reason.keep"), style: "cancel" },
         {
-          text: "Remove",
+          text: t("mobile.paymentMethods.remove"),
           style: "destructive",
           onPress: () =>
             void remove
               .mutateAsync({ paymentMethodId: m.id })
-              .then(() => toastSuccess(toast, "Card removed", label))
-              .catch((e: unknown) => toastFailure(toast, "Couldn't remove the card", e)),
+              .then(() => toastSuccess(toast, t("mobile.paymentMethods.cardRemoved"), label))
+              .catch((e: unknown) =>
+                toastFailure(toast, t("mobile.paymentMethods.removeFailed"), e),
+              ),
         },
       ],
     );
@@ -158,36 +168,38 @@ function MethodItem({ method: m }: { method: SavedPaymentMethod }) {
           <Text className="font-body-semibold text-base text-foreground">{label}</Text>
           {expiry ? (
             <Text className={`font-body text-xs ${expired ? "text-danger" : "text-muted"}`}>
-              {expired ? expiry.replace("Expires", "Expired") : expiry}
+              {expiry}
             </Text>
           ) : null}
         </View>
         <View className="items-end gap-1">
-          {m.isDefault ? <Pill label="Default" tone="accent" /> : null}
+          {m.isDefault ? <Pill label={t("mobile.paymentMethods.default")} tone="accent" /> : null}
           {expired ? (
-            <Pill label="Expired" tone="danger" />
+            <Pill label={t("mobile.labels.state.expired")} tone="danger" />
           ) : soon ? (
-            <Pill label="Expiring soon" tone="warning" />
+            <Pill label={t("mobile.paymentMethods.expiringSoon")} tone="warning" />
           ) : null}
         </View>
       </View>
 
       <View className="flex-row items-center justify-between gap-3">
         <View className="flex-1">
-          <Text className="font-body-medium text-sm text-foreground">Autopay</Text>
+          <Text className="font-body-medium text-sm text-foreground">
+            {t("mobile.paymentMethods.autopay")}
+          </Text>
           <Text className="font-body text-xs text-muted">
             {expired
-              ? "Not available on an expired card"
+              ? t("mobile.paymentMethods.autopayExpired")
               : m.autopay
-                ? "Pays new invoices automatically"
-                : "Off"}
+                ? t("mobile.paymentMethods.autopayOnNote")
+                : t("mobile.paymentMethods.off")}
           </Text>
         </View>
         <Switch
           isSelected={m.autopay}
           isDisabled={busy || (expired && !m.autopay)}
           onSelectedChange={(v) => void toggleAutopay(v)}
-          accessibilityLabel={`Autopay with ${label}`}
+          accessibilityLabel={t("mobile.paymentMethods.autopayA11y", { label })}
         />
       </View>
 
@@ -198,9 +210,11 @@ function MethodItem({ method: m }: { method: SavedPaymentMethod }) {
             variant="secondary"
             isDisabled={busy || expired}
             onPress={() => void makeDefault()}
-            accessibilityLabel={`Make ${label} the default`}
+            accessibilityLabel={t("mobile.paymentMethods.makeDefaultA11y", { label })}
           >
-            <Button.Label className="font-body-semibold">Make default</Button.Label>
+            <Button.Label className="font-body-semibold">
+              {t("mobile.paymentMethods.makeDefault")}
+            </Button.Label>
           </Button>
         ) : null}
         <Button
@@ -208,9 +222,11 @@ function MethodItem({ method: m }: { method: SavedPaymentMethod }) {
           variant="ghost"
           isDisabled={busy}
           onPress={confirmRemove}
-          accessibilityLabel={`Remove ${label}`}
+          accessibilityLabel={t("mobile.paymentMethods.removeA11y", { label })}
         >
-          <Button.Label className="font-body-semibold text-danger">Remove</Button.Label>
+          <Button.Label className="font-body-semibold text-danger">
+            {t("mobile.paymentMethods.remove")}
+          </Button.Label>
         </Button>
       </View>
     </View>

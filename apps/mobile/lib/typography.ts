@@ -96,11 +96,15 @@ export interface ScriptFonts {
 
 const NATIVE_FONTS: Record<Script, ScriptFonts> = {
   latin: {
-    title: "Barlow_600SemiBold",
+    title: "Barlow_600SemiBold", // i18n-ignore: font family name
     pageTitle: "BarlowCondensed_800ExtraBold_Italic",
     tabLabel: undefined,
   },
-  arabic: { title: "Tajawal_700Bold", pageTitle: "Changa_700Bold", tabLabel: "Tajawal_500Medium" },
+  arabic: {
+    title: "Tajawal_700Bold", // i18n-ignore: font family name
+    pageTitle: "Changa_700Bold",
+    tabLabel: "Tajawal_500Medium",
+  },
 };
 
 let current: Script = "latin";

@@ -1,6 +1,6 @@
 import type { CaseView } from "@academorix/api";
 import { useReplyToCase, useResolutionCase } from "@academorix/api/react";
-import { CASE_CATEGORY_LABELS, formatMoney, type CaseId } from "@academorix/domain";
+import { formatMoney, type CaseId } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button, TextArea, useToast } from "heroui-native";
 import { CircleCheck, Clock, ShoppingBag } from "lucide-react-native";
@@ -18,12 +18,15 @@ import { Card, Section } from "@/components/ui/section";
 import { Heading } from "@/components/ui/typography";
 import { shortDate, time } from "@/lib/format";
 import { useSignedIn } from "@/lib/session";
+import { useI18n } from "@/lib/i18n";
+import { CASE_CATEGORY_KEY } from "@/lib/link-case-labels";
+import type { AcademorixMessageKey } from "@/lib/message";
 
-const OUTCOME: Record<NonNullable<CaseView["outcome"]>["kind"], string> = {
-  credit: "Wallet credit",
-  refund: "Refund",
-  no_action: "No change needed",
-  other: "Outcome",
+const OUTCOME: Record<NonNullable<CaseView["outcome"]>["kind"], AcademorixMessageKey> = {
+  credit: "mobile.cases.outcome.credit",
+  refund: "mobile.cases.outcome.refund",
+  no_action: "mobile.cases.outcome.no_action",
+  other: "mobile.cases.outcome.other",
 };
 
 const when = (iso: string) => `${shortDate(iso)}, ${time(iso)}`;
@@ -33,17 +36,19 @@ const when = (iso: string) => `${shortDate(iso)}, ${time(iso)}`;
  * Internal staff notes never reach the family (the server strips them).
  */
 export default function CaseDetail() {
+  const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useResolutionCase((id ?? null) as CaseId | null);
   return (
     <>
-      <Stack.Screen options={{ title: q.data ? q.data.number : "Request" }} />
+      <Stack.Screen options={{ title: q.data ? q.data.number : t("mobile.header.request") }} />
       <QueryState query={q}>{(c) => <CaseBody c={c} onRefresh={() => q.refetch()} />}</QueryState>
     </>
   );
 }
 
 function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unknown> }) {
+  const { t } = useI18n();
   const { me } = useSignedIn();
   const reply = useReplyToCase();
   const { toast } = useToast();
@@ -58,9 +63,9 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
     try {
       await reply.mutateAsync({ caseId: c.id, body: text });
       setBody("");
-      toastSuccess(toast, "Message sent");
+      toastSuccess(toast, t("mobile.cases.detail.sent"));
     } catch (e) {
-      toastFailure(toast, "Couldn't send your message", e);
+      toastFailure(toast, t("mobile.cases.detail.sendFailed"), e);
     }
   };
 
@@ -91,15 +96,21 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
         <Card className="gap-3">
           <View className="flex-row items-start justify-between gap-3">
             <Heading className="flex-1 text-lg">{c.subject}</Heading>
-            <Pill label={st.label} tone={st.tone} />
+            <Pill label={t(st.labelKey)} tone={st.tone} />
           </View>
           <Text className="font-body text-xs text-muted">
-            {[CASE_CATEGORY_LABELS[c.category], c.athleteName, `Opened ${shortDate(c.openedAt)}`]
+            {[
+              t(CASE_CATEGORY_KEY[c.category]),
+              c.athleteName,
+              t("mobile.cases.detail.opened", { date: shortDate(c.openedAt) }),
+            ]
               .filter(Boolean)
               .join(" · ")}
           </Text>
           {c.assigneeName ? (
-            <Text className="font-body text-xs text-muted">With {c.assigneeName}</Text>
+            <Text className="font-body text-xs text-muted">
+              {t("mobile.cases.detail.with", { name: c.assigneeName })}
+            </Text>
           ) : null}
         </Card>
 
@@ -108,23 +119,23 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
             tone={c.sla.breached ? "warning" : c.status === "awaiting_family" ? "warning" : "info"}
             title={
               c.status === "awaiting_family"
-                ? "The academy is waiting for your reply"
+                ? t("mobile.cases.detail.waitingTitle")
                 : c.sla.breached
-                  ? "We're running late — sorry"
-                  : `We aim to reply by ${when(c.sla.dueAt)}`
+                  ? t("mobile.cases.detail.lateTitle")
+                  : t("mobile.cases.detail.aimTitle", { when: when(c.sla.dueAt) })
             }
             icon={Clock}
           >
             {c.status === "awaiting_family"
-              ? "Answer below so they can finish sorting this out."
+              ? t("mobile.cases.detail.waitingBody")
               : c.sla.breached
-                ? `We aimed to reply by ${when(c.sla.dueAt)}. Someone will be with you shortly.`
-                : "You'll get a notification when someone replies."}
+                ? t("mobile.cases.detail.lateBody", { when: when(c.sla.dueAt) })
+                : t("mobile.cases.detail.notifyBody")}
           </Callout>
         ) : null}
 
         {c.outcome ? (
-          <Callout tone="success" title={OUTCOME[c.outcome.kind]} icon={CircleCheck}>
+          <Callout tone="success" title={t(OUTCOME[c.outcome.kind])} icon={CircleCheck}>
             {`${c.outcome.amount ? `${formatMoney(c.outcome.amount)} · ` : ""}${c.outcome.summary}`}
           </Callout>
         ) : null}
@@ -133,19 +144,27 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
           <Card className="p-0">
             <NavRow
               icon={ShoppingBag}
-              title={c.orderNumber ? `Order ${c.orderNumber}` : "Related order"}
+              title={
+                c.orderNumber
+                  ? t("mobile.cases.detail.order", { number: c.orderNumber })
+                  : t("mobile.cases.detail.relatedOrder")
+              }
               onPress={() => router.push({ pathname: "/orders/[id]", params: { id: c.orderId! } })}
             />
           </Card>
         ) : null}
 
-        <Section title="Conversation">
+        <Section title={t("mobile.cases.detail.conversation")}>
           <View className="gap-3" accessibilityRole="list">
             {thread.map((m) => (
               <View
                 key={m.key}
                 accessible
-                accessibilityLabel={`${m.mine ? "You" : m.byName}, ${when(m.at)}: ${m.body}`}
+                accessibilityLabel={t("mobile.cases.detail.messageA11y", {
+                  who: m.mine ? t("mobile.cases.detail.you") : m.byName,
+                  when: when(m.at),
+                  body: m.body,
+                })}
                 className={`max-w-[85%] gap-1 rounded-md border p-3 ${
                   m.mine
                     ? "self-end border-border bg-surface-secondary"
@@ -153,7 +172,10 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
                 }`}
               >
                 <Text className="font-body-semibold text-xs text-muted">
-                  {m.mine ? "You" : m.byName} · {when(m.at)}
+                  {t("mobile.cases.detail.messageMeta", {
+                    who: m.mine ? t("mobile.cases.detail.you") : m.byName,
+                    when: when(m.at),
+                  })}
                 </Text>
                 <Text className="font-body text-sm text-foreground">{m.body}</Text>
               </View>
@@ -166,25 +188,27 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
             <TextArea
               value={body}
               onChangeText={setBody}
-              placeholder={finished ? "Still need help? Write a reply" : "Write a reply"}
-              accessibilityLabel="Reply"
+              placeholder={
+                finished ? t("mobile.cases.detail.replyFinished") : t("mobile.cases.detail.reply")
+              }
+              accessibilityLabel={t("mobile.cases.detail.replyA11y")}
               numberOfLines={3}
               maxLength={2000}
             />
             <Button
               isDisabled={!body.trim() || reply.isPending}
               onPress={() => void send()}
-              accessibilityLabel="Send reply"
+              accessibilityLabel={t("mobile.cases.detail.sendA11y")}
             >
               {reply.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
-                {reply.isPending ? "Sending…" : "Send"}
+                {reply.isPending ? t("mobile.cases.detail.sending") : t("mobile.cases.detail.send")}
               </Button.Label>
             </Button>
           </View>
         ) : (
           <Text className="px-1 font-body text-sm text-muted">
-            This request is closed. Need more help? Start a new one from Get help.
+            {t("mobile.cases.detail.closed")}
           </Text>
         )}
       </Screen>

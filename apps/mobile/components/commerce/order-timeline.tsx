@@ -5,13 +5,15 @@ import { Text, View } from "react-native";
 import { Icon } from "@/components/ui/icon";
 import { shortDate } from "@/lib/format";
 
-import { ORDER_STEP } from "./labels";
+import { ORDER_STEP_KEY } from "./labels";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
-const STATE_WORD: Record<OrderTimelineStep["state"], string> = {
-  done: "done",
-  current: "current",
-  skipped: "skipped",
-  upcoming: "not yet",
+const STATE_WORD: Record<OrderTimelineStep["state"], AcademorixMessageKey> = {
+  done: "mobile.commerce.orderTimeline.state.done",
+  current: "mobile.commerce.orderTimeline.state.current",
+  skipped: "mobile.commerce.orderTimeline.state.skipped",
+  upcoming: "mobile.commerce.orderTimeline.state.upcoming",
 };
 
 const OFF_PATH = new Set(["cancelled", "partially_refunded", "refunded"]);
@@ -21,14 +23,15 @@ const OFF_PATH = new Set(["cancelled", "partially_refunded", "refunded"]);
  * (Cancelled / Partially refunded / Refunded). Every step has an icon and a spoken state.
  */
 export function OrderTimeline({ steps }: { steps: readonly OrderTimelineStep[] }) {
+  const { t } = useI18n();
   return (
     <View accessibilityRole="list">
       {steps.map((s, i) => {
         const last = i === steps.length - 1;
         const off = OFF_PATH.has(s.status);
         const reached = s.state === "done" || s.state === "current";
-        const title = ORDER_STEP[s.status];
-        const label = `${title}, ${STATE_WORD[s.state]}${s.at ? `, ${shortDate(s.at)}` : ""}`;
+        const title = t(ORDER_STEP_KEY[s.status]);
+        const label = `${title}, ${t(STATE_WORD[s.state])}${s.at ? `, ${shortDate(s.at)}` : ""}`;
         const dot =
           s.state === "current"
             ? off
@@ -87,14 +90,20 @@ export function OrderTimeline({ steps }: { steps: readonly OrderTimelineStep[] }
                   {title}
                 </Text>
                 {s.state === "current" ? (
-                  <Text className="font-body-semibold text-xs text-muted">Where it is now</Text>
+                  <Text className="font-body-semibold text-xs text-muted">
+                    {t("mobile.commerce.orderTimeline.whereNow")}
+                  </Text>
                 ) : null}
               </View>
               <Text
                 className="font-body text-sm text-muted"
                 style={{ fontVariant: ["tabular-nums"] }}
               >
-                {s.at ? shortDate(s.at) : s.state === "skipped" ? "Skipped" : "—"}
+                {s.at
+                  ? shortDate(s.at)
+                  : s.state === "skipped"
+                    ? t("mobile.commerce.orderTimeline.skipped")
+                    : "—"}
               </Text>
             </View>
           </View>

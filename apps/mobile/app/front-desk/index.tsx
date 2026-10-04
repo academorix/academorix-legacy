@@ -1,6 +1,6 @@
 import type { ArrivalRow, ReceptionSession } from "@academorix/api";
 import { useDeskCheckIn, useReceptionBoard } from "@academorix/api/react";
-import { ARRIVAL_STATE_LABELS, type ArrivalState, type Id } from "@academorix/domain";
+import type { ArrivalState, Id } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
 import * as Haptics from "expo-haptics";
 import { PressableFeedback, useToast } from "heroui-native";
@@ -15,6 +15,8 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { time } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
 /*
  * Front desk — quick check-in at the gate (M9). For staff holding `reception.checkin`:
@@ -33,7 +35,18 @@ const TONE: Record<ArrivalState, Tone> = {
   picked_up: "neutral",
 };
 
+const ARRIVAL_LABEL: Record<ArrivalState, AcademorixMessageKey> = {
+  expected: "mobile.frontDesk.state.expected",
+  not_coming: "mobile.frontDesk.state.notComing",
+  arrived: "mobile.frontDesk.state.arrived",
+  checked_in: "mobile.frontDesk.state.checkedIn",
+  in_session: "mobile.frontDesk.state.inSession",
+  done: "mobile.frontDesk.state.done",
+  picked_up: "mobile.frontDesk.state.pickedUp",
+};
+
 export default function FrontDeskScreen() {
+  const { t } = useI18n();
   const allowed = useCan("reception.checkin");
   const board = useReceptionBoard(undefined, allowed);
   const [picked, setPicked] = useState<string | null>(null);
@@ -43,8 +56,8 @@ export default function FrontDeskScreen() {
       <View className="flex-1 bg-background">
         <Empty
           icon={DoorOpen}
-          title="Front desk isn't part of your role"
-          description="Ask an academy admin if you should be checking athletes in."
+          title={t("mobile.frontDesk.noAccessTitle")}
+          description={t("mobile.frontDesk.noAccessDescription")}
         />
       </View>
     );
@@ -58,8 +71,8 @@ export default function FrontDeskScreen() {
             return (
               <Empty
                 icon={DoorOpen}
-                title="No sessions to check in today"
-                description="Pull down to refresh."
+                title={t("mobile.frontDesk.emptyTitle")}
+                description={t("mobile.frontDesk.emptyDescription")}
               />
             );
           // Default: the session arriving now, else the next, else the first.
@@ -72,9 +85,9 @@ export default function FrontDeskScreen() {
           return (
             <>
               <View className="flex-row gap-3">
-                <Stat label="Here" value={b.totals.here} />
-                <Stat label="Expected" value={b.totals.expected} />
-                <Stat label="Picked up" value={b.totals.pickedUp} />
+                <Stat label={t("mobile.frontDesk.stat.here")} value={b.totals.here} />
+                <Stat label={t("mobile.frontDesk.stat.expected")} value={b.totals.expected} />
+                <Stat label={t("mobile.frontDesk.stat.pickedUp")} value={b.totals.pickedUp} />
               </View>
               {sessions.length > 1 ? (
                 <View accessibilityRole="tablist" className="flex-row flex-wrap gap-2">
@@ -85,7 +98,11 @@ export default function FrontDeskScreen() {
                         key={s.eventId}
                         accessibilityRole="tab"
                         accessibilityState={{ selected: on }}
-                        accessibilityLabel={`${s.title}, ${s.teamName}, ${time(s.startsAt)}`}
+                        accessibilityLabel={t("mobile.frontDesk.sessionChipLabel", {
+                          title: s.title,
+                          team: s.teamName,
+                          time: time(s.startsAt),
+                        })}
                         onPress={() => {
                           void Haptics.selectionAsync();
                           setPicked(s.eventId);
@@ -120,6 +137,7 @@ function Stat({ label, value }: { label: string; value: number }) {
 }
 
 function SessionRoster({ s }: { s: ReceptionSession }) {
+  const { t } = useI18n();
   const checkIn = useDeskCheckIn();
   const { toast } = useToast();
   const mark = (a: ArrivalRow) => {
@@ -130,7 +148,7 @@ function SessionRoster({ s }: { s: ReceptionSession }) {
         onError: (e) =>
           toast.show({
             variant: "danger",
-            label: "Couldn't check in",
+            label: t("mobile.frontDesk.checkInFailed"),
             description: e instanceof Error ? e.message : undefined,
           }),
       },
@@ -143,7 +161,11 @@ function SessionRoster({ s }: { s: ReceptionSession }) {
           {time(s.startsAt)}–{time(s.endsAt)} · {s.venue}
         </Title>
         <Text className="font-body text-sm text-muted">
-          {s.counts.here} here · {s.counts.expected} expected · {s.counts.notComing} not coming
+          {t("mobile.frontDesk.counts", {
+            here: s.counts.here,
+            expected: s.counts.expected,
+            notComing: s.counts.notComing,
+          })}
         </Text>
       </View>
       <View className="mt-3 overflow-hidden rounded-md border border-border bg-surface">
@@ -157,12 +179,12 @@ function SessionRoster({ s }: { s: ReceptionSession }) {
             >
               <View className="flex-1 gap-1">
                 <Text className="font-body-semibold text-base text-foreground">{a.name}</Text>
-                <Pill label={ARRIVAL_STATE_LABELS[a.state]} tone={TONE[a.state]} />
+                <Pill label={t(ARRIVAL_LABEL[a.state])} tone={TONE[a.state]} />
               </View>
               {canMark ? (
                 <PressableFeedback
                   accessibilityRole="button"
-                  accessibilityLabel={`Check in ${a.name}`}
+                  accessibilityLabel={t("mobile.frontDesk.checkInLabel", { name: a.name })}
                   accessibilityState={{ busy: !!pending }}
                   isDisabled={!!pending}
                   onPress={() => mark(a)}
@@ -170,7 +192,7 @@ function SessionRoster({ s }: { s: ReceptionSession }) {
                 >
                   <Icon as={Check} size={18} color="accent-foreground" />
                   <Text className="font-body-semibold text-accent-foreground">
-                    {pending ? "Checking…" : "Check in"}
+                    {pending ? t("mobile.frontDesk.checkingIn") : t("mobile.frontDesk.checkIn")}
                   </Text>
                 </PressableFeedback>
               ) : null}

@@ -6,6 +6,7 @@ import { ChevronRight, FingerprintPattern, MapPin, type LucideIcon } from "lucid
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Section } from "@/components/ui/section";
+import { useI18n } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
 
 /**
@@ -13,6 +14,7 @@ import { useRouteOn } from "@/lib/modules";
  * public booking and has a space to book) and Academorix ID sharing (pending requests badged).
  */
 export function FamilyServices() {
+  const { t } = useI18n();
   // A service whose module is off in this environment is neither fetched nor offered.
   const facilitiesOn = useRouteOn("/facilities");
   const idsOn = useRouteOn("/academorix-id");
@@ -24,24 +26,24 @@ export function FamilyServices() {
   const pending = ids.data?.requests.filter((r) => r.canDecide).length ?? 0;
   if (!canBook && !people) return null;
   return (
-    <Section title="Services" pictogram="venue">
+    <Section title={t("mobile.family.services.title")} pictogram="venue">
       <ListGroup className="rounded-md">
         {canBook ? (
           <Row
             icon={MapPin}
-            title="Book a court or lane"
-            description="Hire a space at the academy"
+            title={t("mobile.family.services.bookTitle")}
+            description={t("mobile.family.services.bookDescription")}
             href="/facilities"
           />
         ) : null}
         {people ? (
           <Row
             icon={FingerprintPattern}
-            title="Academorix ID & sharing"
+            title={t("mobile.family.services.idTitle")}
             description={
               pending
-                ? `${pending} request${pending === 1 ? "" : "s"} waiting for you`
-                : "Who can see your family's records"
+                ? t("mobile.family.services.idPending", { count: pending })
+                : t("mobile.family.services.idDescription")
             }
             href="/academorix-id"
             badge={pending ? String(pending) : undefined}

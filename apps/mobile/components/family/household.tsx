@@ -16,26 +16,28 @@ import { Card, Section } from "@/components/ui/section";
 import { FamilyServices } from "./family-services";
 import { Empty } from "@/components/ui/empty";
 import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
-const RELATIONSHIP: Record<Relationship, string> = {
-  mother: "Mother",
-  father: "Father",
-  grandparent: "Grandparent",
-  guardian: "Legal guardian",
-  other_relative: "Other relative",
-  carer: "Carer",
-  other: "Guardian",
+const RELATIONSHIP: Record<Relationship, AcademorixMessageKey> = {
+  mother: "mobile.labels.relation.mother",
+  father: "mobile.labels.relation.father",
+  grandparent: "mobile.labels.relation.grandparent",
+  guardian: "mobile.labels.relation.guardian",
+  other_relative: "mobile.labels.relation.otherRelative",
+  carer: "mobile.labels.relation.carer",
+  other: "mobile.family.household.relationOther",
 };
 
 /** The family's household: the children on the account, then the guardians linked to them. */
 export function Household() {
+  const { t } = useI18n();
   const family = useFamily();
   const children = family.data?.children ?? [];
   if (family.isLoading) return <Skeleton className="h-40 w-full rounded-md" />;
   if (children.length === 0) return null;
   return (
     <View className="gap-6">
-      <Section title="Children" pictogram="athlete">
+      <Section title={t("mobile.family.household.children")} pictogram="athlete">
         <Card className="p-0">
           {children.map((c, i) => (
             <Fragment key={c.athlete.id}>
@@ -45,7 +47,7 @@ export function Household() {
           ))}
         </Card>
       </Section>
-      <Section title="Guardians" pictogram="guardian">
+      <Section title={t("mobile.family.household.guardians")} pictogram="guardian">
         <Guardians guardians={family.data?.guardians ?? []} single={children.length === 1} />
       </Section>
       <FamilyServices />
@@ -54,12 +56,16 @@ export function Household() {
 }
 
 function ChildRow({ child }: { child: ChildSummary }) {
+  const { t } = useI18n();
   const { athlete, age, enrollments } = child;
   const sports = [...new Set(enrollments.map((e) => e.sportKey))];
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`${athlete.firstName} ${athlete.lastName}, age ${age}. Opens profile`}
+      accessibilityLabel={t("mobile.family.household.childA11y", {
+        name: `${athlete.firstName} ${athlete.lastName}`,
+        age,
+      })}
       onPress={() => router.push({ pathname: "/players/[id]", params: { id: athlete.id } })}
       className="flex-row items-center gap-3 px-4 py-3"
     >
@@ -74,7 +80,7 @@ function ChildRow({ child }: { child: ChildSummary }) {
           {athlete.firstName} {athlete.lastName}
         </Text>
         <Text className="font-body text-sm text-muted">
-          Age {age}
+          {t("mobile.family.childCard.age", { age })}
           {enrollments.length ? ` · ${enrollments.map((e) => e.team.name).join(" · ")}` : ""}
         </Text>
         {sports.length ? (
@@ -111,8 +117,16 @@ function Guardians({
   return (
     <Card className="p-0">
       {guardians.map((g, i) => {
-        const roles = [...new Set(g.children.map((c) => RELATIONSHIP[c.relationship]))].join(" · ");
-        const of = single ? "" : ` of ${g.children.map((c) => c.firstName).join(" & ")}`;
+        const rolesList = [...new Set(g.children.map((c) => t(RELATIONSHIP[c.relationship])))].join(
+          " · ",
+        );
+        const rolesText = single
+          ? rolesList
+          : t("mobile.family.household.rolesOf", {
+              roles: rolesList,
+              names: g.children.map((c) => c.firstName).join(" & "),
+            });
+        const fullName = `${g.user.firstName} ${g.user.lastName}`;
         const primary = g.children.some((c) => c.isPrimary);
         const pays = g.children.filter((c) => c.isPayer).map((c) => c.firstName);
         return (
@@ -120,26 +134,36 @@ function Guardians({
             {i > 0 ? <View className="mx-4 h-px bg-border" /> : null}
             <View
               accessible
-              accessibilityLabel={`${g.user.firstName} ${g.user.lastName}${g.isYou ? ", you" : ""}, ${roles}${of}${primary ? ", primary contact" : ""}${pays.length ? `, pays for ${pays.join(" and ")}` : ""}`}
+              accessibilityLabel={t("mobile.family.household.guardianA11y", {
+                name: fullName,
+                isYou: g.isYou ? "yes" : "no",
+                roles: rolesText,
+                primary: primary ? "yes" : "no",
+                hasPays: pays.length ? "yes" : "no",
+                payees: pays.join(" & "),
+              })}
               className="flex-row items-center gap-3 px-4 py-3"
             >
               <Avatar firstName={g.user.firstName} lastName={g.user.lastName} seed={g.user.id} />
               <View className="flex-1">
                 <Text className="font-body-semibold text-base text-foreground">
-                  {g.user.firstName} {g.user.lastName}
-                  {g.isYou ? " (you)" : ""}
+                  {t("mobile.family.household.guardianName", {
+                    name: fullName,
+                    isYou: g.isYou ? "yes" : "no",
+                  })}
                 </Text>
-                <Text className="font-body text-sm text-muted">
-                  {roles}
-                  {of}
-                </Text>
+                <Text className="font-body text-sm text-muted">{rolesText}</Text>
                 {pays.length ? (
                   <Text className="font-body text-xs text-muted">
-                    Pays {single ? "the membership" : `for ${pays.join(" & ")}`}
+                    {single
+                      ? t("mobile.family.household.paysMembership")
+                      : t("mobile.family.household.paysFor", { names: pays.join(" & ") })}
                   </Text>
                 ) : null}
               </View>
-              {primary ? <Pill label="Primary contact" tone="accent" /> : null}
+              {primary ? (
+                <Pill label={t("mobile.family.household.primaryContact")} tone="accent" />
+              ) : null}
             </View>
           </Fragment>
         );

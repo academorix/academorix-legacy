@@ -9,19 +9,26 @@ import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { shortDate } from "@/lib/format";
 
-import { ORDER_KIND, ORDER_STATUS } from "./labels";
+import { ORDER_KIND_KEY, ORDER_STATUS } from "./labels";
+import { useI18n } from "@/lib/i18n";
 
 /** One order in a list: summary, kinds + children, date, total and status. */
 export function OrderRow({ order }: { order: OrderRowData }) {
+  const { t } = useI18n();
   const s = ORDER_STATUS[order.status];
   const toPay = order.status === "pending_payment";
-  const kinds = order.kinds.map((k) => ORDER_KIND[k]).join(", ");
+  const kinds = order.kinds.map((k) => t(ORDER_KIND_KEY[k])).join(", ");
   const who = order.athleteNames.join(", ");
   const total = formatMoney(order.total);
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`Order ${order.number}, ${order.summary}, ${total}, ${s.label}`}
+      accessibilityLabel={t("mobile.commerce.orderRow.a11y", {
+        number: order.number,
+        summary: order.summary,
+        total,
+        status: t(s.labelKey),
+      })}
       onPress={() => router.push({ pathname: "/orders/[id]", params: { id: order.id } })}
       className="flex-row items-center gap-3 px-4 py-3"
     >
@@ -48,7 +55,7 @@ export function OrderRow({ order }: { order: OrderRowData }) {
         >
           {total}
         </Text>
-        <Pill label={s.label} tone={s.tone} />
+        <Pill label={t(s.labelKey)} tone={s.tone} />
       </View>
       <Icon as={ChevronRight} mirror size={18} color="muted" />
     </PressableFeedback>

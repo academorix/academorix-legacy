@@ -9,6 +9,8 @@ import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Title } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
+import { CASE_CATEGORY_KEY } from "@/lib/link-case-labels";
 import { verticalScrollProps } from "@/lib/scroll";
 
 const CATEGORIES = Object.keys(CASE_CATEGORY_LABELS) as CaseCategory[];
@@ -19,6 +21,7 @@ const RECENT_ORDERS = 6;
  * happened. Opens straight into the new thread. A native formSheet route.
  */
 export default function NewCase() {
+  const { t } = useI18n();
   const params = useLocalSearchParams<{ orderId?: string; athleteId?: string }>();
   const family = useFamily();
   const orders = useMyOrders();
@@ -45,9 +48,9 @@ export default function NewCase() {
 
   const problem =
     subject.trim().length < 4
-      ? "Add a short subject"
+      ? t("mobile.cases.new.problemSubject")
       : description.trim().length < 10
-        ? "Describe what happened (at least 10 characters)"
+        ? t("mobile.cases.new.problemDescription")
         : null;
 
   const submit = async () => {
@@ -61,10 +64,14 @@ export default function NewCase() {
         orderId,
         athleteId,
       });
-      toastSuccess(toast, "Request sent", `${c.number} · we'll reply here`);
+      toastSuccess(
+        toast,
+        t("mobile.cases.new.sent"),
+        t("mobile.cases.new.sentBody", { number: c.number }),
+      );
       router.replace({ pathname: "/cases/[id]", params: { id: c.id } });
     } catch (e) {
-      toastFailure(toast, "Couldn't send your request", e);
+      toastFailure(toast, t("mobile.cases.new.sendFailed"), e);
     }
   };
 
@@ -79,17 +86,15 @@ export default function NewCase() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="gap-1">
-          <Title>Get help</Title>
-          <Text className="font-body text-sm text-muted">
-            The academy team reads every request.
-          </Text>
+          <Title>{t("mobile.header.getHelp")}</Title>
+          <Text className="font-body text-sm text-muted">{t("mobile.cases.new.intro")}</Text>
         </View>
 
-        <ChoiceGroup label="What's it about?">
+        <ChoiceGroup label={t("mobile.cases.new.about")}>
           {CATEGORIES.map((c) => (
             <ChoiceChip
               key={c}
-              label={CASE_CATEGORY_LABELS[c]}
+              label={t(CASE_CATEGORY_KEY[c])}
               selected={category === c}
               onPress={() => setCategory(c)}
             />
@@ -97,9 +102,9 @@ export default function NewCase() {
         </ChoiceGroup>
 
         {children.length > 0 ? (
-          <ChoiceGroup label="Which child? (optional)">
+          <ChoiceGroup label={t("mobile.cases.new.whichChild")}>
             <ChoiceChip
-              label="Not about a child"
+              label={t("mobile.cases.new.notAboutChild")}
               selected={athleteId === null}
               onPress={() => setAthleteId(null)}
             />
@@ -115,8 +120,12 @@ export default function NewCase() {
         ) : null}
 
         {orderChoices.length > 0 ? (
-          <ChoiceGroup label="Which order? (optional)">
-            <ChoiceChip label="None" selected={orderId === null} onPress={() => setOrderId(null)} />
+          <ChoiceGroup label={t("mobile.cases.new.whichOrder")}>
+            <ChoiceChip
+              label={t("mobile.cases.new.none")}
+              selected={orderId === null}
+              onPress={() => setOrderId(null)}
+            />
             {orderChoices.map((o) => (
               <ChoiceChip
                 key={o.id}
@@ -129,21 +138,21 @@ export default function NewCase() {
         ) : null}
 
         <TextField isRequired isInvalid={submitted && subject.trim().length < 4}>
-          <Label>Subject</Label>
+          <Label>{t("mobile.cases.new.subject")}</Label>
           <Input
             value={subject}
             onChangeText={setSubject}
-            placeholder="e.g. Charged twice for camp"
+            placeholder={t("mobile.cases.new.subjectPlaceholder")}
             maxLength={80}
           />
         </TextField>
 
         <TextField isRequired isInvalid={submitted && description.trim().length < 10}>
-          <Label>What happened?</Label>
+          <Label>{t("mobile.cases.new.whatHappened")}</Label>
           <TextArea
             value={description}
             onChangeText={setDescription}
-            placeholder="Dates, sessions, amounts — anything that helps"
+            placeholder={t("mobile.cases.new.whatHappenedPlaceholder")}
             numberOfLines={5}
             maxLength={2000}
           />
@@ -159,11 +168,11 @@ export default function NewCase() {
           size="lg"
           isDisabled={open.isPending}
           onPress={() => void submit()}
-          accessibilityLabel="Send request"
+          accessibilityLabel={t("mobile.cases.new.send")}
         >
           {open.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {open.isPending ? "Sending…" : "Send request"}
+            {open.isPending ? t("mobile.cases.detail.sending") : t("mobile.cases.new.send")}
           </Button.Label>
         </Button>
       </ScrollView>

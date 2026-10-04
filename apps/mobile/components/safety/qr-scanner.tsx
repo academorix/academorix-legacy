@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
+import { useT } from "@/lib/i18n";
 
 /**
  * Full-screen QR scanner for the pickup gate (expo-camera). Only a pickup QR (or a bare 6-digit
@@ -25,6 +26,7 @@ export function QrScanner({
   onClose: () => void;
   onCode: (code: string) => void;
 }) {
+  const t = useT();
   const [permission, requestPermission] = useCameraPermissions();
   const [hint, setHint] = useState<string | null>(null);
   const handled = useRef(false);
@@ -34,7 +36,7 @@ export function QrScanner({
     if (handled.current) return;
     const code = parsePickupQr(r.data);
     if (!code) {
-      setHint("Not a pickup code. Ask for the QR in the guardian's app.");
+      setHint(t("mobile.safety.qr.notPickup"));
       return;
     }
     handled.current = true;
@@ -63,18 +65,21 @@ export function QrScanner({
           />
         ) : (
           <View className="flex-1 items-center justify-center gap-4 bg-background px-8">
-            <Title className="text-center">Scan the pickup QR</Title>
+            <Title className="text-center">{t("mobile.safety.qr.title")}</Title>
             <Text className="text-center font-body text-sm text-muted">
-              Academorix needs the camera to read the QR code in the guardian's app. Nothing is
-              recorded.
+              {t("mobile.safety.qr.permission")}
             </Text>
             {permission && !permission.canAskAgain ? (
               <Button size="lg" onPress={() => void Linking.openSettings()}>
-                <Button.Label className="font-body-semibold">Open Settings</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.safety.qr.openSettings")}
+                </Button.Label>
               </Button>
             ) : (
               <Button size="lg" onPress={() => void requestPermission()}>
-                <Button.Label className="font-body-semibold">Allow camera</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.safety.qr.allowCamera")}
+                </Button.Label>
               </Button>
             )}
           </View>
@@ -84,7 +89,7 @@ export function QrScanner({
           <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
             <View className="size-64 rounded-md border-4 border-white/90" />
             <Text className="mt-6 px-8 text-center font-body-semibold text-base text-white">
-              {hint ?? "Point at the QR code in the guardian's app"}
+              {hint ?? t("mobile.safety.qr.point")}
             </Text>
           </View>
         ) : null}
@@ -92,7 +97,7 @@ export function QrScanner({
         <Pressable
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Close scanner"
+          accessibilityLabel={t("mobile.safety.qr.close")}
           hitSlop={12}
           style={{ top: insets.top + 12 }}
           className="absolute end-5 size-11 items-center justify-center rounded-full bg-black/60"

@@ -1,6 +1,5 @@
 import type { FamilySafetyChild } from "@academorix/api";
 import { useFamilySafety } from "@academorix/api/react";
-import { AUTONOMY_LABELS, SESSION_STAGE_LABELS } from "@academorix/domain";
 import { Stack, router } from "expo-router";
 import {
   Activity,
@@ -21,15 +20,19 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { Heading } from "@/components/ui/typography";
+import { AUTONOMY_KEYS, SESSION_STAGE_KEYS } from "@/components/safety/domain-labels";
 import { splitName } from "@/components/safety/labels";
 import { time } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import type { T } from "@/lib/message";
 
 /** Guardian safety hub: per child — live tracker, pickup codes, incidents, consents, medical, access log. */
 export default function SafetyHub() {
+  const { t } = useI18n();
   const q = useFamilySafety();
   return (
     <>
-      <Stack.Screen options={{ title: "Safety" }} />
+      <Stack.Screen options={{ title: t("mobile.safety.hub.title") }} />
       <QueryState query={q}>
         {(d) => (
           <Screen onRefresh={() => q.refetch()}>
@@ -38,15 +41,11 @@ export default function SafetyHub() {
                 tone="danger"
                 role="alert"
                 icon={Megaphone}
-                title={
-                  d.openAlerts === 1
-                    ? "1 emergency alert needs your answer"
-                    : `${d.openAlerts} emergency alerts need your answer`
-                }
+                title={t("mobile.safety.hub.alertsNeedAnswer", { count: d.openAlerts })}
                 onPress={() => router.push("/safety/alerts")}
-                accessibilityHint="Opens the alert so you can tell the academy you're safe"
+                accessibilityHint={t("mobile.safety.hub.alertsHint")}
               >
-                Tap to tell the academy you're safe or need help.
+                {t("mobile.safety.hub.alertsBody")}
               </Callout>
             ) : null}
 
@@ -54,13 +53,17 @@ export default function SafetyHub() {
               <ChildSafety key={c.athleteId} child={c} />
             ))}
 
-            <Section title="Academy alerts">
+            <Section title={t("mobile.safety.hub.academyAlerts")}>
               <RowGroup>
                 <LinkRow
                   first
                   icon={Megaphone}
-                  title="Emergency alerts"
-                  detail={d.openAlerts ? `${d.openAlerts} open` : "No open alerts"}
+                  title={t("mobile.safety.hub.emergencyAlerts")}
+                  detail={
+                    d.openAlerts
+                      ? t("mobile.safety.hub.openCount", { count: d.openAlerts })
+                      : t("mobile.safety.hub.noOpenAlerts")
+                  }
                   onPress={() => router.push("/safety/alerts")}
                 />
               </RowGroup>
@@ -72,17 +75,25 @@ export default function SafetyHub() {
   );
 }
 
-function trackerLine(c: FamilySafetyChild): string {
-  const t = c.tracker;
-  if (!t.session) return "No session today";
-  if (t.pickedUpBy) return `Picked up by ${t.pickedUpBy}`;
-  if (!t.stage) return `${t.session.title} · starts ${time(t.session.startsAt)}`;
-  return `${t.session.title} · ${SESSION_STAGE_LABELS[t.stage]}`;
+function trackerLine(t: T, c: FamilySafetyChild): string {
+  const tr = c.tracker;
+  if (!tr.session) return t("mobile.safety.hub.noSessionToday");
+  if (tr.pickedUpBy) return t("mobile.safety.hub.pickedUpBy", { name: tr.pickedUpBy });
+  if (!tr.stage)
+    return t("mobile.safety.hub.startsAt", {
+      title: tr.session.title,
+      time: time(tr.session.startsAt),
+    });
+  return t("mobile.safety.hub.sessionStage", {
+    title: tr.session.title,
+    stage: t(SESSION_STAGE_KEYS[tr.stage]),
+  });
 }
 
 function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
+  const { t } = useI18n();
   const { firstName, lastName } = splitName(c.name);
-  const autonomy = AUTONOMY_LABELS[c.autonomy.level];
+  const autonomy = AUTONOMY_KEYS[c.autonomy.level];
   const params = { athleteId: c.athleteId };
   return (
     <View className="gap-3">
@@ -96,43 +107,56 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
         <View className="flex-1 gap-1">
           <Heading className="text-lg">{c.name}</Heading>
           <View className="flex-row flex-wrap gap-1.5">
-            <Pill label={autonomy.label} tone="accent" />
-            {!c.inTeamPhotos ? <Pill label="Blurred in team photos" tone="info" /> : null}
+            <Pill label={t(autonomy.labelKey)} tone="accent" />
+            {!c.inTeamPhotos ? (
+              <Pill label={t("mobile.safety.hub.blurredInPhotos")} tone="info" />
+            ) : null}
           </View>
         </View>
       </View>
       <Text className="px-1 font-body text-xs text-muted">
-        Age {c.age} · {autonomy.description}
+        {t("mobile.safety.hub.ageLine", { age: c.age, description: t(autonomy.descriptionKey) })}
       </Text>
       <RowGroup>
         <LinkRow
           first
           icon={Activity}
-          title="Live tracker"
-          detail={trackerLine(c)}
+          title={t("mobile.safety.hub.liveTracker")}
+          detail={trackerLine(t, c)}
           onPress={() => router.push({ pathname: "/safety/tracker/[athleteId]", params })}
         />
         <LinkRow
           icon={KeyRound}
-          title="Pickup people & codes"
+          title={t("mobile.safety.hub.pickupRow")}
           detail={
             c.liveCodes
-              ? `${c.liveCodes} live code${c.liveCodes === 1 ? "" : "s"}`
-              : "No live codes"
+              ? t("mobile.safety.hub.liveCodes", { count: c.liveCodes })
+              : t("mobile.safety.hub.noLiveCodes")
           }
-          trailing={c.liveCodes ? <Pill label={`${c.liveCodes} live`} tone="success" /> : null}
+          trailing={
+            c.liveCodes ? (
+              <Pill
+                label={t("mobile.safety.hub.liveCount", { count: c.liveCodes })}
+                tone="success"
+              />
+            ) : null
+          }
           onPress={() => router.push({ pathname: "/safety/pickup/[athleteId]", params })}
         />
         {moduleOn("incidents") ? (
           <LinkRow
             icon={ClipboardList}
-            title="Incidents"
+            title={t("mobile.safety.hub.incidents")}
             detail={
               c.incidentsAwaitingSignOff
-                ? `${c.incidentsAwaitingSignOff} awaiting your sign-off`
-                : "Nothing awaiting sign-off"
+                ? t("mobile.safety.hub.awaitingYourSignOff", { count: c.incidentsAwaitingSignOff })
+                : t("mobile.safety.hub.nothingAwaiting")
             }
-            trailing={c.incidentsAwaitingSignOff ? <Pill label="Sign off" tone="warning" /> : null}
+            trailing={
+              c.incidentsAwaitingSignOff ? (
+                <Pill label={t("mobile.safety.common.signOff")} tone="warning" />
+              ) : null
+            }
             onPress={() =>
               router.push({ pathname: "/safety/incidents", params: { athleteId: c.athleteId } })
             }
@@ -141,11 +165,11 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
         {moduleOn("consents") ? (
           <LinkRow
             icon={ToggleRight}
-            title="Consents"
+            title={t("mobile.safety.hub.consents")}
             detail={
               c.inTeamPhotos
-                ? "Photos, video, medical sharing and more"
-                : "Photo consent off — blurred in team media"
+                ? t("mobile.safety.hub.consentsDetail")
+                : t("mobile.safety.hub.consentsPhotoOff")
             }
             onPress={() => router.push({ pathname: "/safety/consents/[athleteId]", params })}
           />
@@ -153,16 +177,16 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
         {moduleOn("medicalRecords") ? (
           <LinkRow
             icon={HeartPulse}
-            title="Medical card"
-            detail="Allergies, conditions, medication, emergency contacts"
+            title={t("mobile.safety.common.medicalCard")}
+            detail={t("mobile.safety.hub.medicalDetail")}
             onPress={() => router.push({ pathname: "/safety/medical/[athleteId]", params })}
           />
         ) : null}
         {moduleOn("accessLog") ? (
           <LinkRow
             icon={Eye}
-            title="Who viewed my child's data"
-            detail="Every view of profile, medical card and documents"
+            title={t("mobile.safety.hub.accessLog")}
+            detail={t("mobile.safety.hub.accessLogDetail")}
             onPress={() => router.push({ pathname: "/safety/access/[athleteId]", params })}
           />
         ) : null}

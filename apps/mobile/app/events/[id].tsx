@@ -4,15 +4,17 @@ import { Stack, useLocalSearchParams } from "expo-router";
 
 import { EventDetailBody, eventKindTitle } from "@/components/event/event-detail";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { useI18n } from "@/lib/i18n";
 
 /** Event detail for every persona. The body lives in components/event/event-detail (shared with the tablet pane). */
 export default function EventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useI18n();
   const query = useEvent(id as Id<"event">);
 
   return (
     <>
-      <Stack.Screen options={{ title: query.data ? eventKindTitle(query.data) : "" }} />
+      <Stack.Screen options={{ title: query.data ? eventKindTitle(t, query.data) : "" }} />
       <QueryState query={query}>
         {(d) => (
           <Screen onRefresh={() => query.refetch()}>

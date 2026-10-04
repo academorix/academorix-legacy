@@ -15,10 +15,12 @@ import { TwoColumn } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
+import { useI18n } from "@/lib/i18n";
 import { useSignedIn } from "@/lib/session";
 
 /** F1 — the screen a family lives on: children, what's next, what's due, what's new. */
 export default function FamilyHome() {
+  const { t } = useI18n();
   const { me } = useSignedIn();
   const q = useFamily();
   const news = useAnnouncements();
@@ -40,13 +42,13 @@ export default function FamilyHome() {
         )?.athlete.id;
         return (
           <Screen onRefresh={() => Promise.all([q.refetch(), news.refetch()])}>
-            <AcademyHeader title={`Hi, ${me.user.firstName}`} />
+            <AcademyHeader title={t("mobile.family.home.hi", { name: me.user.firstName })} />
 
             {d.children.length === 0 ? (
               <Empty
                 illustration="team-pennant"
-                title="No children linked yet"
-                description="Ask the academy to link your child to your account."
+                title={t("mobile.family.noChildren.title")}
+                description={t("mobile.family.noChildren.description")}
               />
             ) : (
               <ScrollView
@@ -72,12 +74,14 @@ export default function FamilyHome() {
                   {d.children.length ? (
                     <AiCard
                       topic="family.week"
-                      title={`This week for ${
+                      title={
                         d.children.length <= 2
-                          ? d.children.map((c) => c.athlete.firstName).join(" & ")
-                          : "your children"
-                      }`}
-                      description="Will summarise sessions, replies owed and news in a few lines."
+                          ? t("mobile.family.home.thisWeekFor", {
+                              names: d.children.map((c) => c.athlete.firstName).join(" & "),
+                            })
+                          : t("mobile.family.home.thisWeekMany")
+                      }
+                      description={t("mobile.family.home.aiDescription")}
                       record={
                         single && d.children[0]
                           ? {
@@ -103,7 +107,11 @@ export default function FamilyHome() {
                     c.nextEvent ? (
                       <Section
                         key={c.athlete.id}
-                        title={single ? "Next up" : `Next up · ${c.athlete.firstName}`}
+                        title={
+                          single
+                            ? t("mobile.family.home.nextUp")
+                            : t("mobile.family.home.nextUpChild", { name: c.athlete.firstName })
+                        }
                         pictogram="session"
                       >
                         <NextUp
@@ -117,9 +125,9 @@ export default function FamilyHome() {
 
                   {announcement ? (
                     <Section
-                      title="News"
+                      title={t("mobile.family.home.news")}
                       pictogram="message"
-                      action="See all"
+                      action={t("mobile.family.home.seeAll")}
                       onAction={() => router.push("/announcements")}
                     >
                       <AnnouncementPreview announcement={announcement} />

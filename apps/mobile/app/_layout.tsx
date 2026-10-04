@@ -81,13 +81,10 @@ function RootStack() {
     return (
       <View className="flex-1 items-center justify-center gap-3 bg-background px-8">
         <Text className="text-center text-xl font-bold text-foreground">
-          This app isn&apos;t configured
+          {t("mobile.shell.notConfigured.title")}
         </Text>
         <Text className="text-center text-base text-muted">
-          This build has no backend to talk to, so it won&apos;t show demo data.
-        </Text>
-        <Text className="text-center text-base text-muted">
-          هذا الإصدار غير مرتبط بخادم، لذلك لن يعرض بيانات تجريبية.
+          {t("mobile.shell.notConfigured.body")}
         </Text>
         <Text className="text-center text-xs text-muted">{CONFIG_ERROR}</Text>
       </View>
@@ -320,16 +317,16 @@ function RootStack() {
           {/* Facilities (M11): book a court / lane. Academorix ID: link requests + approval sheet. */}
           <Stack.Screen
             name="facilities/index"
-            options={{ title: "Book a court or lane", headerLargeTitle: true }}
+            options={{ title: t("mobile.header.facilities"), headerLargeTitle: true }}
           />
           <Stack.Screen
             name="academorix-id/index"
-            options={{ title: "Academorix ID", headerLargeTitle: true }}
+            options={{ title: t("mobile.header.academorixId"), headerLargeTitle: true }}
           />
           <Stack.Screen
             name="academorix-id/[linkId]"
             options={{
-              title: "Link request",
+              title: t("mobile.header.linkRequest"),
               presentation: "formSheet",
               sheetAllowedDetents: [0.85, 1],
               sheetGrabberVisible: true,
@@ -547,7 +544,7 @@ function RootStack() {
           <Stack.Screen
             name="consent"
             options={{
-              title: "Privacy choices",
+              title: t("mobile.header.privacyChoices"),
               presentation: "formSheet",
               sheetAllowedDetents: [0.75, 1],
               sheetGrabberVisible: true,

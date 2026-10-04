@@ -24,25 +24,25 @@ export const TIP_SLIDES: readonly {
 }[] = [
   {
     id: "family",
-    title: "auth.slide.family.title",
+    title: "auth.slide.family.title", // i18n-ignore: catalog key
     body: "auth.slide.family.body",
     pictogram: "guardian",
   },
   {
     id: "coach",
-    title: "auth.slide.coach.title",
+    title: "auth.slide.coach.title", // i18n-ignore: catalog key
     body: "auth.slide.coach.body",
     pictogram: "attendance",
   },
   {
     id: "front_desk",
-    title: "auth.slide.frontDesk.title",
+    title: "auth.slide.frontDesk.title", // i18n-ignore: catalog key
     body: "auth.slide.frontDesk.body",
     pictogram: "athlete",
   },
   {
     id: "owner",
-    title: "auth.slide.owner.title",
+    title: "auth.slide.owner.title", // i18n-ignore: catalog key
     body: "auth.slide.owner.body",
     pictogram: "report",
   },

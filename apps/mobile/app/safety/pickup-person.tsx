@@ -1,12 +1,7 @@
 import { usePickupOverview, useSavePickupPerson } from "@academorix/api/react";
 import { toIsoDate, type Id } from "@academorix/domain";
 import { FORM_ERROR } from "@academorix/forms";
-import {
-  NativeFormField,
-  useWatch,
-  useZodForm,
-  type NativeFieldSlots,
-} from "@academorix/forms/native";
+import { useWatch, useZodForm, type NativeFieldSlots } from "@academorix/forms/native";
 import {
   pickupPersonForm,
   type PickupPersonContext,
@@ -15,24 +10,21 @@ import {
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, TextField, useToast } from "heroui-native";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { FilterChip } from "@/components/coach/filter-chip";
+import { LocalizedFormField } from "@/components/shared/localized-form-field";
 import { NativeDateField } from "@/components/shared/native-date-field";
 import { PhotoField } from "@/components/shared/photo-field";
-import { RELATIONSHIP_LABELS, WEEKDAYS, errorText } from "@/components/safety/labels";
+import { RELATIONSHIP_LABEL_KEYS, WEEKDAYS, errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { verticalScrollProps } from "@/lib/scroll";
+import { useI18n } from "@/lib/i18n";
+import { validationMessage } from "@/lib/validation-messages";
 
-const CTX: PickupPersonContext = {
-  relationshipLabel: (r) => RELATIONSHIP_LABELS[r],
-  weekdays: WEEKDAYS,
-};
-const FIELDS = new Map(pickupPersonForm.fieldsFor(CTX).map((f) => [f.name, f]));
-const field = (name: keyof PickupPersonValues) => FIELDS.get(name)!;
 const SLOTS: NativeFieldSlots = {
   Chip: FilterChip,
   onSelectionFeedback: () => void Haptics.selectionAsync(),
@@ -45,6 +37,19 @@ const SLOTS: NativeFieldSlots = {
  * `validatePickupAuthorisation`, shown as one message once the person has tried to save.
  */
 export default function PickupPersonSheet() {
+  const { t } = useI18n();
+  const ctx = useMemo<PickupPersonContext>(
+    () => ({
+      relationshipLabel: (r) => t(RELATIONSHIP_LABEL_KEYS[r]),
+      weekdays: WEEKDAYS.map((w) => ({ day: w.day, short: t(w.shortKey) })),
+    }),
+    [t],
+  );
+  const fields = useMemo(
+    () => new Map(pickupPersonForm.fieldsFor(ctx).map((f) => [f.name, f])),
+    [ctx],
+  );
+  const field = (name: keyof PickupPersonValues) => fields.get(name)!;
   const { athleteId, id } = useLocalSearchParams<{ athleteId: Id<"athlete">; id?: string }>();
   const q = usePickupOverview(athleteId);
   const save = useSavePickupPerson();
@@ -55,7 +60,7 @@ export default function PickupPersonSheet() {
   const [serverError, setServerError] = useState<string | null>(null);
   // Local file URI until storage exists; `undefined` = unchanged from what's on file.
   const [photo, setPhoto] = useState<string | null | undefined>(undefined);
-  const form = useZodForm(pickupPersonForm, CTX, {
+  const form = useZodForm(pickupPersonForm, ctx, {
     mode: "onSubmit",
     defaultValues: {
       name: "",
@@ -88,8 +93,8 @@ export default function PickupPersonSheet() {
   if (!q.data || !loaded) return <ListSkeleton rows={4} />;
 
   // Live after the first save attempt, exactly as before the port.
-  const problem = pickupPersonForm.validate(values, CTX)[FORM_ERROR] ?? null;
-  const shown = form.formState.isSubmitted ? (problem ?? serverError) : null;
+  const problem = pickupPersonForm.validate(values, ctx)[FORM_ERROR] ?? null;
+  const shown = form.formState.isSubmitted ? (validationMessage(t, problem) ?? serverError) : null;
   const first = q.data.athleteName.split(" ")[0];
 
   const submit = form.handleSubmit(
@@ -104,12 +109,14 @@ export default function PickupPersonSheet() {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         toast.show({
           variant: "success",
-          label: id ? "Changes saved" : `${draft.name} can now collect ${first}`,
+          label: id
+            ? t("mobile.safety.pickupPerson.saved")
+            : t("mobile.safety.pickupPerson.added", { name: draft.name, first: first ?? "" }),
         });
         router.back();
       } catch (e) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        setServerError(errorText(e));
+        setServerError(errorText(t, e));
       }
     },
     () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
@@ -126,28 +133,47 @@ export default function PickupPersonSheet() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="gap-1">
-          <Title>{id ? "Edit person" : "Add a person"}</Title>
-          <Text className="font-body text-sm text-muted">Who may collect {first}</Text>
+          <Title>
+            {id
+              ? t("mobile.safety.pickupPerson.editTitle")
+              : t("mobile.safety.pickupPerson.addTitle")}
+          </Title>
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.safety.pickupPerson.whoMayCollect", { first: first ?? "" })}
+          </Text>
         </View>
 
-        <NativeFormField control={form.control} field={field("name")} showError={false} />
-        <NativeFormField
+        <LocalizedFormField
+          form="pickup"
+          control={form.control}
+          field={field("name")}
+          showError={false}
+        />
+        <LocalizedFormField
+          form="pickup"
           control={form.control}
           field={field("relationship")}
           slots={SLOTS}
           showError={false}
         />
-        <NativeFormField control={form.control} field={field("phone")} showError={false} />
+        <LocalizedFormField
+          form="pickup"
+          control={form.control}
+          field={field("phone")}
+          showError={false}
+        />
 
         <View className="flex-row gap-3">
-          <NativeFormField
+          <LocalizedFormField
+            form="pickup"
             className="flex-1"
             control={form.control}
             field={field("validFrom")}
             slots={SLOTS}
             showError={false}
           />
-          <NativeFormField
+          <LocalizedFormField
+            form="pickup"
             className="flex-1"
             control={form.control}
             field={field("validUntil")}
@@ -157,14 +183,16 @@ export default function PickupPersonSheet() {
         </View>
 
         <View className="gap-3">
-          <NativeFormField
+          <LocalizedFormField
+            form="pickup"
             control={form.control}
             field={field("anyDay")}
             slots={SLOTS}
             showError={false}
           />
           {!values.anyDay ? (
-            <NativeFormField
+            <LocalizedFormField
+              form="pickup"
               control={form.control}
               field={field("days")}
               slots={SLOTS}
@@ -175,10 +203,10 @@ export default function PickupPersonSheet() {
 
         <PhotoField
           purpose="pickup-photo"
-          label="Photo"
+          label={t("mobile.safety.pickupPerson.photo")}
           value={photo === undefined ? (existing?.photoRef ?? null) : photo}
           onChange={setPhoto}
-          hint="A clear face photo helps the coach recognise them at the gate."
+          hint={t("mobile.safety.pickupPerson.photoHint")}
         />
 
         {shown ? (
@@ -194,11 +222,19 @@ export default function PickupPersonSheet() {
             setServerError(null);
             void submit();
           }}
-          accessibilityLabel={id ? "Save changes" : "Add person"}
+          accessibilityLabel={
+            id
+              ? t("mobile.safety.pickupPerson.saveChanges")
+              : t("mobile.safety.pickupPerson.addPerson")
+          }
         >
           {save.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {save.isPending ? "Saving…" : id ? "Save changes" : "Add person"}
+            {save.isPending
+              ? t("mobile.safety.common.saving")
+              : id
+                ? t("mobile.safety.pickupPerson.saveChanges")
+                : t("mobile.safety.pickupPerson.addPerson")}
           </Button.Label>
         </Button>
       </ScrollView>

@@ -28,17 +28,7 @@ import {
   ShieldCheck,
   Sun,
 } from "@gravity-ui/icons";
-import {
-  Button,
-  Checkbox,
-  Chip,
-  Input,
-  Label,
-  Radio,
-  RadioGroup,
-  Switch,
-  TextField,
-} from "@heroui/react";
+import { Button, Chip, Input, Label, Radio, RadioGroup, Switch, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -116,7 +106,6 @@ const bool = (a: Answers | null, k: string): boolean | null =>
 function LanguageStep({ ctx }: { ctx: StepContext }) {
   const { t, locale, setLocale } = useI18n();
   const languages = ACADEMORIX_LOCALES.list({ includeQa: false });
-  const [ruInterest, setRuInterest] = useState(bool(ctx.answers, "ruInterest") ?? false);
   const chosen = (str(ctx.answers, "locale") as AcademorixLocale | null) ?? locale;
 
   // A resumed draft in another language applies at once (the page speaks it).
@@ -127,7 +116,7 @@ function LanguageStep({ ctx }: { ctx: StepContext }) {
 
   function pick(code: AcademorixLocale) {
     setLocale(code);
-    ctx.setAnswers({ locale: code, ruInterest });
+    ctx.setAnswers({ locale: code });
   }
 
   return (
@@ -137,7 +126,7 @@ function LanguageStep({ ctx }: { ctx: StepContext }) {
       title={t("console.onb.language.title")}
       onContinue={async () => {
         await saveUserSettings({ "appearance.locale": locale });
-        await ctx.complete({ locale, ruInterest });
+        await ctx.complete({ locale });
       }}
     >
       <RadioGroup
@@ -150,28 +139,6 @@ function LanguageStep({ ctx }: { ctx: StepContext }) {
           <ChoiceCard key={l.code} lang={l.code} title={l.nativeLabel} value={l.code} />
         ))}
       </RadioGroup>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed border-separator p-3">
-        <div className="min-w-0">
-          <p className="font-medium" lang="ru">
-            Русский
-          </p>
-          <p className="type-small text-muted">{t("console.onb.language.ruSoon")}</p>
-        </div>
-        <Checkbox
-          isSelected={ruInterest}
-          onChange={(on) => {
-            setRuInterest(on);
-            ctx.setAnswers({ locale, ruInterest: on });
-          }}
-        >
-          <Checkbox.Control>
-            <Checkbox.Indicator />
-          </Checkbox.Control>
-          <Checkbox.Content>
-            <Label>{t("console.onb.language.ruNotify")}</Label>
-          </Checkbox.Content>
-        </Checkbox>
-      </div>
     </StepShell>
   );
 }

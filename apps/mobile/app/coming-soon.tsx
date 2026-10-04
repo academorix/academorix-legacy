@@ -13,7 +13,10 @@ export default function ComingSoon() {
   const t = useT();
   const router = useRouter();
   const { module } = useLocalSearchParams<{ module?: string }>();
-  const name = module && isModuleKey(module) ? MODULE_FLAGS[module].label : t("common.comingSoon");
+  const name =
+    module && isModuleKey(module)
+      ? t.dynamic(`setting.modules.${module}`, MODULE_FLAGS[module].label)
+      : t("common.comingSoon");
   return (
     <View className="flex-1 items-center justify-center gap-3 bg-background px-8">
       <Text className="text-center text-2xl font-bold text-foreground">{name}</Text>

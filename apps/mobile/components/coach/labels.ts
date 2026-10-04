@@ -1,24 +1,26 @@
 import type { CoachRole, SquadRole, TeamLevel } from "@academorix/domain";
 
 import type { Tone } from "@/components/ui/pill";
+import type { AcademorixMessageKey } from "@/lib/message";
 
-export const COACH_ROLE: Record<CoachRole, string> = {
-  head_coach: "Head coach",
-  assistant: "Assistant coach",
+export const COACH_ROLE_KEY: Record<CoachRole, AcademorixMessageKey> = {
+  head_coach: "mobile.labels.coachRole.head",
+  assistant: "mobile.labels.coachRole.assistant",
 };
 
-export const LEVEL: Record<TeamLevel, string> = {
-  foundation: "Foundation",
-  development: "Development",
-  advanced: "Advanced",
-  elite: "Elite",
+export const LEVEL_KEY: Record<TeamLevel, AcademorixMessageKey> = {
+  foundation: "mobile.labels.level.foundation",
+  development: "mobile.labels.level.development",
+  advanced: "mobile.labels.level.advanced",
+  elite: "mobile.labels.level.elite",
 };
 
-export const SQUAD_ROLE: Record<SquadRole, { label: string; tone: Tone } | null> = {
-  player: null,
-  captain: { label: "Captain", tone: "accent" },
-  trialist: { label: "Trialist", tone: "info" },
-};
+export const SQUAD_ROLE: Record<SquadRole, { labelKey: AcademorixMessageKey; tone: Tone } | null> =
+  {
+    player: null,
+    captain: { labelKey: "mobile.labels.squadRole.captain", tone: "accent" },
+    trialist: { labelKey: "mobile.labels.squadRole.trialist", tone: "info" },
+  };
 
 /** Attendance rate is a whole percentage (0–100); an em dash when there's no history yet. */
 export function percent(rate: number | null): string {

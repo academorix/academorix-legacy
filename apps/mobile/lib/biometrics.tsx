@@ -8,6 +8,9 @@ import { AppState, Text, View } from "react-native";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
 
+import { useT } from "./i18n";
+import type { T } from "./message";
+
 import { biometricGate } from "./identity";
 
 /*
@@ -59,9 +62,11 @@ export function useBiometrics() {
   return { prefs, kind };
 }
 
-export function biometricName(kind: BiometricKind | null): string {
+/** `t` is needed only for the passcode wording; Face ID / Touch ID are product names. */
+export function biometricName(kind: BiometricKind | null, t?: T): string {
   if (kind === "face") return "Face ID";
   if (kind === "fingerprint") return "Touch ID";
+  if (kind === "device_credential" && t) return t("mobile.biometrics.passcode");
   if (kind === "device_credential") return "your passcode";
   return "Face ID";
 }
@@ -93,15 +98,19 @@ export function BiometricLock({ children, enabled }: { children: ReactNode; enab
   }, []);
   const locked = enabled && lockedState;
   const [kind, setKind] = useState<BiometricKind | null>(null);
+  const t = useT();
   const prompting = useRef(false);
 
   const unlock = useCallback(async () => {
     if (prompting.current) return;
     prompting.current = true;
-    const r = await biometricGate.authenticate({ reason: "unlock", prompt: "Unlock Academorix" });
+    const r = await biometricGate.authenticate({
+      reason: "unlock",
+      prompt: t("mobile.biometrics.unlockPrompt"),
+    });
     prompting.current = false;
     if (r.ok || r.reason === "unavailable" || r.reason === "not_enrolled") setLocked(false);
-  }, [setLocked]);
+  }, [setLocked, t]);
 
   useEffect(() => {
     void biometricGate.available().then(setKind);
@@ -142,13 +151,17 @@ export function BiometricLock({ children, enabled }: { children: ReactNode; enab
           <View className="size-16 items-center justify-center rounded-full bg-accent-soft">
             <Icon as={LockKeyhole} size={30} />
           </View>
-          <Title className="text-center">Academorix is locked</Title>
+          <Title className="text-center">{t("mobile.biometrics.locked")}</Title>
           <Text className="text-center font-body text-sm text-muted">
-            Use {biometricName(kind)} to see your family's details.
+            {t("mobile.biometrics.useToSee", { method: biometricName(kind, t) })}
           </Text>
-          <Button size="lg" onPress={() => void unlock()} accessibilityLabel="Unlock">
+          <Button
+            size="lg"
+            onPress={() => void unlock()}
+            accessibilityLabel={t("mobile.biometrics.unlock")}
+          >
             <Button.Label className="font-body-semibold">
-              Unlock with {biometricName(kind)}
+              {t("mobile.settings.unlockWith", { method: biometricName(kind, t) })}
             </Button.Label>
           </Button>
         </View>

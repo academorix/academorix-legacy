@@ -10,6 +10,7 @@ import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Title } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
 import { saveCardWithSheet } from "@/lib/stripe";
 import { useCardPayments } from "@/lib/stripe-provider";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -25,12 +26,12 @@ export default function AddCard() {
 
 /** A live backend but no Stripe test key in this build: say so, never fake a card. */
 function CardsNotSetUp() {
+  const { t } = useI18n();
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
-      <Title>Add a card</Title>
-      <Callout tone="info" title="Card payments aren't set up" icon={ShieldCheck}>
-        This app build can&apos;t save cards yet. Your academy can still take bank-transfer or cash
-        payments and record them on your invoices.
+      <Title>{t("mobile.payments.addCard.title")}</Title>
+      <Callout tone="info" title={t("mobile.payments.addCard.notSetUpTitle")} icon={ShieldCheck}>
+        {t("mobile.payments.addCard.notSetUpBody")}
       </Callout>
     </ScrollView>
   );
@@ -42,6 +43,7 @@ function CardsNotSetUp() {
  * the card on our side, so the list is refreshed a few times afterwards.
  */
 function AddCardWithSheet() {
+  const { t } = useI18n();
   const setup = useCreateCardSetup();
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -54,14 +56,15 @@ function AddCardWithSheet() {
       if (intent.provider === "fake") {
         toast.show({
           variant: "danger",
-          label: "This backend has no Stripe key",
-          description: "Card saving needs the backend's Stripe test key.",
+          label: t("mobile.payments.addCard.noKeyTitle"),
+          description: t("mobile.payments.addCard.noKeyBody"),
         });
         return;
       }
       const done = await saveCardWithSheet(intent.clientSecret);
       if (!done.ok) {
-        if (!done.cancelled) toastFailure(toast, "Couldn't save the card", new Error(done.message));
+        if (!done.cancelled)
+          toastFailure(toast, t("mobile.payments.addCard.saveFailed"), new Error(done.message));
         return;
       }
       const refresh = () =>
@@ -70,10 +73,14 @@ function AddCardWithSheet() {
         );
       void refresh();
       for (const ms of [1500, 4000]) setTimeout(() => void refresh(), ms);
-      toastSuccess(toast, "Card saved", "It appears in your list in a moment.");
+      toastSuccess(
+        toast,
+        t("mobile.payments.addCard.saved"),
+        t("mobile.payments.addCard.savedBody"),
+      );
       router.back();
     } catch (e) {
-      toastFailure(toast, "Couldn't start card setup", e);
+      toastFailure(toast, t("mobile.payments.addCard.startFailed"), e);
     } finally {
       setBusy(false);
     }
@@ -82,24 +89,23 @@ function AddCardWithSheet() {
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
       <View className="gap-1">
-        <Title>Add a card</Title>
+        <Title>{t("mobile.payments.addCard.title")}</Title>
         <Text className="font-body text-sm text-muted">
-          Pay invoices in a tap, or turn on autopay.
+          {t("mobile.payments.addCard.subtitle")}
         </Text>
       </View>
-      <Callout tone="info" title="Stripe test mode" icon={ShieldCheck}>
-        Your card number and security code go straight to Stripe and never reach the academy. Use
-        4242 4242 4242 4242 with any future date and CVC.
+      <Callout tone="info" title={t("mobile.payments.addCard.testModeTitle")} icon={ShieldCheck}>
+        {t("mobile.payments.addCard.testModeBody")}
       </Callout>
       <Button
         size="lg"
         isDisabled={busy}
         onPress={() => void start()}
-        accessibilityLabel="Add a card"
+        accessibilityLabel={t("mobile.payments.addCard.title")}
       >
         {busy ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
-          {busy ? "Opening…" : "Add a card"}
+          {busy ? t("mobile.payments.addCard.opening") : t("mobile.payments.addCard.title")}
         </Button.Label>
       </Button>
     </ScrollView>

@@ -9,75 +9,90 @@ import type {
 } from "@academorix/domain";
 
 import type { Tone } from "@/components/ui/pill";
+import type { AcademorixMessageKey, T } from "@/lib/message";
+
+type Labelled = { labelKey: AcademorixMessageKey; tone: Tone };
 
 /** Status is always icon + word (Pill carries the icon); tone never the only signal. */
-export const DOCUMENT_STATUS: Record<DocumentStatus, { label: string; tone: Tone }> = {
-  valid: { label: "Valid", tone: "success" },
-  expiring: { label: "Expiring", tone: "warning" },
-  expired: { label: "Expired", tone: "danger" },
+export const DOCUMENT_STATUS: Record<DocumentStatus, Labelled> = {
+  valid: { labelKey: "mobile.labels.document.valid", tone: "success" },
+  expiring: { labelKey: "mobile.labels.document.expiring", tone: "warning" },
+  expired: { labelKey: "mobile.labels.state.expired", tone: "danger" },
 };
 
-export function documentStatusLabel(status: DocumentStatus, daysToExpiry: number | null): string {
+export function documentStatusLabel(
+  t: T,
+  status: DocumentStatus,
+  daysToExpiry: number | null,
+): string {
   if (status === "expiring" && daysToExpiry !== null)
     return daysToExpiry === 0
-      ? "Expires today"
-      : `Expires in ${daysToExpiry} day${daysToExpiry === 1 ? "" : "s"}`;
-  return DOCUMENT_STATUS[status].label;
+      ? t("mobile.labels.document.expiresToday")
+      : t("mobile.labels.document.expiresIn", { days: daysToExpiry });
+  return t(DOCUMENT_STATUS[status].labelKey);
 }
 
-export const ELIGIBILITY: Record<EligibilityStatus, { label: string; tone: Tone }> = {
-  eligible: { label: "Eligible", tone: "success" },
-  action_needed: { label: "Action needed", tone: "warning" },
-  ineligible: { label: "Not eligible", tone: "danger" },
+export const ELIGIBILITY: Record<EligibilityStatus, Labelled> = {
+  eligible: { labelKey: "mobile.labels.eligibility.eligible", tone: "success" },
+  action_needed: { labelKey: "mobile.labels.eligibility.actionNeeded", tone: "warning" },
+  ineligible: { labelKey: "mobile.labels.eligibility.ineligible", tone: "danger" },
 };
 
-export const CHECK: Record<CheckState, { label: string; tone: Tone }> = {
-  pass: { label: "OK", tone: "success" },
-  warn: { label: "Check", tone: "warning" },
-  fail: { label: "Missing", tone: "danger" },
+export const CHECK: Record<CheckState, Labelled> = {
+  pass: { labelKey: "mobile.labels.check.pass", tone: "success" },
+  warn: { labelKey: "mobile.labels.check.warn", tone: "warning" },
+  fail: { labelKey: "mobile.labels.check.fail", tone: "danger" },
 };
 
-export const CONSENTS: readonly { kind: ConsentKind; title: string; description: string }[] = [
+export const CONSENTS: readonly {
+  kind: ConsentKind;
+  titleKey: AcademorixMessageKey;
+  descriptionKey: AcademorixMessageKey;
+}[] = [
   {
     kind: "photo",
-    title: "Photos & video",
-    description: "Team photos and match footage the academy shares",
+    titleKey: "mobile.labels.consent.photo.title",
+    descriptionKey: "mobile.labels.consent.photo.description",
   },
   {
     kind: "medical",
-    title: "Emergency medical care",
-    description: "Staff may arrange first aid and emergency treatment",
+    titleKey: "mobile.labels.consent.medical.title",
+    descriptionKey: "mobile.labels.consent.medical.description",
   },
   {
     kind: "transport",
-    title: "Academy transport",
-    description: "Travel to away fixtures and events with staff",
+    titleKey: "mobile.labels.consent.transport.title",
+    descriptionKey: "mobile.labels.consent.transport.description",
   },
 ];
 
-export const CHANNELS: readonly { key: CommunicationChannel; label: string }[] = [
-  { key: "push", label: "App notifications" },
-  { key: "email", label: "Email" },
-  { key: "sms", label: "SMS" },
-  { key: "whatsapp", label: "WhatsApp" },
+export const CHANNELS: readonly { key: CommunicationChannel; labelKey: AcademorixMessageKey }[] = [
+  { key: "push", labelKey: "mobile.labels.channel.push" },
+  { key: "email", labelKey: "mobile.labels.channel.email" },
+  { key: "sms", labelKey: "mobile.labels.channel.sms" },
+  { key: "whatsapp", labelKey: "mobile.labels.channel.whatsapp" },
 ];
-export const channelLabel = (c: CommunicationChannel) => CHANNELS.find((x) => x.key === c)!.label;
+export const channelLabel = (t: T, c: CommunicationChannel) =>
+  t(CHANNELS.find((x) => x.key === c)!.labelKey);
 
-export const RELATIONSHIP: Record<Relationship, string> = {
-  mother: "Mother",
-  father: "Father",
-  grandparent: "Grandparent",
-  guardian: "Legal guardian",
-  other_relative: "Other relative",
-  carer: "Carer",
-  other: "Contact",
+export const RELATIONSHIP_KEY: Record<Relationship, AcademorixMessageKey> = {
+  mother: "mobile.labels.relation.mother",
+  father: "mobile.labels.relation.father",
+  grandparent: "mobile.labels.relation.grandparent",
+  guardian: "mobile.labels.relation.guardian",
+  other_relative: "mobile.labels.relation.otherRelative",
+  carer: "mobile.labels.relation.carer",
+  other: "mobile.labels.relation.other",
 };
 
-export const DOCUMENT_TYPE_OPTIONS: readonly { type: DocumentType; label: string }[] = [
-  { type: "passport", label: "Passport" },
-  { type: "national_id", label: "National ID" },
-  { type: "birth_certificate", label: "Birth certificate" },
-  { type: "medical_form", label: "Medical form" },
-  { type: "photo_consent", label: "Photo consent" },
-  { type: "other", label: "Other" },
+export const DOCUMENT_TYPE_OPTIONS: readonly {
+  type: DocumentType;
+  labelKey: AcademorixMessageKey;
+}[] = [
+  { type: "passport", labelKey: "mobile.labels.documentType.passport" },
+  { type: "national_id", labelKey: "mobile.labels.documentType.nationalId" },
+  { type: "birth_certificate", labelKey: "mobile.labels.documentType.birthCertificate" },
+  { type: "medical_form", labelKey: "mobile.labels.documentType.medicalForm" },
+  { type: "photo_consent", labelKey: "mobile.labels.documentType.photoConsent" },
+  { type: "other", labelKey: "mobile.labels.documentType.other" },
 ];

@@ -1,6 +1,7 @@
 import type { InjuryStatus, MedicalClearance } from "@academorix/domain";
 
 import type { Tone } from "@/components/ui/pill";
+import type { AcademorixMessageKey } from "@/lib/message";
 
 /** Status words for medical (M11): tone + word, never colour alone. */
 export const STATUS_TONE: Record<InjuryStatus, Tone> = {
@@ -9,8 +10,18 @@ export const STATUS_TONE: Record<InjuryStatus, Tone> = {
   cleared: "info",
 };
 
-export const CLEARANCE_WORD: Record<MedicalClearance, { label: string; tone: Tone }> = {
-  valid: { label: "Cleared to play", tone: "success" },
-  expired: { label: "Clearance expired", tone: "danger" },
-  unknown: { label: "No clearance on file", tone: "warning" },
+/** Injury status words (key + tone via STATUS_TONE). */
+export const INJURY_WORD: Record<InjuryStatus, AcademorixMessageKey> = {
+  available: "mobile.medical.injury.available",
+  injured: "mobile.medical.injury.injured",
+  cleared: "mobile.medical.injury.cleared",
+};
+
+export const CLEARANCE_WORD: Record<
+  MedicalClearance,
+  { labelKey: AcademorixMessageKey; tone: Tone }
+> = {
+  valid: { labelKey: "mobile.labels.clearance.valid", tone: "success" },
+  expired: { labelKey: "mobile.labels.clearance.expired", tone: "danger" },
+  unknown: { labelKey: "mobile.labels.clearance.unknown", tone: "warning" },
 };

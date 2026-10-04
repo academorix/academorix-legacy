@@ -2,7 +2,7 @@ import * as Haptics from "expo-haptics";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { DataNum } from "@/components/ui/typography";
-import { dayLabel } from "@/lib/format";
+import { dayLabel, formatDate } from "@/lib/format";
 
 /** Local calendar-day key (device time) used to bucket events under the strip. */
 export const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -44,7 +44,7 @@ export function DayStrip({
         const k = dayKey(d);
         const isSelected = selected === k;
         const count = countFor(k);
-        const weekday = d.toLocaleDateString(undefined, { weekday: "short" });
+        const weekday = formatDate(d, { weekday: "short" });
         return (
           <Pressable
             key={k}

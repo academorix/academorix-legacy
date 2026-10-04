@@ -13,64 +13,75 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { timeRange } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 /** Live session tracker for one child — polls every 20s (built into the hook). */
 export default function TrackerScreen() {
+  const { t } = useI18n();
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   const q = useSessionTracker(athleteId);
   return (
     <>
-      <Stack.Screen options={{ title: q.data ? q.data.athleteName.split(" ")[0] : "Tracker" }} />
+      <Stack.Screen
+        options={{ title: q.data ? q.data.athleteName.split(" ")[0] : t("mobile.header.tracker") }}
+      />
       <QueryState query={q}>
-        {(t) =>
-          !t.session ? (
+        {(tr) =>
+          !tr.session ? (
             <Empty
               icon={CalendarX2}
-              title="No session today"
-              description={`${t.athleteName} has nothing scheduled today. The tracker comes alive on session days.`}
+              title={t("mobile.safety.tracker.noSessionTitle")}
+              description={t("mobile.safety.tracker.noSessionBody", { name: tr.athleteName })}
             />
           ) : (
             <Screen onRefresh={() => q.refetch()}>
               <View className="gap-1">
-                <Eyebrow>{t.session.teamName}</Eyebrow>
-                <Title>{t.session.title}</Title>
+                <Eyebrow>{tr.session.teamName}</Eyebrow>
+                <Title>{tr.session.title}</Title>
                 <Text className="font-body text-sm text-muted">
-                  {timeRange(t.session.startsAt, t.session.endsAt)}
+                  {timeRange(tr.session.startsAt, tr.session.endsAt)}
                 </Text>
                 <View className="flex-row items-center gap-1">
                   <Icon as={MapPin} size={14} color="muted" />
-                  <Text className="font-body text-sm text-muted">{t.session.venue}</Text>
+                  <Text className="font-body text-sm text-muted">{tr.session.venue}</Text>
                 </View>
               </View>
 
-              {t.pickedUpBy ? (
-                <Callout tone="success" title="Picked up" role="alert">
-                  {`${t.athleteName.split(" ")[0]} was picked up by ${t.pickedUpBy}.`}
+              {tr.pickedUpBy ? (
+                <Callout
+                  tone="success"
+                  title={t("mobile.safety.tracker.pickedUpTitle")}
+                  role="alert"
+                >
+                  {t("mobile.safety.tracker.pickedUpBody", {
+                    name: tr.athleteName.split(" ")[0] ?? "",
+                    collector: tr.pickedUpBy,
+                  })}
                 </Callout>
               ) : null}
 
-              <Section title="Live">
+              <Section title={t("mobile.safety.tracker.live")}>
                 <Card>
-                  <SessionTimeline steps={t.steps} />
+                  <SessionTimeline steps={tr.steps} />
                 </Card>
                 <Text className="px-1 font-body text-xs text-muted">
-                  Updates automatically while this screen is open.
+                  {t("mobile.safety.tracker.autoUpdates")}
                 </Text>
               </Section>
 
-              {!t.pickedUpBy ? (
+              {!tr.pickedUpBy ? (
                 <Button
                   variant="secondary"
                   onPress={() =>
                     router.push({
                       pathname: "/safety/pickup/[athleteId]",
-                      params: { athleteId: t.athleteId },
+                      params: { athleteId: tr.athleteId },
                     })
                   }
                 >
                   <Icon as={KeyRound} size={16} />
                   <Button.Label className="font-body-semibold">
-                    Someone else collecting? Pickup codes
+                    {t("mobile.safety.tracker.pickupCodes")}
                   </Button.Label>
                 </Button>
               ) : null}

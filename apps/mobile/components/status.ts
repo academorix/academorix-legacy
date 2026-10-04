@@ -5,36 +5,61 @@ import type {
   RsvpStatus,
 } from "@academorix/domain";
 
+import type { AcademorixMessageKey } from "@/lib/message";
+
 import type { Tone } from "./ui/pill";
 
-/** One place for status wording + tone, so every screen says the same thing. */
-export const RSVP: Record<RsvpStatus, { label: string; tone: Tone }> = {
-  pending: { label: "Awaiting reply", tone: "warning" },
-  confirmed: { label: "Going", tone: "success" },
-  declined: { label: "Not going", tone: "neutral" },
-  cancelled: { label: "Cancelled", tone: "danger" },
+/**
+ * One place for status wording + tone, so every screen says the same thing. Wording is a
+ * catalog key (`labelKey`): render it with `t(entry.labelKey)`.
+ */
+export const RSVP: Record<RsvpStatus, { labelKey: AcademorixMessageKey; tone: Tone }> = {
+  pending: { labelKey: "mobile.labels.rsvp.pending", tone: "warning" },
+  confirmed: { labelKey: "mobile.labels.rsvp.confirmed", tone: "success" },
+  declined: { labelKey: "mobile.labels.rsvp.declined", tone: "neutral" },
+  cancelled: { labelKey: "mobile.labels.state.cancelled", tone: "danger" },
 };
 
-export const ATTENDANCE: Record<AttendanceStatus, { label: string; short: string; tone: Tone }> = {
-  present: { label: "Present", short: "P", tone: "success" },
-  late: { label: "Late", short: "L", tone: "warning" },
-  absent: { label: "Absent", short: "A", tone: "danger" },
-  excused: { label: "Excused", short: "E", tone: "neutral" },
+export const ATTENDANCE: Record<
+  AttendanceStatus,
+  { labelKey: AcademorixMessageKey; shortKey: AcademorixMessageKey; tone: Tone }
+> = {
+  present: {
+    labelKey: "mobile.labels.attendance.present",
+    shortKey: "mobile.labels.attendance.presentShort",
+    tone: "success",
+  },
+  late: {
+    labelKey: "mobile.labels.attendance.late",
+    shortKey: "mobile.labels.attendance.lateShort",
+    tone: "warning",
+  },
+  absent: {
+    labelKey: "mobile.labels.attendance.absent",
+    shortKey: "mobile.labels.attendance.absentShort",
+    tone: "danger",
+  },
+  excused: {
+    labelKey: "mobile.labels.attendance.excused",
+    shortKey: "mobile.labels.attendance.excusedShort",
+    tone: "neutral",
+  },
 };
 
-export const INVOICE: Record<InvoiceStatus, { label: string; tone: Tone }> = {
-  draft: { label: "Draft", tone: "neutral" },
-  issued: { label: "Due", tone: "warning" },
-  partially_paid: { label: "Part paid", tone: "warning" },
-  paid: { label: "Paid", tone: "success" },
-  overdue: { label: "Overdue", tone: "danger" },
-  void: { label: "Void", tone: "neutral" },
+export const INVOICE: Record<InvoiceStatus, { labelKey: AcademorixMessageKey; tone: Tone }> = {
+  draft: { labelKey: "mobile.labels.state.draft", tone: "neutral" },
+  issued: { labelKey: "mobile.labels.invoice.issued", tone: "warning" },
+  partially_paid: { labelKey: "mobile.labels.invoice.partiallyPaid", tone: "warning" },
+  paid: { labelKey: "mobile.labels.state.paid", tone: "success" },
+  overdue: { labelKey: "mobile.labels.invoice.overdue", tone: "danger" },
+  void: { labelKey: "mobile.labels.invoice.void", tone: "neutral" },
 };
 
-export const MEMBERSHIP: Record<MembershipStatus, { label: string; tone: Tone }> = {
-  trialing: { label: "Trial", tone: "info" },
-  active: { label: "Active", tone: "success" },
-  past_due: { label: "Payment overdue", tone: "danger" },
-  paused: { label: "Paused", tone: "neutral" },
-  cancelled: { label: "Cancelled", tone: "neutral" },
-};
+export const MEMBERSHIP: Record<MembershipStatus, { labelKey: AcademorixMessageKey; tone: Tone }> =
+  {
+    trialing: { labelKey: "mobile.labels.membership.trialing", tone: "info" },
+    active: { labelKey: "mobile.labels.state.active", tone: "success" },
+    past_due: { labelKey: "mobile.labels.membership.pastDue", tone: "danger" },
+    paused: { labelKey: "mobile.labels.membership.paused", tone: "neutral" },
+    cancelled: { labelKey: "mobile.labels.state.cancelled", tone: "neutral" },
+  };

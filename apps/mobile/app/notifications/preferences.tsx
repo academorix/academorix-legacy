@@ -68,7 +68,7 @@ function Editor({ view }: { view: PreferencesView }) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({
         variant: "danger",
-        label: isApiError(e) ? e.message : "Couldn't save. Try again.",
+        label: isApiError(e) ? e.message : t("mobile.notifications.prefs.saveFailed"),
       });
     }
   };
@@ -93,10 +93,10 @@ function Editor({ view }: { view: PreferencesView }) {
     <>
       {view.children.length > 0 ? (
         <View className="gap-3">
-          <Eyebrow className="px-1">Settings for</Eyebrow>
+          <Eyebrow className="px-1">{t("mobile.notifications.prefs.settingsFor")}</Eyebrow>
           <View className="flex-row flex-wrap gap-2">
             <FilterChip
-              label="All my children"
+              label={t("mobile.notifications.prefs.allChildren")}
               selected={child === null}
               onPress={() => setChild(null)}
             />
@@ -113,7 +113,9 @@ function Editor({ view }: { view: PreferencesView }) {
             <ListGroup className="rounded-md">
               <ListGroup.Item
                 accessibilityRole="switch"
-                accessibilityLabel={`Pause notifications about ${childName}`}
+                accessibilityLabel={t("mobile.notifications.prefs.pauseA11y", {
+                  name: childName ?? "",
+                })}
                 accessibilityState={{ checked: !!childPref?.paused }}
                 onPress={() => {
                   const next = structuredClone(pref);
@@ -123,10 +125,10 @@ function Editor({ view }: { view: PreferencesView }) {
               >
                 <ListGroup.ItemContent>
                   <ListGroup.ItemTitle className="font-body-semibold">
-                    Pause about {childName}
+                    {t("mobile.notifications.prefs.pauseTitle", { name: childName ?? "" })}
                   </ListGroup.ItemTitle>
                   <ListGroup.ItemDescription className="font-body">
-                    Safety, security and failed payments still come through.
+                    {t("mobile.notifications.prefs.pauseHint")}
                   </ListGroup.ItemDescription>
                 </ListGroup.ItemContent>
                 <ListGroup.ItemSuffix>
@@ -137,14 +139,18 @@ function Editor({ view }: { view: PreferencesView }) {
                       next.children[child] = { ...childPref, paused: v };
                       void commit({ children: { [child]: next.children[child]! } }, next);
                     }}
-                    accessibilityLabel={`Pause notifications about ${childName}`}
+                    accessibilityLabel={t("mobile.notifications.prefs.pauseA11y", {
+                      name: childName ?? "",
+                    })}
                   />
                 </ListGroup.ItemSuffix>
               </ListGroup.Item>
               {childPref ? (
                 <ListGroup.Item
                   accessibilityRole="button"
-                  accessibilityLabel={`Reset ${childName} to your defaults`}
+                  accessibilityLabel={t("mobile.notifications.prefs.resetA11y", {
+                    name: childName ?? "",
+                  })}
                   onPress={() => {
                     const next = structuredClone(pref);
                     delete next.children[child];
@@ -153,7 +159,7 @@ function Editor({ view }: { view: PreferencesView }) {
                 >
                   <ListGroup.ItemContent>
                     <ListGroup.ItemTitle className="font-body-semibold text-link">
-                      Use my defaults for {childName}
+                      {t("mobile.notifications.prefs.useDefaults", { name: childName ?? "" })}
                     </ListGroup.ItemTitle>
                   </ListGroup.ItemContent>
                 </ListGroup.Item>
@@ -164,7 +170,7 @@ function Editor({ view }: { view: PreferencesView }) {
       ) : null}
 
       <View className="gap-3">
-        <Eyebrow className="px-1">What you get, and where</Eyebrow>
+        <Eyebrow className="px-1">{t("mobile.notifications.prefs.whatYouGet")}</Eyebrow>
         {/* Marketing is governed by consent (below), not the matrix (spec 048). */}
         {view.categories
           .filter((cat) => cat.category !== "marketing")
@@ -199,7 +205,9 @@ function Editor({ view }: { view: PreferencesView }) {
                         accessibilityRole="switch"
                         accessibilityLabel={`${cat.label}, ${c.label}`}
                         accessibilityState={{ checked: on, disabled: locked || paused }}
-                        accessibilityHint={locked ? "Always on" : undefined}
+                        accessibilityHint={
+                          locked ? t("mobile.notifications.prefs.alwaysOn") : undefined
+                        }
                         disabled={locked || paused || save.isPending}
                         onPress={() => toggleCell(cat, c.channel, !on)}
                         className={`flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 ${
@@ -214,7 +222,7 @@ function Editor({ view }: { view: PreferencesView }) {
                         <Text
                           className={`font-body-semibold text-xs ${on ? "text-background" : "text-muted"}`}
                         >
-                          {CHANNEL_SHORT[c.channel]}
+                          {t(CHANNEL_SHORT[c.channel])}
                         </Text>
                       </Pressable>
                     );
@@ -222,8 +230,11 @@ function Editor({ view }: { view: PreferencesView }) {
                 </View>
                 {cat.mandatoryReason ? (
                   <Text className="font-body text-xs text-muted">
-                    {cat.mandatory ? "Always on. " : ""}
-                    {cat.mandatoryReason}
+                    {cat.mandatory
+                      ? t("mobile.notifications.prefs.alwaysOnReason", {
+                          reason: cat.mandatoryReason,
+                        })
+                      : cat.mandatoryReason}
                   </Text>
                 ) : null}
                 {!cat.mandatory && !child ? (
@@ -240,10 +251,14 @@ function Editor({ view }: { view: PreferencesView }) {
                       <Segment.ScrollView>
                         <Segment.Indicator />
                         <Segment.Item value="instant">
-                          <Segment.Label className="font-body-semibold">Instant</Segment.Label>
+                          <Segment.Label className="font-body-semibold">
+                            {t("mobile.notifications.prefs.instant")}
+                          </Segment.Label>
                         </Segment.Item>
                         <Segment.Item value="digest">
-                          <Segment.Label className="font-body-semibold">Daily digest</Segment.Label>
+                          <Segment.Label className="font-body-semibold">
+                            {t("mobile.notifications.prefs.digest")}
+                          </Segment.Label>
                         </Segment.Item>
                       </Segment.ScrollView>
                     </Segment.Group>
@@ -254,7 +269,9 @@ function Editor({ view }: { view: PreferencesView }) {
           })}
         {later.length ? (
           <Text className="px-1 font-body text-xs text-muted">
-            {later.join(" and ")} are coming later.
+            {t("mobile.notifications.prefs.comingLater", {
+              channels: later.join(t("mobile.notifications.prefs.listAnd")),
+            })}
           </Text>
         ) : null}
       </View>
@@ -270,8 +287,8 @@ function Editor({ view }: { view: PreferencesView }) {
       >
         <Text className="font-body-semibold text-sm text-link">
           {view.pushDevices > 0
-            ? `Push is on for ${view.pushDevices} device${view.pushDevices === 1 ? "" : "s"}`
-            : "Turn on push notifications"}
+            ? t("mobile.notifications.prefs.pushOn", { count: view.pushDevices })
+            : t("mobile.notifications.prefs.turnOnPush")}
         </Text>
       </Pressable>
     </>
@@ -285,6 +302,7 @@ function Timing({
   pref: Preference;
   onCommit: (patch: PreferencePatch, next: Preference) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [start, setStart] = useState(pref.quietHours.start);
   const [end, setEnd] = useState(pref.quietHours.end);
   const [digestAt, setDigestAt] = useState(pref.digestAt);
@@ -306,25 +324,27 @@ function Timing({
 
   return (
     <View className="gap-3">
-      <Eyebrow className="px-1">Timing</Eyebrow>
+      <Eyebrow className="px-1">{t("mobile.notifications.prefs.timing")}</Eyebrow>
       <ListGroup className="rounded-md">
         <ListGroup.Item
           accessibilityRole="switch"
-          accessibilityLabel="Quiet hours"
+          accessibilityLabel={t("mobile.notifications.prefs.quietHours")}
           accessibilityState={{ checked: pref.quietHours.enabled }}
           onPress={() => saveQuiet(start, end, !pref.quietHours.enabled)}
         >
           <ListGroup.ItemContent>
-            <ListGroup.ItemTitle className="font-body-semibold">Quiet hours</ListGroup.ItemTitle>
+            <ListGroup.ItemTitle className="font-body-semibold">
+              {t("mobile.notifications.prefs.quietHours")}
+            </ListGroup.ItemTitle>
             <ListGroup.ItemDescription className="font-body">
-              Push and email wait until the morning. Safety and security notices still come through.
+              {t("mobile.notifications.prefs.quietHoursHint")}
             </ListGroup.ItemDescription>
           </ListGroup.ItemContent>
           <ListGroup.ItemSuffix>
             <Switch
               isSelected={pref.quietHours.enabled}
               onSelectedChange={(v) => saveQuiet(start, end, v)}
-              accessibilityLabel="Quiet hours"
+              accessibilityLabel={t("mobile.notifications.prefs.quietHours")}
             />
           </ListGroup.ItemSuffix>
         </ListGroup.Item>
@@ -332,14 +352,14 @@ function Timing({
       {pref.quietHours.enabled ? (
         <View className="flex-row gap-3">
           <ClockField
-            label="From"
+            label={t("mobile.notifications.prefs.from")}
             value={start}
             onChange={setStart}
             onDone={() => saveQuiet()}
             valid={valid(start)}
           />
           <ClockField
-            label="Until"
+            label={t("mobile.notifications.prefs.until")}
             value={end}
             onChange={setEnd}
             onDone={() => saveQuiet()}
@@ -348,7 +368,7 @@ function Timing({
         </View>
       ) : null}
       <ClockField
-        label="Daily digest at"
+        label={t("mobile.notifications.prefs.digestAt")}
         value={digestAt}
         onChange={setDigestAt}
         valid={valid(digestAt)}
@@ -358,16 +378,16 @@ function Timing({
       />
       <View className="flex-row flex-wrap items-center gap-x-2 px-1">
         <Text className="font-body text-xs text-muted">
-          Times are in {pref.timezone.replace("_", " ")}.
+          {t("mobile.notifications.prefs.timesIn", { zone: pref.timezone.replace("_", " ") })}
         </Text>
         {zone && zone !== pref.timezone ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Use this phone's timezone, ${zone}`}
+            accessibilityLabel={t("mobile.notifications.prefs.useZoneA11y", { zone })}
             onPress={() => void onCommit({ timezone: zone }, { ...pref, timezone: zone })}
           >
             <Text className="font-body-semibold text-xs text-link">
-              Use {zone.replace("_", " ")}
+              {t("mobile.notifications.prefs.useZone", { zone: zone.replace("_", " ") })}
             </Text>
           </Pressable>
         ) : null}
@@ -389,6 +409,7 @@ function ClockField({
   onDone: () => void;
   valid: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <TextField isInvalid={!valid} className="flex-1">
       <Label className="font-body-semibold">{label}</Label>
@@ -396,12 +417,12 @@ function ClockField({
         value={value}
         onChangeText={onChange}
         onEndEditing={onDone}
-        placeholder="HH:MM"
+        placeholder={t("mobile.notifications.prefs.clockPlaceholder")}
         keyboardType="numbers-and-punctuation"
         maxLength={5}
-        accessibilityLabel={`${label}, 24-hour time`}
+        accessibilityLabel={t("mobile.notifications.prefs.clockA11y", { label })}
       />
-      <FieldError>Use 24-hour time, like 07:00</FieldError>
+      <FieldError>{t("mobile.notifications.prefs.clockError")}</FieldError>
     </TextField>
   );
 }

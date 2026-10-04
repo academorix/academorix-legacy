@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Linking, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { useT } from "@/lib/i18n";
 import { discardLocal, isLocalUri, pickImage, type ImageSource } from "@/lib/media";
 
 /**
@@ -26,6 +27,7 @@ export function PhotoField({
   label: string;
   hint: string;
 }) {
+  const t = useT();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -44,15 +46,19 @@ export function PhotoField({
     }
     if (r.reason === "denied")
       toast.show({
-        label: source === "camera" ? "Camera access is off" : "Photo access is off",
-        description: "You can turn it on in Settings.",
-        actionLabel: "Settings",
+        label:
+          source === "camera" ? t("mobile.photoField.cameraOff") : t("mobile.photoField.photosOff"),
+        description: t("mobile.photoField.turnOn"),
+        actionLabel: t("mobile.header.settings"),
         onActionPress: () => void Linking.openSettings(),
       });
     else if (r.reason === "unavailable")
       toast.show({
         variant: "danger",
-        label: source === "camera" ? "No camera available" : "Couldn't open your photos",
+        label:
+          source === "camera"
+            ? t("mobile.photoField.noCamera")
+            : t("mobile.photoField.photosFailed"),
       });
   };
 
@@ -67,10 +73,10 @@ export function PhotoField({
             source={{ uri: shown }}
             style={{ width: 64, height: 64, borderRadius: 4 }}
             contentFit="cover"
-            accessibilityLabel={`${label}, added`}
+            accessibilityLabel={t("mobile.photoField.addedA11y", { label })}
           />
           <Text className="flex-1 font-body text-xs text-muted">
-            Kept on this phone until the academy's secure storage is switched on.
+            {t("mobile.photoField.keptLocal")}
           </Text>
           <Button
             variant="ghost"
@@ -80,13 +86,13 @@ export function PhotoField({
               discardLocal(value);
               onChange(null);
             }}
-            accessibilityLabel={`Remove ${label.toLowerCase()}`}
+            accessibilityLabel={t("mobile.photoField.removeA11y", { label: label.toLowerCase() })}
           >
             <Icon as={Trash2} size={18} color="danger" />
           </Button>
         </View>
       ) : value ? (
-        <Text className="font-body text-xs text-muted">A photo is on file.</Text>
+        <Text className="font-body text-xs text-muted">{t("mobile.photoField.onFile")}</Text>
       ) : null}
       <View className="flex-row gap-2">
         <Button
@@ -95,10 +101,10 @@ export function PhotoField({
           size="sm"
           isDisabled={busy}
           onPress={() => void pick("camera")}
-          accessibilityLabel={`Take ${label.toLowerCase()}`}
+          accessibilityLabel={t("mobile.photoField.takeA11y", { label: label.toLowerCase() })}
         >
           <Icon as={Camera} size={16} />
-          <Button.Label className="font-body-semibold">Take photo</Button.Label>
+          <Button.Label className="font-body-semibold">{t("mobile.photoField.take")}</Button.Label>
         </Button>
         <Button
           className="flex-1"
@@ -106,10 +112,12 @@ export function PhotoField({
           size="sm"
           isDisabled={busy}
           onPress={() => void pick("library")}
-          accessibilityLabel={`Choose ${label.toLowerCase()} from your photos`}
+          accessibilityLabel={t("mobile.photoField.chooseA11y", { label: label.toLowerCase() })}
         >
           <Icon as={ImagePlus} size={16} />
-          <Button.Label className="font-body-semibold">Choose photo</Button.Label>
+          <Button.Label className="font-body-semibold">
+            {t("mobile.photoField.choose")}
+          </Button.Label>
         </Button>
       </View>
       <Text className="font-body text-xs text-muted">{hint}</Text>

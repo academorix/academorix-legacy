@@ -153,7 +153,7 @@ export default defineSettings("identity", {
       label: "setting.appearance.locale",
       description: "setting.appearance.locale.description",
     },
-    keywords: ["language", "arabic", "english"],
+    keywords: ["language", "arabic", "english", "russian"],
     page: "appearance",
     group: "language",
     order: 1,
@@ -161,6 +161,7 @@ export default defineSettings("identity", {
       options: [
         { id: "en", i18n: "setting.option.locale.en" },
         { id: "ar", i18n: "setting.option.locale.ar" },
+        { id: "ru", i18n: "setting.option.locale.ru" },
       ],
     },
     surfaces: ["console", "mobile"],

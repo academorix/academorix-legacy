@@ -10,6 +10,7 @@ import { format } from "date-fns";
 import { sport, type Id, formatMoney } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { useApi, useTeam } from "@academorix/api/react";
+import { useI18n } from "@/lib/i18n";
 import { router } from "expo-router";
 
 interface PrivateSessionBookingScreenProps {
@@ -19,6 +20,7 @@ interface PrivateSessionBookingScreenProps {
 export function PrivateSessionBookingScreen({ route }: PrivateSessionBookingScreenProps) {
   const { teamId, athleteId } = route.params;
   const api = useApi();
+  const { t } = useI18n();
 
   const [selectedDuration, setSelectedDuration] = useState<number>(60);
   const [useMakeUpCredit, setUseMakeUpCredit] = useState(false);
@@ -31,20 +33,24 @@ export function PrivateSessionBookingScreen({ route }: PrivateSessionBookingScre
   const handleBook = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     Alert.alert(
-      "Private Sessions",
-      "Private session booking requires calendar integration and payment processing features.",
-      [{ text: "OK" }],
+      t("mobile.squads.privateSession.alertTitle"),
+      t("mobile.squads.privateSession.alertBody"),
+      [{ text: t("common.ok") }],
     );
   };
 
   return (
     <ScrollView className="flex-1 bg-surface" contentContainerClassName="p-4 gap-6">
       {/* Header */}
-      <Text className="text-2xl font-heading-bold text-foreground">Book Private Session</Text>
+      <Text className="text-2xl font-heading-bold text-foreground">
+        {t("mobile.squads.privateSession.title")}
+      </Text>
 
       {/* Session type */}
       <Card className="p-6 bg-card">
-        <Text className="text-lg font-heading-semibold text-foreground mb-3">Session Type</Text>
+        <Text className="text-lg font-heading-semibold text-foreground mb-3">
+          {t("mobile.squads.privateSession.sessionType")}
+        </Text>
         <View className="flex-row gap-2">
           {[60, 90, 120].map((mins) => (
             <Chip
@@ -52,29 +58,33 @@ export function PrivateSessionBookingScreen({ route }: PrivateSessionBookingScre
               variant={selectedDuration === mins ? "solid" : "bordered"}
               onPress={() => setSelectedDuration(mins)}
             >
-              {mins} min
+              {t("mobile.squads.privateSession.durationMin", { n: mins })}
             </Chip>
           ))}
         </View>
         <Text className="text-sm text-muted mt-4">
-          Pricing and availability require payment integration.
+          {t("mobile.squads.privateSession.pricingNote")}
         </Text>
       </Card>
 
       {/* Calendar placeholder */}
       <Card className="p-6 bg-card">
-        <Text className="text-lg font-heading-semibold text-foreground mb-3">Select Date</Text>
-        <Text className="text-sm text-muted">
-          Calendar selection requires date picker component integration.
+        <Text className="text-lg font-heading-semibold text-foreground mb-3">
+          {t("mobile.squads.privateSession.selectDate")}
         </Text>
+        <Text className="text-sm text-muted">{t("mobile.squads.privateSession.calendarNote")}</Text>
       </Card>
 
       {/* Make-up credit option */}
       <Card className="p-6 bg-card">
         <View className="flex-row items-center justify-between">
           <View className="flex-1">
-            <Text className="text-base font-semibold text-foreground">Use Make-up Credit</Text>
-            <Text className="text-sm text-muted">Credit system requires billing integration</Text>
+            <Text className="text-base font-semibold text-foreground">
+              {t("mobile.squads.privateSession.useCredit")}
+            </Text>
+            <Text className="text-sm text-muted">
+              {t("mobile.squads.privateSession.creditNote")}
+            </Text>
           </View>
           <Switch isSelected={useMakeUpCredit} onValueChange={setUseMakeUpCredit} />
         </View>
@@ -82,7 +92,7 @@ export function PrivateSessionBookingScreen({ route }: PrivateSessionBookingScre
 
       {/* Book button */}
       <Button size="lg" onPress={handleBook}>
-        Book Session
+        {t("mobile.squads.privateSession.book")}
       </Button>
     </ScrollView>
   );

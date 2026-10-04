@@ -11,6 +11,7 @@ import { Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
 
 import { CONSENTS } from "./labels";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * The child's consents (photo / medical / transport). Guardians change their own decision —
@@ -28,19 +29,36 @@ export function ConsentsSection({
   consents: ConsentSummary;
   editable: boolean;
 }) {
+  const { t } = useI18n();
   const set = useSetConsents();
   const { toast } = useToast();
 
   const change = (kind: ConsentKind, title: string, next: boolean) => {
     Alert.alert(
-      next ? `Allow ${title.toLowerCase()}?` : `Withdraw ${title.toLowerCase()}?`,
-      next
-        ? `The academy will follow this for ${firstName} from now on.`
-        : `The academy will stop relying on this consent for ${firstName}. Other guardians see the change.`,
-      [
-        { text: "Cancel", style: "cancel" },
+      t(
+        next
+          ? "mobile.athleteProfile.consents.allowTitle"
+          : "mobile.athleteProfile.consents.withdrawTitle",
         {
-          text: next ? "Allow" : "Withdraw",
+          consent: title.toLowerCase(),
+        },
+      ),
+      t(
+        next
+          ? "mobile.athleteProfile.consents.allowBody"
+          : "mobile.athleteProfile.consents.withdrawBody",
+        {
+          name: firstName,
+        },
+      ),
+      [
+        { text: t("mobile.switch.profile.cancel"), style: "cancel" },
+        {
+          text: t(
+            next
+              ? "mobile.athleteProfile.consents.allow"
+              : "mobile.athleteProfile.consents.withdraw",
+          ),
           style: next ? "default" : "destructive",
           onPress: () => {
             set.mutate(
@@ -50,14 +68,18 @@ export function ConsentsSection({
                   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                   toast.show({
                     variant: "success",
-                    label: next ? "Consent given" : "Consent withdrawn",
+                    label: t(
+                      next
+                        ? "mobile.athleteProfile.consents.given"
+                        : "mobile.athleteProfile.consents.withdrawn",
+                    ),
                   });
                 },
                 onError: (e) =>
                   toast.show({
                     variant: "danger",
-                    label: "Couldn't save",
-                    description: isApiError(e) ? e.message : "Something went wrong.",
+                    label: t("marketing.sms.saveFailed"),
+                    description: isApiError(e) ? e.message : t("mobile.goals.error"),
                   }),
               },
             );
@@ -68,29 +90,38 @@ export function ConsentsSection({
   };
 
   return (
-    <Section title="Consents" pictogram="guardian">
+    <Section title={t("mobile.header.consents")} pictogram="guardian">
       <ListGroup className="rounded-md">
         {CONSENTS.map((c) => {
+          const title = t(c.titleKey);
+          const description = t(c.descriptionKey);
           const v = consents[c.kind];
-          const by = v.byName && v.at ? `${v.byName} · ${shortDate(v.at)}` : "Not recorded yet";
-          const state = v.granted ? "Allowed" : "Not allowed";
+          const by =
+            v.byName && v.at
+              ? `${v.byName} · ${shortDate(v.at)}`
+              : t("mobile.athleteProfile.consents.notRecorded");
+          const state = v.granted
+            ? t("mobile.athleteProfile.consents.allowed")
+            : t("mobile.athleteProfile.consents.notAllowed");
           return (
             <ListGroup.Item
               key={c.kind}
               accessibilityRole={editable ? "switch" : undefined}
-              accessibilityLabel={`${c.title}: ${state}`}
+              accessibilityLabel={t("mobile.athleteProfile.consents.stateLabel", { title, state })}
               accessibilityHint={
-                editable ? `${c.description}. Double-tap to change.` : c.description
+                editable
+                  ? t("mobile.athleteProfile.consents.changeHint", { description })
+                  : description
               }
               accessibilityState={
                 editable ? { checked: v.granted, disabled: set.isPending } : undefined
               }
-              onPress={editable ? () => change(c.kind, c.title, !v.granted) : undefined}
+              onPress={editable ? () => change(c.kind, title, !v.granted) : undefined}
             >
               <ListGroup.ItemContent>
-                <ListGroup.ItemTitle className="font-body-semibold">{c.title}</ListGroup.ItemTitle>
+                <ListGroup.ItemTitle className="font-body-semibold">{title}</ListGroup.ItemTitle>
                 <ListGroup.ItemDescription className="font-body">
-                  {c.description}
+                  {description}
                 </ListGroup.ItemDescription>
                 <Text className="pt-1 font-body text-xs text-muted">{by}</Text>
               </ListGroup.ItemContent>
@@ -99,8 +130,8 @@ export function ConsentsSection({
                   <Switch
                     isSelected={v.granted}
                     isDisabled={set.isPending}
-                    onSelectedChange={(next) => change(c.kind, c.title, next)}
-                    accessibilityLabel={c.title}
+                    onSelectedChange={(next) => change(c.kind, title, next)}
+                    accessibilityLabel={title}
                   />
                 ) : (
                   <Pill

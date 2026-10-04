@@ -311,6 +311,20 @@ describe("createI18n with the Academorix definitions", () => {
     expect(i18n.t("scope.count", { count: 4, level: "فرع", levelPlural: "فروع" })).toBe("فروع: 4");
   });
 
+  it("builds a Russian instance: LTR, Western digits, one / few / many plural forms", () => {
+    const i18n = createI18n({
+      locales: ACADEMORIX_LOCALES,
+      catalogs: ACADEMORIX_CATALOGS,
+      locale: "ru",
+    });
+    expect(i18n.dir).toBe("ltr");
+    expect(i18n.t("console.goals.daysLeft", { count: 1 })).toBe("остался 1 день");
+    expect(i18n.t("console.goals.daysLeft", { count: 3 })).toBe("осталось 3 дня");
+    expect(i18n.t("console.goals.daysLeft", { count: 5 })).toBe("осталось 5 дней");
+    expect(i18n.t("console.goals.daysLeft", { count: 21 })).toBe("остался 21 день");
+    expect(i18n.t("console.goals.daysLeft", { count: 0 })).toBe("срок сегодня");
+  });
+
   it("opts into Arabic-Indic digits per person", () => {
     const i18n = createI18n({
       locales: ACADEMORIX_LOCALES,

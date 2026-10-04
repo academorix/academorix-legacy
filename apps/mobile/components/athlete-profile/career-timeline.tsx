@@ -7,6 +7,7 @@ import { SpeedBar } from "@/components/brand/speed-bar";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Career timeline (§12.1), newest first. Brand treatment: a hairline rail with the speed bar
@@ -14,14 +15,17 @@ import { shortDate } from "@/lib/format";
  * data numerals, titles upright Barlow — italics stay display-only.
  */
 export function CareerTimeline({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const { t } = useI18n();
   const q = useAthleteTimeline(athleteId);
   return (
-    <Section title="Career" pictogram="next">
+    <Section title={t("mobile.athleteProfile.career.title")} pictogram="next">
       {q.isLoading ? (
         <Skeleton className="h-32 w-full rounded-md" />
       ) : !q.data?.length ? (
         <Card>
-          <Text className="font-body text-sm text-muted">No history yet.</Text>
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.athleteProfile.career.empty")}
+          </Text>
         </Card>
       ) : (
         <Card className="gap-0 py-2">
@@ -35,6 +39,7 @@ export function CareerTimeline({ athleteId }: { athleteId: Id<"athlete"> }) {
 }
 
 function Row({ entry, first, last }: { entry: TimelineEntry; first: boolean; last: boolean }) {
+  const { t } = useI18n();
   const date = shortDate(entry.on);
   return (
     <View
@@ -59,7 +64,9 @@ function Row({ entry, first, last }: { entry: TimelineEntry; first: boolean; las
           >
             {date}
           </Text>
-          {entry.kind === "transfer_pending" ? <Pill label="Pending" tone="warning" /> : null}
+          {entry.kind === "transfer_pending" ? (
+            <Pill label={t("mobile.athleteProfile.career.pending")} tone="warning" />
+          ) : null}
         </View>
         <Text className="font-body-semibold text-base text-foreground">{entry.title}</Text>
         {entry.detail ? <Text className="font-body text-sm text-muted">{entry.detail}</Text> : null}

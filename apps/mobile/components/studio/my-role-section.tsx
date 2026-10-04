@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
+import { useT } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
 
 /** Coach Studio: not offered (nor fetched) where its module is off in this environment. */
@@ -13,20 +14,25 @@ export function MyRoleSection() {
 
 /** Home-screen teaser for "My role": the latest shared boards / lineups the athlete is in. */
 function MyRoleSectionBody() {
+  const t = useT();
   const roles = useMyRoles();
   const list = roles.data ?? [];
   if (!list.length) return null;
   return (
     <Section
-      title="My role"
+      title={t("mobile.header.myRole")}
       pictogram="coach"
-      action="See all"
+      action={t("mobile.studio.myRole.seeAll")}
       onAction={() => router.push("/my-role")}
     >
       {list.slice(0, 2).map((r) => (
         <Pressable
           key={`${r.kind}:${r.id}:${r.athleteId}`}
-          accessibilityLabel={`${r.title}${r.role ? `, your role ${r.role}` : ""}`}
+          accessibilityLabel={
+            r.role
+              ? t("mobile.studio.myRole.rowA11yRole", { title: r.title, role: r.role })
+              : r.title
+          }
           accessibilityRole="button"
           onPress={() =>
             router.push({ pathname: "/my-role/[id]", params: { id: r.id, athleteId: r.athleteId } })

@@ -1,6 +1,6 @@
 import { useOrder, useRequestRefund } from "@academorix/api/react";
+
 import {
-  checkRefundAmount,
   formatMoney,
   money,
   REFUND_REASONS,
@@ -19,6 +19,7 @@ import {
   TextField,
   useToast,
 } from "heroui-native";
+import { REFUND_REASON_KEY } from "@/components/commerce/labels";
 import { Clock } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
@@ -30,26 +31,42 @@ import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 import { verticalScrollProps } from "@/lib/scroll";
 
-const DESTINATIONS: readonly { code: RefundDestination; label: string; hint: string }[] = [
+const DESTINATIONS: readonly {
+  code: RefundDestination;
+  labelKey: AcademorixMessageKey;
+  hintKey: AcademorixMessageKey;
+}[] = [
   {
     code: "wallet",
-    label: "Wallet credit",
-    hint: "Instant once approved — spend it on anything at the academy.",
+    labelKey: "mobile.labels.refundDestination.wallet",
+    hintKey: "mobile.refund.hint.wallet",
   },
   {
     code: "card",
-    label: "Original card",
-    hint: "Back to the card you paid with; banks take 5–10 days.",
+    labelKey: "mobile.labels.refundDestination.card",
+    hintKey: "mobile.refund.hint.card",
   },
 ];
+
+/** Mirrors the domain's `checkRefundAmount` checks, as message keys. */
+function amountProblemKey(amountMinor: number, refundable: number): AcademorixMessageKey | null {
+  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0)
+    return "mobile.refund.problem.positive";
+  if (refundable <= 0) return "mobile.refund.problem.nothingLeft";
+  if (amountMinor > refundable) return "mobile.refund.problem.exceeds";
+  return null;
+}
 
 /**
  * Ask for a refund on an order (payer only). Every family request goes to the academy for
  * approval; the amount can't exceed what's still refundable. A native formSheet route.
  */
 export default function RequestRefund() {
+  const { t } = useI18n();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const q = useOrder((orderId ?? null) as OrderId | null);
   const request = useRequestRefund();
@@ -69,16 +86,17 @@ export default function RequestRefund() {
 
   const refundable = o.refundable.amountMinor;
   const amountMinor = parseMinor(amountText, o.currency);
-  const amountProblem =
+  const amountProblemKeyed =
     amountMinor === null
-      ? "Enter an amount like 25.00"
-      : checkRefundAmount(amountMinor, refundable);
+      ? "mobile.refund.problem.invalid"
+      : amountProblemKey(amountMinor, refundable);
+  const amountProblem = amountProblemKeyed ? t(amountProblemKeyed) : null;
   const problem =
     amountProblem ??
     (!reason
-      ? "Choose a reason"
+      ? t("mobile.refund.problem.chooseReason")
       : !note.trim()
-        ? "Tell us why — it helps the academy decide quickly"
+        ? t("mobile.refund.problem.tellWhy")
         : null);
   const amountStr = amountMinor !== null ? formatMoney(money(amountMinor, o.currency)) : "";
 
@@ -93,10 +111,14 @@ export default function RequestRefund() {
         reason,
         note: note.trim(),
       });
-      toastSuccess(toast, "Refund requested", `${amountStr} · the academy will review it`);
+      toastSuccess(
+        toast,
+        t("mobile.refund.requested"),
+        t("mobile.refund.requestedBody", { amount: amountStr }),
+      );
       router.back();
     } catch (e) {
-      toastFailure(toast, "Couldn't request the refund", e);
+      toastFailure(toast, t("mobile.refund.failed"), e);
     }
   };
 
@@ -111,48 +133,50 @@ export default function RequestRefund() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="gap-1">
-          <Title>Request a refund</Title>
+          <Title>{t("mobile.refund.title")}</Title>
           <Text className="font-body text-sm text-muted">
-            {o.number} · up to {formatMoney(o.refundable)} refundable
+            {t("mobile.refund.summary", { number: o.number, amount: formatMoney(o.refundable) })}
           </Text>
         </View>
 
         <TextField isRequired isInvalid={submitted && !!amountProblem}>
-          <Label>Amount ({o.currency})</Label>
+          <Label>{t("mobile.refund.amountLabel", { currency: o.currency })}</Label>
           <Input
             value={amountText}
             onChangeText={setAmountText}
             keyboardType="decimal-pad"
-            accessibilityLabel={`Refund amount, up to ${formatMoney(o.refundable)}`}
+            accessibilityLabel={t("mobile.refund.amountA11y", {
+              amount: formatMoney(o.refundable),
+            })}
           />
           {submitted && amountProblem ? (
             <FieldError>{amountProblem}</FieldError>
           ) : (
-            <Description>Defaults to everything still refundable.</Description>
+            <Description>{t("mobile.refund.amountDefault")}</Description>
           )}
         </TextField>
 
         <View className="gap-2">
-          <ChoiceGroup label="Refund to">
+          <ChoiceGroup label={t("mobile.refund.refundTo")}>
             {DESTINATIONS.map((d) => (
               <ChoiceChip
                 key={d.code}
-                label={d.label}
+                label={t(d.labelKey)}
                 selected={destination === d.code}
                 onPress={() => setDestination(d.code)}
               />
             ))}
           </ChoiceGroup>
           <Text className="font-body text-xs text-muted">
-            {DESTINATIONS.find((d) => d.code === destination)!.hint}
+            {t(DESTINATIONS.find((d) => d.code === destination)!.hintKey)}
           </Text>
         </View>
 
-        <ChoiceGroup label="Reason">
+        <ChoiceGroup label={t("mobile.ui.reason.label")}>
           {REFUND_REASONS.map((r) => (
             <ChoiceChip
               key={r.code}
-              label={r.label}
+              label={t(REFUND_REASON_KEY[r.code])}
               selected={reason === r.code}
               onPress={() => setReason(r.code)}
             />
@@ -160,20 +184,19 @@ export default function RequestRefund() {
         </ChoiceGroup>
 
         <TextField isRequired isInvalid={submitted && !note.trim()}>
-          <Label>What happened?</Label>
+          <Label>{t("mobile.refund.whatHappened")}</Label>
           <TextArea
             value={note}
             onChangeText={setNote}
-            placeholder="A line or two for the academy"
+            placeholder={t("mobile.refund.notePlaceholder")}
             numberOfLines={3}
             maxLength={500}
-            accessibilityLabel="Note for the academy"
+            accessibilityLabel={t("mobile.refund.noteA11y")}
           />
         </TextField>
 
-        <Callout tone="info" title="Needs approval" icon={Clock}>
-          The academy reviews every refund request. Nothing moves until it's approved — we'll notify
-          you either way.
+        <Callout tone="info" title={t("mobile.refund.approvalTitle")} icon={Clock}>
+          {t("mobile.refund.approvalBody")}
         </Callout>
 
         {submitted && problem && problem !== amountProblem ? (
@@ -186,11 +209,19 @@ export default function RequestRefund() {
           size="lg"
           isDisabled={request.isPending}
           onPress={() => void submit()}
-          accessibilityLabel={`Request a refund of ${amountStr || "the amount entered"}`}
+          accessibilityLabel={
+            amountStr
+              ? t("mobile.refund.a11yAmount", { amount: amountStr })
+              : t("mobile.refund.a11yNoAmount")
+          }
         >
           {request.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {request.isPending ? "Sending…" : amountStr ? `Request ${amountStr}` : "Request refund"}
+            {request.isPending
+              ? t("common.sending")
+              : amountStr
+                ? t("mobile.refund.requestAmount", { amount: amountStr })
+                : t("mobile.refund.request")}
           </Button.Label>
         </Button>
       </ScrollView>

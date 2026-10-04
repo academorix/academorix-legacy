@@ -1,7 +1,6 @@
 import { useAwardSpecialCard } from "@academorix/api/react";
 import {
   SPECIAL_CARD_KINDS,
-  SPECIAL_CARD_LABEL,
   SPECIAL_CARD_TITLE,
   validateSpecialCard,
   type Id,
@@ -24,7 +23,9 @@ import { Text, View } from "react-native";
 
 import { FilterChip } from "@/components/coach/filter-chip";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { SPECIAL_CARD_KEY, SPECIAL_PROMPT_KEY } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
+import { validationMessage } from "@/lib/validation-messages";
 
 type Toast = ReturnType<typeof useToast>["toast"];
 type Award = ReturnType<typeof useAwardSpecialCard>;
@@ -114,11 +115,12 @@ function Form({
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
   const rule = SPECIAL_CARD_TITLE[kind];
+  const prompt = t(SPECIAL_PROMPT_KEY[kind]);
 
   const save = () => {
     const errors = validateSpecialCard({ kind, title });
     const first = Object.values(errors)[0];
-    if (first) return setError(first);
+    if (first) return setError(validationMessage(t, first));
     award.mutate(
       { athleteId, sportKey, kind, title: title.trim() || null },
       {
@@ -128,7 +130,10 @@ function Form({
           );
           toast.show({
             variant: "success",
-            label: t("mobile.ui.award.done", { card: s.label, name: firstName }),
+            label: t("mobile.ui.award.done", {
+              card: t(SPECIAL_CARD_KEY[s.kind]),
+              name: firstName,
+            }),
           });
           onClose();
         },
@@ -143,7 +148,7 @@ function Form({
         {SPECIAL_CARD_KINDS.map((k) => (
           <FilterChip
             key={k}
-            label={SPECIAL_CARD_LABEL[k]}
+            label={t(SPECIAL_CARD_KEY[k])}
             selected={kind === k}
             onPress={() => {
               setKind(k);
@@ -154,12 +159,10 @@ function Form({
       </View>
       <TextField isRequired={rule.required}>
         <Label className="font-body-semibold">
-          {rule.required
-            ? rule.prompt
-            : t("mobile.ui.award.promptOptional", { prompt: rule.prompt })}
+          {rule.required ? prompt : t("mobile.ui.award.promptOptional", { prompt })}
         </Label>
         <Input
-          accessibilityLabel={rule.prompt}
+          accessibilityLabel={prompt}
           value={title}
           onChangeText={(v) => {
             setTitle(v);
@@ -183,7 +186,7 @@ function Form({
       <Button onPress={save} isDisabled={award.isPending}>
         {award.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
-          {t("mobile.ui.award.submit", { card: SPECIAL_CARD_LABEL[kind] })}
+          {t("mobile.ui.award.submit", { card: t(SPECIAL_CARD_KEY[kind]) })}
         </Button.Label>
       </Button>
     </View>

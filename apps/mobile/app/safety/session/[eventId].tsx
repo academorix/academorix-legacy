@@ -1,6 +1,6 @@
 import type { SafetyRosterRow, SessionSafetyView } from "@academorix/api";
 import { useAdvanceSession, useSessionSafety } from "@academorix/api/react";
-import { SESSION_STAGE_LABELS, type Id, type SessionStage } from "@academorix/domain";
+import type { Id, SessionStage } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Button, Spinner, useToast } from "heroui-native";
@@ -31,8 +31,18 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { timeRange } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
 type Step = Exclude<SessionStage, "picked_up">;
+
+const STAGE_KEY: Record<SessionStage, AcademorixMessageKey> = {
+  arrived: "mobile.safety.stage.arrived",
+  checked_in: "mobile.safety.stage.checkedIn",
+  running: "mobile.safety.stage.running",
+  ended: "mobile.safety.stage.ended",
+  picked_up: "mobile.safety.stage.pickedUp",
+};
 
 const STAGE_TONE: Record<SessionStage, Tone> = {
   arrived: "info",
@@ -47,11 +57,12 @@ const STAGE_TONE: Record<SessionStage, Tone> = {
  * tracker stage, bulk stage actions, pickup verification, incidents, concerns and roll-calls.
  */
 export default function SessionSafetyScreen() {
+  const { t } = useI18n();
   const { eventId } = useLocalSearchParams<{ eventId: Id<"event"> }>();
   const q = useSessionSafety(eventId);
   return (
     <>
-      <Stack.Screen options={{ title: "Session safety" }} />
+      <Stack.Screen options={{ title: t("mobile.header.sessionSafety") }} />
       <QueryState query={q}>
         {(d) => <Body d={d} eventId={eventId} refetch={q.refetch} />}
       </QueryState>
@@ -68,6 +79,7 @@ function Body({
   eventId: Id<"event">;
   refetch: () => Promise<unknown>;
 }) {
+  const { t } = useI18n();
   const advance = useAdvanceSession();
   const { toast } = useToast();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -96,8 +108,8 @@ function Body({
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           toast.show({
             variant: "success",
-            label: `${SESSION_STAGE_LABELS[stage]}${ids.length ? ` · ${ids.length} athlete${ids.length === 1 ? "" : "s"}` : ""}`,
-            description: "Guardians see it on their tracker.",
+            label: `${t(STAGE_KEY[stage])}${ids.length ? ` · ${t("mobile.safety.session.athleteCount", { count: ids.length })}` : ""}`,
+            description: t("mobile.safety.session.advancedBody"),
           });
           setSelected(new Set());
         },
@@ -105,8 +117,8 @@ function Body({
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
-            label: `Couldn't record "${SESSION_STAGE_LABELS[stage]}"`,
-            description: errorText(e),
+            label: t("mobile.safety.session.advanceFailed", { stage: t(STAGE_KEY[stage]) }),
+            description: errorText(t, e),
           });
         },
         onSettled: () => setPendingStage(null),
@@ -114,7 +126,9 @@ function Body({
     );
   };
 
-  const scopeLabel = selected.size ? `${selected.size} selected` : "everyone";
+  const scopeLabel = selected.size
+    ? t("mobile.safety.session.selectedCount", { count: selected.size })
+    : t("mobile.safety.session.everyone");
   const busy = advance.isPending;
 
   return (
@@ -133,42 +147,65 @@ function Body({
           tone="danger"
           role="alert"
           icon={Megaphone}
-          title={`Emergency: ${a.title}`}
+          title={t("mobile.safety.session.emergencyTitle", { title: a.title })}
           onPress={() => router.push({ pathname: "/safety/roll-call/[id]", params: { id: a.id } })}
-          accessibilityHint="Opens the live roll-call"
+          accessibilityHint={t("mobile.safety.session.openRollCallHint")}
         >
-          {`${a.message} Tap for the roll-call.`}
+          {t("mobile.safety.session.tapForRollCall", { message: a.message })}
         </Callout>
       ))}
 
       {d.ratio.ok ? (
-        <Callout tone="success" icon={ShieldCheck} title={`In ratio · ${d.ratio.ratioLabel}`}>
-          {`${d.ratio.staffCount} verified staff for ${d.ratio.athleteCount} athletes.`}
+        <Callout
+          tone="success"
+          icon={ShieldCheck}
+          title={t("mobile.safety.session.inRatio", { ratio: d.ratio.ratioLabel })}
+        >
+          {t("mobile.safety.session.ratioBody", {
+            staffCount: d.ratio.staffCount,
+            athleteCount: d.ratio.athleteCount,
+          })}
         </Callout>
       ) : (
         <Callout
           tone="danger"
           role="alert"
           icon={ShieldX}
-          title={d.ratio.blocksStart ? "Below ratio — can't start" : "Below ratio"}
+          title={t(
+            d.ratio.blocksStart
+              ? "mobile.safety.session.belowRatioBlocked"
+              : "mobile.safety.session.belowRatio",
+          )}
         >
           {d.ratio.message}
         </Callout>
       )}
 
-      <Section title="Staff on duty">
+      <Section title={t("mobile.safety.session.staffOnDuty")}>
         <View className="overflow-hidden rounded-md border border-border bg-surface">
           {d.staff.map((s, i) => (
             <View
               key={s.staffId}
               accessible
-              accessibilityLabel={`${s.name}, ${s.verified ? "verified" : `not verified${s.blockedReason ? `: ${s.blockedReason}` : ""}`}`}
+              accessibilityLabel={
+                s.verified
+                  ? t("mobile.safety.session.staffVerifiedA11y", { name: s.name })
+                  : t("mobile.safety.session.staffUnverifiedA11y", {
+                      name: s.name,
+                      hasReason: s.blockedReason ? "yes" : "no",
+                      reason: s.blockedReason ?? "",
+                    })
+              }
               className={`gap-1 px-4 py-3 ${i ? "border-t border-border" : ""}`}
             >
               <View className="flex-row items-center justify-between gap-2">
                 <Text className="font-body-semibold text-base text-foreground">{s.name}</Text>
                 <Pill
-                  label={s.verified ? "Verified" : "Not verified"}
+                  label={t(
+                    s.verified
+                      ? "mobile.safety.session.verified"
+                      : "mobile.safety.session.notVerified",
+                  )}
                   tone={s.verified ? "success" : "danger"}
                 />
               </View>
@@ -180,15 +217,16 @@ function Body({
         </View>
         {unverified.length ? (
           <Text className="px-1 font-body text-xs text-muted">
-            Unverified staff don't count towards the ratio. The academy office can update
-            credentials.
+            {t("mobile.safety.session.unverifiedNote")}
           </Text>
         ) : null}
       </Section>
 
       <Section
-        title={`Roster · ${present.length}`}
-        action={selected.size ? "Clear" : "Select all"}
+        title={t("mobile.safety.session.roster", { count: present.length })}
+        action={t(
+          selected.size ? "mobile.safety.session.clear" : "mobile.safety.session.selectAll",
+        )}
         onAction={() =>
           setSelected(
             selected.size
@@ -210,14 +248,14 @@ function Body({
           ))}
         </View>
         <Text className="px-1 font-body text-xs text-muted">
-          Tap athletes to select; Arrived and Check in apply to {scopeLabel}.
+          {t("mobile.safety.session.selectHint", { scope: scopeLabel })}
         </Text>
       </Section>
 
       <View className="gap-2">
         <View className="flex-row gap-2">
           <StageButton
-            label="Arrived"
+            label={t("mobile.safety.session.arrived")}
             stage="arrived"
             pending={pendingStage}
             busy={busy}
@@ -225,7 +263,7 @@ function Body({
             scope={scopeLabel}
           />
           <StageButton
-            label="Check in"
+            label={t("mobile.safety.session.checkIn")}
             stage="checked_in"
             pending={pendingStage}
             busy={busy}
@@ -240,7 +278,9 @@ function Body({
             isDisabled={busy}
             onPress={() => run("running", false)}
             accessibilityLabel={
-              d.canStart ? "Start session" : `Start session. Blocked: ${d.ratio.message}`
+              d.canStart
+                ? t("mobile.safety.session.startSession")
+                : t("mobile.safety.session.startBlockedA11y", { message: d.ratio.message })
             }
           >
             {pendingStage === "running" ? (
@@ -249,7 +289,9 @@ function Body({
               <Icon as={CircleAlert} size={16} color="danger" />
             ) : null}
             <Button.Label className="font-body-semibold">
-              {d.canStart ? "Start session" : "Start session (below ratio)"}
+              {d.canStart
+                ? t("mobile.safety.session.startSession")
+                : t("mobile.safety.session.startBelowRatio")}
             </Button.Label>
           </Button>
         ) : (
@@ -257,15 +299,17 @@ function Body({
             variant="secondary"
             isDisabled={busy}
             onPress={() => run("ended", false)}
-            accessibilityLabel="End session"
+            accessibilityLabel={t("mobile.safety.session.endSession")}
           >
             {pendingStage === "ended" ? <Spinner size="sm" /> : null}
-            <Button.Label className="font-body-semibold">End session</Button.Label>
+            <Button.Label className="font-body-semibold">
+              {t("mobile.safety.session.endSession")}
+            </Button.Label>
           </Button>
         )}
       </View>
 
-      <Section title="Safety actions">
+      <Section title={t("mobile.safety.session.actions")}>
         <View className="gap-2">
           <Button
             variant="secondary"
@@ -274,7 +318,9 @@ function Body({
             }
           >
             <Icon as={KeyRound} size={16} />
-            <Button.Label className="font-body-semibold">Verify pickup</Button.Label>
+            <Button.Label className="font-body-semibold">
+              {t("mobile.safety.session.verifyPickup")}
+            </Button.Label>
           </Button>
           <Button
             variant="secondary"
@@ -283,7 +329,9 @@ function Body({
             }
           >
             <Icon as={ClipboardPlus} size={16} />
-            <Button.Label className="font-body-semibold">Report an incident</Button.Label>
+            <Button.Label className="font-body-semibold">
+              {t("mobile.safety.report.title")}
+            </Button.Label>
           </Button>
           {moduleOn("raiseConcern") ? (
             <Button
@@ -291,7 +339,9 @@ function Body({
               onPress={() => router.push({ pathname: "/safety/concern", params: { eventId } })}
             >
               <Icon as={MessageSquareWarning} size={16} color="danger" />
-              <Button.Label className="font-body-semibold">I'm concerned</Button.Label>
+              <Button.Label className="font-body-semibold">
+                {t("mobile.safety.session.concerned")}
+              </Button.Label>
             </Button>
           ) : null}
         </View>
@@ -315,13 +365,17 @@ function StageButton({
   scope: string;
   onPress: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <Button
       className="flex-1"
       variant="secondary"
       isDisabled={busy}
       onPress={onPress}
-      accessibilityLabel={`Mark ${scope} ${label.toLowerCase()}`}
+      accessibilityLabel={t("mobile.safety.session.markA11y", {
+        scope,
+        label: label.toLowerCase(),
+      })}
     >
       {pending === stage ? <Spinner size="sm" /> : <Icon as={UserCheck} size={16} />}
       <Button.Label className="font-body-semibold">{label}</Button.Label>
@@ -342,8 +396,13 @@ function RosterRow({
   onToggle: () => void;
   eventId: Id<"event">;
 }) {
+  const { t } = useI18n();
   const { firstName, lastName } = splitName(r.name);
-  const stage = r.declined ? "Not coming" : r.stage ? SESSION_STAGE_LABELS[r.stage] : "Not arrived";
+  const stage = r.declined
+    ? t("mobile.safety.session.notComing")
+    : r.stage
+      ? t(STAGE_KEY[r.stage])
+      : t("mobile.safety.session.notArrived");
   const tone: Tone = r.declined ? "neutral" : r.stage ? STAGE_TONE[r.stage] : "warning";
   const selectable = !r.declined && !r.pickedUpBy;
   return (
@@ -353,7 +412,15 @@ function RosterRow({
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: selected, disabled: !selectable }}
-        accessibilityLabel={`${r.name}, ${stage}${r.pickedUpBy ? `, picked up by ${r.pickedUpBy}` : ""}${r.mediaConsent ? "" : ", no photos"}${r.hasMedicalAlert ? ", has a medical alert" : ""}`}
+        accessibilityLabel={[
+          r.name,
+          stage,
+          r.pickedUpBy ? t("mobile.safety.session.pickedUpByA11y", { name: r.pickedUpBy }) : null,
+          r.mediaConsent ? null : t("mobile.safety.session.noPhotosA11y"),
+          r.hasMedicalAlert ? t("mobile.safety.session.medicalAlertA11y") : null,
+        ]
+          .filter(Boolean)
+          .join(", ")}
         disabled={!selectable}
         onPress={onToggle}
         className="flex-1 flex-row items-center gap-3"
@@ -387,11 +454,15 @@ function RosterRow({
           <View className="flex-row flex-wrap items-center gap-1.5">
             <Pill label={stage} tone={tone} />
             {!r.mediaConsent ? (
-              <Text className="font-body text-xs text-muted">No photos</Text>
+              <Text className="font-body text-xs text-muted">
+                {t("mobile.safety.session.noPhotos")}
+              </Text>
             ) : null}
           </View>
           {r.pickedUpBy ? (
-            <Text className="font-body text-xs text-muted">Picked up by {r.pickedUpBy}</Text>
+            <Text className="font-body text-xs text-muted">
+              {t("mobile.safety.session.pickedUpBy", { name: r.pickedUpBy })}
+            </Text>
           ) : null}
         </View>
       </Pressable>
@@ -399,7 +470,7 @@ function RosterRow({
         // Medical cards are off here (pilot: medical status only): keep the alert, no dead link.
         <View
           accessible
-          accessibilityLabel={`Medical alert for ${r.name}`}
+          accessibilityLabel={t("mobile.safety.session.medicalAlertLabel", { name: r.name })}
           className="size-9 items-center justify-center rounded-full bg-danger-soft"
         >
           <Icon as={HeartPulse} size={18} color="danger-soft-foreground" />
@@ -407,7 +478,7 @@ function RosterRow({
       ) : r.hasMedicalAlert ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Medical alert for ${r.name}. Open medical card`}
+          accessibilityLabel={t("mobile.safety.session.medicalAlertButton", { name: r.name })}
           hitSlop={8}
           onPress={() =>
             router.push({

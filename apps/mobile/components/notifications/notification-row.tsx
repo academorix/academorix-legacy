@@ -10,14 +10,16 @@ import { Pressable, Text, View } from "react-native";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { relativeFromNow } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
 import { CATEGORY_ICON, CATEGORY_SHORT } from "./labels";
 
-const ACTED_LABEL: Record<InlineActionKind, string> = {
-  rsvp_going: "You said: Going",
-  rsvp_not_going: "You said: Can't go",
-  pay: "Paid",
-  acknowledge: "Acknowledged",
+const ACTED_LABEL: Record<InlineActionKind, AcademorixMessageKey> = {
+  rsvp_going: "mobile.notifications.row.saidGoing",
+  rsvp_not_going: "mobile.notifications.row.saidCantGo",
+  pay: "mobile.notifications.row.paid",
+  acknowledge: "mobile.notifications.row.acknowledged",
 };
 
 /**
@@ -26,6 +28,7 @@ const ACTED_LABEL: Record<InlineActionKind, string> = {
  * money is never taken from the inbox). Tapping opens the deep link and marks it read.
  */
 export function NotificationRow({ n, childName }: { n: Notification; childName?: string | null }) {
+  const { t } = useI18n();
   const act = useActOnNotification();
   const mark = useMarkNotifications();
   const { toast } = useToast();
@@ -48,12 +51,12 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
     try {
       await act.mutateAsync({ notificationId: n.id, action: kind });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.show({ variant: "success", label: ACTED_LABEL[kind] });
+      toast.show({ variant: "success", label: t(ACTED_LABEL[kind]) });
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({
         variant: "danger",
-        label: isApiError(e) ? e.message : "Something went wrong. Try again.",
+        label: isApiError(e) ? e.message : t("mobile.notifications.row.error"),
       });
     }
   };
@@ -64,11 +67,11 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
   };
 
   const a11y = [
-    unread ? "Unread." : null,
-    CATEGORY_SHORT[n.category],
+    unread ? t("mobile.notifications.row.unread") : null,
+    t(CATEGORY_SHORT[n.category]),
     n.title,
     n.body,
-    childName ? `About ${childName}` : null,
+    childName ? t("mobile.notifications.row.about", { name: childName }) : null,
     relativeFromNow(n.createdAt),
   ]
     .filter(Boolean)
@@ -81,10 +84,20 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={a11y}
-        accessibilityHint={n.deepLink ? "Opens the details" : undefined}
+        accessibilityHint={n.deepLink ? t("mobile.notifications.row.opensDetails") : undefined}
         accessibilityActions={[
-          { name: "archive", label: archived ? "Move to inbox" : "Archive" },
-          { name: "toggleRead", label: unread ? "Mark as read" : "Mark as unread" },
+          {
+            name: "archive",
+            label: archived
+              ? t("mobile.notifications.row.moveToInbox")
+              : t("mobile.notifications.row.archive"),
+          },
+          {
+            name: "toggleRead",
+            label: unread
+              ? t("mobile.notifications.row.markRead")
+              : t("mobile.notifications.row.markUnread"),
+          },
         ]}
         onAccessibilityAction={(e) => {
           if (e.nativeEvent.actionName === "archive") toggleArchive();
@@ -113,17 +126,19 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
           </Text>
           <View className="mt-1 flex-row flex-wrap items-center gap-2">
             <Text className="font-body-medium text-xs text-muted">
-              {CATEGORY_SHORT[n.category]} · {relativeFromNow(n.createdAt)}
+              {t(CATEGORY_SHORT[n.category])} · {relativeFromNow(n.createdAt)}
             </Text>
             {childName ? <Pill label={childName} /> : null}
-            {n.mandatory ? <Pill label="Required" icon={Lock} tone="info" /> : null}
+            {n.mandatory ? (
+              <Pill label={t("mobile.notifications.row.required")} icon={Lock} tone="info" />
+            ) : null}
           </View>
         </View>
       </Pressable>
 
       {n.actions.length > 0 && !archived ? (
         n.actedWith ? (
-          <Pill label={ACTED_LABEL[n.actedWith]} tone="success" />
+          <Pill label={t(ACTED_LABEL[n.actedWith])} tone="success" />
         ) : (
           <View className="flex-row gap-2 ps-13">
             {n.actions.map((a, i) => (

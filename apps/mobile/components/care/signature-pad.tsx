@@ -3,12 +3,15 @@ import { useMemo, useRef, useState } from "react";
 import { PanResponder, Pressable, Text, View, type LayoutChangeEvent } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
+import { useI18n } from "@/lib/i18n";
+
 /**
  * Drawn signature, captured as SVG path data in a 300×100 box (the same shape the web
  * console captures) — no image, no native module beyond react-native-svg. `onChange`
  * receives the path ("M… L…") or "" when cleared.
  */
 export function SignaturePad({ onChange }: { onChange: (path: string) => void }) {
+  const { t } = useI18n();
   const ink = useThemeColor("foreground");
   const [path, setPath] = useState("");
   const size = useRef({ w: 300, h: 100 });
@@ -45,7 +48,7 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
         onLayout={onLayout}
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel="Signature box. Draw your signature with your finger."
+        accessibilityLabel={t("mobile.care.signature.boxLabel")}
         className="h-36 overflow-hidden rounded-md border border-border bg-surface"
       >
         <Svg width="100%" height="100%" viewBox="0 0 300 100" preserveAspectRatio="none">
@@ -63,13 +66,13 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
             pointerEvents="none"
             className="absolute bottom-3 start-4 font-body text-sm text-muted"
           >
-            Sign here
+            {t("mobile.care.signature.signHere")}
           </Text>
         ) : null}
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Clear signature"
+        accessibilityLabel={t("mobile.care.signature.clearLabel")}
         hitSlop={8}
         onPress={() => {
           current.current = "";
@@ -78,7 +81,9 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
         }}
         className="self-end"
       >
-        <Text className="font-body-semibold text-sm text-link">Clear</Text>
+        <Text className="font-body-semibold text-sm text-link">
+          {t("settings.fw.secret.clear")}
+        </Text>
       </Pressable>
     </View>
   );

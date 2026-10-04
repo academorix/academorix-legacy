@@ -1,6 +1,5 @@
 import type { FixtureView } from "@academorix/api";
 import { useCompetitions, useFixtures } from "@academorix/api/react";
-import { COMPETITION_FORMAT_LABEL } from "@academorix/domain";
 import { router, Stack } from "expo-router";
 import { PressableFeedback } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
@@ -13,12 +12,15 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import { dayLabel, time } from "@/lib/format";
+import { COMPETITION_FORMAT_KEY } from "@/lib/domain-labels";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Fixtures & results for the teams the viewer follows (athlete, family, coach). Coaches see a
  * "Result due" pill on started fixtures they can score; the fixture screen takes the entry.
  */
 export default function CompetitionHome() {
+  const { t } = useI18n();
   const upcoming = useFixtures({ when: "upcoming" });
   const results = useFixtures({ when: "results" });
   const comps = useCompetitions();
@@ -28,13 +30,13 @@ export default function CompetitionHome() {
         <Screen
           onRefresh={() => Promise.all([upcoming.refetch(), results.refetch(), comps.refetch()])}
         >
-          <Stack.Screen options={{ title: "Fixtures & results" }} />
-          <Section title="Coming up" pictogram="schedule">
+          <Stack.Screen options={{ title: t("mobile.competition.title") }} />
+          <Section title={t("mobile.competition.comingUp")} pictogram="schedule">
             {next.length === 0 ? (
               <Empty
                 illustration="empty-week"
-                title="No fixtures to come"
-                description="New fixtures appear here and on the schedule."
+                title={t("mobile.competition.emptyTitle")}
+                description={t("mobile.competition.emptyBody")}
               />
             ) : (
               <View className="overflow-hidden rounded-md border border-border bg-surface">
@@ -45,7 +47,7 @@ export default function CompetitionHome() {
             )}
           </Section>
           {results.data && results.data.length > 0 ? (
-            <Section title="Results" pictogram="report">
+            <Section title={t("mobile.competition.results")} pictogram="report">
               <View className="overflow-hidden rounded-md border border-border bg-surface">
                 {results.data.slice(0, 12).map((f, i) => (
                   <FixtureRow key={f.id} f={f} first={i === 0} />
@@ -54,13 +56,24 @@ export default function CompetitionHome() {
             </Section>
           ) : null}
           {comps.data && comps.data.length > 0 ? (
-            <Section title="Competitions" pictogram="programme-team">
+            <Section title={t("mobile.competition.competitions")} pictogram="programme-team">
               <View className="gap-3">
                 {comps.data.map((c) => (
                   <PressableFeedback
                     key={c.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`${c.name}, ${COMPETITION_FORMAT_LABEL[c.format]}${c.ourPosition ? `, position ${c.ourPosition}` : ""}`}
+                    accessibilityLabel={
+                      c.ourPosition
+                        ? t("mobile.competition.compA11yPosition", {
+                            name: c.name,
+                            format: t(COMPETITION_FORMAT_KEY[c.format]),
+                            position: c.ourPosition,
+                          })
+                        : t("mobile.competition.compA11y", {
+                            name: c.name,
+                            format: t(COMPETITION_FORMAT_KEY[c.format]),
+                          })
+                    }
                     onPress={() =>
                       router.push({
                         pathname: "/competition/table/[competitionId]",
@@ -74,7 +87,11 @@ export default function CompetitionHome() {
                           {c.name}
                         </Text>
                         <Text className="font-body text-xs text-muted">
-                          {COMPETITION_FORMAT_LABEL[c.format]} · {c.played}/{c.fixtures} played
+                          {t("mobile.competition.compSub", {
+                            format: t(COMPETITION_FORMAT_KEY[c.format]),
+                            played: c.played,
+                            fixtures: c.fixtures,
+                          })}
                         </Text>
                       </View>
                       {c.ourPosition ? (
@@ -94,14 +111,26 @@ export default function CompetitionHome() {
 }
 
 function FixtureRow({ f, first }: { f: FixtureView; first: boolean }) {
+  const { t } = useI18n();
   const title = f.away
-    ? `${f.home.name} v ${f.away.name}`
+    ? t("mobile.competition.versus", { home: f.home.name, away: f.away.name })
     : `${f.competitionName} · ${f.roundLabel}`;
   const due = f.status === "scheduled" && f.canEnterResult && Date.parse(f.startsAt) < Date.now();
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${dayLabel(f.startsAt)} ${time(f.startsAt)}${f.scoreLabel ? `, ${f.scoreLabel}` : ""}`}
+      accessibilityLabel={
+        f.scoreLabel
+          ? t("mobile.competition.fixtureA11yScore", {
+              title,
+              when: `${dayLabel(f.startsAt)} ${time(f.startsAt)}`,
+              score: f.scoreLabel,
+            })
+          : t("mobile.competition.fixtureA11y", {
+              title,
+              when: `${dayLabel(f.startsAt)} ${time(f.startsAt)}`,
+            })
+      }
       onPress={() =>
         router.push({ pathname: "/competition/[fixtureId]", params: { fixtureId: f.id } })
       }
@@ -114,13 +143,21 @@ function FixtureRow({ f, first }: { f: FixtureView; first: boolean }) {
         <Text className="font-body text-xs text-muted" numberOfLines={1}>
           {dayLabel(f.startsAt)} · {time(f.startsAt)} · {f.away ? f.competitionName : f.venue}
         </Text>
-        {due ? <Pill label="Result due" tone="warning" /> : null}
-        {f.status === "postponed" ? <Pill label="Postponed" tone="warning" /> : null}
+        {due ? <Pill label={t("mobile.competition.resultDue")} tone="warning" /> : null}
+        {f.status === "postponed" ? (
+          <Pill label={t("mobile.competition.postponed")} tone="warning" />
+        ) : null}
       </View>
       {f.scoreLabel ? <DataNum className="text-base">{f.scoreLabel}</DataNum> : null}
       {f.outcome ? (
         <Pill
-          label={f.outcome === "win" ? "W" : f.outcome === "loss" ? "L" : "D"}
+          label={
+            f.outcome === "win"
+              ? t("mobile.competition.outcomeWin")
+              : f.outcome === "loss"
+                ? t("mobile.competition.outcomeLoss")
+                : t("mobile.competition.outcomeDraw")
+          }
           tone={f.outcome === "win" ? "success" : f.outcome === "loss" ? "danger" : "neutral"}
           icon={null}
         />

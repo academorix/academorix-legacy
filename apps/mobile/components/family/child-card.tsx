@@ -11,20 +11,30 @@ import { Pill } from "@/components/ui/pill";
 import { Eyebrow } from "@/components/ui/typography";
 import { AttendanceRing } from "@/components/viz/attendance-ring";
 import { primarySportKey, sportTheme } from "@/lib/sport-theme";
+import { useI18n } from "@/lib/i18n";
 
 /** A child at a glance: who, how old, which team(s), membership state and attendance. */
 export function ChildCard({ child, width }: { child: ChildSummary; width?: number }) {
+  const { t } = useI18n();
   const { athlete, age, enrollments, membership, attendanceRate } = child;
   const teams = enrollments.map((e) => e.team.name).join(" · ");
   const sports = [...new Set(enrollments.map((e) => e.sportKey))];
   const m = membership ? MEMBERSHIP[membership.status] : null;
   const pct = attendanceRate === null ? null : Math.round(attendanceRate);
   // Each child carries their own sport's surface (their first team's sport); palette unchanged.
-  const theme = sportTheme(primarySportKey(enrollments));
+  const theme = sportTheme(t, primarySportKey(enrollments));
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`${athlete.firstName} ${athlete.lastName}, ${age}, ${teams || "no team"}${m ? `, membership ${m.label}` : ""}${pct !== null ? `, attendance ${pct}%` : ""}`}
+      accessibilityLabel={t("mobile.family.childCard.a11y", {
+        name: `${athlete.firstName} ${athlete.lastName}`,
+        age,
+        teams: teams || t("mobile.family.childCard.noTeam"),
+        hasMembership: m ? "yes" : "no",
+        membership: m ? t(m.labelKey) : "",
+        hasAttendance: pct !== null ? "yes" : "no",
+        pct: pct ?? 0,
+      })}
       onPress={() => router.push({ pathname: "/players/[id]", params: { id: athlete.id } })}
       style={width ? { width } : undefined}
       className="gap-3 overflow-hidden rounded-md border border-border bg-surface p-4"
@@ -42,11 +52,13 @@ export function ChildCard({ child, width }: { child: ChildSummary; width?: numbe
           <Text numberOfLines={1} className="font-heading-semibold text-lg text-foreground">
             {athlete.firstName}
           </Text>
-          <Text className="font-body text-sm text-muted">Age {age}</Text>
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.family.childCard.age", { age })}
+          </Text>
         </View>
       </View>
       <Text numberOfLines={1} className="font-body-medium text-sm text-foreground">
-        {teams || "Not in a team yet"}
+        {teams || t("mobile.family.childCard.noTeamYet")}
       </Text>
       {sports.length ? (
         <View className="flex-row flex-wrap gap-1.5">
@@ -56,11 +68,15 @@ export function ChildCard({ child, width }: { child: ChildSummary; width?: numbe
         </View>
       ) : null}
       <View className="flex-row items-end justify-between">
-        {m ? <Pill label={m.label} tone={m.tone} /> : <Pill label="No membership" />}
+        {m ? (
+          <Pill label={t(m.labelKey)} tone={m.tone} />
+        ) : (
+          <Pill label={t("mobile.family.childCard.noMembership")} />
+        )}
         {pct !== null ? (
           <View className="items-center gap-1">
             <AttendanceRing rate={pct} size={56} />
-            <Eyebrow>Attendance</Eyebrow>
+            <Eyebrow>{t("mobile.header.attendance")}</Eyebrow>
           </View>
         ) : null}
       </View>

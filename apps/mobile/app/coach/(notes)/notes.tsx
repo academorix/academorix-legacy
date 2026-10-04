@@ -1,12 +1,14 @@
 import { Empty } from "@/components/ui/empty";
+import { useI18n } from "@/lib/i18n";
 
 /** Coach Notes — observations on athletes and sessions. No read model yet (see TASKS.md Requests). */
 export default function CoachNotes() {
+  const { t } = useI18n();
   return (
     <Empty
       illustration="team-pennant"
-      title="No notes yet"
-      description="Notes you keep on athletes and sessions will live here, private to your coaching staff."
+      title={t("mobile.coach.notes.emptyTitle")}
+      description={t("mobile.coach.notes.emptyBody")}
     />
   );
 }

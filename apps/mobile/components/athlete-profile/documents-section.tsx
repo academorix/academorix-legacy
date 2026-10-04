@@ -35,7 +35,7 @@ export function DocumentsSection({
 }) {
   const { t } = useI18n();
   return (
-    <Section title="Documents" pictogram="report">
+    <Section title={t("common.onb.category.documents")} pictogram="report">
       {documents.length ? (
         <Card className="p-0">
           {documents.map((d, i) => (
@@ -54,10 +54,12 @@ export function DocumentsSection({
         <Button
           variant={primary ? "primary" : "secondary"}
           onPress={() => router.push({ pathname: "/documents/new", params: { athleteId } })}
-          accessibilityLabel={`Add a document for ${firstName}`}
+          accessibilityLabel={t("mobile.athleteProfile.documents.addFor", { name: firstName })}
         >
           <Icon as={Plus} size={16} color={primary ? "accent-foreground" : "foreground"} />
-          <Button.Label className="font-body-semibold">Add document</Button.Label>
+          <Button.Label className="font-body-semibold">
+            {t("mobile.header.addDocument")}
+          </Button.Label>
         </Button>
       ) : null}
     </Section>
@@ -65,28 +67,40 @@ export function DocumentsSection({
 }
 
 function DocumentRow({ doc }: { doc: DocumentView }) {
+  const { t } = useI18n();
   const status = DOCUMENT_STATUS[doc.status];
-  const statusLabel = documentStatusLabel(doc.status, doc.daysToExpiry);
+  const statusLabel = documentStatusLabel(t, doc.status, doc.daysToExpiry);
   const title = doc.label ? `${doc.typeLabel} · ${doc.label}` : doc.typeLabel;
   const meta = [
     doc.numberMasked,
     doc.expiresOn
-      ? `${doc.status === "expired" ? "Expired" : "Expires"} ${shortDate(doc.expiresOn)}`
-      : "No expiry",
+      ? t(doc.status === "expired" ? "mobile.wallet.expiredOn" : "mobile.wallet.expiresOnShort", {
+          date: shortDate(doc.expiresOn),
+        })
+      : t("mobile.athleteProfile.documents.noExpiry"),
   ]
     .filter(Boolean)
     .join(" · ");
   return (
     <View
       accessible
-      accessibilityLabel={`${title}. ${meta}. ${statusLabel}. ${doc.verifiedAt ? "Verified" : "Not verified yet"}`}
+      accessibilityLabel={t("mobile.athleteProfile.documents.rowLabel", {
+        title,
+        meta,
+        status: statusLabel,
+        verified: doc.verifiedAt
+          ? t("mobile.athleteProfile.documents.verified")
+          : t("mobile.athleteProfile.documents.notVerified"),
+      })}
       className="flex-row items-center gap-3 px-4 py-3"
     >
       <View className="flex-1 gap-0.5">
         <Text className="font-body-semibold text-base text-foreground">{title}</Text>
         <Text className="font-body text-xs text-muted">{meta}</Text>
         {doc.verifiedAt ? null : (
-          <Text className="font-body text-xs text-muted">Waiting for the academy to verify</Text>
+          <Text className="font-body text-xs text-muted">
+            {t("mobile.athleteProfile.documents.waiting")}
+          </Text>
         )}
       </View>
       <Pill label={statusLabel} tone={status.tone} />

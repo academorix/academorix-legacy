@@ -2,6 +2,7 @@ import type { RsvpSummary } from "@academorix/domain";
 import { Text, View } from "react-native";
 
 import { DataNum } from "@/components/ui/typography";
+import { useT } from "@/lib/i18n";
 
 /**
  * RSVP replies as one stacked bar — going (teal success), awaiting (warning), not going
@@ -16,16 +17,26 @@ export function RsvpBar({
   legend?: boolean;
   className?: string;
 }) {
+  const t = useT();
   const total = Math.max(1, rsvp.total);
   const parts = [
-    { key: "going", n: rsvp.confirmed, bar: "bg-success", label: "going" },
-    { key: "awaiting", n: rsvp.pending, bar: "bg-warning", label: "awaiting" },
-    { key: "not", n: rsvp.declined, bar: "bg-muted", label: "not going" },
+    { key: "going", n: rsvp.confirmed, bar: "bg-success", label: t("mobile.viz.rsvpBar.going") },
+    {
+      key: "awaiting",
+      n: rsvp.pending,
+      bar: "bg-warning",
+      label: t("mobile.viz.rsvpBar.awaiting"),
+    },
+    { key: "not", n: rsvp.declined, bar: "bg-muted", label: t("mobile.viz.rsvpBar.notGoing") },
   ];
   return (
     <View
       accessible
-      accessibilityLabel={`Replies: ${rsvp.confirmed} going, ${rsvp.pending} awaiting, ${rsvp.declined} not going`}
+      accessibilityLabel={t("mobile.viz.rsvpBar.a11y", {
+        going: rsvp.confirmed,
+        awaiting: rsvp.pending,
+        notGoing: rsvp.declined,
+      })}
       className={`gap-2 ${className}`}
     >
       <View className="h-2 flex-row gap-0.5 overflow-hidden rounded-xs bg-surface-tertiary">

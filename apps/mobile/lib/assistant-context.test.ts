@@ -1,3 +1,5 @@
+import { createI18n } from "@academorix/i18n";
+import { ACADEMORIX_CATALOGS, ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -8,6 +10,12 @@ import {
   suggestedPrompts,
   toAssistantRecord,
 } from "./assistant-context";
+
+const t = createI18n({
+  locales: ACADEMORIX_LOCALES,
+  catalogs: ACADEMORIX_CATALOGS,
+  locale: "en",
+}).t;
 
 describe("isPrivateRoute", () => {
   it.each([
@@ -34,7 +42,7 @@ describe("isPrivateRoute", () => {
 
 describe("buildAssistantContext — private routes", () => {
   it("collapses to a generic private context with no record, params or topic", () => {
-    const ctx = buildAssistantContext({
+    const ctx = buildAssistantContext(t, {
       persona: "coach",
       pathname: "/safety/medical/ath_1",
       params: { athleteId: "ath_1", id: "ath_1" },
@@ -49,11 +57,11 @@ describe("buildAssistantContext — private routes", () => {
       topic: null,
     });
     expect(JSON.stringify(ctx)).not.toMatch(/Omar|ath_1|peanut/);
-    expect(suggestedPrompts(ctx)).toEqual([]);
+    expect(suggestedPrompts(t, ctx)).toEqual([]);
   });
 
   it("does the same for safeguarding cases", () => {
-    const ctx = buildAssistantContext({
+    const ctx = buildAssistantContext(t, {
       persona: "family",
       pathname: "/cases/case_42",
       params: { id: "case_42" },
@@ -136,21 +144,21 @@ describe("toAssistantRecord — allow-list", () => {
 
 describe("buildAssistantContext — public screens", () => {
   it("names the persona home", () => {
-    const ctx = buildAssistantContext({ persona: "coach", pathname: "/coach" });
+    const ctx = buildAssistantContext(t, { persona: "coach", pathname: "/coach" });
     expect(ctx.screen).toEqual({ key: "coach.home", label: "Today" });
     expect(ctx.record).toBeNull();
-    expect(buildAssistantContext({ persona: "family", pathname: "/family" }).screen.label).toBe(
+    expect(buildAssistantContext(t, { persona: "family", pathname: "/family" }).screen.label).toBe(
       "Home",
     );
   });
 
   it("names a tab", () => {
-    const ctx = buildAssistantContext({ persona: "athlete", pathname: "/athlete/progress" });
+    const ctx = buildAssistantContext(t, { persona: "athlete", pathname: "/athlete/progress" });
     expect(ctx.screen).toEqual({ key: "athlete.progress", label: "Progress" });
   });
 
   it("uses a supplied record, stripped and allow-listed", () => {
-    const ctx = buildAssistantContext({
+    const ctx = buildAssistantContext(t, {
       persona: "coach",
       pathname: "/players/ath_1",
       params: { id: "ath_1" },
@@ -170,7 +178,7 @@ describe("buildAssistantContext — public screens", () => {
   });
 
   it("falls back to the route's [id] when no record is supplied", () => {
-    const ctx = buildAssistantContext({
+    const ctx = buildAssistantContext(t, {
       persona: "coach",
       pathname: "/events/evt_7",
       params: { id: "evt_7" },
@@ -180,7 +188,7 @@ describe("buildAssistantContext — public screens", () => {
   });
 
   it("strips sensitive params before reading them", () => {
-    const ctx = buildAssistantContext({
+    const ctx = buildAssistantContext(t, {
       persona: "family",
       pathname: "/messages/thr_1",
       params: { id: "thr_1", concernId: "c_1", medicalNotes: "x" },
@@ -190,7 +198,7 @@ describe("buildAssistantContext — public screens", () => {
   });
 
   it("drops a topic that reads as sensitive", () => {
-    const ctx = buildAssistantContext({
+    const ctx = buildAssistantContext(t, {
       persona: "coach",
       pathname: "/coach",
       topic: "injury report",
@@ -201,40 +209,40 @@ describe("buildAssistantContext — public screens", () => {
 
 describe("suggestedPrompts", () => {
   it("leads with the card's topic and caps at four", () => {
-    const ctx = buildAssistantContext({
+    const ctx = buildAssistantContext(t, {
       persona: "coach",
       pathname: "/coach",
       topic: "coach.brief",
     });
-    const prompts = suggestedPrompts(ctx);
+    const prompts = suggestedPrompts(t, ctx);
     expect(prompts[0]).toBe("Brief me on today");
     expect(prompts.length).toBeLessThanOrEqual(4);
     expect(new Set(prompts).size).toBe(prompts.length);
   });
 
   it("uses the player's first name on a profile", () => {
-    const ctx = buildAssistantContext({
+    const ctx = buildAssistantContext(t, {
       persona: "coach",
       pathname: "/players/ath_1",
       record: { kind: "athlete", id: "ath_1", label: "Omar Haddad" },
     });
-    expect(suggestedPrompts(ctx)[0]).toBe("Summarise Omar's last month");
+    expect(suggestedPrompts(t, ctx)[0]).toBe("Summarise Omar's last month");
   });
 
   it("offers translation in a family thread", () => {
-    const ctx = buildAssistantContext({
+    const ctx = buildAssistantContext(t, {
       persona: "family",
       pathname: "/messages/thr_1",
       params: { id: "thr_1" },
     });
-    expect(suggestedPrompts(ctx)).toContain("Translate to Arabic");
+    expect(suggestedPrompts(t, ctx)).toContain("Translate to Arabic");
   });
 });
 
 describe("capabilities", () => {
   it("lists something for every persona", () => {
     for (const p of ["coach", "family", "athlete"] as const) {
-      expect(capabilities(p).length).toBeGreaterThan(1);
+      expect(capabilities(t, p).length).toBeGreaterThan(1);
     }
   });
 });

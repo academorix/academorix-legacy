@@ -2,12 +2,7 @@ import { isApiError } from "@academorix/api";
 import { useFamily, useRegistrationOptions, useSubmitRegistration } from "@academorix/api/react";
 import { toIsoDate } from "@academorix/domain";
 import { serverErrorToFieldErrors } from "@academorix/forms";
-import {
-  NativeFormField,
-  useWatch,
-  useZodForm,
-  type NativeFieldSlots,
-} from "@academorix/forms/native";
+import { useWatch, useZodForm, type NativeFieldSlots } from "@academorix/forms/native";
 import {
   REGISTRATION_REQUEST_EMPTY,
   registrationRequestForm,
@@ -21,9 +16,11 @@ import { useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { FilterChip } from "@/components/coach/filter-chip";
+import { LocalizedFormField } from "@/components/shared/localized-form-field";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 
 const SLOTS: NativeFieldSlots = {
@@ -47,6 +44,7 @@ const SERVER_PATHS: Record<string, keyof RegistrationRequestValues> = {
  * (@academorix/forms → the domain's `validateRegistrationRequest`, which the API runs too).
  */
 export default function RequestPlace() {
+  const { t } = useI18n();
   const options = useRegistrationOptions();
   const family = useFamily();
   const submit = useSubmitRegistration();
@@ -69,12 +67,16 @@ export default function RequestPlace() {
         name: `${c.athlete.firstName} ${c.athlete.lastName}`,
       })),
       programmes: programmes.map((p) => ({ sportKey: p.sportKey, label: p.label })),
-      teams: (chosen?.teams ?? []).map((t) => ({
-        id: t.id,
-        label: `${t.name} · ${t.ageGroup}${t.full ? " (waitlist)" : ""}`,
+      teams: (chosen?.teams ?? []).map((team) => ({
+        id: team.id,
+        label: t("mobile.enrollment.register.teamLabel", {
+          name: team.name,
+          ageGroup: team.ageGroup,
+          full: team.full ? "yes" : "no",
+        }),
       })),
     };
-  }, [options.data, family.data, sportKey]);
+  }, [options.data, family.data, sportKey, t]);
   const fields = definition.fieldsFor(ctx);
 
   if (options.isPending || family.isPending) return <ListSkeleton rows={4} />;
@@ -86,8 +88,11 @@ export default function RequestPlace() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({
         variant: "success",
-        label: "Request sent",
-        description: `${options.data?.academyName ?? "The academy"} will review ${r.child.firstName}'s request.`,
+        label: t("mobile.enrollment.register.sent"),
+        description: t("mobile.enrollment.register.sentDesc", {
+          academy: options.data?.academyName ?? t("mobile.enrollment.register.academyFallback"),
+          child: r.child.firstName,
+        }),
       });
       router.back();
     } catch (e) {
@@ -95,7 +100,7 @@ export default function RequestPlace() {
       if (isApiError(e, "invalid_argument") && e.details.length) {
         for (const [path, message] of Object.entries(serverErrorToFieldErrors(e)))
           if (SERVER_PATHS[path]) form.setError(SERVER_PATHS[path], { message });
-      } else setServerError(isApiError(e) ? e.message : "Something went wrong. Try again.");
+      } else setServerError(isApiError(e) ? e.message : t("mobile.auth.error.generic"));
     }
   });
 
@@ -110,15 +115,20 @@ export default function RequestPlace() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="gap-1">
-          <Title>Request a place</Title>
+          <Title>{t("mobile.enrollment.requestPlace")}</Title>
           <Text className="font-body text-sm text-muted">
-            The academy reviews every request. If the team is full your child joins its waitlist and
-            you'll see their place in line.
+            {t("mobile.enrollment.register.intro")}
           </Text>
         </View>
         {fields.map((f) =>
           f.hidden?.(values) ? null : (
-            <NativeFormField key={f.name} control={form.control} field={f} slots={SLOTS} />
+            <LocalizedFormField
+              key={f.name}
+              form="register"
+              control={form.control}
+              field={f}
+              slots={SLOTS}
+            />
           ),
         )}
         {serverError ? (
@@ -129,7 +139,9 @@ export default function RequestPlace() {
         <Button size="lg" isDisabled={submit.isPending} onPress={() => void send()}>
           {submit.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {submit.isPending ? "Sending…" : "Send request"}
+            {submit.isPending
+              ? t("mobile.enrollment.register.sending")
+              : t("mobile.enrollment.register.send")}
           </Button.Label>
         </Button>
       </ScrollView>

@@ -1,4 +1,4 @@
-import { REGISTRATION_STATUS_LABELS, sport } from "@academorix/domain";
+import { type RegistrationStatus } from "@academorix/domain";
 import { useFamilyEnrollment } from "@academorix/api/react";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
@@ -11,6 +11,9 @@ import { Pill, type Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum, Heading } from "@/components/ui/typography";
+import { localizedSport } from "@/lib/domain-labels";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
 const REG_TONE: Record<string, Tone> = {
   submitted: "info",
@@ -21,12 +24,22 @@ const REG_TONE: Record<string, Tone> = {
   withdrawn: "neutral",
 };
 
+const REG_LABEL: Record<RegistrationStatus, AcademorixMessageKey> = {
+  submitted: "mobile.enrollment.status.submitted",
+  in_review: "mobile.enrollment.status.in_review",
+  accepted: "mobile.enrollment.status.accepted",
+  waitlisted: "mobile.enrollment.status.waitlisted",
+  declined: "mobile.enrollment.status.declined",
+  withdrawn: "mobile.enrollment.status.withdrawn",
+};
+
 /**
  * Family — places & waitlists: offers to answer (countdown to the deadline), each child's
  * waitlist position ("2nd of 3"), and the requests sent to the academy. The one volt action
  * requests a place.
  */
 export default function Enrollment() {
+  const { t } = useI18n();
   const q = useFamilyEnrollment();
   return (
     <Screen onRefresh={() => q.refetch()}>
@@ -42,46 +55,51 @@ export default function Enrollment() {
               {empty ? (
                 <Empty
                   icon={ClipboardList}
-                  title="No requests yet"
-                  description="Ask the academy for a place for your child — you'll see the answer, waitlist position and any offer here."
+                  title={t("mobile.enrollment.noRequests.title")}
+                  description={t("mobile.enrollment.noRequests.description")}
                 />
               ) : null}
               {offers.length ? (
-                <Section title="Offers">
+                <Section title={t("mobile.enrollment.offers")}>
                   {offers.map((o) => (
                     <OfferCard key={o.id} offer={o} />
                   ))}
                 </Section>
               ) : null}
               {d.waitlist.length ? (
-                <Section title="Waitlists">
+                <Section title={t("mobile.enrollment.waitlists")}>
                   {d.waitlist.map((w) => (
                     <Card key={w.entryId} className="gap-1.5">
                       <Heading className="text-base">{w.childName}</Heading>
                       <Text className="font-body text-sm text-muted">
-                        {w.teamName} · {sport(w.sportKey).name}
+                        {w.teamName} · {localizedSport(t, w.sportKey).name}
                       </Text>
                       {w.status === "offered" ? (
-                        <Pill label="Offered a place — answer above" tone="warning" />
+                        <Pill label={t("mobile.enrollment.offered")} tone="warning" />
                       ) : w.position ? (
                         <View className="flex-row items-baseline gap-1.5">
                           <DataNum className="text-2xl">#{w.position}</DataNum>
                           <Text className="font-body text-sm text-muted">
-                            of {w.waitingCount} waiting{w.position === 1 ? " — next in line" : ""}
+                            {t(
+                              w.position === 1
+                                ? "mobile.enrollment.waitingNext"
+                                : "mobile.enrollment.waitingCount",
+                              { count: w.waitingCount },
+                            )}
                           </Text>
                         </View>
                       ) : null}
                       <Text className="font-body text-xs text-muted">
-                        When a place frees up the next child in line gets an offer and 3 days to
-                        answer.
-                        {w.priority === "sibling" ? " Siblings of current athletes go first." : ""}
+                        {t("mobile.enrollment.waitlistNote", {
+                          sibling: w.priority === "sibling" ? "yes" : "no",
+                        })}
                       </Text>
                     </Card>
                   ))}
                 </Section>
               ) : null}
               {d.registrations.length ? (
-                <Section title="Requests">
+                <Section title={t("mobile.enrollment.requests")}>
                   <Card className="gap-3">
                     {d.registrations.map((r) => (
                       <View key={r.id} className="flex-row items-start justify-between gap-3">
@@ -90,7 +108,7 @@ export default function Enrollment() {
                             {r.child.firstName} {r.child.lastName}
                           </Text>
                           <Text className="font-body text-sm text-muted">
-                            {sport(r.sportKey).name}
+                            {localizedSport(t, r.sportKey).name}
                             {(r.resultTeamName ?? r.preferredTeamName)
                               ? ` · ${r.resultTeamName ?? r.preferredTeamName}`
                               : ""}
@@ -102,7 +120,7 @@ export default function Enrollment() {
                           ) : null}
                         </View>
                         <Pill
-                          label={REGISTRATION_STATUS_LABELS[r.status]}
+                          label={t(REG_LABEL[r.status])}
                           tone={REG_TONE[r.status] ?? "neutral"}
                         />
                       </View>
@@ -111,14 +129,16 @@ export default function Enrollment() {
                 </Section>
               ) : null}
               {past.length ? (
-                <Section title="Past offers">
+                <Section title={t("mobile.enrollment.pastOffers")}>
                   {past.map((o) => (
                     <OfferCard key={o.id} offer={o} />
                   ))}
                 </Section>
               ) : null}
               <Button size="lg" onPress={() => router.push("/enrollment/register")}>
-                <Button.Label className="font-body-semibold">Request a place</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.enrollment.requestPlace")}
+                </Button.Label>
               </Button>
             </View>
           );

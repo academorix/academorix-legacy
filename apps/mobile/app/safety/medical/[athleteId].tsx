@@ -11,24 +11,26 @@ import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { dayLabel, time } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * The medical card. Guardians always see (and edit) their own child's card. A coach passes the
  * session (`eventId`): the server opens it only inside the session window and logs every view.
  */
 export default function MedicalScreen() {
+  const { t } = useI18n();
   const { athleteId, eventId } = useLocalSearchParams<{
     athleteId: Id<"athlete">;
     eventId?: Id<"event">;
   }>();
   const q = useMedicalCard(
     athleteId,
-    eventId ? { eventId, reason: "On duty for this session" } : undefined,
+    eventId ? { eventId, reason: t("mobile.safety.medical.onDutyReason") } : undefined,
   );
 
   return (
     <>
-      <Stack.Screen options={{ title: "Medical card" }} />
+      <Stack.Screen options={{ title: t("mobile.safety.common.medicalCard") }} />
       <QueryState query={q}>
         {(d) => {
           const first = d.athleteName.split(" ")[0] ?? d.athleteName;
@@ -39,13 +41,19 @@ export default function MedicalScreen() {
                 <View className="size-16 items-center justify-center rounded-full bg-surface-secondary">
                   <Icon as={Lock} size={28} color="muted" />
                 </View>
-                <Title className="text-center">Locked</Title>
+                <Title className="text-center">{t("mobile.safety.medical.locked")}</Title>
                 <Text
                   accessibilityRole="text"
                   className="text-center font-body text-base text-foreground"
                 >
                   {opens
-                    ? `${first}'s card opens at ${time(opens)}${dayLabel(opens) === "Today" ? "" : ` ${dayLabel(opens).toLowerCase()}`}.`
+                    ? dayLabel(opens) === "Today"
+                      ? t("mobile.safety.medical.opensAt", { first, time: time(opens) })
+                      : t("mobile.safety.medical.opensAtDay", {
+                          first,
+                          time: time(opens),
+                          day: dayLabel(opens).toLowerCase(),
+                        })
                     : d.access.reason}
                 </Text>
                 {opens ? (
@@ -65,8 +73,8 @@ export default function MedicalScreen() {
               </View>
 
               {d.access.basis === "on_duty" ? (
-                <Callout tone="info" icon={Eye} title="This view is logged">
-                  {`${first}'s guardians can see that you opened this card and why.${d.access.window ? ` It closes at ${time(d.access.window.closesAt)}.` : ""}`}
+                <Callout tone="info" icon={Eye} title={t("mobile.safety.medical.logged")}>
+                  {`${t("mobile.safety.medical.loggedBody", { first })}${d.access.window ? ` ${t("mobile.safety.medical.closesAt", { time: time(d.access.window.closesAt) })}` : ""}`}
                 </Callout>
               ) : null}
 
@@ -77,10 +85,12 @@ export default function MedicalScreen() {
                   onPress={() =>
                     router.push({ pathname: "/safety/medical-edit", params: { athleteId } })
                   }
-                  accessibilityLabel={`Edit ${first}'s medical card`}
+                  accessibilityLabel={t("mobile.safety.medical.editLabel", { first })}
                 >
                   <Icon as={Pencil} size={16} color="accent-foreground" />
-                  <Button.Label className="font-body-semibold">Edit medical card</Button.Label>
+                  <Button.Label className="font-body-semibold">
+                    {t("mobile.safety.medical.editButton")}
+                  </Button.Label>
                 </Button>
               ) : null}
             </Screen>

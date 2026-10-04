@@ -6,23 +6,26 @@ import { AthleteProgress } from "@/components/shared/athlete-progress";
 import { useReadableContentStyle } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { useI18n } from "@/lib/i18n";
 import { useSignedIn } from "@/lib/session";
 
 /** A3 — the athlete's progress: one sport-driven card per enrollment, attendance, recent record. */
 export default function AthleteProgressTab() {
+  const { t } = useI18n();
   const { me } = useSignedIn();
   if (!me.athleteId)
     return (
       <Empty
         pictogram="athlete"
-        title="No athlete profile linked"
-        description="Ask the academy to link your athlete profile to this account."
+        title={t("mobile.athlete.noProfile.title")}
+        description={t("mobile.athlete.noProfile.description")}
       />
     );
   return <ProgressBody athleteId={me.athleteId} />;
 }
 
 function ProgressBody({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const { t } = useI18n();
   const q = useAthlete(athleteId);
   // Tablets: a centred ~520 column so the player card stays card-sized.
   const readable = useReadableContentStyle();
@@ -34,13 +37,13 @@ function ProgressBody({ athleteId }: { athleteId: Id<"athlete"> }) {
           {/* Academorix AI (coming soon): each card opens the assistant; no answers yet. */}
           <AiCard
             topic="athlete.progress"
-            title="Your progress"
-            description="Will explain how your ratings and attendance are moving, in plain words."
+            title={t("mobile.athlete.progress.title")}
+            description={t("mobile.athlete.progress.description")}
           />
           <AiCard
             topic="athlete.drill"
-            title="Suggested drill of the week"
-            description="Will suggest one drill for the area your coach wants you to work on."
+            title={t("mobile.athlete.progress.drillTitle")}
+            description={t("mobile.athlete.progress.drillDescription")}
           />
         </Screen>
       )}

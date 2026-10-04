@@ -13,6 +13,8 @@ import { useCSSVariable } from "uniwind";
 
 import { BigNum, DataNum, Eyebrow } from "@/components/ui/typography";
 import { SpeedMeter } from "@/components/viz/speed-meter";
+import { useT } from "@/lib/i18n";
+import type { AcademorixMessageKey, T } from "@/lib/message";
 
 /**
  * The sport-driven player card (S5, agent-shared). Card type and fields come from
@@ -53,16 +55,16 @@ interface CardProps {
 
 const DASH = "—";
 
-const TIER_LABEL: Record<Tier, string> = {
-  bronze: "Bronze",
-  silver: "Silver",
-  gold: "Gold",
-  diamond: "Diamond",
+const TIER_LABEL: Record<Tier, AcademorixMessageKey> = {
+  bronze: "mobile.progressCard.tier.bronze",
+  silver: "mobile.progressCard.tier.silver",
+  gold: "mobile.progressCard.tier.gold",
+  diamond: "mobile.progressCard.tier.diamond",
 };
 
-function display(def: AttributeDef, v: AttributeValues[string] | undefined): string {
+function display(def: AttributeDef, v: AttributeValues[string] | undefined, t: T): string {
   if (v === undefined || v === null || v === "") return DASH;
-  if (typeof v === "boolean") return v ? "Yes" : "No";
+  if (typeof v === "boolean") return v ? t("mobile.progressCard.yes") : t("mobile.progressCard.no");
   if (typeof v === "number" && def.type === "duration") return `${v.toFixed(2)}${def.unit ?? ""}`;
   if (typeof v === "number" && def.unit) return `${v}${def.unit}`;
   return String(v);
@@ -91,6 +93,7 @@ function useTierColors(): Record<Tier, string> {
 
 /** Selects as chips (position, preferred foot, stroke…). */
 function Chips({ defs, values }: { defs: readonly AttributeDef[]; values: AttributeValues }) {
+  const t = useT();
   if (defs.length === 0) return null;
   return (
     <View className="flex-row flex-wrap gap-2">
@@ -98,12 +101,12 @@ function Chips({ defs, values }: { defs: readonly AttributeDef[]; values: Attrib
         <View
           key={d.key}
           accessible
-          accessibilityLabel={`${d.label}: ${display(d, values[d.key])}`}
+          accessibilityLabel={`${d.label}: ${display(d, values[d.key], t)}`}
           className="flex-row items-center gap-1.5 rounded-full bg-surface-secondary px-3 py-1"
         >
           <Text className="font-body text-xs text-muted">{d.label}</Text>
           <Text className="font-body-bold text-xs text-foreground">
-            {display(d, values[d.key])}
+            {display(d, values[d.key], t)}
           </Text>
         </View>
       ))}
@@ -119,6 +122,7 @@ function RatingBar({
   def: AttributeDef;
   value: AttributeValues[string] | undefined;
 }) {
+  const t = useT();
   const min = def.min ?? 0;
   const max = def.max ?? 100;
   const n = typeof value === "number" ? value : null;
@@ -126,7 +130,11 @@ function RatingBar({
   return (
     <View
       accessible
-      accessibilityLabel={`${def.label}: ${n === null ? "not rated" : `${n} of ${max}`}`}
+      accessibilityLabel={`${def.label}: ${
+        n === null
+          ? t("mobile.progressCard.notRated")
+          : t("mobile.progressCard.ratingOf", { n, max })
+      }`}
       className="gap-1.5"
     >
       <View className="flex-row items-center justify-between">
@@ -172,6 +180,7 @@ function CardHeader({ name, teamName }: { name: string; teamName?: string }) {
 
 /** Rating card: overall as a big figure + medal tier, selects as chips, ratings as speed bars. */
 function RatingCard({ sportKey, values, name, teamName, attributes }: CardProps) {
+  const t = useT();
   const tiers = useTierColors();
   const overall = overallRating(sportKey, values);
   const tier = overall === null ? null : ratingTier(overall);
@@ -179,8 +188,12 @@ function RatingCard({ sportKey, values, name, teamName, attributes }: CardProps)
   const others = attributes.filter((a) => a.type !== "rating");
   const summary =
     overall === null || tier === null
-      ? `${name}, not yet rated`
-      : `${name}, overall rating ${overall}, ${TIER_LABEL[tier]} tier`;
+      ? t("mobile.progressCard.notYetRated", { name })
+      : t("mobile.progressCard.overallA11y", {
+          name,
+          overall,
+          tier: t(TIER_LABEL[tier]),
+        });
 
   return (
     <View
@@ -195,7 +208,7 @@ function RatingCard({ sportKey, values, name, teamName, attributes }: CardProps)
               <View className="size-2 rounded-full" style={{ backgroundColor: tiers[tier] }} />
             ) : null}
             <Text className="font-body-semibold text-xs text-foreground">
-              {tier ? TIER_LABEL[tier] : "Unrated"}
+              {tier ? t(TIER_LABEL[tier]) : t("mobile.progressCard.unrated")}
             </Text>
           </View>
         </View>
@@ -211,10 +224,11 @@ function RatingCard({ sportKey, values, name, teamName, attributes }: CardProps)
 
 /** Personal-best rows (durations with 2 decimals + unit), selects as chips. */
 function TimeTrialCard({ values, name, teamName, attributes }: CardProps) {
+  const t = useT();
   const times = attributes.filter((a) => a.type === "duration" || a.type === "number");
   const others = attributes.filter((a) => a.type === "select" || a.type === "boolean");
   const ratings = attributes.filter((a) => a.type === "rating");
-  const recorded = times.filter((t) => typeof values[t.key] === "number").length;
+  const recorded = times.filter((x) => typeof values[x.key] === "number").length;
 
   return (
     <View
@@ -223,7 +237,11 @@ function TimeTrialCard({ values, name, teamName, attributes }: CardProps) {
     >
       <View
         accessible
-        accessibilityLabel={`${name}, ${recorded} of ${times.length} personal bests recorded`}
+        accessibilityLabel={t("mobile.progressCard.pbsRecorded", {
+          name,
+          recorded,
+          total: times.length,
+        })}
       >
         <CardHeader name={name} teamName={teamName} />
       </View>
@@ -235,11 +253,11 @@ function TimeTrialCard({ values, name, teamName, attributes }: CardProps) {
             <View
               key={d.key}
               accessible
-              accessibilityLabel={`${d.label}: ${display(d, values[d.key])}`}
+              accessibilityLabel={`${d.label}: ${display(d, values[d.key], t)}`}
               className={`flex-row items-center justify-between py-2.5 ${i > 0 ? "border-t border-border" : ""}`}
             >
               <Text className="font-body-medium text-base text-foreground">{d.label}</Text>
-              <BigNum className="text-2xl">{display(d, values[d.key])}</BigNum>
+              <BigNum className="text-2xl">{display(d, values[d.key], t)}</BigNum>
             </View>
           ))}
         </View>
@@ -271,6 +289,7 @@ function swatch(label: string): string | null {
 
 /** Current grade (first select with options) as a belt band + progression, ratings as bars. */
 function BeltCard({ values, name, teamName, attributes }: CardProps) {
+  const t = useT();
   const [accent, muted] = useThemeColor(["link", "muted"]);
   const grade = attributes.find((a) => a.type === "select" && (a.options?.length ?? 0) > 0);
   const current = grade ? values[grade.key] : undefined;
@@ -280,8 +299,8 @@ function BeltCard({ values, name, teamName, attributes }: CardProps) {
   const rank = currentLabel ? options.indexOf(currentLabel) : -1;
   const ratings = attributes.filter((a) => a.type === "rating");
   const others = attributes.filter((a) => a !== grade && a.type !== "rating");
-  const gradeLabel = grade?.label ?? "Grade";
-  const summary = `${name}, ${gradeLabel}: ${currentLabel ?? "not set"}`;
+  const gradeLabel = grade?.label ?? t("mobile.progressCard.grade");
+  const summary = `${name}, ${gradeLabel}: ${currentLabel ?? t("mobile.progressCard.notSet")}`;
 
   return (
     <View

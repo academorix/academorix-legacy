@@ -9,47 +9,47 @@ import { Alert } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { shortDate } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
 interface ActionCopy {
-  menu: string;
-  title: string;
-  body: (name: string, m: Membership) => string;
-  confirm: string;
+  menu: AcademorixMessageKey;
+  heading: AcademorixMessageKey;
+  body: AcademorixMessageKey;
+  confirm: AcademorixMessageKey;
   destructive?: boolean;
-  done: (name: string) => string;
+  done: AcademorixMessageKey;
 }
 
 const COPY: Record<MembershipAction, ActionCopy> = {
   pause: {
-    menu: "Pause membership",
-    title: "Pause membership?",
-    body: (n) =>
-      `${n}'s billing pauses until you resume. Their place in the team isn't guaranteed while paused.`,
-    confirm: "Pause",
-    done: (n) => `${n}'s membership is paused`,
+    menu: "mobile.family.membership.pause.menu",
+    heading: "mobile.family.membership.pause.title",
+    body: "mobile.family.membership.pause.body",
+    confirm: "mobile.family.membership.pause.confirm",
+    done: "mobile.family.membership.pause.done",
   },
   resume: {
-    menu: "Resume membership",
-    title: "Resume membership?",
-    body: (n) => `Billing restarts for ${n} from the next period.`,
-    confirm: "Resume",
-    done: (n) => `${n}'s membership is active again`,
+    menu: "mobile.family.membership.resume.menu",
+    heading: "mobile.family.membership.resume.title",
+    body: "mobile.family.membership.resume.body",
+    confirm: "mobile.family.membership.resume.confirm",
+    done: "mobile.family.membership.resume.done",
   },
   cancel_at_period_end: {
-    menu: "Cancel at period end",
-    title: "Cancel membership?",
-    body: (n, m) =>
-      `${n} keeps their place until ${shortDate(m.currentPeriodEnd)}, then the membership ends. You can undo this before then.`,
-    confirm: "Cancel membership",
+    menu: "mobile.family.membership.cancel.menu",
+    heading: "mobile.family.membership.cancel.title",
+    body: "mobile.family.membership.cancel.body",
+    confirm: "mobile.family.membership.cancel.confirm",
     destructive: true,
-    done: (n) => `${n}'s membership will end at the period end`,
+    done: "mobile.family.membership.cancel.done",
   },
   reactivate: {
-    menu: "Keep membership",
-    title: "Keep membership?",
-    body: (n) => `${n}'s membership will continue and renew as normal.`,
-    confirm: "Keep it",
-    done: (n) => `${n}'s membership will continue`,
+    menu: "mobile.family.membership.reactivate.menu",
+    heading: "mobile.family.membership.reactivate.title",
+    body: "mobile.family.membership.reactivate.body",
+    confirm: "mobile.family.membership.reactivate.confirm",
+    done: "mobile.family.membership.reactivate.done",
   },
 };
 
@@ -79,6 +79,7 @@ export function MembershipActions({
   membership: Membership;
   childName: string;
 }) {
+  const { t } = useI18n();
   const m = useUpdateMembership();
   const { toast } = useToast();
   const actions = availableActions(membership);
@@ -88,37 +89,42 @@ export function MembershipActions({
     try {
       await m.mutateAsync({ membershipId: membership.id, action });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.show({ variant: "success", label: COPY[action].done(childName) });
+      toast.show({ variant: "success", label: t(COPY[action].done, { name: childName }) });
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({
         variant: "danger",
-        label: "Couldn't update membership",
-        description: isApiError(e) || e instanceof Error ? e.message : "Something went wrong.",
+        label: t("mobile.family.membership.updateFailed"),
+        description:
+          isApiError(e) || e instanceof Error ? e.message : t("mobile.family.membership.wentWrong"),
       });
     }
   };
 
   const confirm = (action: MembershipAction) => {
     const c = COPY[action];
-    Alert.alert(c.title, c.body(childName, membership), [
-      { text: "Not now", style: "cancel" },
-      {
-        text: c.confirm,
-        style: c.destructive ? "destructive" : "default",
-        onPress: () => void run(action),
-      },
-    ]);
+    Alert.alert(
+      t(c.heading),
+      t(c.body, { name: childName, date: shortDate(membership.currentPeriodEnd) }),
+      [
+        { text: t("mobile.family.membership.notNow"), style: "cancel" },
+        {
+          text: t(c.confirm),
+          style: c.destructive ? "destructive" : "default",
+          onPress: () => void run(action),
+        },
+      ],
+    );
   };
 
   const openMenu = () =>
-    Alert.alert(`${childName}'s membership`, undefined, [
+    Alert.alert(t("mobile.family.membership.menuTitle", { name: childName }), undefined, [
       ...actions.map((a) => ({
-        text: COPY[a].menu,
+        text: t(COPY[a].menu),
         style: (COPY[a].destructive ? "destructive" : "default") as "destructive" | "default",
         onPress: () => confirm(a),
       })),
-      { text: "Close", style: "cancel" as const },
+      { text: t("mobile.family.membership.close"), style: "cancel" as const },
     ]);
 
   return (
@@ -127,10 +133,12 @@ export function MembershipActions({
       variant="secondary"
       isDisabled={m.isPending}
       onPress={openMenu}
-      accessibilityLabel={`Manage ${childName}'s membership`}
+      accessibilityLabel={t("mobile.family.membership.manageA11y", { name: childName })}
     >
       <Icon as={Settings2} size={16} />
-      <Button.Label className="font-body-semibold">Manage</Button.Label>
+      <Button.Label className="font-body-semibold">
+        {t("mobile.family.membership.manage")}
+      </Button.Label>
     </Button>
   );
 }

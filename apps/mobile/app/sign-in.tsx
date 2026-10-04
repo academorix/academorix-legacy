@@ -76,7 +76,7 @@ export default function SignIn() {
             value={email}
             onFocus={() => setTouched(true)}
             onChangeText={setEmail}
-            placeholder="you@example.com"
+            placeholder="you@example.com" // i18n-ignore: example address, not copy
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
@@ -131,7 +131,7 @@ export default function SignIn() {
 
       {demoAccounts.length === 0 ? null : (
         <View className="gap-3">
-          <Eyebrow>Dev seed accounts · local development</Eyebrow>
+          <Eyebrow>{t("mobile.auth.devSeed.title")}</Eyebrow>
           <ListGroup className="rounded-md">
             {demoAccounts.map((a) => {
               const [first = "", last = ""] = a.name.split(" ");
@@ -140,7 +140,12 @@ export default function SignIn() {
                   key={a.email}
                   disabled={!!pending}
                   accessibilityRole="button"
-                  accessibilityLabel={`Use ${a.name}'s email, ${a.personas.map((p) => PERSONAS[p].label).join(" and ")}`}
+                  accessibilityLabel={t("mobile.auth.devSeed.useEmail", {
+                    name: a.name,
+                    personas: a.personas
+                      .map((p) => t(PERSONAS[p].labelKey))
+                      .reduce((acc, label) => t("mobile.auth.devSeed.and", { a: acc, b: label })),
+                  })}
                   onPress={() => {
                     setEmail(a.email);
                     setError(null);
@@ -151,7 +156,7 @@ export default function SignIn() {
                   </ListGroup.ItemPrefix>
                   <ListGroup.ItemContent>
                     <ListGroup.ItemTitle className="font-body-semibold">
-                      {a.name} · {a.personas.map((p) => PERSONAS[p].label).join(" + ")}
+                      {a.name} · {a.personas.map((p) => t(PERSONAS[p].labelKey)).join(" + ")}
                     </ListGroup.ItemTitle>
                     <ListGroup.ItemDescription className="font-body">
                       {a.description}

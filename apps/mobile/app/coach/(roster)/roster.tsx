@@ -7,7 +7,7 @@ import { ChevronRight, MapPin } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { COACH_ROLE, LEVEL } from "@/components/coach/labels";
+import { COACH_ROLE_KEY, LEVEL_KEY } from "@/components/coach/labels";
 import { TeamGoalsLink } from "@/components/goals/team-goals-link";
 import { TeamDetailPane } from "@/components/coach/team-detail";
 import { Pictogram } from "@/components/brand/pictogram";
@@ -21,6 +21,8 @@ import { DataNum } from "@/components/ui/typography";
 import { SpeedMeter } from "@/components/viz/speed-meter";
 import { dayLabel, time } from "@/lib/format";
 import { sportPictogram } from "@/lib/programme";
+import { localizedSport } from "@/lib/domain-labels";
+import { useI18n } from "@/lib/i18n";
 
 function TeamCard({
   s,
@@ -32,8 +34,9 @@ function TeamCard({
   onPress?: () => void;
   selected?: boolean;
 }) {
+  const { t } = useI18n();
   const { team } = s;
-  const cfg = sport(team.sportKey);
+  const cfg = localizedSport(t, team.sportKey);
   const next = s.nextEvent;
   const nextKind = next
     ? next.event.kind === "match"
@@ -43,7 +46,13 @@ function TeamCard({
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`${team.name}, ${cfg.name}, ${team.ageGroup}, ${s.athleteCount} of ${team.capacity} athletes`}
+      accessibilityLabel={t("mobile.coach.roster.cardA11y", {
+        team: team.name,
+        sport: cfg.name,
+        ageGroup: team.ageGroup,
+        count: s.athleteCount,
+        capacity: team.capacity,
+      })}
       accessibilityState={selected ? { selected: true } : undefined}
       onPress={onPress ?? (() => router.push({ pathname: "/teams/[id]", params: { id: team.id } }))}
       className={`gap-3 rounded-md border bg-surface p-4 ${selected ? "border-link" : "border-border"}`}
@@ -57,7 +66,7 @@ function TeamCard({
             {team.name}
           </Text>
           <Text className="font-body text-sm text-muted">
-            {cfg.name} · {team.ageGroup} · {LEVEL[team.level]}
+            {cfg.name} · {team.ageGroup} · {t(LEVEL_KEY[team.level])}
           </Text>
         </View>
         <Icon as={ChevronRight} mirror size={18} color="muted" />
@@ -65,8 +74,11 @@ function TeamCard({
 
       <View className="flex-row flex-wrap items-center gap-1.5">
         <ProgrammeTag sportKey={team.sportKey} />
-        <Pill label={COACH_ROLE[s.role]} tone={s.role === "head_coach" ? "accent" : "neutral"} />
-        {team.status === "archived" ? <Pill label="Archived" /> : null}
+        <Pill
+          label={t(COACH_ROLE_KEY[s.role])}
+          tone={s.role === "head_coach" ? "accent" : "neutral"}
+        />
+        {team.status === "archived" ? <Pill label={t("mobile.coach.roster.archived")} /> : null}
       </View>
 
       <View className="gap-1.5">
@@ -87,7 +99,10 @@ function TeamCard({
         </View>
         <SpeedMeter
           value={team.capacity > 0 ? s.athleteCount / team.capacity : 0}
-          accessibilityLabel={`${s.athleteCount} of ${team.capacity} places filled`}
+          accessibilityLabel={t("mobile.coach.roster.placesFilled", {
+            count: s.athleteCount,
+            capacity: team.capacity,
+          })}
         />
       </View>
 
@@ -99,7 +114,9 @@ function TeamCard({
             {time(next.event.startsAt)} · {next.event.title}
           </Text>
         ) : (
-          <Text className="flex-1 font-body text-sm text-muted">Nothing scheduled</Text>
+          <Text className="flex-1 font-body text-sm text-muted">
+            {t("mobile.coach.roster.nothingScheduled")}
+          </Text>
         )}
       </View>
     </PressableFeedback>
@@ -108,6 +125,7 @@ function TeamCard({
 
 /** Roster — the teams (squads) this coach is assigned to; each opens its roster. */
 export default function CoachRoster() {
+  const { t } = useI18n();
   const q = useMyTeams();
   // Tablets (width ≥ 600): the team list and the selected team's page side by side.
   const wide = useIsWide();
@@ -119,8 +137,8 @@ export default function CoachRoster() {
           return (
             <Empty
               illustration="team-pennant"
-              title="No teams yet"
-              description="When you're assigned to a team it will appear here."
+              title={t("mobile.coach.roster.emptyTitle")}
+              description={t("mobile.coach.roster.emptyBody")}
             />
           );
         const shownId = selectedId ?? teams[0]!.team.id;

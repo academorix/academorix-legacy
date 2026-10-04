@@ -1,24 +1,30 @@
 import type { MedicalProfileView } from "@academorix/api";
 import { useMedicalProfile } from "@academorix/api/react";
-import {
-  CLEARANCE_KINDS,
-  CLEARANCE_OUTCOMES,
-  INJURY_STATUS_LABELS,
-  type Id,
-  type MedicalCard,
-} from "@academorix/domain";
+import type { ClearanceKind, ClearanceOutcome, Id, MedicalCard } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Lock, ShieldCheck } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { MedicalCardView } from "@/components/safety/medical-card-view";
 import { Icon } from "@/components/ui/icon";
-import { CLEARANCE_WORD, STATUS_TONE } from "@/components/care/medical-labels";
+import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/components/care/medical-labels";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { shortDate, time } from "@/lib/format";
-import { transition } from "@/lib/i18n";
+import { transition, useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
+
+const KIND_LABEL: Record<ClearanceKind, AcademorixMessageKey> = {
+  pre_participation: "mobile.medical.kind.preParticipation",
+  return_to_play: "mobile.medical.kind.returnToPlay",
+};
+
+const OUTCOME_LABEL: Record<ClearanceOutcome, AcademorixMessageKey> = {
+  cleared: "mobile.medical.outcome.cleared",
+  cleared_with_restrictions: "mobile.medical.outcome.clearedWithRestrictions",
+  not_cleared: "mobile.medical.outcome.notCleared",
+};
 
 /*
  * Medical profile (M11). Guardians see their child's whole profile; an on-duty coach sees
@@ -43,6 +49,7 @@ export default function MedicalProfileScreen() {
 }
 
 function Profile({ p }: { p: MedicalProfileView }) {
+  const { t } = useI18n();
   const card: MedicalCard | null = p.profile
     ? {
         ...p.profile.card,
@@ -54,8 +61,11 @@ function Profile({ p }: { p: MedicalProfileView }) {
   return (
     <>
       <View className="flex-row flex-wrap gap-2">
-        <Pill label={INJURY_STATUS_LABELS[p.status.status]} tone={STATUS_TONE[p.status.status]} />
-        <Pill label={CLEARANCE_WORD[p.clearance].label} tone={CLEARANCE_WORD[p.clearance].tone} />
+        <Pill label={t(INJURY_WORD[p.status.status])} tone={STATUS_TONE[p.status.status]} />
+        <Pill
+          label={t(CLEARANCE_WORD[p.clearance].labelKey)}
+          tone={CLEARANCE_WORD[p.clearance].tone}
+        />
       </View>
       {p.status.note ? (
         <Text className="px-1 font-body text-sm text-foreground">{p.status.note}</Text>
@@ -65,8 +75,7 @@ function Profile({ p }: { p: MedicalProfileView }) {
         <View className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3">
           <Icon as={ShieldCheck} size={16} color="muted" />
           <Text className="flex-1 font-body text-sm text-foreground">
-            Emergency view while you're on duty — closes at {time(p.access.window.closesAt)}. This
-            read is logged.
+            {t("mobile.medical.emergencyWindow", { time: time(p.access.window.closesAt) })}
           </Text>
         </View>
       ) : null}
@@ -78,7 +87,7 @@ function Profile({ p }: { p: MedicalProfileView }) {
       ) : null}
 
       {p.profile?.emergencyPlan ? (
-        <Section title="Emergency plan">
+        <Section title={t("mobile.medical.emergencyPlan")}>
           <Card className="gap-2">
             <Text className="font-body-semibold text-base text-foreground">
               {p.profile.emergencyPlan.summary}
@@ -90,7 +99,7 @@ function Profile({ p }: { p: MedicalProfileView }) {
             ))}
             {p.profile.emergencyPlan.hospital ? (
               <Text className="font-body text-sm text-muted">
-                Hospital: {p.profile.emergencyPlan.hospital}
+                {t("mobile.medical.hospital", { name: p.profile.emergencyPlan.hospital })}
               </Text>
             ) : null}
           </Card>
@@ -100,32 +109,34 @@ function Profile({ p }: { p: MedicalProfileView }) {
       {card ? <MedicalCardView card={card} /> : null}
 
       {p.profile && p.access.scope === "full" ? (
-        <Section title="Immunisations">
+        <Section title={t("mobile.medical.immunisations")}>
           {p.profile.immunisations.length ? (
             <Card className="gap-2">
               {p.profile.immunisations.map((i, k) => (
                 <View key={`${i.name}-${k}`} className="flex-row justify-between gap-2">
                   <Text className="font-body-semibold text-base text-foreground">{i.name}</Text>
                   <Text className="font-body text-sm text-muted">
-                    {i.givenOn ? shortDate(i.givenOn) : "Up to date"}
-                    {i.dueOn ? ` · next ${shortDate(i.dueOn)}` : ""}
+                    {i.givenOn ? shortDate(i.givenOn) : t("mobile.medical.upToDate")}
+                    {i.dueOn
+                      ? ` · ${t("mobile.medical.nextDue", { date: shortDate(i.dueOn) })}`
+                      : ""}
                   </Text>
                 </View>
               ))}
             </Card>
           ) : (
-            <Text className="px-1 font-body text-muted">None recorded yet.</Text>
+            <Text className="px-1 font-body text-muted">{t("mobile.medical.noneRecorded")}</Text>
           )}
         </Section>
       ) : null}
 
       {p.clearances.length ? (
-        <Section title="Clearances">
+        <Section title={t("mobile.medical.clearances")}>
           <Card className="gap-3">
             {p.clearances.map((c) => (
               <View key={c.id} className="gap-0.5">
                 <Text className="font-body-semibold text-base text-foreground">
-                  {CLEARANCE_KINDS[c.kind].label} · {CLEARANCE_OUTCOMES[c.outcome]}
+                  {t(KIND_LABEL[c.kind])} · {t(OUTCOME_LABEL[c.outcome])}
                 </Text>
                 <Text className="font-body text-sm text-muted">
                   {c.expiresOn

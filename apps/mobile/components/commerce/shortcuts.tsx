@@ -9,6 +9,8 @@ import { Pill } from "@/components/ui/pill";
 import { Card } from "@/components/ui/section";
 import { useRouteOn } from "@/lib/modules";
 
+import { useI18n } from "@/lib/i18n";
+
 import { NavRow, RowDivider } from "./rows";
 
 /**
@@ -21,8 +23,8 @@ export function CommerceShortcuts() {
   const ordersOn = useRouteOn("/orders");
   const casesOn = useRouteOn("/cases");
   const rows: ReactNode[] = [
-    walletOn ? <WalletRow key="wallet" /> : null,
-    ordersOn ? <OrdersRow key="orders" /> : null,
+    walletOn ? <WalletRow key="wallet" /> : null, // i18n-ignore: element, not text
+    ordersOn ? <OrdersRow key="orders" /> : null, // i18n-ignore: element, not text
     casesOn ? <CasesRow key="cases" /> : null,
   ].filter(Boolean);
   if (rows.length === 0) return null;
@@ -39,41 +41,55 @@ export function CommerceShortcuts() {
 }
 
 function WalletRow() {
+  const { t } = useI18n();
   const wallet = useWallet();
   const w = wallet.data;
   const expiring = w?.grants.some((g) => g.expiringSoon && !g.expired && g.remainingMinor > 0);
   return (
     <NavRow
       icon={Wallet}
-      title="Wallet"
+      title={t("mobile.header.wallet")}
       detail={
         w
           ? w.usable.amountMinor !== w.balance.amountMinor
-            ? `${formatMoney(w.balance)} · ${formatMoney(w.usable)} usable`
-            : `${formatMoney(w.balance)} credit`
-          : "Credit and history"
+            ? t("mobile.commerce.shortcuts.balanceUsable", {
+                balance: formatMoney(w.balance),
+                usable: formatMoney(w.usable),
+              })
+            : t("mobile.commerce.shortcuts.balanceCredit", { balance: formatMoney(w.balance) })
+          : t("mobile.commerce.shortcuts.creditHistory")
       }
-      trailing={expiring ? <Pill label="Expiring soon" tone="warning" /> : null}
+      trailing={
+        expiring ? (
+          <Pill label={t("mobile.commerce.shortcuts.expiringSoon")} tone="warning" />
+        ) : null
+      }
       onPress={() => router.push("/wallet")}
     />
   );
 }
 
 function OrdersRow() {
+  const { t } = useI18n();
   const orders = useMyOrders();
   const toPay = (orders.data ?? []).filter((o) => o.status === "pending_payment").length;
   return (
     <NavRow
       icon={ShoppingBag}
-      title="Orders"
-      detail="Memberships, camps, events and kit"
-      trailing={toPay > 0 ? <Pill label={`${toPay} to pay`} tone="warning" /> : null}
+      title={t("mobile.header.orders")}
+      detail={t("mobile.commerce.shortcuts.ordersDetail")}
+      trailing={
+        toPay > 0 ? (
+          <Pill label={t("mobile.commerce.shortcuts.toPay", { count: toPay })} tone="warning" />
+        ) : null
+      }
       onPress={() => router.push("/orders")}
     />
   );
 }
 
 function CasesRow() {
+  const { t } = useI18n();
   const cases = useMyCases();
   const waiting = (cases.data ?? []).filter((c) => c.status === "awaiting_family").length;
   const openCases = (cases.data ?? []).filter(
@@ -82,13 +98,19 @@ function CasesRow() {
   return (
     <NavRow
       icon={LifeBuoy}
-      title="Get help"
+      title={t("mobile.header.getHelp")}
       detail={
         openCases > 0
-          ? `${openCases} open request${openCases === 1 ? "" : "s"}`
-          : "Billing questions, refunds, anything else"
+          ? t("mobile.commerce.shortcuts.openRequests", { count: openCases })
+          : t("mobile.commerce.shortcuts.helpDetail")
       }
-      trailing={waiting > 0 ? <Pill label="Reply needed" tone="warning" /> : <View />}
+      trailing={
+        waiting > 0 ? (
+          <Pill label={t("mobile.commerce.shortcuts.replyNeeded")} tone="warning" />
+        ) : (
+          <View />
+        )
+      }
       onPress={() => router.push("/cases")}
     />
   );

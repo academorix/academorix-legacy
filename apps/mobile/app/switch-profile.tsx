@@ -13,6 +13,7 @@ import { Eyebrow, Title } from "@/components/ui/typography";
 import { PERSONAS } from "@/lib/persona";
 import { useSignedIn } from "@/lib/session";
 import { verticalScrollProps } from "@/lib/scroll";
+import { useI18n } from "@/lib/i18n";
 
 const PERSONA_PICTOGRAM: Record<Persona, PictoName> = {
   coach: "coach",
@@ -22,6 +23,7 @@ const PERSONA_PICTOGRAM: Record<Persona, PictoName> = {
 
 /** Role switcher (within the academy) + academy list (workspace switcher) + sign out. */
 export default function SwitchProfile() {
+  const { t } = useI18n();
   const { me, persona, setPersona, signOut } = useSignedIn();
 
   const choose = async (p: Persona) => {
@@ -33,10 +35,10 @@ export default function SwitchProfile() {
 
   const confirmSignOut = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert("Sign out?", "You'll need to sign in again to see your academy.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("mobile.switch.profile.signOutTitle"), t("mobile.switch.profile.signOutBody"), [
+      { text: t("mobile.switch.profile.cancel"), style: "cancel" },
       {
-        text: "Sign out",
+        text: t("mobile.switch.profile.signOut"),
         style: "destructive",
         onPress: () => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -52,7 +54,7 @@ export default function SwitchProfile() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-6 px-5 pb-10 pt-6"
     >
-      <Title>Profiles</Title>
+      <Title>{t("mobile.header.profiles")}</Title>
       <View
         accessible
         accessibilityLabel={`${me.user.firstName} ${me.user.lastName}, ${me.user.email}`}
@@ -75,14 +77,17 @@ export default function SwitchProfile() {
 
       {me.personas.length > 1 ? (
         <View className="gap-2">
-          <Eyebrow>View as</Eyebrow>
+          <Eyebrow>{t("mobile.switch.profile.viewAs")}</Eyebrow>
           <ListGroup className="rounded-md">
             {me.personas.map((p) => (
               <ListGroup.Item
                 key={p}
                 onPress={() => void choose(p)}
                 accessibilityRole="button"
-                accessibilityLabel={`View as ${PERSONAS[p].label}. ${PERSONAS[p].description}`}
+                accessibilityLabel={t("mobile.switch.profile.viewAsLabel", {
+                  persona: t(PERSONAS[p].labelKey),
+                  description: t(PERSONAS[p].descriptionKey),
+                })}
                 accessibilityState={{ selected: p === persona }}
               >
                 <ListGroup.ItemPrefix>
@@ -97,10 +102,10 @@ export default function SwitchProfile() {
                 </ListGroup.ItemPrefix>
                 <ListGroup.ItemContent>
                   <ListGroup.ItemTitle className="font-body-semibold">
-                    {PERSONAS[p].label}
+                    {t(PERSONAS[p].labelKey)}
                   </ListGroup.ItemTitle>
                   <ListGroup.ItemDescription className="font-body">
-                    {PERSONAS[p].description}
+                    {t(PERSONAS[p].descriptionKey)}
                   </ListGroup.ItemDescription>
                 </ListGroup.ItemContent>
                 {p === persona ? (
@@ -115,13 +120,17 @@ export default function SwitchProfile() {
       ) : null}
 
       <View className="gap-2">
-        <Eyebrow>Academy</Eyebrow>
+        <Eyebrow>{t("common.academy")}</Eyebrow>
         <ListGroup className="rounded-md">
           {me.memberships.map((m) => (
             <ListGroup.Item
               key={m.tenant.id}
               accessible
-              accessibilityLabel={`${m.tenant.name}${m.tenant.id === me.activeTenantId ? ", current academy" : ""}`}
+              accessibilityLabel={
+                m.tenant.id === me.activeTenantId
+                  ? t("mobile.switch.profile.currentAcademy", { name: m.tenant.name })
+                  : m.tenant.name
+              }
             >
               <ListGroup.ItemPrefix>
                 <Crest
@@ -136,7 +145,7 @@ export default function SwitchProfile() {
                   {m.tenant.name}
                 </ListGroup.ItemTitle>
                 <ListGroup.ItemDescription className="font-body">
-                  {m.personas.map((p) => PERSONAS[p].label).join(" · ")}
+                  {m.personas.map((p) => t(PERSONAS[p].labelKey)).join(" · ")}
                 </ListGroup.ItemDescription>
               </ListGroup.ItemContent>
               {m.tenant.id === me.activeTenantId ? (
@@ -149,8 +158,14 @@ export default function SwitchProfile() {
         </ListGroup>
       </View>
 
-      <Button variant="danger-soft" onPress={confirmSignOut} accessibilityLabel="Sign out">
-        <Button.Label className="font-body-semibold">Sign out</Button.Label>
+      <Button
+        variant="danger-soft"
+        onPress={confirmSignOut}
+        accessibilityLabel={t("mobile.switch.profile.signOut")}
+      >
+        <Button.Label className="font-body-semibold">
+          {t("mobile.switch.profile.signOut")}
+        </Button.Label>
       </Button>
     </ScrollView>
   );

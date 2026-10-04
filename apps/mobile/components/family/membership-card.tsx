@@ -11,11 +11,17 @@ import { shortDate } from "@/lib/format";
 import { MembershipActions } from "./membership-actions";
 import { PayerNote } from "./payer-note";
 import { DisplayNum } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
 
-const CADENCE = { monthly: "month", termly: "term", annual: "year" } as const;
+const CADENCE = {
+  monthly: "mobile.family.membershipCard.perMonth",
+  termly: "mobile.family.membershipCard.perTerm",
+  annual: "mobile.family.membershipCard.perYear",
+} as const;
 
 /** One child's membership (D4: one per child). Payer gets "Manage"; other guardians read only (D5). */
 export function MembershipCard({ child }: { child: ChildSummary }) {
+  const { t } = useI18n();
   const { athlete, membership: m, isPayer } = child;
   return (
     <Card className="gap-3">
@@ -32,36 +38,50 @@ export function MembershipCard({ child }: { child: ChildSummary }) {
             {athlete.firstName} {athlete.lastName}
           </Text>
           <Text numberOfLines={1} className="font-body text-xs text-muted">
-            {m ? m.plan.name : "No membership"}
+            {m ? m.plan.name : t("mobile.family.childCard.noMembership")}
           </Text>
         </View>
-        {m ? <Pill label={MEMBERSHIP[m.status].label} tone={MEMBERSHIP[m.status].tone} /> : null}
+        {m ? (
+          <Pill label={t(MEMBERSHIP[m.status].labelKey)} tone={MEMBERSHIP[m.status].tone} />
+        ) : null}
       </View>
 
       {m ? (
         <>
           <View className="flex-row items-baseline gap-1">
             <DisplayNum className="text-3xl">{formatMoney(m.plan.price)}</DisplayNum>
-            <Text className="font-body text-sm text-muted">/ {CADENCE[m.plan.cadence]}</Text>
+            <Text className="font-body text-sm text-muted">{t(CADENCE[m.plan.cadence])}</Text>
             {m.siblingDiscountBps > 0 ? (
               <Pill
                 className="ms-2 self-center"
                 tone="success"
-                label={`Sibling −${m.siblingDiscountBps / 100}%`}
+                label={t("mobile.family.membershipCard.sibling", {
+                  pct: m.siblingDiscountBps / 100,
+                })}
               />
             ) : null}
           </View>
           <View className="gap-1">
             <Row
-              label="Current period"
+              label={t("mobile.family.membershipCard.currentPeriod")}
               value={`${shortDate(m.currentPeriodStart)} – ${shortDate(m.currentPeriodEnd)}`}
             />
             {m.cancelAtPeriodEnd ? (
-              <Row label="Ends" value={shortDate(m.currentPeriodEnd)} tone="danger" />
+              <Row
+                label={t("mobile.family.membershipCard.ends")}
+                value={shortDate(m.currentPeriodEnd)}
+                tone="danger"
+              />
             ) : m.status === "paused" ? (
-              <Row label="Next bill" value="Paused" />
+              <Row
+                label={t("mobile.family.membershipCard.nextBill")}
+                value={t("mobile.family.membershipCard.paused")}
+              />
             ) : m.nextBillOn ? (
-              <Row label="Next bill" value={shortDate(m.nextBillOn)} />
+              <Row
+                label={t("mobile.family.membershipCard.nextBill")}
+                value={shortDate(m.nextBillOn)}
+              />
             ) : null}
           </View>
           <View className="flex-row items-center justify-between gap-3 border-t border-border pt-3">

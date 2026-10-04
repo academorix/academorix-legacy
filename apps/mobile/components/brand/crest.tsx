@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import Svg, { Path, Polygon } from "react-native-svg";
 
 import { Image } from "@/components/ui/styled";
+import { useI18n } from "@/lib/i18n";
 
 /** Ink or white on an academy colour, by relative luminance (WCAG). */
 function textOn(hex: string): string {
@@ -34,6 +35,7 @@ export function Crest({
   logoUrl?: string | null;
   height?: number;
 }) {
+  const { t } = useI18n();
   const frame = useThemeColor("foreground");
   const width = (height * 64) / 72;
   const u = height / 72;
@@ -42,7 +44,7 @@ export function Crest({
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`${name} crest`}
+      accessibilityLabel={t("mobile.brand.crest", { name })}
       // rtl-physical: a drawn emblem — pinned LTR so the initial's `left` is not swapped.
       style={{ width, height, direction: "ltr" }}
     >

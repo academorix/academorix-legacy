@@ -16,6 +16,8 @@ import {
 } from "@academorix/api/react";
 import * as Haptics from "expo-haptics";
 
+import { useI18n } from "@/lib/i18n";
+
 interface SquadDetailScreenProps {
   route: { params: { teamId: string } };
 }
@@ -23,6 +25,7 @@ interface SquadDetailScreenProps {
 export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
   const { teamId } = route.params;
   const api = useApi();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
 
   const { data: team, isLoading: teamLoading } = useTeam(teamId as Id<"team">);
@@ -45,7 +48,7 @@ export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
   if (!team) {
     return (
       <View className="flex-1 items-center justify-center bg-surface">
-        <Text className="text-muted">Team not found</Text>
+        <Text className="text-muted">{t("mobile.squads.teamNotFound")}</Text>
       </View>
     );
   }
@@ -82,7 +85,7 @@ export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
         <Separator className="my-4" />
         <View className="flex-row justify-between">
           <View>
-            <Text className="text-sm text-muted">Roster Size</Text>
+            <Text className="text-sm text-muted">{t("mobile.squads.detail.rosterSize")}</Text>
             <Text className="text-2xl font-heading-bold text-foreground">
               {team.roster.length}
               {team.team.capacity.maxAthletes && `/${team.team.capacity.maxAthletes}`}
@@ -90,7 +93,7 @@ export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
           </View>
           {team.team.capacity.maxTrialists !== null && (
             <View>
-              <Text className="text-sm text-muted">Trialists</Text>
+              <Text className="text-sm text-muted">{t("mobile.squads.detail.trialists")}</Text>
               <Text className="text-2xl font-heading-bold text-foreground">
                 {team.roster.filter((m: any) => m.role === "trialist").length}/
                 {team.team.capacity.maxTrialists}
@@ -107,7 +110,7 @@ export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
             {terms.squad} ({team.roster.length})
           </Text>
           <Button size="sm" variant="bordered">
-            Add Member
+            {t("mobile.squads.detail.addMember")}
           </Button>
         </View>
 
@@ -122,10 +125,12 @@ export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
                   </Text>
                   {member.enrollment.squadRole === "captain" && (
                     <Chip size="sm" color="success">
-                      Captain
+                      {t("mobile.labels.squadRole.captain")}
                     </Chip>
                   )}
-                  {member.enrollment.squadRole === "trialist" && <Chip size="sm">Trialist</Chip>}
+                  {member.enrollment.squadRole === "trialist" && (
+                    <Chip size="sm">{t("mobile.labels.squadRole.trialist")}</Chip>
+                  )}
                 </View>
 
                 <View className="flex-row items-center gap-2 mt-1">
@@ -147,12 +152,13 @@ export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
 
 export function AttendanceScreen({ route }: SquadDetailScreenProps) {
   const { teamId } = route.params;
+  const { t } = useI18n();
   const { data: team } = useTeam(teamId as Id<"team">);
 
   return (
     <ScrollView className="flex-1 bg-surface" contentContainerClassName="p-4">
       <Text className="text-lg font-heading-semibold text-foreground mb-4">
-        Attendance tracking requires scheduling integration
+        {t("mobile.squads.detail.attendanceNote")}
       </Text>
       {team?.roster.map((member: any) => (
         <Card key={member.athlete.id} className="p-4 mb-3 bg-card">
@@ -164,7 +170,9 @@ export function AttendanceScreen({ route }: SquadDetailScreenProps) {
               </Text>
               {member.attendanceRate !== null && (
                 <Text className="text-sm text-muted">
-                  {Math.round(member.attendanceRate)}% attendance
+                  {t("mobile.squads.detail.attendanceRate", {
+                    rate: Math.round(member.attendanceRate),
+                  })}
                 </Text>
               )}
             </View>

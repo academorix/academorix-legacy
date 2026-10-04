@@ -8,6 +8,7 @@ import { Text, View } from "react-native";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { relativeFromNow } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 
 /** One announcement: pinned flag, author, audience, relative time; tap expands the body. */
 export function AnnouncementCard({
@@ -17,6 +18,7 @@ export function AnnouncementCard({
   announcement: Announcement;
   defaultExpanded?: boolean;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(defaultExpanded);
   const when = relativeFromNow(a.publishedAt);
 
@@ -24,8 +26,16 @@ export function AnnouncementCard({
     <PressableFeedback
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
-      accessibilityLabel={`${a.pinned ? "Pinned. " : ""}${a.title}. From ${a.author} to ${a.audience}, ${when}`}
-      accessibilityHint={open ? "Collapses the message" : "Shows the full message"}
+      accessibilityLabel={t("mobile.announcements.card.a11y", {
+        pinned: a.pinned ? "yes" : "no",
+        title: a.title,
+        author: a.author,
+        audience: a.audience,
+        when,
+      })}
+      accessibilityHint={
+        open ? t("mobile.announcements.card.collapse") : t("mobile.announcements.card.expand")
+      }
       onPress={() => {
         void Haptics.selectionAsync();
         setOpen((o) => !o);
@@ -37,7 +47,7 @@ export function AnnouncementCard({
           <View className="flex-row items-center gap-1">
             <Icon as={Pin} size={13} color="muted" />
             <Text className="font-body-semibold text-xs uppercase tracking-wider text-muted">
-              Pinned
+              {t("mobile.announcements.card.pinned")}
             </Text>
           </View>
         ) : null}

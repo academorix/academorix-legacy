@@ -2,7 +2,6 @@ import {
   formatSendOff,
   formatSwimSet,
   sequenceSeconds,
-  SWIM_ZONE_LABEL,
   swimTotals,
   techniqueName,
   type SwimPlan,
@@ -13,6 +12,8 @@ import { Text, View } from "react-native";
 import { Card } from "@/components/ui/section";
 import { DataNum, Heading } from "@/components/ui/typography";
 import { Empty } from "@/components/ui/empty";
+import { formatNumber } from "@/lib/format";
+import { SWIM_ZONE_KEY } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
 
 /** A swim session as the set builder wrote it; the athlete's lane send-offs when known. */
@@ -25,9 +26,13 @@ export function SwimSetView({ plan, laneName }: { plan: SwimPlan; laneName?: str
     <View className="gap-3">
       <Card className="flex-row items-end justify-between gap-3">
         <View>
-          <DataNum className="text-3xl">{t.distance.toLocaleString()} m</DataNum>
+          <DataNum className="text-3xl">
+            {tr("mobile.studio.sets.metres", { n: formatNumber(t.distance) })}
+          </DataNum>
           <Text className="font-body text-sm text-muted">
-            ≈ {formatSendOff(t.seconds)} · {plan.poolLength} m pool{lane ? ` · ${lane.name}` : ""}
+            ≈ {formatSendOff(t.seconds)} ·{" "}
+            {tr("mobile.studio.sets.pool", { n: formatNumber(plan.poolLength) })}
+            {lane ? ` · ${lane.name}` : ""}
           </Text>
         </View>
       </Card>
@@ -45,7 +50,7 @@ export function SwimSetView({ plan, laneName }: { plan: SwimPlan; laneName?: str
               >
                 {formatSwimSet(s, offset)}
               </Text>
-              <Text className="font-body text-xs text-muted">{SWIM_ZONE_LABEL[s.zone]}</Text>
+              <Text className="font-body text-xs text-muted">{tr(SWIM_ZONE_KEY[s.zone])}</Text>
             </View>
           ))}
           {!b.sets.length ? (
@@ -59,12 +64,15 @@ export function SwimSetView({ plan, laneName }: { plan: SwimPlan; laneName?: str
 
 /** A technique sequence, step by step. */
 export function SequenceView({ sequence }: { sequence: TechniqueSequence }) {
+  const { t: tr } = useI18n();
   return (
     <Card className="gap-2">
       <Heading className="text-base">{sequence.title}</Heading>
       <Text className="font-body text-sm text-muted">
-        One pass ≈ {formatSendOff(sequenceSeconds(sequence))}
-        {sequence.beltLevel ? ` · from ${sequence.beltLevel}` : ""}
+        {tr("mobile.studio.sets.onePass", { time: formatSendOff(sequenceSeconds(sequence)) })}
+        {sequence.beltLevel
+          ? ` · ${tr("mobile.studio.sets.fromBelt", { belt: sequence.beltLevel })}`
+          : ""}
       </Text>
       {sequence.steps.map((s, i) => (
         <View key={s.id} className="flex-row gap-2">

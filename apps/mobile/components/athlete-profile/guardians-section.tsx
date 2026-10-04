@@ -10,7 +10,8 @@ import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 
-import { channelLabel, RELATIONSHIP } from "./labels";
+import { channelLabel, RELATIONSHIP_KEY } from "./labels";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Guardians in contact order (primary first) with relationship, payer, pick-up permission and
@@ -28,9 +29,10 @@ export function GuardiansSection({
   meId: string;
   canEditPreferences: boolean;
 }) {
+  const { t } = useI18n();
   if (guardians.length === 0) return null;
   return (
-    <Section title="Guardians" pictogram="guardian">
+    <Section title={t("mobile.athleteProfile.guardians.title")} pictogram="guardian">
       <Card className="p-0">
         {guardians.map((g, i) => (
           <Fragment key={g.userId}>
@@ -59,14 +61,17 @@ function GuardianRow({
   isMe: boolean;
   canEditPreferences: boolean;
 }) {
+  const { t } = useI18n();
   const name = `${g.user.firstName} ${g.user.lastName}`;
   const role = [
-    RELATIONSHIP[g.relationship],
-    g.isPrimary ? "Primary contact" : `Contact ${g.order}`,
+    t(RELATIONSHIP_KEY[g.relationship]),
+    g.isPrimary
+      ? t("mobile.athleteProfile.guardians.primary")
+      : t("mobile.athleteProfile.guardians.contactN", { n: g.order }),
   ]
     .filter(Boolean)
     .join(" · ");
-  const prefs = `${g.communication.channels.map(channelLabel).join(", ")} · ${g.communication.language === "ar" ? "Arabic" : "English"}`;
+  const prefs = `${g.communication.channels.map((c) => channelLabel(t, c)).join(", ")} · ${t(g.communication.language === "ar" ? "console.signup.language.ar" : "console.signup.language.en")}`;
   return (
     <View className="gap-2 px-4 py-3">
       <View className="flex-row items-center gap-3">
@@ -74,31 +79,33 @@ function GuardianRow({
         <View className="flex-1">
           <Text className="font-body-semibold text-base text-foreground">
             {name}
-            {isMe ? " (you)" : ""}
+            {isMe ? ` ${t("mobile.athleteProfile.guardians.you")}` : ""}
           </Text>
           <Text className="font-body text-xs text-muted">{role}</Text>
         </View>
         {!isMe && g.user.phone ? (
           <ContactButton
             icon={Phone}
-            label={`Call ${name}`}
+            label={t("mobile.athleteProfile.guardians.call", { name })}
             onPress={() => void Linking.openURL(`tel:${g.user.phone!.replace(/\s+/g, "")}`)}
           />
         ) : null}
         {!isMe ? (
           <ContactButton
             icon={Mail}
-            label={`Email ${name}`}
+            label={t("mobile.athleteProfile.guardians.email", { name })}
             onPress={() => void Linking.openURL(`mailto:${g.user.email}`)}
           />
         ) : null}
       </View>
       <View className="flex-row flex-wrap gap-1.5 ps-[52px]">
-        {g.isPayer ? <Pill label="Pays membership" tone="accent" /> : null}
+        {g.isPayer ? (
+          <Pill label={t("mobile.athleteProfile.guardians.payer")} tone="accent" />
+        ) : null}
         {g.canPickUp ? (
-          <Pill label="Can collect" tone="success" />
+          <Pill label={t("mobile.athleteProfile.guardians.canCollect")} tone="success" />
         ) : (
-          <Pill label="Not for pick-up" tone="warning" />
+          <Pill label={t("mobile.athleteProfile.guardians.noPickup")} tone="warning" />
         )}
       </View>
       {g.custodyNote ? (
@@ -106,17 +113,21 @@ function GuardianRow({
       ) : null}
       {isMe ? (
         <View className="flex-row items-center justify-between gap-3 ps-[52px]">
-          <Text className="flex-1 font-body text-xs text-muted">Reach me by: {prefs}</Text>
+          <Text className="flex-1 font-body text-xs text-muted">
+            {t("mobile.athleteProfile.guardians.reachMe", { prefs })}
+          </Text>
           {canEditPreferences ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Edit how the academy contacts you"
+              accessibilityLabel={t("mobile.athleteProfile.guardians.editPrefs")}
               hitSlop={8}
               onPress={() =>
                 router.push({ pathname: "/contact-preferences/[athleteId]", params: { athleteId } })
               }
             >
-              <Text className="font-body-semibold text-sm text-link">Edit</Text>
+              <Text className="font-body-semibold text-sm text-link">
+                {t("mobile.athleteProfile.guardians.edit")}
+              </Text>
             </Pressable>
           ) : null}
         </View>

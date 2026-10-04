@@ -1,4 +1,5 @@
 import { Callout } from "@/components/safety/callout";
+import { useT } from "@/lib/i18n";
 
 /**
  * Shown instead of a "Pay" button when this build / academy can't take card payments (no
@@ -6,10 +7,14 @@ import { Callout } from "@/components/safety/callout";
  * the academy directly and the academy records it, which settles the invoice or order here.
  */
 export function PayOfflineNote({ what }: { what: "invoice" | "order" }) {
+  const t = useT();
   return (
-    <Callout tone="info" title="Pay at the academy">
-      Card payments aren&apos;t available in the app yet. Pay the academy directly (bank transfer or
-      cash) and they&apos;ll record it on this {what}.
+    <Callout tone="info" title={t("mobile.commerce.payOffline.title")}>
+      {t(
+        what === "invoice"
+          ? "mobile.commerce.payOffline.invoice"
+          : "mobile.commerce.payOffline.order",
+      )}
     </Callout>
   );
 }

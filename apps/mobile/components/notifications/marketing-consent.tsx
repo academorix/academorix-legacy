@@ -6,6 +6,7 @@ import { ListGroup, Switch, useToast } from "heroui-native";
 import { Text, View } from "react-native";
 
 import { Eyebrow } from "@/components/ui/typography";
+import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 /**
@@ -24,11 +25,7 @@ export function MarketingConsentSection() {
   const view = q.data;
   const text = locale === "ar" ? view.consentText.ar : view.consentText.en;
   const date = (iso: string) =>
-    new Intl.DateTimeFormat(locale === "ar" ? "ar" : "en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }).format(new Date(iso));
+    formatDate(new Date(iso), { day: "numeric", month: "short", year: "numeric" });
 
   const toggle = async (c: ConsentChannelState, on: boolean) => {
     void Haptics.selectionAsync();

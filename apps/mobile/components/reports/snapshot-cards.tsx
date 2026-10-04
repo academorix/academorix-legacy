@@ -7,6 +7,8 @@ import { Text, View } from "react-native";
 
 import { Section } from "@/components/ui/section";
 import { KpiCard } from "@/components/viz/kpi-card";
+import { useT } from "@/lib/i18n";
+import type { T } from "@/lib/message";
 
 /**
  * The academy snapshot for owners and branch managers who also use the app: attendance,
@@ -17,7 +19,7 @@ import { KpiCard } from "@/components/viz/kpi-card";
 
 const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 100)}%`);
 
-export function snapshotTiles(s: OwnerSnapshot) {
+export function snapshotTiles(s: OwnerSnapshot, t: T) {
   const a = s.attendance;
   const tiles: {
     key: string;
@@ -28,48 +30,67 @@ export function snapshotTiles(s: OwnerSnapshot) {
   }[] = [
     {
       key: "attendance",
-      label: "Attendance · 30d",
+      label: t("mobile.reports.snapshot.attendance"),
       value: pct(a.rate30d),
-      detail:
-        (a.delta === null ? "" : `${a.delta > 0 ? "+" : ""}${a.delta} pts · `) +
-        (a.atRisk ? `${a.atRisk} at drop-out risk` : "nobody at risk"),
+      detail: t("mobile.reports.snapshot.attendanceDetail", {
+        delta: a.delta === null ? "none" : `${a.delta > 0 ? "+" : ""}${a.delta}`,
+        atRisk: a.atRisk,
+      }),
       tone: a.atRisk ? "warning" : undefined,
     },
   ];
   if (s.collections)
     tiles.push({
       key: "collections",
-      label: "Collected · month",
+      label: t("mobile.reports.snapshot.collected"),
       value: formatMoney(s.collections.collectedThisMonth),
-      detail: `of ${formatMoney(s.collections.invoicedThisMonth)} invoiced`,
+      detail: t("mobile.reports.snapshot.collectedDetail", {
+        amount: formatMoney(s.collections.invoicedThisMonth),
+      }),
     });
   if (s.arrears)
     tiles.push({
       key: "arrears",
-      label: "Overdue",
+      label: t("mobile.reports.snapshot.overdue"),
       value: formatMoney(s.arrears.total),
-      detail: `${s.arrears.payers} payer${s.arrears.payers === 1 ? "" : "s"} · ${formatMoney(s.arrears.over60)} over 60 days`,
+      detail: t("mobile.reports.snapshot.overdueDetail", {
+        payers: s.arrears.payers,
+        amount: formatMoney(s.arrears.over60),
+      }),
       tone: s.arrears.over60.amountMinor > 0 ? "danger" : undefined,
     });
   tiles.push({
     key: "capacity",
-    label: "Occupancy · 4 wks",
+    label: t("mobile.reports.snapshot.occupancy"),
     value: pct(s.capacity.occupancy),
-    detail: `squads ${pct(s.capacity.rosterFill)} full · ${s.capacity.fullSquads} at capacity`,
+    detail: t("mobile.reports.snapshot.occupancyDetail", {
+      fill: pct(s.capacity.rosterFill),
+      full: s.capacity.fullSquads,
+    }),
   });
   return tiles;
 }
 
 export function SnapshotCards() {
+  const t = useT();
   const allowed = useCan("reports.view");
   const q = useOwnerSnapshot(allowed);
   if (!allowed || q.isError) return null;
   return (
-    <Section title="Academy snapshot">
+    <Section title={t("mobile.reports.snapshot.title")}>
       {q.data ? (
-        <View accessibilityLabel="Academy snapshot" className="flex-row flex-wrap gap-3">
-          {snapshotTiles(q.data).map((t) => (
-            <KpiCard key={t.key} detail={t.detail} label={t.label} tone={t.tone} value={t.value} />
+        <View
+          accessibilityLabel={t("mobile.reports.snapshot.title")}
+          className="flex-row flex-wrap gap-3"
+        >
+          {snapshotTiles(q.data, t).map((tile) => (
+            <KpiCard
+              key={tile.key}
+              detail={tile.detail}
+              label={tile.label}
+              tone={tile.tone}
+              value={tile.value}
+            />
           ))}
         </View>
       ) : (
@@ -80,7 +101,7 @@ export function SnapshotCards() {
         </View>
       )}
       <Text className="px-1 font-body text-xs text-muted">
-        Full reports and exports are in the console.
+        {t("mobile.reports.snapshot.footer")}
       </Text>
     </Section>
   );

@@ -18,18 +18,20 @@ import { AttendancePanel } from "@/components/shared/attendance-panel";
 import { MyRoleSection } from "@/components/studio/my-role-section";
 import { useSignedIn } from "@/lib/session";
 import { primarySportKey, sportTheme } from "@/lib/sport-theme";
+import { useI18n } from "@/lib/i18n";
 
 const DAY = 86_400_000;
 
 /** A1 — the athlete's (teen's) home: what's next (with self-RSVP), their team, attendance, news. */
 export default function AthleteHome() {
+  const { t } = useI18n();
   const { me } = useSignedIn();
   if (!me.athleteId)
     return (
       <Empty
         pictogram="athlete"
-        title="No athlete profile linked"
-        description="Ask the academy to link your athlete profile to this account."
+        title={t("mobile.athlete.noProfile.title")}
+        description={t("mobile.athlete.noProfile.description")}
       />
     );
   return <AthleteHomeBody athleteId={me.athleteId} firstName={me.user.firstName} />;
@@ -42,6 +44,7 @@ function AthleteHomeBody({
   athleteId: Id<"athlete">;
   firstName: string;
 }) {
+  const { t } = useI18n();
   const athlete = useAthlete(athleteId);
   const news = useAnnouncements();
   const day = new Date().toDateString();
@@ -72,7 +75,7 @@ function AthleteHomeBody({
         <Screen
           onRefresh={() => Promise.all([athlete.refetch(), events.refetch(), news.refetch()])}
         >
-          <AcademyHeader title={`Hi, ${firstName}`} />
+          <AcademyHeader title={t("mobile.athlete.home.greeting", { name: firstName })} />
 
           {/* Tablets (width ≥ 600): next up + teams at the start, role, attendance and news at
               the end (mirrored in Arabic). Phones: the two groups stack in this exact order, as before. */}
@@ -80,9 +83,9 @@ function AthleteHomeBody({
             start={
               <>
                 <Section
-                  title="Next up"
+                  title={t("mobile.athlete.home.nextUp")}
                   pictogram="session"
-                  action="Schedule"
+                  action={t("mobile.athlete.home.schedule")}
                   onAction={() => router.push("/athlete/schedule")}
                 >
                   {next ? (
@@ -97,8 +100,11 @@ function AthleteHomeBody({
                       <CalendarCheckIcon />
                       <Text className="flex-1 font-body text-sm text-muted">
                         {events.isLoading
-                          ? "Loading…"
-                          : `${sportTheme(primarySportKey(a.enrollments)).empty.schedule.title} in the next two weeks.`}
+                          ? t("mobile.athlete.home.loading")
+                          : t("mobile.athlete.home.emptyWindow", {
+                              title: sportTheme(t, primarySportKey(a.enrollments)).empty.schedule
+                                .title,
+                            })}
                       </Text>
                     </Card>
                   )}
@@ -108,10 +114,15 @@ function AthleteHomeBody({
                   <Section
                     title={
                       a.enrollments.length > 1
-                        ? "Your teams"
-                        : `Your ${sportTheme(primarySportKey(a.enrollments)).terms.squad.toLocaleLowerCase()}`
+                        ? t("mobile.athlete.home.yourTeams")
+                        : t("mobile.athlete.home.yourSquad", {
+                            squad: sportTheme(
+                              t,
+                              primarySportKey(a.enrollments),
+                            ).terms.squad.toLocaleLowerCase(),
+                          })
                     }
-                    pictogram={sportTheme(primarySportKey(a.enrollments)).pictogram}
+                    pictogram={sportTheme(t, primarySportKey(a.enrollments)).pictogram}
                   >
                     {a.enrollments.map((e) => (
                       <TeamCard
@@ -133,9 +144,9 @@ function AthleteHomeBody({
 
                 {announcement ? (
                   <Section
-                    title="News"
+                    title={t("mobile.athlete.home.news")}
                     pictogram="message"
-                    action="See all"
+                    action={t("mobile.athlete.home.seeAll")}
                     onAction={() => router.push("/announcements")}
                   >
                     <AnnouncementPreview announcement={announcement} />

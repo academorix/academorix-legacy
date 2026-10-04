@@ -1,12 +1,14 @@
-import { sport } from "@academorix/domain";
 import { View } from "react-native";
 
 import { Pictogram } from "@/components/brand/pictogram";
+import { localizedSport } from "@/lib/domain-labels";
+import { useI18n } from "@/lib/i18n";
 import { sportPictogram } from "@/lib/programme";
 
 /** The sport's brand pictogram on a neutral tile (sport selection, team and event headers). */
 export function SportIcon({ sportKey, size = 24 }: { sportKey: string; size?: 24 | 32 | number }) {
-  const cfg = sport(sportKey);
+  const { t } = useI18n();
+  const cfg = localizedSport(t, sportKey);
   const glyph = size >= 28 ? 32 : 24;
   return (
     <View

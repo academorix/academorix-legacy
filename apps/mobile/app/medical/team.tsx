@@ -1,5 +1,4 @@
 import { useMyTeams, useTeamMedicalStatus } from "@academorix/api/react";
-import { INJURY_STATUS_LABELS } from "@academorix/domain";
 import { router } from "expo-router";
 import { HeartPulse } from "lucide-react-native";
 import { useState } from "react";
@@ -11,7 +10,8 @@ import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 
-import { CLEARANCE_WORD, STATUS_TONE } from "@/components/care/medical-labels";
+import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/components/care/medical-labels";
+import { useI18n } from "@/lib/i18n";
 
 /*
  * Team medical status — coaches. Status words only (available / injured / cleared, and
@@ -19,6 +19,7 @@ import { CLEARANCE_WORD, STATUS_TONE } from "@/components/care/medical-labels";
  * availability. Opening a player shows the emergency view only inside a session window.
  */
 export default function TeamMedical() {
+  const { t } = useI18n();
   const teams = useMyTeams();
   const [teamId, setTeamId] = useState<string | null>(null);
   const current = teamId ?? teams.data?.[0]?.team.id ?? null;
@@ -27,12 +28,12 @@ export default function TeamMedical() {
     <Screen onRefresh={() => status.refetch()}>
       {(teams.data?.length ?? 0) > 1 ? (
         <View className="flex-row flex-wrap gap-2">
-          {teams.data!.map((t) => (
+          {teams.data!.map((tm) => (
             <FilterChip
-              key={t.team.id}
-              label={t.team.name}
-              selected={current === t.team.id}
-              onPress={() => setTeamId(t.team.id)}
+              key={tm.team.id}
+              label={tm.team.name}
+              selected={current === tm.team.id}
+              onPress={() => setTeamId(tm.team.id)}
             />
           ))}
         </View>
@@ -53,10 +54,10 @@ export default function TeamMedical() {
                     first={i === 0}
                     icon={HeartPulse}
                     title={r.name}
-                    detail={r.status.note ?? CLEARANCE_WORD[r.clearance].label}
+                    detail={r.status.note ?? t(CLEARANCE_WORD[r.clearance].labelKey)}
                     trailing={
                       <Pill
-                        label={INJURY_STATUS_LABELS[r.status.status]}
+                        label={t(INJURY_WORD[r.status.status])}
                         tone={STATUS_TONE[r.status.status]}
                       />
                     }
@@ -65,7 +66,7 @@ export default function TeamMedical() {
                 ))}
             </RowGroup>
           ) : (
-            <Empty icon={HeartPulse} title="No players on this team" />
+            <Empty icon={HeartPulse} title={t("mobile.medical.team.empty")} />
           )
         }
       </QueryState>

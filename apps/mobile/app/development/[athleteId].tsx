@@ -1,12 +1,12 @@
 import type { AwardView } from "@academorix/api";
 import { useAthlete, useAthletePerformance, useAwards } from "@academorix/api/react";
-import { NORM_BAND_LABEL, publicShareName, type Id } from "@academorix/domain";
+import { publicShareName, type Id } from "@academorix/domain";
 import { isolate } from "@academorix/i18n";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Trophy } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { BAND_TONE, TREND_LABEL, TREND_TONE } from "@/components/development/labels";
+import { BAND_LABEL, BAND_TONE, TREND_LABEL, TREND_TONE } from "@/components/development/labels";
 import { SharePicture } from "@/components/share/share-picture";
 import { ShareSheet } from "@/components/share/share-sheet";
 import { Empty } from "@/components/ui/empty";
@@ -26,6 +26,7 @@ import { shareGate, shortPublicName } from "@/lib/share";
  * minor's certificate follows the consent rule — the server refuses without it.
  */
 export default function DevelopmentScreen() {
+  const t = useT();
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   const perf = useAthletePerformance(athleteId);
   const awards = useAwards({ athleteId });
@@ -33,55 +34,67 @@ export default function DevelopmentScreen() {
     <QueryState query={perf}>
       {(p) => (
         <Screen onRefresh={() => Promise.all([perf.refetch(), awards.refetch()])}>
-          <Stack.Screen options={{ title: `${p.athleteName.split(" ")[0]}'s development` }} />
+          <Stack.Screen
+            options={{
+              title: t("mobile.development.title", { name: p.athleteName.split(" ")[0] ?? "" }),
+            }}
+          />
 
-          <Section title="Test results" pictogram="report">
+          <Section title={t("mobile.development.testResults")} pictogram="report">
             {p.tests.length === 0 ? (
               <Empty
                 illustration="empty-week"
-                title="No tests yet"
-                description="Results appear here after the next testing session."
+                title={t("mobile.development.noTestsTitle")}
+                description={t("mobile.development.noTestsBody")}
               />
             ) : (
               <View className="gap-3">
-                {p.tests.map((t) => (
-                  <Card key={t.test.key} className="gap-2">
+                {p.tests.map((row) => (
+                  <Card key={row.test.key} className="gap-2">
                     <View className="flex-row items-center gap-2">
                       <Text className="flex-1 font-body-semibold text-base text-foreground">
-                        {t.test.label}
+                        {row.test.label}
                       </Text>
                       <Pill
-                        label={TREND_LABEL[t.trend.direction]}
-                        tone={TREND_TONE[t.trend.direction]}
+                        label={t(TREND_LABEL[row.trend.direction])}
+                        tone={TREND_TONE[row.trend.direction]}
                         icon={null}
                       />
                     </View>
                     <View className="flex-row gap-6">
-                      <Stat label="Latest" value={t.latest?.formatted ?? "—"} />
-                      <Stat label="Best" value={t.bestFormatted} />
-                      <Stat label="Age median" value={t.median ?? "—"} />
+                      <Stat
+                        label={t("mobile.development.latest")}
+                        value={row.latest?.formatted ?? "—"}
+                      />
+                      <Stat label={t("mobile.development.best")} value={row.bestFormatted} />
+                      <Stat label={t("mobile.development.ageMedian")} value={row.median ?? "—"} />
                     </View>
-                    {t.latest?.band ? (
+                    {row.latest?.band ? (
                       <View className="flex-row items-center gap-2">
                         <Pill
-                          label={NORM_BAND_LABEL[t.latest.band]}
-                          tone={BAND_TONE[t.latest.band]}
+                          label={t(BAND_LABEL[row.latest.band])}
+                          tone={BAND_TONE[row.latest.band]}
                           icon={null}
                         />
-                        {t.latest.percentile !== null ? (
+                        {row.latest.percentile !== null ? (
                           <Text className="font-body text-xs text-muted">
-                            Better than {t.latest.percentile}% of{" "}
-                            {p.gender === "female" ? "girls" : "boys"} aged {p.age}
+                            {t("mobile.development.percentile", {
+                              percentile: row.latest.percentile,
+                              gender: p.gender,
+                              age: p.age,
+                            })}
                           </Text>
                         ) : null}
                       </View>
                     ) : null}
-                    {t.history.length > 1 ? (
+                    {row.history.length > 1 ? (
                       <Text
                         className="font-body text-xs text-muted"
-                        accessibilityLabel={`History: ${t.history.map((h) => h.value).join(", ")}`}
+                        accessibilityLabel={t("mobile.development.historyA11y", {
+                          values: row.history.map((h) => h.value).join(", "),
+                        })}
                       >
-                        {t.history
+                        {row.history
                           .map((h) => `${shortDate(h.recordedAt.slice(0, 10))}${h.pb ? " ★" : ""}`)
                           .join("  ·  ")}
                       </Text>
@@ -93,12 +106,12 @@ export default function DevelopmentScreen() {
           </Section>
 
           {p.personalBests.length ? (
-            <Section title="Personal bests" pictogram="attendance">
+            <Section title={t("mobile.development.personalBests")} pictogram="attendance">
               <Card className="gap-2">
                 {p.personalBests.map((r) => (
                   <View key={r.id} className="flex-row items-center gap-2">
                     <Text className="flex-1 font-body text-sm text-foreground" numberOfLines={1}>
-                      {p.tests.find((t) => t.test.key === r.testKey)?.test.label ?? r.testKey}
+                      {p.tests.find((x) => x.test.key === r.testKey)?.test.label ?? r.testKey}
                     </Text>
                     <DataNum className="text-sm">{r.formatted}</DataNum>
                     <Text className="w-20 text-right font-body text-xs text-muted">
@@ -110,7 +123,7 @@ export default function DevelopmentScreen() {
             </Section>
           ) : null}
 
-          <Section title="Awards" pictogram="report">
+          <Section title={t("mobile.development.awards")} pictogram="report">
             {awards.data && awards.data.length > 0 ? (
               <View className="gap-3">
                 {awards.data.map((a) => (
@@ -120,8 +133,8 @@ export default function DevelopmentScreen() {
             ) : (
               <Empty
                 illustration="team-pennant"
-                title="No awards yet"
-                description="Awards and certificates will show up here."
+                title={t("mobile.development.noAwardsTitle")}
+                description={t("mobile.development.noAwardsBody")}
               />
             )}
           </Section>

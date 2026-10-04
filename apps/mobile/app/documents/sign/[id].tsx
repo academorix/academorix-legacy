@@ -26,6 +26,8 @@ import { Card } from "@/components/ui/section";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { longDate } from "@/lib/format";
 import { verticalScrollProps } from "@/lib/scroll";
+import { useI18n } from "@/lib/i18n";
+import { validationMessage } from "@/lib/validation-messages";
 
 /*
  * Sign a waiver / consent form. The guardian reads the exact text, types their name as it is
@@ -34,6 +36,7 @@ import { verticalScrollProps } from "@/lib/scroll";
  * signing is audited and can't be changed afterwards.
  */
 export default function SignForm() {
+  const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: Id<"signatureRequest"> }>();
   const q = useSignatureRequest(id);
   const sign = useSignDocument();
@@ -58,7 +61,9 @@ export default function SignForm() {
             >
               <Title>{doc.templateTitle}</Title>
               <Pill
-                label={`Signed by ${doc.signature.signerName}`}
+                label={t("mobile.documents.signForm.signedBy", {
+                  name: doc.signature.signerName,
+                })}
                 tone="success"
                 icon={FileCheck2}
               />
@@ -70,20 +75,25 @@ export default function SignForm() {
                   {doc.signature.typedName} · {longDate(doc.signature.signedAt)}
                 </Text>
                 <Text selectable className="font-body text-xs text-muted">
-                  Fingerprint {doc.signature.documentHash.slice(0, 16)}…
+                  {t("mobile.documents.signForm.fingerprint", {
+                    hash: doc.signature.documentHash.slice(0, 16),
+                  })}
                 </Text>
               </Card>
               <Text className="font-body text-base text-foreground">{doc.text}</Text>
             </ScrollView>
           );
         const problem = doc.signerName
-          ? validateSignature({
-              typedName: typed,
-              drawnSvgPath: path,
-              signerName: doc.signerName,
-              agreed,
-            })
-          : "This form isn't addressed to you";
+          ? validationMessage(
+              t,
+              validateSignature({
+                typedName: typed,
+                drawnSvgPath: path,
+                signerName: doc.signerName,
+                agreed,
+              }),
+            )
+          : t("mobile.documents.signForm.notAddressed");
         const submit = async () => {
           setTried(true);
           setServerError(null);
@@ -101,12 +111,15 @@ export default function SignForm() {
             });
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             toast.show({
-              label: "Signed",
-              description: `${doc.templateTitle} for ${doc.athleteName}`,
+              label: t("mobile.documents.signForm.signed"),
+              description: t("mobile.documents.signForm.signedDesc", {
+                title: doc.templateTitle,
+                athlete: doc.athleteName,
+              }),
             });
             router.back();
           } catch (e) {
-            setServerError(errorText(e));
+            setServerError(errorText(t, e));
           }
         };
         return (
@@ -122,7 +135,10 @@ export default function SignForm() {
               <View className="gap-1">
                 <Title>{doc.templateTitle}</Title>
                 <Text className="font-body text-sm text-muted">
-                  For {doc.athleteName} · from {doc.requestedByName}
+                  {t("mobile.documents.signForm.forFrom", {
+                    athlete: doc.athleteName,
+                    requester: doc.requestedByName,
+                  })}
                 </Text>
               </View>
               <Card>
@@ -135,7 +151,7 @@ export default function SignForm() {
               ) : (
                 <>
                   <TextField isRequired>
-                    <Label>Your full name</Label>
+                    <Label>{t("mobile.documents.signForm.fullName")}</Label>
                     <Input
                       value={typed}
                       onChangeText={setTyped}
@@ -145,12 +161,12 @@ export default function SignForm() {
                           ? `${doc.signerName.firstName} ${doc.signerName.lastName}`
                           : ""
                       }
-                      accessibilityLabel="Type your full name"
+                      accessibilityLabel={t("mobile.documents.signForm.fullNameA11y")}
                       className="font-body"
                     />
                   </TextField>
                   <View className="gap-2">
-                    <Eyebrow className="px-1">Signature</Eyebrow>
+                    <Eyebrow className="px-1">{t("mobile.documents.signForm.signature")}</Eyebrow>
                     <SignaturePad onChange={onDraw} />
                   </View>
                   <Pressable
@@ -162,15 +178,16 @@ export default function SignForm() {
                     <Checkbox
                       isSelected={agreed}
                       onSelectedChange={setAgreed}
-                      accessibilityLabel="I've read the form and agree"
+                      accessibilityLabel={t("mobile.documents.signForm.agreeA11y")}
                     />
                     <Text className="flex-1 font-body text-sm text-foreground">
-                      I've read this form and agree to it on behalf of {doc.athleteName}.
+                      {t("mobile.documents.signForm.agree", { athlete: doc.athleteName })}
                     </Text>
                   </Pressable>
                   <Text selectable className="px-1 font-body text-xs text-muted">
-                    Document fingerprint {doc.documentHash.slice(0, 16)}… — your signature is tied
-                    to exactly this text.
+                    {t("mobile.documents.signForm.documentFingerprint", {
+                      hash: doc.documentHash.slice(0, 16),
+                    })}
                   </Text>
                   {tried && (problem ?? serverError) ? (
                     <TextField isInvalid>
@@ -181,10 +198,12 @@ export default function SignForm() {
                     size="lg"
                     isDisabled={sign.isPending}
                     onPress={() => void submit()}
-                    accessibilityLabel="Sign the form"
+                    accessibilityLabel={t("mobile.documents.signForm.signA11y")}
                   >
                     {sign.isPending ? <ButtonSpinner /> : null}
-                    <Button.Label className="font-body-semibold">Sign</Button.Label>
+                    <Button.Label className="font-body-semibold">
+                      {t("mobile.documents.sign")}
+                    </Button.Label>
                   </Button>
                   <Button
                     variant="ghost"
@@ -193,13 +212,13 @@ export default function SignForm() {
                       void decline
                         .mutateAsync({
                           requestId: doc.id,
-                          reason: "Declined in the app — I'll talk to the academy",
+                          reason: t("mobile.documents.signForm.declineReason"),
                         })
                         .then(() => router.back())
-                        .catch((e: unknown) => setServerError(errorText(e)))
+                        .catch((e: unknown) => setServerError(errorText(t, e)))
                     }
                   >
-                    <Button.Label>I don't agree — decline</Button.Label>
+                    <Button.Label>{t("mobile.documents.signForm.decline")}</Button.Label>
                   </Button>
                 </>
               )}

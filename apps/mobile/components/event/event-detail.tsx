@@ -1,6 +1,6 @@
 import type { EventDetail } from "@academorix/api";
 import { useEvent } from "@academorix/api/react";
-import { sport, type CoachRole, type Id } from "@academorix/domain";
+import { type CoachRole, type Id } from "@academorix/domain";
 import { router } from "expo-router";
 import { PressableFeedback, useToast } from "heroui-native";
 import {
@@ -31,19 +31,40 @@ import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { SportIcon } from "@/components/coach/sport-icon";
 import { addEventToCalendar } from "@/lib/calendar";
 import { longDate, time, timeRange } from "@/lib/format";
+import { localizedSport } from "@/lib/domain-labels";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey, T } from "@/lib/message";
 
-const ROLE: Record<CoachRole, string> = { head_coach: "Head coach", assistant: "Assistant" };
+const ROLE: Record<CoachRole, AcademorixMessageKey> = {
+  head_coach: "mobile.event.detail.role.headCoach",
+  assistant: "mobile.event.detail.role.assistant",
+};
 
-const OUTCOME: Record<"win" | "draw" | "loss", { short: string; label: string; tone: Tone }> = {
-  win: { short: "W", label: "Win", tone: "success" },
-  draw: { short: "D", label: "Draw", tone: "neutral" },
-  loss: { short: "L", label: "Loss", tone: "danger" },
+const OUTCOME: Record<
+  "win" | "draw" | "loss",
+  { shortKey: AcademorixMessageKey; labelKey: AcademorixMessageKey; tone: Tone }
+> = {
+  win: {
+    shortKey: "mobile.event.detail.outcome.shortWin",
+    labelKey: "mobile.event.detail.outcome.win",
+    tone: "success",
+  },
+  draw: {
+    shortKey: "mobile.event.detail.outcome.shortDraw",
+    labelKey: "mobile.event.detail.outcome.draw",
+    tone: "neutral",
+  },
+  loss: {
+    shortKey: "mobile.event.detail.outcome.shortLoss",
+    labelKey: "mobile.event.detail.outcome.loss",
+    tone: "danger",
+  },
 };
 
 /** The screen title for an event: the sport's word for a match or a training. */
-export function eventKindTitle(detail: EventDetail): string {
-  const t = sport(detail.event.sportKey).terminology;
-  return detail.event.kind === "match" ? t.event : t.training;
+export function eventKindTitle(t: T, detail: EventDetail): string {
+  const terms = localizedSport(t, detail.event.sportKey).terminology;
+  return detail.event.kind === "match" ? terms.event : terms.training;
 }
 
 /**
@@ -78,8 +99,9 @@ export function EventDetailPane({ id }: { id: Id<"event"> }) {
 }
 
 function Header({ detail }: { detail: EventDetail }) {
+  const { t } = useI18n();
   const { event, team } = detail;
-  const cfg = sport(event.sportKey);
+  const cfg = localizedSport(t, event.sportKey);
   const kindLabel = event.kind === "match" ? cfg.terminology.event : cfg.terminology.training;
   const cancelled = event.status === "cancelled";
   const result = event.result;
@@ -91,7 +113,7 @@ function Header({ detail }: { detail: EventDetail }) {
         <Pill label={kindLabel} tone="accent" />
         <PressableFeedback
           accessibilityRole="link"
-          accessibilityLabel={`Open team ${team.name}`}
+          accessibilityLabel={t("mobile.event.detail.openTeam", { name: team.name })}
           onPress={() => router.push({ pathname: "/teams/[id]", params: { id: team.id } })}
           className="flex-row items-center gap-1 rounded-full px-1 py-1"
         >
@@ -110,12 +132,18 @@ function Header({ detail }: { detail: EventDetail }) {
         <View
           accessible
           accessibilityRole="alert"
-          accessibilityLabel={`Cancelled${event.cancelReason ? `: ${event.cancelReason}` : ""}`}
+          accessibilityLabel={
+            event.cancelReason
+              ? t("mobile.event.detail.cancelledReasonA11y", { reason: event.cancelReason })
+              : t("mobile.event.detail.cancelled")
+          }
           className="flex-row gap-3 rounded-md border border-danger bg-danger-soft p-4"
         >
           <Icon as={Ban} size={20} color="danger-soft-foreground" />
           <View className="flex-1 gap-0.5">
-            <Text className="font-body-bold text-base text-danger-soft-foreground">Cancelled</Text>
+            <Text className="font-body-bold text-base text-danger-soft-foreground">
+              {t("mobile.event.detail.cancelled")}
+            </Text>
             {event.cancelReason ? (
               <Text className="font-body text-sm text-foreground">{event.cancelReason}</Text>
             ) : null}
@@ -126,7 +154,13 @@ function Header({ detail }: { detail: EventDetail }) {
       {result ? (
         <View
           accessible
-          accessibilityLabel={`Result: ${OUTCOME[result.outcome].label}, ${result.ours} to ${result.theirs}${event.opponent ? ` against ${event.opponent}` : ""}`}
+          accessibilityLabel={t("mobile.event.detail.resultA11y", {
+            outcome: t(OUTCOME[result.outcome].labelKey),
+            ours: result.ours,
+            theirs: result.theirs,
+            hasOpponent: event.opponent ? "yes" : "no",
+            opponent: event.opponent ?? "",
+          })}
           className="flex-row items-center gap-4 rounded-md border border-border bg-surface p-4"
         >
           <View
@@ -135,7 +169,7 @@ function Header({ detail }: { detail: EventDetail }) {
             <Text
               className={`font-body-bold text-xl ${result.outcome === "win" ? "text-success-soft-foreground" : result.outcome === "loss" ? "text-danger-soft-foreground" : "text-foreground"}`}
             >
-              {OUTCOME[result.outcome].short}
+              {t(OUTCOME[result.outcome].shortKey)}
             </Text>
           </View>
           <View className="flex-1">
@@ -143,8 +177,12 @@ function Header({ detail }: { detail: EventDetail }) {
               {result.ours} – {result.theirs}
             </BigNum>
             <Text className="font-body text-sm text-muted">
-              {OUTCOME[result.outcome].label}
-              {event.opponent ? ` vs ${event.opponent}` : ""}
+              {event.opponent
+                ? t("mobile.event.detail.outcomeVs", {
+                    outcome: t(OUTCOME[result.outcome].labelKey),
+                    opponent: event.opponent,
+                  })
+                : t(OUTCOME[result.outcome].labelKey)}
             </Text>
           </View>
         </View>
@@ -218,8 +256,9 @@ function openMaps(venue: string) {
 }
 
 function Details({ detail }: { detail: EventDetail }) {
+  const { t } = useI18n();
   const { event } = detail;
-  const cfg = sport(event.sportKey);
+  const cfg = localizedSport(t, event.sportKey);
   const { toast } = useToast();
 
   const rows: {
@@ -230,20 +269,35 @@ function Details({ detail }: { detail: EventDetail }) {
     onPress?: () => void;
     a11y?: string;
   }[] = [
-    { key: "date", icon: CalendarDays, label: "Date", value: longDate(event.startsAt) },
-    { key: "time", icon: Clock, label: "Time", value: timeRange(event.startsAt, event.endsAt) },
+    {
+      key: "date",
+      icon: CalendarDays,
+      label: t("mobile.event.detail.date"),
+      value: longDate(event.startsAt),
+    },
+    {
+      key: "time",
+      icon: Clock,
+      label: t("mobile.event.detail.time"),
+      value: timeRange(event.startsAt, event.endsAt),
+    },
   ];
   if (event.meetAt)
-    rows.push({ key: "meet", icon: Flag, label: "Meet at", value: time(event.meetAt) });
+    rows.push({
+      key: "meet",
+      icon: Flag,
+      label: t("mobile.event.detail.meetAt"),
+      value: time(event.meetAt),
+    });
   rows.push({
     key: "venue",
     icon: MapPin,
     label: cfg.terminology.venue,
     value: event.venue,
-    a11y: `${cfg.terminology.venue}: ${event.venue}. Opens Maps`,
+    a11y: t("mobile.event.detail.venueA11y", { venue: cfg.terminology.venue, place: event.venue }),
     onPress: () =>
       void openMaps(event.venue).catch(() =>
-        toast.show({ variant: "danger", label: "Couldn't open Maps" }),
+        toast.show({ variant: "danger", label: t("mobile.event.detail.mapsFailed") }),
       ),
   });
   // Upcoming, not cancelled: past sessions have nothing to add.
@@ -251,9 +305,9 @@ function Details({ detail }: { detail: EventDetail }) {
     rows.push({
       key: "add-to-calendar",
       icon: CalendarPlus,
-      label: "Calendar",
-      value: "Add to my calendar",
-      a11y: "Add this event to your phone's calendar",
+      label: t("mobile.event.detail.calendar"),
+      value: t("mobile.event.detail.addToCalendar"),
+      a11y: t("mobile.event.detail.addToCalendarA11y"),
       onPress: () =>
         void addEventToCalendar({
           title: event.title,
@@ -263,22 +317,24 @@ function Details({ detail }: { detail: EventDetail }) {
           notes: event.notes ?? undefined,
         }).then((r) =>
           r.ok
-            ? toast.show({ variant: "success", label: "Added to your calendar" })
+            ? toast.show({ variant: "success", label: t("mobile.event.detail.addedToCalendar") })
             : toast.show({
                 variant: r.reason === "denied" ? "default" : "danger",
                 label:
                   r.reason === "denied"
-                    ? "Allow calendar access in Settings to add events"
-                    : "Couldn't add it to your calendar",
+                    ? t("mobile.event.detail.calendarDenied")
+                    : t("mobile.event.detail.calendarFailed"),
               }),
         ),
     });
   if (event.opponent) {
-    const side = event.homeAway === "home" ? "Home" : event.homeAway === "away" ? "Away" : null;
+    const side = event.homeAway === "home" ? "home" : event.homeAway === "away" ? "away" : null;
     rows.push({
       key: "opponent",
       icon: Swords,
-      label: side ? `Opponent · ${side}` : "Opponent",
+      label: side
+        ? t("mobile.event.detail.opponentSide", { side })
+        : t("mobile.event.detail.opponent"),
       value: event.opponent,
     });
   }
@@ -299,7 +355,7 @@ function Details({ detail }: { detail: EventDetail }) {
         ))}
       </Card>
       {event.notes ? (
-        <Section title="Notes" pictogram="message">
+        <Section title={t("mobile.tab.notes")} pictogram="message">
           <Card className="flex-row gap-3">
             <Icon as={NotebookText} size={18} color="muted" />
             <Text className="flex-1 font-body text-base leading-6 text-foreground">
@@ -313,8 +369,9 @@ function Details({ detail }: { detail: EventDetail }) {
 }
 
 function Coaches({ detail }: { detail: EventDetail }) {
+  const { t } = useI18n();
   return (
-    <Section title="Coaches" pictogram="coach">
+    <Section title={t("mobile.event.detail.coaches")} pictogram="coach">
       <Card className="gap-3">
         {detail.coaches.map((c) => {
           const [first = "", ...rest] = c.displayName.split(" ");
@@ -322,7 +379,7 @@ function Coaches({ detail }: { detail: EventDetail }) {
             <View
               key={c.id}
               accessible
-              accessibilityLabel={`${c.displayName}, ${ROLE[c.role]}`}
+              accessibilityLabel={`${c.displayName}, ${t(ROLE[c.role])}`}
               className="flex-row items-center gap-3"
             >
               <Avatar
@@ -335,7 +392,7 @@ function Coaches({ detail }: { detail: EventDetail }) {
                 <Text className="font-body-semibold text-base text-foreground">
                   {c.displayName}
                 </Text>
-                <Text className="font-body text-sm text-muted">{ROLE[c.role]}</Text>
+                <Text className="font-body text-sm text-muted">{t(ROLE[c.role])}</Text>
               </View>
             </View>
           );

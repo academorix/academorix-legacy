@@ -12,6 +12,7 @@ import {
 import { Icon } from "@/components/ui/icon";
 import { useModuleOn, useRouteOn } from "@/lib/modules";
 import { Pill } from "@/components/ui/pill";
+import { useI18n } from "@/lib/i18n";
 import { useSignedIn } from "@/lib/session";
 
 /**
@@ -22,6 +23,7 @@ import { useSignedIn } from "@/lib/session";
  * its counts are not fetched).
  */
 export function CareLinks() {
+  const { t } = useI18n();
   const { persona } = useSignedIn();
   const messagesOn = useRouteOn("/messages");
   const documentsOn = useRouteOn("/documents");
@@ -43,8 +45,12 @@ export function CareLinks() {
       {messagesOn ? (
         <Row
           icon={MessagesSquare}
-          title="Messages"
-          description={unread ? `${unread} unread` : "Your conversations with the academy"}
+          title={t("mobile.header.messages")}
+          description={
+            unread
+              ? t("mobile.care.links.unread", { count: unread })
+              : t("mobile.care.links.messagesEmpty")
+          }
           badge={unread ? `${unread}` : null}
           href="/messages"
         />
@@ -52,11 +58,11 @@ export function CareLinks() {
       {family && documentsOn ? (
         <Row
           icon={FileSignature}
-          title="Documents & forms"
+          title={t("mobile.care.links.documents")}
           description={
             actions
-              ? `${actions} need${actions === 1 ? "s" : ""} you`
-              : "Uploads, waivers and consent forms"
+              ? t("mobile.care.links.needYou", { count: actions })
+              : t("mobile.care.links.documentsEmpty")
           }
           badge={actions ? `${actions}` : null}
           href="/documents"
@@ -67,16 +73,16 @@ export function CareLinks() {
         <Row
           key={c.athlete.id}
           icon={HeartPulse}
-          title={`${c.athlete.firstName}'s medical profile`}
-          description="Allergies, immunisations, clearances"
+          title={t("mobile.care.links.medicalProfile", { name: c.athlete.firstName })}
+          description={t("mobile.care.links.medicalProfileHint")}
           href={`/medical/${c.athlete.id}`}
         />
       ))}
       {coachTeams.length ? (
         <Row
           icon={HeartPulse}
-          title="Team medical status"
-          description="Who's injured, cleared or missing a clearance"
+          title={t("mobile.care.links.teamMedical")}
+          description={t("mobile.care.links.teamMedicalHint")}
           href="/medical/team"
         />
       ) : null}

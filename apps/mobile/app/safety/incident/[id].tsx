@@ -1,6 +1,5 @@
 import type { IncidentView } from "@academorix/api";
 import { useAdvanceRtp, useIncident, useSignOffIncident } from "@academorix/api/react";
-import { INCIDENT_KIND_LABELS } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, TextArea, TextField, useToast } from "heroui-native";
@@ -9,6 +8,7 @@ import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
 import { Callout } from "@/components/safety/callout";
+import { INCIDENT_KIND_KEYS } from "@/components/safety/domain-labels";
 import { INCIDENT_STATUS, errorText } from "@/components/safety/labels";
 import { RtpProgress } from "@/components/safety/rtp-progress";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -19,22 +19,24 @@ import { Card, Section } from "@/components/ui/section";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { dayLabel, shortDate, time } from "@/lib/format";
 import { useSignedIn } from "@/lib/session";
+import { useI18n } from "@/lib/i18n";
 
 /** One incident: what happened, first aid, outcome, return-to-play — sign-off for guardians, RTP advance for coaches. */
 export default function IncidentScreen() {
+  const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useIncident(id);
   return (
     <>
-      <Stack.Screen options={{ title: "Incident" }} />
+      <Stack.Screen options={{ title: t("mobile.safety.incident.title") }} />
       <QueryState query={q}>
         {(i) => (
           <Screen onRefresh={() => q.refetch()}>
             <View className="gap-2">
               <View className="flex-row flex-wrap gap-2">
-                <Pill label={INCIDENT_KIND_LABELS[i.kind]} tone="accent" />
+                <Pill label={t(INCIDENT_KIND_KEYS[i.kind])} tone="accent" />
                 <Pill
-                  label={INCIDENT_STATUS[i.status].label}
+                  label={t(INCIDENT_STATUS[i.status].labelKey)}
                   tone={INCIDENT_STATUS[i.status].tone}
                 />
               </View>
@@ -46,23 +48,33 @@ export default function IncidentScreen() {
             </View>
 
             {i.suspectedConcussion ? (
-              <Callout tone="warning" icon={Brain} title="Suspected concussion">
-                No contact sport until the return-to-play protocol is complete.
+              <Callout
+                tone="warning"
+                icon={Brain}
+                title={t("mobile.safety.incident.concussionTitle")}
+              >
+                {t("mobile.safety.incident.concussionBody")}
               </Callout>
             ) : null}
 
             <Card className="gap-4">
-              <Field label="What happened" value={i.description} />
-              {i.bodyPart ? <Field label="Body part" value={i.bodyPart} /> : null}
-              <Field label="First aid" value={i.firstAidGiven} />
-              <Field label="Outcome" value={i.outcome} />
+              <Field label={t("mobile.safety.incident.whatHappened")} value={i.description} />
+              {i.bodyPart ? (
+                <Field label={t("mobile.safety.incident.bodyPart")} value={i.bodyPart} />
+              ) : null}
+              <Field label={t("mobile.safety.incident.firstAid")} value={i.firstAidGiven} />
+              <Field label={t("mobile.safety.incident.outcome")} value={i.outcome} />
               <Text className="font-body text-xs text-muted">
-                Reported by {i.reportedByName} · {shortDate(i.reportedAt)} {time(i.reportedAt)}
+                {t("mobile.safety.incident.reportedBy", {
+                  name: i.reportedByName,
+                  date: shortDate(i.reportedAt),
+                  time: time(i.reportedAt),
+                })}
               </Text>
             </Card>
 
             {i.rtp ? (
-              <Section title="Return to play">
+              <Section title={t("mobile.safety.incident.returnToPlay")}>
                 <RtpProgress rtp={i.rtp} />
                 <AdvanceRtp incident={i} />
               </Section>
@@ -74,8 +86,8 @@ export default function IncidentScreen() {
                 icon={i.signOff.agreed ? CircleCheck : MessageCircleWarning}
                 title={
                   i.signOff.agreed
-                    ? `Signed off by ${i.signOff.byName}`
-                    : `${i.signOff.byName} queried this report`
+                    ? t("mobile.safety.incident.signedOffBy", { name: i.signOff.byName })
+                    : t("mobile.safety.incident.queriedBy", { name: i.signOff.byName })
                 }
               >
                 {`${shortDate(i.signOff.at)} ${time(i.signOff.at)}${i.signOff.comment ? ` · “${i.signOff.comment}”` : ""}`}
@@ -100,6 +112,7 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function SignOff({ incident: i }: { incident: IncidentView }) {
+  const { t } = useI18n();
   const sign = useSignOffIncident();
   const { toast } = useToast();
   const [querying, setQuerying] = useState(false);
@@ -111,7 +124,7 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
     setError(null);
     if (!agreed && comment.trim().length < 5) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setError("Tell the academy what's not right (a few words at least)");
+      setError(t("mobile.safety.incident.notRightError"));
       return;
     }
     sign.mutate(
@@ -121,13 +134,15 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           toast.show({
             variant: "success",
-            label: agreed ? "Report signed off" : "Sent to the academy",
-            description: agreed ? undefined : "They'll follow up with you.",
+            label: agreed
+              ? t("mobile.safety.incident.signedToast")
+              : t("mobile.safety.incident.sentToast"),
+            description: agreed ? undefined : t("mobile.safety.incident.followUp"),
           });
         },
         onError: (e) => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          setError(errorText(e));
+          setError(errorText(t, e));
         },
       },
     );
@@ -135,19 +150,18 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
 
   const confirmAgree = () =>
     Alert.alert(
-      "Sign off this report?",
-      `You agree this is an accurate account of what happened to ${first}.`,
+      t("mobile.safety.incident.confirmTitle"),
+      t("mobile.safety.incident.confirmBody", { first: first ?? "" }),
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Sign off", onPress: () => submit(true) },
+        { text: t("mobile.safety.common.cancel"), style: "cancel" },
+        { text: t("mobile.safety.common.signOff"), onPress: () => submit(true) },
       ],
     );
 
   return (
-    <Section title="Your sign-off">
+    <Section title={t("mobile.safety.incident.yourSignOff")}>
       <Text className="px-1 font-body text-sm text-muted">
-        Read the report and confirm it matches what {first} told you. If something's off, say what —
-        the academy will follow up.
+        {t("mobile.safety.incident.signOffIntro", { first: first ?? "" })}
       </Text>
       {querying ? (
         <View className="gap-3">
@@ -155,8 +169,8 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
             <TextArea
               value={comment}
               onChangeText={setComment}
-              placeholder="What's not right?"
-              accessibilityLabel="What's not right?"
+              placeholder={t("mobile.safety.incident.notRight")}
+              accessibilityLabel={t("mobile.safety.incident.notRight")}
               numberOfLines={4}
               autoFocus
               className="font-body"
@@ -165,7 +179,9 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
           </TextField>
           <View className="flex-row gap-2">
             <Button className="flex-1" variant="secondary" onPress={() => setQuerying(false)}>
-              <Button.Label className="font-body-semibold">Back</Button.Label>
+              <Button.Label className="font-body-semibold">
+                {t("mobile.safety.common.back")}
+              </Button.Label>
             </Button>
             <Button
               className="flex-1"
@@ -173,7 +189,9 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
               isDisabled={sign.isPending}
               onPress={() => submit(false)}
             >
-              <Button.Label className="font-body-semibold">Send</Button.Label>
+              <Button.Label className="font-body-semibold">
+                {t("mobile.safety.common.send")}
+              </Button.Label>
             </Button>
           </View>
         </View>
@@ -183,17 +201,21 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
             size="lg"
             isDisabled={sign.isPending}
             onPress={confirmAgree}
-            accessibilityLabel="Sign off, I agree with this report"
+            accessibilityLabel={t("mobile.safety.incident.signOffLabel")}
           >
             {sign.isPending ? (
               <ButtonSpinner />
             ) : (
               <Icon as={CircleCheck} size={18} color="accent-foreground" />
             )}
-            <Button.Label className="font-body-semibold">Sign off</Button.Label>
+            <Button.Label className="font-body-semibold">
+              {t("mobile.safety.common.signOff")}
+            </Button.Label>
           </Button>
           <Button variant="secondary" onPress={() => setQuerying(true)}>
-            <Button.Label className="font-body-semibold">Something's not right</Button.Label>
+            <Button.Label className="font-body-semibold">
+              {t("mobile.safety.incident.notRightButton")}
+            </Button.Label>
           </Button>
           {error ? <Text className="px-1 font-body text-sm text-danger">{error}</Text> : null}
         </View>
@@ -203,6 +225,7 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
 }
 
 function AdvanceRtp({ incident: i }: { incident: IncidentView }) {
+  const { t } = useI18n();
   const { persona } = useSignedIn();
   const advance = useAdvanceRtp();
   const { toast } = useToast();
@@ -210,34 +233,33 @@ function AdvanceRtp({ incident: i }: { incident: IncidentView }) {
   if (persona !== "coach" || !i.rtp || i.rtp.status.cleared) return null;
   const s = i.rtp.status;
   const go = () =>
-    Alert.alert(
-      "Advance to the next stage?",
-      "Only if the athlete has been symptom-free at this stage.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Advance",
-          onPress: () =>
-            advance.mutate(
-              { incidentId: i.id },
-              {
-                onSuccess: () => {
-                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                  toast.show({ variant: "success", label: "Stage recorded" });
-                },
-                onError: (e) => {
-                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                  toast.show({
-                    variant: "danger",
-                    label: "Can't advance yet",
-                    description: errorText(e),
-                  });
-                },
+    Alert.alert(t("mobile.safety.incident.advanceTitle"), t("mobile.safety.incident.advanceBody"), [
+      { text: t("mobile.safety.common.cancel"), style: "cancel" },
+      {
+        text: t("mobile.safety.incident.advance"),
+        onPress: () =>
+          advance.mutate(
+            { incidentId: i.id },
+            {
+              onSuccess: () => {
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                toast.show({
+                  variant: "success",
+                  label: t("mobile.safety.incident.stageRecorded"),
+                });
               },
-            ),
-        },
-      ],
-    );
+              onError: (e) => {
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                toast.show({
+                  variant: "danger",
+                  label: t("mobile.safety.incident.cantAdvance"),
+                  description: errorText(t, e),
+                });
+              },
+            },
+          ),
+      },
+    ]);
   return (
     <Button
       variant="secondary"
@@ -245,12 +267,14 @@ function AdvanceRtp({ incident: i }: { incident: IncidentView }) {
       onPress={go}
       accessibilityLabel={
         s.canAdvance
-          ? "Advance to the next return-to-play stage"
-          : `Can't advance: ${s.blockedReason ?? ""}`
+          ? t("mobile.safety.incident.advanceLabel")
+          : t("mobile.safety.incident.cantAdvanceLabel", { reason: s.blockedReason ?? "" })
       }
     >
       <Icon as={ChevronsRight} mirror size={16} />
-      <Button.Label className="font-body-semibold">Advance stage</Button.Label>
+      <Button.Label className="font-body-semibold">
+        {t("mobile.safety.incident.advanceStage")}
+      </Button.Label>
     </Button>
   );
 }

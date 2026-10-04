@@ -53,6 +53,7 @@ describe("Property 10: vendored presets are faithful and clean (9.1, 9.3, 9.4)",
       ...scan(at("../../../apps/mobile/components/appearance")),
       at("../../i18n/locales/en.json"),
       at("../../i18n/locales/ar.json"),
+      at("../../i18n/locales/ru.json"),
       at("../../analytics/src/core/events.ts"),
     ].filter(existsSync);
     for (const f of files) {

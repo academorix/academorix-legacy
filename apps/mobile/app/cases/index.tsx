@@ -1,5 +1,4 @@
 import { useMyCases } from "@academorix/api/react";
-import { CASE_CATEGORY_LABELS } from "@academorix/domain";
 import { router, Stack } from "expo-router";
 import { Button } from "heroui-native";
 import { LifeBuoy, MessageCircle, Plus } from "lucide-react-native";
@@ -14,14 +13,17 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { CASE_CATEGORY_KEY } from "@/lib/link-case-labels";
 
 /** Help requests the family raised — billing questions, session quality, facilities… */
 export default function Cases() {
+  const { t } = useI18n();
   const q = useMyCases();
   const openNew = () => router.push("/cases/new");
   return (
     <>
-      <Stack.Screen options={{ title: "Get help" }} />
+      <Stack.Screen options={{ title: t("mobile.header.getHelp") }} />
       <QueryState query={q}>
         {(cases) => {
           const open = cases.filter((c) => c.status !== "resolved" && c.status !== "closed");
@@ -34,12 +36,15 @@ export default function Cases() {
                   <NavRow
                     icon={MessageCircle}
                     title={c.subject}
-                    detail={`${c.number} · ${CASE_CATEGORY_LABELS[c.category]} · ${shortDate(c.openedAt)}`}
+                    detail={`${c.number} · ${t(CASE_CATEGORY_KEY[c.category])} · ${shortDate(c.openedAt)}`}
                     trailing={
-                      <Pill label={CASE_STATUS[c.status].label} tone={CASE_STATUS[c.status].tone} />
+                      <Pill
+                        label={t(CASE_STATUS[c.status].labelKey)}
+                        tone={CASE_STATUS[c.status].tone}
+                      />
                     }
                     onPress={() => router.push({ pathname: "/cases/[id]", params: { id: c.id } })}
-                    accessibilityLabel={`${c.subject}, ${c.number}, ${CASE_STATUS[c.status].label}`}
+                    accessibilityLabel={`${c.subject}, ${c.number}, ${t(CASE_STATUS[c.status].labelKey)}`}
                   />
                 </Fragment>
               ))}
@@ -51,24 +56,29 @@ export default function Cases() {
                 <View className="flex-row items-center gap-3">
                   <Icon as={LifeBuoy} size={22} color="muted" />
                   <Text className="flex-1 font-body text-sm text-foreground">
-                    Something not right? Tell the academy — a real person replies, usually within a
-                    few days.
+                    {t("mobile.cases.intro")}
                   </Text>
                 </View>
-                <Button onPress={openNew} accessibilityLabel="Ask for help">
+                <Button onPress={openNew} accessibilityLabel={t("mobile.cases.ask")}>
                   <Icon as={Plus} size={18} color="accent-foreground" />
-                  <Button.Label className="font-body-semibold">Ask for help</Button.Label>
+                  <Button.Label className="font-body-semibold">
+                    {t("mobile.cases.ask")}
+                  </Button.Label>
                 </Button>
               </Card>
               {cases.length === 0 ? (
                 <Empty
                   icon={MessageCircle}
-                  title="No requests yet"
-                  description="Anything you raise shows up here with its replies."
+                  title={t("mobile.cases.empty.title")}
+                  description={t("mobile.cases.empty.description")}
                 />
               ) : null}
-              {open.length > 0 ? <Section title="Open">{list(open)}</Section> : null}
-              {done.length > 0 ? <Section title="Resolved">{list(done)}</Section> : null}
+              {open.length > 0 ? (
+                <Section title={t("mobile.labels.case.open")}>{list(open)}</Section>
+              ) : null}
+              {done.length > 0 ? (
+                <Section title={t("mobile.labels.case.resolved")}>{list(done)}</Section>
+              ) : null}
             </Screen>
           );
         }}

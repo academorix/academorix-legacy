@@ -117,7 +117,11 @@ const PUBLIC_API_ORIGIN = {
  * Stripe publishable keys (public, not secrets), per environment. The owner fills them from the
  * Stripe dashboard (test mode for staging). "" = clients get `publishableKey: null`.
  */
-const STRIPE_PUBLISHABLE_KEY = { staging: "", production: "" } as const;
+const STRIPE_PUBLISHABLE_KEY = {
+  staging:
+    "pk_test_51ULBRTDmTrZ35Pgoc0WgsJJcc71Izv284w02WG9smbm6Fc16f1v8iay88qDgyx7KnxGb0cEjqEg1u9CJYHO7qo6B00L3aNbJZQ",
+  production: "", // the live key (pk_live_…) once Stripe is activated for production
+} as const;
 
 /** Residency decision pending: the registry stays off everywhere (tests enable it themselves). */
 const PERSON_REGISTRY_ENABLED = false;

@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, openConsole, test } from "../support/console-test";
 import { pinClock } from "../support/clock";
-import { choose, pickMany, toast } from "../support/ui";
+import { choose, pickMany, picker, toast } from "../support/ui";
 
 /*
  * Schedule (HeroUI Pro Agenda). Session bodies carry `data-session-id` and the grid exposes
@@ -44,11 +44,9 @@ test.describe("schedule (owner)", () => {
     await flow.getByRole("button", { name: "Continue" }).click();
     await flow.getByRole("textbox", { name: /Title/ }).fill("E2E extra session");
     await flow.getByRole("button", { name: "Continue" }).click();
-    await pickMany(page, flow.getByRole("combobox", { name: /^Venue \/ resource/ }), [
-      "Sports hall · holds 40",
-    ]);
+    await pickMany(page, picker(flow, /Venue \/ resource\*?$/), ["Sports hall · holds 40"]);
     await flow.getByRole("button", { name: "Continue" }).click();
-    await pickMany(page, flow.getByRole("combobox", { name: /^Coaches/ }), ["Daniel Costa"]);
+    await pickMany(page, picker(flow, /Coaches\*?$/), ["Daniel Costa"]);
     await flow.getByRole("button", { name: "Continue" }).click();
     await choose(page, flow.getByRole("button", { name: /Repeats/ }), "Doesn't repeat");
     await choose(page, flow.getByRole("button", { name: /Starts/ }), "10:00");

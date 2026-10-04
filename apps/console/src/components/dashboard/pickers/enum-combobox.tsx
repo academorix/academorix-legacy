@@ -1,10 +1,11 @@
 import { useMemo } from "react";
 
-import { ComboField } from "./combo-field";
+import { SelectField } from "./select-field";
 import { ALL, type PickerFieldProps, type PickerOption } from "./types";
 
 /*
- * A fixed list (statuses, categories, periods, a role). Searchable like every picker; with
+ * A fixed list (statuses, categories, periods, a role). A select-style trigger: ≤ 7 options
+ * open a plain list (type-ahead jumps), longer lists get a search field in the popover; with
  * `allLabel` the first option is "All …" (id `all`) — the filter convention — and picking
  * nothing falls back to it. Single choice, or `multiple` for chips.
  *
@@ -40,10 +41,10 @@ export function EnumCombobox(props: EnumComboboxProps | EnumMultiComboboxProps) 
     [options, allLabel],
   );
   if (props.multiple)
-    return <ComboField {...(rest as EnumMultiComboboxProps)} multiple options={all} />;
+    return <SelectField {...(rest as EnumMultiComboboxProps)} multiple options={all} />;
   const single = rest as EnumComboboxProps;
   return (
-    <ComboField
+    <SelectField
       {...single}
       multiple={false}
       options={all}

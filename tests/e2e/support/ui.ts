@@ -14,14 +14,29 @@ export async function setChecked(control: Locator, checked = true) {
 }
 
 /**
- * Pick an option from a console picker (a HeroUI ComboBox — `components/dashboard/pickers`).
- * `trigger` is the field's chevron button ("Show suggestions <Label>") or its combobox input.
- * Retries while an opening drawer is still animating (the popover closes if focus moves).
+ * A console picker's trigger (`components/dashboard/pickers` → SelectField): the button that
+ * opens a HeroUI Select (short lists) or Autocomplete (search in the popover). Its accessible
+ * name is "<value> <label>" ("Choose… Team*", "All Status"), so match the label at the end.
+ */
+export function picker(scope: Page | Locator, label: RegExp): Locator {
+  return scope.getByRole("button", { name: label }).and(scope.locator('[aria-haspopup="listbox"]'));
+}
+
+/** Open a picker from the keyboard (the Autocomplete's button has no pointer box of its own). */
+async function openPicker(trigger: Locator) {
+  await trigger.focus();
+  await trigger.press("ArrowDown");
+}
+
+/**
+ * Pick an option from a console picker. `trigger` is its button (`picker(scope, /Label$/)`, or
+ * any button locator naming the label). Retries while an opening drawer is still animating
+ * (the popover closes if focus moves).
  */
 export async function choose(page: Page, trigger: Locator, option: string | RegExp) {
   for (let attempt = 0; ; attempt++) {
     const listbox = page.getByRole("listbox").last();
-    if (!(await listbox.isVisible().catch(() => false))) await trigger.click();
+    if (!(await listbox.isVisible().catch(() => false))) await openPicker(trigger);
     try {
       await listbox
         .getByRole("option", { name: option, exact: typeof option === "string" })
@@ -36,12 +51,12 @@ export async function choose(page: Page, trigger: Locator, option: string | RegE
   await expect(page.getByRole("listbox")).toHaveCount(0);
 }
 
-/** Add values to a multiple ComboBox (chips appear under it). */
+/** Add values to a multiple picker (the list stays open; chips appear under the field). */
 export async function pickMany(page: Page, field: Locator, options: readonly (string | RegExp)[]) {
   for (const option of options) {
     for (let attempt = 0; ; attempt++) {
       const listbox = page.getByRole("listbox").last();
-      if (!(await listbox.isVisible().catch(() => false))) await field.click();
+      if (!(await listbox.isVisible().catch(() => false))) await openPicker(field);
       try {
         await listbox
           .getByRole("option", { name: option, exact: typeof option === "string" })
@@ -54,7 +69,8 @@ export async function pickMany(page: Page, field: Locator, options: readonly (st
       }
     }
   }
-  // Close the list only (Esc on the combobox input); never Esc the drawer (it may be dirty).
+  // Close the list only (Esc inside the popover, where focus is — the popover stops it there);
+  // never Esc the drawer (it may be dirty).
   if (
     await page
       .getByRole("listbox")
@@ -62,15 +78,20 @@ export async function pickMany(page: Page, field: Locator, options: readonly (st
       .isVisible()
       .catch(() => false)
   )
-    await field.press("Escape");
+    await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
 }
 
 /** Keyboard variant of `choose`: open with ArrowDown, take the first option with Enter. */
 export async function chooseFirstByKeyboard(page: Page, trigger: Locator) {
-  await trigger.focus();
-  await trigger.press("ArrowDown");
+  await openPicker(trigger);
   const listbox = page.getByRole("listbox").last();
   await expect(listbox).toBeVisible();
+  // A searchable picker focuses its search field; ↓ moves into the list (a plain Select has
+  // its first option focused already).
+  const search = page.getByRole("searchbox").last();
+  if (await search.evaluate((el) => el === document.activeElement).catch(() => false))
+    await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(listbox).toBeHidden();
 }

@@ -184,6 +184,12 @@ async function persistUser(
   return { changed: true, before, after: value, version, seq: Number(out!.seq) };
 }
 
+/** The caller's tenant as a uuid, from AuthData only (the explicit predicate beside RLS). */
+function tenantUuidOf(a: AuthData): string {
+  if (!a.tenantID) throw APIError.failedPrecondition("no active tenant; switch tenant first");
+  return fromPublicId("tenant", a.tenantID);
+}
+
 async function persistScoped(
   em: EntityManager,
   a: AuthData,
@@ -193,10 +199,11 @@ async function persistScoped(
   kind: "tenant" | "node" | "user",
   ref: string,
 ): Promise<Persisted> {
+  const tenantUuid = tenantUuidOf(a);
   const [row] = await em.execute<{ value: unknown; cleared: boolean; version: number }[]>(
     `SELECT value, cleared, version FROM scope_values
-     WHERE scope_kind = ? AND scope_ref = ? AND key = ? FOR UPDATE`,
-    [kind, ref, def.key],
+     WHERE tenant_id = ?::uuid AND scope_kind = ? AND scope_ref = ? AND key = ? FOR UPDATE`,
+    [tenantUuid, kind, ref, def.key],
   );
   const current = row && !row.cleared ? row.version : 0;
   checkVersion(current, input.expectedVersion);
@@ -206,13 +213,13 @@ async function persistScoped(
   const [out] = await em.execute<{ seq: string }[]>(
     `INSERT INTO scope_values (tenant_id, scope_kind, scope_ref, key, value, cleared, enforced,
        version, seq, updated_by, updated_at)
-     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?::jsonb, ?, ?, ?,
-       nextval('settings_seq'), ?, now())
+     VALUES (?::uuid, ?, ?, ?, ?::jsonb, ?, ?, ?, nextval('settings_seq'), ?, now())
      ON CONFLICT (tenant_id, scope_kind, scope_ref, key) DO UPDATE SET value = EXCLUDED.value,
        cleared = EXCLUDED.cleared, enforced = EXCLUDED.enforced, version = EXCLUDED.version,
        seq = EXCLUDED.seq, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at
      RETURNING seq`,
     [
+      tenantUuid,
       kind,
       ref,
       def.key,
@@ -226,10 +233,10 @@ async function persistScoped(
   const before = row && !row.cleared ? row.value : null;
   await em.execute(
     `INSERT INTO value_history (id, tenant_id, scope_kind, scope_ref, key, before, after, version, actor, at)
-     VALUES (?::uuid, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?::jsonb,
-       ?::jsonb, ?, ?, now())`,
+     VALUES (?::uuid, ?::uuid, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, now())`,
     [
       uuidv7(),
+      tenantUuid,
       kind,
       ref,
       def.key,
@@ -250,9 +257,11 @@ async function persistSecret(
   input: WriteInput,
   value: unknown,
 ): Promise<Persisted> {
+  const tenantUuid = fromPublicId("tenant", tenantId);
   const [row] = await em.execute<{ is_set: boolean }[]>(
-    `SELECT ciphertext IS NOT NULL AS is_set FROM secret_values WHERE key = ? FOR UPDATE`,
-    [def.key],
+    `SELECT ciphertext IS NOT NULL AS is_set FROM secret_values
+     WHERE tenant_id = ?::uuid AND key = ? FOR UPDATE`,
+    [tenantUuid, def.key],
   );
   const wasSet = !!row?.is_set;
   if (input.reset && !wasSet)
@@ -260,18 +269,17 @@ async function persistSecret(
   const ciphertext = input.reset ? null : await sealSecret(em, tenantId, def.key, value as string);
   const [out] = await em.execute<{ seq: string }[]>(
     `INSERT INTO secret_values (tenant_id, key, ciphertext, seq, set_by, set_at)
-     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, nextval('settings_seq'), ?, now())
+     VALUES (?::uuid, ?, ?, nextval('settings_seq'), ?, now())
      ON CONFLICT (tenant_id, key) DO UPDATE SET ciphertext = EXCLUDED.ciphertext, seq = EXCLUDED.seq,
        set_by = EXCLUDED.set_by, set_at = EXCLUDED.set_at
      RETURNING seq`,
-    [def.key, ciphertext, a.userID],
+    [tenantUuid, def.key, ciphertext, a.userID],
   );
   const masked = (set: boolean) => json(set ? "set" : "cleared");
   await em.execute(
     `INSERT INTO value_history (id, tenant_id, scope_kind, scope_ref, key, before, after, version, actor, at)
-     VALUES (?::uuid, NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'tenant', '', ?, ?::jsonb,
-       ?::jsonb, 0, ?, now())`,
-    [uuidv7(), def.key, wasSet ? masked(true) : null, masked(!input.reset), a.userID],
+     VALUES (?::uuid, ?::uuid, 'tenant', '', ?, ?::jsonb, ?::jsonb, 0, ?, now())`,
+    [uuidv7(), tenantUuid, def.key, wasSet ? masked(true) : null, masked(!input.reset), a.userID],
   );
   return {
     changed: true,

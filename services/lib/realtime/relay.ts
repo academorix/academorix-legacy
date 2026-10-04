@@ -193,5 +193,19 @@ export class RoomRelay<E> {
   }
 }
 
+/**
+ * Send on an Encore stream without letting a closing socket throw into the caller. The
+ * runtime's `send` is typed as a Promise but returns synchronously (and may throw) at runtime,
+ * so both shapes are handled.
+ */
+export function safeSend(send: () => unknown): void {
+  try {
+    const r = send() as Promise<unknown> | undefined;
+    if (r && typeof r.catch === "function") r.catch(() => undefined);
+  } catch {
+    // the socket is closing; the read loop ends and the hub cleans up
+  }
+}
+
 /** Own events already delivered from the publish path. */
 const SKIP = Symbol("skip");

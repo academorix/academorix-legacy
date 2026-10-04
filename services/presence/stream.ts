@@ -4,6 +4,7 @@ import { parsePresenceClientMessage } from "@academorix/collaboration";
 import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../lib/authz";
+import { safeSend } from "../lib/realtime/relay";
 import { hub } from "./fanout";
 import type { PresenceOutFrame } from "./hub";
 
@@ -30,9 +31,7 @@ export const presence = api.streamInOut<PresenceInFrame, PresenceOutFrame>(
       userId: a.userID,
       name: a.displayName,
       send: (m) => {
-        stream.send(m).catch(() => {
-          // the socket is closing; the read loop below ends and close() cleans up
-        });
+        safeSend(() => stream.send(m));
       },
     });
     try {

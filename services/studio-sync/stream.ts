@@ -4,6 +4,7 @@ import { parseDocClientMessage, type CursorWire } from "@academorix/collaboratio
 import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../lib/authz";
+import { safeSend } from "../lib/realtime/relay";
 import { hub } from "./fanout";
 import type { DocOutFrame } from "./hub";
 
@@ -34,13 +35,11 @@ export const studioSync = api.streamInOut<SyncHandshake, DocInFrame, DocOutFrame
       userId: a.userID,
       name: a.displayName,
       send: (m: DocOutFrame) => {
-        stream.send(m).catch(() => {
-          // closing
-        });
+        safeSend(() => stream.send(m));
       },
     };
     if (!(await hub.open(conn, handshake.boardId))) {
-      await stream.close();
+      safeSend(() => stream.close());
       return;
     }
     try {

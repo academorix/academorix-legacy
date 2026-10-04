@@ -7,6 +7,12 @@ import {
   tenancy,
 } from "~encore/clients";
 
+import {
+  buildDemoWorld,
+  DEMO_RESOURCES,
+  demoResourceOf,
+  demoVenueOf,
+} from "../lib/seed/demo-world";
 import type { SessionDraftWire } from "../scheduling/wire";
 import type { DemoAreaSeed } from "./demo-world-context";
 import type { TeamSnapshotV1 } from "./events";
@@ -57,6 +63,13 @@ function nextWeekday(now: Date, wd: number, minDays: number): string {
 }
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** A stable 0..1 per (athlete, session index): the register mix without a PRNG. */
+function mark(athleteId: string, i: number): number {
+  let h = 2166136261;
+  for (const ch of `${athleteId}:${i}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return ((h >>> 0) % 10_000) / 10_000;
+}
 
 /** Children of the demo accounts — other scenes rely on them, so no transfer / status change. */
 const DEMO_FAMILY = new Set(["Adam", "Layla", "Yousef", "Zain", "Maya"]);
@@ -112,19 +125,25 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
     };
     const downtown = branch("Downtown Sports Park");
     const marina = branch("Marina Aquatics Centre");
-    const SPACES = [
-      { key: "pitch-1", name: "Pitch 1", kind: "pitch", at: downtown, cap: 22, sport: "football" },
-      { key: "pitch-2", name: "Pitch 2", kind: "pitch", at: downtown, cap: 22, sport: "football" },
-      { key: "court-1", name: "Court 1", kind: "court", at: downtown, cap: 4, sport: "tennis" },
-      { key: "pool-25", name: "25m Pool", kind: "pool", at: marina, cap: 36, sport: "swimming" },
-    ] as const;
+    // The same spaces the dev seed booked its sessions on (demo-world.ts), found by name.
+    const SPACES = DEMO_RESOURCES.map((r) => ({
+      key: r.key,
+      name: r.name,
+      kind: r.kind,
+      at: r.branch === "scp_marina" ? marina : downtown,
+      cap: r.capacity,
+      sport: r.sport,
+    }));
+    const known = (await scheduling.resources({}, owner)).items;
     let made = 0;
     for (const s of SPACES) {
-      const have = before.facilities.find(
-        (f) => f.resource.name === s.name && f.resource.branchScopeId === s.at,
-      );
+      const have =
+        known.find((r) => r.name === s.name && r.branchScopeId === s.at)?.id ??
+        before.facilities.find(
+          (f) => f.resource.name === s.name && f.resource.branchScopeId === s.at,
+        )?.resource.id;
       if (have) {
-        resourceIds.set(s.key, have.resource.id);
+        resourceIds.set(s.key, have);
         continue;
       }
       const r = await scheduling.saveResource(
@@ -393,64 +412,82 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
   });
 
   // --- 4. past sessions + registers ----------------------------------------------------------
+  // Six weeks of history, session for session the demo world's weekly timetable (demo-world.ts:
+  // real titles, each squad's own space), every register taken by the team's head coach with a
+  // realistic present / late / absent / excused mix, so attendance rates, streaks and charts
+  // have data. All submitted except the U12 Girls' latest: a draft the coach still has to finish.
   let registers = 0;
   await block("past sessions", async () => {
-    const PAST: { team: string; venue: string; title: string; kind: "training" | "match" }[] = [
-      { team: "U10 Boys", venue: "Downtown Sports Park", title: "Training", kind: "training" },
-      { team: "U12 Girls", venue: "Downtown Sports Park", title: "Training", kind: "training" },
-      {
-        team: "Advanced Swim Squad",
-        venue: "Marina Aquatics Centre",
-        title: "Squad session",
-        kind: "training",
-      },
-    ];
-    const DAYS_AGO = [-14, -7, -3];
-    for (const p of PAST) {
-      const t = team(p.team);
+    const world = buildDemoWorld(ctx.now);
+    const from = ctx.now.getTime() - 42 * DAY;
+    // Up to yesterday: today's sessions are the dev seed's (booked ahead), and a session that
+    // ends between two runs mustn't turn into a second, "past" copy on the rerun.
+    const until = Date.parse(at(localDate(ctx.now, 0), "00:00"));
+    const spaces = (await scheduling.resources({}, owner)).items;
+    const spaceId = (seedTeamId: string) => {
+      const r = demoResourceOf(seedTeamId);
+      const id = r ? (resourceIds.get(r.key) ?? spaces.find((x) => x.name === r.name)?.id) : null;
+      return id ? [id] : [];
+    };
+    let sessions = 0;
+    for (const wt of world.teams) {
+      const past = world.events.filter(
+        (e) =>
+          e.teamId === wt.id &&
+          e.status !== "cancelled" &&
+          Date.parse(e.startsAt) >= from &&
+          Date.parse(e.endsAt) < until,
+      );
+      if (!past.length) continue;
+      const t = team(wt.name);
       const coach = headCoach(t);
       const { eventIds } = await scheduling.seedDemoPastSessions({
         tenantId: ctx.tenantId,
-        sessions: DAYS_AGO.map((d, i) => ({
+        sessions: past.map((e) => ({
           teamId: t.teamId,
-          kind: i === 1 && p.team === "U12 Girls" ? "match" : p.kind,
-          title: i === 1 && p.team === "U12 Girls" ? "League match vs Jumeirah Juniors" : p.title,
-          startsAt: at(localDate(ctx.now, d), "17:00"),
-          durationMinutes: 75,
+          kind: e.kind === "match" ? "match" : "training",
+          title: e.title,
+          startsAt: e.startsAt,
+          durationMinutes: Math.round((Date.parse(e.endsAt) - Date.parse(e.startsAt)) / 60_000),
           coachStaffIds: t.coaches.map((c) => c.staffId),
-          venue: p.venue,
-          notes: null,
+          resourceIds: spaceId(wt.id),
+          venue: demoVenueOf(wt.id),
+          notes: e.notes,
         })),
       });
-      // The head coach takes each register: the older two submitted (confirmed), the latest a
-      // draft still waiting for the coach to finish it.
+      sessions += eventIds.length;
       for (const [i, eventId] of eventIds.entries()) {
         const sheet = await attendance.attendance({ eventId }, coach.as);
         if (sheet.version > 0) continue;
         const { roster } = await scheduling.sessionInfo({ eventId }, owner);
         if (!roster.length) continue;
+        const draft = wt.id === "tea_u12g" && i === eventIds.length - 1;
         await attendance.saveAttendance(
           {
             idempotencyKey: ctx.key("ops-register", eventId),
             eventId,
             version: 0,
-            submit: i < eventIds.length - 1,
-            marks: roster.map((r, j) =>
-              j === (i + 1) % roster.length
-                ? { athleteId: r.athleteId, status: "late", minutesLate: 10, note: "Traffic" }
-                : j === (i + 3) % roster.length
-                  ? { athleteId: r.athleteId, status: "absent", note: null }
-                  : j === (i + 5) % roster.length
-                    ? { athleteId: r.athleteId, status: "excused", note: "School trip" }
-                    : { athleteId: r.athleteId, status: "present", note: null },
-            ),
+            submit: !draft,
+            marks: roster.map((r) => {
+              const x = mark(r.athleteId, i);
+              if (x < 0.8) return { athleteId: r.athleteId, status: "present", note: null };
+              if (x < 0.89)
+                return {
+                  athleteId: r.athleteId,
+                  status: "late",
+                  minutesLate: 5 + Math.round(x * 10),
+                  note: "Traffic",
+                };
+              if (x < 0.95) return { athleteId: r.athleteId, status: "absent", note: null };
+              return { athleteId: r.athleteId, status: "excused", note: "School trip" };
+            }),
           },
           coach.as,
         );
         registers++;
       }
     }
-    return `past sessions for ${PAST.length} teams, ${registers} registers`;
+    return `${sessions} past sessions, ${registers} registers`;
   });
 
   // --- 5. CRM: leads, activities, a trial booking -------------------------------------------
@@ -694,7 +731,11 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
   await block("status change", async () => {
     const girls = team("U12 Girls");
     const { roster } = await people.teamRoster({ teamId: girls.teamId }, owner);
-    const a = roster.filter((r) => !DEMO_FAMILY.has(r.firstName)).at(-2);
+    // A stable pick (the roster's order isn't): a rerun finds the same athlete's change.
+    const a = roster
+      .filter((r) => !DEMO_FAMILY.has(r.firstName))
+      .sort((x, y) => x.athleteId.localeCompare(y.athleteId))
+      .at(-2);
     if (!a) throw new Error("no athlete for a status change");
     const detail = await people.getAthlete({ id: a.athleteId }, owner);
     if (detail.lastStatusChange) return null;

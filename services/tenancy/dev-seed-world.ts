@@ -13,7 +13,12 @@ import {
 
 import type { AuthData } from "../lib/auth-data";
 import { authAs, grant } from "../lib/synthetic-auth";
-import type { DemoWorld } from "../lib/seed/demo-world";
+import {
+  DEMO_RESOURCES,
+  DEMO_TEAM_RESOURCE,
+  demoEventTitle,
+  type DemoWorld,
+} from "../lib/seed/demo-world";
 
 /*
  * The demo world beyond the tree / accounts / grants (dev seed only — local / development,
@@ -332,6 +337,40 @@ export async function seedDemoWorld(opts: {
     }
   }
 
+  // 5b. The bookable spaces (pitches, courts, the pool) before any session is booked, so every
+  //     session names its space instead of "To be confirmed". Found by name on a rerun.
+  const resourceIds = new Map<string, string>();
+  try {
+    const have = (await scheduling.resources({}, as)).items;
+    for (const r of DEMO_RESOURCES) {
+      const branchScopeId = scopeIds.get(r.branch);
+      if (!branchScopeId) continue;
+      const found = have.find((x) => x.name === r.name && x.branchScopeId === branchScopeId);
+      const saved =
+        found ??
+        (await scheduling.saveResource(
+          {
+            idempotencyKey: key("resource", r.key),
+            kind: r.kind,
+            name: r.name,
+            branchScopeId,
+            capacity: r.capacity,
+            shared: false,
+            sportKeys: [r.sport],
+          },
+          as,
+        ));
+      resourceIds.set(r.key, saved.id);
+    }
+  } catch (e) {
+    out.skipped.push(`resources: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const spaceOf = (seedTeamId: string) => {
+    const k = DEMO_TEAM_RESOURCE[seedTeamId];
+    const id = k ? resourceIds.get(k) : undefined;
+    return id ? [id] : [];
+  };
+
   // Today's sessions (6b) start in about 20 minutes and last an hour; the demo schedule keeps
   // that hour free so their coaches aren't double-booked.
   const soon = new Date(Date.now() + 20 * 60_000);
@@ -358,7 +397,7 @@ export async function seedDemoWorld(opts: {
           title: ev.title,
           startLocal: localOf(ev.startsAt),
           durationMinutes: Math.max(15, Math.round((Date.parse(ev.endsAt) - at) / 60_000)),
-          resourceIds: [],
+          resourceIds: spaceOf(ev.teamId),
           coachStaffIds: coaches,
           recurrence: null,
           skipBreaks: false,
@@ -396,10 +435,14 @@ export async function seedDemoWorld(opts: {
           idempotencyKey: key("today", seedTeamId),
           teamId,
           kind: "training",
-          title: "Today's session",
+          title: demoEventTitle(
+            world.teams.find((t) => t.id === seedTeamId) ?? { name: "Squad" },
+            "training",
+            null,
+          ),
           startLocal: localOf(soon.toISOString()),
           durationMinutes: 60,
-          resourceIds: [],
+          resourceIds: spaceOf(seedTeamId),
           coachStaffIds: [coachStaffId],
           recurrence: null,
           skipBreaks: false,

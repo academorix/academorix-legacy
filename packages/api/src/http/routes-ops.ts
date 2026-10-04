@@ -525,7 +525,7 @@ export const OPS_ROUTES: HttpRoutes = {
 export async function uploadFile(
   enc: Client,
   key: string,
-  purpose: "document" | "signature" | "pickup_photo" | "template" | "message",
+  purpose: "document" | "signature" | "pickup_photo" | "template" | "message" | "card_photo",
   file: FileDraft,
 ): Promise<string> {
   if (!file.url) throw new ApiError("invalid_argument", "Choose a file to upload");

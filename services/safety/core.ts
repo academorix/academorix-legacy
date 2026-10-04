@@ -26,6 +26,7 @@ import {
   AccessRow,
   AthleteRow,
   AthleteTeamRow,
+  AuthorisationRow,
   DirectoryRow,
   DslRow,
   GuardianRow,
@@ -270,6 +271,22 @@ export async function rememberCaller(em: Em, a: Caller, kind: "staff" | "guardia
       office: false,
       updatedAt: new Date(),
     });
+  await renameGuardianPickupRows(em, a.userID, a.displayName);
+}
+
+/**
+ * A guardian's own rows on their children's pickup lists carry their name. The row is created
+ * when the guardian link arrives (people's event has no name), as "Guardian" when the directory
+ * doesn't know the person yet; once the name is known (a directory sync, or the guardian's own
+ * call) every such row is renamed.
+ */
+export async function renameGuardianPickupRows(em: Em, userId: string, name: string) {
+  if (!name.trim()) return;
+  const rows = await em.find(AuthorisationRow, {
+    guardianUserId: userId as never,
+    isGuardian: true,
+  });
+  for (const r of rows) if (r.name !== name) r.name = name;
 }
 
 /** The DSL rota: users holding `safeguarding.cases.read` register themselves when they call. */

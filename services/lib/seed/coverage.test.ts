@@ -4,6 +4,9 @@ import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as clients from "~encore/clients";
 
+import { authAs, grant } from "../synthetic-auth";
+import { buildDemoWorld, DEMO_ELIGIBILITY_GAPS } from "./demo-world";
+
 const { tenancy } = clients;
 
 /*
@@ -76,6 +79,99 @@ async function rowsByTable(): Promise<Map<string, number>> {
   return out;
 }
 
+/**
+ * What the apps show for Elite, beyond "every table has rows": eligibility, sessions with real
+ * titles and spaces, attendance history, player cards, named pickup people.
+ */
+async function assertPopulated(tenants: { slug: string; tenantId: string }[]) {
+  const elite = tenants.find((t) => t.slug === "elite");
+  expect(elite).toBeDefined();
+  const owner = {
+    authData: authAs({
+      tenantID: elite!.tenantId,
+      grants: [grant("owner", "elite")],
+      name: "Coverage",
+    }),
+  };
+  const DAY = 86_400_000;
+
+  // Eligibility: the placed athletes left out on purpose are the only ones not eligible; the
+  // rest are eligible, bar the scripted expiring passport (notifications' expiry-reminder demo:
+  // "action needed", not "not eligible").
+  const rows = (await clients.people.listAthletes({ limit: 100 }, owner)).items.filter(
+    (r) => r.teams.length > 0,
+  );
+  const world = buildDemoWorld();
+  const designated = world.athletes
+    .filter((a) => DEMO_ELIGIBILITY_GAPS[a.id])
+    .map((a) => `${a.firstName} ${a.lastName} ${a.dateOfBirth}`)
+    .sort();
+  const notEligible = rows
+    .filter((r) => r.eligibility === "ineligible")
+    .map((r) => `${r.athlete.firstName} ${r.athlete.lastName} ${r.athlete.dateOfBirth}`)
+    .sort();
+  console.log(JSON.stringify({ placed: rows.length, notEligible }));
+  expect(rows.length).toBeGreaterThan(30);
+  expect(notEligible).toEqual(designated);
+  const actionNeeded = rows.filter((r) => r.eligibility === "action_needed").length;
+  expect(actionNeeded).toBeLessThanOrEqual(2);
+
+  // Attendance history: the squads' athletes have a rate over confirmed registers.
+  let rated = 0;
+  for (const r of rows) {
+    const a = await clients.attendance.athleteAttendance({ athleteId: r.athlete.id }, owner);
+    if (a.rate !== null && a.counts.present > 0) rated++;
+  }
+  expect(rated).toBeGreaterThan(rows.length * 0.8);
+
+  // Sessions, six weeks back to four ahead: named, and booked on a space.
+  const now = Date.now();
+  const { items } = await clients.scheduling.events(
+    {
+      from: new Date(now - 45 * DAY).toISOString(),
+      to: new Date(now + 30 * DAY).toISOString(),
+    },
+    owner,
+  );
+  const events = items.map((i) => i.event);
+  expect(events.filter((e) => Date.parse(e.endsAt) < now).length).toBeGreaterThan(40);
+  const generic = /^(Today's session|Training|Squad session|Session)$/i;
+  expect(events.filter((e) => generic.test(e.title)).map((e) => e.title)).toEqual([]);
+  expect(
+    events.filter((e) => !e.venue || e.venue === "To be confirmed").map((e) => e.title),
+  ).toEqual([]);
+
+  // Player cards: the athletes of the live squads have an assessment history.
+  for (const r of rows.slice(0, 12)) {
+    const { assessments } = await clients.development.athleteAssessments(
+      { athleteId: r.athlete.id },
+      owner,
+    );
+    expect(assessments.length, `${r.athlete.firstName}'s assessments`).toBeGreaterThanOrEqual(2);
+  }
+
+  // Pickup lists: guardians carry their names, not "Guardian"; families added named people.
+  const adam = rows.find(
+    (r) => r.athlete.firstName === "Adam" && r.athlete.lastName === "Al Mansoori",
+  );
+  const sara = adam?.guardians.find((g) => g.email === "sara@elite.academy");
+  expect(sara).toBeDefined();
+  const pickup = await clients.safety.pickupOverview(
+    { athleteId: adam!.athlete.id },
+    {
+      authData: authAs({
+        tenantID: elite!.tenantId,
+        userID: sara!.userId,
+        grants: [grant("guardian", "elite")],
+        name: "Sara Al Mansoori",
+      }),
+    },
+  );
+  const names = pickup.people.map((p) => p.name);
+  expect(names).not.toContain("Guardian");
+  expect(names.length).toBeGreaterThanOrEqual(3);
+}
+
 const report = (r: { steps: unknown; coverage: unknown }) =>
   console.log(JSON.stringify({ steps: r.steps, coverage: r.coverage }, null, 1));
 
@@ -92,6 +188,7 @@ describe.skipIf(!process.env.SEED_COVERAGE)("demo world coverage", () => {
     expect(r.coverage.unreadable).toEqual([]);
     expect(r.coverage.empty).toEqual([]);
     expect(r.coverage.withRows).toBe(r.coverage.tables);
+    await assertPopulated(r.tenants);
   }, 900_000);
 
   it("a second run is idempotent: same academies, no new records (only read / audit logs grow)", async () => {

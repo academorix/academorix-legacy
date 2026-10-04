@@ -23,7 +23,14 @@ import { getOrm } from "./orm";
  * its owning service granted, or staff with `documents.manage` for document files.
  */
 
-const PURPOSES = ["document", "message", "signature", "pickup_photo", "template"] as const;
+const PURPOSES = [
+  "document",
+  "message",
+  "signature",
+  "pickup_photo",
+  "template",
+  "card_photo",
+] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
 

@@ -1,4 +1,14 @@
-import { applyFormation, emptyBoardContent, formation, sport } from "@academorix/domain";
+import {
+  applyFormation,
+  batteryFor,
+  emptyBoardContent,
+  formation,
+  normFor,
+  PERFORMANCE_CONFIG,
+  PERFORMANCE_TESTS,
+  roundTestValue,
+  sport,
+} from "@academorix/domain";
 import { development, people, studio, tenancy, wearables } from "~encore/clients";
 
 import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
@@ -158,7 +168,13 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
   const ratingValues = (sportKey: string, a: RosterAthlete, base: number) => {
     const out: Record<string, number | string> = {};
     for (const [i, def] of sport(sportKey).attributeSet.attributes.entries()) {
-      if (def.type === "rating") out[def.key] = Math.round(base - 8 + jitter(a.athleteId, i) * 18);
+      // A per-athlete level (±10) on top of the squad's base, so the cards spread across the
+      // tiers (bronze · silver · gold) instead of all sitting in one band.
+      if (def.type === "rating")
+        out[def.key] = Math.min(
+          95,
+          Math.round(base - 8 + (jitter(a.athleteId, 90) - 0.3) * 24 + jitter(a.athleteId, i) * 18),
+        );
       else if (def.type === "select" && def.options?.length)
         out[def.key] = def.options[Math.floor(jitter(a.athleteId, 50 + i) * def.options.length)]!;
     }
@@ -173,9 +189,13 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
       Math.floor(jitter(a.athleteId, 5) * 5)
     ]!,
   });
+  // Every rostered athlete of the four live squads gets two looks from their coach: the
+  // start-of-term assessment and this month's (a little better), so every card shows values, a
+  // tier (football / tennis) and a history. Checked per athlete, so a run that stopped half-way
+  // finishes the rest and a full rerun saves nothing.
   await block("assessments", async () => {
-    if (devRows("assessments") > 0) return null;
     let n = 0;
+    const skipped: string[] = [];
     for (const [t, base] of [
       [u10, 58],
       [u12g, 62],
@@ -185,27 +205,65 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
       if (!t) continue;
       for (const a of await roster(t)) {
         const isAdam = a.athleteId === adam?.athleteId;
-        const values =
+        const have = (await development.athleteAssessments({ athleteId: a.athleteId }, reem))
+          .assessments.length;
+        if (have >= 2) continue;
+        const current =
           t.sportKey === "swimming"
             ? swimValues(a)
             : isAdam
               ? // Adam's pace / shooting sit low on purpose: his Footbar data argues them up.
                 { ...ratingValues(t.sportKey, a, base), pac: 52, sho: 50, position: "FWD" }
               : ratingValues(t.sportKey, a, base);
-        await development.saveAssessment(
-          {
-            idempotencyKey: ctx.key("dev", "assess", a.enrollmentId),
-            enrollmentId: a.enrollmentId,
-            values,
-            note: isAdam ? "Brave on the ball; work on his weaker left foot." : null,
-          },
-          coachOf(t),
+        // Start of term: ratings a few points lower, swim times a little slower.
+        const earlier = Object.fromEntries(
+          Object.entries(current).map(([k, v]) => [
+            k,
+            typeof v !== "number"
+              ? v
+              : t.sportKey === "swimming"
+                ? round(v * (1.02 + jitter(a.athleteId, 70) * 0.03), 2)
+                : Math.max(35, v - 2 - Math.round(jitter(a.athleteId, 71) * 5)),
+          ]),
         );
-        n++;
+        const looks = [
+          {
+            key: "assess-start",
+            values: earlier,
+            note: isAdam ? null : "Start-of-term assessment.",
+          },
+          {
+            key: "assess",
+            values: current,
+            note: isAdam
+              ? "Brave on the ball; work on his weaker left foot."
+              : "Good progress this term — keep it up.",
+          },
+        ].slice(have);
+        for (const look of looks) {
+          const req = {
+            idempotencyKey: ctx.key("dev", look.key, a.enrollmentId),
+            enrollmentId: a.enrollmentId,
+            values: look.values,
+            note: look.note,
+          };
+          try {
+            await development.saveAssessment(req, coachOf(t));
+          } catch (e) {
+            // The academy admin may assess any card (a coach's grant can lag the read model).
+            skipped.push(`${a.firstName}: ${e instanceof Error ? e.message : String(e)}`);
+            await development.saveAssessment(req, farah);
+          }
+          n++;
+        }
       }
     }
-    if (adam) {
-      // A second look a month on: the card history shows the passing improve.
+    const adamLooks = adam
+      ? (await development.athleteAssessments({ athleteId: adam.athleteId }, reem)).assessments
+          .length
+      : 3;
+    if (adam && adamLooks < 3) {
+      // A third look a month on: the card history shows the passing improve.
       await development.saveAssessment(
         {
           idempotencyKey: ctx.key("dev", "assess2", adam.enrollmentId),
@@ -217,77 +275,64 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
       );
       n++;
     }
-    return `${n} assessments`;
+    if (!n) return null;
+    return `${n} assessments${skipped.length ? ` (${skipped.length} by the admin)` : ""}`;
   });
 
   // --- development: testing sessions (results, PBs → card suggestions) -----------------------------
+  // Two testing sessions per live squad — start of term and mid-term — over the sport's battery
+  // for the squad's age, with values around the reference norms (P25–P75) and a little better the
+  // second time, so the Progress tab's development card has results, trends and PBs.
   await block("tests", async () => {
-    if (devRows("test_sessions") > 0) return null;
     let n = 0;
-    if (u10 && u10Roster.length) {
+    for (const [t, coach, age, gender] of [
+      [u10, omar, 9, "male"],
+      [u12g, daniel, 11, "female"],
+      [swim, lina, 14, "male"],
+      [tennis, daniel, 11, "male"],
+    ] as const) {
+      if (!t) continue;
+      const rs = await roster(t);
+      if (!rs.length) continue;
+      const have = new Set(
+        (await development.testSessions({ teamId: t.id }, reem)).sessions.map((s) => s.title),
+      );
+      const battery = batteryFor(
+        PERFORMANCE_CONFIG[t.sportKey as keyof typeof PERFORMANCE_CONFIG] ??
+          PERFORMANCE_CONFIG.generic,
+        age,
+      );
+      const swimming = t.sportKey === "swimming";
       for (const [i, offset, title] of [
-        [0, -42, "Start-of-term testing"],
-        [1, -7, "Mid-term testing"],
+        [0, -42, swimming ? "Start-of-term time trial" : "Start-of-term testing"],
+        [1, -7, swimming ? "Mid-term time trial" : "Mid-term testing"],
       ] as const) {
-        const better = i === 1 ? 0.12 : 0;
-        const results = u10Roster.flatMap((a) => [
-          {
-            athleteId: a.athleteId,
-            testKey: "sprint_20m",
-            value: round(4.35 - better - jitter(a.athleteId, 11) * 0.5, 2),
-          },
-          {
-            athleteId: a.athleteId,
-            testKey: "agility_505",
-            value: round(3.2 - better / 2 - jitter(a.athleteId, 12) * 0.35, 2),
-          },
-          {
-            athleteId: a.athleteId,
-            testKey: "vertical_jump",
-            value: Math.round(22 + i * 2 + jitter(a.athleteId, 13) * 9),
-          },
-        ]);
+        if (have.has(title)) continue;
+        const results = rs.flatMap((a) =>
+          battery.map((testKey, k) => {
+            const test = PERFORMANCE_TESTS[testKey];
+            const norm = normFor(testKey, gender, age);
+            // Somewhere between P25 and P75, then 3–8% better at mid-term.
+            const base = norm.p25 + (norm.p75 - norm.p25) * jitter(a.athleteId, 30 + k);
+            const gain = i === 1 ? 0.03 + jitter(a.athleteId, 40 + k) * 0.05 : 0;
+            const value = test.lowerIsBetter ? base * (1 - gain) : base * (1 + gain);
+            return { athleteId: a.athleteId, testKey, value: roundTestValue(test, value) };
+          }),
+        );
         await development.recordTestResults(
           {
-            idempotencyKey: ctx.key("dev", "tests", u10.id, String(i)),
-            teamId: u10.id,
+            idempotencyKey: ctx.key("dev", "tests", t.id, String(i)),
+            teamId: t.id,
             testedOn: day(offset),
             title,
             results,
           },
-          omar,
+          coach,
         );
         n++;
       }
     }
-    if (swim) {
-      const rs = await roster(swim);
-      if (rs.length) {
-        await development.recordTestResults(
-          {
-            idempotencyKey: ctx.key("dev", "tests", swim.id, "0"),
-            teamId: swim.id,
-            testedOn: day(-10),
-            title: "Time trial",
-            results: rs.flatMap((a) => [
-              {
-                athleteId: a.athleteId,
-                testKey: "swim_50_free",
-                value: round(28.6 + jitter(a.athleteId, 21) * 4.5, 2),
-              },
-              {
-                athleteId: a.athleteId,
-                testKey: "swim_50_back",
-                value: round(33.4 + jitter(a.athleteId, 22) * 4.5, 2),
-              },
-            ]),
-          },
-          lina,
-        );
-        n++;
-      }
-    }
-    return `${n} sessions`;
+    return n ? `${n} sessions` : null;
   });
 
   // --- development: a goal with a guardian's cheer ---------------------------------------------------
@@ -333,6 +378,65 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
       sara,
     );
     return "1 cheer";
+  });
+
+  // --- development: a goal for every athlete without one ----------------------------------------------
+  // The goals seed (development.seedGoalsDemo) covers eight athletes; everyone else gets one
+  // sport-specific milestone from their coach's list, so no Progress tab says "No goals yet".
+  await block("goals", async () => {
+    const IDEAS: Record<string, readonly [string, string][]> = {
+      football: [
+        ["Score in a league match", "Get in the box and shoot when you see the goal."],
+        ["20 keepy-uppies in a row", "Five minutes of ball mastery at home, every day."],
+        ["Win the ball back five times in a match", "Press early and stay on your feet."],
+        ["Play a full match at left back", "Learn the position: tuck in, then overlap."],
+      ],
+      swimming: [
+        ["Master the tumble turn", "Tight tuck, push off on your side, streamline."],
+        ["Swim the 100 m IM legally", "Clean turns and touches on every stroke change."],
+        ["Qualify for the regional gala", "Hit the qualifying time in a time trial."],
+      ],
+      tennis: [
+        ["Land 7 of 10 first serves", "Same toss every time; finish the swing."],
+        ["Win a set in match play", "Play the percentages: cross-court first."],
+        ["Hold a 20-shot rally", "Height over the net, depth over pace."],
+      ],
+    };
+    let n = 0;
+    for (const t of [u10, u12g, swim, tennis]) {
+      if (!t) continue;
+      const ideas = IDEAS[t.sportKey] ?? IDEAS.football!;
+      for (const a of await roster(t)) {
+        const g = await development.athleteGoals({ athleteId: a.athleteId }, reem);
+        if (g.current.length + g.past.length > 0) continue;
+        const [title, description] = ideas[Math.floor(jitter(a.athleteId, 60) * ideas.length)]!;
+        await development.createGoal(
+          {
+            idempotencyKey: ctx.key("dev", "goal-all", a.athleteId),
+            athleteId: a.athleteId,
+            teamId: t.id,
+            type: "milestone",
+            title,
+            description,
+            target: {
+              attribute: null,
+              metricKey: null,
+              unit: null,
+              direction: "higher",
+              commitment: null,
+              baseline: null,
+              target: null,
+            },
+            dueDate: day(30 + Math.round(jitter(a.athleteId, 61) * 45)),
+          },
+          // Academy staff (see the cheer block: a team-scoped coach grant lags development's
+          // enrollment read model).
+          farah,
+        );
+        n++;
+      }
+    }
+    return n ? `${n} goals` : null;
   });
 
   // --- development: special cards + a card photo -----------------------------------------------------

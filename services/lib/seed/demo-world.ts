@@ -101,6 +101,100 @@ export interface DemoWorld {
   tenancy: DemoTenancy;
 }
 
+/** Elite is in Dubai: UTC+4 all year (no daylight saving). */
+export const DEMO_UTC_OFFSET_MS = 4 * 3_600_000;
+
+/**
+ * The bookable spaces of the demo academy (scheduling resources; facilities lists them). The
+ * dev seed creates them before it books sessions, so every session names a real space instead
+ * of "To be confirmed"; the operations area adds profiles, a hire and a block on top.
+ */
+export const DEMO_RESOURCES = [
+  {
+    key: "pitch-1",
+    name: "Pitch 1",
+    kind: "pitch",
+    branch: "scp_downtown",
+    capacity: 22,
+    sport: "football",
+  },
+  {
+    key: "pitch-2",
+    name: "Pitch 2",
+    kind: "pitch",
+    branch: "scp_downtown",
+    capacity: 22,
+    sport: "football",
+  },
+  {
+    key: "court-1",
+    name: "Court 1",
+    kind: "court",
+    branch: "scp_downtown",
+    capacity: 4,
+    sport: "tennis",
+  },
+  {
+    key: "court-2",
+    name: "Court 2",
+    kind: "court",
+    branch: "scp_downtown",
+    capacity: 8,
+    sport: "tennis",
+  },
+  {
+    key: "pool-25",
+    name: "25m Pool",
+    kind: "pool",
+    branch: "scp_marina",
+    capacity: 36,
+    sport: "swimming",
+  },
+] as const;
+export type DemoResourceKey = (typeof DEMO_RESOURCES)[number]["key"];
+
+/** Where each live squad trains and plays its (home) fixtures: seed team key → resource key. */
+export const DEMO_TEAM_RESOURCE: Readonly<Record<string, DemoResourceKey>> = {
+  tea_u10: "pitch-1",
+  tea_u12g: "pitch-2",
+  tea_tennis: "court-2",
+  tea_swim: "pool-25",
+};
+
+/** The resource name a seed team books ("Pitch 1"), or null for a team without one. */
+export function demoResourceOf(seedTeamId: string): (typeof DEMO_RESOURCES)[number] | null {
+  return DEMO_RESOURCES.find((x) => x.key === DEMO_TEAM_RESOURCE[seedTeamId]) ?? null;
+}
+
+/**
+ * The athletes left NOT eligible on purpose, so the "Not eligible" state stays demoable; every
+ * other placed athlete holds a valid proof of identity, a valid medical form and a valid
+ * pre-participation clearance (the eligibility rule in @academorix/domain `checkEligibility`).
+ */
+export const DEMO_ELIGIBILITY_GAPS: Readonly<
+  Record<string, "medical_form_expired" | "identity_missing" | "clearance_expired">
+> = {
+  ath_u10_12: "medical_form_expired",
+  ath_u12g_11: "identity_missing",
+  ath_swim_5: "clearance_expired",
+};
+
+/** "Pitch 1" — the venue line a demo session shows (scheduling's label for one space). */
+export function demoVenueOf(seedTeamId: string): string {
+  return demoResourceOf(seedTeamId)?.name ?? "Downtown Sports Park";
+}
+
+/** "U10 Boys Training", "U12 Girls vs Al Wasl Juniors", "Advanced Swim Squad · Dubai Junior Gala". */
+export function demoEventTitle(
+  team: Pick<Team, "name">,
+  kind: ScheduledEvent["kind"],
+  opponent: string | null,
+): string {
+  if (kind === "match")
+    return opponent ? `${team.name} vs ${opponent}` : `${team.name} · Dubai Junior Gala`;
+  return `${team.name} Training`;
+}
+
 /** Deterministic PRNG so every fresh database shows the same academy. */
 function mulberry32(seed: number) {
   let a = seed;
@@ -199,14 +293,14 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
   };
   const int = (min: number, max: number) => min + Math.floor(rand() * (max - min + 1));
 
-  const midnight = new Date(now);
-  midnight.setHours(0, 0, 0, 0);
-  const at = (dayOffset: number, h: number, m = 0) => {
-    const d = new Date(midnight);
-    d.setDate(d.getDate() + dayOffset);
-    d.setHours(h, m, 0, 0);
-    return d.toISOString();
-  };
+  // Wall-clock times are the academy's (Asia/Dubai, UTC+4 all year) whatever zone the server
+  // runs in: a 17:00 training is 17:00 in Dubai on staging (UTC) and on a laptop alike.
+  const local = new Date(now.getTime() + DEMO_UTC_OFFSET_MS);
+  const at = (dayOffset: number, h: number, m = 0) =>
+    new Date(
+      Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + dayOffset, h, m) -
+        DEMO_UTC_OFFSET_MS,
+    ).toISOString();
   const dateOnly = (dayOffset: number) => at(dayOffset, 12).slice(0, 10);
   const year = now.getFullYear();
 
@@ -504,7 +598,9 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     "tennis",
     "scp_downtown",
     "sea_current",
-    "U12",
+    // Mixed ages: juniors and Maya (19, the adult athlete) — no age band, so the age check
+    // passes for everyone and eligibility is down to documents and clearance.
+    "Open",
     "foundation",
     8,
   );
@@ -838,7 +934,8 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
   let seq = 0;
   const live = teams.filter((t) => t.seasonId === "sea_current");
   for (let day = -56; day <= 28; day++) {
-    const weekday = new Date(at(day, 12)).getDay();
+    // Noon in Dubai is 08:00 UTC — the same calendar date, so the UTC weekday is Dubai's.
+    const weekday = new Date(at(day, 12)).getUTCDay();
     for (const t of live) {
       for (const slot of weekly[t.id] ?? []) {
         if (slot.weekday !== weekday) continue;
@@ -850,7 +947,12 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
         const endsAt = new Date(new Date(startsAt).getTime() + slot.dur * 60_000).toISOString();
         const past = new Date(endsAt) < now;
         const opponent = isMatch && cfg.requiresOpponent ? pick(OPPONENTS) : null;
-        const homeAway = opponent ? (rand() > 0.5 ? "home" : "away") : null;
+        // Every fixture is at home, on the squad's own space, so every session has a booked
+        // venue. The PRNG draws stay as they were (the home/away coin, the pitch number) so the
+        // names generated after this loop — guardians — don't change.
+        const coinWasAway = opponent ? !(rand() > 0.5) : false;
+        if (!coinWasAway && cfg.terminology.venue !== "Pool") int(1, 3);
+        const homeAway = opponent ? ("home" as const) : null;
         const ours = int(0, 5);
         const theirs = int(0, 4);
         seq++;
@@ -861,22 +963,13 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
           teamId: t.id,
           branchScopeId: t.branchScopeId,
           sportKey: t.sportKey,
-          title: isMatch
-            ? opponent
-              ? `${homeAway === "home" ? "vs" : "@"} ${opponent}`
-              : `${cfg.terminology.event}: Dubai Junior Gala`
-            : `${t.name} ${cfg.terminology.training.toLowerCase()}`,
+          title: demoEventTitle(t, slot.kind, opponent),
           startsAt,
           endsAt,
           meetAt: isMatch
             ? new Date(new Date(startsAt).getTime() - 45 * 60_000).toISOString()
             : null,
-          venue:
-            homeAway === "away"
-              ? `${opponent} ground`
-              : cfg.terminology.venue === "Pool"
-                ? "Marina Aquatics Centre · 25m Pool"
-                : `Downtown Sports Park · ${cfg.terminology.venue} ${int(1, 3)}`,
+          venue: demoVenueOf(t.id),
           opponent,
           homeAway,
           notes: isMatch ? "Full kit, shin pads, water bottle. Arrive 45 minutes early." : null,

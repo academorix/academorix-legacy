@@ -1,4 +1,4 @@
-import { toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { EPTS_PRICE_MINOR, WEARABLE_PROVIDERS } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { scheduling } from "~encore/clients";
@@ -77,6 +77,7 @@ export const footbarIntegration = api(
       requirePermission(a, "settings.tenant.view", null);
       const cfg = footbarConfig();
       const orm = await getOrm();
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
       const { conns, placements } = await withTenant(orm, a, async (em) => {
         const conns = await em.execute<
           {
@@ -91,11 +92,12 @@ export const footbarIntegration = api(
         >(
           `SELECT c.athlete_id::text AS athlete_id, c.status, c.connected_at, c.created_at,
                   c.last_sync_at, c.status_reason,
-                  (SELECT count(*)::int FROM wearable_sessions s WHERE s.athlete_id = c.athlete_id) AS sessions
+                  (SELECT count(*)::int FROM wearable_sessions s WHERE s.tenant_id = ?::uuid AND s.athlete_id = c.athlete_id) AS sessions
              FROM connections c
-            WHERE c.provider = 'footbar' AND c.status <> 'pending'
+            WHERE c.tenant_id = ?::uuid AND c.provider = 'footbar' AND c.status <> 'pending'
             ORDER BY c.connected_at DESC NULLS LAST
             LIMIT 500`,
+          [tenantUuid, tenantUuid],
         );
         const ids = conns.map((c) => toPublicId("athlete", c.athlete_id) as string);
         const placements = ids.length

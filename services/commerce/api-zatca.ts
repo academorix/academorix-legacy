@@ -54,7 +54,8 @@ export const zatcaPreview = api(
             missing: ["The issuing entity isn't a Saudi (ZATCA) entity"],
             data: null,
           };
-        const found = await zatcaProfile(em, issuer.entity.id);
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
+        const found = await zatcaProfile(em, tenantUuid, issuer.entity.id);
         const seller = zatcaSeller(issuer, found?.profile ?? null);
         const stored = inv.zatca as unknown as (ZatcaDataWire & { readiness?: string[] }) | null;
         const data =
@@ -130,7 +131,8 @@ export const updateZatcaProfile = api(
            ON CONFLICT (tenant_id, entity_id) DO UPDATE SET profile = EXCLUDED.profile, updated_at = now()`,
             [fromPublicId("entity", req.entityId), JSON.stringify(profile), ZATCA_FIRST_PIH],
           );
-          const found = await zatcaProfile(tx.em, req.entityId);
+          const tenantUuid = fromPublicId("tenant", tx.tenantID);
+          const found = await zatcaProfile(tx.em, tenantUuid, req.entityId);
           await tx.audit({
             action: "settings.updated",
             scopePath: await tenantRoot(tx),
@@ -219,8 +221,10 @@ export const invoicingSettings = api(
 async function invoicingView(a: ReturnType<typeof me>): Promise<InvoicingSettingsViewWire> {
   const map = await tenancy.invoicingMap();
   const { profiles, numbering } = await read(a, async (em) => {
+    const tenantUuid = fromPublicId("tenant", a.tenantID);
     const rows = await em.execute<{ entity_id: string; profile: ZatcaProfileJson; icv: string }[]>(
-      `SELECT entity_id::text AS entity_id, profile, icv::text AS icv FROM zatca_profiles`,
+      `SELECT entity_id::text AS entity_id, profile, icv::text AS icv FROM zatca_profiles WHERE tenant_id = ?::uuid`,
+      [tenantUuid],
     );
     return {
       profiles: new Map(

@@ -50,11 +50,12 @@ export const _scopeMoves = new Subscription(scopeChanged, "wearables-rewrite-sco
   handler: async (msg) => {
     if (msg.kind !== "moved" || !msg.oldPath) return;
     const orm = await getOrm();
+    const tenantUuid = fromPublicId("tenant", msg.tenantId);
     await withTenant(orm, { tenantID: msg.tenantId }, (em) =>
       em.execute(
         `UPDATE athlete_placements SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
-          WHERE scope_path <@ ?::ltree`,
-        [msg.path, msg.oldPath, msg.oldPath],
+          WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree`,
+        [msg.path, tenantUuid, msg.oldPath],
       ),
     );
   },

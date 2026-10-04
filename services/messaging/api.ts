@@ -1207,17 +1207,20 @@ export async function purgeTenant(
   tenantId: string,
 ): Promise<{ messages: number; threads: number }> {
   const r = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const tenantUuid = fromPublicId("tenant", tenantId);
     const [{ n: messages } = { n: 0 }] = await em.execute<{ n: number }[]>(
-      `WITH gone AS (DELETE FROM messages WHERE retain_until <= now() RETURNING id)
+      `WITH gone AS (DELETE FROM messages WHERE tenant_id = ?::uuid AND retain_until <= now() RETURNING id)
        , h AS (DELETE FROM message_hidden WHERE message_id IN (SELECT id FROM gone))
        , r AS (DELETE FROM message_reports WHERE message_id IN (SELECT id FROM gone))
        SELECT count(*)::int AS n FROM gone`,
+      [tenantUuid],
     );
     const [{ n: threads } = { n: 0 }] = await em.execute<{ n: number }[]>(
-      `WITH gone AS (DELETE FROM threads t WHERE t.retain_until <= now()
+      `WITH gone AS (DELETE FROM threads t WHERE t.tenant_id = ?::uuid AND t.retain_until <= now()
                      AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.thread_id = t.id) RETURNING id)
        , mem AS (DELETE FROM thread_members WHERE thread_id IN (SELECT id FROM gone))
        SELECT count(*)::int AS n FROM gone`,
+      [tenantUuid],
     );
     return { messages, threads };
   });

@@ -113,18 +113,22 @@ function consoleUrl(): string {
     : "https://staging.console.academorix.com";
 }
 
-async function pendingCount(em: import("@mikro-orm/postgresql").EntityManager) {
+async function pendingCount(em: import("@mikro-orm/postgresql").EntityManager, tenantUuid: string) {
   const rows = await em.execute<{ n: number }[]>(
-    `SELECT count(*)::int AS n FROM staff_invites WHERE status = 'pending' AND expires_at > now()`,
+    `SELECT count(*)::int AS n FROM staff_invites WHERE tenant_id = ?::uuid AND status = 'pending' AND expires_at > now()`,
+    [tenantUuid],
   );
   return rows[0]?.n ?? 0;
 }
 
 /** Room for one more staff login: existing logins + open invites against the plan. */
-async function assertInviteRoom(em: import("@mikro-orm/postgresql").EntityManager) {
+async function assertInviteRoom(
+  em: import("@mikro-orm/postgresql").EntityManager,
+  tenantUuid: string,
+) {
   const { plan, status } = await tenancy.planLimits();
   if (!plan) return;
-  const used = (await staffLoginUserIds(em)).size + (await pendingCount(em));
+  const used = (await staffLoginUserIds(em)).size + (await pendingCount(em, tenantUuid));
   assertPlanRoom(plan, "staffLogins", used, 1, status);
 }
 
@@ -140,14 +144,16 @@ export const staffInvites = api(
       const a = tenantCaller();
       requirePermission(a, "iam.grants.view", null);
       return withTenant(await getOrm(), a, async (em) => {
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
         const rows = await em.execute<InviteRow[]>(
-          `SELECT ${COLS} FROM staff_invites ORDER BY created_at DESC LIMIT 200`,
+          `SELECT ${COLS} FROM staff_invites WHERE tenant_id = ?::uuid ORDER BY created_at DESC LIMIT 200`,
+          [tenantUuid],
         );
         return {
           invites: rows.map(wire),
           staffLogins: {
             used: (await staffLoginUserIds(em)).size,
-            pending: await pendingCount(em),
+            pending: await pendingCount(em, tenantUuid),
           },
           canInvite: can(a, "iam.grants.manage", a.grantedPaths[0] ?? null),
         };
@@ -193,23 +199,25 @@ export const createStaffInvite = api(
           const token = `${a.tenantID}.${randomBytes(24).toString("base64url")}`;
           const now = new Date();
           const row = await withTenant(await getOrm(), a, async (em) => {
+            const tenantUuid = fromPublicId("tenant", a.tenantID);
             const dup = await em.execute<{ n: number }[]>(
               `SELECT count(*)::int AS n FROM staff_invites
-                WHERE email = ? AND status = 'pending' AND expires_at > now()`,
-              [email],
+                WHERE tenant_id = ?::uuid AND email = ? AND status = 'pending' AND expires_at > now()`,
+              [tenantUuid, email],
             );
             if ((dup[0]?.n ?? 0) > 0)
               throw APIError.alreadyExists("There is already an open invite for that email");
-            await assertInviteRoom(em);
+            await assertInviteRoom(em, tenantUuid);
             const id = newPublicId("staffInvite");
             const rows = await em.execute<InviteRow[]>(
               `INSERT INTO staff_invites (id, tenant_id, email, name, role, scope_ids, token_hash, status,
                  invited_by, invited_by_name, created_at, expires_at)
-               VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?::text[], ?, 'pending',
+               VALUES (?, ?, ?, ?, ?, ?::text[], ?, 'pending',
                  ?, ?, ?, ?)
                RETURNING ${COLS}`,
               [
                 fromPublicId("staffInvite", id),
+                tenantUuid,
                 email,
                 name,
                 role,
@@ -290,15 +298,16 @@ export const revokeStaffInvite = api(
           const root = await tenancy.rootScope();
           requirePermission(a, "iam.grants.manage", root.path);
           const row = await withTenant(await getOrm(), a, async (em) => {
+            const tenantUuid = fromPublicId("tenant", a.tenantID);
             const rows = await em.execute<InviteRow[]>(
               `UPDATE staff_invites SET status = 'revoked', revoked_at = now()
-                WHERE id = ? AND status = 'pending' RETURNING ${COLS}`,
-              [fromPublicId("staffInvite", req.inviteId)],
+                WHERE id = ? AND tenant_id = ?::uuid AND status = 'pending' RETURNING ${COLS}`,
+              [fromPublicId("staffInvite", req.inviteId), tenantUuid],
             );
             if (rows[0]) return rows[0];
             const cur = await em.execute<InviteRow[]>(
-              `SELECT ${COLS} FROM staff_invites WHERE id = ?`,
-              [fromPublicId("staffInvite", req.inviteId)],
+              `SELECT ${COLS} FROM staff_invites WHERE id = ? AND tenant_id = ?::uuid`,
+              [fromPublicId("staffInvite", req.inviteId), tenantUuid],
             );
             if (!cur[0]) throw APIError.notFound("invite not found");
             throw APIError.failedPrecondition("Only a pending invite can be revoked");
@@ -328,13 +337,14 @@ export const inviteAcademy = api(
       const [tenantPart, secret] = req.token.split(".");
       if (!tenantPart || !secret || !tryFromPublicId("tenant", tenantPart))
         return { tenantId: null };
-      const rows = await withTenant(await getOrm(), { tenantID: tenantPart }, (em) =>
-        em.execute<{ n: number }[]>(
+      const rows = await withTenant(await getOrm(), { tenantID: tenantPart }, (em) => {
+        const tenantUuid = fromPublicId("tenant", tenantPart);
+        return em.execute<{ n: number }[]>(
           `SELECT 1 AS n FROM staff_invites
-            WHERE token_hash = ? AND status = 'pending' AND expires_at > now() LIMIT 1`,
-          [hash(req.token)],
-        ),
-      );
+            WHERE tenant_id = ?::uuid AND token_hash = ? AND status = 'pending' AND expires_at > now() LIMIT 1`,
+          [tenantUuid, hash(req.token)],
+        );
+      });
       return { tenantId: rows.length > 0 ? tenantPart : null };
     }),
 );
@@ -365,9 +375,10 @@ export const acceptStaffInvite = api(
           const orm = await getOrm();
           const bound: AuthData & { tenantID: string } = { ...a, tenantID: tenantId };
           const inv = await withTenant(orm, bound, async (em) => {
+            const tenantUuid = fromPublicId("tenant", tenantId);
             const rows = await em.execute<InviteRow[]>(
-              `SELECT ${COLS} FROM staff_invites WHERE token_hash = ? AND status = 'pending' AND expires_at > now()`,
-              [hash(req.token)],
+              `SELECT ${COLS} FROM staff_invites WHERE tenant_id = ?::uuid AND token_hash = ? AND status = 'pending' AND expires_at > now()`,
+              [tenantUuid, hash(req.token)],
             );
             return rows[0] ?? null;
           });
@@ -379,6 +390,7 @@ export const acceptStaffInvite = api(
             inv.scope_ids.map((id) => tenancy.resolveScope({ scopeId: id }, { authData: bound })),
           );
           const grants = await withTenant(orm, bound, async (em) => {
+            const tenantUuid = fromPublicId("tenant", tenantId);
             const logins = await staffLoginUserIds(em);
             if (!logins.has(a.userID)) {
               const { plan, status } = await tenancy.planLimits({ authData: bound });
@@ -387,7 +399,7 @@ export const acceptStaffInvite = api(
                 assertPlanRoom(
                   plan,
                   "staffLogins",
-                  logins.size + (await pendingCount(em)) - 1,
+                  logins.size + (await pendingCount(em, tenantUuid)) - 1,
                   1,
                   status,
                 );
@@ -417,8 +429,8 @@ export const acceptStaffInvite = api(
             }
             await em.flush();
             await em.execute(
-              `UPDATE staff_invites SET status = 'accepted', accepted_at = now(), accepted_by = ? WHERE id = ?`,
-              [fromPublicId("user", a.userID), inv.id],
+              `UPDATE staff_invites SET status = 'accepted', accepted_at = now(), accepted_by = ? WHERE id = ? AND tenant_id = ?::uuid`,
+              [fromPublicId("user", a.userID), inv.id, tenantUuid],
             );
             await bumpVersion(em, fromPublicId("tenant", tenantId), fromPublicId("user", a.userID));
             return out;

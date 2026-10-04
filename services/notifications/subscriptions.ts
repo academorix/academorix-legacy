@@ -42,12 +42,13 @@ export async function guardiansOf(
   athleteIds: string[],
 ): Promise<Map<string, string[]>> {
   if (athleteIds.length === 0) return new Map();
-  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute<{ athlete_id: string; user_id: string }[]>(
-      `SELECT athlete_id::text AS athlete_id, user_id::text AS user_id FROM guardian_links WHERE athlete_id = ANY(?::uuid[])`,
-      [`{${athleteIds.map((a) => fromPublicId("athlete", a)).join(",")}}`],
-    ),
-  );
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) => {
+    const tenantUuid = fromPublicId("tenant", tenantId);
+    return em.execute<{ athlete_id: string; user_id: string }[]>(
+      `SELECT athlete_id::text AS athlete_id, user_id::text AS user_id FROM guardian_links WHERE tenant_id = ?::uuid AND athlete_id = ANY(?::uuid[])`,
+      [tenantUuid, `{${athleteIds.map((a) => fromPublicId("athlete", a)).join(",")}}`],
+    );
+  });
   const out = new Map<string, string[]>();
   for (const r of rows) {
     const a = toPublicId("athlete", r.athlete_id);
@@ -58,18 +59,19 @@ export async function guardiansOf(
 
 /** Handler of `notifications-guardian-links` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onGuardianLinks(msg: GuardianLinkedV1): Promise<void> {
-  await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
-    msg.kind === "linked"
+  await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) => {
+    const tenantUuid = fromPublicId("tenant", msg.tenantId);
+    return msg.kind === "linked"
       ? em.execute(
           `INSERT INTO guardian_links (tenant_id, athlete_id, user_id, updated_at)
-             VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now()) ON CONFLICT DO NOTHING`,
-          [fromPublicId("athlete", msg.athleteId), fromPublicId("user", msg.userId)],
+             VALUES (?, ?, ?, now()) ON CONFLICT DO NOTHING`,
+          [tenantUuid, fromPublicId("athlete", msg.athleteId), fromPublicId("user", msg.userId)],
         )
-      : em.execute(`DELETE FROM guardian_links WHERE athlete_id = ? AND user_id = ?`, [
-          fromPublicId("athlete", msg.athleteId),
-          fromPublicId("user", msg.userId),
-        ]),
-  );
+      : em.execute(
+          `DELETE FROM guardian_links WHERE tenant_id = ?::uuid AND athlete_id = ? AND user_id = ?`,
+          [tenantUuid, fromPublicId("athlete", msg.athleteId), fromPublicId("user", msg.userId)],
+        );
+  });
 }
 
 export const _guardianLinks = new Subscription(guardianLinked, "notifications-guardian-links", {

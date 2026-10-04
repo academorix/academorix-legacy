@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
 import { attendanceSubmitted } from "../attendance/events";
@@ -173,9 +173,10 @@ export async function onTeamChanged(msg: TeamChangedV1): Promise<void> {
 export async function onSeasonChanged(msg: SeasonChangedV1): Promise<void> {
   if (msg.version !== 1) return;
   await inTenant(msg.tenantId, async (em) => {
+    const tenantUuid = fromPublicId("tenant", msg.tenantId);
     await em.execute(
-      `UPDATE dev_teams SET season_name = ?, season_starts_on = ?, season_ends_on = ?, updated_at = now() WHERE season_id = ?`,
-      [msg.season.name, msg.season.startsOn, msg.season.endsOn, msg.season.id],
+      `UPDATE dev_teams SET season_name = ?, season_starts_on = ?, season_ends_on = ?, updated_at = now() WHERE tenant_id = ?::uuid AND season_id = ?`,
+      [msg.season.name, msg.season.startsOn, msg.season.endsOn, tenantUuid, msg.season.id],
     );
   });
 }

@@ -122,7 +122,8 @@ export async function writeOp<T>(
       `${actor.tenantID}|${spec.op}|${key}`,
     ]);
     const hit = await em.execute<{ request_hash: string; response: unknown }[]>(
-      `SELECT request_hash, response FROM financial_idempotency WHERE op = ? AND key = ?`,
+      `SELECT request_hash, response FROM financial_idempotency
+        WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND op = ? AND key = ?`,
       [spec.op, key],
     );
     if (hit[0]) {

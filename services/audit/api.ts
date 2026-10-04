@@ -6,7 +6,7 @@ import {
   type AuditEvent,
   type RevealGrant,
 } from "@academorix/audit";
-import { assertLtreePath, newPublicId, withScope, withTenant } from "@academorix/db";
+import { assertLtreePath, fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { raw } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -104,16 +104,17 @@ export const auditLog = api(
         });
         const page = rows.slice(0, limit);
         const pred = scope.sql("scope_path", 1);
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
         const actors = await em.execute<{ userId: string; name: string }[]>(
           `SELECT DISTINCT actor_user_id AS "userId", event->'actor'->>'name' AS name
-             FROM audit_events WHERE actor_user_id IS NOT NULL AND ${pred.sql.replace(/\$\d+/g, "?")}
+             FROM audit_events WHERE tenant_id = ?::uuid AND actor_user_id IS NOT NULL AND ${pred.sql.replace(/\$\d+/g, "?")}
              ORDER BY name LIMIT 200`,
-          pred.params,
+          [tenantUuid, ...pred.params],
         );
         const scopes = await em.execute<{ path: string }[]>(
           `SELECT DISTINCT scope_path::text AS path FROM audit_events
-             WHERE ${pred.sql.replace(/\$\d+/g, "?")} ORDER BY path LIMIT 200`,
-          pred.params,
+             WHERE tenant_id = ?::uuid AND ${pred.sql.replace(/\$\d+/g, "?")} ORDER BY path LIMIT 200`,
+          [tenantUuid, ...pred.params],
         );
         return {
           items: page.map((r) => view(r.event as AuditEvent, grant)),

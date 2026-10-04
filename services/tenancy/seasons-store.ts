@@ -84,15 +84,17 @@ export const RULE_COLUMNS = `rule_id::text AS rule_id, season_id::text AS season
   cutoff::text AS cutoff, min_age, max_age`;
 
 /** Every window / age rule of the transaction's tenant (RLS filters the rest). */
-export async function loadSeasonRules(em: EntityManager) {
+export async function loadSeasonRules(em: EntityManager, tenantUuid: string) {
   const windows = (
     await em.execute<WindowRow[]>(
-      `SELECT ${WINDOW_COLUMNS} FROM structure_registration_windows ORDER BY opens_at, window_id`,
+      `SELECT ${WINDOW_COLUMNS} FROM structure_registration_windows WHERE tenant_id = ?::uuid ORDER BY opens_at, window_id`,
+      [tenantUuid],
     )
   ).map(windowFromRow);
   const ageRules = (
     await em.execute<RuleRow[]>(
-      `SELECT ${RULE_COLUMNS} FROM structure_age_rules ORDER BY max_age, rule_id`,
+      `SELECT ${RULE_COLUMNS} FROM structure_age_rules WHERE tenant_id = ?::uuid ORDER BY max_age, rule_id`,
+      [tenantUuid],
     )
   ).map(ruleFromRow);
   return { windows, ageRules };

@@ -57,13 +57,16 @@ export const tenantContext = api(
   async (): Promise<TenantContextWire> =>
     guard(async () => {
       const a = tenantCaller();
-      return read(a, async (em, x) => ({
-        tenant: tenantWire(await tenantById(em, a.tenantID)),
-        regions: x.regions,
-        branches: x.branches.map(({ path: _p, ...b }) => b),
-        seasons: x.seasons,
-        activeSeasonId: x.seasons.find((s) => s.status === "active")?.id ?? null,
-      }));
+      return read(a, async (em, x) => {
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
+        return {
+          tenant: tenantWire(await tenantById(em, a.tenantID)),
+          regions: x.regions,
+          branches: x.branches.map(({ path: _p, ...b }) => b),
+          seasons: x.seasons,
+          activeSeasonId: x.seasons.find((s) => s.status === "active")?.id ?? null,
+        };
+      });
     }),
 );
 
@@ -135,7 +138,7 @@ async function archiveTeam(a: Caller, teamId: string): Promise<void> {
       throw APIError.failedPrecondition(
         `${node.name} has ${enrolled} athlete${enrolled === 1 ? "" : "s"} enrolled — transfer them first`,
       );
-    const profile = await archiveTeamProfile(em, teamId);
+    const profile = await archiveTeamProfile(em, teamId, fromPublicId("tenant", a.tenantID));
     const wasLive = node.status !== "archived";
     if (wasLive) {
       node.status = "archived";

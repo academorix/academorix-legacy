@@ -62,10 +62,11 @@ const isoDay = (d: Date | string | null) =>
 /** Wallet movements (newest first): one row per ledger transaction that touched a wallet. */
 export async function walletActivityRaw(
   em: EntityManager,
+  tenantUuid: string,
   q: { payerUserId?: string | null; postingKey?: string | null; limit?: number },
 ): Promise<ActivityRaw[]> {
-  const where: string[] = ["e.account LIKE 'wallet:%'"];
-  const args: unknown[] = [];
+  const where: string[] = ["t.tenant_id = ?::uuid", "e.account LIKE 'wallet:%'"];
+  const args: unknown[] = [tenantUuid];
   if (q.payerUserId) {
     where.push("e.account = ?");
     args.push(`wallet:${q.payerUserId}`);
@@ -126,15 +127,17 @@ export const adminWallets = api(
       const day = today();
       const soon = addDaysIso(day, 30);
       const got = await read(a, async (em) => {
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
         const rows = await em.execute<
           { account: string; currency: string; balance: string; last: Date | string | null }[]
         >(
           `SELECT e.account, e.currency, (-SUM(e.amount_minor))::text AS balance, MAX(t.at) AS last
              FROM ledger_entries e JOIN ledger_transactions t ON t.id = e.txn_id
-            WHERE e.account LIKE 'wallet:%'
+            WHERE t.tenant_id = ?::uuid AND e.account LIKE 'wallet:%'
             GROUP BY e.account, e.currency
             ORDER BY -SUM(e.amount_minor) DESC
             LIMIT 500`,
+          [tenantUuid],
         );
         const lots = await Promise.all(
           rows.map((r) => grantsRemaining(em, payerOfAccount(r.account), r.currency, day)),
@@ -177,7 +180,10 @@ export const adminWalletActivity = api(
       staff(a, "finance.manage");
       if (req.payerUserId) fromPublicId("user", req.payerUserId);
       const got = await read(a, async (em) => {
-        const rows = await walletActivityRaw(em, { payerUserId: req.payerUserId ?? null });
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
+        const rows = await walletActivityRaw(em, tenantUuid, {
+          payerUserId: req.payerUserId ?? null,
+        });
         return { rows, names: await activityNames(em, rows) };
       });
       return { activity: got.rows.map((r) => activityWire(r, got.names)) };

@@ -628,7 +628,7 @@ export const decideRegistration = api(
               const onTeam = r.athleteId
                 ? (
                     await em.execute<{ n: number }[]>(
-                      "SELECT count(*)::int AS n FROM enrollments WHERE athlete_id = ? AND team_id = ? AND ended_on IS NULL",
+                      "SELECT count(*)::int AS n FROM enrollments WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND athlete_id = ? AND team_id = ? AND ended_on IS NULL",
                       [fromPublicId("athlete", r.athleteId), fromPublicId("team", team.id)],
                     )
                   )[0]!.n > 0

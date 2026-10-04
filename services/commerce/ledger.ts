@@ -82,7 +82,8 @@ export async function post(
   );
   if (inserted.length === 0) {
     const existing = await em.execute<{ id: string }[]>(
-      `SELECT id::text AS id FROM ledger_transactions WHERE idempotency_key = ?`,
+      `SELECT id::text AS id FROM ledger_transactions
+        WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND idempotency_key = ?`,
       [input.key],
     );
     return { id: toPublicId("ledgerTxn", existing[0]!.id), created: false };
@@ -116,7 +117,8 @@ export async function accountBalance(
 ): Promise<number> {
   const rows = await em.execute<{ s: string }[]>(
     `SELECT COALESCE(SUM(amount_minor), 0)::text AS s FROM ledger_entries
-      WHERE account = ? AND (?::text IS NULL OR currency = ?)`,
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND account = ? AND (?::text IS NULL OR currency = ?)`,
     [account, currency ?? null, currency ?? null],
   );
   return num(rows[0]?.s);
@@ -131,13 +133,15 @@ export async function invoicePayments(
   em: EntityManager,
   invoiceId: string,
 ): Promise<{ wallet: number; card: number; desk: number; total: number }> {
+  const invoiceUuid = fromPublicId("invoice", invoiceId);
   const rows = await em.execute<{ kind: string; s: string }[]>(
     `SELECT t.kind, COALESCE(SUM(-e.amount_minor), 0)::text AS s
        FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
-      WHERE t.invoice_id = ? AND e.account LIKE 'receivable:%'
+      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND t.invoice_id = ? AND e.account LIKE 'receivable:%'
         AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment')
       GROUP BY t.kind`,
-    [fromPublicId("invoice", invoiceId)],
+    [invoiceUuid],
   );
   const by = (k: string) => num(rows.find((r) => r.kind === k)?.s);
   const out = { wallet: by("wallet_payment"), card: by("card_payment"), desk: by("desk_payment") };
@@ -146,12 +150,14 @@ export async function invoicePayments(
 
 /** Gross refunded through the ledger for an invoice (processed refunds: refunds + vat debits). */
 export async function invoiceRefunded(em: EntityManager, invoiceId: string): Promise<number> {
+  const invoiceUuid = fromPublicId("invoice", invoiceId);
   const rows = await em.execute<{ s: string }[]>(
     `SELECT COALESCE(SUM(e.amount_minor), 0)::text AS s
        FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
-      WHERE t.invoice_id = ? AND t.kind IN ('refund_to_card', 'refund_to_wallet')
+      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND t.invoice_id = ? AND t.kind IN ('refund_to_card', 'refund_to_wallet')
         AND e.account IN ('refunds', 'vat')`,
-    [fromPublicId("invoice", invoiceId)],
+    [invoiceUuid],
   );
   return num(rows[0]?.s);
 }
@@ -178,9 +184,12 @@ export async function grantsRemaining(
   >(
     `SELECT g.id::text AS id, g.source, g.amount_minor::text AS amount_minor, g.currency, g.granted_at,
             g.expires_on::text AS expires_on, g.reason, g.granted_by::text AS granted_by,
-            COALESCE((SELECT SUM(a.amount_minor) FROM credit_allocations a WHERE a.grant_id = g.id), 0)::text AS used
+            COALESCE((SELECT SUM(a.amount_minor) FROM credit_allocations a
+                       WHERE a.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+                         AND a.grant_id = g.id), 0)::text AS used
        FROM credit_grants g
-      WHERE g.payer_user_id = ? AND g.currency = ?
+      WHERE g.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND g.payer_user_id = ? AND g.currency = ?
       ORDER BY g.granted_at`,
     [fromPublicId("user", payerUserId), currency],
   );
@@ -220,6 +229,7 @@ export async function trialBalance(
 ): Promise<{ account: string; currency: string; balance: number }[]> {
   const rows = await em.execute<{ account: string; currency: string; s: string }[]>(
     `SELECT account, currency, SUM(amount_minor)::text AS s FROM ledger_entries
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
       GROUP BY account, currency ORDER BY currency, account`,
   );
   return rows.map((r) => ({ account: r.account, currency: r.currency, balance: num(r.s) }));
@@ -270,7 +280,8 @@ export async function transactions(
             expense_id::text AS expense_id, pay_run_id::text AS pay_run_id, cost_centre,
             actor_user_id::text AS actor_user_id
        FROM ledger_transactions
-      WHERE (?::timestamptz IS NULL OR at >= ?::timestamptz)
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND (?::timestamptz IS NULL OR at >= ?::timestamptz)
         AND (?::timestamptz IS NULL OR at < ?::timestamptz)
       ORDER BY at, id LIMIT ?`,
     [opts.from ?? null, opts.from ?? null, opts.to ?? null, opts.to ?? null, opts.limit ?? 10_000],
@@ -281,12 +292,16 @@ export async function transactions(
     { txn_id: string; account: string; amount_minor: string; currency: string }[]
   >(
     `SELECT txn_id::text AS txn_id, account, amount_minor::text AS amount_minor, currency
-       FROM ledger_entries WHERE txn_id = ANY(?::uuid[]) ORDER BY id`,
+       FROM ledger_entries
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND txn_id = ANY(?::uuid[]) ORDER BY id`,
     [pgArray(ids)],
   );
   const allocs = await em.execute<{ txn_id: string; grant_id: string; amount_minor: string }[]>(
     `SELECT txn_id::text AS txn_id, grant_id::text AS grant_id, amount_minor::text AS amount_minor
-       FROM credit_allocations WHERE txn_id = ANY(?::uuid[]) ORDER BY id`,
+       FROM credit_allocations
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND txn_id = ANY(?::uuid[]) ORDER BY id`,
     [pgArray(ids)],
   );
   const pid = (kind: Parameters<typeof toPublicId>[0], v: string | null) =>

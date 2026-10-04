@@ -48,7 +48,7 @@ export const _scopeChanges = new Subscription(scopeChanged, "people-follow-scope
         );
       await em.execute(
         `UPDATE team_refs SET branch_path = (?::ltree || subpath(branch_path::ltree, nlevel(?::ltree)))::text
-          WHERE branch_path::ltree <@ ?::ltree`,
+          WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND branch_path::ltree <@ ?::ltree`,
         [msg.path, msg.oldPath, msg.oldPath],
       );
     });

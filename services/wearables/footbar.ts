@@ -96,10 +96,11 @@ export async function markNeedsReconnect(tenantId: string, connectionId: string,
 /** A tenant-root-ish path for audit: the athlete's first placement, else the tenant marker. */
 export async function athleteScopeHint(tenantId: string, athleteId: string): Promise<string> {
   const orm = await getOrm();
+  const tenantUuid = fromPublicId("tenant", tenantId);
   const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute<{ scope_path: string }[]>(
-      "SELECT scope_path::text AS scope_path FROM athlete_placements WHERE athlete_id = ? ORDER BY active DESC, updated_at DESC LIMIT 1",
-      [fromPublicId("athlete", athleteId)],
+      "SELECT scope_path::text AS scope_path FROM athlete_placements WHERE tenant_id = ?::uuid AND athlete_id = ? ORDER BY active DESC, updated_at DESC LIMIT 1",
+      [tenantUuid, fromPublicId("athlete", athleteId)],
     ),
   );
   return rows[0]?.scope_path ?? "root";

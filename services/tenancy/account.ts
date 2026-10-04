@@ -1,5 +1,5 @@
 import { missingTaxDetails } from "@academorix/domain";
-import { newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
@@ -292,10 +292,11 @@ export const scopeSettings = api(
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.view", null);
       checkKey(key);
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.execute<{ values: Record<string, SettingsValue> }[]>(
-          `SELECT values FROM scope_settings WHERE key = ?`,
-          [key],
+          `SELECT values FROM scope_settings WHERE tenant_id = ?::uuid AND key = ?`,
+          [tenantUuid, key],
         ),
       );
       return { key, values: rows[0]?.values ?? {} };
@@ -320,10 +321,11 @@ export const saveScopeSettings = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveScopeSettings", key: req.idempotencyKey },
         async () => {
+          const tenantUuid = fromPublicId("tenant", a.tenantID);
           const out = await withTenant(await getOrm(), a, async (em) => {
             const [prev] = await em.execute<{ values: Record<string, SettingsValue> }[]>(
-              `SELECT values FROM scope_settings WHERE key = ? FOR UPDATE`,
-              [req.key],
+              `SELECT values FROM scope_settings WHERE tenant_id = ?::uuid AND key = ? FOR UPDATE`,
+              [tenantUuid, req.key],
             );
             const before = prev?.values ?? {};
             const next = { ...before, ...req.values };

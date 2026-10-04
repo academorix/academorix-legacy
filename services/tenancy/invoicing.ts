@@ -3,7 +3,7 @@ import {
   type BusinessEntity as DomainEntity,
   type Id,
 } from "@academorix/domain";
-import { toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../lib/authz";
@@ -51,8 +51,8 @@ export const invoicingEntity = api(
           : await em.findOne(ScopeRow, { path: req.scopePath! });
         if (!node || node.status === "archived") throw APIError.notFound("scope not found");
         const ancestors = await em.execute<{ id: string }[]>(
-          `SELECT id::text AS id FROM scopes WHERE path @> ?::ltree AND path <> ?::ltree ORDER BY nlevel(path) DESC`,
-          [node.path, node.path],
+          `SELECT id::text AS id FROM scopes WHERE tenant_id = ?::uuid AND path @> ?::ltree AND path <> ?::ltree ORDER BY nlevel(path) DESC`,
+          [fromPublicId("tenant", a.tenantID), node.path, node.path],
         );
         const ancestorIds = ancestors.map((r) => toPublicId("scope", r.id) as Id<"scope">);
         const rows = await em.find(BusinessEntityRow, {});

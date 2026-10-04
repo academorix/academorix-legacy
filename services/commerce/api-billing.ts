@@ -96,17 +96,20 @@ async function payerLabels(em: EntityManager): Promise<Map<string, string>> {
 /** Still owed per membership over its open invoices (total − ledger payments), one query. */
 async function openDueByMembership(
   em: EntityManager,
+  a: Caller,
 ): Promise<Map<string, { minor: number; currency: string }>> {
+  const tenantUuid = fromPublicId("tenant", a.tenantID);
   const rows = await em.execute<{ mid: string; currency: string; due: string }[]>(
     `SELECT i.membership_id::text AS mid, i.currency,
             SUM(i.total_minor - COALESCE((
               SELECT SUM(-e.amount_minor) FROM ledger_transactions t
                 JOIN ledger_entries e ON e.txn_id = t.id
-               WHERE t.invoice_id = i.id AND e.account LIKE 'receivable:%'
+               WHERE t.tenant_id = ?::uuid AND t.invoice_id = i.id AND e.account LIKE 'receivable:%'
                  AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment')), 0))::text AS due
        FROM invoices i
       WHERE i.membership_id IS NOT NULL AND i.status IN ('issued', 'partially_paid', 'overdue')
       GROUP BY i.membership_id, i.currency`,
+    [tenantUuid],
   );
   return new Map(
     rows.map((r) => [
@@ -198,7 +201,7 @@ async function boardRows(a: Caller, ids: string[] | null, status?: string) {
     return {
       rows: await em.find(MembershipRow, where, { orderBy: { createdAt: "asc" }, limit: 500 }),
       plans: await em.find(PlanRow, {}, { orderBy: { name: "asc" } }),
-      due: await openDueByMembership(em),
+      due: await openDueByMembership(em, a),
       labels: await payerLabels(em),
     };
   });
@@ -979,17 +982,20 @@ export const adminPayers = api(
       staff(a, "orders.manage");
       const got = await read(a, async (em) => {
         const s = await loadSettings(em);
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
         const rows = await em.execute<{ payer: string; athlete: string | null }[]>(
           `SELECT payer_user_id::text AS payer, athlete_id::text AS athlete FROM memberships
-            WHERE status <> 'cancelled'
+            WHERE tenant_id = ?::uuid AND status <> 'cancelled'
            UNION
-           SELECT payer_user_id::text AS payer, NULL AS athlete FROM invoices`,
+           SELECT payer_user_id::text AS payer, NULL AS athlete FROM invoices
+            WHERE tenant_id = ?::uuid`,
+          [tenantUuid, tenantUuid],
         );
         const walkIn = await walkInPayerOf(em);
         const balances = await em.execute<{ account: string; balance: string }[]>(
           `SELECT account, (-SUM(amount_minor))::text AS balance FROM ledger_entries
-            WHERE account LIKE 'wallet:%' AND currency = ? GROUP BY account`,
-          [s.currency],
+            WHERE tenant_id = ?::uuid AND account LIKE 'wallet:%' AND currency = ? GROUP BY account`,
+          [tenantUuid, s.currency],
         );
         return { rows, walkIn, currency: s.currency, balances };
       });

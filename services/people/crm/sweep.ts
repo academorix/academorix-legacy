@@ -60,12 +60,14 @@ async function sweepTenant(
 
   // Next visit: the earliest open deadline, an hourly re-check while anyone waits, else none.
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const tenantUuid = fromPublicId("tenant", tenantId);
     const [next] = await em.execute<{ at: Date | null; waiting: number }[]>(
       `SELECT LEAST(
-                (SELECT min(expires_at) FROM offers WHERE status = 'sent'),
-                (SELECT min(effective_on)::timestamptz FROM transfers WHERE status = 'approved')
+                (SELECT min(expires_at) FROM offers WHERE tenant_id = ?::uuid AND status = 'sent'),
+                (SELECT min(effective_on)::timestamptz FROM transfers WHERE tenant_id = ?::uuid AND status = 'approved')
               ) AS at,
-              (SELECT count(*)::int FROM waitlist_entries WHERE status = 'waiting') AS waiting`,
+              (SELECT count(*)::int FROM waitlist_entries WHERE tenant_id = ?::uuid AND status = 'waiting') AS waiting`,
+      [tenantUuid, tenantUuid, tenantUuid],
     );
     const recheck = next?.waiting ? new Date(Date.now() + RECHECK_MS) : null;
     const at = [next?.at ? new Date(next.at) : null, recheck]

@@ -186,12 +186,13 @@ export const teamEnrollmentCounts = api(
     guard(async () => {
       const orm = await getOrm();
       return withTenant(orm, { tenantID: req.tenantId }, async (em) => {
+        const tenantUuid = fromPublicId("tenant", req.tenantId);
         const ids = req.teamIds.slice(0, 500).map((id) => fromPublicId("team", id));
         const rows = ids.length
           ? await em.execute<{ team_id: string; n: number }[]>(
               `SELECT team_id, count(*)::int AS n FROM enrollments
-                WHERE ended_on IS NULL AND team_id = ANY (?::uuid[]) GROUP BY team_id`,
-              [`{${ids.join(",")}}`],
+                WHERE tenant_id = ?::uuid AND ended_on IS NULL AND team_id = ANY (?::uuid[]) GROUP BY team_id`,
+              [tenantUuid, `{${ids.join(",")}}`],
             )
           : [];
         const counts: Record<string, number> = {};
@@ -541,12 +542,13 @@ export const contactLanguages = api(
       const a = tenantCaller();
       const ids = [...new Set(req.userIds)].slice(0, 500).map((id) => fromPublicId("user", id));
       if (ids.length === 0) return { languages: [] };
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.execute<{ user_id: string; language: string | null }[]>(
           `SELECT DISTINCT ON (user_id) user_id::text AS user_id, communication->>'language' AS language
-             FROM guardian_links WHERE user_id = ANY(?::uuid[])
+             FROM guardian_links WHERE tenant_id = ?::uuid AND user_id = ANY(?::uuid[])
             ORDER BY user_id, updated_at DESC`,
-          [`{${ids.join(",")}}`],
+          [tenantUuid, `{${ids.join(",")}}`],
         ),
       );
       return {

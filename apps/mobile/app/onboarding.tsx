@@ -91,7 +91,6 @@ const bool = (a: Answers | null, k: string): boolean | null =>
   a && typeof a[k] === "boolean" ? (a[k] as boolean) : null;
 
 export default function OnboardingScreen() {
-  const { t } = useI18n();
   const { me, persona } = useSession();
   const track = useTrack();
   const scope = journeyScope(me?.activeTenantId, me?.user.id);

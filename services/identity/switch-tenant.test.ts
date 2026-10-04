@@ -79,4 +79,62 @@ describe("switch-tenant across an account's academies", () => {
     expect(first.memberships).toHaveLength(2);
     expect((await resolveAuth({ authorization: `Bearer ${token}` })).tenantID).toBe(B.tenantId);
   });
+
+  // Regression: the mobile app calls the API with a JWT minted from its session token, and
+  // switch-tenant used to refuse it ("switching needs a session").
+  it("the mobile app's JWT switches the session it was minted from", async () => {
+    const { token: jwt } = await getAuth().api.getToken({
+      headers: new Headers({ authorization: `Bearer ${token}` }),
+    });
+    const a = await resolveAuth({ authorization: `Bearer ${jwt}` });
+    expect(a.method).toBe("jwt");
+    const snap = await identity.switchTenant(
+      { idempotencyKey: idem(), tenantId: A.tenantId },
+      { authData: a },
+    );
+    expect(snap.tenant.id).toBe(A.tenantId);
+    // The session itself moved: the next JWT (and the session token) carry the new academy.
+    expect((await resolveAuth({ authorization: `Bearer ${token}` })).tenantID).toBe(A.tenantId);
+    const { token: fresh } = await getAuth().api.getToken({
+      headers: new Headers({ authorization: `Bearer ${token}` }),
+    });
+    expect((await resolveAuth({ authorization: `Bearer ${fresh}` })).tenantID).toBe(A.tenantId);
+  });
+
+  it("a JWT whose session was signed out cannot switch", async () => {
+    const email = `${testSlug("swj")}@example.test`;
+    const user = await identity.createUser({
+      email,
+      name: "Jad Coach",
+      password,
+      givenName: "Jad",
+      familyName: "Coach",
+    });
+    await identity.addMembership({
+      userId: user.userId,
+      tenantId: A.tenantId,
+      personas: ["family"],
+    });
+    const session = (await getAuth().api.signInEmail({ body: { email, password } })).token;
+    const headers = new Headers({ authorization: `Bearer ${session}` });
+    const { token: jwt } = await getAuth().api.getToken({ headers });
+    const a = await resolveAuth({ authorization: `Bearer ${jwt}` });
+    await getAuth().api.signOut({ headers });
+    await expect(
+      identity.switchTenant({ idempotencyKey: idem(), tenantId: A.tenantId }, { authData: a }),
+    ).rejects.toMatchObject({ code: "unauthenticated" });
+  });
+
+  it("a tenant the JWT's user is not a member of is not_found", async () => {
+    const { token: jwt } = await getAuth().api.getToken({
+      headers: new Headers({ authorization: `Bearer ${token}` }),
+    });
+    const a = await resolveAuth({ authorization: `Bearer ${jwt}` });
+    await expect(
+      identity.switchTenant(
+        { idempotencyKey: idem(), tenantId: "ten_00000000000000000000000000" },
+        { authData: a },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
 });

@@ -228,8 +228,8 @@ async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<Crea
     reason: `Self-serve sign-up: ${TRIAL_DAYS}-day trial`,
   });
 
-  // Enter the new academy on this session (membership-checked by identity). A JWT caller has
-  // no session to switch; its app switches on the next sign-in.
+  // Enter the new academy on this session (membership-checked by identity). A caller without a
+  // session (an API key, a JWT minted before `sid`) switches on its next sign-in.
   if (a.sessionID)
     await identity.switchTenant({ idempotencyKey: `signup-${t.tenantId}`, tenantId: t.tenantId });
 

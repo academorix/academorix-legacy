@@ -27,7 +27,8 @@ export type AuthEmailKind =
   | "magic_link"
   | "account_exists"
   | "reset_password"
-  | "new_sign_in";
+  | "new_sign_in"
+  | "password_breached";
 
 /** What each kind needs. `url` is always a credential or leads to one — never logged. */
 export type AuthEmail =
@@ -43,6 +44,13 @@ export type AuthEmail =
       at: Date;
       firstName?: string | null;
       /** Dedupes provider retries of this alert (e.g. the device hash + session id). */
+      dedupe: string;
+    }
+  | {
+      /** A password accepted while the breach check was down was later found breached. */
+      kind: "password_breached";
+      to: string;
+      /** Dedupes retries: the re-check row's id. */
       dedupe: string;
     };
 
@@ -146,6 +154,11 @@ export function renderAuthEmail(input: AuthEmail, locale: EmailLocale): Promise<
         resetUrl: consolePage("/forgot-password"),
         locale,
       });
+    case "password_breached":
+      return renderEmail("password-breached", {
+        resetUrl: consolePage("/forgot-password"),
+        locale,
+      });
   }
 }
 
@@ -160,7 +173,7 @@ export async function sendAuthEmail(input: AuthEmail & { locale?: string | null 
   try {
     const locale = input.locale ? emailLocale(input.locale) : await localeFor(email);
     const mail = await renderAuthEmail(input, locale);
-    const key = url ?? `${email}:${input.kind === "new_sign_in" ? input.dedupe : ""}`;
+    const key = url ?? `${email}:${"dedupe" in input ? input.dedupe : ""}`;
     await notifications.sendTransactionalEmail({
       to: email,
       ...mail,

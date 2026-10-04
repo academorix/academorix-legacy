@@ -14,6 +14,7 @@ import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { devSignInAllowed } from "./dev-sign-in";
 import { PersonRow } from "./entities";
+import { passwordMessage, passwordRefusal } from "./password-policy";
 import { devOutboxEntry, rememberLocale, sendAuthEmail } from "./mailer";
 import { getOrm } from "./orm";
 
@@ -69,6 +70,13 @@ function signupIp(): string | null {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** A refused password, on the `password` field (the console shows it under the input). */
+function refusedPassword(message: string) {
+  return APIError.invalidArgument(message).withDetails({
+    fields: [{ field: "password", message }],
+  });
+}
 
 function checkEmail(raw: string): string {
   const email = normalizeEmail(raw ?? "");
@@ -170,12 +178,17 @@ export const registerAccount = api(
       const lastName = (req.lastName ?? "").trim();
       if (!firstName || !lastName || firstName.length > 60 || lastName.length > 60)
         throw APIError.invalidArgument("enter your first and last name");
-      if (req.password !== null && (req.password.length < 12 || req.password.length > 128))
-        throw APIError.invalidArgument("use 12 to 128 characters").withDetails({
-          fields: [{ field: "password", message: "Use at least 12 characters" }],
-        });
+      if (req.password !== null && typeof req.password !== "string")
+        throw APIError.invalidArgument("choose a password or a sign-in link");
       const callbackURL = checkCallback(req.callbackURL);
       await limitSignup(signupIp(), email);
+      // The password rule (Platform Minimum + breach check) runs BEFORE the existing-account
+      // branch below: refusing a password only for new addresses would tell an attacker which
+      // addresses already have an account. Better Auth's hook repeats it on account creation.
+      if (req.password !== null) {
+        const refusal = await passwordRefusal(req.password, { userUuid: null, email });
+        if (refusal) throw refusedPassword(refusal.message);
+      }
       rememberLocale(email, req.locale === "ar" ? "ar" : "en");
       const name = `${firstName} ${lastName}`;
       const method = req.password === null ? "magic_link" : "password";
@@ -214,7 +227,7 @@ export const registerAccount = api(
         if (code.includes("USER_ALREADY_EXISTS") || code.toLowerCase().includes("already exists"))
           await remindExisting(email, callbackURL);
         else if (code.includes("PASSWORD"))
-          throw APIError.invalidArgument("choose a stronger password");
+          throw refusedPassword(passwordMessage(e) ?? "Choose a stronger password");
         else {
           log.warn("sign-up failed", { code, emailDomain: email.split("@")[1] ?? "" });
           throw APIError.unavailable("sign-up is unavailable; try again");

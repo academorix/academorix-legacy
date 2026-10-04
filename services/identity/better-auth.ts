@@ -11,6 +11,7 @@ import { envConfig } from "../lib/env-config";
 import { db } from "./db";
 import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
 import { authSecret, dashApiKey, isLocal, socialSecrets } from "./secrets";
+import { passwordPolicyPlugin } from "./password-policy";
 import { noteSignIn } from "./sign-in-alert";
 
 /*
@@ -84,7 +85,10 @@ function create() {
     trustedOrigins: authTrustedOrigins(),
     emailAndPassword: {
       enabled: plan.emailAndPassword.enabled,
+      // The Platform Minimum's length bounds; the rest of the rule (common list, breach check,
+      // a member's stricter academy minimum) is the password-policy plugin below.
       minPasswordLength: plan.emailAndPassword.minPasswordLength,
+      maxPasswordLength: plan.emailAndPassword.maxPasswordLength,
       requireEmailVerification: plan.emailAndPassword.requireEmailVerification,
       // "Forgot password?" (identity/password-reset.ts). The emailed link opens the console's
       // reset page with the token — always the console (envConfig().consoleUrl), a trusted
@@ -144,6 +148,8 @@ function create() {
     rateLimit: { enabled: !isLocal(), window: plan.rateLimit.window, max: plan.rateLimit.max },
     advanced: { database: { generateId: () => uuidv7() } },
     plugins: [
+      // Spec 044: the layered password rule on every route that sets a password.
+      passwordPolicyPlugin(),
       bearer(),
       jwt({
         jwt: {
@@ -151,6 +157,9 @@ function create() {
             name: user.name,
             personId: (user as { personId?: string | null }).personId ?? null,
             activeTenantId: (session as { activeTenantId?: string | null }).activeTenantId ?? null,
+            // The session the JWT was minted from: lets switch-tenant (which writes session
+            // state) serve the mobile app's JWT. Not a credential — the session token is.
+            sid: session.id,
           }),
         },
       }),

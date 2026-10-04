@@ -18,6 +18,8 @@ deliberately absent: tenancy, IAM and audit are ours.
 | `resendVerification` | POST   | `/signup/resend`                    | none     | a new verification link; same answer for every address; shares the sign-up limits                                                                                                                                                    |
 | `signupOutbox`       | GET    | `/dev/signup-outbox`                | none     | **local / test only** (`devSignInAllowed`): the last link emailed to an address (no Resend locally); `not_found` elsewhere                                                                                                           |
 | `accountStatus`      | POST   | `/internal/identity/account-status` | internal | the caller's verified flag + person (created on first use) for tenancy's `createAcademy`                                                                                                                                             |
+| `passwordPolicy`     | POST   | `/identity/password/policy`        | none     | spec 044: the effective password rule (`minLength`, `maxLength`, `breachCheck`) — the platform's, or a reset token's account's strictest academy rule; sensitive                                                                                                  |
+| `breachRecheck`      | POST   | `/internal/identity/breach-recheck` | internal | hourly cron `identity-breach-recheck` (`jobs.ts`): re-asks the range API for passwords accepted while it was down; emails `password_breached`                                                                                                 |
 | `devSignIn`          | POST   | `/dev/sign-in`                      | none     | **local only** (`devSignInAllowed`: local cloud + development / test): a session for a seeded email, for `smoke:http`; `not_found` elsewhere                                                                                         |
 
 **authHandler** (`auth.ts`): session cookie → Better Auth session; `Authorization: Bearer`
@@ -36,3 +38,17 @@ and magic-link (15 min) emails go through notifications' internal `sendTransacti
 Locally and in `encore test` the link is also kept in an in-memory dev outbox read by
 `GET /dev/signup-outbox`. Links are credentials: never logged. The email's `callbackURL` must be
 on a trusted origin (`https://console.academorix.com`, `https://staging.console.academorix.com`, `https://*.academorix.app`, local dev ports).
+
+**Password rule** (spec 044, owner decision 2026-10-04 — `password-policy.ts`): the Platform
+Minimum is 8–128 characters, no composition rules, a common-password deny-list and the
+Breached-Password Check (`breach-check.ts`: SHA-1 k-anonymity, prefix only, 1.5 s deadline,
+fail-open with a queued re-check). A Better Auth plugin enforces it before the handler of
+`/sign-up/email`, `/reset-password`, `/change-password` and `/set-password` (so a refused
+password never consumes a reset token); sign-up checks it before the existing-account branch (no
+enumeration). Academies may only make it stricter — `security.*` keys in `settings.ts`
+(settings framework 049); a member of several academies gets the strictest minimum and the
+shortest session lifetime (`security-settings.ts`; the authHandler expires an older session).
+
+**switch-tenant and the mobile app:** the JWT carries `sid` (the session it was minted from), so
+`POST /identity/switch-tenant` works with the app's JWT; it only moves a live session of the
+caller (a signed-out session's JWT answers `unauthenticated`), and the app re-mints its JWT.

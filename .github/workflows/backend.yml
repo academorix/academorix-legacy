@@ -65,7 +65,11 @@ jobs:
           echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
       - name: encore test (all services)
         working-directory: services
-        run: encore test
+        # Unlink the app for the run: a linked app makes `encore test` fetch its secrets from
+        # Encore Cloud (CI is not logged in). Tests need zero secrets.
+        run: |
+          sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
+          encore test
 
   deploy:
     name: deploy staging (Encore, skip_tests)

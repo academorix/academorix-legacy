@@ -15,6 +15,7 @@ import {
 
 import { api } from "./api";
 import { identity } from "./identity";
+import { forgetMemberConfig } from "./remote-config";
 
 const PERSONA_KEY = "academorix.persona";
 
@@ -100,6 +101,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await identity.signOut();
     await api.signOut();
     await store.del(PERSONA_KEY);
+    // Remote config (spec 042, 6.5): the Member Config goes, the Bootstrap Config stays.
+    forgetMemberConfig();
     qc.clear();
     setMe(null);
     setPersonaState(null);

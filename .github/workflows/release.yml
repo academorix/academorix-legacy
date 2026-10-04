@@ -136,6 +136,7 @@ jobs:
         env:
           VITE_APP_ENV: production
           VITE_API_URL: https://api.academorix.com
+          VITE_SENTRY_DSN: ${{ env.SENTRY_DSN_CONSOLE }} # from Infisical /ci (vault step)
           VITE_COOKIE_DOMAIN: .academorix.com
           VITE_CONSOLE_URL: https://console.academorix.com
           VITE_LANDING_URL: https://academorix.com

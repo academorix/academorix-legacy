@@ -77,7 +77,7 @@ export interface MeWire {
     email: string;
     phone: string | null;
     avatarUrl: string | null;
-    locale: "en" | "ar";
+    locale: "en" | "ar" | "ru";
   };
   memberships: {
     tenant: { id: string; name: string; slug: string; logoUrl: string | null; brandColor: string };
@@ -161,7 +161,7 @@ export const me = api(
           email: user?.email ?? "",
           phone: null,
           avatarUrl: user?.image ?? null,
-          locale: user?.locale === "ar" ? "ar" : "en",
+          locale: user?.locale === "ar" ? "ar" : user?.locale === "ru" ? "ru" : "en",
         },
         memberships,
         activeTenantId: active ? a.tenantID : null,

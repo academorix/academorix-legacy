@@ -30,7 +30,7 @@ interface Idempotent {
 export type ShareKind = "card" | "award" | "goal" | "match";
 
 /** The locale the snapshot's words were written in (the sharer's app language). */
-export type ShareLocale = "en" | "ar";
+export type ShareLocale = "en" | "ar" | "ru";
 
 /** The brand accent of the public card: volt, or a programme tint of the sport. */
 export type ShareAccent =

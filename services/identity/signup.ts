@@ -189,7 +189,7 @@ export const registerAccount = api(
         const refusal = await passwordRefusal(req.password, { userUuid: null, email });
         if (refusal) throw refusedPassword(refusal.message);
       }
-      rememberLocale(email, req.locale === "ar" ? "ar" : "en");
+      rememberLocale(email, req.locale === "ar" ? "ar" : req.locale === "ru" ? "ru" : "en");
       const name = `${firstName} ${lastName}`;
       const method = req.password === null ? "magic_link" : "password";
       // An address that already has an account gets the reminder (or a fresh verification link).

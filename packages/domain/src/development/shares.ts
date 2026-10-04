@@ -11,7 +11,7 @@
 import { sport, type SportConfig, type SportKey } from "../sports";
 
 /** The locales a share snapshot is written in (the sharer's app language). */
-export type ShareLocaleKey = "en" | "ar";
+export type ShareLocaleKey = "en" | "ar" | "ru";
 
 /** The public card's accent: volt, or the sport's programme tint. */
 export type ShareAccentKey =
@@ -74,8 +74,22 @@ const SPORT_NAME_AR: Readonly<Record<SportKey, string>> = {
   generic: "الرياضة",
 };
 
+/** Sport display names in Russian. */
+const SPORT_NAME_RU: Readonly<Record<SportKey, string>> = {
+  football: "Футбол",
+  swimming: "Плавание",
+  tennis: "Теннис",
+  basketball: "Баскетбол",
+  karate: "Карате",
+  generic: "Спорт",
+};
+
 export function shareSportName(sportKey: SportKey, locale: ShareLocaleKey): string {
-  return locale === "ar" ? SPORT_NAME_AR[sport(sportKey).key] : sport(sportKey).name;
+  return locale === "ar"
+    ? SPORT_NAME_AR[sport(sportKey).key]
+    : locale === "ru"
+      ? SPORT_NAME_RU[sport(sportKey).key]
+      : sport(sportKey).name;
 }
 
 /** The fixed words of a snapshot, per locale. */
@@ -99,6 +113,12 @@ const WORDS: Readonly<Record<ShareLocaleKey, ShareWords>> = {
     goalAchieved: "تم تحقيق الهدف",
     madeWith: "صُنع مع Academorix",
   },
+  ru: {
+    playerCard: "Карточка игрока",
+    overall: (n) => `Общий рейтинг ${n}`,
+    goalAchieved: "Цель достигнута",
+    madeWith: "Создано с Academorix",
+  },
 };
 
 export const shareWords = (locale: ShareLocaleKey): ShareWords => WORDS[locale];
@@ -106,7 +126,7 @@ export const shareWords = (locale: ShareLocaleKey): ShareWords => WORDS[locale];
 /** `<origin>/s/<token>`, or `<origin>/ar/s/<token>` for an Arabic snapshot. */
 export function shareUrl(origin: string, token: string, locale: ShareLocaleKey): string {
   const base = origin.replace(/\/+$/, "");
-  return `${base}${locale === "ar" ? "/ar" : ""}/s/${encodeURIComponent(token)}`;
+  return `${base}${locale === "ar" ? "/ar" : locale === "ru" ? "/ru" : ""}/s/${encodeURIComponent(token)}`;
 }
 
 /** The text the share sheet pre-fills: headline, detail, "Made with Academorix", the link. */

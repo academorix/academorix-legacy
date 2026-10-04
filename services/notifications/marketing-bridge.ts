@@ -151,7 +151,7 @@ export const sendMarketingTest = api(
       const a = tenantCaller();
       const me = a.userID; // the caller — never a request field
       const academy = await academyOf(a.tenantID);
-      const locale: EmailLocale = req.locale === "ar" ? "ar" : "en";
+      const locale: EmailLocale = req.locale === "ar" ? "ar" : req.locale === "ru" ? "ru" : "en";
       const results: TestSendResultWire[] = [];
       for (const ch of req.channels) {
         if (!isMarketingChannel(ch)) continue;

@@ -199,7 +199,7 @@ export function updateDecision(
 // ── Built-in defaults (no config reachable, no cache) ───────────────────────────────────────
 
 /** The locales the clients ship (QA pseudo-locales excluded). */
-export const CONFIG_LOCALES: readonly string[] = ["en", "ar"];
+export const CONFIG_LOCALES: readonly string[] = ["en", "ar", "ru"];
 export const CONFIG_DEFAULT_LOCALE = "en";
 
 export const permissiveRelease = (platform: ConfigPlatform): ReleasePolicy => ({

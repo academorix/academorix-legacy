@@ -289,16 +289,19 @@ function day(v: unknown, locale: EmailLocale): string {
   const s = str(v);
   if (!s || !/^\d{4}-\d{2}-\d{2}/.test(s)) return s ?? "";
   const d = new Date(`${s.slice(0, 10)}T12:00:00Z`);
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar" : "en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(d);
+  return new Intl.DateTimeFormat(
+    locale === "ar" ? "ar" : locale === "ru" ? "ru" : "en-GB",
+    {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    },
+  ).format(d);
 }
 
-const FAMILY = { en: "your family", ar: "عائلتك" } as const;
-const CHILD = { en: "your child", ar: "طفلك" } as const;
+const FAMILY = { en: "your family", ar: "عائلتك", ru: "ваша семья" } as const;
+const CHILD = { en: "your child", ar: "طفلك", ru: "ваш ребёнок" } as const;
 
 /**
  * The email for a notification: a purpose-built template where one fits, else the announcement
@@ -340,7 +343,7 @@ export async function emailFor(
         invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
         athleteName: str(d.athleteName) ?? FAMILY[locale],
         amount: money(d),
-        reason: str(d.reason) ?? (locale === "ar" ? "رُفضت البطاقة" : "The card was declined"),
+        reason: str(d.reason) ?? (locale === "ar" ? "رُفضت البطاقة" : locale === "ru" ? "Карта была отклонена" : "The card was declined"),
         pausesOn: null,
         updateCardUrl: `${APP_URL}/payment-methods`,
         preferencesUrl,
@@ -439,7 +442,7 @@ export async function emailFor(
         subject: n.title,
         body: n.body,
         cta: str(d.url)
-          ? { label: locale === "ar" ? "اعرف المزيد" : "Find out more", url: String(d.url) }
+          ? { label: locale === "ar" ? "اعرف المزيد" : locale === "ru" ? "Узнать больше" : "Find out more", url: String(d.url) }
           : null,
         unsubscribeUrl: str(d.unsubscribeUrl) ?? preferencesUrl,
         preferencesUrl,

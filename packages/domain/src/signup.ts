@@ -20,7 +20,7 @@ export const SIGNUP_COUNTRY_CURRENCY: Readonly<Record<SignupCountry, string>> = 
   QA: "QAR",
 };
 
-export const SIGNUP_LANGUAGES = ["en", "ar"] as const;
+export const SIGNUP_LANGUAGES = ["en", "ar", "ru"] as const;
 export type SignupLanguage = (typeof SIGNUP_LANGUAGES)[number];
 
 /** Sports an academy can pick at sign-up (the registry's real sports; not `generic`). */

@@ -17,7 +17,7 @@ import type { AnyGrant } from "./store";
 export type GrantEvent = "created" | "entered" | "revoked" | "expired";
 
 const COPY: Record<
-  "en" | "ar",
+  "en" | "ar" | "ru",
   Record<GrantEvent, (op: string | null, at: string) => { title: string; body: string }>
 > = {
   en: {
@@ -56,6 +56,24 @@ const COPY: Record<
       body: `انتهت صلاحية الدعم في ${at} كما هو مخطط. وأُغلقت أي جلسة دعم مفتوحة.`,
     }),
   },
+  ru: {
+    created: (_o, at) => ({
+      title: "Доступ службы поддержки предоставлен",
+      body: `Вы предоставили службе поддержки Academorix доступ до ${at}. Вы можете отозвать его в любое время в разделе «Помощь и поддержка».`,
+    }),
+    entered: (op, at) => ({
+      title: "Служба поддержки просматривает ваш аккаунт",
+      body: `${op ?? "Агент службы поддержки Academorix"} начал сеанс поддержки в ${at}. Все действия записываются.`,
+    }),
+    revoked: (_o, at) => ({
+      title: "Доступ службы поддержки отозван",
+      body: `Доступ службы поддержки закончился в ${at}. Все открытые сеансы поддержки были закрыты.`,
+    }),
+    expired: (_o, at) => ({
+      title: "Доступ службы поддержки истёк",
+      body: `Доступ службы поддержки закончился в ${at} по расписанию. Все открытые сеансы поддержки были закрыты.`,
+    }),
+  },
 };
 
 /** Exported for tests: the notice for one event. */
@@ -65,7 +83,7 @@ export function grantNotice(
   operatorName: string | null,
   at: Date,
 ): { title: string; body: string } {
-  const lang = locale === "ar" ? "ar" : "en";
+  const lang: "en" | "ar" | "ru" = locale === "ar" ? "ar" : locale === "ru" ? "ru" : "en";
   const when = at.toISOString().replace("T", " ").slice(0, 16) + " UTC";
   return COPY[lang][event](operatorName, when);
 }

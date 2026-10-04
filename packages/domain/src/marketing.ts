@@ -145,11 +145,9 @@ export function personalise(
 
 // ───────────────────────────── content ─────────────────────────────
 
-export const MARKETING_LOCALES = ["en", "ar"] as const satisfies readonly MarketingLocale[];
+export const MARKETING_LOCALES = ["en", "ar", "ru"] as const satisfies readonly MarketingLocale[];
 /** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
-export type MarketingLocale = "en" | "ar";
-/** Russian is planned: shown in editors as "planned", never sent. */
-export const PLANNED_MARKETING_LOCALES = ["ru"] as const;
+export type MarketingLocale = "en" | "ar" | "ru";
 
 /** One language's copy. `subject` is email only; `title` is push / in-app only. */
 export interface MarketingCopy {
@@ -250,7 +248,7 @@ export function smsSegments(text: string): SmsSegments {
 
 // ───────────────────────────── opt-out keywords and footers ─────────────────────────────
 
-/** Inbound words that opt the sender out (EN + the three Arabic keywords, Open Question 6). */
+/** Inbound words that opt the sender out (EN + Arabic + Russian keywords, Open Question 6). */
 export const STOP_KEYWORDS = [
   "stop",
   "stopall",
@@ -263,6 +261,9 @@ export const STOP_KEYWORDS = [
   "توقف",
   "الغاء",
   "إلغاء",
+  "стоп",
+  "отписаться",
+  "отписка",
 ] as const;
 
 /** Whether an inbound message is an opt-out keyword (whole message, case and spacing ignored). */
@@ -276,21 +277,29 @@ export function isStopKeyword(text: string): boolean {
 
 /** The opt-out line every promotional SMS ends with (6.2). */
 export function smsOptOutLine(locale: MarketingLocale): string {
-  return locale === "ar" ? "لإيقاف الرسائل أرسل STOP" : "Reply STOP to opt out";
+  return locale === "ar"
+    ? "لإيقاف الرسائل أرسل STOP"
+    : locale === "ru"
+      ? "Ответьте STOP, чтобы отписаться"
+      : "Reply STOP to opt out";
 }
 
 /** The preference line every promotional push / in-app message carries (6.2). */
 export function preferenceLine(locale: MarketingLocale): string {
   return locale === "ar"
     ? "يمكنك إيقاف الرسائل التسويقية من إعدادات الإشعارات."
-    : "Turn off marketing messages in notification settings.";
+    : locale === "ru"
+      ? "Отключите маркетинговые сообщения в настройках уведомлений."
+      : "Turn off marketing messages in notification settings.";
 }
 
 /** The reply sent once after an opt-out keyword. */
 export function stopConfirmation(locale: MarketingLocale, academy: string): string {
   return locale === "ar"
     ? `تم إيقاف الرسائل التسويقية من ${academy}. لن تصلك رسائل أخرى.`
-    : `You're unsubscribed from ${academy} marketing messages. No more will be sent.`;
+    : locale === "ru"
+      ? `Вы отписались от маркетинговых сообщений ${academy}. Больше сообщения не будут отправляться.`
+      : `You're unsubscribed from ${academy} marketing messages. No more will be sent.`;
 }
 
 // ───────────────────────────── policy: quiet hours, caps, approval ─────────────────────────────

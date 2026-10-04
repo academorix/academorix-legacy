@@ -16,6 +16,7 @@ import { authSecret, dashApiKey, isLocal, socialSecrets } from "./secrets";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { noteSignIn } from "./sign-in-alert";
+import { refuseDeletedAccount } from "./account-deleted-check";
 
 /*
  * Better Auth — authentication only. Tenancy, IAM and audit are ours: the organization plugin
@@ -126,14 +127,19 @@ function create() {
         },
       },
       // New-sign-in security alert (identity/sign-in-alert.ts): hashed device label only.
+      // Account deletion: refuse sign-in for users who requested deletion.
       session: {
         create: {
           // The second factor this sign-in completed, from the endpoint creating the session
           // (identity/second-factor.ts). Always overwritten, so a session re-issued by another
           // endpoint (2FA enable / disable) never inherits one; the Operator Console needs it.
-          before: async (session, ctx) => ({
-            data: { ...session, secondFactor: secondFactorForPath(ctx?.path) },
-          }),
+          before: async (session, ctx) => {
+            // Refuse sign-in if the user requested account deletion
+            await refuseDeletedAccount(session.userId);
+            return {
+              data: { ...session, secondFactor: secondFactorForPath(ctx?.path) },
+            };
+          },
           after: async (session) => {
             await noteSignIn(session);
           },

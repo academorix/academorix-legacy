@@ -449,3 +449,6 @@ export * from "./config";
 export * from "./settings-fw";
 export * from "./theming";
 export * from "./onboarding";
+
+// Identity (account deletion)
+export * from "./identity";

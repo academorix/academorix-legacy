@@ -1,10 +1,18 @@
 import { CronJob } from "encore.dev/cron";
 
 import { breachRecheck } from "./breach-check";
+import { eraseDeletedAccounts } from "./account-erase-job";
 
 /** Breached-password re-checks queued while the lookup was unavailable (spec 044, 5.4). */
 export const _breachRecheckHourly = new CronJob("identity-breach-recheck", {
   title: "Re-check passwords accepted while the breach lookup was unavailable",
   schedule: "17 * * * *",
   endpoint: breachRecheck,
+});
+
+/** Erase deleted accounts after 30 days (App Store guideline 5.1.1(v)). */
+export const _eraseDeletedAccountsDaily = new CronJob("identity-erase-deleted-accounts", {
+  title: "Erase accounts older than 30 days after deletion request",
+  schedule: "3 2 * * *", // Daily at 02:03 UTC
+  endpoint: eraseDeletedAccounts,
 });

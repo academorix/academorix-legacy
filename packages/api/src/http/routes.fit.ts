@@ -47,6 +47,7 @@ export const ROUTE_FITS = {
     >(true),
   tenancy: fits<Fits<Out<"tenancy">, Wire<"tenancy", "context">>>(true),
   switchTenant: fits<Fits<Out<"switchTenant">, Wire<"identity", "switchTenant">>>(true),
+  requestAccountDeletion: fits<Fits<Out<"requestAccountDeletion">, Wire<"identity", "requestDeletion">>>(true),
   saveScopeNode: fits<Fits<Out<"saveScopeNode">, Wire<"tenancy", "saveScopeNode">>>(true),
   setScopeLevels: fits<Fits<Out<"setScopeLevels">, Wire<"tenancy", "setScopeLevels">>>(true),
   account: fits<Fits<Out<"account">, Wire<"tenancy", "account">>>(true),
@@ -306,6 +307,7 @@ export const ROUTE_SERVES = {
   saveMyAppearance:
     fits<Serves<Wire<"identity", "saveMyAppearance">, Out<"saveMyAppearance">>>(true),
   switchTenant: fits<Serves<Wire<"identity", "switchTenant">, Out<"switchTenant">>>(true),
+  requestAccountDeletion: fits<Serves<Wire<"identity", "requestDeletion">, Out<"requestAccountDeletion">>>(true),
   // goals (services/development)
   athleteGoals: fits<Serves<Wire<"development", "athleteGoals">, Out<"athleteGoals">>>(true),
   goal: fits<Serves<Wire<"development", "goal">, Out<"goal">>>(true),

@@ -180,6 +180,14 @@ export const HTTP_ROUTES: HttpRoutes = {
       return s;
     },
   },
+  requestAccountDeletion: {
+    service: "identity",
+    endpoint: "POST /identity/me/deletion",
+    impl: (c) => (input) =>
+      c.enc.identity.requestDeletion({
+        idempotencyKey: input.idempotencyKey,
+      }),
+  },
   saveScopeNode: {
     service: "tenancy",
     endpoint: "POST /tenancy/scopes",

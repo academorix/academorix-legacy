@@ -9487,7 +9487,7 @@ export namespace identity {
             email: string
             phone: string | null
             avatarUrl: string | null
-            locale: "en" | "ar"
+            locale: "en" | "ar" | "ru"
         }
         memberships: {
             tenant: {
@@ -9641,6 +9641,7 @@ export namespace identity {
             this.myAppearance = this.myAppearance.bind(this)
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
+            this.requestDeletion = this.requestDeletion.bind(this)
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
@@ -9709,6 +9710,25 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/signup/account`, JSON.stringify(params))
             return await resp.json() as RegisterAccountResponse
+        }
+
+        /**
+         * `POST /identity/me/deletion` — request account deletion.
+         * 
+         * Sets `deletion_requested_at = now()` for the caller (from AuthData, never from input),
+         * deletes all the caller's sessions, and publishes `account-deletion-requested`.
+         * A second call is a no-op (200). Sign-in is refused for users with this flag set.
+         * A daily cron erases the account data 30 days later.
+         */
+        public async requestDeletion(params: {
+    idempotencyKey: string
+}): Promise<void> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            await this.baseClient.callTypedAPI("POST", `/identity/me/deletion`, undefined, {headers})
         }
 
         public async resendVerification(params: ResendRequest): Promise<{
@@ -23525,22 +23545,27 @@ export namespace src {
         default: {
             en?: MarketingCopy
             ar?: MarketingCopy
+            ru?: MarketingCopy
         }
         email?: {
             en?: MarketingCopy
             ar?: MarketingCopy
+            ru?: MarketingCopy
         }
         push?: {
             en?: MarketingCopy
             ar?: MarketingCopy
+            ru?: MarketingCopy
         }
         "in_app"?: {
             en?: MarketingCopy
             ar?: MarketingCopy
+            ru?: MarketingCopy
         }
         sms?: {
             en?: MarketingCopy
             ar?: MarketingCopy
+            ru?: MarketingCopy
         }
     }
 
@@ -23556,7 +23581,7 @@ export namespace src {
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
-    export type MarketingLocale = "en" | "ar"
+    export type MarketingLocale = "en" | "ar" | "ru"
 
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.

@@ -286,6 +286,25 @@ export default function Settings() {
           </ListGroup.Item>
         </ListGroup>
       </View>
+
+      {/* Account deletion (App Store guideline 5.1.1(v)) */}
+      <View className="gap-3">
+        <ListGroup className="rounded-md">
+          <ListGroup.Item
+            accessibilityRole="button"
+            accessibilityLabel={t("accountDeletion.deleteButton")}
+            onPress={() => router.push("/account-deletion")}
+          >
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold text-destructive">
+                {t("accountDeletion.deleteButton")}
+              </ListGroup.ItemTitle>
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix />
+          </ListGroup.Item>
+        </ListGroup>
+      </View>
+
       <PoweredBy />
     </Screen>
   );

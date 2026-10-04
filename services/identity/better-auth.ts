@@ -154,7 +154,8 @@ function create() {
           }),
         },
       }),
-      passkey({ rpName: "Academorix" }),
+      // rpID is the console's registrable domain, not the API host (baseURL) — see envConfig.
+      passkey({ rpName: "Academorix", rpID: envConfig().passkeyRpId }),
       twoFactor({ issuer: "Academorix" }),
       magicLink({
         expiresIn: 15 * 60,

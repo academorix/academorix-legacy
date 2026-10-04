@@ -24,6 +24,7 @@ describe("configFor", () => {
     expect(c.apiBaseUrl).toBe("https://staging.api.academorix.com");
     expect(c.consoleUrl).toBe("https://staging.console.academorix.com");
     expect(c.siteUrl).toBe("https://staging.academorix.com");
+    expect(c.passkeyRpId).toBe("academorix.com");
     expect(c.footbar.clientId).not.toBe("");
     expect(c.footbar.sandbox).toBe(false);
     expect(c.footbar.tier).toBe("discovery");
@@ -46,6 +47,7 @@ describe("configFor", () => {
     const c = configFor("production", "https://api.academorix.com");
     expect(c.consoleUrl).toBe("https://console.academorix.com");
     expect(c.siteUrl).toBe("https://academorix.com");
+    expect(c.passkeyRpId).toBe("academorix.com");
     expect(c.footbar.clientId).toBe("");
     expect(c.footbar.sandbox).toBe(false);
     expect(c.footbar.tier).toBe("discovery");
@@ -57,6 +59,7 @@ describe("configFor", () => {
       const c = configFor(name, "http://127.0.0.1:4000");
       expect(c.consoleUrl).toBe("http://localhost:3200");
       expect(c.siteUrl).toBe("http://localhost:3000");
+      expect(c.passkeyRpId).toBe("localhost");
       expect(c.footbar.sandbox).toBe(true);
       expect(c.footbar.clientId).toBe("academorix-local");
       expect(c.footbar.redirectUri).toBe("http://127.0.0.1:4000/integrations/footbar/callback");

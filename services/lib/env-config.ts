@@ -33,6 +33,12 @@ export interface EnvConfig {
   readonly consoleUrl: string;
   /** The public landing's origin, which serves `/s/<token>` share pages. */
   readonly siteUrl: string;
+  /**
+   * The WebAuthn relying-party id for passkeys: the registrable domain the console runs on, so
+   * a passkey made on `staging.console.` or a workspace host is valid there. Never the API host —
+   * the browser rejects an RP id that isn't a suffix of the page's own host.
+   */
+  readonly passkeyRpId: string;
   readonly footbar: {
     /** The public OAuth client id; "" = Footbar not configured here. */
     readonly clientId: string;
@@ -146,6 +152,7 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
     apiBaseUrl: api,
     consoleUrl: origins.consoleUrl,
     siteUrl: origins.siteUrl,
+    passkeyRpId: sandbox ? "localhost" : "academorix.com",
     footbar: {
       clientId: footbarClientId,
       redirectUri: `${api}/integrations/footbar/callback`,

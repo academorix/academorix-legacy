@@ -25,6 +25,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "MicrosoftClientSecret",
   "PickupCodePepper",
   "ResendApiKey",
+  "SettingsEnvelopeKey",
   "StripeConnectWebhookSecret",
   "StripeSecretKey",
   "StripeWebhookSecret",

@@ -65,8 +65,8 @@ export const saveScopeNode = api(
             requirePermission(a, "structure.edit", target?.path ?? null);
             if (req.id && req.parentId) {
               const [dest] = await em.execute<{ path: string }[]>(
-                "SELECT path::text AS path FROM scopes WHERE id = ?",
-                [idOf(req.parentId)],
+                "SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND id = ?",
+                [tenantUuid, idOf(req.parentId)],
               );
               if (!dest) throw APIError.notFound("parent scope not found");
               requirePermission(a, "structure.edit", dest.path);

@@ -168,8 +168,8 @@ async function archiveBranch(a: Caller, scopeId: string): Promise<void> {
     if (node.status === "archived") return null;
     const [live] = await em.execute<{ n: number }[]>(
       `SELECT count(*)::int AS n FROM scopes
-        WHERE type = 'team' AND status <> 'archived' AND path <@ ?::ltree AND path <> ?::ltree`,
-      [node.path, node.path],
+        WHERE tenant_id = ?::uuid AND type = 'team' AND status <> 'archived' AND path <@ ?::ltree AND path <> ?::ltree`,
+      [fromPublicId("tenant", a.tenantID), node.path, node.path],
     );
     const teams = live?.n ?? 0;
     if (teams > 0)

@@ -252,7 +252,10 @@ export const upsertRegistrationWindow = api(
               throw APIError.invalidArgument(`${scope.sportKey} isn't enabled`);
           }
           const saved = await withTenant(await getOrm(), a, async (em) => {
-            const existing = req.windowId ? await loadWindow(em, windowUuid, seasonUuid) : null;
+            const tenantUuid = fromPublicId("tenant", a.tenantID);
+            const existing = req.windowId
+              ? await loadWindow(em, tenantUuid, windowUuid, seasonUuid)
+              : null;
             if (req.windowId && !existing) throw APIError.notFound("Registration window not found");
             const draft = {
               name: req.name.trim(),
@@ -286,7 +289,7 @@ export const upsertRegistrationWindow = api(
                 JSON.stringify(scope),
               ],
             );
-            return { existing, w: (await loadWindow(em, windowUuid, seasonUuid))! };
+            return { existing, w: (await loadWindow(em, tenantUuid, windowUuid, seasonUuid))! };
           });
           await recordAudit(a, a.tenantID, {
             action: saved.existing
@@ -342,7 +345,10 @@ export const upsertAgeRule = api(
           if (s.status === "closed" || s.status === "archived")
             throw APIError.failedPrecondition(`${s.name} is ${s.status} — its age rules are fixed`);
           const saved = await withTenant(await getOrm(), a, async (em) => {
-            const existing = req.ruleId ? await loadRule(em, ruleUuid, seasonUuid) : null;
+            const tenantUuid = fromPublicId("tenant", a.tenantID);
+            const existing = req.ruleId
+              ? await loadRule(em, tenantUuid, ruleUuid, seasonUuid)
+              : null;
             if (req.ruleId && !existing) throw APIError.notFound("Age rule not found");
             const draft = {
               ageGroup: req.ageGroup.trim().toUpperCase(),
@@ -364,7 +370,7 @@ export const upsertAgeRule = api(
                  max_age = EXCLUDED.max_age, updated_at = now()`,
               [ruleUuid, seasonUuid, draft.ageGroup, draft.cutoff, draft.minAge, draft.maxAge],
             );
-            return { existing, r: (await loadRule(em, ruleUuid, seasonUuid))! };
+            return { existing, r: (await loadRule(em, tenantUuid, ruleUuid, seasonUuid))! };
           });
           await recordAudit(a, a.tenantID, {
             action: saved.existing ? "season.age_rule_updated" : "season.age_rule_created",

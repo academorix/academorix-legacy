@@ -100,17 +100,27 @@ export async function loadSeasonRules(em: EntityManager, tenantUuid: string) {
   return { windows, ageRules };
 }
 
-export async function loadWindow(em: EntityManager, windowUuid: string, seasonUuid: string) {
+export async function loadWindow(
+  em: EntityManager,
+  tenantUuid: string,
+  windowUuid: string,
+  seasonUuid: string,
+) {
   const rows = await em.execute<WindowRow[]>(
-    `SELECT ${WINDOW_COLUMNS} FROM structure_registration_windows WHERE window_id = ? AND season_id = ?`,
-    [windowUuid, seasonUuid],
+    `SELECT ${WINDOW_COLUMNS} FROM structure_registration_windows WHERE tenant_id = ?::uuid AND window_id = ? AND season_id = ?`,
+    [tenantUuid, windowUuid, seasonUuid],
   );
   return rows[0] ? windowFromRow(rows[0]) : null;
 }
-export async function loadRule(em: EntityManager, ruleUuid: string, seasonUuid: string) {
+export async function loadRule(
+  em: EntityManager,
+  tenantUuid: string,
+  ruleUuid: string,
+  seasonUuid: string,
+) {
   const rows = await em.execute<RuleRow[]>(
-    `SELECT ${RULE_COLUMNS} FROM structure_age_rules WHERE rule_id = ? AND season_id = ?`,
-    [ruleUuid, seasonUuid],
+    `SELECT ${RULE_COLUMNS} FROM structure_age_rules WHERE tenant_id = ?::uuid AND rule_id = ? AND season_id = ?`,
+    [tenantUuid, ruleUuid, seasonUuid],
   );
   return rows[0] ? ruleFromRow(rows[0]) : null;
 }

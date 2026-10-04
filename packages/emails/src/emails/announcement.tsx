@@ -16,6 +16,7 @@ export interface AnnouncementEmailProps {
 const copy = bilingual({
   en: { eyebrow: "Announcement", cta: "Open in the app" },
   ar: { eyebrow: "إعلان", cta: "افتح في التطبيق" },
+  ru: { eyebrow: "Объявление", cta: "Открыть в приложении" },
 });
 
 export const subject = (p: AnnouncementEmailProps) => p.title;

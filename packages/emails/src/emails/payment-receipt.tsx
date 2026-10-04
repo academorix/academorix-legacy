@@ -99,6 +99,43 @@ const copy = bilingual({
     note: "ملاحظة",
     cta: "عرض الفواتير",
   },
+  ru: {
+    subject: {
+      payment: (p: PaymentReceiptEmailProps) =>
+        `Квитанция: ${p.amount}${p.reference ? ` для ${p.reference}` : ""}`,
+      refund_approved: (p: PaymentReceiptEmailProps) => `Ваш возврат ${p.amount} одобрен`,
+      refund_declined: (p: PaymentReceiptEmailProps) => `Обновление по вашему возврату ${p.amount}`,
+      wallet_credit: (p: PaymentReceiptEmailProps) => `${p.amount} зачислено на ваш счёт`,
+    } satisfies Record<Kind, (p: PaymentReceiptEmailProps) => string>,
+    eyebrow: {
+      payment: "Квитанция",
+      refund_approved: "Возврат",
+      refund_declined: "Возврат",
+      wallet_credit: "Кредит",
+    } satisfies Record<Kind, string>,
+    title: {
+      payment: "Спасибо — платёж получен",
+      refund_approved: "Возврат одобрен",
+      refund_declined: "Возврат не одобрен",
+      wallet_credit: "Кредит зачислен на ваш счёт",
+    } satisfies Record<Kind, string>,
+    body: {
+      payment: (n: string) =>
+        `Привет, ${n}! Мы получили ваш платёж. Сохраните это письмо как квитанцию.`,
+      refund_approved: (n: string) =>
+        `Привет, ${n}! Ваш возврат одобрен. Обычно он зачисляется на вашу карту в течение 5–10 рабочих дней.`,
+      refund_declined: (n: string) =>
+        `Привет, ${n}! Академия рассмотрела ваш запрос на возврат и не смогла его одобрить. Свяжитесь с ней, если у вас есть вопросы.`,
+      wallet_credit: (n: string) =>
+        `Привет, ${n}! Кредит зачислен на ваш счёт и будет автоматически использован для следующего счёта.`,
+    } satisfies Record<Kind, (n: string) => string>,
+    amount: "Сумма",
+    reference: "Референс",
+    athlete: "Спортсмен",
+    date: "Дата",
+    note: "Примечание",
+    cta: "Открыть счета",
+  },
 });
 
 export const subject = (p: PaymentReceiptEmailProps) => copy(p.locale).subject[p.kind](p);

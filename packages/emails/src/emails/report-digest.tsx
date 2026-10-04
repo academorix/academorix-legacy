@@ -54,6 +54,26 @@ const copy = bilingual({
     cta: "فتح التقرير",
     schedule: (label: string) => `${label}. غيّره أو أوقفه من التقارير والتصدير ← الجداول الزمنية.`,
   },
+  ru: {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "Запланированный отчёт",
+    intro: (name: string, scope: string) => `Привет, ${name}! Вот ваш отчёт по ${scope}.`,
+    empty: "Нечего сообщать за этот период.",
+    more: (n: number) => {
+      const forms = ["строка", "строки", "строк"];
+      const form =
+        n % 10 === 1 && n % 100 !== 11
+          ? forms[0]
+          : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100)
+            ? forms[1]
+            : forms[2];
+      return `И ещё ${n} ${form} в полном отчёте.`;
+    },
+    attached: (file: string) => `Полная таблица приложена как ${file}.`,
+    cta: "Открыть отчёт",
+    schedule: (label: string) =>
+      `${label}. Измените или остановите его в Отчёты и экспорт → Расписания.`,
+  },
 });
 
 export const subject = (p: ReportDigestEmailProps) => copy(p.locale).subject(p);

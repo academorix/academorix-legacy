@@ -36,6 +36,15 @@ const copy = bilingual({
     marketing: (academy: string) =>
       `تصلك هذه الرسالة لأنك وافقت على تلقي رسائل من ${academy}. لإيقافها، اطلب من ${academy} حذفك من قائمتها.`,
   },
+  ru: {
+    subject: (academy: string) => `Сообщение от ${academy}`,
+    greeting: (n: string) => `Привет, ${n}!`,
+    signOff: (sender: string, academy: string) =>
+      sender === academy ? `— ${academy}` : `— ${sender}, ${academy}`,
+    service: (academy: string) => `Вы получили это письмо, так как обращались в ${academy}.`,
+    marketing: (academy: string) =>
+      `Вы получили это письмо, так как согласились получать маркетинговые сообщения от ${academy}. Чтобы прекратить эти письма, попросите ${academy} удалить вас из их списка рассылки.`,
+  },
 });
 
 export const subject = (p: LeadMessageEmailProps) => copy(p.locale).subject(p.academy.name);

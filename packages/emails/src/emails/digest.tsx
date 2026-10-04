@@ -46,6 +46,24 @@ const copy = bilingual({
       `مرحباً ${name}، ${count === 1 ? "إليك تحديثاً واحداً" : `إليك ${count} تحديثات`} من ${date}.`,
     cta: "فتح صندوق الوارد",
   },
+  ru: {
+    subject: (p: DigestEmailProps) => `Ваше ежедневное обновление от ${p.academy.name}`,
+    preview: (count: number, date: string) => {
+      const forms = ["обновление", "обновления", "обновлений"];
+      const form =
+        count % 10 === 1 && count % 100 !== 11
+          ? forms[0]
+          : [2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100)
+            ? forms[1]
+            : forms[2];
+      return `${count} ${form} за ${date}`;
+    },
+    eyebrow: "Ежедневный дайджест",
+    title: (academy: string) => `Ваш день в ${academy}`,
+    intro: (name: string, count: number, date: string) =>
+      `Привет, ${name}! Вот ${count === 1 ? "1 обновление" : `${count} обновлений`} за ${date}.`,
+    cta: "Открыть входящие",
+  },
 });
 
 export const subject = (p: DigestEmailProps) => copy(p.locale).subject(p);

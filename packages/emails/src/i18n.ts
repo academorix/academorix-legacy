@@ -1,15 +1,18 @@
 /**
- * Email languages. Every template ships English and Arabic copy side by side; `locale: "ar"`
- * also turns the frame right-to-left. Values that arrive in props (names, amounts, dates) are
- * already formatted by the caller — templates never format.
+ * Email languages. Every template ships English, Arabic and Russian copy side by side;
+ * `locale: "ar"` also turns the frame right-to-left. Values that arrive in props (names,
+ * amounts, dates) are already formatted by the caller — templates never format.
  */
-export type EmailLocale = "en" | "ar";
+export type EmailLocale = "en" | "ar" | "ru";
 
-export const EMAIL_LOCALES = ["en", "ar"] as const satisfies readonly EmailLocale[];
+export const EMAIL_LOCALES = ["en", "ar", "ru"] as const satisfies readonly EmailLocale[];
 
-/** Any language tag → a locale we write in (`ar-SA` → `ar`, unknown → `en`). */
+/** Any language tag → a locale we write in (`ar-SA` → `ar`, `ru-RU` → `ru`, unknown → `en`). */
 export function emailLocale(tag: string | null | undefined): EmailLocale {
-  return tag?.toLowerCase().startsWith("ar") ? "ar" : "en";
+  const lower = tag?.toLowerCase();
+  if (lower?.startsWith("ar")) return "ar";
+  if (lower?.startsWith("ru")) return "ru";
+  return "en";
 }
 
 /** Copy for both languages; `copy(locale)` picks one. */
@@ -38,5 +41,15 @@ export const frameCopy = bilingual({
     privacy: "الخصوصية",
     privacyUrl: "https://academorix.com/ar/legal/privacy",
     buttonFallback: "إن لم يعمل الزر، انسخ هذا الرابط والصقه في متصفحك:",
+  },
+  ru: {
+    settingsReason: "Вы получили это письмо согласно настройкам уведомлений.",
+    manage: "Настроить уведомления",
+    onBehalf: (academy: string) => `Отправлено Academorix от имени ${academy}.`,
+    poweredBy: "При поддержке",
+    platformLine: "Academorix — операционная система для спортивных академий.",
+    privacy: "Конфиденциальность",
+    privacyUrl: "https://academorix.com/legal/privacy",
+    buttonFallback: "Если кнопка не работает, скопируйте эту ссылку в браузер:",
   },
 });

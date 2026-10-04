@@ -50,6 +50,19 @@ const copy = bilingual({
     unexpected: "إن لم تكن تتوقع ذلك، اتصل بالأكاديمية فوراً.",
     cta: "عرض في التطبيق",
   },
+  ru: {
+    subject: (p: PickupNoticeEmailProps) => `${p.athleteName} забрали в ${p.at}`,
+    preview: (p: PickupNoticeEmailProps) => `${p.athleteName} забрал ${p.collectedBy} в ${p.at}`,
+    mandatory: "Уведомления о безопасности защищают детей и не могут быть отключены.",
+    eyebrow: "Безопасность",
+    title: (n: string) => `${n} забрали`,
+    collectedBy: "Забрал(а)",
+    time: "Время",
+    where: "Место",
+    recordedBy: "Записал(а)",
+    unexpected: "Если вы этого не ожидали, позвоните в академию немедленно.",
+    cta: "Открыть в приложении",
+  },
 });
 
 export const subject = (p: PickupNoticeEmailProps) => copy(p.locale).subject(p);

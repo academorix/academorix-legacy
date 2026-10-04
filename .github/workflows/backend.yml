@@ -37,6 +37,11 @@ on:
         description: Deploy without running the suite (only for a commit that already passed)
         type: boolean
         default: false
+      env:
+        description: Encore environment to roll out to (prod needs the production environment's approval)
+        type: choice
+        options: [staging, prod]
+        default: staging
 
 concurrency:
   # One backend run per ref; a newer push to main supersedes a queued older one.
@@ -48,7 +53,7 @@ permissions:
 
 env:
   ENCORE_APP: academorix-xt52
-  ENCORE_ENV: staging
+  ENCORE_ENV: ${{ inputs.env || 'staging' }}
 
 jobs:
   test:
@@ -81,9 +86,9 @@ jobs:
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    environment: staging
+    environment: ${{ inputs.env == 'prod' && 'production' || 'staging' }}
     concurrency:
-      group: encore-rollout-staging
+      group: encore-rollout-${{ inputs.env || 'staging' }}
       cancel-in-progress: false # never cancel a half-done rollout
     permissions:
       contents: read
@@ -94,6 +99,7 @@ jobs:
         with:
           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
           project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          # The Encore OAuth client is app-wide (one client deploys every env); it lives in /ci staging.
           env-slug: staging
       - id: guard
         run: |

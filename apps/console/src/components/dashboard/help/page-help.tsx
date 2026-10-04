@@ -172,11 +172,24 @@ function PageHelpDrawer({
 
   return (
     <Drawer.Backdrop isOpen={isOpen} variant="transparent" onOpenChange={onOpenChange}>
+      {/* Size the dialog, not the content: .drawer__content is the fixed full-viewport
+          positioner (inset: 0), so a max-width there pins it to the left edge in LTR. Its
+          placement is aligned with justify-content flex-start/end, which flips under
+          dir="rtl" — so pin the physical side (placement is physical: physicalSide). */}
       <Drawer.Content
-        className={side ? "h-dvh w-full max-w-[440px]" : "max-h-[85dvh]"}
+        className={clsx(
+          placement === "left" && "ltr:justify-start rtl:justify-end",
+          placement === "right" && "ltr:justify-end rtl:justify-start",
+        )}
         placement={placement}
       >
-        <Drawer.Dialog aria-labelledby={headingId} className="flex h-full flex-col">
+        <Drawer.Dialog
+          aria-labelledby={headingId}
+          className={clsx(
+            "flex flex-col",
+            side ? "h-full w-[440px] max-w-[calc(100vw-2rem)]" : "max-h-[85dvh]",
+          )}
+        >
           {side ? null : <Drawer.Handle />}
           <Drawer.CloseTrigger aria-label={t("help.page.close")} />
           <Drawer.Header className="pt-[max(1rem,env(safe-area-inset-top))]">

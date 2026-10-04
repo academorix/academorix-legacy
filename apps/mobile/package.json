@@ -29,6 +29,8 @@
     "@academorix/theming": "workspace:^",
     "@expo-google-fonts/barlow": "^0.4.1",
     "@expo-google-fonts/barlow-condensed": "^0.4.1",
+    "@expo-google-fonts/changa": "^0.4.2",
+    "@expo-google-fonts/tajawal": "^0.4.1",
     "@expo/metro-runtime": "~57.0.16",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@internationalized/date": "^3.12.4",

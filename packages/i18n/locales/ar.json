@@ -13,6 +13,7 @@
   "common.restart.manualTitle": "أغلق التطبيق وافتحه مجددًا",
   "common.restart.manualMessage": "تغيّرت النصوص بالفعل. أغلق Academorix تمامًا ثم افتحه مجددًا ليتغير اتجاه الواجهة.",
   "common.ok": "حسنًا",
+  "common.applyingLanguage": "جارٍ تطبيق اللغة…",
   "common.password.show": "إظهار كلمة المرور",
   "common.password.hide": "إخفاء كلمة المرور",
   "common.comingSoon": "قريبًا",

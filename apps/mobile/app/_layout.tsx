@@ -1,18 +1,6 @@
 import "../global.css";
 
 import { ApiProvider, ConfigEnvironment } from "@academorix/api/react";
-import {
-  Barlow_400Regular,
-  Barlow_500Medium,
-  Barlow_600SemiBold,
-  Barlow_700Bold,
-} from "@expo-google-fonts/barlow";
-import {
-  BarlowCondensed_800ExtraBold,
-  BarlowCondensed_800ExtraBold_Italic,
-  BarlowCondensed_900Black,
-  BarlowCondensed_900Black_Italic,
-} from "@expo-google-fonts/barlow-condensed";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack, usePathname, useRouter } from "expo-router";
@@ -46,6 +34,7 @@ import { SessionProvider, useSession } from "@/lib/session";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
 import { ThemeRuntime } from "@/lib/theme-runtime";
+import { APP_FONTS } from "@/lib/typography";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -66,16 +55,8 @@ function RootStack() {
   const t = useT();
   const [foreground, background] = useThemeColor(["foreground", "background"]);
   const { status, me } = useSession();
-  const [fontsLoaded, fontError] = useFonts({
-    Barlow_400Regular,
-    Barlow_500Medium,
-    Barlow_600SemiBold,
-    Barlow_700Bold,
-    BarlowCondensed_800ExtraBold,
-    BarlowCondensed_800ExtraBold_Italic,
-    BarlowCondensed_900Black,
-    BarlowCondensed_900Black_Italic,
-  });
+  // Barlow / Barlow Condensed and the Arabic faces (Tajawal, Changa) — lib/typography.ts.
+  const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   const ready = (fontsLoaded || !!fontError) && status !== "loading";
   const router = useRouter();
   const pathname = usePathname();

@@ -1,6 +1,8 @@
 import { Text, type TextProps } from "react-native";
 
+import { useScript } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
+import { arabicTextStyle } from "@/lib/typography";
 
 type Props = TextProps & { className?: string };
 
@@ -20,12 +22,16 @@ export function Heading({ className = "", ...props }: Props) {
 /**
  * Page title: Barlow Condensed 800 italic, uppercase, 28px at most — the only italic at
  * energy 1, and on coach surfaces also session/class titles.
+ * Arabic: Changa 700 upright (the font variables swap), no tracking, and a taller line — the
+ * Latin 30px line clips Arabic ascenders and dots.
  */
-export function Title({ className = "", ...props }: Props) {
+export function Title({ className = "", style, ...props }: Props) {
+  const script = useScript();
   return (
     <Text
       accessibilityRole="header"
       className={`font-heading-bold text-[28px] uppercase leading-[30px] text-foreground ${className}`}
+      style={[arabicTextStyle(script, 40), style]}
       {...props}
     />
   );
@@ -35,11 +41,14 @@ export function Body({ className = "", ...props }: Props) {
   return <Text className={`font-body text-foreground ${className}`} {...props} />;
 }
 
-/** The 12px label — the only uppercase UI text (table heads, chip labels, eyebrows). */
-export function Eyebrow({ className = "", ...props }: Props) {
+/** The 12px label — the only uppercase UI text (table heads, chip labels, eyebrows). Arabic has no case and
+ * tracking breaks its joins, so it is plain there. */
+export function Eyebrow({ className = "", style, ...props }: Props) {
+  const script = useScript();
   return (
     <Text
       className={`font-body-semibold text-xs uppercase tracking-wider text-muted ${className}`}
+      style={[arabicTextStyle(script), style]}
       {...props}
     />
   );

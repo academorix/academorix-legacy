@@ -143,33 +143,37 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
           }
           onPress={() => router.push({ pathname: "/safety/pickup/[athleteId]", params })}
         />
-        <LinkRow
-          icon={ClipboardList}
-          title={t("mobile.safety.hub.incidents")}
-          detail={
-            c.incidentsAwaitingSignOff
-              ? t("mobile.safety.hub.awaitingYourSignOff", { count: c.incidentsAwaitingSignOff })
-              : t("mobile.safety.hub.nothingAwaiting")
-          }
-          trailing={
-            c.incidentsAwaitingSignOff ? (
-              <Pill label={t("mobile.safety.common.signOff")} tone="warning" />
-            ) : null
-          }
-          onPress={() =>
-            router.push({ pathname: "/safety/incidents", params: { athleteId: c.athleteId } })
-          }
-        />
-        <LinkRow
-          icon={ToggleRight}
-          title={t("mobile.safety.hub.consents")}
-          detail={
-            c.inTeamPhotos
-              ? t("mobile.safety.hub.consentsDetail")
-              : t("mobile.safety.hub.consentsPhotoOff")
-          }
-          onPress={() => router.push({ pathname: "/safety/consents/[athleteId]", params })}
-        />
+        {moduleOn("incidents") ? (
+          <LinkRow
+            icon={ClipboardList}
+            title={t("mobile.safety.hub.incidents")}
+            detail={
+              c.incidentsAwaitingSignOff
+                ? t("mobile.safety.hub.awaitingYourSignOff", { count: c.incidentsAwaitingSignOff })
+                : t("mobile.safety.hub.nothingAwaiting")
+            }
+            trailing={
+              c.incidentsAwaitingSignOff ? (
+                <Pill label={t("mobile.safety.common.signOff")} tone="warning" />
+              ) : null
+            }
+            onPress={() =>
+              router.push({ pathname: "/safety/incidents", params: { athleteId: c.athleteId } })
+            }
+          />
+        ) : null}
+        {moduleOn("consents") ? (
+          <LinkRow
+            icon={ToggleRight}
+            title={t("mobile.safety.hub.consents")}
+            detail={
+              c.inTeamPhotos
+                ? t("mobile.safety.hub.consentsDetail")
+                : t("mobile.safety.hub.consentsPhotoOff")
+            }
+            onPress={() => router.push({ pathname: "/safety/consents/[athleteId]", params })}
+          />
+        ) : null}
         {moduleOn("medicalRecords") ? (
           <LinkRow
             icon={HeartPulse}
@@ -178,12 +182,14 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
             onPress={() => router.push({ pathname: "/safety/medical/[athleteId]", params })}
           />
         ) : null}
-        <LinkRow
-          icon={Eye}
-          title={t("mobile.safety.hub.accessLog")}
-          detail={t("mobile.safety.hub.accessLogDetail")}
-          onPress={() => router.push({ pathname: "/safety/access/[athleteId]", params })}
-        />
+        {moduleOn("accessLog") ? (
+          <LinkRow
+            icon={Eye}
+            title={t("mobile.safety.hub.accessLog")}
+            detail={t("mobile.safety.hub.accessLogDetail")}
+            onPress={() => router.push({ pathname: "/safety/access/[athleteId]", params })}
+          />
+        ) : null}
       </RowGroup>
     </View>
   );

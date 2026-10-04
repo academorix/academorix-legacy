@@ -6,9 +6,17 @@ import { Wallet } from "lucide-react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { useI18n } from "@/lib/i18n";
+import { useRouteOn } from "@/lib/modules";
 
-/** "Use wallet credit" — opens the split-pay sheet for an invoice; hidden with no usable credit. */
+/**
+ * "Use wallet credit" — opens the split-pay sheet for an invoice; hidden with no usable credit,
+ * and not offered at all (nor the wallet fetched) where the wallet module is off.
+ */
 export function WalletPayButton({ invoiceId }: { invoiceId: Id<"invoice"> }) {
+  return useRouteOn("/wallet") ? <WalletPay invoiceId={invoiceId} /> : null;
+}
+
+function WalletPay({ invoiceId }: { invoiceId: Id<"invoice"> }) {
   const { t } = useI18n();
   const wallet = useWallet();
   const usable = wallet.data?.usable;

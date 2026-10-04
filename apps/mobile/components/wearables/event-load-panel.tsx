@@ -11,16 +11,23 @@ import { Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import { useT } from "@/lib/i18n";
 
+import { useRouteOn } from "@/lib/modules";
+
 import { formatDistance, formatSpeed, formatSpeedValue } from "./units";
 
 type Row = EventLoad["rows"][number];
+
+/** Wearables: not offered (nor fetched) where its module is off in this environment. */
+export function EventLoadPanel(props: { eventId: Id<"event"> }) {
+  return useRouteOn("/footbar") ? <EventLoadPanelBody {...props} /> : null;
+}
 
 /**
  * Coach view of a finished session / match: every rostered player's Footbar data for it.
  * Renders nothing while loading, on error, or when no one on the roster has ever linked
  * Footbar (a team whose sport Footbar doesn't cover never shows an empty panel).
  */
-export function EventLoadPanel({ eventId }: { eventId: Id<"event"> }) {
+function EventLoadPanelBody({ eventId }: { eventId: Id<"event"> }) {
   const t = useT();
   const q = useEventLoad(eventId);
   const d = q.data;

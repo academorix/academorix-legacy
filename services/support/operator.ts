@@ -42,7 +42,11 @@ export const operatorTenants = api(
       const a = caller();
       requireOperatorFlag(a);
       const { tenants } = await tenancy.operatorDirectory({ limit: 500 });
-      log.info("support: operator listed academies", { operator: a.userID, count: tenants.length });
+      log.info("support: operator listed academies", {
+        operator: a.userID,
+        // Customer academies only: demo academies (the App Store review academy) are not counted.
+        count: tenants.filter((t) => !t.isDemo).length,
+      });
       return {
         tenants: tenants.map((t) => ({
           id: t.id,

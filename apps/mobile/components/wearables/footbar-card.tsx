@@ -13,9 +13,19 @@ import { Card } from "@/components/ui/section";
 import { DataNum, Heading } from "@/components/ui/typography";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useRouteOn } from "@/lib/modules";
 
 /** Brand name — not translated. */
 const FOOTBAR = "Footbar";
+
+/** Wearables: not offered (nor fetched) where its module is off in this environment. */
+export function FootbarCard(props: {
+  athleteId: Id<"athlete">;
+  primary?: boolean;
+  hideUnlessLinked?: boolean;
+}) {
+  return useRouteOn("/footbar") ? <FootbarCardBody {...props} /> : null;
+}
 
 /**
  * "Import my Footbar stats" — one athlete's Footbar link. Every state comes from the server's
@@ -26,7 +36,7 @@ const FOOTBAR = "Footbar";
  * `primary` = the connect action is this view's one volt action (off where the screen already
  * has one). `hideUnlessLinked` = render nothing until a link exists (coach profile view).
  */
-export function FootbarCard({
+function FootbarCardBody({
   athleteId,
   primary = true,
   hideUnlessLinked = false,

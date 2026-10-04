@@ -14,6 +14,12 @@ import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 
 import { BAND_TONE } from "./labels";
+import { useRouteOn } from "@/lib/modules";
+
+/** Performance tests & awards: not offered (nor fetched) where its module is off in this environment. */
+export function DevelopmentCard(props: { athleteId: Id<"athlete"> }) {
+  return useRouteOn("/development") ? <DevelopmentCardBody {...props} /> : null;
+}
 
 const BAND_KEY: Record<NormBand, AcademorixMessageKey> = {
   excellent: "mobile.development.card.band.excellent",
@@ -28,7 +34,7 @@ const BAND_KEY: Record<NormBand, AcademorixMessageKey> = {
  * award, and the next fixture / last result. Taps open the full Development screen or the
  * fixtures list. Renders nothing until there is something to show.
  */
-export function DevelopmentCard({ athleteId }: { athleteId: Id<"athlete"> }) {
+function DevelopmentCardBody({ athleteId }: { athleteId: Id<"athlete"> }) {
   const { t } = useI18n();
   const perf = useAthletePerformance(athleteId);
   const awards = useAwards({ athleteId });
@@ -90,8 +96,13 @@ export function DevelopmentCard({ athleteId }: { athleteId: Id<"athlete"> }) {
   );
 }
 
+/** Competition: not offered (nor fetched) where its module is off in this environment. */
+export function FixturesCard(props: { teamIds: readonly Id<"team">[] }) {
+  return useRouteOn("/competition") ? <FixturesCardBody {...props} /> : null;
+}
+
 /** The next fixture and the latest result for the teams the viewer follows. */
-export function FixturesCard({ teamIds }: { teamIds: readonly Id<"team">[] }) {
+function FixturesCardBody({ teamIds }: { teamIds: readonly Id<"team">[] }) {
   const { t } = useI18n();
   const upcoming = useFixtures({ when: "upcoming" });
   const results = useFixtures({ when: "results" });

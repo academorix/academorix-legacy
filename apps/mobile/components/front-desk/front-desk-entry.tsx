@@ -6,13 +6,19 @@ import { DoorOpen } from "lucide-react-native";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
 import { Section } from "@/components/ui/section";
 import { useI18n } from "@/lib/i18n";
+import { useRouteOn } from "@/lib/modules";
+
+/** Front desk: not offered (nor fetched) where its module is off in this environment. */
+export function FrontDeskEntry() {
+  return useRouteOn("/front-desk") ? <FrontDeskEntryBody /> : null;
+}
 
 /**
  * The "Front desk" entry for staff who hold `reception.checkin` (head coaches for their own
  * teams, desk staff everywhere): today's expected / here counts, opening the quick check-in
  * view. Renders nothing for anyone else — the server re-checks every call.
  */
-export function FrontDeskEntry() {
+function FrontDeskEntryBody() {
   const { t } = useI18n();
   const allowed = useCan("reception.checkin");
   const board = useReceptionBoard(undefined, allowed);

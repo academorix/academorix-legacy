@@ -2,6 +2,7 @@ import { queryKeys } from "@academorix/api/react";
 import type { Me, Persona } from "@academorix/domain";
 import { IdentityError, isConsoleOnly, refuseOnMobile } from "@academorix/identity";
 import { useQueryClient } from "@tanstack/react-query";
+import { Image } from "expo-image";
 import * as SecureStore from "expo-secure-store";
 import {
   createContext,
@@ -18,6 +19,7 @@ import { api } from "./api";
 import { identity } from "./identity";
 import { forgetMemberConfig } from "./remote-config";
 import { clearDeviceJourneys } from "./onboarding";
+import { resetPerUserState } from "./session-reset";
 
 const PERSONA_KEY = "academorix.persona";
 
@@ -81,6 +83,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [support, setSupport] = useState(false);
   const supportRef = useRef(false);
 
+  /** Drops everything held for the previous person (see `session-reset.ts`). */
+  const resetClientState = useCallback(
+    () =>
+      resetPerUserState({
+        forgetApiState: () => api.signOut(),
+        queryClient: qc,
+        clearImageCache: () => Promise.all([Image.clearMemoryCache(), Image.clearDiskCache()]),
+        forgetMemberConfig,
+      }),
+    [qc],
+  );
+
   const load = useCallback(
     async (preferred: string | null) => {
       const next = await qc.fetchQuery({ queryKey: queryKeys.me, queryFn: () => api.me() });
@@ -115,10 +129,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   /** A sign-in step finished with a session: load `me` and the persona. */
   const enter = useCallback(async () => {
-    await api.signOut(); // forget any bearer pinned for the previous person
-    qc.clear();
+    // Forget the bearer, cached JWT and every cached read of whoever used the app before.
+    await resetClientState();
     await load(await store.get(PERSONA_KEY));
-  }, [qc, load]);
+  }, [resetClientState, load]);
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<"signed_in" | "two_factor"> => {
@@ -151,8 +165,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const enterSupportSession = useCallback(
     async (token: string) => {
       // Whatever was showing belongs to someone else: nothing cached survives the switch.
+      await resetClientState();
       api.setToken(token);
-      qc.clear();
       try {
         const marker = await api.supportSession();
         if (!marker.actingFor) throw new SupportEnterError("invalid");
@@ -164,39 +178,37 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setPersonaState(next.personas[0] ?? null);
         setStatus("signedIn");
       } catch (e) {
-        api.setToken(null);
-        qc.clear();
+        await resetClientState();
         throw e instanceof SupportEnterError ? e : new SupportEnterError("invalid");
       }
     },
-    [qc],
+    [qc, resetClientState],
   );
 
   const endSupportSession = useCallback(async () => {
     // The support token lived only in memory; the member's own stored session is not touched.
-    api.setToken(null);
     supportRef.current = false;
     setSupport(false);
-    qc.clear();
+    await resetClientState();
     setMe(null);
     setPersonaState(null);
     setStatus("signedOut");
-  }, [qc]);
+  }, [resetClientState]);
 
   const signOut = useCallback(async () => {
     if (supportRef.current) return endSupportSession();
     // Onboarding drafts on this device go with the session (spec 045, 2.6); the server runs stay.
     await clearDeviceJourneys(me?.activeTenantId, me?.user.id);
-    await identity.signOut();
-    await api.signOut();
+    // The server session and the SecureStore token end even if the request fails (offline).
+    await identity.signOut().catch(() => undefined);
     await store.del(PERSONA_KEY);
-    // Remote config (spec 042, 6.5): the Member Config goes, the Bootstrap Config stays.
-    forgetMemberConfig();
-    qc.clear();
+    // API client state (pinned bearer, cached JWT), every cached query, private images and the
+    // Member Config (spec 042, 6.5 — the Bootstrap Config stays).
+    await resetClientState();
     setMe(null);
     setPersonaState(null);
     setStatus("signedOut");
-  }, [qc, me, endSupportSession]);
+  }, [resetClientState, me, endSupportSession]);
 
   const setPersona = useCallback(
     async (p: Persona) => {

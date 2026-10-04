@@ -2,13 +2,17 @@ import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useThemeColor } from "heroui-native";
 
 import { TAB_ICON } from "@/components/brand/tab-icons";
-import { NATIVE_TABS_DIRECTION, useT } from "@/lib/i18n";
+import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/lib/i18n";
+import { nativeTabsLabelStyle } from "@/lib/typography";
+import { useModuleOn } from "@/lib/modules";
 
 /** Family tab set (Brand System mock d): Home · Schedule · Progress · Payments · Family. */
 export default function FamilyTabs() {
   // Active tab: the link role (grass-volt on paper, volt on night); idle: muted.
   const [tint, idle] = useThemeColor(["link", "muted"]);
   const t = useT();
+  const script = useScript();
+  const invoicesOn = useModuleOn("invoices");
   return (
     <NativeTabs
       // Tab order follows the app language (Arabic: first tab on the right), not the device.
@@ -18,6 +22,8 @@ export default function FamilyTabs() {
       sidebarAdaptable
       tintColor={tint}
       iconColor={{ default: idle, selected: tint }}
+      // Arabic labels in the brand's Arabic face, sized so five fit (lib/typography.ts).
+      labelStyle={nativeTabsLabelStyle(script)}
     >
       <NativeTabs.Trigger name="(home)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.home} renderingMode="template" />
@@ -31,7 +37,7 @@ export default function FamilyTabs() {
         <NativeTabs.Trigger.Icon src={TAB_ICON.progress} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.progress")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="(payments)">
+      <NativeTabs.Trigger hidden={!invoicesOn} name="(payments)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.payments} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.payments")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>

@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Section } from "@/components/ui/section";
 import { useI18n } from "@/lib/i18n";
+import { useRouteOn } from "@/lib/modules";
 
 /**
  * Family services under the household: book a court / lane (only when the academy opened
@@ -14,11 +15,16 @@ import { useI18n } from "@/lib/i18n";
  */
 export function FamilyServices() {
   const { t } = useI18n();
-  const bookable = useBookableFacilities();
-  const ids = useMyAcademorixIds();
-  const canBook = !!bookable.data?.enabled && (bookable.data.facilities.length ?? 0) > 0;
+  // A service whose module is off in this environment is neither fetched nor offered.
+  const facilitiesOn = useRouteOn("/facilities");
+  const idsOn = useRouteOn("/academorix-id");
+  const bookable = useBookableFacilities(facilitiesOn);
+  const ids = useMyAcademorixIds(idsOn);
+  const canBook =
+    facilitiesOn && !!bookable.data?.enabled && (bookable.data.facilities.length ?? 0) > 0;
+  const people = idsOn ? (ids.data?.people.length ?? 0) : 0;
   const pending = ids.data?.requests.filter((r) => r.canDecide).length ?? 0;
-  if (!canBook && !ids.data?.people.length) return null;
+  if (!canBook && !people) return null;
   return (
     <Section title={t("mobile.family.services.title")} pictogram="venue">
       <ListGroup className="rounded-md">
@@ -30,7 +36,7 @@ export function FamilyServices() {
             href="/facilities"
           />
         ) : null}
-        {ids.data?.people.length ? (
+        {people ? (
           <Row
             icon={FingerprintPattern}
             title={t("mobile.family.services.idTitle")}

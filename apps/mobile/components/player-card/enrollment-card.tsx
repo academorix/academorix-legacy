@@ -23,6 +23,7 @@ import { useIsWide } from "@/components/ui/adaptive";
 import { pickCardPhoto } from "@/lib/card-photo";
 import { rememberTier, seenTier } from "@/lib/card-tiers";
 import { useT } from "@/lib/i18n";
+import { useModuleOn } from "@/lib/modules";
 import { sportTheme } from "@/lib/sport-theme";
 
 import { AwardSpecialSheet } from "./award-special-sheet";
@@ -162,6 +163,9 @@ function Loaded({
   }, [detail.enrollments, enrollment.sportKey, enrollment.id, a.firstName, a.lastName, hide]);
 
   const [awarding, setAwarding] = useState(false);
+  // Awards is its own module (off in production): no "Award card" where it is off.
+  const awardsOn = useModuleOn("awards");
+  const canAward = x.can.awardSpecial && awardsOn;
 
   return (
     <View className="gap-3">
@@ -194,7 +198,7 @@ function Loaded({
 
       <View className="flex-row flex-wrap items-center justify-end gap-2">
         {x.can.setPhoto ? <PhotoButton athleteId={a.id} x={x} /> : null}
-        {x.can.awardSpecial ? (
+        {canAward ? (
           <Button
             variant="secondary"
             size="sm"
@@ -235,7 +239,7 @@ function Loaded({
         </View>
       ) : null}
       <CardHistory entries={history} />
-      {awarding ? (
+      {awarding && canAward ? (
         <AwardSpecialSheet
           open
           onClose={() => setAwarding(false)}

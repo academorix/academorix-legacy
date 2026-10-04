@@ -3,6 +3,7 @@ import { Pause, Play } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, Pressable, Text, View } from "react-native";
 
+import type { PictoName } from "@/components/brand/pictogram";
 import { Icon } from "@/components/ui/icon";
 import { useT } from "@/lib/i18n";
 
@@ -18,14 +19,37 @@ export const TIP_SLIDES: readonly {
   id: string;
   title: AcademorixMessageKey;
   body: AcademorixMessageKey;
+  /** The tablet Brand Panel's mark for the slide (decorative; the copy carries the meaning). */
+  pictogram: PictoName;
 }[] = [
-  { id: "family", title: "auth.slide.family.title", body: "auth.slide.family.body" }, // i18n-ignore (message keys)
-  { id: "coach", title: "auth.slide.coach.title", body: "auth.slide.coach.body" }, // i18n-ignore (message keys)
-  { id: "front_desk", title: "auth.slide.frontDesk.title", body: "auth.slide.frontDesk.body" }, // i18n-ignore (message keys)
-  { id: "owner", title: "auth.slide.owner.title", body: "auth.slide.owner.body" }, // i18n-ignore (message keys)
+  {
+    id: "family",
+    title: "auth.slide.family.title", // i18n-ignore: catalog key
+    body: "auth.slide.family.body",
+    pictogram: "guardian",
+  },
+  {
+    id: "coach",
+    title: "auth.slide.coach.title", // i18n-ignore: catalog key
+    body: "auth.slide.coach.body",
+    pictogram: "attendance",
+  },
+  {
+    id: "front_desk",
+    title: "auth.slide.frontDesk.title", // i18n-ignore: catalog key
+    body: "auth.slide.frontDesk.body",
+    pictogram: "athlete",
+  },
+  {
+    id: "owner",
+    title: "auth.slide.owner.title", // i18n-ignore: catalog key
+    body: "auth.slide.owner.body",
+    pictogram: "report",
+  },
 ];
 
-const INTERVAL_MS = 7_000;
+/** Time between slides — shared by the Tip Line and the tablet Brand Panel. */
+export const TIP_INTERVAL_MS = 7_000;
 
 export function TipLine({ stopped }: { stopped: boolean }) {
   const t = useT();
@@ -42,7 +66,7 @@ export function TipLine({ stopped }: { stopped: boolean }) {
   const moving = !stopped && !paused && !reduceMotion;
   useEffect(() => {
     if (!moving) return;
-    const id = setTimeout(() => setIndex((i) => (i + 1) % TIP_SLIDES.length), INTERVAL_MS);
+    const id = setTimeout(() => setIndex((i) => (i + 1) % TIP_SLIDES.length), TIP_INTERVAL_MS);
     return () => clearTimeout(id);
   }, [moving, index]);
 

@@ -72,9 +72,13 @@ export const useRequestPersonLink = () => useLinkWrite("requestPersonLink");
 export const useWithdrawPersonLink = () => useLinkWrite("withdrawPersonLink");
 
 // --- family -----------------------------------------------------------------------------------
-export const useMyAcademorixIds = () => {
+export const useMyAcademorixIds = (enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: personLinkKeys.family, queryFn: () => api.myAcademorixIds() });
+  return useQuery({
+    queryKey: personLinkKeys.family,
+    queryFn: () => api.myAcademorixIds(),
+    enabled,
+  });
 };
 export const useDecidePersonLink = () => useLinkWrite("decidePersonLink");
 export const useRevokePersonLink = () => useLinkWrite("revokePersonLink");

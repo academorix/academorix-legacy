@@ -7,7 +7,7 @@ testing every role end to end by hand and by E2E agents.
 | --- | --- | --- |
 | Local (`encore run`) | `bash tools/scripts/seed-env.sh local` (or `pnpm --filter @academorix/backend seed:dev`; `POST /dev/seed-world`) | `ACADEMORIX_DEMO_PASSWORD` from your shell (12+ characters), or none — then sign in with a magic link or `POST /dev/sign-in` |
 | Dev, preview, staging | `bash tools/scripts/seed-env.sh <dev\|preview\|staging>` (`POST /ops/seed-demo`, see `docs/staging.md`) | **from Infisical `DemoAccountPassword`** (that environment's values, `/services/backend`) — the same for every account below |
-| Production | never seeded, never wiped — refused in code | — |
+| Production | only the **App Store review academy** below (`POST /ops/seed-demo` with `{ "mode": "review" }`); the demo world is never seeded there, nothing else is wiped — refused in code | **from Infisical `DemoAccountPassword`** (`prod` values) |
 
 Owner decisions 2026-10-04: every non-production environment holds the same full demo world. Every account below is an email + password
 account with a verified address. The addresses are fictional demo addresses: the seed never mails them, and outside
@@ -62,3 +62,23 @@ provider tokens); saved reports and digests.
 Reset to a clean demo world with `bash tools/scripts/seed-env.sh <env> --reset` — a FULL wipe of every app table
 in every service (real sign-ups included), then the demo world; you type the environment's name to confirm. Ids
 change on every reset; address records by slug, email or name.
+
+## App Store review academy (production)
+
+The one fictional academy production holds, for Apple / Google app review: **Academorix Demo Academy**, slug
+`review`, flagged `tenants.is_demo` (`services/lib/seed/review-world.ts`, `services/tenancy/review-run.ts`). A small
+slice of the demo world: three teams (U10 Boys, U12 Girls, Advanced Swim Squad), about a dozen athletes with their
+guardians and memberships, three coaches, this week's sessions plus registers on past sessions, membership invoices
+with a transfer payment, a kit invoice paid at the desk and an open camp deposit, a consent form waiting for
+signature and a signed code of conduct, and two pickup people.
+
+| Email | Who | Use for |
+| --- | --- | --- |
+| `review@academorix.com` | Sara Al Mansoori — guardian of Adam (U10 Boys) and Layla (swim squad), pays both memberships | the mobile app's family tabs (schedule, attendance, payments, documents, pickup) |
+| `review-coach@academorix.com` | Daniel Costa — head coach U12 Girls, assistant U10 Boys | the mobile app's coach tabs (sessions, registers, rosters) |
+
+Password: the production `DemoAccountPassword` (Infisical `/services/backend`, `prod`) — give it to App Review in
+App Store Connect / Play Console's review notes, nowhere else. Everyone else in the academy is at
+`review.example.com` and is never mailed. Run or refresh it: `docs/staging.md` → "App Store review academy". A
+refresh replaces the academy (new ids; the two accounts keep their sign-in, but must sign in again).
+

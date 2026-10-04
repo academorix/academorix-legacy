@@ -39,3 +39,27 @@ export function isWideBreakpoint(bp: Breakpoint): boolean {
 export function masterPaneWidth(width: number): number {
   return Math.round(Math.min(400, Math.max(300, width * 0.4)));
 }
+
+/**
+ * The auth screens' Auth Frame (spec 044, Requirement 2) on a tablet. Its own threshold, not the
+ * master/detail one: a form beside a brand panel needs room for both, so iPad portrait (≥ 768)
+ * splits while Slide Over, a narrow Split View and phones in landscape keep the one-column frame.
+ *
+ *   < 768        one column (the phone layout), the form capped at `AUTH_FORM_MAX_WIDTH`
+ *   768–1199     form | panel, half and half
+ *   ≥ 1200       form 5/12 | panel 7/12 (the console's xl split)
+ */
+export const AUTH_SPLIT_MIN_WIDTH = 768;
+const AUTH_WIDE_MIN_WIDTH = 1200;
+/** The form column's width cap in either layout (pt). */
+export const AUTH_FORM_MAX_WIDTH = 460;
+
+export type AuthLayout = { split: false } | { split: true; formFlex: number; panelFlex: number };
+
+/** How the Auth Frame lays out at window `width`. Pure; non-finite widths are one column. */
+export function authLayoutFor(width: number): AuthLayout {
+  if (!Number.isFinite(width) || width < AUTH_SPLIT_MIN_WIDTH) return { split: false };
+  return width < AUTH_WIDE_MIN_WIDTH
+    ? { split: true, formFlex: 1, panelFlex: 1 }
+    : { split: true, formFlex: 5, panelFlex: 7 };
+}

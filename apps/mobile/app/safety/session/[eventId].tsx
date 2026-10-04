@@ -466,7 +466,16 @@ function RosterRow({
           ) : null}
         </View>
       </Pressable>
-      {r.hasMedicalAlert ? (
+      {r.hasMedicalAlert && !moduleOn("medicalRecords") ? (
+        // Medical cards are off here (pilot: medical status only): keep the alert, no dead link.
+        <View
+          accessible
+          accessibilityLabel={t("mobile.safety.session.medicalAlertLabel", { name: r.name })}
+          className="size-9 items-center justify-center rounded-full bg-danger-soft"
+        >
+          <Icon as={HeartPulse} size={18} color="danger-soft-foreground" />
+        </View>
+      ) : r.hasMedicalAlert ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("mobile.safety.session.medicalAlertButton", { name: r.name })}

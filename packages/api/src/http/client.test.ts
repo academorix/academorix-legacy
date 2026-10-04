@@ -372,6 +372,18 @@ describe("createHttpClient — session plumbing", () => {
     expect(calls[1]!.headers["authorization"]).toBe("Bearer stored");
   });
 
+  it("signOut and setToken drop the cached JWT, so the next person never inherits it", async () => {
+    const invalidate = vi.fn();
+    const { api } = client(() => json(snapshot()), {
+      auth: { kind: "bearer", token: async () => "jwt", invalidate },
+    });
+    await api.signOut();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    api.setToken("support");
+    api.setToken(null);
+    expect(invalidate).toHaveBeenCalledTimes(3);
+  });
+
   it("demoAccounts is [] unless a local development build asks the backend", async () => {
     const { api, calls } = client(() => json({ accounts: [] }));
     expect(await api.demoAccounts()).toEqual([]);

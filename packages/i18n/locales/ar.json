@@ -13,6 +13,7 @@
   "common.restart.manualTitle": "أغلق التطبيق وافتحه مجددًا",
   "common.restart.manualMessage": "تغيّرت النصوص بالفعل. أغلق Academorix تمامًا ثم افتحه مجددًا ليتغير اتجاه الواجهة.",
   "common.ok": "حسنًا",
+  "common.applyingLanguage": "جارٍ تطبيق اللغة…",
   "common.password.show": "إظهار كلمة المرور",
   "common.password.hide": "إخفاء كلمة المرور",
   "common.comingSoon": "قريبًا",
@@ -4926,5 +4927,9 @@
   "mobile.labels.assistant.can.summariseThreads": "تلخيص المحادثات الطويلة",
   "mobile.labels.assistant.can.translate": "ترجمة الرسائل بين الإنجليزية والعربية",
   "mobile.labels.assistant.can.explainProgress": "شرح تقدّمك بكلمات بسيطة",
-  "mobile.labels.assistant.can.drillOfWeek": "اقتراح تمرين الأسبوع"
+  "mobile.labels.assistant.can.drillOfWeek": "اقتراح تمرين الأسبوع",
+  "mobile.commerce.payOffline.title": "الدفع في الأكاديمية",
+  "mobile.commerce.payOffline.invoice": "الدفع بالبطاقة غير متاح في التطبيق بعد. ادفع للأكاديمية مباشرة (تحويل بنكي أو نقدًا) وستسجّل الدفعة على هذه الفاتورة.",
+  "mobile.commerce.payOffline.order": "الدفع بالبطاقة غير متاح في التطبيق بعد. ادفع للأكاديمية مباشرة (تحويل بنكي أو نقدًا) وستسجّل الدفعة على هذا الطلب.",
+  "mobile.safety.session.medicalAlertLabel": "تنبيه طبي لـ {name}"
 }

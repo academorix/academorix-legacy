@@ -7,7 +7,7 @@ import { useApi } from "./api-context";
 
 /*
  * Tenancy hooks — the data `@academorix/tenancy`'s TenantProvider is fed from.
- * Switching tenant changes every read, so it invalidates the whole cache.
+ * Switching tenant changes every read, so it resets the whole cache (see `useSwitchTenant`).
  */
 
 export const tenancyKeys = {
@@ -34,8 +34,18 @@ export const useSwitchTenant = () => {
         idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
       }),
     onSuccess: async (snapshot) => {
+      // Nothing read in the previous academy may show in the next one, not even while it
+      // refetches: cancel what is in flight, then *reset* every read (data dropped, active ones
+      // refetched) instead of invalidating it (which keeps the old data on screen until then).
+      // The snapshot is replaced; `me` (the person, not the academy) is refreshed in place.
+      const academyRead = (q: { queryKey: readonly unknown[] }) =>
+        q.queryKey[0] !== tenancyKeys.snapshot[0] && q.queryKey[0] !== "me";
+      await qc.cancelQueries({ predicate: academyRead });
       qc.setQueryData(tenancyKeys.snapshot, snapshot);
-      await qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== tenancyKeys.snapshot[0] });
+      await Promise.all([
+        qc.resetQueries({ predicate: academyRead }),
+        qc.invalidateQueries({ queryKey: ["me"] }),
+      ]);
     },
   });
 };

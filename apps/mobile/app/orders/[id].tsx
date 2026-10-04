@@ -24,6 +24,7 @@ import {
   RETURN_STATUS,
 } from "@/components/commerce/labels";
 import { OrderTimeline } from "@/components/commerce/order-timeline";
+import { PayOfflineNote } from "@/components/commerce/pay-offline-note";
 import { KeyValue, NavRow, RowDivider } from "@/components/commerce/rows";
 import { INVOICE } from "@/components/status";
 import { Icon } from "@/components/ui/icon";
@@ -32,8 +33,10 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DisplayNum, Eyebrow } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
+import { useRouteOn } from "@/lib/modules";
 import { useSignedIn } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
+import { useCardPayments } from "@/lib/stripe-provider";
 
 /**
  * One order: where it is (tracker), what's on it (lines with child, variant, discount and
@@ -69,6 +72,16 @@ function OrderBody({
   const paidFromWallet = o.paidFromWallet.amountMinor > 0;
   const paidByCard = o.paidByCard.amountMinor > 0;
   const kitLines = o.lines.filter((l) => l.kind === "kit");
+  // The pay sheet takes a card (Stripe) and / or wallet credit: with neither available here,
+  // no Pay button — the family pays the academy directly. Help requests and returns are their
+  // own module (off in production): not offered when it is off.
+  const cardsReady = useCardPayments().state === "ready";
+  const walletOn = useRouteOn("/wallet");
+  const casesOn = useRouteOn("/cases");
+  const returnsOn = useRouteOn("/return");
+  const canPay = o.can.pay && (cardsReady || walletOn);
+  const canReturn = o.can.requestReturn && kitLines.length > 0 && returnsOn;
+  const canOpenCase = o.can.openCase && casesOn;
 
   return (
     <Screen onRefresh={onRefresh}>
@@ -92,7 +105,7 @@ function OrderBody({
             <KeyValue label={t("mobile.orders.detail.promoCode")} value={o.promoCode} />
           ) : null}
         </View>
-        {o.can.pay ? (
+        {canPay ? (
           <Button
             size="lg"
             onPress={() => router.push({ pathname: "/pay-split", params: { orderId: o.id } })}
@@ -102,6 +115,8 @@ function OrderBody({
               {t("mobile.orders.detail.payAmount", { amount: formatMoney(due) })}
             </Button.Label>
           </Button>
+        ) : o.can.pay ? (
+          <PayOfflineNote what="order" />
         ) : toPay ? (
           <Text className="font-body text-sm text-muted">
             {t("mobile.orders.detail.onlyPayer", { name: o.payer.name })}
@@ -325,7 +340,7 @@ function OrderBody({
         </Section>
       ) : null}
 
-      {o.cases.length > 0 ? (
+      {casesOn && o.cases.length > 0 ? (
         <Section title={t("mobile.orders.detail.helpRequests")}>
           <Card className="p-0">
             {o.cases.map((c, i) => (
@@ -349,9 +364,9 @@ function OrderBody({
         </Section>
       ) : null}
 
-      {o.can.requestRefund || (o.can.requestReturn && kitLines.length > 0) || o.can.openCase ? (
+      {o.can.requestRefund || canReturn || canOpenCase ? (
         <View className="gap-2">
-          {o.can.requestReturn && kitLines.length > 0 ? (
+          {canReturn ? (
             <Button
               variant="secondary"
               onPress={() =>
@@ -381,7 +396,7 @@ function OrderBody({
               </Button.Label>
             </Button>
           ) : null}
-          {o.can.openCase ? (
+          {canOpenCase ? (
             <Button
               variant="ghost"
               onPress={() => router.push({ pathname: "/cases/new", params: { orderId: o.id } })}

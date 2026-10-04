@@ -110,9 +110,13 @@ export const useCreateFacilityBooking = () => useFacilityWrite("createFacilityBo
 export const useCancelFacilityBooking = () => useFacilityWrite("cancelFacilityBooking");
 
 // --- app --------------------------------------------------------------------------------------
-export const useBookableFacilities = () => {
+export const useBookableFacilities = (enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: facilityKeys.bookable, queryFn: () => api.bookableFacilities() });
+  return useQuery({
+    queryKey: facilityKeys.bookable,
+    queryFn: () => api.bookableFacilities(),
+    enabled,
+  });
 };
 export const useFacilityAvailability = (
   resourceId: Id<"resource"> | null,

@@ -6,6 +6,7 @@ import { Button } from "heroui-native";
 import { Fragment } from "react";
 import { Text, View } from "react-native";
 
+import { PayOfflineNote } from "@/components/commerce/pay-offline-note";
 import { WalletPayButton } from "@/components/commerce/wallet-pay-button";
 import { isPayable } from "@/components/family/money";
 import { PayerNote } from "@/components/family/payer-note";
@@ -18,6 +19,7 @@ import { Card, Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
 import { useSignedIn } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
+import { useCardPayments } from "@/lib/stripe-provider";
 
 /** F6 — one child's invoice: lines, totals, and (payer only) pay with a saved method. */
 export default function InvoiceDetail() {
@@ -26,6 +28,9 @@ export default function InvoiceDetail() {
   const { me } = useSignedIn();
   const q = useInvoice(id as Id<"invoice">);
   const family = useFamily();
+  // No card payments (no Stripe test key, or the academy doesn't take cards): no Pay button —
+  // the family pays the academy directly and the academy records it.
+  const cardsReady = useCardPayments().state === "ready";
 
   return (
     <>
@@ -122,20 +127,27 @@ export default function InvoiceDetail() {
               {payable ? (
                 isPayer ? (
                   <View className="gap-2">
-                    <Button
-                      size="lg"
-                      variant={overdue ? "danger" : "primary"}
-                      onPress={() =>
-                        router.push({ pathname: "/pay/[invoiceId]", params: { invoiceId: inv.id } })
-                      }
-                      accessibilityLabel={t("mobile.invoice.pay", {
-                        amount: formatMoney(inv.amountDue),
-                      })}
-                    >
-                      <Button.Label className="font-body-semibold">
-                        {t("mobile.invoice.pay", { amount: formatMoney(inv.amountDue) })}
-                      </Button.Label>
-                    </Button>
+                    {cardsReady ? (
+                      <Button
+                        size="lg"
+                        variant={overdue ? "danger" : "primary"}
+                        onPress={() =>
+                          router.push({
+                            pathname: "/pay/[invoiceId]",
+                            params: { invoiceId: inv.id },
+                          })
+                        }
+                        accessibilityLabel={t("mobile.invoice.pay", {
+                          amount: formatMoney(inv.amountDue),
+                        })}
+                      >
+                        <Button.Label className="font-body-semibold">
+                          {t("mobile.invoice.pay", { amount: formatMoney(inv.amountDue) })}
+                        </Button.Label>
+                      </Button>
+                    ) : (
+                      <PayOfflineNote what="invoice" />
+                    )}
                     <WalletPayButton invoiceId={inv.id} />
                   </View>
                 ) : (

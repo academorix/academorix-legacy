@@ -1,13 +1,15 @@
 import type { ModuleKey } from "@academorix/api";
 
 import { moduleOn } from "./config";
+import { useLiveModulesVersion } from "./remote-config";
 
 /*
  * Mobile routes → module flags (`MODULE_FLAGS` in @academorix/api). The first matching prefix
  * wins, so list the more specific paths first. A path with no entry is always available.
  *
- * One rule for hidden modules: the entry is not offered (tabs are hidden, see the coach tab
- * layout) and a route reached anyway (a deep link, a stale push) is replaced by the
+ * One rule for hidden modules: the entry is not offered — every tab, card, row or button that
+ * leads into a module checks `useModuleOn(key)` / `useRouteOn(path)` and renders nothing when
+ * it is off (so it never fetches either) — and a route reached anyway (a deep link, a stale push) is replaced by the
  * "Coming soon" screen (`app/coming-soon.tsx`, wired in `app/_layout.tsx`) — never a screen
  * on demo data. Paths are expo-router pathnames (route groups like `(plans)` are not in them).
  */
@@ -47,6 +49,8 @@ const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] =
   ["/safety/incident", "incidents"],
   ["/safety/report-incident", "incidents"],
   ["/safety/concern", "raiseConcern"],
+  ["/safety/access", "accessLog"],
+  ["/safety/consents", "consents"],
   ["/safety/alerts", "emergency"],
   ["/safety/roll-call", "emergency"],
   ["/safety", "pickup"],
@@ -69,4 +73,22 @@ export function moduleForPath(path: string): ModuleKey | null {
 export function hiddenModuleAt(path: string): ModuleKey | null {
   const key = moduleForPath(path);
   return key !== null && !moduleOn(key) ? key : null;
+}
+
+/** Whether a route is available here (its module is on, or it belongs to none). */
+export const routeOn = (path: string): boolean => hiddenModuleAt(path) === null;
+
+/**
+ * Whether an entry point into `key` may be offered. Re-renders when the live module set from
+ * the Member Config changes (spec 042), so a module pulled remotely disappears without a reload.
+ */
+export function useModuleOn(key: ModuleKey): boolean {
+  useLiveModulesVersion();
+  return moduleOn(key);
+}
+
+/** `useModuleOn` for a link target: `useRouteOn("/wallet")`. */
+export function useRouteOn(path: string): boolean {
+  useLiveModulesVersion();
+  return routeOn(path);
 }

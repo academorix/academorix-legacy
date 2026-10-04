@@ -3,8 +3,9 @@ import type { EntityManager, MikroORM } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 
-import { resetAllowed, type SeedEnvironment } from "./policy";
-import { purgeTenantRows, type DemoDataOptions } from "./tenant-data";
+import { resetAllowed, reviewSeedAllowed, type SeedEnvironment } from "./policy";
+import { REVIEW_TENANT } from "./review-world";
+import { purgeOneTenantRows, purgeTenantRows, type DemoDataOptions } from "./tenant-data";
 
 /*
  * The FULL wipe behind `POST /ops/reset-demo` (owner decision 2026-10-04): every row of every
@@ -96,4 +97,33 @@ export async function purgeAllRows(
   for (const t of g.retained) retained.add(t);
   out.retained = [...retained].sort();
   return out;
+}
+
+// --- the App Store review academy's refresh (the one purge production runs) ---------------------
+
+export interface PurgeReviewTenantRequest {
+  /** The review academy's tenant id (`ten_…`). */
+  tenantId: string;
+  /** Must be the review academy's slug: asserted before any statement runs. */
+  slug: string;
+}
+
+/**
+ * Delete the review academy's rows from this service's tenant-owned tables — that one tenant
+ * only, an explicit tenant predicate on every statement (`purgeOneTenantRows`); global tables
+ * are never touched (except this tenant's `known_tenants` row). Refused (not_found) where the
+ * review academy may not live, and for any slug but the review academy's.
+ */
+export async function purgeReviewTenantRows(
+  service: string,
+  orm: MikroORM,
+  req: PurgeReviewTenantRequest,
+  opts: DemoDataOptions = {},
+  env: SeedEnvironment = appMeta().environment,
+): Promise<PurgeAllResponse> {
+  if (!reviewSeedAllowed(env)) throw APIError.notFound("not found");
+  if (req.slug !== REVIEW_TENANT.slug)
+    throw APIError.failedPrecondition("only the review academy may be purged this way");
+  const r = await purgeOneTenantRows(orm, req.tenantId, opts);
+  return { service, deleted: r.deleted, retained: [...r.retained].sort() };
 }

@@ -34,6 +34,17 @@
   /* display role: Barlow Condensed 900 italic — pair with `uppercase`. */
   --font-display: "BarlowCondensed_900Black_Italic";
   --font-display-upright: "BarlowCondensed_900Black";
+  /*
+   * Arabic swaps every --font-* above for Tajawal / Changa and sets --tracking-* to 0 at
+   * runtime (lib/typography.ts). Tailwind's tracking scale is restated here so Uniwind
+   * registers the variables and the runtime update reaches `tracking-*` classes.
+   */
+  --tracking-tighter: -0.05em;
+  --tracking-tight: -0.025em;
+  --tracking-normal: 0em;
+  --tracking-wide: 0.025em;
+  --tracking-wider: 0.05em;
+  --tracking-widest: 0.1em;
 
   /* Primitives */
   --color-volt: oklch(0.92 0.209 130);

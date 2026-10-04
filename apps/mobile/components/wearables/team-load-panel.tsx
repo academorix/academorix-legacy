@@ -12,15 +12,21 @@ import { Sparkline } from "@/components/viz/sparkline";
 import { useI18n } from "@/lib/i18n";
 
 import { formatDistance } from "./units";
+import { useRouteOn } from "@/lib/modules";
 
 const WEEKS = 6;
+
+/** Wearables: not offered (nor fetched) where its module is off in this environment. */
+export function TeamLoadPanel(props: { teamId: Id<"team"> }) {
+  return useRouteOn("/footbar") ? <TeamLoadPanelBody {...props} /> : null;
+}
 
 /**
  * Coach-only weekly Footbar load for a team: per player, total distance over the last six
  * weeks and a weekly-distance trend (scaled to the squad's busiest week). Hidden when no one
  * on the roster has linked Footbar. Tapping a player opens their sessions.
  */
-export function TeamLoadPanel({ teamId }: { teamId: Id<"team"> }) {
+function TeamLoadPanelBody({ teamId }: { teamId: Id<"team"> }) {
   const { t } = useI18n();
   const q = useTeamLoad(teamId, WEEKS);
   const d = q.data;

@@ -5,9 +5,15 @@ import { Pressable, Text, View } from "react-native";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import { useT } from "@/lib/i18n";
+import { useRouteOn } from "@/lib/modules";
+
+/** Coach Studio: not offered (nor fetched) where its module is off in this environment. */
+export function MyRoleSection() {
+  return useRouteOn("/my-role") ? <MyRoleSectionBody /> : null;
+}
 
 /** Home-screen teaser for "My role": the latest shared boards / lineups the athlete is in. */
-export function MyRoleSection() {
+function MyRoleSectionBody() {
   const t = useT();
   const roles = useMyRoles();
   const list = roles.data ?? [];

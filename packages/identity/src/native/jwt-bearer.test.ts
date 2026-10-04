@@ -32,6 +32,47 @@ describe("jwtBearerAuth", () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
+  it("never hands the previous person's JWT to the next session after invalidate()", async () => {
+    const session = memoryTokenStore("sess-a");
+    const fetch = vi.fn(async (_u: RequestInfo | URL, init?: RequestInit) => {
+      const bearer = (init!.headers as Record<string, string>).authorization;
+      const who = bearer === "Bearer sess-a" ? "a" : "b";
+      return new Response(JSON.stringify({ token: `${jwt(Date.now() / 1000 + 600)}.${who}` }), {
+        status: 200,
+      });
+    });
+    const auth = jwtBearerAuth({ authBaseURL: "http://api/auth", session, fetch });
+    expect(await auth.token()).toMatch(/\.a$/);
+    // Sign out A, sign in B: the session token changes and the client invalidates.
+    auth.invalidate();
+    await session.set("sess-b");
+    expect(await auth.token()).toMatch(/\.b$/);
+  });
+
+  it("drops a mint that was in flight when invalidate() ran", async () => {
+    const session = memoryTokenStore("sess-a");
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let calls = 0;
+    const fetch = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) await gate; // A's mint is still on the wire at sign-out
+      return new Response(JSON.stringify({ token: `${jwt(Date.now() / 1000 + 600)}.${calls}` }), {
+        status: 200,
+      });
+    });
+    const auth = jwtBearerAuth({ authBaseURL: "http://api/auth", session, fetch });
+    const stale = auth.token();
+    await Promise.resolve();
+    auth.invalidate();
+    await session.set("sess-b");
+    const next = auth.token(); // does not join A's mint
+    release();
+    expect(await stale).toBeNull();
+    expect(await next).toMatch(/\.2$/);
+    expect(await auth.token()).toMatch(/\.2$/); // the stale JWT was never cached
+  });
+
   it("stores a rotated session token and falls back to it when the token endpoint fails", async () => {
     const session = memoryTokenStore("old");
     const fetch = vi.fn(

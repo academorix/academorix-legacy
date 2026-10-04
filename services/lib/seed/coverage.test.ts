@@ -79,7 +79,9 @@ async function rowsByTable(): Promise<Map<string, number>> {
 const report = (r: { steps: unknown; coverage: unknown }) =>
   console.log(JSON.stringify({ steps: r.steps, coverage: r.coverage }, null, 1));
 
-describe("demo world coverage", () => {
+// Opt-in (SEED_COVERAGE=1): three full demo-world runs take ~45 min, longer than an Encore Cloud
+// build's test budget, so the deploy build skips them; GitHub CI (backend.yml) runs them.
+describe.skipIf(!process.env.SEED_COVERAGE)("demo world coverage", () => {
   it("a full reset then the demo world: every tenant-owned table has rows", async () => {
     const r = await tenancy.runDemoSeed({ mode: "reset" });
     report(r);

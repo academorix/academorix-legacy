@@ -299,6 +299,33 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PUT /iam/grants/:id/revoke",
     impl: (c) => (id) => wire(c.enc.iam.revokeGrant(id)),
   },
+  // --- theming (spec 043: services/tenancy/theme.ts, services/identity/appearance.ts) -----
+  tenantTheme: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/theme",
+    impl: (c) => () => wire(c.enc.tenancy.tenantTheme()),
+  },
+  saveTenantTheme: {
+    service: "tenancy",
+    endpoint: "PATCH /tenancy/theme",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.saveTenantTheme({
+          idempotencyKey: input.idempotencyKey,
+          theme: input.theme ? { ...input.theme, logo: { ...input.theme.logo } } : null,
+        }),
+      ),
+  },
+  myAppearance: {
+    service: "identity",
+    endpoint: "GET /identity/me/appearance",
+    impl: (c) => () => wire(c.enc.identity.myAppearance()),
+  },
+  saveMyAppearance: {
+    service: "identity",
+    endpoint: "PATCH /identity/me/appearance",
+    impl: (c) => (input) => wire(c.enc.identity.saveMyAppearance({ ...input })),
+  },
   // --- account + business entities (services/tenancy/account.ts) ------------------------
   account: {
     service: "tenancy",

@@ -10,7 +10,8 @@
     "./assets/*": "./assets/*",
     "./pictograms": "./pictograms.ts",
     "./sport-patterns": "./sport-patterns.ts",
-    "./card-frames": "./card-frames.ts"
+    "./card-frames": "./card-frames.ts",
+    "./theme-definitions": "./theme-definitions.ts"
   },
   "main": "./pictograms.ts",
   "types": "./pictograms.ts",

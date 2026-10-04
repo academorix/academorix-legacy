@@ -24,6 +24,8 @@ export const TenantRow = defineEntity({
     businessType: p.text(),
     logoUrl: p.text().nullable(),
     brandColor: p.text(),
+    /** Spec 043 Tenant Theme Input (null = baseline). INTEGRATION(049): moves to `branding.theme`. */
+    theme: p.json<Record<string, unknown>>().nullable(),
     reportingCurrency: p.text(),
     sports: p
       .json<{ sportKey: string; enabled: boolean; terminology?: Record<string, string> }[]>()

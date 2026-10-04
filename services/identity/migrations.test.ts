@@ -32,6 +32,7 @@ describe("identity migrations", () => {
         "session",
         "twoFactor",
         "user",
+        "user_preferences",
         "verification",
       ].sort(),
     );

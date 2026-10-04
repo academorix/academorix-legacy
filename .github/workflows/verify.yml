@@ -40,9 +40,14 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       - run: pnpm format:check
       - run: pnpm lint
+      # services' typecheck runs `encore gen wrappers` first.
+      - name: Install the Encore CLI
+        run: |
+          curl -fsSL https://encore.dev/install.sh | bash
+          echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
       - run: pnpm typecheck
 
   unit-tests:
@@ -62,7 +67,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       # The Encore backend has its own workflow (backend.yml: encore test, then the staging rollout).
       - run: pnpm exec turbo run test --filter=!@academorix/backend
 
@@ -83,7 +88,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       - run: pnpm build
 
   e2e-console:
@@ -104,7 +109,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       - name: Install Playwright browsers
         run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium firefox webkit
       - name: Run console E2E tests
@@ -137,7 +142,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       - name: Install Playwright browsers
         run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium firefox webkit
       - name: Run landing E2E tests
@@ -170,7 +175,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       - name: Install Playwright browsers
         run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
       - name: Run accessibility tests (report only)
@@ -198,7 +203,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       - name: Install Lighthouse CI
         run: npm install -g @lhci/cli@0.14.x
       - name: Build landing
@@ -228,7 +233,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       - name: Check console bundle size
         run: pnpm budget:console
 
@@ -246,7 +251,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       - name: Install Maestro
         run: |
           brew install mobile-dev-tools/tap/maestro

@@ -120,6 +120,11 @@ export const MODULE_FLAGS = {
   // --- communication ----------------------------------------------------------------
   announcements: { label: "Announcements & delivery log", pilot: true },
   messages: { label: "Messaging threads", pilot: false },
+  marketing: {
+    label: "Marketing",
+    pilot: false,
+    note: "spec 048 Phase 1 (+ SMS). On in staging/production once legal review of the consent text and the SMS sender registration are done.",
+  },
   reports: { label: "Reports & exports", pilot: false },
   frontDesk: { label: "Front desk", pilot: false },
 } as const satisfies Record<string, ModuleFlag>;
@@ -270,6 +275,19 @@ export const CAPABILITY_FLAGS = {
     default: { development: false, staging: false, production: false },
     tenantOverridable: true,
     userOverridable: true,
+  },
+  /**
+   * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
+   * development, off in staging / production until the realtime path is proven; a Platform
+   * Operator can turn it on for a pilot academy. With it off, boards open single-editor.
+   */
+  "collaboration.liveBoards": {
+    label: "Live Boards (co-editing)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
   },
 } as const satisfies Record<string, FlagDefinition>;
 

@@ -1,0 +1,165 @@
+import {
+  ACADEMORIX_FONT_BASELINE,
+  ACADEMORIX_VETTED_FONTS,
+} from "@academorix/brand/theme-definitions";
+import { withTenant } from "@academorix/db";
+import {
+  defineFonts,
+  isBaselineInput,
+  normaliseColor,
+  readTenantTheme,
+  validateTenantTheme,
+  type TenantThemeInput,
+} from "@academorix/theming";
+import { api, APIError, type Header } from "encore.dev/api";
+
+import { can, requirePermission, tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import type { TenantThemeInputWire, TenantThemeWire } from "../lib/contracts/tenancy";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { tenantUpdated } from "./events";
+import { getOrm } from "./orm";
+import { tenantById } from "./tree";
+
+/*
+ * The academy's Tenant Theme Input (spec 043): logo pair, primary + accent colour, radius step,
+ * typeface, default mode and whether members may change mode.
+ *
+ *   GET   /tenancy/theme   any member of the active academy (the app paints with it)
+ *   PATCH /tenancy/theme   `settings.tenant.edit`; idempotent; validated with @academorix/theming
+ *                          (the same rules the Branding page shows), colours stored as oklch,
+ *                          audited, `tenant-updated` published.
+ *
+ * Branding ships on every plan (owner, 2026-10-04) — INTEGRATION(042): gate behind the
+ * `branding` entitlement here when plans start to differ.
+ * INTEGRATION(049): becomes the settings key `branding.theme` (tenant scope, custom page).
+ */
+
+const FONTS = defineFonts({ baseline: ACADEMORIX_FONT_BASELINE, fonts: ACADEMORIX_VETTED_FONTS });
+
+/** The theme as stored (null = never set, reset, or unreadable). */
+export const storedTheme = (raw: unknown): TenantThemeInput | null => readTenantTheme(raw);
+
+/** An input equal to the defaults is stored as null (the baseline). */
+const isDefault = (t: TenantThemeInput) =>
+  isBaselineInput(t) && t.defaultMode === "dark" && t.allowUserMode;
+
+type RefusalFinding = { code: string; subject: string; expected: string | null };
+
+/**
+ * 7.5: a refused theme carries its findings — `findings` for the Branding page, and `fields`
+ * (field = the control, message = the finding code) for the shared http error mapping.
+ */
+const refused = (message: string, findings: RefusalFinding[]) =>
+  APIError.invalidArgument(message).withDetails({
+    findings,
+    fields: findings.map((f) => ({ field: f.subject, message: f.code })),
+  });
+
+/** The stored theme on the wire (summaries for email, the theme endpoint). */
+export const themeWire = (raw: unknown): TenantThemeInputWire | null => toWire(storedTheme(raw));
+
+const toWire = (t: TenantThemeInput | null): TenantThemeInputWire | null =>
+  t && {
+    logo: { ...t.logo },
+    primary: t.primary,
+    accent: t.accent,
+    radius: t.radius,
+    fontId: t.fontId,
+    defaultMode: t.defaultMode,
+    allowUserMode: t.allowUserMode,
+  };
+
+/** `GET /tenancy/theme` — the active academy's theme. */
+export const tenantTheme = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/theme" },
+  async (): Promise<TenantThemeWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const t = await withTenant(await getOrm(), a, async (em) => tenantById(em, a.tenantID));
+      return {
+        tenantId: a.tenantID,
+        theme: toWire(storedTheme(t.theme)),
+        canEdit: can(a, "settings.tenant.edit", null),
+      };
+    }),
+);
+
+export interface SaveTenantThemeRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** null resets to the Academorix defaults. */
+  theme: TenantThemeInputWire | null;
+}
+
+/** `PATCH /tenancy/theme` — save (or reset) the academy's theme. */
+export const saveTenantTheme = api(
+  { expose: true, auth: true, method: "PATCH", path: "/tenancy/theme" },
+  async (req: SaveTenantThemeRequest): Promise<TenantThemeWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.tenant.edit", null);
+      const read = req.theme ? readTenantTheme(req.theme) : null;
+      if (req.theme && !read) throw APIError.invalidArgument("theme is not an object");
+      const input = read && isDefault(read) ? null : read;
+      if (read) {
+        // Unknown enum values are defaulted by readTenantTheme; refuse them explicitly instead.
+        if (req.theme!.radius !== read.radius)
+          throw refused("radius is none | sm | md | lg | full", [
+            { code: "BRAND_TENANT_RADIUS_INVALID", subject: "radius", expected: null },
+          ]);
+        if (req.theme!.defaultMode !== read.defaultMode)
+          throw refused("defaultMode is light | dark | system", [
+            { code: "BRAND_TENANT_MODE_INVALID", subject: "defaultMode", expected: null },
+          ]);
+        const errors = validateTenantTheme(read, { fonts: FONTS }).filter(
+          (f) => f.severity === "error",
+        );
+        if (errors.length)
+          throw refused(
+            `theme refused: ${errors.map((f) => f.code).join(", ")}`,
+            errors.map((f) => ({ code: f.code, subject: f.subject, expected: f.expected ?? null })),
+          );
+      }
+      if (input) {
+        // 1.1: colours are stored as oklch.
+        input.primary = normaliseColor(input.primary);
+        input.accent = normaliseColor(input.accent);
+      }
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveTenantTheme", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const before = await withTenant(orm, a, async (em) => {
+            const t = await tenantById(em, a.tenantID);
+            const prev = storedTheme(t.theme);
+            t.theme = input ? { version: 1, ...input } : null;
+            await em.flush();
+            return prev;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "settings.updated",
+            scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",
+            target: { type: "settings", id: a.tenantID, label: "Branding" },
+            changes: [
+              { field: "theme", before: toWire(before), after: toWire(input), class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          await tenantUpdated.publish({
+            version: 1,
+            tenantId: a.tenantID,
+            fields: ["theme"],
+            occurredAt: new Date().toISOString(),
+          });
+          return {
+            tenantId: a.tenantID,
+            theme: toWire(input),
+            canEdit: true,
+          };
+        },
+      );
+    }),
+);

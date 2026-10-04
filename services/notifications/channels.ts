@@ -35,6 +35,15 @@ export type SendOutcome =
 
 export const EMAIL_FROM = "Academorix <notifications@academorix.com>";
 
+/** "Elite Academy via Academorix <notifications@academorix.com>" — the name stripped of address syntax. */
+export function fromWithName(name: string): string {
+  const clean = name
+    .replace(/[<>"\r\n@]/g, "")
+    .trim()
+    .slice(0, 60);
+  return clean ? `${clean} via Academorix <notifications@academorix.com>` : EMAIL_FROM;
+}
+
 const redact = (s: string) => `…${createHash("sha256").update(s).digest("hex").slice(0, 8)}`;
 
 export async function sendEmail(input: {
@@ -43,6 +52,11 @@ export async function sendEmail(input: {
   html: string;
   text: string;
   idempotencyKey: string;
+  /** Display name shown before the address (marketing: the academy's from-name). */
+  fromName?: string | null;
+  replyTo?: string | null;
+  /** Extra headers, e.g. `List-Unsubscribe` on marketing mail (spec 048). */
+  headers?: Record<string, string>;
 }): Promise<SendOutcome> {
   const key = read(resendApiKey);
   if (!key) {
@@ -65,11 +79,13 @@ export async function sendEmail(input: {
         "idempotency-key": input.idempotencyKey,
       },
       body: JSON.stringify({
-        from: EMAIL_FROM,
+        from: input.fromName ? fromWithName(input.fromName) : EMAIL_FROM,
         to: [input.to],
         subject: input.subject,
         html: input.html,
         text: input.text,
+        ...(input.replyTo ? { reply_to: input.replyTo } : {}),
+        ...(input.headers ? { headers: input.headers } : {}),
       }),
     });
     const body = (await r.json().catch(() => ({}))) as { id?: string; name?: string };

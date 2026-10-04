@@ -1,0 +1,863 @@
+import {
+  campaignEditable,
+  canTransitionCampaign,
+  isMarketingChannel,
+  needsApproval,
+  sendTimes,
+  validateContent,
+  validateSchedule,
+  type AudienceFilters,
+  type CampaignSchedule,
+  type CampaignState,
+  type MarketingChannel,
+  type MarketingContent,
+  type MarketingLocale,
+} from "@academorix/domain";
+import {
+  decodeCursor,
+  encodeCursor,
+  fromPublicId,
+  newPublicId,
+  pageLimit,
+  toPublicId,
+} from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { CronJob } from "encore.dev/cron";
+import log from "encore.dev/log";
+import { notifications } from "~encore/clients";
+
+import { can, requirePermission } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { hit } from "../lib/rate-limit";
+import { audienceNames, cleanFilters, describeFilters, evaluate } from "./audiences";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore, sendLimits } from "./cache";
+import {
+  academyName,
+  CAMPAIGN_COLUMNS,
+  dispatchTenant,
+  knownTenants,
+  loadCampaign,
+  renderFor,
+  resultsFor,
+  toCampaign,
+  type CampaignRecord,
+} from "./campaigns";
+import { campaignStateChanged } from "./events";
+import { readSettings, type MarketingSettings } from "./settings";
+import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
+import type {
+  CampaignDetailWire,
+  CampaignResultsViewWire,
+  CampaignSummaryWire,
+  OverviewWire,
+} from "./wire";
+
+/*
+ * Campaigns and single sends (Requirement 2). Reads need `marketing.view`; writes
+ * `marketing.manage`; approval `marketing.approve` by a member other than the one who asked to
+ * send (2.6). Every write carries an Idempotency-Key and leaves an audit event.
+ */
+
+type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+
+const view = (a: Caller) => requirePermission(a, "marketing.view", null);
+const manage = (a: Caller) => requirePermission(a, "marketing.manage", null);
+
+/** Per-tenant limits: 30 schedules / hour, 20 test sends / hour per member. */
+const SCHEDULE_LIMIT = { bucket: "campaign-schedule", max: 30, windowMs: 3_600_000 };
+const TEST_LIMIT = { bucket: "campaign-test", max: 20, windowMs: 3_600_000 };
+
+function checkChannels(channels: readonly string[]): MarketingChannel[] {
+  const out = [...new Set(channels)].filter(isMarketingChannel);
+  if (out.length === 0 || out.length !== new Set(channels).size)
+    throw APIError.invalidArgument("Pick at least one channel: email, push, in-app or SMS");
+  return out;
+}
+
+function checkContent(content: MarketingContent | null | undefined): MarketingContent {
+  if (!content || typeof content !== "object" || !content.default)
+    throw APIError.invalidArgument("Write the message");
+  const problems = validateContent(content);
+  if (problems.length) throw APIError.invalidArgument(problems[0]!);
+  return content;
+}
+
+async function summaries(
+  em: EntityManager,
+  rows: CampaignRecord[],
+): Promise<CampaignSummaryWire[]> {
+  const results = await resultsFor(
+    em,
+    rows.map((r) => r.id),
+  );
+  const names = await namesOf(rows.map((r) => r.createdBy));
+  return rows.map((c) => ({
+    id: c.id,
+    name: c.name,
+    kind: c.kind,
+    state: c.state,
+    channels: c.channels,
+    audienceLabel: c.audienceLabel,
+    recipients: c.recipients,
+    sendAt: c.nextSendAt?.toISOString() ?? null,
+    sentAt: c.sentAt?.toISOString() ?? null,
+    createdByName: names.get(c.createdBy) ?? "A member",
+    createdAt: c.createdAt.toISOString(),
+    results: results.get(c.id)!,
+  }));
+}
+
+async function detail(
+  em: EntityManager,
+  a: Caller,
+  c: CampaignRecord,
+): Promise<CampaignDetailWire> {
+  const [summary] = await summaries(em, [c]);
+  const settings = await readSettings(em);
+  const names = await namesOf([c.approvedBy, c.requestedBy]);
+  const manager = can(a, "marketing.manage", null);
+  const approver = can(a, "marketing.approve", null);
+  return {
+    ...summary!,
+    audienceId: c.audienceId,
+    audience: c.audience,
+    templateId: c.templateId,
+    content: c.content,
+    schedule: c.schedule,
+    nextSendTimes:
+      c.schedule &&
+      (c.state === "scheduled" || c.state === "draft" || c.state === "awaiting_approval")
+        ? sendTimes(c.schedule, settings, c.nextSendAt ?? new Date()).map((t) => t.toISOString())
+        : [],
+    approvalRequired: needsApproval(c.recipients, settings.approvalThreshold),
+    approvedByName: c.approvedBy ? (names.get(c.approvedBy) ?? "A member") : null,
+    approvedAt: c.approvedAt?.toISOString() ?? null,
+    requestedByName: c.requestedBy ? (names.get(c.requestedBy) ?? "A member") : null,
+    cancelledAt: c.cancelledAt?.toISOString() ?? null,
+    version: c.version,
+    can: {
+      edit: manager && campaignEditable(c.state),
+      send: manager && c.state === "draft",
+      approve: approver && c.state === "awaiting_approval" && c.requestedBy !== a.userID,
+      cancel:
+        manager &&
+        (c.state === "draft" || c.state === "awaiting_approval" || c.state === "scheduled"),
+      testSend: manager,
+    },
+  };
+}
+
+async function mustLoad(em: EntityManager, id: string): Promise<CampaignRecord> {
+  let c: CampaignRecord | null = null;
+  try {
+    c = await loadCampaign(em, id);
+  } catch {
+    c = null; // a malformed / foreign id is simply not found
+  }
+  if (!c) throw APIError.notFound("campaign not found");
+  return c;
+}
+
+async function publishState(
+  a: Caller,
+  c: CampaignRecord,
+  state: CampaignState,
+  recipients: number,
+) {
+  await campaignStateChanged
+    .publish({
+      version: 1,
+      tenantId: a.tenantID,
+      campaignId: c.id,
+      state,
+      channels: c.channels,
+      recipients,
+      occurredAt: new Date().toISOString(),
+    })
+    .catch(() => undefined);
+}
+
+/** Run the dispatcher right away when something became due (a "now" send, an approval). */
+async function kick(tenantId: string) {
+  try {
+    await dispatchTenant(tenantId);
+  } catch (e) {
+    log.warn("marketing dispatch after schedule failed", {
+      error: e instanceof Error ? e.message : "error",
+    });
+  }
+}
+
+// --- reads ---------------------------------------------------------------------------------------
+
+/** `GET /marketing/overview` — counts, the latest three campaigns, consented people, channels. */
+export const marketingOverview = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/overview" },
+  async (): Promise<OverviewWire> =>
+    guard(async () => {
+      const a = me();
+      view(a);
+      const out = await inTenant(a, async (em) => {
+        const counts = await em.execute<{ scheduled: number; awaiting: number; sent: number }[]>(
+          `SELECT count(*) FILTER (WHERE state = 'scheduled')::int AS scheduled,
+                  count(*) FILTER (WHERE state = 'awaiting_approval')::int AS awaiting,
+                  count(*) FILTER (WHERE state = 'sent' AND sent_at >= date_trunc('month', now()))::int AS sent
+             FROM campaigns`,
+        );
+        const latest = await em.execute<Parameters<typeof toCampaign>[0][]>(
+          `SELECT ${CAMPAIGN_COLUMNS} FROM campaigns ORDER BY created_at DESC, id DESC LIMIT 3`,
+        );
+        const consented = await em.execute<{ channel: string; n: number }[]>(
+          `SELECT channel, count(*)::int AS n FROM (
+             SELECT DISTINCT ON (user_id, channel) user_id, channel, value FROM consent_records
+              ORDER BY user_id, channel, at DESC, (value = 'opt_out') DESC
+           ) latest WHERE value = 'opt_in' GROUP BY channel`,
+        );
+        return {
+          campaigns: {
+            scheduled: counts[0]?.scheduled ?? 0,
+            awaitingApproval: counts[0]?.awaiting ?? 0,
+            sentThisMonth: counts[0]?.sent ?? 0,
+          },
+          latest: await summaries(em, latest.map(toCampaign)),
+          consentedRecipients: Object.fromEntries(consented.map((r) => [r.channel, r.n])),
+        };
+      });
+      let sms: { available: boolean; note: string | null } = {
+        available: false,
+        note: "SMS isn't set up",
+      };
+      try {
+        const cfg = await notifications.smsProviderConfig();
+        sms =
+          cfg.status === "verified"
+            ? { available: true, note: null }
+            : {
+                available: false,
+                note: cfg.status === "paused" ? "SMS is paused" : "SMS isn't verified yet",
+              };
+      } catch {
+        // keep "not set up"
+      }
+      return {
+        ...out,
+        channels: [
+          { channel: "email", available: true, note: null },
+          { channel: "push", available: true, note: null },
+          { channel: "in_app", available: true, note: null },
+          { channel: "sms", ...sms },
+        ],
+      };
+    }),
+);
+
+interface CampaignQueryWire {
+  state?: Query<"state">;
+  cursor?: Query<"cursor">;
+  limit?: Query<number, "limit">;
+}
+
+/** `GET /marketing/campaigns` — newest first, cursor-paginated (≤ 100). */
+export const campaigns = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/campaigns" },
+  async (
+    req: CampaignQueryWire,
+  ): Promise<{ items: CampaignSummaryWire[]; nextCursor: string | null }> =>
+    guard(async () => {
+      const a = me();
+      view(a);
+      const limit = pageLimit(req.limit, 30);
+      let cursor: ReturnType<typeof decodeCursor>;
+      try {
+        cursor = decodeCursor(req.cursor);
+      } catch {
+        throw APIError.invalidArgument("invalid cursor");
+      }
+      return inTenant(a, async (em) => {
+        const where: string[] = [];
+        const params: unknown[] = [];
+        if (req.state) {
+          where.push(`state = ?`);
+          params.push(req.state);
+        }
+        if (cursor) {
+          where.push(`(created_at, id) < (?::timestamptz, ?::uuid)`);
+          params.push(String(cursor.k), fromPublicId("campaign", cursor.id));
+        }
+        const rows = (
+          await em.execute<Parameters<typeof toCampaign>[0][]>(
+            `SELECT ${CAMPAIGN_COLUMNS} FROM campaigns ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+              ORDER BY created_at DESC, id DESC LIMIT ${limit + 1}`,
+            params,
+          )
+        ).map(toCampaign);
+        const page = rows.slice(0, limit);
+        const last = page.at(-1);
+        return {
+          items: await summaries(em, page),
+          nextCursor:
+            rows.length > limit && last
+              ? encodeCursor({ k: last.createdAt.toISOString(), id: last.id })
+              : null,
+        };
+      });
+    }),
+);
+
+/** `GET /marketing/campaigns/:campaignId` */
+export const campaign = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/campaigns/:campaignId" },
+  async ({ campaignId }: { campaignId: string }): Promise<CampaignDetailWire> =>
+    guard(async () => {
+      const a = me();
+      view(a);
+      return inTenant(a, async (em) => detail(em, a, await mustLoad(em, campaignId)));
+    }),
+);
+
+/** `GET /marketing/campaigns/:campaignId/results` — measures + the latest 50 rows (names only). */
+export const campaignResults = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/campaigns/:campaignId/results" },
+  async ({ campaignId }: { campaignId: string }): Promise<CampaignResultsViewWire> =>
+    guard(async () => {
+      const a = me();
+      view(a);
+      return inTenant(a, async (em) => {
+        const c = await mustLoad(em, campaignId);
+        const results = (await resultsFor(em, [c.id])).get(c.id)!;
+        const rows = await em.execute<
+          {
+            id: string;
+            user_id: string;
+            channel: string;
+            status: string;
+            reason: string | null;
+            at: Date;
+          }[]
+        >(
+          `SELECT id::text AS id, user_id::text AS user_id, channel, status, reason, updated_at AS at
+             FROM sends WHERE campaign_id = ? ORDER BY updated_at DESC, id DESC LIMIT 50`,
+          [fromPublicId("campaign", c.id)],
+        );
+        const userIds = rows.map((r) => toPublicId("user", r.user_id));
+        const names = await namesOf(userIds);
+        return {
+          campaignId: c.id,
+          state: c.state,
+          results,
+          recent: rows.map((r, i) => ({
+            id: toPublicId("marketingSend", r.id),
+            recipientName: names.get(userIds[i]!) ?? "A family member",
+            channel: r.channel,
+            status: r.status,
+            reason: r.reason,
+            at: new Date(r.at).toISOString(),
+          })),
+          updatedAt: new Date().toISOString(),
+        };
+      });
+    }),
+);
+
+// --- writes --------------------------------------------------------------------------------------
+
+interface CampaignInputWire extends Idem {
+  name: string;
+  kind: string;
+  audienceId?: string | null;
+  audience?: AudienceFilters | null;
+  channels: string[];
+  templateId?: string | null;
+  content: MarketingContent;
+}
+
+async function audienceFrom(
+  em: EntityManager,
+  a: Caller,
+  input: { audienceId?: string | null; audience?: AudienceFilters | null },
+): Promise<{ audienceId: string | null; filters: AudienceFilters; label: string }> {
+  if (input.audienceId) {
+    let rows: { filters: AudienceFilters; name: string }[] = [];
+    try {
+      rows = await em.execute<{ filters: AudienceFilters; name: string }[]>(
+        `SELECT filters, name FROM audiences WHERE id = ? AND archived_at IS NULL`,
+        [fromPublicId("audience", input.audienceId)],
+      );
+    } catch {
+      rows = [];
+    }
+    if (!rows[0]) throw APIError.notFound("audience not found");
+    return {
+      audienceId: input.audienceId,
+      filters: cleanFilters(rows[0].filters),
+      label: rows[0].name,
+    };
+  }
+  const filters = cleanFilters(input.audience);
+  return { audienceId: null, filters, label: describeFilters(filters, await audienceNames(a)) };
+}
+
+async function templateExists(em: EntityManager, id: string | null | undefined) {
+  if (!id) return null;
+  try {
+    const rows = await em.execute<{ id: string }[]>(
+      `SELECT id::text AS id FROM templates WHERE id = ? AND archived_at IS NULL`,
+      [fromPublicId("marketingTemplate", id)],
+    );
+    if (rows[0]) return id;
+  } catch {
+    // fall through
+  }
+  throw APIError.notFound("template not found");
+}
+
+/** `POST /marketing/campaigns` — a draft (bulk, or single for a household). */
+export const createCampaign = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/campaigns" },
+  async (req: CampaignInputWire): Promise<CampaignDetailWire> =>
+    guard(async () => {
+      const a = me();
+      manage(a);
+      const name = req.name.trim();
+      if (name.length < 2 || name.length > 120) throw APIError.invalidArgument("Name the campaign");
+      if (req.kind !== "bulk" && req.kind !== "single")
+        throw APIError.invalidArgument("kind is bulk or single");
+      if (req.kind === "single" && !req.audience?.userIds?.length)
+        throw APIError.invalidArgument("A single send names the household's people");
+      const channels = checkChannels(req.channels);
+      const content = checkContent(req.content);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "createCampaign", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const aud = await audienceFrom(em, a, req);
+            const templateId = await templateExists(em, req.templateId);
+            const id = newPublicId("campaign");
+            await em.execute(
+              `INSERT INTO campaigns (id, tenant_id, name, kind, state, audience_id, audience, audience_label,
+                                      channels, template_id, content, schedule, recipients, created_by,
+                                      created_at, updated_at, version)
+               VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, 'draft', ?, ?::jsonb, ?,
+                       ?::text[], ?, ?::jsonb, NULL, 0, ?, now(), now(), 1)`,
+              [
+                fromPublicId("campaign", id),
+                name,
+                req.kind,
+                aud.audienceId ? fromPublicId("audience", aud.audienceId) : null,
+                JSON.stringify(aud.filters),
+                aud.label,
+                `{${channels.join(",")}}`,
+                templateId ? fromPublicId("marketingTemplate", templateId) : null,
+                JSON.stringify(content),
+                fromPublicId("user", a.userID),
+              ],
+            );
+            const c = await mustLoad(em, id);
+            await recordAudit(a, a.tenantID, {
+              action: "campaign.created",
+              scopePath: rootOf(a),
+              target: { type: "campaign", id, label: name },
+              changes: [
+                { field: "kind", after: req.kind, class: "public" },
+                { field: "channels", after: channels, class: "public" },
+                { field: "audience", after: aud.label, class: "public" },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            return detail(em, a, c);
+          }),
+      );
+    }),
+);
+
+interface CampaignPatchWire extends Idem {
+  campaignId: string;
+  version: number;
+  name?: string;
+  audienceId?: string | null;
+  audience?: AudienceFilters | null;
+  channels?: string[];
+  templateId?: string | null;
+  content?: MarketingContent;
+}
+
+/** `PATCH /marketing/campaigns/:campaignId` — draft / awaiting approval only (back to draft). */
+export const updateCampaign = api(
+  { expose: true, auth: true, method: "PATCH", path: "/marketing/campaigns/:campaignId" },
+  async (req: CampaignPatchWire): Promise<CampaignDetailWire> =>
+    guard(async () => {
+      const a = me();
+      manage(a);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateCampaign", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const c = await mustLoad(em, req.campaignId);
+            if (c.version !== req.version)
+              throw APIError.aborted("The campaign changed — reload and try again");
+            if (!campaignEditable(c.state))
+              throw APIError.failedPrecondition("A scheduled or sent campaign can't be edited");
+            const name = req.name !== undefined ? req.name.trim() : c.name;
+            if (name.length < 2 || name.length > 120)
+              throw APIError.invalidArgument("Name the campaign");
+            const channels = req.channels ? checkChannels(req.channels) : c.channels;
+            const content = req.content ? checkContent(req.content) : c.content;
+            const aud =
+              req.audienceId !== undefined || req.audience !== undefined
+                ? await audienceFrom(em, a, req)
+                : { audienceId: c.audienceId, filters: c.audience, label: c.audienceLabel };
+            if (c.kind === "single" && !aud.filters.userIds?.length)
+              throw APIError.invalidArgument("A single send names the household's people");
+            const templateId =
+              req.templateId !== undefined
+                ? await templateExists(em, req.templateId)
+                : c.templateId;
+            // Editing invalidates an approval request: back to draft (2.6).
+            await em.execute(
+              `UPDATE campaigns SET name = ?, audience_id = ?, audience = ?::jsonb, audience_label = ?,
+                      channels = ?::text[], template_id = ?, content = ?::jsonb, state = 'draft',
+                      requested_by = NULL, approved_by = NULL, approved_at = NULL,
+                      updated_at = now(), version = version + 1
+                WHERE id = ? AND version = ?`,
+              [
+                name,
+                aud.audienceId ? fromPublicId("audience", aud.audienceId) : null,
+                JSON.stringify(aud.filters),
+                aud.label,
+                `{${channels.join(",")}}`,
+                templateId ? fromPublicId("marketingTemplate", templateId) : null,
+                JSON.stringify(content),
+                fromPublicId("campaign", c.id),
+                c.version,
+              ],
+            );
+            const after = await mustLoad(em, c.id);
+            await recordAudit(a, a.tenantID, {
+              action: "campaign.updated",
+              scopePath: rootOf(a),
+              target: { type: "campaign", id: c.id, label: name },
+              changes: [
+                ...(name !== c.name
+                  ? [{ field: "name", before: c.name, after: name, class: "public" as const }]
+                  : []),
+                ...(req.channels
+                  ? [
+                      {
+                        field: "channels",
+                        before: c.channels,
+                        after: channels,
+                        class: "public" as const,
+                      },
+                    ]
+                  : []),
+                ...(aud.label !== c.audienceLabel
+                  ? [
+                      {
+                        field: "audience",
+                        before: c.audienceLabel,
+                        after: aud.label,
+                        class: "public" as const,
+                      },
+                    ]
+                  : []),
+                ...(req.content
+                  ? [{ field: "content", after: "edited", class: "public" as const }]
+                  : []),
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            return detail(em, a, after);
+          }),
+      );
+    }),
+);
+
+interface ScheduleWire extends Idem {
+  campaignId: string;
+  version: number;
+  schedule: CampaignSchedule;
+}
+
+function firstSend(schedule: CampaignSchedule, settings: MarketingSettings, now: Date): Date {
+  const t = sendTimes(schedule, settings, now, 1)[0];
+  if (!t) throw APIError.invalidArgument("The schedule has no send time left");
+  return t;
+}
+
+/**
+ * `PUT /marketing/campaigns/:campaignId/schedule` — now, later or weekly. Over the approval
+ * threshold the campaign waits in `awaiting_approval` for another member (2.6); otherwise it is
+ * `scheduled` at the first send time outside quiet hours (2.5). "Now" dispatches at once.
+ */
+export const scheduleCampaign = api(
+  { expose: true, auth: true, method: "PUT", path: "/marketing/campaigns/:campaignId/schedule" },
+  async (req: ScheduleWire): Promise<CampaignDetailWire> =>
+    guard(async () => {
+      const a = me();
+      manage(a);
+      const now = new Date();
+      const problems = validateSchedule(req.schedule, now);
+      if (problems.length) throw APIError.invalidArgument(problems[0]!);
+      await hit(sendLimits, SCHEDULE_LIMIT, a.tenantID);
+      const out = await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "scheduleCampaign", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const c = await mustLoad(em, req.campaignId);
+            if (c.version !== req.version)
+              throw APIError.aborted("The campaign changed — reload and try again");
+            if (c.state !== "draft")
+              throw APIError.failedPrecondition("Only a draft can be scheduled");
+            checkContent(c.content);
+            const settings = await readSettings(em);
+            const ev = await evaluate(em, c.audience, c.channels, a);
+            const reachable = new Set(ev.pairs.map((p) => p.recipient.userId)).size;
+            if (reachable === 0)
+              throw APIError.failedPrecondition(
+                "No one in this audience has opted in on the chosen channels",
+              );
+            const approval = needsApproval(reachable, settings.approvalThreshold);
+            const state: CampaignState = approval ? "awaiting_approval" : "scheduled";
+            if (!canTransitionCampaign(c.state, state))
+              throw APIError.failedPrecondition("The campaign can't be scheduled now");
+            const at = firstSend(req.schedule, settings, now);
+            await em.execute(
+              `UPDATE campaigns SET state = ?, schedule = ?::jsonb, recipients = ?, next_send_at = ?,
+                      requested_by = ?, approved_by = NULL, approved_at = NULL,
+                      updated_at = now(), version = version + 1
+                WHERE id = ? AND version = ?`,
+              [
+                state,
+                JSON.stringify(req.schedule),
+                reachable,
+                at.toISOString(),
+                fromPublicId("user", a.userID),
+                fromPublicId("campaign", c.id),
+                c.version,
+              ],
+            );
+            const after = await mustLoad(em, c.id);
+            await recordAudit(a, a.tenantID, {
+              action: "campaign.scheduled",
+              scopePath: rootOf(a),
+              target: { type: "campaign", id: c.id, label: c.name },
+              changes: [
+                { field: "state", before: c.state, after: state, class: "public" },
+                { field: "schedule", after: req.schedule.kind, class: "public" },
+                { field: "sendAt", after: at.toISOString(), class: "public" },
+                { field: "recipients", after: reachable, class: "public" },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            await publishState(a, after, state, reachable);
+            return { due: state === "scheduled" && at.getTime() <= now.getTime() + 1000, id: c.id };
+          }),
+      );
+      if (out.due) await kick(a.tenantID);
+      return inTenant(a, async (em) => detail(em, a, await mustLoad(em, out.id)));
+    }),
+);
+
+interface TransitionWire extends Idem {
+  campaignId: string;
+  version: number;
+}
+
+/** `PUT /marketing/campaigns/:campaignId/approve` — `marketing.approve`, not the requester. */
+export const approveCampaign = api(
+  { expose: true, auth: true, method: "PUT", path: "/marketing/campaigns/:campaignId/approve" },
+  async (req: TransitionWire): Promise<CampaignDetailWire> =>
+    guard(async () => {
+      const a = me();
+      requirePermission(a, "marketing.approve", null);
+      const out = await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "approveCampaign", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const c = await mustLoad(em, req.campaignId);
+            if (c.version !== req.version)
+              throw APIError.aborted("The campaign changed — reload and try again");
+            if (c.state !== "awaiting_approval")
+              throw APIError.failedPrecondition("This campaign isn't waiting for approval");
+            if (c.requestedBy === a.userID || (!c.requestedBy && c.createdBy === a.userID))
+              throw APIError.permissionDenied("Another member must approve a campaign you sent");
+            const settings = await readSettings(em);
+            const now = new Date();
+            const at = c.schedule ? firstSend(c.schedule, settings, now) : now;
+            await em.execute(
+              `UPDATE campaigns SET state = 'scheduled', approved_by = ?, approved_at = now(),
+                      next_send_at = ?, updated_at = now(), version = version + 1
+                WHERE id = ? AND version = ?`,
+              [
+                fromPublicId("user", a.userID),
+                at.toISOString(),
+                fromPublicId("campaign", c.id),
+                c.version,
+              ],
+            );
+            const after = await mustLoad(em, c.id);
+            await recordAudit(a, a.tenantID, {
+              action: "campaign.approved",
+              scopePath: rootOf(a),
+              target: { type: "campaign", id: c.id, label: c.name },
+              changes: [{ field: "state", before: c.state, after: "scheduled", class: "public" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+            await publishState(a, after, "scheduled", c.recipients);
+            return { due: at.getTime() <= now.getTime() + 1000, id: c.id };
+          }),
+      );
+      if (out.due) await kick(a.tenantID);
+      return inTenant(a, async (em) => detail(em, a, await mustLoad(em, out.id)));
+    }),
+);
+
+/** `PUT /marketing/campaigns/:campaignId/cancel` — before sending only; nothing is sent (2.8). */
+export const cancelCampaign = api(
+  { expose: true, auth: true, method: "PUT", path: "/marketing/campaigns/:campaignId/cancel" },
+  async (req: TransitionWire): Promise<CampaignDetailWire> =>
+    guard(async () => {
+      const a = me();
+      manage(a);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "cancelCampaign", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const c = await mustLoad(em, req.campaignId);
+            if (c.version !== req.version)
+              throw APIError.aborted("The campaign changed — reload and try again");
+            if (!canTransitionCampaign(c.state, "cancelled"))
+              throw APIError.failedPrecondition(
+                c.state === "sending"
+                  ? "The campaign is already sending"
+                  : "This campaign is closed",
+              );
+            const res = await em.execute<{ id: string }[]>(
+              `UPDATE campaigns SET state = 'cancelled', cancelled_at = now(), next_send_at = NULL,
+                      updated_at = now(), version = version + 1
+                WHERE id = ? AND version = ? AND state IN ('draft','awaiting_approval','scheduled')
+                RETURNING id::text AS id`,
+              [fromPublicId("campaign", c.id), c.version],
+            );
+            if (res.length === 0)
+              throw APIError.aborted("The campaign changed — reload and try again");
+            const after = await mustLoad(em, c.id);
+            await recordAudit(a, a.tenantID, {
+              action: "campaign.cancelled",
+              scopePath: rootOf(a),
+              target: { type: "campaign", id: c.id, label: c.name },
+              changes: [{ field: "state", before: c.state, after: "cancelled", class: "public" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+            await publishState(a, after, "cancelled", c.recipients);
+            return detail(em, a, after);
+          }),
+      );
+    }),
+);
+
+interface TestSendWire extends Idem {
+  campaignId: string;
+  channels: string[];
+  locale: string;
+}
+
+/** `POST /marketing/campaigns/:campaignId/test-send` — to the requester's own address only (2.4). */
+export const testSendCampaign = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/campaigns/:campaignId/test-send" },
+  async (
+    req: TestSendWire,
+  ): Promise<{
+    results: { channel: string; status: "sent" | "skipped" | "failed"; note: string | null }[];
+  }> =>
+    guard(async () => {
+      const a = me();
+      manage(a);
+      const channels = checkChannels(req.channels);
+      const locale: MarketingLocale = req.locale === "ar" ? "ar" : "en";
+      await hit(sendLimits, TEST_LIMIT, `${a.tenantID}:${a.userID}`);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "testSendCampaign", key: req.idempotencyKey },
+        async () => {
+          const { c, settings } = await inTenant(a, async (em) => ({
+            c: await mustLoad(em, req.campaignId),
+            settings: await readSettings(em),
+          }));
+          const academy = await academyName(a.tenantID);
+          const first = a.displayName.trim().split(/\s+/)[0] ?? "";
+          const bodies: Record<string, string> = {};
+          let title = c.name;
+          let subject = c.name;
+          for (const ch of channels) {
+            const r = renderFor(c, ch, locale, {
+              first_name: first,
+              academy_name: academy,
+              team_name: null,
+            });
+            bodies[ch] = r.body;
+            if (ch === "email") subject = r.title;
+            else title = r.title;
+          }
+          // notifications sends to the caller of this request only (its AuthData), never to an
+          // address in the request.
+          const out = await notifications.sendMarketingTest({
+            channels,
+            locale,
+            subject,
+            title,
+            bodies,
+            fromName: settings.emailFromName || null,
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "campaign.test_sent",
+            scopePath: rootOf(a),
+            target: { type: "campaign", id: c.id, label: c.name },
+            changes: [{ field: "channels", after: channels, class: "public" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return {
+            results: out.results.map((r) => ({
+              channel: r.channel,
+              status: r.status,
+              note: r.note,
+            })),
+          };
+        },
+      );
+    }),
+);
+
+// --- dispatcher cron -----------------------------------------------------------------------------
+
+/** Internal: one dispatcher pass over every tenant this service knows. */
+export const runDispatch = api(
+  { expose: false, method: "POST", path: "/internal/marketing/dispatch/run" },
+  async (): Promise<{ handed: number }> => {
+    let handed = 0;
+    for (const t of await knownTenants())
+      try {
+        handed += await dispatchTenant(t);
+      } catch (e) {
+        log.error("marketing dispatch failed for a tenant", {
+          tenant: t,
+          error: e instanceof Error ? e.message : "unknown",
+        });
+      }
+    return { handed };
+  },
+);
+
+export const _dispatch = new CronJob("marketing-dispatch", {
+  title: "Send due marketing campaigns (quiet hours, caps, per-tenant batches)",
+  every: "1m",
+  endpoint: runDispatch,
+});

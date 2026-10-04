@@ -5,20 +5,23 @@ import * as Haptics from "expo-haptics";
 import { ListGroup, Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Platform, Text, View } from "react-native";
-import { useUniwind } from "uniwind";
 
 import { UserSettings } from "@/components/settings/user-settings";
 import { Pill } from "@/components/ui/pill";
+import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
-import { setAppearance, type Appearance } from "@/lib/appearance";
+import { AppearanceEditor } from "@/components/appearance/appearance-editor";
+import { BrandingReadOnly, PoweredBy } from "@/components/appearance/branding";
+import { useSession } from "@/lib/session";
 import { biometricGate } from "@/lib/identity";
 import { biometricName, setBiometricPref, useBiometrics } from "@/lib/biometrics";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
 
 export default function Settings() {
-  const { theme, hasAdaptiveThemes } = useUniwind();
-  const appearance: Appearance = hasAdaptiveThemes ? "system" : theme === "dark" ? "dark" : "light";
+  const { me, persona } = useSession();
+  // 7.7: staff see the academy's branding read-only (it is edited in the console).
+  const staff = !!me?.consoleRole || persona === "coach";
   const { t, locale, setLocale } = useI18n();
   const { digits, setDigits } = useDigitsPreference();
   const version = Constants.expoConfig?.version ?? "—";
@@ -46,29 +49,11 @@ export default function Settings() {
 
   return (
     <Screen contentClassName="gap-8">
-      <View className="gap-3">
-        <Eyebrow className="px-1">{t("mobile.settings.appearance")}</Eyebrow>
-        <Segment
-          value={appearance}
-          onValueChange={(v: string) => {
-            void Haptics.selectionAsync();
-            setAppearance(v as Appearance);
-          }}
-        >
-          <Segment.Group>
-            <Segment.ScrollView>
-              <Segment.Indicator />
-              {(["system", "light", "dark"] as const).map((v) => (
-                <Segment.Item key={v} value={v}>
-                  <Segment.Label className="font-body-semibold">
-                    {t(`mobile.settings.appearance.${v}`)}
-                  </Segment.Label>
-                </Segment.Item>
-              ))}
-            </Segment.ScrollView>
-          </Segment.Group>
-        </Segment>
-      </View>
+      {/* Spec 045: finish the personal setup; the security reminder. */}
+      <PersonalSetupRow />
+      {/* Spec 043: mode, colour preset and text size (Settings → Appearance). */}
+      <AppearanceEditor />
+      {staff ? <BrandingReadOnly /> : null}
 
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.settings.notifications")}</Eyebrow>
@@ -248,6 +233,30 @@ export default function Settings() {
         }}
       />
 
+      {/* Help & support (spec 046, 6.1). */}
+      <View className="gap-3">
+        <Eyebrow className="px-1">{t("support.help.title")}</Eyebrow>
+        <ListGroup className="rounded-md">
+          <ListGroup.Item
+            accessibilityRole="button"
+            accessibilityLabel={t("support.help.title")}
+            onPress={() =>
+              router.push({ pathname: "/help", params: { from: "/settings", entry: "settings" } })
+            }
+          >
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("support.help.title")}
+              </ListGroup.ItemTitle>
+              <ListGroup.ItemDescription className="font-body">
+                {t("support.help.contact")} · {t("support.help.manageAccess")}
+              </ListGroup.ItemDescription>
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix />
+          </ListGroup.Item>
+        </ListGroup>
+      </View>
+
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.settings.about")}</Eyebrow>
         <ListGroup className="rounded-md">
@@ -277,6 +286,7 @@ export default function Settings() {
           </ListGroup.Item>
         </ListGroup>
       </View>
+      <PoweredBy />
     </Screen>
   );
 }

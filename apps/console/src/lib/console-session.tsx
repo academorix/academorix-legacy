@@ -22,9 +22,12 @@ import {
 } from "react";
 
 import { rememberAcademies } from "./auth-branding";
+import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
+
 import { identity } from "./identity";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
+import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
 
 /**
  * Console (web dashboard) session, through `@academorix/identity` (Better Auth's HttpOnly
@@ -117,6 +120,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const meQuery = useMe(signedIn === true && !onSignup);
 
   const clear = useCallback(() => {
+    dropSupportToken();
     void identity.signOut().catch(() => undefined);
     void api.signOut().catch(() => undefined);
     setSignedIn(false);
@@ -132,14 +136,19 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const [ended, setEnded] = useState<SessionEnd>(null);
   const lastEmail = meQuery.data?.user.email ?? null;
   useEffect(() => {
-    if (signedIn && !onSignup && (unauthenticated || notConsole)) {
-      if (unauthenticated) {
-        // Spec 044, 9.1: the expiry screen keeps the email filled (this tab only).
-        rememberExpiredEmail(lastEmail);
-        setEnded("expired");
-      }
-      clear();
+    if (!signedIn || onSignup || !(unauthenticated || notConsole)) return;
+    // In an Impersonation Session (spec 046) the refusal is about the member's session, not
+    // the operator's: end it and go back to the operator console instead of signing out.
+    if (readSupportToken()) {
+      endSupportSession({ ended: unauthenticated });
+      return;
     }
+    if (unauthenticated) {
+      // Spec 044, 9.1: the expiry screen keeps the email filled (this tab only).
+      rememberExpiredEmail(lastEmail);
+      setEnded("expired");
+    }
+    clear();
   }, [signedIn, onSignup, unauthenticated, notConsole, clear, lastEmail]);
 
   /** A sign-in step finished: either the session exists now, or a second factor is due. */
@@ -222,6 +231,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    // Onboarding drafts on this browser go with the session (spec 045, 2.6); the server runs stay.
+    clearConsoleJourneys(me?.activeTenantId, me?.user.id);
     try {
       await identity.signOut();
     } finally {
@@ -232,7 +243,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       clearMemberCaches();
       setLiveMember(null);
     }
-  }, [clear, qc]);
+  }, [clear, qc, me]);
 
   const status: ConsoleStatus =
     signedIn === undefined

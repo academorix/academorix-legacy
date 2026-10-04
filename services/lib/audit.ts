@@ -29,13 +29,7 @@ export function auditMessage(a: AuthData, tenantId: string, input: AuditInput): 
     dedupeKey: input.dedupeKey ?? newPublicId("event"),
     tenantId,
     scopePath: input.scopePath,
-    actor: {
-      userId: a.userID,
-      personId: a.personID,
-      name: a.displayName,
-      role: consoleRoleOf(a) ?? "staff",
-      onBehalfOf: null,
-    },
+    actor: actorOf(a),
     action: input.action,
     target: {
       type: input.target.type,
@@ -52,6 +46,29 @@ export function auditMessage(a: AuthData, tenantId: string, input: AuditInput): 
     ipHash: null,
     uaHash: null,
     occurredAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * The audit actor. Inside an Impersonation Session (spec 046) the actor is the operator, with
+ * the impersonated member as `onBehalfOf` — the record's history reads "by <operator> on behalf
+ * of <member>", and a `record.viewed` reaches the family's access log with the operator's id.
+ */
+export function actorOf(a: AuthData): AuditRecordedV1["actor"] {
+  if (a.actingFor)
+    return {
+      userId: a.actingFor.operatorUserID,
+      personId: null,
+      name: a.actingFor.operatorName,
+      role: "support_operator",
+      onBehalfOf: { userId: a.userID, name: a.displayName },
+    };
+  return {
+    userId: a.userID,
+    personId: a.personID,
+    name: a.displayName,
+    role: consoleRoleOf(a) ?? "staff",
+    onBehalfOf: null,
   };
 }
 

@@ -1,0 +1,59 @@
+# support
+
+Consented, time-boxed, audited **support access** (spec 046): a member — or, for the whole
+academy, an Academy Owner — grants Academorix support access for 1, 4, 24 or 72 hours with a
+reason; an operator on the roster enters an **Impersonation Session** that sees what the member
+sees; every request is recorded and audited with both identities; the grant expires on its own
+and the grantor can revoke it at any moment. Plus in-app help (route articles, the Help Centre,
+contact-support tickets) and the Intercom identity hash for console staff.
+
+| Endpoint                                     | Method | Path                               | Who                                                      |
+| -------------------------------------------- | ------ | ---------------------------------- | -------------------------------------------------------- |
+| `createGrant`                                | POST   | `/support/grants`                  | any member (`account`); an Academy Owner (`academy`)     |
+| `listGrants`                                 | GET    | `/support/grants`                  | own grants + the academy's for owners / admins           |
+| `revokeGrant`                                | PUT    | `/support/grants/:id/revoke`       | grantor; an owner for an academy grant (idempotent)      |
+| `grantActivity`                              | GET    | `/support/grants/:id/activity`     | grantor (+ owners); special routes redacted w/o reveal   |
+| `supportSession`                             | GET    | `/support/session`                 | anyone: Operator Flag + Acting-For Marker (banner)       |
+| `operatorTenants` / `operatorGrants`         | GET    | `/support/operator/*`              | Operator Flag (else `not_found`)                         |
+| `enterGrant`                                 | POST   | `/support/grants/:id/enter`        | operator with `support` capability                       |
+| `exitSession`                                | PUT    | `/support/sessions/:id/exit`       | the session's operator, or the session itself            |
+| `help`                                       | GET    | `/support/help?route=&locale=`     | member                                                   |
+| `createTicket`                               | POST   | `/support/tickets`                 | member (mailbox notified, member copied)                 |
+| `intercomIdentity`                           | GET    | `/support/intercom/identity`       | staff (console role), outside sessions                   |
+| `isOperator` / `impersonationContext`        | POST   | `/internal/support/*`              | identity's authHandler                                   |
+| `begin/endImpersonatedRequest`               | POST   | `/internal/support/requests/*`     | the Impersonation Middleware in every tenant service     |
+| `addOperator` / `removeOperator` / `listOperators` | POST | `/internal/support/roster/*`   | an operator with `roster`; the first one by a human      |
+| `expirySweep`                                | POST   | `/internal/support/expiry-sweep`   | cron `support-grant-expiry`, every 5 minutes             |
+
+## How a session is enforced
+
+1. `enterGrant` writes the session row, then identity's internal `impersonate` inserts a Better
+   Auth session row carrying `impersonationId` (no sign-in hook fires) and returns its bearer token.
+2. The authHandler (identity/auth.ts) resolves `impersonationId` through `impersonationContext`
+   (≤ 3 s in-process cache): an ended session, a revoked or expired grant, or a different user ⇒
+   `unauthenticated` "support access ended" (criterion 2.5). An academy grant pins the session to
+   its academy. `AuthData.actingFor` carries operator, grant, session and Special Allowance;
+   `AuthData.operator` is false inside a session and comes from the roster otherwise.
+3. Without Special Allowance the Stripping List (`medical.*`, `safeguarding.*`, `cases.*`,
+   `messages.oversee`, `audit.reveal_special`, `audit.reveal_pii`) is removed in `toIamGrants`
+   (lib/grants.ts) — every permission check through AuthData is bounded the same way.
+4. `impersonationGuard` (lib/impersonation.ts, mounted by every tenant service): operator outside
+   a session ⇒ `not_found`; `financial` tag ⇒ `failed_precondition`; otherwise the request is
+   recorded before it runs (refused if that fails) and its outcome after (an audit event
+   `support_session.requested` in the academy; the request fails if that fails).
+5. Writes' own audit events name the operator as actor and the member as `onBehalfOf`
+   (lib/audit.ts `actorOf`), so `record.viewed` under Special Allowance reaches the family's
+   access log with the operator's id.
+6. Credential changes (password, email, 2FA, passkeys, sessions, delete, JWT mint) are refused by
+   identity's Better Auth route for an impersonated session.
+
+## Setup a human does
+
+- `encore secret set --type <env> IntercomIdentitySecret` (Intercom › Settings › Security ›
+  Identity verification secret for Web).
+- The first operator: call `addOperator` with no caller through Encore's internal tooling
+  (`encore` dev dashboard / CLI) while the roster is empty; later changes need an operator holding
+  `roster`.
+
+Tests: `policy.test.ts`, `migrations.test.ts`, `isolation.test.ts`, `grants.test.ts`, plus
+`identity/impersonation.test.ts` (end to end) and `lib/support-access.test.ts`.

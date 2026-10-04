@@ -1,6 +1,8 @@
 import { Service } from "encore.dev/service";
 
+import { impersonationGuard } from "../lib/impersonation";
 import { readOnlyGuard } from "../lib/read-only";
+import { supportRecorder } from "./support-recorder";
 
 /**
  * messaging — threads between staff and families under the safeguarding rules (guardian copied
@@ -8,4 +10,6 @@ import { readOnlyGuard } from "../lib/read-only";
  * with a daily purge), team broadcasts with private replies, read receipts, attachments through
  * the files service, and "report message" → a safety concern for the DSL rota.
  */
-export default new Service("messaging", { middlewares: [readOnlyGuard] });
+export default new Service("messaging", {
+  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+});

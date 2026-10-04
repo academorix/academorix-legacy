@@ -122,7 +122,6 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
     defaults: ({ structure }) => ({
       name: structure.tenant.name,
       businessType: structure.tenant.businessType,
-      brandColor: "#0E7C66",
       reportingCurrency: structure.tenant.reportingCurrency,
     }),
     cards: [
@@ -147,20 +146,17 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
         ],
       },
       {
+        // Spec 043: logo, colours, typeface and corners moved to their own page.
         id: "brand",
         title: "Brand",
-        helper: "Tints the family and coach apps. Volt stays the action colour.",
-        // Every plan today (owner decision 2026-10-04); gatable in the flag catalogue.
-        capability: "academyBranding",
-        capabilityNote:
-          "Your plan doesn't include academy branding. Upgrade to add your logo and colours.",
-        fields: () => [text("brandColor", "Brand colour (hex)", { placeholder: "#0E7C66" })],
+        helper: "Logo, colours, typeface and corners are set in Settings → Branding.",
+        fields: () => [],
         rows: () => [
           {
-            id: "logo",
-            label: "Logo",
-            value: () => "Not uploaded",
-            description: "Uploads arrive with the files service.",
+            id: "branding",
+            label: "Branding",
+            value: () => "Settings → Branding",
+            description: "Previewed on the console, the phone app and email before you save.",
           },
         ],
       },

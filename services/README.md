@@ -12,6 +12,8 @@ services/
   iam/                  grants, grants cache, check()
   audit/                append-only hash-chained audit log, fed by the audit-recorded event
   config/               remote config (spec 042): bootstrap + member payloads, release policy, flag overrides
+  presence/             spec 047: who is viewing / editing a record (streamInOut /presence, cache TTL, fan-out)
+  studio-sync/          spec 047: Live Boards — Yjs co-editing over streamInOut /studio/sync/:boardId
   scripts/              test.mjs (turbo ↔ encore test), seed-dev.mjs
 packages/db             @academorix/db — MikroORM helpers shared by every service
 ```
@@ -126,7 +128,7 @@ in the cache (best effort; money keeps its own durable table).
 `~encore/clients` or publish typed, versioned events. The one allowed cross-service import is
 a `Topic` from another service's `events.ts`.
 
-**Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `tenancy/structure.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config). Each service publishes
+**Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `tenancy/structure.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config), `studio-record-changed` v1 (studio → presence), `presence-fanout` / `studio-sync-fanout` (internal fan-out hops, `lib/realtime/relay.ts`). Each service publishes
 audit events from its own `audit-publish.ts`. Who subscribes to what: the events table in `TASKS.md`. Handlers are exported and
 called directly in `*/wiring.test.ts`; they are idempotent upserts (`lib/retry.ts` retries a
 concurrent-insert conflict once) and snapshot topics carry a `revision` so a late redelivery
@@ -152,6 +154,7 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `MicrosoftCalendarClientSecret` | calendar-sync | optional             | Microsoft Graph calendar OAuth                                                                                                    |
 | `CalendarTokenEncryptionKey`    | calendar-sync | outside local / test | calendar token keyring                                                                                                            |
 | `SettingsEnvelopeKey`           | settings      | outside local / test | keyring `<kid>:<base64 32 bytes>[,…]` that seals each academy's data key for `secret` settings (spec 049)                         |
+| `IntercomIdentitySecret`        | support       | optional (chat)      | Intercom Messenger identity verification: `user_hash` = HMAC-SHA256 of the user id (spec 046); unset = no Messenger              |
 | `PickupCodePepper`              | safety        | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored)                                                                 |
 | `ResendApiKey`                  | notifications | for real email       | all email, incl. sign-up verification + magic links (identity → notifications); unset ⇒ skipped, links go to the local dev outbox |
 

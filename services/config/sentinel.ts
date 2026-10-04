@@ -21,14 +21,20 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "FootbarWebhookPathToken",
   "GoogleCalendarClientSecret",
   "GoogleClientSecret",
+  "IntercomIdentitySecret",
   "MicrosoftCalendarClientSecret",
   "MicrosoftClientSecret",
   "PickupCodePepper",
+  "ProviderCredentialKey",
   "ResendApiKey",
   "SettingsEnvelopeKey",
   "StripeConnectWebhookSecret",
   "StripeSecretKey",
   "StripeWebhookSecret",
+  "TwilioAccountSid",
+  "TwilioAuthToken",
+  "UnifonicAppSid",
+  "UnifonicWebhookSecret",
 ];
 
 const SECRET_SHAPE = /^(sk|rk|whsec)_/;

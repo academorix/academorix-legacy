@@ -299,6 +299,12 @@ export const ROUTE_SERVES = {
   saveScopeSettings:
     fits<Serves<Wire<"tenancy", "saveScopeSettings">["values"], Out<"saveScopeSettings">>>(true),
   renameAccount: fits<Serves<Wire<"tenancy", "renameAccount">, Out<"renameAccount">>>(true),
+  // theming (spec 043)
+  tenantTheme: fits<Serves<Wire<"tenancy", "tenantTheme">, Out<"tenantTheme">>>(true),
+  saveTenantTheme: fits<Serves<Wire<"tenancy", "saveTenantTheme">, Out<"saveTenantTheme">>>(true),
+  myAppearance: fits<Serves<Wire<"identity", "myAppearance">, Out<"myAppearance">>>(true),
+  saveMyAppearance:
+    fits<Serves<Wire<"identity", "saveMyAppearance">, Out<"saveMyAppearance">>>(true),
   switchTenant: fits<Serves<Wire<"identity", "switchTenant">, Out<"switchTenant">>>(true),
   // goals (services/development)
   athleteGoals: fits<Serves<Wire<"development", "athleteGoals">, Out<"athleteGoals">>>(true),

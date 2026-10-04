@@ -34,12 +34,14 @@ import {
   Circle,
   Ellipse,
   Group,
+  Label,
   Layer,
   Line,
   Path,
   Rect,
   RegularPolygon,
   Stage,
+  Tag,
   Text,
   Transformer,
 } from "react-konva";
@@ -105,6 +107,19 @@ export interface BoardCanvasProps {
   ): void;
   onZone(shape: "rect" | "ellipse", rect: { x: number; y: number; w: number; h: number }): void;
   onResizeZone(id: string, rect: { x: number; y: number; w: number; h: number }): void;
+  /** Live Boards (spec 047): the pointer in surface metres, null when it leaves the canvas. */
+  onPointer?(p: Point | null): void;
+  /** Live Boards: other Coaches' cursors and selections, drawn in their colours. */
+  remote?: readonly RemotePeer[];
+}
+
+/** Another Coach on a Live Board (spec 047, 4.1). */
+export interface RemotePeer {
+  key: string;
+  name: string;
+  colour: string;
+  cursor: Point | null;
+  selection: readonly string[];
 }
 
 type Draft =
@@ -305,6 +320,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
     };
 
     const onMove = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+      if (props.onPointer) props.onPointer(pointer());
       if (!draft) return;
       const evt = e.evt as MouseEvent;
       if (draft.kind === "pan") {
@@ -804,7 +820,10 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           height={size.h}
           width={size.w}
           onMouseDown={onDown}
-          onMouseLeave={() => draft?.kind === "pan" && setDraft(null)}
+          onMouseLeave={() => {
+            props.onPointer?.(null);
+            if (draft?.kind === "pan") setDraft(null);
+          }}
           onMouseMove={onMove}
           onMouseUp={onUp}
           onTouchEnd={onUp}
@@ -953,6 +972,45 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                   />
                 )
               ) : null}
+              {(props.remote ?? []).map((peer) => (
+                <Group key={peer.key} listening={false}>
+                  {peer.selection.map((id) => {
+                    const at = positions.get(id);
+                    return at ? (
+                      <Circle
+                        key={id}
+                        dash={[0.3, 0.2]}
+                        radius={r * 1.45}
+                        stroke={peer.colour}
+                        strokeWidth={2 / view.scale}
+                        x={at.x}
+                        y={at.y}
+                      />
+                    ) : null;
+                  })}
+                  {peer.cursor ? (
+                    <Group x={peer.cursor.x} y={peer.cursor.y}>
+                      <Line
+                        closed
+                        fill={peer.colour}
+                        points={[0, 0, 0, 16, 4.5, 12, 11, 12].map((v) => v / view.scale)}
+                        stroke="#ffffff"
+                        strokeWidth={1 / view.scale}
+                      />
+                      <Label x={12 / view.scale} y={12 / view.scale}>
+                        <Tag cornerRadius={3 / view.scale} fill={peer.colour} />
+                        <Text
+                          fill="#ffffff"
+                          fontSize={11 / view.scale}
+                          fontStyle="bold"
+                          padding={3 / view.scale}
+                          text={peer.name}
+                        />
+                      </Label>
+                    </Group>
+                  ) : null}
+                </Group>
+              ))}
             </Group>
             <Transformer
               ref={trRef}

@@ -18,6 +18,7 @@
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
   },
   "dependencies": {
+    "@academorix/theming": "workspace:^",
     "@react-email/components": "^1.0.12",
     "react": "19.2.3",
     "react-dom": "19.2.3"

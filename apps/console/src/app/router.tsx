@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, useParams, type RouteObject } from "react-router";
 
-import { AppRoot, ConsoleGate, PageSkeleton, RouteError, RoutePage } from "./root";
+import { AppRoot, ConsoleGate, OnboardingGate, PageSkeleton, RouteError, RoutePage } from "./root";
 
 /*
  * The console's routes (React Router 7, data mode). Every page is lazy — one chunk per
@@ -162,6 +162,7 @@ const AcademyCreate = named(settings, "AcademyCreateRoute");
 const GeneralSettings = named(settings, "GeneralSettingsPage");
 const UsersSettings = named(settings, "UsersSettingsPage");
 const PlanSettings = named(settings, "PlanSettingsPage");
+const BrandingSettings = named(settings, "BrandingSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
 const SportsSettings = named(settings, "SportsInSettings");
 const SpecSettings = named(settings, "SpecSettingsPage");
@@ -180,6 +181,14 @@ const AthleteTransfer = named(athletes, "TransferRoute");
 const SignIn = named(() => import("@/routes/sign-in"), "default");
 const SignUp = named(() => import("@/routes/sign-up"), "default");
 const ForgotPassword = named(() => import("@/routes/forgot-password"), "default");
+const PersonalJourney = named(
+  () => import("@/components/onboarding/personal-journey"),
+  "PersonalJourneyPage",
+);
+const AcademyJourney = named(
+  () => import("@/components/onboarding/academy-journey"),
+  "AcademyJourneyPage",
+);
 const ResetPassword = named(() => import("@/routes/reset-password"), "default");
 const authStatus = () => import("@/routes/auth-status");
 const SessionExpired = named(authStatus, "SessionExpiredPage");
@@ -300,6 +309,50 @@ const Documents = named(
 );
 const Medical = named(() => import("@/components/dashboard/care/medical-view"), "MedicalView");
 
+// Support access + the operator console (spec 046).
+const SupportAccess = named(() => import("@/components/help/grants-list"), "SupportAccessView");
+const Operator = named(() => import("@/components/operator/operator-view"), "OperatorView");
+// Marketing (spec 048 Phase 1): campaigns + wizard, audiences, templates, reports, settings.
+const Campaigns = named(
+  () => import("@/components/dashboard/marketing/campaigns-view"),
+  "CampaignsView",
+);
+const campaignWizard = () => import("@/components/dashboard/marketing/campaign-wizard");
+const NewCampaign = named(campaignWizard, "NewCampaignRoute");
+const EditCampaign = named(campaignWizard, "EditCampaignRoute");
+const CampaignDetail = named(
+  () => import("@/components/dashboard/marketing/campaign-detail"),
+  "CampaignDetailRoute",
+);
+const MarketingAutomations = named(
+  () => import("@/components/dashboard/marketing/automations-view"),
+  "AutomationsView",
+);
+const Audiences = named(
+  () => import("@/components/dashboard/marketing/audiences-view"),
+  "AudiencesView",
+);
+const AudienceBuilder = named(
+  () => import("@/components/dashboard/marketing/audience-builder"),
+  "AudienceBuilderRoute",
+);
+const MarketingTemplates = named(
+  () => import("@/components/dashboard/marketing/templates-view"),
+  "TemplatesView",
+);
+const TemplateEditor = named(
+  () => import("@/components/dashboard/marketing/template-editor"),
+  "TemplateEditorRoute",
+);
+const MarketingReports = named(
+  () => import("@/components/dashboard/marketing/reports-view"),
+  "MarketingReportsView",
+);
+const MarketingSettings = named(
+  () => import("@/components/dashboard/marketing/settings-view"),
+  "MarketingSettingsPage",
+);
+
 const page = (title: string, el: ReactNode) => <RoutePage title={title}>{el}</RoutePage>;
 
 /**
@@ -337,6 +390,14 @@ const routes: RouteObject[] = [
       // Spec 044 Requirement 9: where an expired session and a sign-out land (public).
       { path: "session-expired", element: page("Session ended", <SessionExpired />) },
       { path: "signed-out", element: page("Signed out", <SignedOut />) },
+      // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
+      {
+        element: <OnboardingGate />,
+        children: [
+          { path: "onboarding/personal", element: <RoutePage>{<PersonalJourney />}</RoutePage> },
+          { path: "onboarding/academy", element: <RoutePage>{<AcademyJourney />}</RoutePage> },
+        ],
+      },
       {
         element: <ConsoleGate />,
         children: [
@@ -389,6 +450,7 @@ const routes: RouteObject[] = [
               { path: "general", element: <GeneralSettings /> },
               { path: "users", element: <UsersSettings /> },
               { path: "plan", element: <PlanSettings /> },
+              { path: "branding", element: <BrandingSettings /> },
               { path: "structure", element: <StructureSettings /> },
               {
                 path: "sports",
@@ -655,6 +717,42 @@ const routes: RouteObject[] = [
             children: [{ path: "new", element: <SendAnnouncement /> }],
           },
           { path: "notifications/log", element: page("Delivery log", <DeliveryLog />) },
+          { path: "marketing", element: <Navigate replace to="/marketing/campaigns" /> },
+          { path: "marketing/campaigns", element: page("Campaigns", <Campaigns />) },
+          { path: "marketing/campaigns/new", element: page("New campaign", <NewCampaign />) },
+          {
+            path: "marketing/campaigns/:campaignId",
+            element: page("Campaign", <CampaignDetail />),
+          },
+          {
+            path: "marketing/campaigns/:campaignId/edit",
+            element: page("Edit campaign", <EditCampaign />),
+          },
+          {
+            path: "marketing/automations",
+            element: page("Automations", <MarketingAutomations />),
+          },
+          {
+            path: "marketing/audiences",
+            element: page("Audiences", <Audiences />),
+            children: [
+              { path: "new", element: <AudienceBuilder /> },
+              { path: ":audienceId", element: <AudienceBuilder /> },
+            ],
+          },
+          {
+            path: "marketing/templates",
+            element: page("Marketing templates", <MarketingTemplates />),
+            children: [
+              { path: "new", element: <TemplateEditor /> },
+              { path: ":templateId", element: <TemplateEditor /> },
+            ],
+          },
+          { path: "marketing/reports", element: page("Marketing reports", <MarketingReports />) },
+          {
+            path: "marketing/settings",
+            element: page("Marketing settings", <MarketingSettings />),
+          },
           { path: "messages", element: page("Messages", <Messages />) },
           { path: "documents", element: page("Documents & forms", <Documents />) },
           { path: "health/medical", element: page("Medical & clearances", <Medical />) },
@@ -693,6 +791,10 @@ const routes: RouteObject[] = [
           { path: "ai/:assistant?", element: <AiRedirect /> },
           { path: "me", element: page("My profile", <MyProfile />) },
           { path: "me/security", element: page("Sign-in & security", <MySecurity />) },
+          // The "support entered your account" notification links here (spec 046, 2.2).
+          { path: "help/support-access", element: page("Support access", <SupportAccess />) },
+          // Gated by the server's Operator Flag inside the page (spec 046, 3.1).
+          { path: "operator", element: page("Operator console", <Operator />) },
           {
             path: "studio",
             element: (

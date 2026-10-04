@@ -7,6 +7,7 @@ import { tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
 import { recordAudit } from "./audit-publish";
+import { publishRecordChanged } from "./record-changed";
 import { idempotencyStore } from "./cache";
 import { PlanRow } from "./entities";
 import { getOrm } from "./orm";
@@ -182,6 +183,7 @@ export const saveStudioPlan = api(
             changes: [{ field: "version", after: p.version, class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
+          if (p.version > 1) await publishRecordChanged(a, "plan", p.id, p.version);
           return planView(a, p, t, await sessionRef(p.eventId));
         },
       );

@@ -11,6 +11,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { raw } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
+import { actorOf } from "../lib/audit";
 import type { AuthData } from "../lib/auth-data";
 import { can, requirePermission, scopeWithinGrants, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
@@ -202,13 +203,7 @@ export const revealAuditEvent = api(
             dedupeKey: `reveal:${req.idempotencyKey}`,
             tenantId: a.tenantID,
             scopePath: e.scopePath,
-            actor: {
-              userId: a.userID,
-              personId: a.personID,
-              name: a.displayName,
-              role: "staff",
-              onBehalfOf: null,
-            },
+            actor: actorOf(a),
             action: "record.viewed",
             target: {
               type: e.target.type,

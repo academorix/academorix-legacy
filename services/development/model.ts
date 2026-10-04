@@ -68,7 +68,10 @@ export function mayHave(a: AuthData, permission: AcademorixPermission): boolean 
 /** Holds `permission` unconditionally somewhere (not only on own teams). */
 export function holds(a: AuthData, permission: AcademorixPermission): boolean {
   return a.grants.some((g) =>
-    resolvePermissions(toIamGrants({ userID: a.userID, grants: [g] }), g.scopePath).has(permission),
+    resolvePermissions(
+      toIamGrants({ userID: a.userID, grants: [g], actingFor: a.actingFor }),
+      g.scopePath,
+    ).has(permission),
   );
 }
 

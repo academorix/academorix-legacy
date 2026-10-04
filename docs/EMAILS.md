@@ -72,6 +72,7 @@ Every email is a React Email template in `packages/emails/src/emails/`, rendered
 | `digest` | academy | `notifications/core.ts` `sendDigests()` | daily digest |
 | `report-digest` | academy | `notifications/wiring.ts` | scheduled report |
 | `lead-message` | academy | `notifications/lead-messages.ts` ← `people.lead-message-requested` | CRM "Message leads" (email channel) |
+| `marketing-campaign` | academy | `emailFor()` ← `marketing.promotion` (spec 048, `services/marketing` dispatcher) | a campaign email to a guardian / adult athlete who opted in — unsubscribe link + `List-Unsubscribe` / one-click POST; from-name "<academy> via Academorix" |
 
 ### Language
 

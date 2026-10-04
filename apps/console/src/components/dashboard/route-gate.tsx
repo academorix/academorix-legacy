@@ -22,10 +22,17 @@ import { PageHeader } from "./ui";
  * permission error. The nav and ⌘K already hide these areas; this covers typed and shared
  * links. The server still refuses the reads (the UI is a mirror). A module switched off for
  * this environment (`lib/modules.ts`) gets the shared "Coming soon" page instead.
+ *
+ * Support access (spec 046) is open to every console member, and the operator console is
+ * gated by the server's Operator Flag inside its page — neither is a role area.
  */
+const SUPPORT_PATHS = ["/help/support-access", "/operator"];
+const isSupportPath = (p: string) => SUPPORT_PATHS.some((s) => p === s || p.startsWith(`${s}/`));
+
 export function RouteGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const canOpen = useRoleCanOpen();
+  if (isSupportPath(pathname)) return <>{children}</>;
   // A module that is off in this environment is "Coming soon" for everyone, whatever the role.
   if (!pathEnabled(pathname)) return <ComingSoonRoute pathname={pathname} />;
   if (canOpen(pathname)) return <>{children}</>;

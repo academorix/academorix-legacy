@@ -473,7 +473,13 @@ export const transitionOrders = api(
  * person (cash drawer or card terminal): Dr cash_desk / terminal_clearing, Cr receivable.
  */
 export const recordDeskPayment = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders/:id/desk-payment" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/orders/:id/desk-payment",
+    tags: ["financial"],
+  },
   async (
     req: Idem & { id: string; method: "cash" | "card_terminal"; reference: string },
   ): Promise<OrderViewOutWire> =>
@@ -554,7 +560,13 @@ interface IssueRefundRequest extends Idem {
 
 /** `POST /commerce/admin/refunds` — staff refund; over the threshold it waits for a second person. */
 export const issueRefund = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/refunds" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/refunds",
+    tags: ["financial"],
+  },
   async (req: IssueRefundRequest): Promise<RefundOutWire> =>
     guard(async () => {
       const a = me();
@@ -590,7 +602,13 @@ export const issueRefund = api(
 
 /** `POST /commerce/admin/refunds/decide` — approve / reject (four eyes; never over what was paid). */
 export const decideRefunds = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/refunds/decide" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/refunds/decide",
+    tags: ["financial"],
+  },
   async (
     req: Idem & { refundIds: string[]; approve: boolean; note?: string | null },
   ): Promise<BulkResultWire> =>
@@ -1112,7 +1130,13 @@ interface AdjustWalletRequest extends Idem {
 
 /** `POST /commerce/admin/wallets/adjust` — positive = credit lot (optionally expiring), negative = debit. */
 export const adjustWallet = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/wallets/adjust" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/wallets/adjust",
+    tags: ["financial"],
+  },
   async (req: AdjustWalletRequest): Promise<WalletActivityRowWire> =>
     guard(async () => {
       const a = me();
@@ -1386,7 +1410,13 @@ export const adminPaymentPlans = api(
 
 /** `POST /commerce/admin/payment-plans` — split an open invoice into 2–N instalments (sums exactly). */
 export const createPaymentPlan = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/payment-plans" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/payment-plans",
+    tags: ["financial"],
+  },
   async (
     req: Idem & {
       invoiceId: string;
@@ -1467,7 +1497,13 @@ export const createPaymentPlan = api(
 
 /** `POST /commerce/admin/payment-plans/cancel` (bulk) */
 export const cancelPaymentPlans = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/payment-plans/cancel" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/payment-plans/cancel",
+    tags: ["financial"],
+  },
   async (req: Idem & { planIds: string[] }): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();

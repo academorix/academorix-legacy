@@ -1,0 +1,245 @@
+import type { IntercomIdentity } from "@academorix/api";
+import { useHelpForRoute } from "@academorix/api/react";
+import { useTrack } from "@academorix/analytics/react";
+import {
+  ArrowUpRightFromSquare,
+  BookOpen,
+  ChevronLeft,
+  CircleQuestion,
+  Comment,
+  LockOpen,
+  Magnifier,
+  ShieldKeyhole,
+  Xmark,
+} from "@gravity-ui/icons";
+import { Sheet } from "@heroui-pro/react/sheet";
+import { Button } from "@heroui/react";
+import { useState } from "react";
+import { Link, useLocation } from "react-router";
+
+import { OverlaySheet } from "@/components/dashboard/drawer";
+import { RowsSkeleton } from "@/components/dashboard/ui";
+import { useI18n } from "@/lib/i18n";
+
+import { ContactSupportForm } from "./contact-form";
+import { GrantAccessForm } from "./grant-access";
+
+/*
+ * Help & support (spec 046, criteria 6.1, 6.2, 6.6, 7.3): a top-bar button on every console
+ * route opens this panel — articles for the current page (or, when there are none, the Help
+ * Centre search instead of an empty list), the Help Centre, Contact support, Grant support
+ * access and the Support access page. Opening it records `help_opened`.
+ */
+
+type View = "home" | "contact" | "grant";
+
+const EXTERNAL = "noopener noreferrer";
+
+/** The top-bar trigger + its panel. `chat` is the Intercom identity (privacy line when on). */
+export function HelpButton({ wide, chat }: { wide: boolean; chat: IntercomIdentity | null }) {
+  const { t } = useI18n();
+  const { pathname } = useLocation();
+  const track = useTrack();
+  const [open, setOpen] = useState(false);
+  // Each opening mounts a fresh panel, so it starts at its home view.
+  const [opening, setOpening] = useState(0);
+  return (
+    <>
+      <Button
+        isIconOnly
+        aria-expanded={open}
+        aria-label={t("support.help.open")}
+        className={wide ? "size-9 shrink-0" : "size-11 shrink-0 sm:size-9"}
+        data-testid="help-button"
+        size="sm"
+        variant="ghost"
+        onPress={() => {
+          setOpening((n) => n + 1);
+          setOpen(true);
+          track("help_opened", { route: pathname, category: "panel" });
+        }}
+      >
+        <CircleQuestion aria-hidden className="size-4" />
+      </Button>
+      <HelpPanel key={opening} chat={chat} isOpen={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
+function HelpPanel({
+  isOpen,
+  onOpenChange,
+  chat,
+}: {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  chat: IntercomIdentity | null;
+}) {
+  const { t } = useI18n();
+  const [view, setView] = useState<View>("home");
+  const close = () => onOpenChange(false);
+  const title =
+    view === "contact"
+      ? t("support.ticket.title")
+      : view === "grant"
+        ? t("support.grant.title")
+        : t("support.help.title");
+
+  return (
+    <OverlaySheet ariaLabel={title} isOpen={isOpen} size="sm" onOpenChange={onOpenChange}>
+      <Sheet.Header className="flex flex-row items-center gap-2 border-b border-separator pt-[max(1rem,env(safe-area-inset-top))] pb-3">
+        {view !== "home" ? (
+          <Button
+            isIconOnly
+            aria-label={t("support.console.back")}
+            className="-ms-1.5 size-11 shrink-0 sm:size-9"
+            size="sm"
+            variant="ghost"
+            onPress={() => setView("home")}
+          >
+            <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+          </Button>
+        ) : (
+          <span
+            aria-hidden
+            className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-secondary"
+          >
+            <CircleQuestion className="size-4" />
+          </span>
+        )}
+        <Sheet.Heading className="type-h3 min-w-0 flex-1 truncate">{title}</Sheet.Heading>
+        <Button
+          isIconOnly
+          aria-label={t("support.console.close")}
+          className="-me-1.5 size-11 shrink-0 sm:size-9"
+          size="sm"
+          variant="ghost"
+          onPress={close}
+        >
+          <Xmark aria-hidden className="size-4" />
+        </Button>
+      </Sheet.Header>
+      <Sheet.Body className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        {view === "contact" ? (
+          <ContactSupportForm onDone={close} />
+        ) : view === "grant" ? (
+          <GrantAccessForm onDone={close} />
+        ) : (
+          <HelpHome chat={chat} enabled={isOpen} onClose={close} onView={setView} />
+        )}
+      </Sheet.Body>
+    </OverlaySheet>
+  );
+}
+
+function HelpHome({
+  enabled,
+  chat,
+  onView,
+  onClose,
+}: {
+  enabled: boolean;
+  chat: IntercomIdentity | null;
+  onView: (v: View) => void;
+  onClose: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const { pathname } = useLocation();
+  const help = useHelpForRoute(pathname, locale, { enabled });
+  const data = help.data;
+
+  return (
+    <div className="space-y-6">
+      <section aria-labelledby="help-articles" className="space-y-2">
+        <h3 className="type-label text-muted" id="help-articles">
+          {t("support.help.articles")}
+        </h3>
+        {help.isPending ? (
+          <RowsSkeleton label={t("support.help.articles")} rows={3} />
+        ) : data && data.articles.length > 0 ? (
+          <ul className="space-y-1">
+            {data.articles.map((a) => (
+              <li key={a.id}>
+                <a
+                  className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9"
+                  href={a.url}
+                  rel={EXTERNAL}
+                  target="_blank"
+                >
+                  <BookOpen aria-hidden className="size-4 shrink-0 text-muted" />
+                  <span className="min-w-0 flex-1" dir="auto">
+                    {a.title}
+                  </span>
+                  <ArrowUpRightFromSquare
+                    aria-hidden
+                    className="size-3.5 shrink-0 text-muted rtl:-scale-x-100"
+                  />
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          // No articles for this page (or help couldn't load): the Help Centre search instead.
+          <div className="space-y-2 rounded-md border border-separator p-3">
+            <p className="type-small text-muted">{t("support.help.noArticles")}</p>
+            {data ? (
+              <a
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+                href={data.searchUrl}
+                rel={EXTERNAL}
+                target="_blank"
+              >
+                <Magnifier aria-hidden className="size-4" />
+                {t("support.help.searchCentre")}
+              </a>
+            ) : null}
+          </div>
+        )}
+        {data ? (
+          <a
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+            href={data.helpCentreUrl}
+            rel={EXTERNAL}
+            target="_blank"
+          >
+            <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+            {t("support.help.centre")}
+          </a>
+        ) : null}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <Button
+          className="min-h-11 justify-start sm:min-h-9"
+          variant="secondary"
+          onPress={() => onView("contact")}
+        >
+          <Comment aria-hidden className="size-4" />
+          {t("support.help.contact")}
+        </Button>
+        <Button
+          className="min-h-11 justify-start sm:min-h-9"
+          variant="secondary"
+          onPress={() => onView("grant")}
+        >
+          <LockOpen aria-hidden className="size-4" />
+          {t("support.help.grantAccess")}
+        </Button>
+        <Link
+          className="inline-flex min-h-11 items-center gap-2 px-1 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+          to="/help/support-access"
+          onClick={onClose}
+        >
+          <ShieldKeyhole aria-hidden className="size-4" />
+          {t("support.help.manageAccess")}
+        </Link>
+      </section>
+
+      {chat?.enabled ? (
+        <p className="type-caption border-t border-separator pt-3 text-muted">
+          {t("support.chat.privacy", { region: t(`support.chat.region.${chat.region}`) })}
+        </p>
+      ) : null}
+    </div>
+  );
+}

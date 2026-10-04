@@ -20,3 +20,4 @@ export { SportsInSettings } from "./sports-page";
 export { StructureSettingsPage, UsersSettingsPage } from "./tenant-pages";
 export { PlanSettingsPage } from "./plan-page";
 export { FrameworkSettingsPage } from "./framework/framework-page";
+export { BrandingSettingsPage } from "./branding-page";

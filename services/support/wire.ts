@@ -1,0 +1,152 @@
+/*
+ * Wire types of the Support Service (spec 046). Ids are public prefixed ids; times ISO 8601.
+ */
+
+export interface PersonRefWire {
+  userId: string;
+  name: string;
+}
+
+export interface SupportGrantWire {
+  /** `sag_…` */
+  id: string;
+  scope: "account" | "academy";
+  status: "active" | "revoked" | "expired";
+  reason: string;
+  /** Special Allowance: medical, safeguarding and clinical messages opened. */
+  special: boolean;
+  hours: number;
+  grantor: PersonRefWire;
+  impersonated: PersonRefWire;
+  /** The academy (`academy` scope); null for `account`. */
+  tenantId: string | null;
+  createdAt: string;
+  expiresAt: string;
+  endedAt: string | null;
+  /** The caller created this grant (may revoke and see its activity). */
+  mine: boolean;
+  /** The caller may revoke it (grantor, or an Academy Owner for an academy grant). */
+  canRevoke: boolean;
+  /** Operator activity: sessions entered and the latest action (criterion 2.2). */
+  activity: { sessions: number; lastEnteredAt: string | null; lastActionAt: string | null };
+}
+
+export interface SupportActivityEntryWire {
+  at: string;
+  operatorName: string;
+  method: string;
+  /** The route; special-category routes show only the service unless the caller may reveal. */
+  route: string;
+  service: string;
+  outcome: string | null;
+  /** True when route details were hidden (criterion 4.3). */
+  redacted: boolean;
+}
+
+export interface SupportActivityWire {
+  grant: SupportGrantWire;
+  sessions: {
+    id: string;
+    operatorName: string;
+    startedAt: string;
+    endedAt: string | null;
+    endReason: string | null;
+  }[];
+  entries: SupportActivityEntryWire[];
+}
+
+export interface ActingForWire {
+  operatorUserId: string;
+  operatorName: string;
+  grantId: string;
+  grantScope: string;
+  sessionId: string;
+  special: boolean;
+  expiresAt: string;
+  /** The Impersonated Member's display name for the banner. */
+  memberName: string;
+}
+
+export interface SupportSessionWire {
+  /** The caller carries the Operator Flag (outside a session). */
+  operator: boolean;
+  capabilities: string[];
+  /** Present inside an Impersonation Session: drives the Impersonation Banner. */
+  actingFor: ActingForWire | null;
+}
+
+export interface OperatorTenantWire {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  plan: string | null;
+  planStatus: string | null;
+  /** Usage counts only — never a name (criterion 5.5). Null = not reported yet. */
+  usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
+}
+
+export interface OperatorGrantWire {
+  id: string;
+  scope: "account" | "academy";
+  tenantId: string | null;
+  tenantName: string | null;
+  grantorName: string;
+  impersonatedName: string;
+  reason: string;
+  special: boolean;
+  expiresAt: string;
+}
+
+export interface EnteredSessionWire {
+  sessionId: string;
+  /**
+   * A bearer session token for the Impersonated Member, carrying the impersonation marker. It is
+   * a credential: never logged; the operator console keeps it in memory / sessionStorage only.
+   */
+  token: string;
+  expiresAt: string;
+  grantId: string;
+  memberName: string;
+}
+
+export interface HelpArticleWire {
+  id: string;
+  title: string;
+  url: string;
+}
+
+export interface HelpWire {
+  route: string;
+  articles: HelpArticleWire[];
+  helpCentreUrl: string;
+  /** Help Centre search, shown when `articles` is empty (criterion 6.6). */
+  searchUrl: string;
+}
+
+export interface SupportTicketWire {
+  /** `stk_…` */
+  id: string;
+  createdAt: string;
+  status: string;
+}
+
+export interface IntercomIdentityWire {
+  /** False = do not load the Messenger (flag off, not staff, inside a session, not configured). */
+  enabled: boolean;
+  reason: string | null;
+  appId: string | null;
+  /** HMAC-SHA256(IntercomIdentitySecret, user_id), hex; null when disabled. */
+  userHash: string | null;
+  /** Exactly the Intercom Attributes allow-list; null when disabled. */
+  attributes: {
+    user_id: string;
+    role: string;
+    academy_id: string;
+    academy_name: string;
+    plan: string | null;
+    locale: string;
+  } | null;
+  /** Workspace region for the privacy notice (criterion 6.11). */
+  region: "us" | "eu" | "au";
+}

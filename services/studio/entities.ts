@@ -115,7 +115,27 @@ export const MedicalRow = defineEntity({
   },
 });
 
-export const ENTITIES = [BoardRow, DrillRow, PlanRow, LineupRow, MedicalRow];
+/**
+ * A Live Board's merged Yjs state (spec 047 Phase 2), keyed by the board's own id. Written only
+ * by `saveStudioBoardDocument` (studio-sync), which merges — never replaces — the stored state.
+ */
+export const BoardDocumentRow = defineEntity({
+  name: "BoardDocumentRow",
+  tableName: "board_documents",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("board"),
+    ...tenantColumns(),
+    ydocState: p.blob(),
+    sizeBytes: p.integer(),
+    /** `studio_boards.version` when this state was last projected to `content`. */
+    boardVersion: p.integer(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+export const ENTITIES = [BoardRow, DrillRow, PlanRow, LineupRow, MedicalRow, BoardDocumentRow];
 export type Board = InferEntity<typeof BoardRow>;
 export type DrillEntity = InferEntity<typeof DrillRow>;
 export type Plan = InferEntity<typeof PlanRow>;

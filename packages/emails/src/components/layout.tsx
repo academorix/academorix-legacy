@@ -15,6 +15,8 @@ import {
 } from "@react-email/components";
 import type { ReactNode } from "react";
 
+import type { EmailPalette } from "@academorix/theming/email";
+
 import { frameCopy, type EmailLocale } from "../i18n";
 import { color, font, radius } from "../tokens";
 import { DARK_HOOK, DARK_MODE_CSS, solidBackground } from "./dark-mode";
@@ -23,6 +25,12 @@ export interface Academy {
   name: string;
   /** Tenant crest (absolute URL); falls back to the name. */
   logoUrl?: string | null;
+  /**
+   * The academy's email palette (spec 043: `toEmailPalette` from @academorix/theming/email —
+   * a header band dark enough for white text, and the academy's keyline). Omitted / null:
+   * the Academorix night band and volt rule. The footer's "Powered by" never changes.
+   */
+  palette?: EmailPalette | null;
 }
 
 export type Tone = "neutral" | "success" | "warning" | "danger";
@@ -100,6 +108,7 @@ export function Layout({
   const start = rtl ? "right" : "left";
   const t = frameCopy(locale);
   const powered = POWERED_BY[locale];
+  const band = academy?.palette?.band ?? color.night;
   return (
     <Html lang={locale} dir={rtl ? "rtl" : "ltr"}>
       <Head>
@@ -129,12 +138,13 @@ export function Layout({
         <Container style={{ maxWidth: 600, margin: "0 auto", padding: "0 16px" }}>
           {/* Header band: night, volt rule; the academy's crest + name, or the wordmark. */}
           <Section
-            bgcolor={color.night}
-            className={DARK_HOOK.header}
+            bgcolor={band}
+            // An academy band keeps its own colour; the hook re-asserts night in Outlook dark mode.
+            className={academy?.palette ? undefined : DARK_HOOK.header}
             style={{
-              ...solidBackground(color.night),
+              ...solidBackground(band),
               borderRadius: `${radius * 2}px ${radius * 2}px 0 0`,
-              borderBottom: `4px solid ${color.volt}`,
+              borderBottom: `4px solid ${academy?.palette?.keyline ?? color.volt}`,
               padding: "20px 32px",
             }}
           >
@@ -159,7 +169,7 @@ export function Layout({
                       fontSize: 20,
                       lineHeight: "26px",
                       fontWeight: 700,
-                      color: color.chalk,
+                      color: academy.palette?.bandForeground ?? color.chalk,
                     }}
                   >
                     {academy.name}

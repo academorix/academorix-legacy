@@ -136,6 +136,8 @@ function create() {
       updateAge: plan.session.updateAge,
       additionalFields: {
         activeTenantId: { type: "string", required: false, input: false },
+        // Support access (spec 046): set only by POST /internal/identity/impersonate.
+        impersonationId: { type: "string", required: false, input: false },
       },
     },
     user: {
@@ -160,6 +162,9 @@ function create() {
             // The session the JWT was minted from: lets switch-tenant (which writes session
             // state) serve the mobile app's JWT. Not a credential — the session token is.
             sid: session.id,
+            // A JWT minted from an Impersonation Session stays one (spec 046).
+            impersonationId:
+              (session as { impersonationId?: string | null }).impersonationId ?? null,
           }),
         },
       }),

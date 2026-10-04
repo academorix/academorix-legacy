@@ -2,6 +2,7 @@ import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/defi
 import { clsx } from "clsx";
 import { useState, type ReactNode } from "react";
 
+import { PoweredBy as ThemePoweredBy } from "@/components/appearance/powered-by";
 import { Wordmark } from "@/components/dashboard/wordmark";
 import { useAuthAcademy, type AuthAcademy } from "@/lib/auth-branding";
 import { useI18n } from "@/lib/i18n";
@@ -96,7 +97,9 @@ export function AuthFrame({
             )}
             {children}
           </div>
-          {academy ? <PoweredBy /> : null}
+          {/* Spec 043, 4.1: without Academy Context the last academy's stored theme decides
+              whether the themed "Powered by" mark shows (it renders nothing for the baseline). */}
+          {academy ? <PoweredBy /> : <ThemePoweredBy className="self-center" signedOut />}
         </div>
         <BrandPanel
           academy={academy}

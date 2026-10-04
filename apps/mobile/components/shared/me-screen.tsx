@@ -1,6 +1,6 @@
 import { useTenantContext } from "@academorix/api/react";
 import * as Haptics from "expo-haptics";
-import { router, type Href } from "expo-router";
+import { router, usePathname, type Href } from "expo-router";
 import { ListGroup, Skeleton, useToast } from "heroui-native";
 import {
   ArrowLeftRight,
@@ -22,6 +22,7 @@ import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
+import { useT } from "@/lib/i18n";
 import { PERSONAS } from "@/lib/persona";
 import { useSignedIn } from "@/lib/session";
 
@@ -33,6 +34,8 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
   const { me, persona, signOut } = useSignedIn();
   const tenant = useTenantContext();
   const { toast } = useToast();
+  const t = useT();
+  const pathname = usePathname();
   const membership = me.memberships.find((m) => m.tenant.id === me.activeTenantId);
   const academy = tenant.data?.tenant ?? membership?.tenant ?? null;
 
@@ -125,15 +128,11 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
       <ListGroup className="rounded-md">
         <Row icon={Settings} title="Settings" href="/settings" />
         <Row icon={Megaphone} title="Announcements" href="/announcements" />
+        {/* Help & support (spec 046, 6.1): help for this profile screen. */}
         <Row
           icon={LifeBuoy}
-          title="Help & support"
-          onPress={() =>
-            toast.show({
-              label: "Help centre coming soon",
-              description: "Ask your academy's front desk in the meantime.",
-            })
-          }
+          title={t("support.help.title")}
+          href={{ pathname: "/help", params: { from: pathname, entry: "profile" } }}
         />
       </ListGroup>
 

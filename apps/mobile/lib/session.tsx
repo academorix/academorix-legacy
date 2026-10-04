@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -27,8 +28,27 @@ interface SessionValue {
   persona: Persona | null;
   /** Better Auth email + password. */
   signIn: (email: string, password: string) => Promise<void>;
+  /** Signs out — or, inside a support session, only ends that session. */
   signOut: () => Promise<void>;
   setPersona: (p: Persona) => Promise<void>;
+  /** True while an operator's Impersonation Session token is pinned (spec 046, 3.8). */
+  support: boolean;
+  /**
+   * Opens an Impersonation Session from the operator-signed deep link: pins `token` in memory on
+   * the API client (never SecureStore, never logged), checks the server reports an Acting-For
+   * Marker, then loads the member's `me`. Rejects — and forgets the token — for anything else.
+   */
+  enterSupportSession: (token: string) => Promise<void>;
+  /** Drops the support token; the app returns to the sign-in screen. */
+  endSupportSession: () => Promise<void>;
+}
+
+/** Why a support deep link was refused (the enter screen words it). */
+export class SupportEnterError extends Error {
+  constructor(readonly reason: "invalid" | "console_only") {
+    super(`support link refused: ${reason}`);
+    this.name = "SupportEnterError";
+  }
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -48,6 +68,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
   const [me, setMe] = useState<Me | null>(null);
   const [persona, setPersonaState] = useState<Persona | null>(null);
+  const [support, setSupport] = useState(false);
+  const supportRef = useRef(false);
 
   const load = useCallback(
     async (preferred: string | null) => {
@@ -96,7 +118,43 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [qc, load],
   );
 
+  const enterSupportSession = useCallback(
+    async (token: string) => {
+      // Whatever was showing belongs to someone else: nothing cached survives the switch.
+      api.setToken(token);
+      qc.clear();
+      try {
+        const marker = await api.supportSession();
+        if (!marker.actingFor) throw new SupportEnterError("invalid");
+        const next = await qc.fetchQuery({ queryKey: queryKeys.me, queryFn: () => api.me() });
+        if (isConsoleOnly(next)) throw new SupportEnterError("console_only");
+        supportRef.current = true;
+        setSupport(true);
+        setMe(next);
+        setPersonaState(next.personas[0] ?? null);
+        setStatus("signedIn");
+      } catch (e) {
+        api.setToken(null);
+        qc.clear();
+        throw e instanceof SupportEnterError ? e : new SupportEnterError("invalid");
+      }
+    },
+    [qc],
+  );
+
+  const endSupportSession = useCallback(async () => {
+    // The support token lived only in memory; the member's own stored session is not touched.
+    api.setToken(null);
+    supportRef.current = false;
+    setSupport(false);
+    qc.clear();
+    setMe(null);
+    setPersonaState(null);
+    setStatus("signedOut");
+  }, [qc]);
+
   const signOut = useCallback(async () => {
+    if (supportRef.current) return endSupportSession();
     await identity.signOut();
     await api.signOut();
     await store.del(PERSONA_KEY);
@@ -104,20 +162,41 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setMe(null);
     setPersonaState(null);
     setStatus("signedOut");
-  }, [qc]);
+  }, [qc, endSupportSession]);
 
   const setPersona = useCallback(
     async (p: Persona) => {
       if (!me?.personas.includes(p)) return;
       setPersonaState(p);
-      await store.set(PERSONA_KEY, p);
+      // A support session never rewrites this device's remembered persona.
+      if (!supportRef.current) await store.set(PERSONA_KEY, p);
     },
     [me],
   );
 
   const value = useMemo(
-    () => ({ status, me, persona, signIn, signOut, setPersona }),
-    [status, me, persona, signIn, signOut, setPersona],
+    () => ({
+      status,
+      me,
+      persona,
+      signIn,
+      signOut,
+      setPersona,
+      support,
+      enterSupportSession,
+      endSupportSession,
+    }),
+    [
+      status,
+      me,
+      persona,
+      signIn,
+      signOut,
+      setPersona,
+      support,
+      enterSupportSession,
+      endSupportSession,
+    ],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

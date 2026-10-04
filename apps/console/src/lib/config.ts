@@ -15,6 +15,13 @@ import { resolveApiMode } from "@academorix/api/http";
  */
 export const APP_ENV = resolveAppEnv(import.meta.env.VITE_APP_ENV as string | undefined);
 
+/**
+ * The console build's version, sent with a support ticket (spec 046, 6.4). Set by CI as
+ * `VITE_APP_VERSION` (a release tag or commit); local builds report the environment instead.
+ */
+export const APP_VERSION: string =
+  (import.meta.env.VITE_APP_VERSION as string | undefined) || `console-${APP_ENV}`;
+
 /** staging / production: a missing API URL is a config error; only pilot modules are on. */
 export const STRICT = isStrictEnv(APP_ENV);
 

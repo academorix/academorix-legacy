@@ -2,6 +2,7 @@ import { createHttpClient } from "@academorix/api/http";
 import { createWebIdentityClient } from "@academorix/identity/web";
 
 import { API_MODE } from "./config";
+import { readSupportToken } from "./support-session";
 import { activeScope } from "./tenancy";
 
 /*
@@ -15,6 +16,11 @@ import { activeScope } from "./tenancy";
  *
  * Auth is Better Auth's HttpOnly session cookie (`credentials: "include"`): the page never holds
  * a token. A method without an endpoint (or of a switched-off service) answers "not available".
+ *
+ * The one exception is an operator's Impersonation Session (spec 046): when this tab holds the
+ * entered session's credential (`lib/support-session.ts`, sessionStorage), the client sends it
+ * as the bearer — and not the operator's cookie — so every request runs as the member, under
+ * the server's acting-for guard. Entering and leaving reload the page.
  */
 
 export function createLive() {
@@ -24,7 +30,9 @@ export function createLive() {
     baseURL,
     api: createHttpClient({
       baseURL,
-      auth: { kind: "cookie" },
+      auth: readSupportToken()
+        ? { kind: "bearer", token: () => Promise.resolve(readSupportToken()) }
+        : { kind: "cookie" },
       scopePath: () => activeScope.path(),
       localDevelopment,
       ...(services ? { services } : {}),

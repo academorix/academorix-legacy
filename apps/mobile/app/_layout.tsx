@@ -24,6 +24,7 @@ import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { AssistantProvider } from "@/components/ai/assistant";
+import { SupportFrame } from "@/components/impersonation-banner";
 import { FONT } from "@/components/tab-stack";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
@@ -121,6 +122,8 @@ function RootStack() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         {/* A public share link (universal link): the snapshot only, signed in or not. */}
         <Stack.Screen name="s/[token]" options={{ title: t("mobile.share.page.title") }} />
+        {/* Operator-signed support deep link (spec 046, 3.8): signed in or not. */}
+        <Stack.Screen name="support/enter" options={{ headerShown: false, animation: "fade" }} />
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false, animation: "fade" }} />
           <Stack.Screen
@@ -392,6 +395,35 @@ function RootStack() {
             }}
           />
           <Stack.Screen name="cases/[id]" options={{ title: t("mobile.header.request") }} />
+          {/* Help & support (spec 046): help for the screen, contact, support access. */}
+          <Stack.Screen
+            name="help/index"
+            options={{ title: t("support.help.title"), headerLargeTitle: true }}
+          />
+          <Stack.Screen
+            name="help/access"
+            options={{ title: t("support.grants.title"), headerLargeTitle: true }}
+          />
+          <Stack.Screen
+            name="help/contact"
+            options={{
+              title: t("support.ticket.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.85, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="help/grant"
+            options={{
+              title: t("support.grant.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           {/* Footbar (wearables): consent sheet, sessions list, session detail. */}
           <Stack.Screen
             name="footbar/connect/[athleteId]"
@@ -519,7 +551,10 @@ function RootStack() {
   // Face ID unlock (opt-in in Settings) covers the signed-in app after time away.
   return (
     <BiometricLock enabled={signedIn}>
-      <NavigationDirection>{stack}</NavigationDirection>
+      {/* Support session (spec 046): the non-dismissible banner above every screen. */}
+      <SupportFrame>
+        <NavigationDirection>{stack}</NavigationDirection>
+      </SupportFrame>
     </BiometricLock>
   );
 }

@@ -21,6 +21,7 @@ import {
 
 import { identity } from "./identity";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
+import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
 
 /**
  * Console (web dashboard) session, through `@academorix/identity` (Better Auth's HttpOnly
@@ -78,6 +79,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const meQuery = useMe(signedIn === true && !onSignup);
 
   const clear = useCallback(() => {
+    dropSupportToken();
     void identity.signOut().catch(() => undefined);
     void api.signOut().catch(() => undefined);
     setSignedIn(false);
@@ -90,7 +92,11 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const unauthenticated = isApiError(meQuery.error, "unauthenticated");
   const notConsole = me !== null && !me.consoleRole;
   useEffect(() => {
-    if (signedIn && !onSignup && (unauthenticated || notConsole)) clear();
+    if (!signedIn || onSignup || !(unauthenticated || notConsole)) return;
+    // In an Impersonation Session (spec 046) the refusal is about the member's session, not
+    // the operator's: end it and go back to the operator console instead of signing out.
+    if (readSupportToken()) endSupportSession({ ended: unauthenticated });
+    else clear();
   }, [signedIn, onSignup, unauthenticated, notConsole, clear]);
 
   const signIn = useCallback(

@@ -11,6 +11,7 @@
     "build:staging": "VITE_APP_ENV=staging pnpm build",
     "preview": "vite preview --port 3200 --strictPort",
     "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/*.test.mjs",
     "lint": "oxlint -c ../../.oxlintrc.json . && node scripts/check-pickers.mjs && node ../../ci/scripts/check-rtl.mjs src",
     "check:rtl": "node ../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../.oxfmtrc.json .",

@@ -17,6 +17,7 @@ import { useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
+import { SUPPORT_SESSION_AT_LOAD } from "@/lib/support-session";
 
 /*
  * Console analytics. The PostHog key is read from the env NAME `VITE_POSTHOG_KEY` (set per
@@ -39,6 +40,10 @@ export const analytics = createAnalytics({
     if (import.meta.env.DEV) console.warn(`[analytics] "${name}" is not in the catalog`);
   },
 });
+
+// An Impersonation Session (spec 046, 8.3): replay off and every event tagged from the very
+// first event of the tab; the Impersonation Banner keeps it in step with the server's marker.
+if (SUPPORT_SESSION_AT_LOAD) analytics.setImpersonated(true);
 
 function PageViews() {
   const { pathname } = useLocation();

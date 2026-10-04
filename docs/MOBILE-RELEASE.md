@@ -91,7 +91,7 @@ a console that only a person can use.
 3. **App Store Connect API key in EAS.**
 
    ```bash
-   eas credentials -p ios
+   EXPO_NO_CAPABILITY_SYNC=1 npx eas-cli credentials -p ios
    # → production → App Store Connect: Manage your API Key → Set up your project to use an API Key for EAS Submit
    ```
 
@@ -108,8 +108,13 @@ a console that only a person can use.
    eas credentials:configure-build -p ios -e preview      # ad hoc profile with those devices
    ```
 
-   EAS turns on the app id's capabilities (Push Notifications, Associated Domains, Sign in with
-   Apple) from the app config at build time.
+   Capability sync is off (`EXPO_NO_CAPABILITY_SYNC=1` in the `base` build profile's `env`):
+   EAS's sync tries to switch Sign in with Apple off and Apple refuses ("Failed to patch
+   capabilities: APPLE_ID_AUTH OFF"). Sign in with Apple stays enabled on the bundle id: App Store
+   guideline 4.8 requires it once Google sign-in ships on mobile. Manage the app id's capabilities
+   (Push Notifications, Associated Domains, Sign in with Apple) in the Apple Developer portal. To
+   run credentials locally, use `EXPO_NO_CAPABILITY_SYNC=1 npx eas-cli credentials -p ios`
+   (prefix the `credentials:configure-build` commands above the same way).
 
 5. **TestFlight internal group.** App Store Connect → the app → TestFlight → Internal Testing → +
    → name it exactly **`Academorix Internal`**, with **automatic distribution off** (the workflows

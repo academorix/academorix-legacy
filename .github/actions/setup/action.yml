@@ -10,7 +10,10 @@ runs:
         cache: pnpm
     - name: Install (frozen lockfile)
       shell: bash
-      run: pnpm install --frozen-lockfile
+      # No side-effects cache: HeroUI Pro / Uniwind Pro download their real build in an install
+      # script only when the licence token is set. A cached store from a token-less run would
+      # replay the stub's result and skip the download ("Can't resolve '@heroui-pro/react/css'").
+      run: pnpm install --frozen-lockfile --config.side-effects-cache=false
     # Local Turbo cache fallback. With TURBO_TOKEN + TURBO_TEAM set the remote cache is used too.
     - uses: actions/cache@v4
       with:

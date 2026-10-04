@@ -25,6 +25,8 @@
     "**/ios/**",
     "**/android/**",
     "**/generated/**",
+    "apps/pitch/public/**",
+    "apps/console/index.html",
     "**/*.generated.ts",
     "pnpm-lock.yaml",
     "**/CHANGELOG.md",

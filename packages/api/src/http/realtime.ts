@@ -6,6 +6,8 @@ import {
   type SocketOpener,
 } from "@academorix/collaboration";
 
+import { createChangeFeed, type ChangeFeed } from "./live-changes";
+
 /*
  * `createRealtime` — spec 047's streams over the same Encore API origin as `createHttpClient`
  * (no second vendor, no Worker in the path): `/presence` and `/studio/sync/:boardId`, both
@@ -38,6 +40,8 @@ export interface Realtime {
   presence(): PresenceSession;
   /** A Live Board connection; the caller closes it. */
   liveDoc(boardId: string): LiveDocSession;
+  /** The live-tables feed `/live/changes` (`api.streamOut`, `live-changes.ts`). */
+  changes(): ChangeFeed;
   /** Close everything (sign-out, tenant switch). */
   close(): void;
 }
@@ -110,9 +114,11 @@ export function webSocketOpener(opts: RealtimeOptions): SocketOpener {
 export function createRealtime(opts: RealtimeOptions): Realtime {
   const open = webSocketOpener(opts);
   let presence: PresenceSession | null = null;
+  let feed: ChangeFeed | null = null;
   const docs = new Set<LiveDocSession>();
   return {
     presence: () => (presence ??= new PresenceSession(open, "/presence")),
+    changes: () => (feed ??= createChangeFeed(open)),
     liveDoc(boardId: string) {
       const s = new LiveDocSession(open, `/studio/sync/${encodeURIComponent(boardId)}`);
       docs.add(s);
@@ -126,6 +132,8 @@ export function createRealtime(opts: RealtimeOptions): Realtime {
     close() {
       presence?.close();
       presence = null;
+      feed?.close();
+      feed = null;
       for (const d of docs) d.close();
     },
   };

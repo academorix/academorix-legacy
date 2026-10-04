@@ -1,0 +1,21 @@
+# live — agent notes
+
+- Tenant and grants come only from AuthData (`tenantCaller()` in the stream handler). The
+  client sends nothing; never add a tenant, scope or filter parameter to `/live/changes`.
+- `record-changed` v1 carries ids only. Never add a name, amount, status or any record field —
+  the client refetches through the owner's API, which applies the real read checks.
+- The access rule is `visibleTo` in `filter.ts` (same tenant + scope inside a granted path).
+  Change it only with a test in `live.test.ts`.
+- Publishers import only the `recordChanged` Topic from `events.ts` and wrap the publish in
+  `announce()` (`lib/realtime/changes.ts`) so a failed notice never fails a committed write.
+- `fanout.ts` holds module singletons (hub, relay) and the subscription; `hub.ts` and
+  `filter.ts` are Encore-free and are what the tests drive.
+
+## PII
+
+| Data                                   | Where                                        | Class    | Notes                                                                  |
+| -------------------------------------- | -------------------------------------------- | -------- | ---------------------------------------------------------------------- |
+| Record public ids, resource, op, time  | cache (`live/log/…`, 60 s TTL); frames       | internal | ids only; sent only to the tenant's members granted on the record's scope |
+| Scope path                             | cache (`live/log/…`, 60 s TTL)               | internal | used for the filter; never sent to a client                            |
+
+No personal data: no names, contact details or record content are published, stored or sent.

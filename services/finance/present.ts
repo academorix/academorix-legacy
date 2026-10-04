@@ -64,7 +64,7 @@ export interface FinanceSettings {
 
 export async function loadSettings(em: EntityManager): Promise<FinanceSettings> {
   const rows = await em.execute<{ settings: Partial<FinanceSettings> }[]>(
-    `SELECT settings FROM finance_settings`,
+    `SELECT settings FROM finance_settings WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
   );
   return {
     approvalThresholdMinor: DEFAULT_EXPENSE_POLICY.approvalThresholdMinor,
@@ -251,7 +251,8 @@ export function expenseView(
 export async function vendorOwed(em: EntityManager, currency: string) {
   const rows = await em.execute<{ payee_id: string; owed: string }[]>(
     `SELECT payee_id, SUM(total_minor)::text AS owed FROM expenses
-      WHERE payee_kind = 'vendor' AND status = 'approved' AND currency = ?
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND payee_kind = 'vendor' AND status = 'approved' AND currency = ?
       GROUP BY payee_id`,
     [currency],
   );

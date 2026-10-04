@@ -32,7 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export async function loadSettings(em: EntityManager): Promise<Settings> {
   const rows = await em.execute<{ settings: Partial<Settings> }[]>(
-    `SELECT settings FROM commerce_settings`,
+    `SELECT settings FROM commerce_settings WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
   );
   return { ...DEFAULT_SETTINGS, ...rows[0]?.settings };
 }

@@ -68,9 +68,9 @@ export const marketingRecipients = api(
            matched AS (
              SELECT a.id, a.user_id, a.first_name, a.date_of_birth, MIN(t.name) AS team_name
                FROM athletes a
-               LEFT JOIN enrollments e ON e.athlete_id = a.id AND e.ended_on IS NULL
-               LEFT JOIN team_refs t ON t.id = e.team_id
-              WHERE a.status = 'active'
+               LEFT JOIN enrollments e ON e.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND e.athlete_id = a.id AND e.ended_on IS NULL
+               LEFT JOIN team_refs t ON t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND t.id = e.team_id
+              WHERE a.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND a.status = 'active'
                 AND (NOT ?::boolean
                      OR (e.team_id = ANY(?::uuid[]))
                      OR (t.branch_scope_id = ANY(?::uuid[]))
@@ -79,14 +79,14 @@ export const marketingRecipients = api(
            ),
            minors AS (
              SELECT a.user_id FROM athletes a, cutoff
-              WHERE a.user_id IS NOT NULL AND a.date_of_birth > cutoff.d
+              WHERE a.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND a.user_id IS NOT NULL AND a.date_of_birth > cutoff.d
            ),
            guardians_in AS (
              SELECT DISTINCT ON (g.user_id) g.user_id, g.first_name, g.email, g.phone,
                     gl.communication->>'language' AS language, m.team_name
                FROM matched m
-               JOIN guardian_links gl ON gl.athlete_id = m.id
-               JOIN guardians g ON g.user_id = gl.user_id
+               JOIN guardian_links gl ON gl.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND gl.athlete_id = m.id
+               JOIN guardians g ON g.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND g.user_id = gl.user_id
               WHERE ?::boolean
               ORDER BY g.user_id, gl.updated_at DESC
            ),
@@ -101,7 +101,7 @@ export const marketingRecipients = api(
                FROM guardians_in
              UNION ALL
              SELECT ad.user_id, 'adult_athlete', ad.first_name, NULL, ad.team_name, NULL,
-                    EXISTS (SELECT 1 FROM guardians g WHERE g.user_id = ad.user_id AND g.phone <> '')
+                    EXISTS (SELECT 1 FROM guardians g WHERE g.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND g.user_id = ad.user_id AND g.phone <> '')
                FROM adults_in ad
               WHERE ad.user_id NOT IN (SELECT user_id FROM guardians_in)
            )
@@ -109,7 +109,7 @@ export const marketingRecipients = api(
                   ev.user_id::text AS user_id, ev.persona, ev.first_name, ev.language, ev.team_name,
                   EXISTS (
                     SELECT 1 FROM leads l
-                     WHERE ev.email IS NOT NULL
+                     WHERE l.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND ev.email IS NOT NULL
                        AND lower(l.contact->>'email') = lower(ev.email)
                        AND l.consent->>'recordedAt' IS NOT NULL
                        AND COALESCE((l.consent->>'marketing')::boolean, false) = false
@@ -166,7 +166,7 @@ export const contactPhones = api(
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.execute<{ user_id: string; phone: string }[]>(
           `SELECT user_id::text AS user_id, phone FROM guardians
-            WHERE user_id = ANY(?::uuid[]) AND phone IS NOT NULL AND phone <> ''`,
+            WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND user_id = ANY(?::uuid[]) AND phone IS NOT NULL AND phone <> ''`,
           [uuidArray(ids)],
         ),
       );
@@ -207,7 +207,7 @@ export const marketingAudienceOptions = api(
           }[]
         >(
           `SELECT id::text AS id, name, branch_scope_id::text AS branch_scope_id, branch_name, sport_key
-             FROM team_refs WHERE status = 'active' ORDER BY branch_name, name`,
+             FROM team_refs WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND status = 'active' ORDER BY branch_name, name`,
         ),
       );
       const branches = new Map<string, string>();

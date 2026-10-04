@@ -56,9 +56,10 @@ export const saveScopeNode = api(
           const orm = await getOrm();
           const result = await withTenant(orm, a, async (em) => {
             // Authorise against the tree as it is now.
+            const tenantUuid = fromPublicId("tenant", a.tenantID);
             const [target] = await em.execute<{ path: string }[]>(
-              "SELECT path::text AS path FROM scopes WHERE id = ?",
-              [req.id ? idOf(req.id) : req.parentId ? idOf(req.parentId) : null],
+              "SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND id = ?",
+              [tenantUuid, req.id ? idOf(req.id) : req.parentId ? idOf(req.parentId) : null],
             );
             if ((req.id || req.parentId) && !target) throw APIError.notFound("scope not found");
             requirePermission(a, "structure.edit", target?.path ?? null);

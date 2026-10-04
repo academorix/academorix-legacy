@@ -60,13 +60,19 @@ async function publish(m: OutboxMessage): Promise<void> {
 export async function flushOutbox(tenantId: string): Promise<number> {
   const orm = await getOrm();
   return withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const tenantUuid = fromPublicId("tenant", tenantId);
     const rows = await em.execute<{ id: string; topic: string; message: unknown }[]>(
-      `SELECT id::text AS id, topic, message FROM outbox WHERE published_at IS NULL
+      `SELECT id::text AS id, topic, message FROM outbox
+        WHERE tenant_id = ?::uuid AND published_at IS NULL
         ORDER BY created_at LIMIT 500 FOR UPDATE SKIP LOCKED`,
+      [tenantUuid],
     );
     for (const r of rows) {
       await publish({ topic: r.topic, message: r.message } as OutboxMessage);
-      await em.execute(`UPDATE outbox SET published_at = now() WHERE id = ?`, [r.id]);
+      await em.execute(
+        `UPDATE outbox SET published_at = now() WHERE tenant_id = ?::uuid AND id = ?`,
+        [tenantUuid, r.id],
+      );
     }
     return rows.length;
   });

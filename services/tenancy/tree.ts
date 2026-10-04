@@ -235,12 +235,13 @@ export async function saveNode(
       const from = node.path;
       const to = `${parent.path}.${label}`;
       // subpath(path, nlevel(from)) is out of range for the node itself, so it is set directly.
+      const tenantUuid = fromPublicId("tenant", tenantId);
       await em.execute(
         `UPDATE scopes SET path = CASE WHEN path = ?::ltree THEN ?::ltree
                                        ELSE ?::ltree || subpath(path, nlevel(?::ltree)) END,
                            updated_at = now()
-          WHERE path <@ ?::ltree AND status <> 'archived'`,
-        [from, to, to, from, from],
+          WHERE tenant_id = ?::uuid AND path <@ ?::ltree AND status <> 'archived'`,
+        [from, to, to, from, tenantUuid, from],
       );
       await em.nativeUpdate(ScopeRow, { id: node.id }, { parentId: parent.id, updatedAt: now });
       moved = { from, to };
@@ -333,7 +334,8 @@ export async function planLevels(
       const moves = preview.moves.filter((m) => byId.has(m.nodeId));
       for (const m of moves)
         // Raw SQL bypasses the entity's public-id mapping: the column is the uuid.
-        await em.execute(`UPDATE scopes SET path = ?::ltree WHERE id = ?`, [
+        await em.execute(`UPDATE scopes SET path = ?::ltree WHERE tenant_id = ?::uuid AND id = ?`, [
+          fromPublicId("tenant", tenantId),
           `tmp_${m.nodeId.slice(4)}`,
           fromPublicId("scope", byId.get(m.nodeId)!.id),
         ]);

@@ -310,9 +310,10 @@ export interface EnrollInput {
 
 /** Serialise enrollments on one team (capacity + jersey checks see each other). */
 export async function lockTeam(em: EntityManager, teamId: string): Promise<TeamRef> {
-  await em.execute("SELECT 1 FROM team_refs WHERE id = ? FOR UPDATE", [
-    fromPublicId("team", teamId),
-  ]);
+  await em.execute(
+    "SELECT 1 FROM team_refs WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND id = ? FOR UPDATE",
+    [fromPublicId("team", teamId)],
+  );
   const t = await em.findOne(TeamRefRow, { id: teamId as never }, { filters: { scope: false } });
   if (!t) throw APIError.notFound("team not found");
   return t;

@@ -134,6 +134,7 @@ export interface NotificationCountsWire {
 async function counts(
   em: import("@mikro-orm/postgresql").EntityManager,
   userId: string,
+  tenantUuid: string,
 ): Promise<NotificationCountsWire> {
   const rows = await em.execute<
     { category: string; unread: string; read: string; archived: string }[]
@@ -142,8 +143,8 @@ async function counts(
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NULL)::text AS unread,
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NOT NULL)::text AS read,
             COUNT(*) FILTER (WHERE archived_at IS NOT NULL)::text AS archived
-       FROM notifications WHERE recipient_user_id = ? AND in_inbox GROUP BY category`,
-    [fromPublicId("user", userId)],
+       FROM notifications WHERE tenant_id = ?::uuid AND recipient_user_id = ? AND in_inbox GROUP BY category`,
+    [tenantUuid, fromPublicId("user", userId)],
   );
   const by = Object.fromEntries(NOTIFICATION_CATEGORIES.map((c) => [c, 0])) as Record<
     string,
@@ -180,6 +181,7 @@ export const notifications = api(
       const folder = (req.folder ?? "all") as InboxFolder;
       const limit = Math.max(1, Math.min(100, req.limit ?? 50));
       return read(a, async (em) => {
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
         const where: Record<string, unknown> = { recipientUserId: a.userID, inInbox: true };
         if (req.category) where.category = req.category;
         if (req.athleteId) where.athleteId = req.athleteId;
@@ -202,7 +204,7 @@ export const notifications = api(
         return {
           items: page.map(noteWire),
           nextCursor: rows.length > limit ? page.at(-1)!.createdAt.toISOString() : null,
-          counts: await counts(em, a.userID),
+          counts: await counts(em, a.userID, tenantUuid),
         };
       });
     }),
@@ -214,7 +216,10 @@ export const notificationCounts = api(
   async (): Promise<NotificationCountsWire> =>
     guard(async () => {
       const a = me();
-      return read(a, (em) => counts(em, a.userID));
+      return read(a, (em) => {
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
+        return counts(em, a.userID, tenantUuid);
+      });
     }),
 );
 
@@ -497,12 +502,14 @@ export interface AdminSettingsWire {
 /** Deliveries per `category.kind` in the last 30 days (the template list's "sent" column). */
 async function sentByTemplate(
   em: import("@mikro-orm/postgresql").EntityManager,
+  tenantUuid: string,
 ): Promise<Map<string, number>> {
   const rows = await em.execute<{ key: string; n: string }[]>(
     `SELECT n.category || '.' || n.kind AS key, COUNT(*)::text AS n
        FROM deliveries d JOIN notifications n ON n.id = d.notification_id
-      WHERE d.created_at > now() - interval '30 days'
+      WHERE n.tenant_id = ?::uuid AND d.created_at > now() - interval '30 days'
       GROUP BY 1`,
+    [tenantUuid],
   );
   return new Map(rows.map((r) => [r.key, Number(r.n)]));
 }
@@ -537,13 +544,14 @@ export const adminNotificationSettings = api(
     guard(async () => {
       const a = me();
       requirePermission(a, "console.access", null);
-      return read(a, async (em) =>
-        adminView(
+      return read(a, async (em) => {
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
+        return adminView(
           await loadDefaults(em),
           can(a, "notifications.settings.edit", null),
-          await sentByTemplate(em),
-        ),
-      );
+          await sentByTemplate(em, tenantUuid),
+        );
+      });
     }),
 );
 
@@ -560,6 +568,7 @@ export const updateNotificationDefaults = api(
         { tenant: a.tenantID, op: "updateDefaults", key: req.idempotencyKey },
         async () => {
           const next = await read(a, async (em) => {
+            const tenantUuid = fromPublicId("tenant", a.tenantID);
             await rememberTenant(em, a.tenantID);
             const cur = await loadDefaults(em);
             const matrix = { ...cur.matrix };
@@ -573,11 +582,11 @@ export const updateNotificationDefaults = api(
               timezone: req.timezone ?? cur.timezone,
             });
             await em.execute(
-              `INSERT INTO academy_defaults (tenant_id, settings, updated_at) VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?::jsonb, now())
+              `INSERT INTO academy_defaults (tenant_id, settings, updated_at) VALUES (?, ?::jsonb, now())
              ON CONFLICT (tenant_id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`,
-              [JSON.stringify(d)],
+              [tenantUuid, JSON.stringify(d)],
             );
-            return { d, sent: await sentByTemplate(em) };
+            return { d, sent: await sentByTemplate(em, tenantUuid) };
           });
           await recordAudit(a, a.tenantID, {
             action: "settings.updated",
@@ -735,9 +744,10 @@ async function resolveAudience(
       athleteIds.push(...(await people.teamRoster({ teamId })).roster.map((x) => x.athleteId));
     if (athleteIds.length)
       await read(a, async (em) => {
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
         const rows = await em.execute<{ user_id: string }[]>(
-          `SELECT DISTINCT user_id::text AS user_id FROM guardian_links WHERE athlete_id = ANY(?::uuid[])`,
-          [`{${athleteIds.map((x) => fromPublicId("athlete", x)).join(",")}}`],
+          `SELECT DISTINCT user_id::text AS user_id FROM guardian_links WHERE tenant_id = ?::uuid AND athlete_id = ANY(?::uuid[])`,
+          [tenantUuid, `{${athleteIds.map((x) => fromPublicId("athlete", x)).join(",")}}`],
         );
         for (const r of rows) users.set(toPublicId("user", r.user_id), "guardian");
       });
@@ -998,6 +1008,7 @@ export const adminDeliveryLog = api(
       const limit = Math.max(1, Math.min(100, req.limit ?? 50));
       const q = req.q?.trim().toLowerCase() || null;
       const out = await read(a, async (em) => {
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
         const where: Record<string, unknown> = {};
         if (req.status) where.status = req.status;
         if (req.channel) where.channel = req.channel;
@@ -1018,7 +1029,8 @@ export const adminDeliveryLog = api(
         if (req.category)
           rows = rows.filter((r) => notes.get(r.notificationId)?.category === req.category);
         const t = await em.execute<{ status: string; n: string }[]>(
-          `SELECT status, COUNT(*)::text AS n FROM deliveries GROUP BY status`,
+          `SELECT status, COUNT(*)::text AS n FROM deliveries WHERE tenant_id = ?::uuid GROUP BY status`,
+          [tenantUuid],
         );
         const totals: Record<string, number> = {
           queued: 0,

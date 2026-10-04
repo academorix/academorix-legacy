@@ -247,7 +247,8 @@ async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy
   const profiles = new Map(
     (
       await em.execute<{ scope_id: string; kind: string; profile: Record<string, unknown> }[]>(
-        `SELECT scope_id::text AS scope_id, kind, profile FROM structure_nodes`,
+        `SELECT scope_id::text AS scope_id, kind, profile FROM structure_nodes WHERE tenant_id = ?::uuid`,
+        [fromPublicId("tenant", tenantId)],
       )
     ).map((r) => [toPublicId("scope", r.scope_id), r.profile]),
   );
@@ -271,7 +272,8 @@ async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy
 
   let regions = (
     await em.execute<{ region_id: string; profile: Omit<RegionWire, "id"> }[]>(
-      `SELECT region_id::text AS region_id, profile FROM structure_regions ORDER BY updated_at`,
+      `SELECT region_id::text AS region_id, profile FROM structure_regions WHERE tenant_id = ?::uuid ORDER BY updated_at`,
+      [fromPublicId("tenant", tenantId)],
     )
   ).map((r) => ({ ...r.profile, id: toPublicId("region", r.region_id) }));
   if (regions.length === 0) {
@@ -308,9 +310,12 @@ async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy
       };
     });
 
-  const { windows, ageRules } = await loadSeasonRules(em);
+  const { windows, ageRules } = await loadSeasonRules(em, fromPublicId("tenant", tenantId));
   const seasons = (
-    await em.execute<{ profile: SeasonProfile }[]>(`SELECT profile FROM structure_seasons`)
+    await em.execute<{ profile: SeasonProfile }[]>(
+      `SELECT profile FROM structure_seasons WHERE tenant_id = ?::uuid`,
+      [fromPublicId("tenant", tenantId)],
+    )
   ).map(({ profile: s }): SeasonWire => {
     const own = windows.filter((w) => w.seasonId === s.id);
     return {
@@ -331,7 +336,10 @@ async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy
   });
 
   const teams = (
-    await em.execute<{ input: TeamInputRow }[]>(`SELECT input FROM structure_teams`)
+    await em.execute<{ input: TeamInputRow }[]>(
+      `SELECT input FROM structure_teams WHERE tenant_id = ?::uuid`,
+      [fromPublicId("tenant", tenantId)],
+    )
   ).flatMap(({ input }) => {
     const scopeId = toPublicId("scope", fromPublicId("team", input.teamId));
     const node = nodes.find((n) => n.id === scopeId);
@@ -357,7 +365,10 @@ async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy
   });
 
   const staff = (
-    await em.execute<{ profile: StaffProfile }[]>(`SELECT profile FROM structure_staff`)
+    await em.execute<{ profile: StaffProfile }[]>(
+      `SELECT profile FROM structure_staff WHERE tenant_id = ?::uuid`,
+      [fromPublicId("tenant", tenantId)],
+    )
   ).map((r) => r.profile);
 
   return {
@@ -675,7 +686,7 @@ export const adminSeason = api(
     }),
 );
 
-async function writeSeasonProfile(em: EntityManager, s: SeasonWire) {
+async function writeSeasonProfile(em: EntityManager, s: SeasonWire, tenantId: string) {
   const profile: SeasonProfile = {
     id: s.id,
     name: s.name,
@@ -686,8 +697,8 @@ async function writeSeasonProfile(em: EntityManager, s: SeasonWire) {
     ageCutoff: s.ageCutoff,
   };
   await em.execute(
-    `UPDATE structure_seasons SET profile = ?::jsonb, updated_at = now() WHERE season_id = ?`,
-    [JSON.stringify(profile), fromPublicId("season", s.id)],
+    `UPDATE structure_seasons SET profile = ?::jsonb, updated_at = now() WHERE tenant_id = ?::uuid AND season_id = ?`,
+    [JSON.stringify(profile), fromPublicId("tenant", tenantId), fromPublicId("season", s.id)],
   );
 }
 
@@ -736,7 +747,7 @@ export const createSeason = api(
             registrationOpensAt: null,
             registrationClosesAt: null,
           };
-          await withTenant(await getOrm(), a, (em) => writeSeasonProfile(em, s));
+          await withTenant(await getOrm(), a, (em) => writeSeasonProfile(em, s, a.tenantID));
           await recordAudit(a, a.tenantID, {
             action: "season.created",
             scopePath: x.root.path,
@@ -782,7 +793,7 @@ export const updateSeasonStatus = api(
             endsOn: s.endsOn,
           });
           const next = { ...s, status: req.status };
-          await withTenant(await getOrm(), a, (em) => writeSeasonProfile(em, next));
+          await withTenant(await getOrm(), a, (em) => writeSeasonProfile(em, next, a.tenantID));
           await recordAudit(a, a.tenantID, {
             action: "season.status_changed",
             scopePath: x.root.path,
@@ -1594,6 +1605,7 @@ export const joinStaff = api(
       );
       if (!staffRole) throw APIError.permissionDenied("no staff role in this academy");
       return withTenant(await getOrm(), a, async (em) => {
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
         const rows = await em.execute<{ staff_id: string }[]>(
           `SELECT staff_id::text AS staff_id FROM structure_staff WHERE profile->>'userId' = ? LIMIT 1`,
           [a.userID],

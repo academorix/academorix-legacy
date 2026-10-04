@@ -64,29 +64,40 @@ interface StaffProfile {
 
 const TENANT = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
 
-async function seasons(em: EntityManager): Promise<Map<string, SeasonRefV1>> {
+async function seasons(em: EntityManager, tenantUuid: string): Promise<Map<string, SeasonRefV1>> {
   const rows = await em.execute<{ profile: SeasonRefV1 }[]>(
-    `SELECT profile FROM structure_seasons`,
+    `SELECT profile FROM structure_seasons WHERE tenant_id = ?::uuid`,
+    [tenantUuid],
   );
   return new Map(rows.map((r) => [r.profile.id, r.profile]));
 }
 
 async function staffDirectory(
   em: EntityManager,
+  tenantUuid: string,
 ): Promise<Map<string, { p: StaffProfile; revision: number }>> {
   const rows = await em.execute<{ profile: StaffProfile; revision: number }[]>(
-    `SELECT profile, revision FROM structure_staff`,
+    `SELECT profile, revision FROM structure_staff WHERE tenant_id = ?::uuid`,
+    [tenantUuid],
   );
   return new Map(rows.map((r) => [r.profile.staffId, { p: r.profile, revision: r.revision }]));
 }
 
-async function teamInputs(em: EntityManager): Promise<{ input: TeamInput; revision: number }[]> {
+async function teamInputs(
+  em: EntityManager,
+  tenantUuid: string,
+): Promise<{ input: TeamInput; revision: number }[]> {
   return em.execute<{ input: TeamInput; revision: number }[]>(
-    `SELECT input, revision FROM structure_teams`,
+    `SELECT input, revision FROM structure_teams WHERE tenant_id = ?::uuid`,
+    [tenantUuid],
   );
 }
 
-async function snapshot(em: EntityManager, input: TeamInput): Promise<TeamSnapshotV1> {
+async function snapshot(
+  em: EntityManager,
+  input: TeamInput,
+  tenantUuid: string,
+): Promise<TeamSnapshotV1> {
   const scopeId = toPublicId("scope", fromPublicId("team", input.teamId));
   const node = await em.findOne(ScopeRow, { id: scopeId as never });
   if (!node || node.type !== "team") throw APIError.invalidArgument("that scope node isn't a team");
@@ -94,8 +105,8 @@ async function snapshot(em: EntityManager, input: TeamInput): Promise<TeamSnapsh
   const ancestors = node.path.split(".").map((_, i, all) => all.slice(0, i + 1).join("."));
   const up = await em.find(ScopeRow, { path: { $in: ancestors } as never, type: "branch" });
   const branch = up.sort((a, b) => b.path.length - a.path.length)[0] ?? null;
-  const s = input.seasonId ? ((await seasons(em)).get(input.seasonId) ?? null) : null;
-  const dir = await staffDirectory(em);
+  const s = input.seasonId ? ((await seasons(em, tenantUuid)).get(input.seasonId) ?? null) : null;
+  const dir = await staffDirectory(em, tenantUuid);
   return {
     teamId: input.teamId,
     scopeId,
@@ -142,9 +153,10 @@ async function publishTeam(
 }
 
 export async function publishStaff(tenantId: string, em: EntityManager, staffId: string) {
-  const s = (await staffDirectory(em)).get(staffId);
+  const tenantUuid = fromPublicId("tenant", tenantId);
+  const s = (await staffDirectory(em, tenantUuid)).get(staffId);
   if (!s) return;
-  const teamIds = (await teamInputs(em))
+  const teamIds = (await teamInputs(em, tenantUuid))
     .filter(
       (t) => t.input.status === "active" && t.input.coaches.some((c) => c.staffId === staffId),
     )
@@ -178,14 +190,15 @@ function validateTeam(t: TeamInput) {
 async function writeTeam(
   em: EntityManager,
   input: TeamInput,
+  tenantUuid: string,
 ): Promise<{ revision: number; created: boolean }> {
   const rows = await em.execute<{ revision: number; created: boolean }[]>(
     `INSERT INTO structure_teams (tenant_id, team_id, input, revision, updated_at)
-     VALUES (${TENANT}, ?, ?::jsonb, 1, now())
+     VALUES (?::uuid, ?, ?::jsonb, 1, now())
      ON CONFLICT (tenant_id, team_id) DO UPDATE
        SET input = EXCLUDED.input, revision = structure_teams.revision + 1, updated_at = now()
      RETURNING revision, (xmax = 0) AS created`,
-    [fromPublicId("team", input.teamId), JSON.stringify(input)],
+    [tenantUuid, fromPublicId("team", input.teamId), JSON.stringify(input)],
   );
   return rows[0]!;
 }
@@ -208,7 +221,7 @@ export const saveTeam = api(
       validateTeam(req);
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {
-        const snap = await snapshot(em, req);
+        const snap = await snapshot(em, req, fromPublicId("tenant", a.tenantID));
         requirePermission(a, "structure.edit", snap.scopePath);
         let before: TeamInput | null = null;
         try {
@@ -216,7 +229,7 @@ export const saveTeam = api(
         } catch {
           before = null;
         }
-        const w = await writeTeam(em, req);
+        const w = await writeTeam(em, req, fromPublicId("tenant", a.tenantID));
         const touched = new Set([...(before?.coaches ?? []), ...req.coaches].map((c) => c.staffId));
         return { snap, w, touched: [...touched] };
       });
@@ -243,9 +256,9 @@ export const setTeamAgeRule = api(
       const out = await withTenant(orm, a, async (em) => {
         const input = { ...(await readTeam(em, req.teamId)), ageRule: req.ageRule };
         validateTeam(input);
-        const snap = await snapshot(em, input);
+        const snap = await snapshot(em, input, fromPublicId("tenant", a.tenantID));
         requirePermission(a, "structure.edit", snap.scopePath);
-        return { snap, w: await writeTeam(em, input) };
+        return { snap, w: await writeTeam(em, input, fromPublicId("tenant", a.tenantID)) };
       });
       await ageRuleChanged.publish({
         version: 1,
@@ -276,9 +289,9 @@ export const setTeamWindow = api(
           ...(await readTeam(em, req.teamId)),
           registrationWindow: req.registrationWindow,
         };
-        const snap = await snapshot(em, input);
+        const snap = await snapshot(em, input, fromPublicId("tenant", a.tenantID));
         requirePermission(a, "structure.edit", snap.scopePath);
-        return { snap, w: await writeTeam(em, input) };
+        return { snap, w: await writeTeam(em, input, fromPublicId("tenant", a.tenantID)) };
       });
       await windowChanged.publish({
         version: 1,
@@ -328,9 +341,13 @@ export const saveSeason = api(
           [fromPublicId("season", season.id), JSON.stringify(season)],
         );
         const out = [];
-        for (const t of await teamInputs(em))
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
+        for (const t of await teamInputs(em, tenantUuid))
           if (t.input.seasonId === season.id)
-            out.push({ snap: await snapshot(em, t.input), revision: t.revision });
+            out.push({
+              snap: await snapshot(em, t.input, fromPublicId("tenant", a.tenantID)),
+              revision: t.revision,
+            });
         return out;
       });
       await seasonChanged.publish({
@@ -383,11 +400,14 @@ export const saveStaff = api(
            RETURNING revision`,
           [fromPublicId("staff", profile.staffId), JSON.stringify(profile)],
         );
-        await publishStaff(a.tenantID, em, profile.staffId);
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
         const teams = [];
-        for (const t of await teamInputs(em))
+        for (const t of await teamInputs(em, tenantUuid))
           if (t.input.coaches.some((c) => c.staffId === profile.staffId))
-            teams.push({ snap: await snapshot(em, t.input), revision: t.revision });
+            teams.push({
+              snap: await snapshot(em, t.input, fromPublicId("tenant", a.tenantID)),
+              revision: t.revision,
+            });
         return { revision: row!.revision, teams };
       });
       for (const t of out.teams) await publishTeam(a.tenantID, t.snap, t.revision, "updated");
@@ -403,7 +423,8 @@ export const structureTeams = api(
       const a = tenantCaller();
       return withTenant(await getOrm(), a, async (em) => {
         const out = [];
-        for (const t of await teamInputs(em)) out.push(await snapshot(em, t.input));
+        for (const t of await teamInputs(em, fromPublicId("tenant", a.tenantID)))
+          out.push(await snapshot(em, t.input, fromPublicId("tenant", a.tenantID)));
         return { teams: out };
       });
     }),
@@ -434,12 +455,13 @@ export const myStaff = api(
 export async function archiveTeamProfile(
   em: EntityManager,
   teamId: string,
+  tenantUuid: string,
 ): Promise<{ snap: TeamSnapshotV1; revision: number } | null> {
   const input = await readTeam(em, teamId);
   if (input.status === "archived") return null;
   const next: TeamInput = { ...input, status: "archived" };
-  const w = await writeTeam(em, next);
-  return { snap: await snapshot(em, next), revision: w.revision };
+  const w = await writeTeam(em, next, tenantUuid);
+  return { snap: await snapshot(em, next, tenantUuid), revision: w.revision };
 }
 
 export async function publishArchivedTeam(

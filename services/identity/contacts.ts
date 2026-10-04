@@ -27,12 +27,13 @@ export const contacts = api(
       const a = tenantCaller();
       const ids = [...new Set(req.userIds)].slice(0, 500).map((id) => fromPublicId("user", id));
       if (ids.length === 0) return { contacts: [] };
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.execute<{ id: string; email: string; name: string; locale: string | null }[]>(
           `SELECT u.id AS id, u.email, u.name, u.locale FROM "user" u
             WHERE u.id = ANY(?::text[])
-              AND EXISTS (SELECT 1 FROM memberships m WHERE m.user_id::text = u.id AND m.status = 'active')`,
-          [`{${ids.join(",")}}`],
+              AND EXISTS (SELECT 1 FROM memberships m WHERE m.tenant_id = ?::uuid AND m.user_id::text = u.id AND m.status = 'active')`,
+          [`{${ids.join(",")}}`, tenantUuid],
         ),
       );
       return {

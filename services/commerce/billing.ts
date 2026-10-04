@@ -107,7 +107,14 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     updatedAt: tx.now,
   });
   if (input.issuer.regime.eInvoicing === "zatca" && input.issuer.entity)
-    row.zatca = (await zatcaFor(em, input.issuer, row, 388, null)) as never;
+    row.zatca = (await zatcaFor(
+      em,
+      fromPublicId("tenant", tx.tenantID),
+      input.issuer,
+      row,
+      388,
+      null,
+    )) as never;
   await em.flush();
   if (tax.total > 0)
     await post(em, {
@@ -368,10 +375,10 @@ export interface ZatcaProfileJson {
   onboarding: "not_started" | "compliance_csid" | "production_csid";
 }
 
-export async function zatcaProfile(em: EntityManager, entityId: string) {
+export async function zatcaProfile(em: EntityManager, tenantUuid: string, entityId: string) {
   const rows = await em.execute<{ profile: ZatcaProfileJson; icv: string; last_hash: string }[]>(
-    `SELECT profile, icv::text AS icv, last_hash FROM zatca_profiles WHERE entity_id = ?`,
-    [fromPublicId("entity", entityId)],
+    `SELECT profile, icv::text AS icv, last_hash FROM zatca_profiles WHERE tenant_id = ?::uuid AND entity_id = ?`,
+    [tenantUuid, fromPublicId("entity", entityId)],
   );
   return rows[0]
     ? { profile: rows[0].profile, icv: Number(rows[0].icv), lastHash: rows[0].last_hash }
@@ -394,13 +401,14 @@ export function zatcaSeller(issuer: Issuer, profile: ZatcaProfileJson | null): Z
  */
 async function zatcaFor(
   em: EntityManager,
+  tenantUuid: string,
   issuer: Issuer,
   inv: Invoice,
   typeCode: 388 | 381,
   billingReference: { invoiceNumber: string; reason: string } | null,
 ) {
   const entityId = issuer.entity!.id;
-  const found = await zatcaProfile(em, entityId);
+  const found = await zatcaProfile(em, tenantUuid, entityId);
   const icv = found?.icv ?? 1;
   const data = buildZatcaInvoice({
     uuid: fromPublicId("invoice", inv.id),

@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../lib/authz";
@@ -46,8 +46,12 @@ export const staffDirectory = api(
   async (): Promise<{ staff: StaffDirectoryEntryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
       const rows = await withTenant(await getOrm(), a, (em) =>
-        em.execute<{ profile: Profile }[]>(`SELECT profile FROM structure_staff`),
+        em.execute<{ profile: Profile }[]>(
+          `SELECT profile FROM structure_staff WHERE tenant_id = ?::uuid`,
+          [tenantUuid],
+        ),
       );
       return {
         staff: rows

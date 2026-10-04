@@ -205,13 +205,14 @@ export async function names(tenantId: string, ids: string[]): Promise<Map<string
 
 async function eptsStatuses(
   em: EntityManager,
+  tenantUuid: string,
   ids: string[],
 ): Promise<Map<string, "preparing" | "ready">> {
   if (!ids.length) return new Map();
   const rows = await em.execute<{ id: string; status: string }[]>(
     `SELECT wearable_session_id::text AS id, status FROM epts_requests
-      WHERE wearable_session_id = ANY(?::uuid[]) AND status IN ('queued','preparing','ready')`,
-    [pgArray(ids.map((i) => fromPublicId("wearableSession", i)))],
+      WHERE tenant_id = ?::uuid AND wearable_session_id = ANY(?::uuid[]) AND status IN ('queued','preparing','ready')`,
+    [tenantUuid, pgArray(ids.map((i) => fromPublicId("wearableSession", i)))],
   );
   const out = new Map<string, "preparing" | "ready">();
   for (const r of rows) {
@@ -302,6 +303,7 @@ export const wearableSessions = api(
           sessions,
           epts: await eptsStatuses(
             em,
+            fromPublicId("tenant", a.tenantID),
             sessions.map((s) => s.id),
           ),
         };

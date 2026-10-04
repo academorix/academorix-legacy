@@ -877,7 +877,13 @@ export const savePayProfile = api(
  * Delivered sessions from scheduling (sessions in the period listing the coach, not cancelled,
  * over) with this service's register read model as evidence (attendance-submitted).
  */
-async function sessionsFor(em: EntityManager, from: string, to: string, now: Date) {
+async function sessionsFor(
+  em: EntityManager,
+  from: string,
+  to: string,
+  now: Date,
+  tenantUuid: string,
+) {
   let sessions: Awaited<ReturnType<typeof scheduling.sessionsBetween>>["sessions"] = [];
   try {
     sessions = (
@@ -887,7 +893,8 @@ async function sessionsFor(em: EntityManager, from: string, to: string, now: Dat
     sessions = [];
   }
   const regs = await em.execute<{ event_id: string; state: string }[]>(
-    `SELECT event_id::text AS event_id, state FROM registers`,
+    `SELECT event_id::text AS event_id, state FROM registers WHERE tenant_id = ?::uuid`,
+    [tenantUuid],
   );
   const state = new Map(regs.map((r) => [r.event_id, r.state]));
   return (staffId: string, period: { start: string; end: string }) => {
@@ -965,8 +972,9 @@ export const payrollPreview = api(
       requirePermission(a, "payroll.view", null);
       const period = monthOk(req.month);
       const d = await loadDirectory();
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
       return read(a, async (em) => {
-        const sessions = await sessionsFor(em, period.start, period.end, new Date());
+        const sessions = await sessionsFor(em, period.start, period.end, new Date(), tenantUuid);
         const slips = await slipsFor(em, d.currency, period, [], sessions);
         const profiles = await profilesByStaff(em);
         return { payslips: slips.map((s) => slipView(s, d, profiles, [])) };
@@ -1011,7 +1019,10 @@ export const preparePayRun = api(
       const period = monthOk(req.month);
       const d = await loadDirectory();
       const currency = req.currency ?? d.currency;
-      const sessions = await read(a, (em) => sessionsFor(em, period.start, period.end, new Date()));
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
+      const sessions = await read(a, (em) =>
+        sessionsFor(em, period.start, period.end, new Date(), tenantUuid),
+      );
       const id = await writeOp(
         a,
         { op: "preparePayRun", key: req.idempotencyKey, request: req },
@@ -1099,8 +1110,9 @@ export const adjustPayRun = api(
       }
       const r0 = await read(a, (em) => em.findOne(PayRunRow, { id: req.id as never }));
       if (!r0) throw APIError.notFound("pay run not found");
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
       const sessions = await read(a, (em) =>
-        sessionsFor(em, r0.periodStart, r0.periodEnd, new Date()),
+        sessionsFor(em, r0.periodStart, r0.periodEnd, new Date(), tenantUuid),
       );
       await writeOp(
         a,

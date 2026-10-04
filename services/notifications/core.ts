@@ -81,7 +81,7 @@ export function defaultsFrom(stored: Partial<AcademyDefaults> | null): AcademyDe
 
 export async function loadDefaults(em: EntityManager): Promise<AcademyDefaults> {
   const rows = await em.execute<{ settings: Partial<AcademyDefaults> }[]>(
-    `SELECT settings FROM academy_defaults`,
+    `SELECT settings FROM academy_defaults WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
   );
   return defaultsFrom(rows[0]?.settings ?? null);
 }
@@ -90,7 +90,7 @@ export async function loadDefaults(em: EntityManager): Promise<AcademyDefaults> 
 export async function preferenceOf(em: EntityManager, userId: string): Promise<Preference> {
   const d = await loadDefaults(em);
   const rows = await em.execute<{ preference: Partial<Preference> }[]>(
-    `SELECT preference FROM preferences WHERE user_id = ?`,
+    `SELECT preference FROM preferences WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND user_id = ?`,
     [fromPublicId("user", userId)],
   );
   const own = rows[0]?.preference;

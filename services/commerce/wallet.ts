@@ -7,7 +7,7 @@ import {
   walletAccount,
   type CreditSource,
 } from "@academorix/domain";
-import { newPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { money } from "./billing";
@@ -121,7 +121,8 @@ export async function walletView(
   >(
     `SELECT t.id::text AS id, t.at, t.kind, t.memo, (-SUM(e.amount_minor))::text AS amount, t.grant_id::text AS grant_id
        FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
-      WHERE e.account = ? AND e.currency = ?
+      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND e.account = ? AND e.currency = ?
       GROUP BY t.id ORDER BY t.at, t.id`,
     [walletAccount(payerUserId), currency],
   );
@@ -163,10 +164,11 @@ export async function walletView(
 
 /** Post breakage for every lot whose expiry has passed with a remainder (the expiry cron's body). */
 export async function expireCredit(tx: Tx): Promise<number> {
+  const tenantUuid = fromPublicId("tenant", tx.tenantID);
   const payers = await tx.em.execute<{ payer: string; currency: string }[]>(
     `SELECT DISTINCT payer_user_id::text AS payer, currency FROM credit_grants
-      WHERE expires_on IS NOT NULL AND expires_on < ?::date`,
-    [tx.today],
+      WHERE tenant_id = ?::uuid AND expires_on IS NOT NULL AND expires_on < ?::date`,
+    [tenantUuid, tx.today],
   );
   let n = 0;
   const root = await tenantRoot(tx);

@@ -1212,7 +1212,8 @@ export const adjustWallet = api(
         },
       );
       const got = await read(a, async (em) => {
-        const rows = await walletActivityRaw(em, {
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
+        const rows = await walletActivityRaw(em, tenantUuid, {
           payerUserId: req.payerUserId,
           postingKey: done.postingKey,
           limit: 1,
@@ -1235,8 +1236,10 @@ export const adminLedgerSummary = api(
       return read(a, async (em) => {
         const settings = await loadSettings(em);
         const rows = await trialBalance(em);
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
         const n = await em.execute<{ c: string; currency: string }[]>(
-          `SELECT currency, COUNT(*)::text AS c FROM ledger_transactions GROUP BY currency`,
+          `SELECT currency, COUNT(*)::text AS c FROM ledger_transactions WHERE tenant_id = ?::uuid GROUP BY currency`,
+          [tenantUuid],
         );
         const currencies = [...new Set(rows.map((r) => r.currency))];
         return {
@@ -1570,6 +1573,7 @@ export const adminDunning = api(
           { orderBy: { dueOn: "asc" } },
         );
         const walkIn = await walkInPayerOf(em);
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
         const rows: Omit<DunningRowWire, "payer" | "athleteName">[] = [];
         const refs: { payerUserId: string; athleteId: string | null }[] = [];
         for (const inv of invoices) {
@@ -1578,8 +1582,8 @@ export const adminDunning = api(
           const autopay =
             (
               await em.execute<{ n: string }[]>(
-                `SELECT COUNT(*)::text AS n FROM payment_methods WHERE user_id = ? AND autopay AND removed_at IS NULL`,
-                [fromPublicId("user", inv.payerUserId)],
+                `SELECT COUNT(*)::text AS n FROM payment_methods WHERE tenant_id = ?::uuid AND user_id = ? AND autopay AND removed_at IS NULL`,
+                [tenantUuid, fromPublicId("user", inv.payerUserId)],
               )
             )[0]?.n !== "0";
           const st = dunningState(inv.dueOn, d, s.dunning, autopay);

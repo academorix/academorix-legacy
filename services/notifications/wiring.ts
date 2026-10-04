@@ -104,17 +104,19 @@ export async function onReportDigest(m: ReportDigestRequestedV1): Promise<SendOu
     ...mail,
     idempotencyKey: `report-digest:${m.dedupeKey}`,
   });
-  await withTenant(orm, { tenantID: m.tenantId }, (em) =>
-    em.execute(
-      `UPDATE digest_sends SET status = ?, provider_ref = ?, error = ? WHERE dedupe_key = ?`,
+  await withTenant(orm, { tenantID: m.tenantId }, (em) => {
+    const tenantUuid = fromPublicId("tenant", m.tenantId);
+    return em.execute(
+      `UPDATE digest_sends SET status = ?, provider_ref = ?, error = ? WHERE tenant_id = ?::uuid AND dedupe_key = ?`,
       [
         out.status,
         out.status === "sent" ? out.providerRef : null,
         out.status === "sent" ? null : (out.error ?? null),
+        tenantUuid,
         m.dedupeKey,
       ],
-    ),
-  );
+    );
+  });
   return out;
 }
 

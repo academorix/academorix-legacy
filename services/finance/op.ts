@@ -74,7 +74,8 @@ export async function writeOp<T>(
       `${a.tenantID}|${spec.op}|${key}`,
     ]);
     const hit = await em.execute<{ request_hash: string; response: unknown }[]>(
-      `SELECT request_hash, response FROM financial_idempotency WHERE op = ? AND key = ?`,
+      `SELECT request_hash, response FROM financial_idempotency 
+        WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND op = ? AND key = ?`,
       [spec.op, key],
     );
     if (hit[0]) {
@@ -130,19 +131,26 @@ export async function writeOp<T>(
 export async function deliver(a: Caller): Promise<{ published: number; posted: number }> {
   const orm = await getOrm();
   const published = await withTenant(orm, a, async (em) => {
+    const tenantUuid = fromPublicId("tenant", a.tenantID);
     const rows = await em.execute<{ id: string; message: AuditRecordedV1 }[]>(
-      `SELECT id::text AS id, message FROM outbox WHERE published_at IS NULL ORDER BY created_at LIMIT 500 FOR UPDATE SKIP LOCKED`,
+      `SELECT id::text AS id, message FROM outbox WHERE tenant_id = ?::uuid AND published_at IS NULL ORDER BY created_at LIMIT 500 FOR UPDATE SKIP LOCKED`,
+      [tenantUuid],
     );
     for (const r of rows) {
       await auditRecorded.publish(r.message);
-      await em.execute(`UPDATE outbox SET published_at = now() WHERE id = ?`, [r.id]);
+      await em.execute(
+        `UPDATE outbox SET published_at = now() WHERE id = ? AND tenant_id = ?::uuid`,
+        [r.id, tenantUuid],
+      );
     }
     return rows.length;
   });
+  const tenantUuidForPostings = fromPublicId("tenant", a.tenantID);
   const pending = await withTenant(orm, a, (em) =>
     em.execute<StagedPosting[]>(
       `SELECT key, kind, memo, entries, expense_id::text AS "expenseId", pay_run_id::text AS "payRunId", cost_centre AS "costCentre"
-         FROM ledger_postings WHERE state = 'pending' ORDER BY created_at LIMIT 200`,
+         FROM ledger_postings WHERE tenant_id = ?::uuid AND state = 'pending' ORDER BY created_at LIMIT 200`,
+      [tenantUuidForPostings],
     ),
   );
   let posted = 0;
@@ -162,8 +170,8 @@ export async function deliver(a: Caller): Promise<{ published: number; posted: n
       );
       await withTenant(orm, a, (em) =>
         em.execute(
-          `UPDATE ledger_postings SET state = 'posted', posted_at = now(), attempts = attempts + 1 WHERE key = ?`,
-          [p.key],
+          `UPDATE ledger_postings SET state = 'posted', posted_at = now(), attempts = attempts + 1 WHERE tenant_id = ?::uuid AND key = ?`,
+          [tenantUuidForPostings, p.key],
         ),
       );
       posted++;
@@ -171,8 +179,8 @@ export async function deliver(a: Caller): Promise<{ published: number; posted: n
       const msg = e instanceof Error ? e.message.slice(0, 300) : "failed";
       await withTenant(orm, a, (em) =>
         em.execute(
-          `UPDATE ledger_postings SET attempts = attempts + 1, last_error = ? WHERE key = ?`,
-          [msg, p.key],
+          `UPDATE ledger_postings SET attempts = attempts + 1, last_error = ? WHERE tenant_id = ?::uuid AND key = ?`,
+          [msg, tenantUuidForPostings, p.key],
         ),
       );
       log.warn("ledger posting deferred", { key: p.key, error: msg });

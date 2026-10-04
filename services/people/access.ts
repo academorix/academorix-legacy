@@ -1,5 +1,11 @@
 import { isWithin } from "@academorix/domain";
-import { fromPublicId, scopeCondition, scopePredicate, toPublicId } from "@academorix/db";
+import {
+  fromPublicId,
+  scopeCondition,
+  scopePredicate,
+  toPublicId,
+  withTenant,
+} from "@academorix/db";
 import { check, type AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
@@ -31,10 +37,11 @@ export interface Viewer {
 
 /** Resolve the caller's relationships (inside withTenant / withScope). */
 export async function loadViewer(em: EntityManager, a: Caller): Promise<Viewer> {
+  const tenantUuid = fromPublicId("tenant", a.tenantID);
   const links = await em.find(GuardianLinkRow, { userId: a.userID as never });
   const teams = await em.execute<{ id: string }[]>(
-    "SELECT id FROM team_refs WHERE ? = ANY (coach_user_ids)",
-    [a.userID],
+    "SELECT id FROM team_refs WHERE tenant_id = ?::uuid AND ? = ANY (coach_user_ids)",
+    [tenantUuid, a.userID],
   );
   const self = await em.findOne(AthleteRow, { userId: a.userID as never });
   return {
@@ -149,10 +156,11 @@ export async function visibleAthletes(
     for (const x of rows) if (can(a, "athletes.view", x.scopePath)) byId.set(x.id, x);
   }
   if (teamPaths.length) {
+    const tenantUuid = fromPublicId("tenant", a.tenantID);
     const pred = scopePredicate(teamPaths, { placeholders: "knex" });
     const placed = await em.execute<{ athlete_id: string }[]>(
-      `SELECT DISTINCT athlete_id FROM enrollments WHERE ended_on IS NULL AND ${pred.sql}`,
-      pred.params,
+      `SELECT DISTINCT athlete_id FROM enrollments WHERE tenant_id = ?::uuid AND ended_on IS NULL AND ${pred.sql}`,
+      [tenantUuid, ...pred.params],
     );
     const ids = placed.map((r) => toPublicId("athlete", r.athlete_id) as string);
     if (ids.length) {

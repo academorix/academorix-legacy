@@ -106,8 +106,10 @@ export const discountWire = (d: DiscountE, redemptions: number): DiscountWire =>
 
 export async function redemptionCount(em: EntityManager, discountId: string, payerUserId?: string) {
   const rows = await em.execute<{ n: string }[]>(
-    `SELECT COUNT(*)::text AS n FROM discount_redemptions WHERE discount_id = ?::uuid
-       AND (?::uuid IS NULL OR payer_user_id = ?::uuid)`,
+    `SELECT COUNT(*)::text AS n FROM discount_redemptions
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND discount_id = ?::uuid
+        AND (?::uuid IS NULL OR payer_user_id = ?::uuid)`,
     [
       uuid(discountId, "discount"),
       payerUserId ? uuid(payerUserId, "user") : null,

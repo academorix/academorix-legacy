@@ -346,13 +346,13 @@ export const _scopeMoves = new Subscription(scopeChanged, "iam-rewrite-scope-pat
   handler: async (msg) => {
     if (msg.kind !== "moved" || !msg.oldPath) return;
     const orm = await getOrm();
+    const tenantUuid = fromPublicId("tenant", msg.tenantId);
     await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
       const users = await em.execute<{ subject_user_id: string }[]>(
         `UPDATE grants SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree)), updated_at = now()
-          WHERE scope_path <@ ?::ltree RETURNING subject_user_id`,
-        [msg.path, msg.oldPath, msg.oldPath],
+          WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree RETURNING subject_user_id`,
+        [msg.path, msg.oldPath, tenantUuid, msg.oldPath],
       );
-      const tenantUuid = fromPublicId("tenant", msg.tenantId);
       for (const u of new Set(users.map((r) => r.subject_user_id)))
         await bumpVersion(em, tenantUuid, u);
     });

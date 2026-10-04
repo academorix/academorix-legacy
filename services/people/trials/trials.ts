@@ -77,9 +77,10 @@ async function slotOr404(
 ): Promise<{ s: TrialSlotEntity; t: TeamRef }> {
   fromPublicId("trialSlot", id);
   if (lock)
-    await em.execute("SELECT 1 FROM trial_slots WHERE id = ? FOR UPDATE", [
-      fromPublicId("trialSlot", id),
-    ]);
+    await em.execute(
+      "SELECT 1 FROM trial_slots WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND id = ? FOR UPDATE",
+      [fromPublicId("trialSlot", id)],
+    );
   const s = await em.findOne(TrialSlotRow, { id: id as never }, { filters: { scope: false } });
   const t = s
     ? await em.findOne(TeamRefRow, { id: s.teamId as never }, { filters: { scope: false } })
@@ -560,9 +561,10 @@ export const convertTrialCandidate = api(
           });
           const scope = pre.done ? null : await scopeForRequest(a.tenantID, pre.teamId, a);
           const out = await withTenant(orm, a, async (em) => {
-            await em.execute("SELECT 1 FROM trial_candidates WHERE id = ? FOR UPDATE", [
-              fromPublicId("trialCandidate", req.candidateId),
-            ]);
+            await em.execute(
+              "SELECT 1 FROM trial_candidates WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND id = ? FOR UPDATE",
+              [fromPublicId("trialCandidate", req.candidateId)],
+            );
             const { c, s, t } = await candidateOr404(em, reach, req.candidateId);
             const now = new Date();
             if (c.registrationId) return { view: candidateView(a, c, s, t, now), audit: null };

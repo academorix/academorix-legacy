@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
 import { athleteRegistered, enrollmentChanged, guardianLinked } from "../people/events";
@@ -56,10 +56,11 @@ export const _scopeMoves = new Subscription(scopeChanged, "competition-follow-sc
   handler: async (msg) => {
     if (msg.kind !== "moved" || !msg.oldPath) return;
     await inTenant(msg.tenantId, async (em) => {
+      const tenantUuid = fromPublicId("tenant", msg.tenantId);
       await em.execute(
         `UPDATE comp_teams SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
-          WHERE scope_path <@ ?::ltree`,
-        [msg.path, msg.oldPath, msg.oldPath],
+          WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree`,
+        [msg.path, tenantUuid, msg.oldPath],
       );
     });
   },

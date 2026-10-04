@@ -407,7 +407,7 @@ export async function leadViews(
     sessions.flatMap((s) => (s.teamId ? [s.teamId as string] : [])),
   );
   const last = await em.execute<{ lead_id: string; at: Date }[]>(
-    `SELECT lead_id, max(at) AS at FROM lead_activities WHERE lead_id = ANY (?::uuid[]) GROUP BY lead_id`,
+    `SELECT lead_id, max(at) AS at FROM lead_activities WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND lead_id = ANY (?::uuid[]) GROUP BY lead_id`,
     [`{${leads.map((l) => fromPublicId("lead", l.id)).join(",")}}`],
   );
   const lastBy = new Map(

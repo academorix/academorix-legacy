@@ -683,9 +683,10 @@ export const bookTrial = api(
             requirePermission(a, "leads.manage", l.scopePath);
             if (l.stage === "won" || l.stage === "lost")
               throw APIError.failedPrecondition("reopen the lead before booking a trial");
-            await em.execute("SELECT 1 FROM trial_sessions WHERE id = ? FOR UPDATE", [
-              fromPublicId("event", req.sessionId),
-            ]);
+            await em.execute(
+              "SELECT 1 FROM trial_sessions WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND id = ? FOR UPDATE",
+              [fromPublicId("event", req.sessionId)],
+            );
             const s = await em.findOne(
               TrialSessionRow,
               { id: req.sessionId as never },

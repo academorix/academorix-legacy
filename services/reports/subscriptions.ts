@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
 import { attendanceSubmitted } from "../attendance/events";
@@ -62,10 +62,11 @@ export const _scopeMoves = new Subscription(scopeChanged, "reports-follow-scopes
   handler: async (m) => {
     if (m.kind !== "moved" || !m.oldPath) return;
     await inTenant(m.tenantId, async (em) => {
+      const tenantUuid = fromPublicId("tenant", m.tenantId);
       await em.execute(
         `UPDATE rpt_teams SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
-          WHERE scope_path <@ ?::ltree`,
-        [m.path, m.oldPath, m.oldPath],
+          WHERE tenant_id = ?::uuid AND scope_path <@ ?::ltree`,
+        [m.path, tenantUuid, m.oldPath],
       );
     });
   },

@@ -36,7 +36,7 @@ export interface User {
   email: string;
   phone: string | null;
   avatarUrl: string | null;
-  locale: "en" | "ar";
+  locale: "en" | "ar" | "ru";
 }
 
 export interface TenantMembership {
@@ -106,7 +106,7 @@ export type CommunicationChannel = "push" | "email" | "sms" | "whatsapp";
 export interface CommunicationPrefs {
   /** Channels in the guardian's order of preference; at least one. */
   channels: readonly CommunicationChannel[];
-  language: "en" | "ar";
+  language: "en" | "ar" | "ru";
 }
 
 export interface GuardianLink {

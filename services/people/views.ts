@@ -230,7 +230,7 @@ export function linkDomain(l: GuardianLinkEntity): GuardianLink {
     canPickUp: l.canPickUp,
     communication: {
       channels: l.communication.channels as GuardianLink["communication"]["channels"],
-      language: l.communication.language as "en" | "ar",
+      language: l.communication.language as "en" | "ar" | "ru",
     },
   };
 }

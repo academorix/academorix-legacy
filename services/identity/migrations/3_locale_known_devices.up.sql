@@ -1,7 +1,7 @@
 -- identity: the language account email is written in, and the browsers / devices an account has
 -- signed in from (for the new-sign-in security alert). Both global by design, like "user".
 
--- Better Auth additional field `user.locale` (en | ar): set when the account is created from the
+-- Better Auth additional field `user.locale` (en | ar | ru): set when the account is created from the
 -- sign-up's language; read by the account mailer and by notifications' recipient lookup.
 ALTER TABLE "user" ADD COLUMN IF NOT EXISTS "locale" text;
 

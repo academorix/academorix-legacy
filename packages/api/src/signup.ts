@@ -145,7 +145,7 @@ export interface SignupApi {
    */
   requestPasswordReset(input: {
     email: string;
-    locale: "en" | "ar";
+    locale: "en" | "ar" | "ru";
   }): Promise<{ status: "reset_sent" }>;
   /**
    * `POST /identity/password/reset` (public): the emailed link's token + a new password (12–128

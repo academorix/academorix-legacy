@@ -47,7 +47,7 @@ export const help = api(
       const a = caller();
       const settings = await supportSettings(a.tenantID);
       const base = settings.helpCentreUrl.replace(/\/+$/, "");
-      const lang = req.locale === "ar" ? "ar" : "en";
+      const lang: "en" | "ar" | "ru" = req.locale === "ar" ? "ar" : req.locale === "ru" ? "ru" : "en";
       const route = (req.route ?? "/").slice(0, 512);
       return {
         route,
@@ -172,11 +172,17 @@ async function notifyTicket(t: {
     const { contacts } = await identity.supportContacts({ userIds: [t.userId] });
     const c = contacts[0];
     if (!c) return;
-    const ar = c.locale === "ar";
-    const subject = ar ? `استلمنا طلب الدعم ${t.id}` : `We received your support request ${t.id}`;
-    const body = ar
+    const loc = c.locale === "ar" ? "ar" : c.locale === "ru" ? "ru" : "en";
+    const subject = loc === "ar"
+      ? `استلمنا طلب الدعم ${t.id}`
+      : loc === "ru"
+        ? `Мы получили ваш запрос в поддержку ${t.id}`
+        : `We received your support request ${t.id}`;
+    const body = loc === "ar"
       ? `شكراً لتواصلك. رقم طلبك ${t.id}. سنرد عليك عبر البريد الإلكتروني.`
-      : `Thanks for getting in touch. Your request number is ${t.id}. We'll reply by email.`;
+      : loc === "ru"
+        ? `Спасибо за обращение. Номер вашего запроса ${t.id}. Мы ответим по электронной почте.`
+        : `Thanks for getting in touch. Your request number is ${t.id}. We'll reply by email.`;
     await notifications.sendTransactionalEmail({
       to: c.email,
       subject,

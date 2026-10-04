@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMAIL_LOCALES,
   EMAIL_TEMPLATES,
+  emailLocale,
   renderEmail,
   type AnnouncementEmailProps,
   type EmailTemplateName,
@@ -131,6 +132,23 @@ describe("templates", () => {
       expect(out.html).toContain(p.url);
       expect(out.text).toContain(p.url);
     }
+  });
+
+  it("emailLocale resolves ru-RU to ru", () => {
+    expect(emailLocale("ru-RU")).toBe("ru");
+    expect(emailLocale("ru")).toBe("ru");
+    expect(emailLocale("RU")).toBe("ru");
+  });
+
+  it("reset-password email in Russian contains Cyrillic and is LTR", async () => {
+    const out = await renderEmail("reset-password", {
+      ...preview("reset-password"),
+      locale: "ru",
+    });
+    expect(out.html).toMatch(/[\u0400-\u04FF]/);
+    expect(out.html).toContain('lang="ru"');
+    expect(out.html).toContain('dir="ltr"');
+    expect(out.html).not.toContain('dir="rtl"');
   });
 
   it("every marketing email carries its unsubscribe link, in English and Arabic (048 6.2)", async () => {

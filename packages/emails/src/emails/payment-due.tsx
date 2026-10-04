@@ -42,6 +42,19 @@ const copy = bilingual({
     due: "تاريخ الاستحقاق",
     cta: (amount: string) => `ادفع ${amount}`,
   },
+  ru: {
+    subject: (p: PaymentDueEmailProps) => `Счёт ${p.invoiceNumber} должен быть оплачен ${p.dueOn}`,
+    preview: (p: PaymentDueEmailProps) => `${p.amount} к оплате ${p.dueOn}`,
+    eyebrow: "К оплате",
+    title: (n: string) => `Счёт ${n} скоро должен быть оплачен`,
+    body: (p: PaymentDueEmailProps) =>
+      `Привет, ${p.payerFirstName}! Напоминаем, что этот счёт должен быть оплачен ${p.dueOn}.`,
+    athlete: "Спортсмен",
+    invoice: "Счёт",
+    amount: "Сумма к оплате",
+    due: "Срок оплаты",
+    cta: (amount: string) => `Оплатить ${amount}`,
+  },
 });
 
 export const subject = (p: PaymentDueEmailProps) => copy(p.locale).subject(p);

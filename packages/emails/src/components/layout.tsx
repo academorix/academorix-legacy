@@ -72,6 +72,7 @@ const POWERED_BY = {
   en: { wordmark: "wordmark-en-light-2x.png", alt: "Academorix", width: 132 },
   // Arabic name spelling is the brand kit's working draft (ARABIC-REVIEW.md).
   ar: { wordmark: "wordmark-ar-light-2x.png", alt: "أكاديموريكس", width: 124 },
+  ru: { wordmark: "wordmark-en-light-2x.png", alt: "Academorix", width: 132 },
 } as const;
 
 /** The volt + chalk wordmark for the night header band (`wordmark.dark.svg`, outlined). */

@@ -52,6 +52,23 @@ const copy = bilingual({
     reason: "السبب",
     cta: { cancelled: "عرض الجدول", moved: "تأكيد الحضور" },
   },
+  ru: {
+    subject: (p: SessionChangeEmailProps) =>
+      p.change === "cancelled" ? `Отменено: ${p.sessionTitle}` : `Перенесено: ${p.sessionTitle}`,
+    heading: (p: SessionChangeEmailProps) =>
+      p.change === "cancelled" ? `${p.sessionTitle} отменено` : `${p.sessionTitle} перенесено`,
+    eyebrow: { cancelled: "Отменено", moved: "Изменение расписания" },
+    body: (p: SessionChangeEmailProps) =>
+      p.change === "cancelled"
+        ? `В это время нет занятия для ${p.athleteName}. Любой зачётный балл появится в приложении.`
+        : `Пожалуйста, проверьте новые данные для ${p.athleteName}.`,
+    athlete: "Спортсмен",
+    newTime: "Новое время",
+    was: "Было",
+    venue: "Место",
+    reason: "Причина",
+    cta: { cancelled: "Открыть расписание", moved: "Подтвердить посещение" },
+  },
 });
 
 export const subject = (p: SessionChangeEmailProps) => copy(p.locale).subject(p);

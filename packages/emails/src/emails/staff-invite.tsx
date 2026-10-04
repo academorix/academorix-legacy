@@ -51,11 +51,29 @@ const copy = bilingual({
     reason: (p: StaffInviteEmailProps) =>
       `تصلك هذه الرسالة لأن ${p.inviterName} دعا هذا العنوان إلى ${p.academy.name}.`,
   },
+  ru: {
+    subject: (p: StaffInviteEmailProps) =>
+      `${p.inviterName} пригласил вас присоединиться к ${p.academy.name} в Academorix`,
+    preview: (p: StaffInviteEmailProps) =>
+      `Присоединитесь к ${p.academy.name} как ${roleWord.ru[p.role]}. Приглашение действительно ${p.expiresInDays} дней.`,
+    eyebrow: "Приглашение персонала",
+    title: (academy: string) => `Присоединиться к ${academy}`,
+    greeting: (n: string) => `Привет, ${n}!`,
+    body: (p: StaffInviteEmailProps) =>
+      `${p.inviterName} пригласил вас присоединиться к ${p.academy.name} в Academorix как ${roleWord.ru[p.role]}.`,
+    how: (days: number) =>
+      `Примите приглашение в течение ${days} дней. Войдите — или создайте учётную запись — с этим адресом электронной почты.`,
+    cta: "Принять приглашение",
+    note: "Не ожидали приглашения? Вы можете его проигнорировать — ничего не произойдёт, пока вы не примете его.",
+    reason: (p: StaffInviteEmailProps) =>
+      `Вы получили это письмо, потому что ${p.inviterName} пригласил этот адрес в ${p.academy.name}.`,
+  },
 });
 
 const roleWord: Record<EmailLocale, Record<StaffInviteRole, string>> = {
   en: { coach: "a coach", head_coach: "a head coach", front_desk: "front desk" },
   ar: { coach: "مدرّب", head_coach: "مدرّب رئيسي", front_desk: "موظف استقبال" },
+  ru: { coach: "тренер", head_coach: "главный тренер", front_desk: "ресепешн" },
 };
 
 export const subject = (p: StaffInviteEmailProps) => copy(p.locale).subject(p);

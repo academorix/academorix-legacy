@@ -85,6 +85,38 @@ const copy = bilingual({
     reason: "السبب",
     cta: { expiring: "رفع نسخة جديدة", rejected: "رفع نسخة جديدة", signature: "المراجعة والتوقيع" },
   },
+  ru: {
+    subject: {
+      expiring: (p: DocumentRequestEmailProps) =>
+        `Срок действия документа ${p.documentLabel} для ${p.athleteFirstName} истекает`,
+      rejected: (p: DocumentRequestEmailProps) =>
+        `Требуется новая копия документа ${p.documentLabel} для ${p.athleteFirstName}`,
+      signature: (p: DocumentRequestEmailProps) => `Пожалуйста, подпишите: ${p.documentLabel}`,
+    } satisfies Record<Kind, (p: DocumentRequestEmailProps) => string>,
+    eyebrow: {
+      expiring: "Документ истекает",
+      rejected: "Требуется новая копия",
+      signature: "Требуется подпись",
+    },
+    body: {
+      expiring: (n: string, p: DocumentRequestEmailProps) =>
+        `Привет, ${n}! Срок действия документа ${p.documentLabel} для ${p.athleteFirstName} истекает. Загрузите обновлённую копию, чтобы тренировки не прерывались.`,
+      rejected: (n: string, p: DocumentRequestEmailProps) =>
+        `Привет, ${n}! Академия не смогла принять копию документа ${p.documentLabel} для ${p.athleteFirstName}, которую вы загрузили. Пожалуйста, загрузите новую.`,
+      signature: (n: string, p: DocumentRequestEmailProps) =>
+        `Привет, ${n}! Документ ${p.documentLabel} для ${p.athleteFirstName} ожидает вашей подписи.`,
+    } satisfies Record<Kind, (n: string, p: DocumentRequestEmailProps) => string>,
+    athlete: "Спортсмен",
+    document: "Документ",
+    expires: "Истекает",
+    due: "Подписать до",
+    reason: "Причина",
+    cta: {
+      expiring: "Загрузить новую копию",
+      rejected: "Загрузить новую копию",
+      signature: "Проверить и подписать",
+    },
+  },
 });
 
 export const subject = (p: DocumentRequestEmailProps) => copy(p.locale).subject[p.kind](p);

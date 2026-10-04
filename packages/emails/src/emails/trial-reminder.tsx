@@ -21,6 +21,11 @@ const days = {
   en: (n: number) => (n === 1 ? "1 day" : `${n} days`),
   ar: (n: number) =>
     n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? `${n} أيام` : `${n} يوماً`,
+  ru: (n: number) => {
+    if (n % 10 === 1 && n % 100 !== 11) return `${n} день`;
+    if ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100)) return `${n} дня`;
+    return `${n} дней`;
+  },
 };
 
 const copy = bilingual({
@@ -50,6 +55,21 @@ const copy = bilingual({
     ends: "تنتهي الفترة التجريبية",
     cta: "اختيار خطة",
     reason: "تُرسَل إشعارات خطة الأكاديمية دائماً إلى مسؤولي الفوترة فيها.",
+  },
+  ru: {
+    subject: (p: TrialReminderEmailProps) =>
+      `Пробный период Academorix заканчивается через ${days.ru(p.daysLeft)}`,
+    preview: (p: TrialReminderEmailProps) =>
+      `Выберите план, чтобы ${p.academyName} продолжил работать после ${p.endsOn}.`,
+    eyebrow: "Ваш план",
+    title: (p: TrialReminderEmailProps) =>
+      `Пробный период заканчивается через ${days.ru(p.daysLeft)}`,
+    body: (p: TrialReminderEmailProps) =>
+      `Привет, ${p.recipientFirstName}! Пробный период ${p.trialDays} дней для ${p.academyName} заканчивается ${p.endsOn}. Выберите план, чтобы продолжить работу — после окончания пробного периода академия перейдёт в режим только для чтения, пока вы не выберете план. Ничего не будет удалено.`,
+    academy: "Академия",
+    ends: "Окончание пробного периода",
+    cta: "Выбрать план",
+    reason: "Уведомления о плане академии всегда отправляются её менеджерам по биллингу.",
   },
 });
 

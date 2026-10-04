@@ -48,6 +48,23 @@ const copy = bilingual({
     pauses: "يتوقف الاشتراك في",
     cta: "تحديث وسيلة الدفع",
   },
+  ru: {
+    subject: (p: PaymentFailedEmailProps) =>
+      `Требуется действие: платёж для ${p.invoiceNumber} не прошёл`,
+    preview: (p: PaymentFailedEmailProps) =>
+      `Не удалось списать ${p.amount} для ${p.invoiceNumber}`,
+    mandatory:
+      "Уведомления о неуспешных платежах всегда отправляются, чтобы подписка не приостанавливалась без предупреждения.",
+    eyebrow: "Платёж не прошёл",
+    title: "Не удалось списать платёж",
+    body: (p: PaymentFailedEmailProps) =>
+      `Привет, ${p.payerFirstName}! Платёж для счета ${p.athleteName} не прошёл. Пока ничего не изменилось — обновите данные карты или оплатите другим способом, чтобы подписка оставалась активной.`,
+    invoice: "Счёт",
+    amount: "Сумма",
+    reason: "Причина",
+    pauses: "Подписка приостановится",
+    cta: "Обновить способ оплаты",
+  },
 });
 
 export const subject = (p: PaymentFailedEmailProps) => copy(p.locale).subject(p);

@@ -35,6 +35,13 @@ const copy = bilingual({
     unsubscribe: "إلغاء الاشتراك",
     tail: "من هذه الرسائل في أي وقت — لا يؤثر ذلك على رسائل الخدمة الخاصة بعائلتك.",
   },
+  ru: {
+    eyebrow: "От вашей академии",
+    why: (academy: string) =>
+      `Вы получили это письмо, так как согласились получать маркетинговые письма от ${academy}.`,
+    unsubscribe: "Отписаться",
+    tail: "от этих писем в любое время — на служебные сообщения о вашей семье это не влияет.",
+  },
 });
 
 export const subject = (p: MarketingCampaignEmailProps) => p.subject;

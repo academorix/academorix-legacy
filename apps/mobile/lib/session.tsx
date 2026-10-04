@@ -15,6 +15,7 @@ import {
 
 import { api } from "./api";
 import { identity } from "./identity";
+import { clearDeviceJourneys } from "./onboarding";
 
 const PERSONA_KEY = "academorix.persona";
 
@@ -97,6 +98,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    // Onboarding drafts on this device go with the session (spec 045, 2.6); the server runs stay.
+    await clearDeviceJourneys(me?.activeTenantId, me?.user.id);
     await identity.signOut();
     await api.signOut();
     await store.del(PERSONA_KEY);
@@ -104,7 +107,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setMe(null);
     setPersonaState(null);
     setStatus("signedOut");
-  }, [qc]);
+  }, [qc, me]);
 
   const setPersona = useCallback(
     async (p: Persona) => {

@@ -6,6 +6,7 @@ import { Suspense, useMemo, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
 import { pathEnabled } from "@/lib/modules";
 import { useI18n, useLabel, useT } from "@/lib/i18n";
 
@@ -289,6 +290,9 @@ export function SettingsLayout() {
             className="sticky top-14 flex max-h-[calc(100dvh-3.5rem)] w-60 shrink-0 flex-col overflow-y-auto border-e border-separator"
           >
             <SettingsNav variant="sidebar" />
+            <div className="mt-auto p-3">
+              <OnboardingResumeCard always compact />
+            </div>
           </aside>
           <div className="min-w-0 flex-1">
             <Suspense fallback={<ContentSkeleton />}>
@@ -301,6 +305,9 @@ export function SettingsLayout() {
           <title>{t("console.settings.documentTitle")}</title>
           <h1 className="type-h2 mb-4">{t("console.settings.title")}</h1>
           <SettingsNav variant="index" />
+          <div className="mt-6">
+            <OnboardingResumeCard always />
+          </div>
         </div>
       ) : (
         <div>

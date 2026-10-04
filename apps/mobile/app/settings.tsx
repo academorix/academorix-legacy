@@ -8,6 +8,7 @@ import { Platform, Text, View } from "react-native";
 import { useUniwind } from "uniwind";
 
 import { Pill } from "@/components/ui/pill";
+import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { setAppearance, type Appearance } from "@/lib/appearance";
@@ -45,6 +46,8 @@ export default function Settings() {
 
   return (
     <Screen contentClassName="gap-8">
+      {/* Spec 045: finish the personal setup; the security reminder. */}
+      <PersonalSetupRow />
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.settings.appearance")}</Eyebrow>
         <Segment

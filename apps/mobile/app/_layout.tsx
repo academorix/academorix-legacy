@@ -253,6 +253,16 @@ function RootStack() {
             name="notifications/preferences"
             options={{ title: t("mobile.header.notificationSettings") }}
           />
+          {/* Spec 045: the personal journey, full screen, before the home screen. */}
+          <Stack.Screen
+            name="onboarding"
+            options={{
+              title: t("mobile.header.onboarding"),
+              presentation: "fullScreenModal",
+              headerShown: false,
+              gestureEnabled: false,
+            }}
+          />
           <Stack.Screen
             name="notifications/push"
             options={{

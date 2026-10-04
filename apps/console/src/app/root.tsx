@@ -17,6 +17,7 @@ import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
+import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { CONFIG_ERROR } from "@/lib/config";
@@ -95,6 +96,8 @@ export function ConsoleGate() {
     <ConsoleRefine>
       <ConsoleTenancy>
         <AssistantProvider>
+          {/* A new account's journey opens before the home screen (spec 045). */}
+          <JourneyAutoOpen />
           <ConsoleShell>
             <Suspense fallback={<PageSkeleton />}>
               {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
@@ -106,6 +109,26 @@ export function ConsoleGate() {
         </AssistantProvider>
       </ConsoleTenancy>
     </ConsoleRefine>
+  );
+}
+
+/**
+ * The onboarding journeys (spec 045): signed in like the console, but full screen — no shell,
+ * no tenancy chrome — so the first run reads as one focused flow.
+ */
+export function OnboardingGate() {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const { status } = useConsoleSession();
+  useEffect(() => {
+    if (status === "signed_out")
+      void navigate(`/sign-in?next=${encodeURIComponent(pathname + search)}`, { replace: true });
+  }, [status, pathname, search, navigate]);
+  if (status !== "ready") return <FullScreenSpinner label="Loading" />;
+  return (
+    <Suspense fallback={<FullScreenSpinner label="Loading" />}>
+      <Outlet />
+    </Suspense>
   );
 }
 

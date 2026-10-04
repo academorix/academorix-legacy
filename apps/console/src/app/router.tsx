@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, useParams, type RouteObject } from "react-router";
 
-import { AppRoot, ConsoleGate, PageSkeleton, RouteError, RoutePage } from "./root";
+import { AppRoot, ConsoleGate, OnboardingGate, PageSkeleton, RouteError, RoutePage } from "./root";
 
 /*
  * The console's routes (React Router 7, data mode). Every page is lazy — one chunk per
@@ -179,6 +179,14 @@ const AthleteTransfer = named(athletes, "TransferRoute");
 const SignIn = named(() => import("@/routes/sign-in"), "default");
 const SignUp = named(() => import("@/routes/sign-up"), "default");
 const ForgotPassword = named(() => import("@/routes/forgot-password"), "default");
+const PersonalJourney = named(
+  () => import("@/components/onboarding/personal-journey"),
+  "PersonalJourneyPage",
+);
+const AcademyJourney = named(
+  () => import("@/components/onboarding/academy-journey"),
+  "AcademyJourneyPage",
+);
 const ResetPassword = named(() => import("@/routes/reset-password"), "default");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
@@ -329,6 +337,14 @@ const routes: RouteObject[] = [
       // link (`?token=`). Account-exists / new-sign-in emails link to /forgot-password.
       { path: "forgot-password", element: page("Forgot password", <ForgotPassword />) },
       { path: "reset-password", element: page("Reset password", <ResetPassword />) },
+      // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
+      {
+        element: <OnboardingGate />,
+        children: [
+          { path: "onboarding/personal", element: <RoutePage>{<PersonalJourney />}</RoutePage> },
+          { path: "onboarding/academy", element: <RoutePage>{<AcademyJourney />}</RoutePage> },
+        ],
+      },
       {
         element: <ConsoleGate />,
         children: [

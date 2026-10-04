@@ -19,6 +19,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
+
 import { identity } from "./identity";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 
@@ -134,13 +136,15 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    // Onboarding drafts on this browser go with the session (spec 045, 2.6); the server runs stay.
+    clearConsoleJourneys(me?.activeTenantId, me?.user.id);
     try {
       await identity.signOut();
     } finally {
       clear();
       qc.clear();
     }
-  }, [clear, qc]);
+  }, [clear, qc, me]);
 
   const status: ConsoleStatus =
     signedIn === undefined

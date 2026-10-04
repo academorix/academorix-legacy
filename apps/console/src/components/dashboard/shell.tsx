@@ -37,6 +37,7 @@ import { useTenant } from "@academorix/tenancy";
 import { useTheme } from "@/lib/theme";
 
 import { PlanBanner } from "./plan/plan-banner";
+import { SampleBanner } from "@/components/onboarding/sample-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 
@@ -770,6 +771,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               <UserMenu />
             </header>
             <PlanBanner />
+            <SampleBanner />
             {inSettings ? (
               // The settings shell brings its own secondary sidebar and centred column.
               children

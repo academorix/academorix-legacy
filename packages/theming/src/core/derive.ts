@@ -1,0 +1,116 @@
+/*
+ * Fixed oklch rules that turn one colour into a token family (2.2, 2.4). Deterministic: the
+ * same input gives the same output on every platform. Hue is never changed by a rule (the
+ * dark variant keeps the input hue; Property 6).
+ */
+
+import { clamp, contrastRatio, formatOklch, mixOklab, toOklch, type Oklch } from "./color";
+import { BASELINE_DECLARED } from "./baseline.generated";
+import type { ColorMode, TokenMap, TokenName } from "./tokens";
+
+export const WHITE: Oklch = { l: 1, c: 0, h: 0, alpha: 1 };
+
+/** The baseline's value for a token (declared, else derived by `completeDerived`). */
+export const declared = (mode: ColorMode, name: TokenName): string | undefined =>
+  BASELINE_DECLARED[mode][name];
+
+/** The dark ink for a mode: the baseline's foreground on its (light) accent (3.4). */
+export const inkFor = (mode: ColorMode): Oklch => toOklch(declared(mode, "accent-foreground")!);
+
+/** Lighter than this, a filled colour takes the dark ink, never white (3.4). */
+export const LIGHT_ACCENT = 0.8;
+
+/** Text colour for a filled background: ink above 0.80 L, else whichever of white/ink reads better. */
+export function foregroundFor(bg: Oklch, mode: ColorMode): Oklch {
+  const ink = inkFor(mode);
+  if (bg.l > LIGHT_ACCENT) return ink;
+  return contrastRatio(WHITE, bg) >= contrastRatio(ink, bg) ? WHITE : ink;
+}
+
+/** The dark-mode rule: lift lightness to ≥ 0.68 and ease chroma when lifted; hue kept. */
+export const DARK_MIN_L = 0.68;
+export function darkVariant(c: Oklch): Oklch {
+  if (c.l >= DARK_MIN_L) return c;
+  return { ...c, l: DARK_MIN_L, c: c.c * 0.85 };
+}
+
+export interface AccentFamily {
+  base: Oklch;
+  foreground: Oklch;
+  hover: Oklch;
+  soft: Oklch;
+  softHover: Oklch;
+  softForeground: Oklch;
+}
+
+export function accentFamily(input: Oklch, mode: ColorMode): AccentFamily {
+  const base = mode === "light" ? input : darkVariant(input);
+  const foreground = foregroundFor(base, mode);
+  const light = mode === "light";
+  const soft: Oklch = {
+    l: light ? 0.95 : 0.3,
+    c: Math.min(base.c * (light ? 0.4 : 0.5), light ? 0.08 : 0.07),
+    h: base.h,
+    alpha: 1,
+  };
+  return {
+    base,
+    foreground,
+    hover: mixOklab(base, 90, foreground, 10),
+    soft,
+    softHover: { ...soft, l: light ? 0.92 : 0.34 },
+    softForeground: light
+      ? { l: 0.36, c: Math.min(base.c * 0.7, 0.12), h: base.h, alpha: 1 }
+      : toOklch(declared("dark", "foreground")!),
+  };
+}
+
+/** Focus ring: a light accent is too faint on paper, so light mode uses a deep shade. */
+export function focusFor(f: AccentFamily, mode: ColorMode): Oklch {
+  if (mode === "light" && f.base.l > 0.6) return { ...f.base, l: 0.5, c: Math.min(f.base.c, 0.14) };
+  return f.base;
+}
+
+/** Link colour from the academy's second colour: deep on light, bright on dark. */
+export function linkFor(c: Oklch, mode: ColorMode): Oklch {
+  if (mode === "light") return c.l > 0.5 ? { ...c, l: 0.45, c: Math.min(c.c, 0.14) } : c;
+  return c.l < 0.75 ? { ...c, l: 0.78, c: Math.min(c.c, 0.14) } : c;
+}
+
+/** The academy accent when none is given: the primary's hue, moved 0.25 in lightness. */
+export function deriveAccent(primary: Oklch): Oklch {
+  return { ...primary, l: clamp(primary.l > 0.6 ? primary.l - 0.25 : primary.l + 0.25, 0.2, 0.9) };
+}
+
+/** Below this chroma a colour is grey: surfaces keep the baseline tint. */
+const TINT_MIN_CHROMA = 0.04;
+
+/** Neutral tokens take the primary's hue at a whisper of chroma (0.004–0.015). */
+export function tint(value: string, primary: Oklch): string {
+  const c = toOklch(value);
+  if (primary.c < TINT_MIN_CHROMA || c.c === 0) return value;
+  return formatOklch({ ...c, c: clamp(c.c, 0.004, 0.015), h: primary.h });
+}
+
+/** Fill the tokens the brand file doesn't declare, by HeroUI's own formulas (concrete values). */
+export function completeDerived(tokens: Partial<TokenMap>, mode: ColorMode): TokenMap {
+  const t = { ...tokens } as Record<TokenName, string>;
+  const o = (n: TokenName) => toOklch(t[n]);
+  const f = formatOklch;
+  t["scrollbar"] ??= f(mixOklab(o("foreground"), 15, "transparent", 85));
+  t["segment"] ??= mode === "light" ? t["surface"] : t["surface-tertiary"];
+  t["segment-foreground"] ??= t["foreground"];
+  t["default-hover"] ??= f(mixOklab(o("default"), 96, o("default-foreground"), 4));
+  t["field-border-hover"] ??= f(mixOklab(o("field-border"), 90, o("foreground"), 10));
+  t["field-border-focus"] ??= f(mixOklab(o("field-border"), 75, o("foreground"), 25));
+  t["accent-hover"] ??= f(mixOklab(o("accent"), 90, o("accent-foreground"), 10));
+  t["accent-soft-hover"] ??= f({
+    ...o("accent-soft"),
+    l: o("accent-soft").l + (mode === "light" ? -0.03 : 0.04),
+  });
+  t["academy-accent"] ??= t["accent"];
+  t["academy-accent-foreground"] ??= t["accent-foreground"];
+  t["academy-accent-soft"] ??= t["accent-soft"];
+  t["academy-accent-soft-foreground"] ??= t["accent-soft-foreground"];
+  return t;
+}

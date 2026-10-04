@@ -120,15 +120,18 @@ if (dryRun) {
     `dry-run ok: brief valid, load ${load1.toFixed(1)} <= ${maxLoad}, ${alive}/${maxRuns} runs alive`,
   );
   console.log(
-    `would run (cwd ${root}): ${cmd.join(" ")} <brief + hard rules, ${message.length} chars>`,
+    `would run (cwd ${root}, AWS_PROFILE=${process.env.AWS_PROFILE ?? "bedrock"}): ${cmd.join(" ")} <brief + hard rules, ${message.length} chars>`,
   );
   console.log(`would log to: ${logFile}`);
   process.exit(0);
 }
 
 mkdirSync(logDir, { recursive: true });
+// Bedrock credentials come from a scoped AWS profile (docs/delegation.md): never root, never a key in a file here.
+const awsProfile = process.env.AWS_PROFILE ?? "bedrock";
 const child = spawn(cmd[0], [...cmd.slice(1), message], {
   cwd: root,
+  env: { ...process.env, AWS_PROFILE: awsProfile },
   stdio: ["ignore", "pipe", "pipe"],
 });
 const out = [];

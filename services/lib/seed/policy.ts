@@ -25,6 +25,13 @@
  * (unauthenticated) `/dev/seed*` endpoints answer `not_found` there.
  *
  * A refused seed or wipe answers `not_found`, as if the endpoint did not exist.
+ *
+ * THE ONE PRODUCTION EXCEPTION — the App Store review academy (`review`, ./review-world.ts):
+ * `reviewSeedAllowed` admits it everywhere the demo world may live AND in production, through
+ * `POST /ops/seed-demo` with `{ "mode": "review" }` only (SeedKey required). It creates or
+ * refreshes exactly one tenant — slug `review`, flagged `is_demo` — and a refresh deletes only
+ * that tenant's rows (an explicit `tenant_id` predicate on every statement, the slug asserted
+ * first). Every other seed / wipe stays refused in production.
  */
 
 /** The fields of Encore's `EnvironmentMeta` the policy reads. */
@@ -78,4 +85,13 @@ export function openDevSeedAllowed(env: SeedEnvironment): boolean {
 /** A reset's typed confirmation must name the environment it wipes (`{ "confirm": "staging" }`). */
 export function resetConfirmed(env: SeedEnvironment, confirm: string | undefined): boolean {
   return !!confirm && norm(confirm) === norm(env.name) && norm(env.name) !== "";
+}
+
+/**
+ * Whether the App Store review academy (one isolated `review` tenant) may be created or
+ * refreshed: wherever the demo world may live, and in production — its only production seed.
+ * An unknown environment still never seeds.
+ */
+export function reviewSeedAllowed(env: SeedEnvironment): boolean {
+  return seedAllowed(env, "demo") || isProduction(env);
 }

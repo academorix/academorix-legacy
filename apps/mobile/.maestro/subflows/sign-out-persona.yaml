@@ -1,0 +1,30 @@
+# Sign out from ANY persona tab set and land on the sign-in form. Spec 050, criterion 6.4.
+# Replaces subflows/sign-out.yaml, which taps "Me" — the family tab set has no "Me" tab (its
+# account tab is "Family", mobile.tab.family), so journeys/sign-out.yaml (Sara) cannot pass.
+# SCAFFOLD — written, not yet run (task 7.2).
+#
+# Coach and athlete: tab "Me" (mobile.tab.me). Family: tab "Family". Both render
+# components/shared/me-screen.tsx, whose "Sign out" opens the "Sign out?" alert.
+appId: app.academorix.mobile
+---
+- runFlow:
+    when:
+      visible: "Me"
+    commands:
+      - tapOn: "Me"
+- runFlow:
+    when:
+      notVisible: "Me"
+    commands:
+      - tapOn: "Family"
+- scrollUntilVisible:
+    element: "Sign out"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Sign out"
+- tapOn:
+    text: "Sign out"
+    index: 1 # the destructive action in the "Sign out?" alert
+- extendedWaitUntil:
+    visible: "Password"
+    timeout: 20000

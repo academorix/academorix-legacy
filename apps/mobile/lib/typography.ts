@@ -1,0 +1,151 @@
+import {
+  Barlow_400Regular,
+  Barlow_500Medium,
+  Barlow_600SemiBold,
+  Barlow_700Bold,
+} from "@expo-google-fonts/barlow";
+import {
+  BarlowCondensed_800ExtraBold,
+  BarlowCondensed_800ExtraBold_Italic,
+  BarlowCondensed_900Black,
+  BarlowCondensed_900Black_Italic,
+} from "@expo-google-fonts/barlow-condensed";
+import { Changa_700Bold, Changa_800ExtraBold } from "@expo-google-fonts/changa";
+import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold } from "@expo-google-fonts/tajawal";
+import { Uniwind } from "uniwind";
+
+/*
+ * Type per writing system. Barlow / Barlow Condensed have no Arabic glyphs, and the brand's
+ * Latin title treatment (condensed italic, tracking, uppercase) breaks Arabic joining: letters
+ * render disconnected. Arabic uses the brand kit's Arabic faces instead — Tajawal for UI/body
+ * and headings, Changa for titles and display (`@academorix/brand/tokens.css`, `--font-arabic`
+ * and `--font-arabic-display`) — upright, with no letter-spacing.
+ *
+ * The switch is central: the `--font-*` and `--tracking-*` variables behind the `font-*` and
+ * `tracking-*` classes are swapped at runtime (`Uniwind.updateCSSVariables`), and the native
+ * header / tab-bar fonts read `scriptFonts()`. Screens keep their classes.
+ */
+
+export type Script = "latin" | "arabic";
+
+/** Every face the app loads (`useFonts` in app/_layout.tsx). */
+export const APP_FONTS = {
+  Barlow_400Regular,
+  Barlow_500Medium,
+  Barlow_600SemiBold,
+  Barlow_700Bold,
+  BarlowCondensed_800ExtraBold,
+  BarlowCondensed_800ExtraBold_Italic,
+  BarlowCondensed_900Black,
+  BarlowCondensed_900Black_Italic,
+  Tajawal_400Regular,
+  Tajawal_500Medium,
+  Tajawal_700Bold,
+  Changa_700Bold,
+  Changa_800ExtraBold,
+};
+
+type FontName = keyof typeof APP_FONTS;
+
+/** The type roles of global.css (`--font-<role>`), per script. Latin mirrors global.css. */
+const ROLES: Record<Script, Record<string, FontName>> = {
+  latin: {
+    body: "Barlow_400Regular",
+    "body-medium": "Barlow_500Medium",
+    "body-semibold": "Barlow_600SemiBold",
+    "body-bold": "Barlow_700Bold",
+    heading: "Barlow_600SemiBold",
+    "heading-semibold": "Barlow_600SemiBold",
+    "heading-bold": "BarlowCondensed_800ExtraBold_Italic",
+    display: "BarlowCondensed_900Black_Italic",
+    "display-upright": "BarlowCondensed_900Black",
+  },
+  // Tajawal has no 600: semibold roles take 700, as the brand's Arabic h2/h3 do.
+  arabic: {
+    body: "Tajawal_400Regular",
+    "body-medium": "Tajawal_500Medium",
+    "body-semibold": "Tajawal_700Bold",
+    "body-bold": "Tajawal_700Bold",
+    heading: "Tajawal_700Bold",
+    "heading-semibold": "Tajawal_700Bold",
+    "heading-bold": "Changa_700Bold",
+    display: "Changa_800ExtraBold",
+    "display-upright": "Changa_800ExtraBold",
+  },
+};
+
+/** Tailwind's letter-spacing scale (declared in global.css's `@theme static`). */
+const TRACKING: Record<string, string> = {
+  tighter: "-0.05em",
+  tight: "-0.025em",
+  normal: "0em",
+  wide: "0.025em",
+  wider: "0.05em",
+  widest: "0.1em",
+};
+
+/** Fonts set on native views that classes don't reach (stack headers, the tab bar). */
+export interface ScriptFonts {
+  /** Stack header title (pushed screens). */
+  title: FontName;
+  /** Tab page title — the native large title and its collapsed form. */
+  pageTitle: FontName;
+  /** NativeTabs labels; `undefined` keeps the system font. */
+  tabLabel: FontName | undefined;
+}
+
+const NATIVE_FONTS: Record<Script, ScriptFonts> = {
+  latin: {
+    title: "Barlow_600SemiBold",
+    pageTitle: "BarlowCondensed_800ExtraBold_Italic",
+    tabLabel: undefined,
+  },
+  arabic: { title: "Tajawal_700Bold", pageTitle: "Changa_700Bold", tabLabel: "Tajawal_500Medium" },
+};
+
+let current: Script = "latin";
+
+/** The script whose type is applied now. */
+export const currentScript = (): Script => current;
+
+/** Native fonts for the applied script. */
+export const scriptFonts = (script: Script = current): ScriptFonts => NATIVE_FONTS[script];
+
+/**
+ * Apply a script's type: the font-role and tracking variables for both colour modes. Cheap and
+ * idempotent; call before the first render and whenever the language changes.
+ */
+export function applyScriptTypography(script: Script): void {
+  current = script;
+  const vars: Record<string, string> = {};
+  for (const [role, font] of Object.entries(ROLES[script])) vars[`--font-${role}`] = font;
+  // Letter-spacing pulls Arabic letters apart (it is inserted between joined glyphs).
+  for (const [step, value] of Object.entries(TRACKING))
+    vars[`--tracking-${step}`] = script === "arabic" ? "0em" : value;
+  try {
+    Uniwind.updateCSSVariables("light", vars);
+    Uniwind.updateCSSVariables("dark", vars);
+  } catch {
+    // Uniwind not initialised (tests): classes keep their stylesheet values.
+  }
+}
+
+/**
+ * `labelStyle` for `<NativeTabs>`: Arabic labels in Tajawal at a size the five-tab bar fits;
+ * Latin keeps the platform's own label font.
+ */
+export function nativeTabsLabelStyle(script: Script) {
+  const fontFamily = NATIVE_FONTS[script].tabLabel;
+  return fontFamily ? { fontFamily, fontSize: 11 } : undefined;
+}
+
+/**
+ * Style overrides for text that carries a Latin-only treatment in its classes (tracking,
+ * italic, a tight condensed line height). Empty for Latin.
+ */
+export function arabicTextStyle(script: Script, lineHeight?: number) {
+  if (script !== "arabic") return null;
+  return lineHeight === undefined
+    ? { letterSpacing: 0, fontStyle: "normal" as const }
+    : { letterSpacing: 0, fontStyle: "normal" as const, lineHeight };
+}

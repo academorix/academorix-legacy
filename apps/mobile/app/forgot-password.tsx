@@ -11,9 +11,17 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
+import { AUTH_FORM_MAX_WIDTH } from "@/lib/layout";
 import { verticalScrollProps } from "@/lib/scroll";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** On an iPad the sheet is wider than a phone: the form keeps the Auth Frame's column width. */
+const SHEET_CONTENT = {
+  width: "100%",
+  maxWidth: AUTH_FORM_MAX_WIDTH + 40,
+  alignSelf: "center",
+} as const;
 
 /**
  * "Forgot password?" — a native formSheet over sign-in. Emails a reset link in the app's
@@ -55,7 +63,11 @@ export default function ForgotPassword() {
 
   if (sent)
     return (
-      <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+      <ScrollView
+        {...verticalScrollProps()}
+        contentContainerStyle={SHEET_CONTENT}
+        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+      >
         <View className="gap-3" accessibilityLiveRegion="polite">
           <Icon as={MailCheck} size={32} color="accent" />
           <Title>{t("mobile.forgotPassword.sentTitle")}</Title>
@@ -81,6 +93,7 @@ export default function ForgotPassword() {
   return (
     <ScrollView
       {...verticalScrollProps()}
+      contentContainerStyle={SHEET_CONTENT}
       contentContainerClassName="gap-5 px-5 pb-10 pt-6"
       keyboardShouldPersistTaps="handled"
     >

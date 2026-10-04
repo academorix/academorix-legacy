@@ -1,5 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
+import { tenancy } from "~encore/clients";
 
 import {
   assertDemoSeedAllowed,
@@ -7,6 +8,7 @@ import {
   type DemoCoverageRequest,
   type DemoCoverageResponse,
 } from "../lib/seed/tenant-data";
+import { assertDemoSeedAllowedFor } from "../lib/seed/review-guard";
 import { EventRow, TeamRow, type Event } from "./entities";
 import { getOrm } from "./orm";
 import { publishSessionChanges } from "./publish";
@@ -57,7 +59,8 @@ export interface DemoPastSessionsRequest {
 export const seedDemoPastSessions = api(
   { expose: false, method: "POST", path: "/internal/scheduling/demo/past-sessions" },
   async (req: DemoPastSessionsRequest): Promise<{ eventIds: string[]; created: number }> => {
-    assertDemoSeedAllowed();
+    // The App Store review academy needs its attendance history in production too.
+    await assertDemoSeedAllowedFor(req.tenantId, () => tenancy.reviewTenant());
     const now = Date.now();
     for (const s of req.sessions) {
       const start = Date.parse(s.startsAt);

@@ -9,8 +9,10 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import log from "encore.dev/log";
+import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../lib/authz";
+import { withoutDemoTenants } from "../lib/demo-tenants";
 import { guard } from "../lib/errors";
 import { invoiceEvent, invoiceWire, issueInvoice } from "./billing";
 import {
@@ -222,7 +224,10 @@ async function forEachTenant(
   fn: (tenantId: string) => Promise<number>,
 ): Promise<number> {
   let n = 0;
-  for (const t of await knownTenants())
+  // The App Store review academy (tenants.is_demo) is never billed, dunned or expired.
+  for (const t of await withoutDemoTenants(await knownTenants(), () =>
+    tenancy.demoTenantRegistry(),
+  ))
     try {
       n += await fn(t);
     } catch (e) {

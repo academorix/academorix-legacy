@@ -1,0 +1,14 @@
+# When the personal journey auto-opens after sign-in (spec 045 1.1; app/index.tsx), put it off with
+# "Finish later" so a journey starts on the persona root. Spec 050, criterion 11.2.
+# SCAFFOLD — written, not yet run (task 7.3). Label: mobile.onb.finishLater ("Finish later");
+# switch to id: onboarding.finishLater once task 5.2 adds it.
+appId: app.academorix.mobile
+---
+- extendedWaitUntil:
+    visible: "Finish later|Home|Today"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Finish later"
+    commands:
+      - tapOn: "Finish later"

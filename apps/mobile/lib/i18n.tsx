@@ -10,7 +10,6 @@ import {
   createI18nHooks,
   I18nOverrides,
   I18nProvider,
-  promptDirectionReload,
 } from "@academorix/i18n/native";
 import { useScopeLevels } from "@academorix/tenancy";
 import * as SecureStore from "expo-secure-store";
@@ -25,14 +24,32 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { DevSettings, I18nManager } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  DevSettings,
+  I18nManager,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
+import { applyScriptTypography, type Script } from "./typography";
 
 /*
  * Mobile i18n. The language and digits choice live in SecureStore (read synchronously, like
- * the appearance), so the first frame is already in the right language. React Native fixes
- * the layout direction at launch: `applyStoredDirection()` runs before the first render, and
- * switching between LTR and RTL languages asks to restart — `Updates.reloadAsync()` (the app
- * restarts itself in release builds); development builds use the dev reload.
+ * the appearance), so the first frame is already in the right language.
+ *
+ * React Native fixes the layout direction when the JS bundle starts (`I18nManager.isRTL`).
+ * - Start-up: `applyStoredDirection()` runs before the first render. If the native direction
+ *   does not match the stored language (an interrupted switch, a reinstall, the phone's own
+ *   language), it fixes the flags and reloads the bundle at once, behind the splash screen —
+ *   the person never sees a half-mirrored app.
+ * - Switching between an LTR and an RTL language: the choice is persisted, an "Applying
+ *   language…" cover shows for a moment, and the bundle reloads itself
+ *   (`Updates.reloadAsync()` in release builds, the dev reload in development). No restart
+ *   prompt; if the build cannot reload itself, the person is told to reopen the app.
  */
 
 async function reloadApp(): Promise<void> {
@@ -49,6 +66,10 @@ const LOCALE_KEY = "academorix.locale";
 const DIGITS_KEY = "academorix.digits";
 /** Set when the language moves RTL → LTR; read (and cleared) by `NavigationDirection`. */
 const NAV_RESET_KEY = "academorix.navDirectionReset";
+/** When the last start-up direction reload happened (ms) — stops a reload loop. */
+const DIR_RELOAD_KEY = "academorix.directionReloadAt";
+/** A second start-up mismatch within this window is not reloaded again. */
+const DIR_RELOAD_GUARD_MS = 15_000;
 
 function read(key: string): string | null {
   try {
@@ -60,15 +81,47 @@ function read(key: string): string | null {
 function write(key: string, value: string) {
   void SecureStore.setItemAsync(key, value).catch(() => undefined);
 }
+/** Synchronous write — for values that must be on disk before a reload. */
+function writeNow(key: string, value: string) {
+  try {
+    SecureStore.setItem(key, value);
+  } catch {
+    write(key, value);
+  }
+}
 
 function storedLocale(): AcademorixLocale {
   const l = ACADEMORIX_LOCALES.resolve(read(LOCALE_KEY));
   return ACADEMORIX_LOCALES.get(l).qa && !__DEV__ ? ACADEMORIX_LOCALES.defaultLocale : l;
 }
 
-/** Call once at start-up, before the first render: aligns I18nManager with the stored language. */
+/** The writing system of a locale's text (pseudo-locales use the English catalog → Latin). */
+export function scriptOf(locale: AcademorixLocale): Script {
+  return ACADEMORIX_LOCALES.get(locale).catalog === "ar" ? "arabic" : "latin";
+}
+
+/** The writing system of the current language — for type that classes don't reach. */
+export function useScript(): Script {
+  return scriptOf(useI18n().locale);
+}
+
+/**
+ * Call once at start-up, before the first render: applies the stored language's type and
+ * aligns I18nManager with its direction. On a mismatch the bundle reloads straight away (the
+ * splash screen is still up), so the first frame is laid out in the right direction.
+ */
 export function applyStoredDirection(): void {
-  applyNativeDirection(ACADEMORIX_LOCALES.get(storedLocale()).dir);
+  const locale = storedLocale();
+  applyScriptTypography(scriptOf(locale));
+  if (Platform.OS === "web") return;
+  if (!applyNativeDirection(ACADEMORIX_LOCALES.get(locale).dir)) return;
+  const last = Number(read(DIR_RELOAD_KEY) ?? 0);
+  const now = Date.now();
+  // The flags did not take on the last reload either (a build that ignores them): carry on
+  // rather than loop. The next cold start picks them up.
+  if (now - last < DIR_RELOAD_GUARD_MS) return;
+  writeNow(DIR_RELOAD_KEY, String(now));
+  void reloadApp().catch(() => undefined);
 }
 
 export const { useI18n, useT, T } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
@@ -83,37 +136,71 @@ export const useDigitsPreference = () => useContext(DigitsContext);
 
 const warnMissing = __DEV__ ? (key: string) => console.warn(`[i18n] missing "${key}"`) : undefined;
 
+/** How long the "Applying language…" cover shows before the reload. */
+const APPLY_COVER_MS = 350;
+
+function translatorFor(locale: AcademorixLocale) {
+  return createI18n<AcademorixLocale, AcademorixMessageKey>({
+    locales: ACADEMORIX_LOCALES,
+    catalogs: ACADEMORIX_CATALOGS,
+    locale,
+  }).t;
+}
+
+/** Full-screen cover between choosing an LTR ⇄ RTL language and the reload, in that language. */
+function ApplyingLanguage({ locale }: { locale: AcademorixLocale }) {
+  const label = translatorFor(locale)("common.applyingLanguage");
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      accessibilityViewIsModal
+      className="items-center justify-center gap-4 bg-background"
+      style={StyleSheet.absoluteFill}
+    >
+      <ActivityIndicator accessibilityLabel={label} />
+      <Text className="font-body-semibold text-base text-foreground">{label}</Text>
+    </View>
+  );
+}
+
 export function AppI18n({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<AcademorixLocale>(storedLocale);
   const [digits, setDigitsState] = useState<Digits>(() =>
     read(DIGITS_KEY) === "arab" ? "arab" : "latn",
   );
 
+  // The new language while its direction is being applied (the cover is up until the reload).
+  const [applying, setApplying] = useState<AcademorixLocale | null>(null);
+
   const setLocale = useCallback((next: AcademorixLocale) => {
-    write(LOCALE_KEY, next);
-    setLocaleState(next);
     const def = ACADEMORIX_LOCALES.get(next);
-    if (applyNativeDirection(def.dir)) {
-      if (def.dir === "ltr") write(NAV_RESET_KEY, "1");
-      // Strings switch now; mirroring needs a restart. The prompt speaks the *new* language.
-      const t = createI18n<AcademorixLocale, AcademorixMessageKey>({
-        locales: ACADEMORIX_LOCALES,
-        catalogs: ACADEMORIX_CATALOGS,
-        locale: next,
-      }).t;
-      void promptDirectionReload(
-        {
-          title: t("common.restart.title"),
-          message: t("common.restart.message", { language: def.nativeLabel, direction: def.dir }),
-          restartNow: t("common.restart.now"),
-          later: t("common.restart.later"),
-          manualTitle: t("common.restart.manualTitle"),
-          manualMessage: t("common.restart.manualMessage"),
-          ok: t("common.ok"),
-        },
-        { reload: reloadApp },
-      );
+    const reload = Platform.OS !== "web" && applyNativeDirection(def.dir);
+    if (!reload) {
+      write(LOCALE_KEY, next);
+      setLocaleState(next);
+      applyScriptTypography(scriptOf(next));
+      return;
     }
+    // Direction changes: persist first (the reload reads it back synchronously), cover the
+    // half-mirrored frame, then reload — no restart prompt, no manual restart.
+    writeNow(LOCALE_KEY, next);
+    if (def.dir === "ltr") writeNow(NAV_RESET_KEY, "1");
+    writeNow(DIR_RELOAD_KEY, String(Date.now()));
+    applyScriptTypography(scriptOf(next));
+    setLocaleState(next);
+    setApplying(next);
+    // A beat so the cover paints before the bundle tears down.
+    setTimeout(() => {
+      reloadApp().catch(() => {
+        // The build cannot reload itself: the strings have switched, mirroring waits for the
+        // next launch (the flags are already saved).
+        setApplying(null);
+        const t = translatorFor(next);
+        Alert.alert(t("common.restart.manualTitle"), t("common.restart.manualMessage"), [
+          { text: t("common.ok") },
+        ]);
+      });
+    }, APPLY_COVER_MS);
   }, []);
 
   const digitsValue = useMemo(
@@ -138,6 +225,7 @@ export function AppI18n({ children }: { children: ReactNode }) {
         onMissing={warnMissing}
       >
         {children}
+        {applying ? <ApplyingLanguage locale={applying} /> : null}
       </I18nProvider>
     </DigitsContext.Provider>
   );

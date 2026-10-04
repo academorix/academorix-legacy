@@ -20600,7 +20600,10 @@ export namespace tenancy {
         retained: string[]
     }
 
-    export type DemoRunMode = "seed" | "reset"
+    /**
+     * `review` = the App Store review academy only (tenancy/review-run.ts), the one production run.
+     */
+    export type DemoRunMode = "seed" | "reset" | "review"
 
     export interface DemoRunQueued {
         runId: string
@@ -20708,7 +20711,13 @@ export namespace tenancy {
         idempotencyKey?: string
     }
 
-    export interface OpsSeedRequest {
+    export interface OpsSeedDemoRequest {
+        /**
+         * `seed` (default): the demo world — never in production. `review`: create or refresh the App
+         * Store review academy only — the one mode production accepts.
+         */
+        mode?: string
+
         seedKey?: string
         idempotencyKey?: string
     }
@@ -21755,15 +21764,20 @@ export namespace tenancy {
             return await resp.json() as SeedResult
         }
 
-        public async seedDemo(params: OpsSeedRequest): Promise<DemoRunQueued> {
+        public async seedDemo(params: OpsSeedDemoRequest): Promise<DemoRunQueued> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
                 "x-seed-key":      params.seedKey,
             })
 
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                mode: params.mode,
+            }
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/ops/seed-demo`, undefined, {headers})
+            const resp = await this.baseClient.callTypedAPI("POST", `/ops/seed-demo`, JSON.stringify(body), {headers})
             return await resp.json() as DemoRunQueued
         }
 

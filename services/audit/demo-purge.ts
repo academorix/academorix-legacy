@@ -1,6 +1,12 @@
 import { api } from "encore.dev/api";
 
-import { purgeAllRows, type PurgeAllRequest, type PurgeAllResponse } from "../lib/seed/purge-all";
+import {
+  purgeAllRows,
+  purgeReviewTenantRows,
+  type PurgeAllRequest,
+  type PurgeAllResponse,
+  type PurgeReviewTenantRequest,
+} from "../lib/seed/purge-all";
 import { getOrm } from "./orm";
 
 /*
@@ -13,4 +19,15 @@ export const purgeAll = api(
   { expose: false, method: "POST", path: "/internal/audit/demo/purge-all" },
   async (req: PurgeAllRequest): Promise<PurgeAllResponse> =>
     purgeAllRows("audit", await getOrm(), req),
+);
+
+/**
+ * `purgeReviewTenant` — the App Store review academy's refresh (tenancy/review-run.ts): that one
+ * tenant's rows only, `WHERE tenant_id = …` on every statement; the slug is asserted first. The
+ * one purge allowed in production. Private.
+ */
+export const purgeReviewTenant = api(
+  { expose: false, method: "POST", path: "/internal/audit/demo/purge-review" },
+  async (req: PurgeReviewTenantRequest): Promise<PurgeAllResponse> =>
+    purgeReviewTenantRows("audit", await getOrm(), req),
 );

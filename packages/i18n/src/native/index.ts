@@ -23,13 +23,20 @@ export function needsDirectionReload(dir: Direction): boolean {
 /**
  * Tells React Native which direction to use from the next launch. Call it with the stored
  * language at start-up and whenever the language changes. Returns whether a reload is needed.
+ *
+ * Both flags are written every time. React Native lays out RTL when `forceRTL` is set *or*
+ * when `allowRTL` is set and the device (iOS: the app's preferred localisation) is in an RTL
+ * language — so `forceRTL(false)` alone leaves an English app mirrored on an Arabic phone.
+ * The app's language decides, not the device's: allow and force RTL together, or neither.
+ * (Expo's `expo-localization` `supportsRTL` / `forcesRTL` plugin options must stay unset: they
+ * re-derive these flags from the device language on every launch and would undo this.)
  */
 export function applyNativeDirection(dir: Direction): boolean {
-  I18nManager.allowRTL(true);
+  const rtl = dir === "rtl";
+  I18nManager.allowRTL(rtl);
+  I18nManager.forceRTL(rtl);
   I18nManager.swapLeftAndRightInRTL(true);
-  const change = needsDirectionReload(dir);
-  if (change) I18nManager.forceRTL(dir === "rtl");
-  return change;
+  return needsDirectionReload(dir);
 }
 
 type ReloadFn = () => Promise<unknown> | unknown;

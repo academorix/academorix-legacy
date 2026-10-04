@@ -11,6 +11,7 @@ import { hitIp, type RateLimitRule } from "../lib/rate-limit";
 import {
   resetAllowed,
   resetConfirmed,
+  reviewSeedAllowed,
   seedAllowed,
   type SeedEnvironment,
 } from "../lib/seed/policy";
@@ -18,6 +19,7 @@ import { demoSeedLock, demoSeedRuns, idempotencyStore, opsSeedCounters } from ".
 import type { DemoRunMode, DemoRunStatus, DemoSeedRunRecord } from "./demo-run-types";
 import { runDemoWorld } from "./demo-run";
 import { demoSeedRequested } from "./events";
+import { runReviewWorld } from "./review-run";
 import { seedKey } from "./secrets";
 
 /*
@@ -40,6 +42,11 @@ import { seedKey } from "./secrets";
  * Writes carry an `Idempotency-Key` (a repeat replays the first answer). One run at a time: a
  * request while one is in flight answers that run.
  *
+ * PRODUCTION allows exactly one thing here: `POST /ops/seed-demo` with `{ "mode": "review" }` —
+ * create or refresh the App Store review academy (slug `review`, tenancy/review-run.ts), same
+ * key, same rate limit — and reading that run's status. `seed`, `reset` and anything else stay
+ * not_found there, with or without a key.
+ *
  * The run itself takes minutes (every service's seed, then the coverage count), longer than a
  * request may stay open, so the endpoint only queues it; tenancy's worker below runs it and keeps
  * the status in the cache for three days. Nothing here logs or returns a key or a password.
@@ -61,25 +68,45 @@ export function seedKeyMatches(
   return timingSafeEqual(a, b);
 }
 
+/** What a call asks for: a run of `mode`, or a run's status. */
+export type OpsAction = DemoRunMode | "status";
+
 /**
- * Whether a call may reach the trigger: the environment allows it (never production) and the
- * presented key matches. Pure, so the production refusal is proven with a valid key in tests.
+ * Whether `action` may run in `env` at all: the demo world's seed / reset never in production;
+ * the review academy (and reading a run's status) wherever `reviewSeedAllowed` — production too.
+ */
+export function opsAllowed(env: SeedEnvironment, action: OpsAction): boolean {
+  if (action === "reset") return resetAllowed(env);
+  if (action === "review" || action === "status") return reviewSeedAllowed(env);
+  return seedAllowed(env, "demo");
+}
+
+/**
+ * Whether a call may reach the trigger: the environment allows the action (production: the
+ * review academy only) and the presented key matches. Pure, so the production refusal is proven
+ * with a valid key in tests.
  */
 export function opsAdmitted(
   env: SeedEnvironment,
-  mode: DemoRunMode,
+  action: OpsAction,
   presented: string | undefined,
   expected: string | undefined,
 ): boolean {
-  const allowed = mode === "reset" ? resetAllowed(env) : seedAllowed(env, "demo");
-  return allowed && seedKeyMatches(presented, expected);
+  return opsAllowed(env, action) && seedKeyMatches(presented, expected);
 }
 
-async function admit(mode: DemoRunMode, presented: string | undefined): Promise<void> {
+async function admit(action: OpsAction, presented: string | undefined): Promise<void> {
   const env = appMeta().environment;
-  if (!seedAllowed(env, "demo")) throw APIError.notFound("not found");
+  if (!opsAllowed(env, action)) throw APIError.notFound("not found");
   await hitIp(opsSeedCounters, OPS_RULE);
-  if (!opsAdmitted(env, mode, presented, seedKey())) throw APIError.notFound("not found");
+  if (!opsAdmitted(env, action, presented, seedKey())) throw APIError.notFound("not found");
+}
+
+/** The run a seed request asks for: the demo world (default) or the review academy. */
+export function seedModeOf(mode: string | undefined): DemoRunMode | null {
+  if (mode === undefined || mode === "seed") return "seed";
+  if (mode === "review") return "review";
+  return null;
 }
 
 export interface DemoRunQueued {
@@ -132,6 +159,14 @@ interface OpsSeedRequest {
   idempotencyKey?: Header<"Idempotency-Key">;
 }
 
+interface OpsSeedDemoRequest extends OpsSeedRequest {
+  /**
+   * `seed` (default): the demo world — never in production. `review`: create or refresh the App
+   * Store review academy only — the one mode production accepts.
+   */
+  mode?: string;
+}
+
 interface OpsResetRequest extends OpsSeedRequest {
   /** Must equal this environment's name (e.g. "staging"): the reset wipes EVERY app table. */
   confirm?: string;
@@ -140,12 +175,19 @@ interface OpsResetRequest extends OpsSeedRequest {
 export const seedDemo = api(
   // Public on purpose (see the header): policy, rate limit and X-Seed-Key guard it.
   { expose: true, auth: false, method: "POST", path: "/ops/seed-demo", sensitive: true },
-  async (req: OpsSeedRequest): Promise<DemoRunQueued> => {
-    await admit("seed", req.seedKey);
+  async (req: OpsSeedDemoRequest): Promise<DemoRunQueued> => {
+    const mode = seedModeOf(req.mode);
+    // An unknown mode is checked as `seed`: production answers not_found before saying more.
+    await admit(mode ?? "seed", req.seedKey);
+    if (!mode) throw APIError.invalidArgument('mode is "seed" or "review"');
     return idempotent(
       idempotencyStore,
-      { tenant: null, op: "ops-seed-demo", key: req.idempotencyKey },
-      () => enqueue("seed"),
+      {
+        tenant: null,
+        op: mode === "review" ? "ops-seed-review" : "ops-seed-demo",
+        key: req.idempotencyKey,
+      },
+      () => enqueue(mode),
     );
   },
 );
@@ -176,7 +218,7 @@ export const seedDemoRun = api(
   // Public on purpose (see the header): policy, rate limit and X-Seed-Key guard it.
   { expose: true, auth: false, method: "GET", path: "/ops/seed-demo/runs/:runId", sensitive: true },
   async (req: RunStatusRequest): Promise<DemoSeedRunRecord> => {
-    await admit("seed", req.seedKey);
+    await admit("status", req.seedKey);
     const run = /^[0-9a-f-]{36}$/.test(req.runId)
       ? await demoSeedRuns.get({ runId: req.runId })
       : undefined;
@@ -205,7 +247,9 @@ export const _demoSeedWorker = new Subscription(demoSeedRequested, "demo-seed-wo
     const startedAt = new Date().toISOString();
     await demoSeedRuns.set({ runId: msg.runId }, { ...base, status: "running", startedAt });
     try {
-      const result = await runDemoWorld(msg.mode, { password: null, useDemoPasswordSecret: true });
+      const source = { password: null, useDemoPasswordSecret: true };
+      const result =
+        msg.mode === "review" ? await runReviewWorld(source) : await runDemoWorld(msg.mode, source);
       await demoSeedRuns.set(
         { runId: msg.runId },
         {

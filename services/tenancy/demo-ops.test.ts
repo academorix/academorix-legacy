@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { resetConfirmed, type SeedEnvironment } from "../lib/seed/policy";
-import { opsAdmitted, seedKeyMatches } from "./demo-ops";
+import { opsAdmitted, opsAllowed, seedKeyMatches, seedModeOf } from "./demo-ops";
 
 /*
  * The demo-world trigger's guards. Tests run with no secret set, so `SeedKey` is
@@ -48,6 +48,29 @@ describe("production refuses the trigger, always", () => {
       expect(opsAdmitted(env, "reset", key, key)).toBe(false);
     }
   });
+  it("production admits the review academy (and its run status) only, and only with the valid key", () => {
+    for (const env of production) {
+      expect(opsAdmitted(env, "review", key, key)).toBe(true);
+      expect(opsAdmitted(env, "status", key, key)).toBe(true);
+      expect(opsAdmitted(env, "review", `${key}x`, key)).toBe(false);
+      expect(opsAdmitted(env, "review", undefined, key)).toBe(false);
+      expect(opsAdmitted(env, "review", key, undefined)).toBe(false);
+      expect(opsAllowed(env, "seed")).toBe(false);
+      expect(opsAllowed(env, "reset")).toBe(false);
+    }
+  });
+  it("an unknown environment refuses every mode, review included", () => {
+    const unknown = { name: "ci", type: "test", cloud: "aws" };
+    for (const m of ["seed", "reset", "review", "status"] as const)
+      expect(opsAdmitted(unknown, m, key, key)).toBe(false);
+  });
+  it("a seed request's mode: seed by default, review on request, nothing else", () => {
+    expect(seedModeOf(undefined)).toBe("seed");
+    expect(seedModeOf("seed")).toBe("seed");
+    expect(seedModeOf("review")).toBe("review");
+    expect(seedModeOf("reset")).toBeNull();
+    expect(seedModeOf("REVIEW")).toBeNull();
+  });
   it("staging, dev and previews admit only the valid key", () => {
     for (const env of [
       { name: "staging", type: "production", cloud: "aws" },
@@ -74,6 +97,11 @@ describe("POST /ops/seed-demo, /ops/reset-demo, GET /ops/seed-demo/runs/:runId",
   it("answer not_found without a key, with a wrong key, and while the secret is unset", async () => {
     const idem = `test-ops-${Date.now()}`;
     expect(await code(tenancy.seedDemo({ idempotencyKey: idem }))).toBe("not_found");
+    expect(
+      await code(
+        tenancy.seedDemo({ seedKey: "w".repeat(40), idempotencyKey: idem, mode: "review" }),
+      ),
+    ).toBe("not_found");
     expect(await code(tenancy.seedDemo({ seedKey: "w".repeat(40), idempotencyKey: idem }))).toBe(
       "not_found",
     );

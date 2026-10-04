@@ -166,3 +166,58 @@ export async function purgeTenantRows(
   }
   return result;
 }
+
+/**
+ * Delete ONE tenant's rows from every tenant-owned table — the App Store review academy's
+ * refresh (purge-all.ts `purgeReviewTenantRows`), the only purge production runs.
+ *
+ * Unlike `purgeTenantRows`, every statement carries an explicit `WHERE tenant_id = $1` as well as
+ * running inside `withTenant` (two layers): a database role that bypasses RLS (Encore's build /
+ * admin role) still deletes nothing outside this tenant. Children before parents, retried per
+ * pass like `purgeTenantRows`; append-only tables refuse and are reported as `retained`.
+ */
+export async function purgeOneTenantRows(
+  orm: MikroORM,
+  tenantId: string,
+  opts: DemoDataOptions = {},
+): Promise<{ deleted: number; retained: string[] }> {
+  const uuid = fromPublicId("tenant", tenantId);
+  const tables = await tenantOwnedTables(orm);
+  const result = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    await enterRestricted(em, opts);
+    let remaining = [...tables];
+    let deleted = 0;
+    for (let pass = 0; remaining.length > 0 && pass <= tables.length; pass++) {
+      const next: string[] = [];
+      for (const t of remaining) {
+        await em.execute("SAVEPOINT review_purge");
+        try {
+          const r = await em.execute<{ affectedRows?: number }>(
+            `DELETE FROM ${quoted(t)} WHERE tenant_id = ?::uuid`,
+            [uuid],
+            "run",
+          );
+          deleted += r.affectedRows ?? 0;
+          await em.execute("RELEASE SAVEPOINT review_purge");
+        } catch {
+          await em.execute("ROLLBACK TO SAVEPOINT review_purge");
+          next.push(t);
+        }
+      }
+      if (next.length === remaining.length) break;
+      remaining = next;
+    }
+    return { deleted, retained: remaining };
+  });
+  if ((await allTables(orm)).includes("known_tenants")) {
+    const r = await withGlobal(orm, (em) =>
+      em.execute<{ affectedRows?: number }>(
+        "DELETE FROM known_tenants WHERE tenant_id = ?::uuid",
+        [uuid],
+        "run",
+      ),
+    );
+    result.deleted += r.affectedRows ?? 0;
+  }
+  return result;
+}

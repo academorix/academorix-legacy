@@ -175,6 +175,8 @@ export interface ProvisionTenantRequest {
   /** Self-serve sign-up: where the academy is based and the language it starts in. */
   country?: string | null;
   defaultLocale?: string | null;
+  /** The App Store review academy only (`tenants.is_demo`; tenancy/review-run.ts). */
+  isDemo?: boolean;
 }
 
 export interface ProvisionedTenant {
@@ -223,6 +225,7 @@ export const provisionTenant = api(
           reportingCurrency: req.reportingCurrency,
           sports: req.sports,
           flags: req.flags,
+          isDemo: req.isDemo ?? false,
           status: "active",
           country: req.country ?? null,
           defaultLocale: req.defaultLocale ?? null,

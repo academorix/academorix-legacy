@@ -318,7 +318,8 @@ export function dueReminder(trialEnd: Date, lastSent: number | null, now: Date):
 /**
  * The hourly sweep: every trialing academy gets its day-10 / day-14 reminder once (a skipped
  * day-10 is superseded by day 14, never sent late), and a trial past its end is written back
- * as `read_only`. Reminders go to the academy's `settings.billing.manage` holders.
+ * as `read_only`. Reminders go to the academy's `settings.billing.manage` holders. The App
+ * Store review academy (`is_demo`) is left out.
  */
 export const trialSweep = api(
   { expose: false, method: "POST", path: "/internal/tenancy/trial-sweep" },
@@ -327,7 +328,9 @@ export const trialSweep = api(
       const orm = await getOrm();
       const now = new Date();
       const tenantIds = await withGlobal(orm, async (em) =>
-        (await em.find(TenantRow, {}, { fields: ["id"] })).map((t) => t.id as string),
+        (await em.find(TenantRow, { isDemo: false }, { fields: ["id"] })).map(
+          (t) => t.id as string,
+        ),
       );
       let reminded = 0;
       let expired = 0;

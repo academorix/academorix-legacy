@@ -3,7 +3,8 @@
  * strings, numbers and arrays: Encore parses them, and the cache stores them as JSON.
  */
 
-export type DemoRunMode = "seed" | "reset";
+/** `review` = the App Store review academy only (tenancy/review-run.ts), the one production run. */
+export type DemoRunMode = "seed" | "reset" | "review";
 
 export interface DemoRunStep {
   /** e.g. `tenancy`, `development.goals`, `commerce`, `coverage`. */

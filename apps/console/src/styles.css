@@ -317,3 +317,19 @@ body {
     letter-spacing: 0;
   }
 }
+
+/* Console sidebar rhythm: taller rows and more space between them, so the nav breathes.
+   HeroUI Pro's defaults (2px row gap, 36px rows, 48px rail) read cramped next to the
+   console's 14px body text. */
+.sidebar__provider,
+.sidebar {
+  --sidebar-width: 264px;
+  --sidebar-width-collapsed: 60px;
+  --sidebar-menu-row-gap: calc(var(--spacing) * 1);
+}
+.sidebar__menu {
+  gap: var(--sidebar-menu-row-gap);
+}
+.sidebar__menu-item-content {
+  min-height: calc(var(--spacing) * 10);
+}

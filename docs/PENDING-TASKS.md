@@ -59,7 +59,7 @@ Format: **what** — why it is still open (evidence) — source doc. Docs that s
 42. Run the pending Sanity import (landing polish + legal) and migrate to the Arabic documents — LP §4 A9; old PHASE2.md (deleted).
 43. Revoke the two old Sanity tokens printed at project creation; create a read token and revalidate secret, set on the Worker (`tools/scripts/secrets/sync-to-worker.sh`) — LP §4 A9; ST §7.
 44. Deploy Sanity Studio (`npx sanity deploy`) after the translation-metadata migration — ST §7.
-45. Landing pricing and plan content must match the new trial and prices; remove Free-plan copy — PRICING agent.
+45. ~~Landing pricing and plan content must match the new trial and prices; remove Free-plan copy~~ — done 2026-10-04 (`fix/landing-pricing-trial`): no Free plan or pricing TODO left in `apps/web`; plan names, prices, limits and trial length come from `@academorix/domain`; "VAT is not currently charged" wherever prices show. Owner re-imports `page-pricing` into Sanity (EN + AR) — PRICING agent.
 46. Arabic: OG images, body copy and form labels — old PHASE2.md (deleted) §Arabic gaps.
 47. SEO: dynamic OG images, sitemap/robots verification, JSON-LD (`sitemap.ts`, `robots.ts` exist) and Search Console verification (human) — old TASKLIST.md (deleted) 674.
 48. GA4 and PostHog projects/keys with the consent banner — ST §8C.

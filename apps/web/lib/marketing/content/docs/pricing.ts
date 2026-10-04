@@ -10,11 +10,19 @@
  * Every amount is integer minor units, per currency (not FX-converted at runtime). AED comes from
  * the platform price list in `@academorix/domain` (`ACADEMY_PLANS`); SAR uses the same numbers;
  * USD is authored from the AED peg (÷ 3.6725, whole dollars; yearly = monthly × 10 ÷ 12, rounded
- * down).
+ * down). Plan names and limits (athletes, branches, staff logins), the trial length and the trial
+ * plan come from the same module, so the landing cannot drift from what the backend enforces. The
+ * overage rate, payment fee and storage are landing-only commercial terms, authored here.
+ *
+ * Figentra Technologies FZ-LLC is not VAT-registered: wherever prices are shown, the copy says
+ * VAT is not currently charged (`VAT_NOTE`).
  */
 import {
+  ACADEMY_PLANS,
   ANNUAL_MONTHS_CHARGED,
   MOST_POPULAR_PLAN,
+  TRIAL_DAYS,
+  TRIAL_PLAN,
   academyPlanAnnualMonthlyPrice,
   academyPlanMonthlyPrice,
   type AcademyPlanId,
@@ -38,6 +46,41 @@ const yearly = (plan: AcademyPlanId, usd: number): PriceTable => {
   return p(aed, aed, usd);
 };
 
+/** "1 branch" / "2 branches". */
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** A plan's limits from the platform price list: the card's numeric fields and its summary line. */
+const limits = (plan: AcademyPlanId) => {
+  const { athletes, branches, staffLogins } = ACADEMY_PLANS[plan].limits;
+  const unlimited = athletes === null && branches === null && staffLogins === null;
+  const parts = [
+    athletes === null ? null : count(athletes, "athlete", "athletes"),
+    branches === null ? null : count(branches, "branch", "branches"),
+    staffLogins === null
+      ? "unlimited staff logins"
+      : count(staffLogins, "staff login", "staff logins"),
+  ];
+  return {
+    limits: unlimited
+      ? "Unlimited athletes, branches and staff logins"
+      : parts.filter(Boolean).join(" · "),
+    includedAthletes: athletes,
+    maxBranches: branches,
+    staffLogins,
+  };
+};
+
+/** The plan the free trial runs on, and its limits ("200 athletes", "2 branches", …). */
+const TRIAL_PLAN_NAME = ACADEMY_PLANS[TRIAL_PLAN].name;
+const TRIAL_LIMITS = ACADEMY_PLANS[TRIAL_PLAN].limits;
+const TRIAL_ATHLETES = count(TRIAL_LIMITS.athletes ?? 0, "athlete", "athletes");
+const TRIAL_BRANCHES = count(TRIAL_LIMITS.branches ?? 0, "branch", "branches");
+const TRIAL_STAFF = count(TRIAL_LIMITS.staffLogins ?? 0, "staff login", "staff logins");
+
+/** The VAT line every price display carries: Figentra is not VAT-registered. */
+export const VAT_NOTE =
+  "VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable.";
+
 /** A comparison row: ✓ = "yes", — = "no", anything else is text. */
 const row = (feature: string, ...cells: (boolean | string)[]) => ({
   feature,
@@ -53,8 +96,7 @@ export const PRICING_PAGES: PageDoc[] = [
     title: "Pricing",
     seo: {
       title: "Pricing",
-      description:
-        "Four plans for sports academies, Starter to Enterprise, in AED, SAR or USD, and a 15-day free trial. Coach, family and athlete apps in every plan.",
+      description: `Four plans for sports academies, Starter to Enterprise, in AED, SAR or USD, and a ${TRIAL_DAYS}-day free trial. Coach, family and athlete apps in every plan.`,
     },
     sections: [
       {
@@ -66,7 +108,7 @@ export const PRICING_PAGES: PageDoc[] = [
         eyebrow: "Pricing",
         title: "Pay for the academy you run",
         titleMark: "you run",
-        lede: "Start with a 15-day free trial of every Pro feature, then pick the plan that fits your athletes, branches and staff. Every plan includes the coach, family and athlete apps, and guardian safety.",
+        lede: `Start with a ${TRIAL_DAYS}-day free trial of every ${TRIAL_PLAN_NAME} feature, then pick the plan that fits your athletes, branches and staff. Every plan includes the coach, family and athlete apps, and guardian safety.`,
         annualMonthsCharged: ANNUAL_MONTHS_CHARGED,
         regions: [
           {
@@ -91,14 +133,11 @@ export const PRICING_PAGES: PageDoc[] = [
         plans: [
           {
             id: "starter",
-            name: "Starter",
+            name: ACADEMY_PLANS.starter.name,
             forWho: "Small academies getting off spreadsheets.",
             monthly: monthly("starter", 68_00),
             yearly: yearly("starter", 56_00),
-            limits: "50 athletes · 1 branch · 3 staff logins",
-            includedAthletes: 50,
-            maxBranches: 1,
-            staffLogins: 3,
+            ...limits("starter"),
             overage: p(3_00, 3_00, 1_00),
             paymentFeeBps: 150,
             storageGb: 10,
@@ -117,14 +156,11 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             id: "pro",
-            name: "Pro",
+            name: ACADEMY_PLANS.pro.name,
             forWho: "Growing academies with more squads and programmes.",
             monthly: monthly("pro", 122_00),
             yearly: yearly("pro", 101_00),
-            limits: "200 athletes · 2 branches · 10 staff logins",
-            includedAthletes: 200,
-            maxBranches: 2,
-            staffLogins: 10,
+            ...limits("pro"),
             overage: p(2_00, 2_00, 50),
             paymentFeeBps: 100,
             storageGb: 50,
@@ -144,14 +180,11 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             id: "business",
-            name: "Business",
+            name: ACADEMY_PLANS.business.name,
             forWho: "Multi-branch academies.",
             monthly: monthly("business", 218_00),
             yearly: yearly("business", 181_00),
-            limits: "750 athletes · 5 branches · unlimited staff logins",
-            includedAthletes: 750,
-            maxBranches: 5,
-            staffLogins: null,
+            ...limits("business"),
             overage: p(1_50, 1_50, 40),
             paymentFeeBps: 75,
             storageGb: 200,
@@ -169,15 +202,12 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             id: "enterprise",
-            name: "Enterprise",
+            name: ACADEMY_PLANS.enterprise.name,
             forWho: "Groups, federations and schools.",
             monthly: null,
             yearly: null,
             fromPrice: monthly("enterprise", 681_00),
-            limits: "Unlimited athletes, branches and staff logins",
-            includedAthletes: null,
-            maxBranches: null,
-            staffLogins: null,
+            ...limits("enterprise"),
             overage: null,
             paymentFeeBps: null,
             storageGb: null,
@@ -193,16 +223,16 @@ export const PRICING_PAGES: PageDoc[] = [
           },
         ],
         assurances: [
-          "15-day free trial, no card needed",
+          `${TRIAL_DAYS}-day free trial, no card needed`,
           "No setup fee",
           "Monthly plans cancel any time",
           "Free for families to use",
         ],
-        note: "Prices exclude VAT. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable. Card processing fees charged by the payment provider apply on top of the Academorix payment fee.",
+        note: `${VAT_NOTE} Card processing fees charged by the payment provider apply on top of the Academorix payment fee.`,
         trialBand: {
           title: "Not sure yet?",
-          body: "Try every Pro feature free for 15 days. No card needed.",
-          cta: { label: "Start 15-day free trial", href: START_TRIAL_HREF },
+          body: `Try every ${TRIAL_PLAN_NAME} feature free for ${TRIAL_DAYS} days. No card needed.`,
+          cta: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
         },
       },
       {
@@ -215,7 +245,7 @@ export const PRICING_PAGES: PageDoc[] = [
         lede: "Move the sliders to your size. We pick the lowest-cost plan that fits, counting extra athletes where that costs less than moving up a plan.",
         athletes: { label: "Athletes", min: 5, max: 1000, step: 5, initial: 180 },
         branches: { label: "Branches", min: 1, max: 12, step: 1, initial: 1 },
-        note: "Estimate only, before VAT, the online payment fee and card processing fees. Your quote is confirmed on the demo call.",
+        note: "Estimate only, before the online payment fee and card processing fees. VAT is not currently charged. Your quote is confirmed on the demo call.",
         overLimit: {
           title: "You're Enterprise-sized",
           body: "More than five branches is an Enterprise plan. We price it with you, based on your branches, programmes and rollout.",
@@ -313,15 +343,15 @@ export const PRICING_PAGES: PageDoc[] = [
         items: [
           {
             q: "Is there a free trial?",
-            a: "Yes. Every new academy gets 15 days free with every Pro feature: up to 200 athletes, 2 branches and 10 staff logins, and no card needed to start. We remind you by email and in the app on day 10 and day 14, and you can choose a plan at any time during the trial.",
+            a: `Yes. Every new academy gets ${TRIAL_DAYS} days free with every ${TRIAL_PLAN_NAME} feature: up to ${TRIAL_ATHLETES}, ${TRIAL_BRANCHES} and ${TRIAL_STAFF}, and no card needed to start. We remind you by email and in the app on day 10 and day 14, and you can choose a plan at any time during the trial.`,
           },
           {
             q: "What happens when the trial ends?",
-            a: "If you haven't chosen a plan after 15 days, your academy becomes read-only. All your data is kept and everything stays readable, from schedules and athletes to invoices and reports. Changes are paused with a “Choose a plan to keep working” message until you choose a plan, and then you carry on where you left off. Nothing is deleted.",
+            a: `If you haven't chosen a plan after ${TRIAL_DAYS} days, your academy becomes read-only. All your data is kept and everything stays readable, from schedules and athletes to invoices and reports. Changes are paused with a “Choose a plan to keep working” message until you choose a plan, and then you carry on where you left off. Nothing is deleted.`,
           },
           {
             q: "What happens when I pass my athlete limit?",
-            a: "On Starter, Pro and Business nothing stops: each athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate, and you can move up a plan whenever that costs less. The free trial stops at 200 athletes, so you choose a plan to add more. Enterprise has no athlete limit.",
+            a: `On Starter, Pro and Business nothing stops: each athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate, and you can move up a plan whenever that costs less. The free trial stops at ${TRIAL_ATHLETES}, so you choose a plan to add more. Enterprise has no athlete limit.`,
           },
           {
             q: "What is the payment fee?",
@@ -349,7 +379,7 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             q: "Which currency will we be billed in, and is VAT included?",
-            a: "Academies in the UAE are billed in AED, in Saudi Arabia in SAR, and elsewhere in USD. Prices exclude VAT. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable.",
+            a: `Academies in the UAE are billed in AED, in Saudi Arabia in SAR, and elsewhere in USD. ${VAT_NOTE}`,
           },
           {
             q: "Is there a setup fee?",
@@ -361,8 +391,8 @@ export const PRICING_PAGES: PageDoc[] = [
         _type: "cta",
         _key: "cta",
         title: "Get a price for your academy",
-        body: "Start your 15-day free trial, or book a demo: we'll size the plan to your athletes and branches, and show you the app with your own sports.",
-        primary: { label: "Start 15-day free trial", href: START_TRIAL_HREF },
+        body: `Start your ${TRIAL_DAYS}-day free trial, or book a demo: we'll size the plan to your athletes and branches, and show you the app with your own sports.`,
+        primary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
         secondary: { label: "Book a demo", href: "/demo" },
       },
     ],

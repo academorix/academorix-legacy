@@ -150,6 +150,12 @@ const REPLACE_EN = new Set([
   // `forms.demo.freePlanNotice` and `labels.pricing.free` / `freeForever`; page-home's hero,
   // pricing teaser and CTA band, page-about's CTA and legal-terms (trial + read-only clauses)
   // were reworded. All of these ids are already listed above.
+  // 2026-10-04 (launch blocker, landing pricing): page-pricing's plan names, limits, trial length
+  // and trial limits now come from `@academorix/domain` (`ACADEMY_PLANS`, `TRIAL_DAYS`); its
+  // footnote, estimator note and VAT FAQ say "VAT is not currently charged" (Figentra is not
+  // VAT-registered); the home pricing teaser shows that footnote under its prices. Re-import
+  // page-pricing (EN `--replace`, AR from `landing-ar-full.ndjson`); page-home / page-about
+  // text is unchanged. Already listed above.
 ]);
 /**
  * Documents that were imported before and no longer exist in the snapshot. A human deletes

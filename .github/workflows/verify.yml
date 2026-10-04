@@ -40,6 +40,19 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
+      - name: Debug auth tokens
+        run: |
+          echo "Checking auth tokens..."
+          if [ -n "$HEROUI_AUTH_TOKEN" ]; then
+            echo "✓ HEROUI_AUTH_TOKEN is set (length: ${#HEROUI_AUTH_TOKEN})"
+          else
+            echo "✗ HEROUI_AUTH_TOKEN is NOT set"
+          fi
+          if [ -n "$UNIWIND_AUTH_TOKEN" ]; then
+            echo "✓ UNIWIND_AUTH_TOKEN is set (length: ${#UNIWIND_AUTH_TOKEN})"
+          else
+            echo "✗ UNIWIND_AUTH_TOKEN is NOT set"
+          fi
       - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       - run: pnpm format:check
       - run: pnpm lint

@@ -9,6 +9,16 @@ import "@fontsource/barlow-condensed/900-italic.css";
 import "@fontsource/geist/400.css";
 import "@fontsource/geist/600.css";
 import "@fontsource/geist-mono/400.css";
+// Cyrillic fallback for Barlow / Barlow Condensed (ACADEMORIX_CYRILLIC_FALLBACK). Each file is
+// split per subset with unicode-range and Barlow leads the stacks, so Latin text never loads it.
+import "@fontsource/roboto/400.css";
+import "@fontsource/roboto/500.css";
+import "@fontsource/roboto/600.css";
+import "@fontsource/roboto/700.css";
+import "@fontsource/roboto-condensed/800.css";
+import "@fontsource/roboto-condensed/800-italic.css";
+import "@fontsource/roboto-condensed/900.css";
+import "@fontsource/roboto-condensed/900-italic.css";
 import "./styles.css";
 
 import { StrictMode } from "react";

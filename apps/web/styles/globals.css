@@ -27,10 +27,12 @@
  * the brand tokens unchanged.
  */
 :root {
-  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  /* Roboto / Roboto Condensed (Cyrillic subset only): the Cyrillic fallback; Latin stays Barlow. */
+  --font-sans: var(--font-barlow), var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
   --font-display:
-    var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
-  --font-endorse: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+    var(--font-barlow-condensed), var(--font-roboto-condensed), var(--font-barlow),
+    var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: var(--font-geist), var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", "Menlo", monospace;
 }
 

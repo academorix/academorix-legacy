@@ -11,6 +11,17 @@ import {
   BarlowCondensed_900Black_Italic,
 } from "@expo-google-fonts/barlow-condensed";
 import { Changa_700Bold, Changa_800ExtraBold } from "@expo-google-fonts/changa";
+import {
+  Roboto_400Regular,
+  Roboto_500Medium,
+  Roboto_600SemiBold,
+  Roboto_700Bold,
+} from "@expo-google-fonts/roboto";
+import {
+  RobotoCondensed_800ExtraBold_Italic,
+  RobotoCondensed_900Black,
+  RobotoCondensed_900Black_Italic,
+} from "@expo-google-fonts/roboto-condensed";
 import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold } from "@expo-google-fonts/tajawal";
 import { Uniwind } from "uniwind";
 
@@ -21,12 +32,18 @@ import { Uniwind } from "uniwind";
  * and headings, Changa for titles and display (`@academorix/brand/tokens.css`, `--font-arabic`
  * and `--font-arabic-display`) — upright, with no letter-spacing.
  *
+ * Cyrillic (Russian): Barlow / Barlow Condensed have no Cyrillic either. Roboto / Roboto Condensed
+ * stand in (the brand's Cyrillic fallback, `ACADEMORIX_CYRILLIC_FALLBACK` in
+ * @academorix/brand/theme-definitions): the same straight-sided, DIN-like grotesque skeleton,
+ * close in width and x-height, and Roboto Condensed ships the 800 / 900 italics the condensed
+ * italic title / display roles need — so Russian keeps the Latin treatment (italic, tracking).
+ *
  * The switch is central: the `--font-*` and `--tracking-*` variables behind the `font-*` and
  * `tracking-*` classes are swapped at runtime (`Uniwind.updateCSSVariables`), and the native
  * header / tab-bar fonts read `scriptFonts()`. Screens keep their classes.
  */
 
-export type Script = "latin" | "arabic";
+export type Script = "latin" | "arabic" | "cyrillic";
 
 /** Every face the app loads (`useFonts` in app/_layout.tsx). */
 export const APP_FONTS = {
@@ -43,6 +60,13 @@ export const APP_FONTS = {
   Tajawal_700Bold,
   Changa_700Bold,
   Changa_800ExtraBold,
+  Roboto_400Regular,
+  Roboto_500Medium,
+  Roboto_600SemiBold,
+  Roboto_700Bold,
+  RobotoCondensed_800ExtraBold_Italic,
+  RobotoCondensed_900Black,
+  RobotoCondensed_900Black_Italic,
 };
 
 type FontName = keyof typeof APP_FONTS;
@@ -71,6 +95,18 @@ const ROLES: Record<Script, Record<string, FontName>> = {
     "heading-bold": "Changa_700Bold",
     display: "Changa_800ExtraBold",
     "display-upright": "Changa_800ExtraBold",
+  },
+  // Same weights and styles as Latin, in the Cyrillic-capable stand-ins.
+  cyrillic: {
+    body: "Roboto_400Regular",
+    "body-medium": "Roboto_500Medium",
+    "body-semibold": "Roboto_600SemiBold",
+    "body-bold": "Roboto_700Bold",
+    heading: "Roboto_600SemiBold",
+    "heading-semibold": "Roboto_600SemiBold",
+    "heading-bold": "RobotoCondensed_800ExtraBold_Italic",
+    display: "RobotoCondensed_900Black_Italic",
+    "display-upright": "RobotoCondensed_900Black",
   },
 };
 
@@ -104,6 +140,12 @@ const NATIVE_FONTS: Record<Script, ScriptFonts> = {
     title: "Tajawal_700Bold", // i18n-ignore: font family name
     pageTitle: "Changa_700Bold",
     tabLabel: "Tajawal_500Medium",
+  },
+  // Tab labels keep the system font (it has Cyrillic).
+  cyrillic: {
+    title: "Roboto_600SemiBold", // i18n-ignore: font family name
+    pageTitle: "RobotoCondensed_800ExtraBold_Italic",
+    tabLabel: undefined,
   },
 };
 

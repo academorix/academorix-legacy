@@ -5,6 +5,8 @@ import {
   Geist,
   Geist_Mono,
   IBM_Plex_Sans_Arabic,
+  Roboto,
+  Roboto_Condensed,
   Tajawal,
 } from "next/font/google";
 
@@ -50,7 +52,28 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   display: "swap",
 });
 
-const LATIN = [barlow, barlowCondensed, geist, geistMono];
+/*
+ * Cyrillic fallback (`ACADEMORIX_CYRILLIC_FALLBACK`, @academorix/brand/theme-definitions): Barlow
+ * has no Cyrillic. Only the Cyrillic subset is requested (unicode-range scoped, not preloaded),
+ * and it sits after Barlow in the stacks, so Latin pages never download it.
+ */
+const robotoCyrillic = Roboto({
+  subsets: ["cyrillic"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-roboto",
+  display: "swap",
+  preload: false,
+});
+const robotoCondensedCyrillic = Roboto_Condensed({
+  subsets: ["cyrillic"],
+  weight: ["800", "900"],
+  style: ["normal", "italic"],
+  variable: "--font-roboto-condensed",
+  display: "swap",
+  preload: false,
+});
+
+const LATIN = [barlow, barlowCondensed, geist, geistMono, robotoCyrillic, robotoCondensedCyrillic];
 const ARABIC = [tajawal, changa, plexArabic];
 
 /** Font variable classes for `<html>`. Arabic pages also load the Latin faces (brand names, numerals). */

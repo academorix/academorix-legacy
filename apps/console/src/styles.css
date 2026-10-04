@@ -238,3 +238,77 @@ body {
     unicode-bidi: plaintext;
   }
 }
+
+/*
+ * Auth pages (spec 044): the brand panel's stage and the panel's display type.
+ *
+ * `.auth-stage` is the inset stage beside the form: the brand ground (night in dark, a chalk
+ * stage in light) lit by a soft spotlight in `--stage-glow` (volt, or the academy's colour under
+ * Academy Context), a second low glow for depth, and a fine grain. No glass: nothing here blurs
+ * what is behind it. The spotlight sits at the reading-end top corner and mirrors in Arabic.
+ */
+.auth-stage {
+  --stage-glow: var(--volt);
+  --stage-x: 88%;
+  --stage-ground: var(--chalk);
+  --stage-ground-2: oklch(0.93 0.02 125);
+  --stage-glow-strength: 62%;
+  --stage-grain-opacity: 0.22;
+  position: relative;
+  isolation: isolate;
+  background-color: var(--stage-ground);
+  background-image:
+    radial-gradient(
+      ellipse 70% 55% at var(--stage-x) -8%,
+      color-mix(in oklch, var(--stage-glow) var(--stage-glow-strength), transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 55% 45% at calc(100% - var(--stage-x)) 108%,
+      color-mix(in oklch, var(--stage-glow) 28%, transparent) 0%,
+      transparent 70%
+    ),
+    linear-gradient(160deg, var(--stage-ground) 0%, var(--stage-ground-2) 100%);
+}
+:root[dir="rtl"] .auth-stage {
+  /* rtl-physical: the spotlight follows the reading-end corner */
+  --stage-x: 12%;
+}
+.dark .auth-stage,
+[data-theme="dark"] .auth-stage,
+.auth-stage[data-theme="dark"] {
+  --stage-ground: oklch(0.17 0.008 125);
+  --stage-ground-2: oklch(0.12 0.006 125);
+  --stage-glow-strength: 42%;
+  --stage-grain-opacity: 0.35;
+}
+/* Fine grain over the whole stage (decorative; an SVG turbulence tile). */
+.auth-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--stage-grain-opacity);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* The panel's display type: Barlow Condensed black italic caps; the Arabic display face upright. */
+@utility auth-hero {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 0.9;
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+  &:lang(ar) {
+    font-family: var(--font-arabic-display);
+    font-weight: 800;
+    font-style: normal;
+    line-height: 1.2;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}

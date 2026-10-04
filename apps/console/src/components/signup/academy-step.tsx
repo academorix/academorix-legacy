@@ -30,6 +30,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { useI18n } from "@/lib/i18n";
+import { isNetworkFailure } from "@/lib/network-error";
 
 /*
  * Sign-up step 3 — the academy: name, sports (chips), country (UAE / KSA / the rest of the
@@ -131,9 +132,11 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
           ? t("console.signup.academy.error.signedOut")
           : isApiError(err, "resource_exhausted")
             ? t("console.signup.error.rateLimited")
-            : isApiError(err)
-              ? err.message
-              : t("console.signup.error.generic"),
+            : isNetworkFailure(err)
+              ? t("auth.error.network")
+              : isApiError(err)
+                ? err.message
+                : t("console.signup.error.generic"),
       );
     }
   }

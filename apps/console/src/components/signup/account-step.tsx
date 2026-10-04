@@ -12,6 +12,7 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { landingUrl } from "@/lib/landing";
+import { isNetworkFailure } from "@/lib/network-error";
 
 import { signupCallbackURL, type PendingSignup } from "./pending";
 
@@ -99,9 +100,11 @@ export function AccountStep({
       setServerError(
         isApiError(err, "resource_exhausted")
           ? t("console.signup.error.rateLimited")
-          : isApiError(err)
-            ? err.message
-            : t("console.signup.error.generic"),
+          : isNetworkFailure(err)
+            ? t("auth.error.network")
+            : isApiError(err)
+              ? err.message
+              : t("console.signup.error.generic"),
       );
     }
   }

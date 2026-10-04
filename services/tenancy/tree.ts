@@ -334,9 +334,10 @@ export async function planLevels(
       const moves = preview.moves.filter((m) => byId.has(m.nodeId));
       for (const m of moves)
         // Raw SQL bypasses the entity's public-id mapping: the column is the uuid.
+        // Bindings follow the placeholders: path, tenant, id.
         await em.execute(`UPDATE scopes SET path = ?::ltree WHERE tenant_id = ?::uuid AND id = ?`, [
-          fromPublicId("tenant", tenantId),
           `tmp_${m.nodeId.slice(4)}`,
+          fromPublicId("tenant", tenantId),
           fromPublicId("scope", byId.get(m.nodeId)!.id),
         ]);
       const created: Scope[] = [];

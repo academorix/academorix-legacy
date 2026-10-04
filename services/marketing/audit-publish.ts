@@ -4,6 +4,7 @@ import { auditRecorded } from "../audit/events";
 import { auditMessage, type AuditInput } from "../lib/audit";
 import type { AuthData } from "../lib/auth-data";
 import { systemAuditMessage } from "../lib/system-audit";
+import { tid } from "./tenant-sql";
 
 /*
  * The campaign audit trail: every create / edit / schedule / approve / cancel / test send /
@@ -33,8 +34,8 @@ export async function recordSystemAudit(
 /** The academy's root scope path, remembered from members' requests (for system audit). */
 export async function rootPathOf(em: EntityManager): Promise<string> {
   const rows = await em.execute<{ root_path: string | null }[]>(
-    `SELECT root_path FROM known_tenants
-      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+    `SELECT root_path FROM known_tenants WHERE tenant_id = ?::uuid`,
+    [tid(em)],
   );
   return rows[0]?.root_path ?? "academy";
 }

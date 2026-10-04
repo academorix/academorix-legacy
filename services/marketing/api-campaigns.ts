@@ -48,6 +48,7 @@ import {
 import { campaignStateChanged } from "./events";
 import { readSettings, type MarketingSettings } from "./settings";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
+import { tid } from "./tenant-sql";
 import type {
   CampaignDetailWire,
   CampaignResultsViewWire,
@@ -205,16 +206,21 @@ export const marketingOverview = api(
           `SELECT count(*) FILTER (WHERE state = 'scheduled')::int AS scheduled,
                   count(*) FILTER (WHERE state = 'awaiting_approval')::int AS awaiting,
                   count(*) FILTER (WHERE state = 'sent' AND sent_at >= date_trunc('month', now()))::int AS sent
-             FROM campaigns`,
+             FROM campaigns WHERE tenant_id = ?::uuid`,
+          [tid(em)],
         );
         const latest = await em.execute<Parameters<typeof toCampaign>[0][]>(
-          `SELECT ${CAMPAIGN_COLUMNS} FROM campaigns ORDER BY created_at DESC, id DESC LIMIT 3`,
+          `SELECT ${CAMPAIGN_COLUMNS} FROM campaigns WHERE tenant_id = ?::uuid
+            ORDER BY created_at DESC, id DESC LIMIT 3`,
+          [tid(em)],
         );
         const consented = await em.execute<{ channel: string; n: number }[]>(
           `SELECT channel, count(*)::int AS n FROM (
              SELECT DISTINCT ON (user_id, channel) user_id, channel, value FROM consent_records
+              WHERE tenant_id = ?::uuid
               ORDER BY user_id, channel, at DESC, (value = 'opt_out') DESC
            ) latest WHERE value = 'opt_in' GROUP BY channel`,
+          [tid(em)],
         );
         return {
           campaigns: {
@@ -278,7 +284,7 @@ export const campaigns = api(
       }
       return inTenant(a, async (em) => {
         const where: string[] = [];
-        const params: unknown[] = [];
+        const params: unknown[] = [tid(em)];
         if (req.state) {
           where.push(`state = ?`);
           params.push(req.state);
@@ -289,7 +295,8 @@ export const campaigns = api(
         }
         const rows = (
           await em.execute<Parameters<typeof toCampaign>[0][]>(
-            `SELECT ${CAMPAIGN_COLUMNS} FROM campaigns ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+            `SELECT ${CAMPAIGN_COLUMNS} FROM campaigns
+              WHERE tenant_id = ?::uuid ${where.map((w) => "AND " + w).join(" ")}
               ORDER BY created_at DESC, id DESC LIMIT ${limit + 1}`,
             params,
           )
@@ -339,8 +346,9 @@ export const campaignResults = api(
           }[]
         >(
           `SELECT id::text AS id, user_id::text AS user_id, channel, status, reason, updated_at AS at
-             FROM sends WHERE campaign_id = ? ORDER BY updated_at DESC, id DESC LIMIT 50`,
-          [fromPublicId("campaign", c.id)],
+             FROM sends WHERE campaign_id = ? AND tenant_id = ?::uuid
+            ORDER BY updated_at DESC, id DESC LIMIT 50`,
+          [fromPublicId("campaign", c.id), tid(em)],
         );
         const userIds = rows.map((r) => toPublicId("user", r.user_id));
         const names = await namesOf(userIds);
@@ -383,8 +391,9 @@ async function audienceFrom(
     let rows: { filters: AudienceFilters; name: string }[] = [];
     try {
       rows = await em.execute<{ filters: AudienceFilters; name: string }[]>(
-        `SELECT filters, name FROM audiences WHERE id = ? AND archived_at IS NULL`,
-        [fromPublicId("audience", input.audienceId)],
+        `SELECT filters, name FROM audiences
+          WHERE id = ? AND tenant_id = ?::uuid AND archived_at IS NULL`,
+        [fromPublicId("audience", input.audienceId), tid(em)],
       );
     } catch {
       rows = [];
@@ -404,8 +413,9 @@ async function templateExists(em: EntityManager, id: string | null | undefined) 
   if (!id) return null;
   try {
     const rows = await em.execute<{ id: string }[]>(
-      `SELECT id::text AS id FROM templates WHERE id = ? AND archived_at IS NULL`,
-      [fromPublicId("marketingTemplate", id)],
+      `SELECT id::text AS id FROM templates
+        WHERE id = ? AND tenant_id = ?::uuid AND archived_at IS NULL`,
+      [fromPublicId("marketingTemplate", id), tid(em)],
     );
     if (rows[0]) return id;
   } catch {
@@ -441,10 +451,11 @@ export const createCampaign = api(
               `INSERT INTO campaigns (id, tenant_id, name, kind, state, audience_id, audience, audience_label,
                                       channels, template_id, content, schedule, recipients, created_by,
                                       created_at, updated_at, version)
-               VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, 'draft', ?, ?::jsonb, ?,
+               VALUES (?, ?::uuid, ?, ?, 'draft', ?, ?::jsonb, ?,
                        ?::text[], ?, ?::jsonb, NULL, 0, ?, now(), now(), 1)`,
               [
                 fromPublicId("campaign", id),
+                tid(em),
                 name,
                 req.kind,
                 aud.audienceId ? fromPublicId("audience", aud.audienceId) : null,
@@ -523,7 +534,7 @@ export const updateCampaign = api(
                       channels = ?::text[], template_id = ?, content = ?::jsonb, state = 'draft',
                       requested_by = NULL, approved_by = NULL, approved_at = NULL,
                       updated_at = now(), version = version + 1
-                WHERE id = ? AND version = ?`,
+                WHERE id = ? AND tenant_id = ?::uuid AND version = ?`,
               [
                 name,
                 aud.audienceId ? fromPublicId("audience", aud.audienceId) : null,
@@ -533,6 +544,7 @@ export const updateCampaign = api(
                 templateId ? fromPublicId("marketingTemplate", templateId) : null,
                 JSON.stringify(content),
                 fromPublicId("campaign", c.id),
+                tid(em),
                 c.version,
               ],
             );
@@ -631,7 +643,7 @@ export const scheduleCampaign = api(
               `UPDATE campaigns SET state = ?, schedule = ?::jsonb, recipients = ?, next_send_at = ?,
                       requested_by = ?, approved_by = NULL, approved_at = NULL,
                       updated_at = now(), version = version + 1
-                WHERE id = ? AND version = ?`,
+                WHERE id = ? AND tenant_id = ?::uuid AND version = ?`,
               [
                 state,
                 JSON.stringify(req.schedule),
@@ -639,6 +651,7 @@ export const scheduleCampaign = api(
                 at.toISOString(),
                 fromPublicId("user", a.userID),
                 fromPublicId("campaign", c.id),
+                tid(em),
                 c.version,
               ],
             );
@@ -694,11 +707,12 @@ export const approveCampaign = api(
             await em.execute(
               `UPDATE campaigns SET state = 'scheduled', approved_by = ?, approved_at = now(),
                       next_send_at = ?, updated_at = now(), version = version + 1
-                WHERE id = ? AND version = ?`,
+                WHERE id = ? AND tenant_id = ?::uuid AND version = ?`,
               [
                 fromPublicId("user", a.userID),
                 at.toISOString(),
                 fromPublicId("campaign", c.id),
+                tid(em),
                 c.version,
               ],
             );
@@ -743,9 +757,10 @@ export const cancelCampaign = api(
             const res = await em.execute<{ id: string }[]>(
               `UPDATE campaigns SET state = 'cancelled', cancelled_at = now(), next_send_at = NULL,
                       updated_at = now(), version = version + 1
-                WHERE id = ? AND version = ? AND state IN ('draft','awaiting_approval','scheduled')
+                WHERE id = ? AND tenant_id = ?::uuid AND version = ?
+                  AND state IN ('draft','awaiting_approval','scheduled')
                 RETURNING id::text AS id`,
-              [fromPublicId("campaign", c.id), c.version],
+              [fromPublicId("campaign", c.id), tid(em), c.version],
             );
             if (res.length === 0)
               throw APIError.aborted("The campaign changed — reload and try again");

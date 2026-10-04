@@ -8,6 +8,8 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import { defineSettings } from "@academorix/settings";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
+import { tid } from "./tenant-sql";
+
 /*
  * Marketing Settings (7.1) as `marketing.*` keys, declared with spec 049's `defineSettings`
  * (data and pure validators only, so the Settings Service's registry can import this file).
@@ -146,7 +148,11 @@ const defaults = (): MarketingSettings => ({
 export async function readSettings(em: EntityManager): Promise<MarketingSettings> {
   const rows = await em.execute<
     { values: Partial<MarketingSettings>; version: number; updated_by: string | null }[]
-  >(`SELECT "values", version, updated_by::text AS updated_by FROM marketing_settings`);
+  >(
+    `SELECT "values", version, updated_by::text AS updated_by FROM marketing_settings
+      WHERE tenant_id = ?::uuid`,
+    [tid(em)],
+  );
   const r = rows[0];
   const d = defaults();
   if (!r) return d;
@@ -222,13 +228,13 @@ export async function writeSettings(
   };
   const res = await em.execute<{ version: number }[]>(
     `INSERT INTO marketing_settings (tenant_id, "values", version, updated_by, updated_at)
-     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?::jsonb, 1, ?, now())
+     VALUES (?::uuid, ?::jsonb, 1, ?, now())
      ON CONFLICT (tenant_id) DO UPDATE
        SET "values" = EXCLUDED."values", version = marketing_settings.version + 1,
            updated_by = EXCLUDED.updated_by, updated_at = now()
        WHERE marketing_settings.version = ?
      RETURNING version`,
-    [JSON.stringify(values), fromPublicId("user", by), expectedVersion],
+    [tid(em), JSON.stringify(values), fromPublicId("user", by), expectedVersion],
   );
   if (res.length === 0) return null;
   if (expectedVersion === 0 && res[0]!.version !== 1) return null;

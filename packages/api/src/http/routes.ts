@@ -20,6 +20,7 @@ import { MONEY_ROUTES } from "./routes-money";
 import { OPS_ROUTES } from "./routes-ops";
 import { OPS2_ROUTES } from "./routes-ops2";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
+import { SETTINGS_ROUTES } from "./routes-settings";
 import { STRUCTURE_ROUTES } from "./routes-structure";
 import { STUDIO_ROUTES } from "./routes-studio";
 import { TRIALS_ROUTES } from "./routes-trials";
@@ -85,6 +86,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "tenancy",
   "identity",
   "audit",
+  // Settings framework (spec 049): every SettingsFrameworkApi method is mapped (routes-settings.ts).
+  "settings",
   "people",
   "scheduling",
   "attendance",
@@ -1142,6 +1145,8 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Remote config (spec 042): bootstrap + member payloads with ETag re-validation.
   ...CONFIG_ROUTES,
+  // Settings framework (spec 049): effective values per scope, writes, resets, switcher, history.
+  ...SETTINGS_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

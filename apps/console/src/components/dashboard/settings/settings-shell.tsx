@@ -1,8 +1,9 @@
+import { useTrack } from "@academorix/analytics/react";
 import { ArrowLeft, ChevronRight } from "@gravity-ui/icons";
 import { SearchField } from "@heroui/react";
 import { useCan } from "@refinedev/core";
 import { clsx } from "clsx";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
@@ -15,6 +16,7 @@ import { InitialsAvatar, RowsSkeleton } from "../ui";
 import { SETTINGS_ITEMS, settingsItemAllowed, type SettingsItem } from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
 import { EnumCombobox } from "../pickers";
+import { FRAMEWORK_PAGES, searchSettings } from "./framework/model";
 
 /*
  * The settings shell (Shopify-admin style). ≥ 900px: the primary sidebar collapses to its
@@ -124,6 +126,21 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
   const tenantItems = visible.filter((i) => i.level === "tenant" && matches(i, q, label));
   const scopeItems = visible.filter((i) => i.level === "scope" && matches(i, q, label));
   const branchCount = structure?.organizations.reduce((n, o) => n + o.branches.length, 0) ?? 0;
+  // Spec 049 search: individual settings by label / description / keywords, in this language.
+  const hits = useMemo(
+    () => searchSettings(filter, (k) => t.dynamic(k, k), new Set(FRAMEWORK_PAGES)),
+    [filter, t],
+  );
+  const track = useTrack();
+  const miss = !!q && !tenantItems.length && !scopeItems.length && !hits.length;
+  useEffect(() => {
+    if (!miss) return;
+    const id = window.setTimeout(
+      () => track("settings_search_miss", { query_length: q.length }),
+      800,
+    );
+    return () => window.clearTimeout(id);
+  }, [miss, q, track]);
   const List = variant === "sidebar" ? "ul" : "ul";
   const Row = variant === "sidebar" ? ItemLink : IndexRow;
 
@@ -230,7 +247,30 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
         </List>
       </section>
 
-      {!tenantItems.length && !scopeItems.length ? (
+      {hits.length ? (
+        <section aria-label={t("settings.fw.search.heading")}>
+          <p className="type-caption px-2.5 pb-1 font-semibold text-muted">
+            {t("settings.fw.search.heading")}
+          </p>
+          <ul className="space-y-0.5">
+            {hits.map((h) => (
+              <li key={h.key}>
+                <Link
+                  className="block rounded-md px-2.5 py-1.5 text-sm hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+                  to={`/settings/${h.page}#setting-${h.key}`}
+                >
+                  <span className="block truncate">{h.label}</span>
+                  <span className="type-caption block truncate text-muted">
+                    {t.dynamic(`settingPage.${h.page}`, h.page)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {!tenantItems.length && !scopeItems.length && !hits.length ? (
         <p className="type-small px-2 text-muted">{t("console.settings.noMatch", { filter })}</p>
       ) : null}
 

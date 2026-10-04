@@ -1,0 +1,368 @@
+import { fromPublicId, newPublicId, uuidv7, withGlobal, withTenant } from "@academorix/db";
+import {
+  checkValue,
+  describeBound,
+  lessStrict,
+  maskForAudit,
+  parentLayers,
+  resolveKey,
+  type SettingDefinition,
+} from "@academorix/settings";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { APIError } from "encore.dev/api";
+
+import type { AuthData } from "../lib/auth-data";
+import { requirePermission } from "../lib/authz";
+import { idempotent } from "../lib/idempotency";
+import { publishChanged, recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { buildChain, parseSelector, type Chain } from "./chain";
+import { isOperator } from "./operator";
+import { getOrm } from "./orm";
+import { effectiveSet, selectorString } from "./read";
+import { definitionOf } from "./registry";
+import { sealSecret } from "./secrets";
+import type { EffectiveEntryWire } from "./wire";
+
+/*
+ * Writes and resets (spec 049, Requirements 2.3, 3.1, 4, 6). Order of checks — each refusal
+ * leaves every row untouched (Property 4):
+ *
+ *   key in the Registry → scope allowed → permission at the scope (Operator Flag for platform
+ *   and operator-only keys, own user for user scope) → plan gate → not locked above →
+ *   type check → stricter-only bound → the definition's own rule.
+ *
+ * Then, idempotently per (author, key, scope, Idempotency-Key): one transaction upserts the row
+ * (version + 1, a fresh settings_seq, `expectedVersion` checked under a row lock) and appends
+ * one history row; after commit, one audit event (values masked by sensitivity) and one
+ * `settings-changed` event (no value). A replayed key returns the stored result and does none
+ * of this again.
+ */
+
+export interface WriteInput {
+  scope: string;
+  key: string;
+  value?: unknown;
+  enforced?: boolean;
+  expectedVersion?: number;
+  idempotencyKey: string | undefined;
+  reset: boolean;
+}
+
+interface Persisted {
+  changed: boolean;
+  before: unknown;
+  after: unknown;
+  version: number;
+  seq: number;
+}
+
+const json = (v: unknown) => (v === undefined || v === null ? null : JSON.stringify(v));
+
+function checkVersion(current: number, expected: number | undefined) {
+  if (expected !== undefined && expected !== current)
+    throw APIError.aborted(`the setting changed since it was loaded (version ${current}); reload`);
+}
+
+function authorise(a: AuthData, def: SettingDefinition, chain: Chain) {
+  const scope = chain.target.scope;
+  if (def.operatorOnly || scope === "platform") {
+    if (!isOperator(a)) throw APIError.permissionDenied(`${def.key} is changed by operators only`);
+    return;
+  }
+  if (scope === "user") {
+    if (chain.target.ref !== a.userID) throw APIError.permissionDenied("not your own setting");
+    return;
+  }
+  const perm = def.permission[scope as "tenant" | "node"];
+  if (!perm) throw APIError.permissionDenied(`${def.key} has no editor at ${scope}`);
+  requirePermission(a, perm as never, chain.scopePath);
+}
+
+function validateValue(def: SettingDefinition, input: WriteInput, parent: unknown): unknown {
+  if (input.enforced && !def.lockable)
+    throw APIError.invalidArgument(`${def.key} cannot be locked for lower scopes`);
+  if (def.sensitivity === "secret") {
+    if (typeof input.value !== "string" || !input.value.trim() || input.value.length > 8192)
+      throw APIError.invalidArgument(`${def.key} needs a non-empty value`);
+    return input.value;
+  }
+  // The parent bound first: "at least 10 (the academy's)" says more than the static range.
+  if (def.stricterOnly && lessStrict(def.stricterOnly.kind, input.value, parent))
+    throw APIError.failedPrecondition(
+      `${def.key} can only be made stricter here: it must be ${describeBound(def.stricterOnly.kind, parent)}`,
+    ).withDetails({
+      fields: [{ field: def.key, message: describeBound(def.stricterOnly.kind, parent) }],
+    });
+  const why = checkValue(def, input.value);
+  if (why) throw APIError.invalidArgument(`${def.key} ${why}`);
+  const rule = def.validate?.(input.value, { parent });
+  if (rule) throw APIError.invalidArgument(`${def.key}: ${rule}`);
+  return input.value;
+}
+
+async function persistPlatform(
+  em: EntityManager,
+  a: AuthData,
+  def: SettingDefinition,
+  input: WriteInput,
+  value: unknown,
+): Promise<Persisted> {
+  const [row] = await em.execute<{ value: unknown; cleared: boolean; version: number }[]>(
+    `SELECT value, cleared, version FROM platform_values WHERE key = ? FOR UPDATE`,
+    [def.key],
+  );
+  const current = row && !row.cleared ? row.version : 0;
+  checkVersion(current, input.expectedVersion);
+  if (input.reset && !current)
+    return { changed: false, before: null, after: null, version: 0, seq: 0 };
+  const version = (row?.version ?? 0) + 1;
+  const [out] = await em.execute<{ seq: string }[]>(
+    `INSERT INTO platform_values (key, value, cleared, enforced, version, seq, updated_by, updated_at)
+     VALUES (?, ?::jsonb, ?, ?, ?, nextval('settings_seq'), ?, now())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, cleared = EXCLUDED.cleared,
+       enforced = EXCLUDED.enforced, version = EXCLUDED.version, seq = EXCLUDED.seq,
+       updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at
+     RETURNING seq`,
+    [def.key, json(value), input.reset, !input.reset && !!input.enforced, version, a.userID],
+  );
+  const before = row && !row.cleared ? row.value : null;
+  await em.execute(
+    `INSERT INTO global_history (id, layer, ref, key, before, after, version, actor, at)
+     VALUES (?::uuid, 'platform', '', ?, ?::jsonb, ?::jsonb, ?, ?, now())`,
+    [
+      uuidv7(),
+      def.key,
+      json(maskForAudit(def, before)),
+      json(maskForAudit(def, value)),
+      version,
+      a.userID,
+    ],
+  );
+  return { changed: true, before, after: value, version, seq: Number(out!.seq) };
+}
+
+async function persistUser(
+  em: EntityManager,
+  a: AuthData,
+  def: SettingDefinition,
+  input: WriteInput,
+  value: unknown,
+): Promise<Persisted> {
+  const userUuid = fromPublicId("user", a.userID);
+  const [row] = await em.execute<{ value: unknown; cleared: boolean; version: number }[]>(
+    `SELECT value, cleared, version FROM user_values WHERE user_id = ?::uuid AND key = ? FOR UPDATE`,
+    [userUuid, def.key],
+  );
+  const current = row && !row.cleared ? row.version : 0;
+  checkVersion(current, input.expectedVersion);
+  if (input.reset && !current)
+    return { changed: false, before: null, after: null, version: 0, seq: 0 };
+  const version = (row?.version ?? 0) + 1;
+  const [out] = await em.execute<{ seq: string }[]>(
+    `INSERT INTO user_values (user_id, key, value, cleared, version, seq, updated_at)
+     VALUES (?::uuid, ?, ?::jsonb, ?, ?, nextval('settings_seq'), now())
+     ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value, cleared = EXCLUDED.cleared,
+       version = EXCLUDED.version, seq = EXCLUDED.seq, updated_at = EXCLUDED.updated_at
+     RETURNING seq`,
+    [userUuid, def.key, json(value), input.reset, version],
+  );
+  const before = row && !row.cleared ? row.value : null;
+  await em.execute(
+    `INSERT INTO global_history (id, layer, ref, key, before, after, version, actor, at)
+     VALUES (?::uuid, 'user', ?, ?, ?::jsonb, ?::jsonb, ?, ?, now())`,
+    [
+      uuidv7(),
+      userUuid,
+      def.key,
+      json(maskForAudit(def, before)),
+      json(maskForAudit(def, value)),
+      version,
+      a.userID,
+    ],
+  );
+  return { changed: true, before, after: value, version, seq: Number(out!.seq) };
+}
+
+async function persistScoped(
+  em: EntityManager,
+  a: AuthData,
+  def: SettingDefinition,
+  input: WriteInput,
+  value: unknown,
+  kind: "tenant" | "node" | "user",
+  ref: string,
+): Promise<Persisted> {
+  const [row] = await em.execute<{ value: unknown; cleared: boolean; version: number }[]>(
+    `SELECT value, cleared, version FROM scope_values
+     WHERE scope_kind = ? AND scope_ref = ? AND key = ? FOR UPDATE`,
+    [kind, ref, def.key],
+  );
+  const current = row && !row.cleared ? row.version : 0;
+  checkVersion(current, input.expectedVersion);
+  if (input.reset && !current)
+    return { changed: false, before: null, after: null, version: 0, seq: 0 };
+  const version = (row?.version ?? 0) + 1;
+  const [out] = await em.execute<{ seq: string }[]>(
+    `INSERT INTO scope_values (tenant_id, scope_kind, scope_ref, key, value, cleared, enforced,
+       version, seq, updated_by, updated_at)
+     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?::jsonb, ?, ?, ?,
+       nextval('settings_seq'), ?, now())
+     ON CONFLICT (tenant_id, scope_kind, scope_ref, key) DO UPDATE SET value = EXCLUDED.value,
+       cleared = EXCLUDED.cleared, enforced = EXCLUDED.enforced, version = EXCLUDED.version,
+       seq = EXCLUDED.seq, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at
+     RETURNING seq`,
+    [
+      kind,
+      ref,
+      def.key,
+      json(value),
+      input.reset,
+      !input.reset && !!input.enforced,
+      version,
+      a.userID,
+    ],
+  );
+  const before = row && !row.cleared ? row.value : null;
+  await em.execute(
+    `INSERT INTO value_history (id, tenant_id, scope_kind, scope_ref, key, before, after, version, actor, at)
+     VALUES (?::uuid, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?::jsonb,
+       ?::jsonb, ?, ?, now())`,
+    [
+      uuidv7(),
+      kind,
+      ref,
+      def.key,
+      json(maskForAudit(def, before)),
+      json(maskForAudit(def, value)),
+      version,
+      a.userID,
+    ],
+  );
+  return { changed: true, before, after: value, version, seq: Number(out!.seq) };
+}
+
+async function persistSecret(
+  em: EntityManager,
+  a: AuthData,
+  tenantId: string,
+  def: SettingDefinition,
+  input: WriteInput,
+  value: unknown,
+): Promise<Persisted> {
+  const [row] = await em.execute<{ is_set: boolean }[]>(
+    `SELECT ciphertext IS NOT NULL AS is_set FROM secret_values WHERE key = ? FOR UPDATE`,
+    [def.key],
+  );
+  const wasSet = !!row?.is_set;
+  if (input.reset && !wasSet)
+    return { changed: false, before: null, after: null, version: 0, seq: 0 };
+  const ciphertext = input.reset ? null : await sealSecret(em, tenantId, def.key, value as string);
+  const [out] = await em.execute<{ seq: string }[]>(
+    `INSERT INTO secret_values (tenant_id, key, ciphertext, seq, set_by, set_at)
+     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, nextval('settings_seq'), ?, now())
+     ON CONFLICT (tenant_id, key) DO UPDATE SET ciphertext = EXCLUDED.ciphertext, seq = EXCLUDED.seq,
+       set_by = EXCLUDED.set_by, set_at = EXCLUDED.set_at
+     RETURNING seq`,
+    [def.key, ciphertext, a.userID],
+  );
+  const masked = (set: boolean) => json(set ? "set" : "cleared");
+  await em.execute(
+    `INSERT INTO value_history (id, tenant_id, scope_kind, scope_ref, key, before, after, version, actor, at)
+     VALUES (?::uuid, NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'tenant', '', ?, ?::jsonb,
+       ?::jsonb, 0, ?, now())`,
+    [uuidv7(), def.key, wasSet ? masked(true) : null, masked(!input.reset), a.userID],
+  );
+  return {
+    changed: true,
+    before: wasSet ? "set" : null,
+    after: input.reset ? null : "set",
+    version: 0,
+    seq: Number(out!.seq),
+  };
+}
+
+export async function writeValue(a: AuthData, input: WriteInput): Promise<EffectiveEntryWire> {
+  const def = definitionOf(input.key);
+  const sel = parseSelector(input.scope);
+  if (!(def.scopes as readonly string[]).includes(sel.scope))
+    throw APIError.invalidArgument(`${def.key} cannot be set at the ${sel.scope} scope`);
+  if (sel.scope === "user" && input.enforced)
+    throw APIError.invalidArgument("a user-scope value cannot be locked");
+  const chain = await buildChain(a, sel);
+  authorise(a, def, chain);
+  if (!input.reset && def.planGate && !chain.planHas(def.planGate))
+    throw APIError.failedPrecondition(`${def.key} needs the ${def.planGate} plan`).withDetails({
+      fields: [{ field: "plan_gate", message: def.planGate }],
+    });
+  const parent = resolveKey(def, parentLayers(chain.layers, chain.target), {
+    planHas: chain.planHas,
+  });
+  if (parent.locked)
+    throw APIError.failedPrecondition(`${def.key} is locked at the ${parent.locked.scope} scope`);
+  const value = input.reset ? null : validateValue(def, input, parent.value);
+  const selector = selectorString(sel);
+
+  return idempotent(
+    idempotencyStore,
+    {
+      tenant: chain.tenantId,
+      op: `put:${a.userID}:${selector}:${def.key}:${input.reset ? "reset" : "set"}`,
+      key: input.idempotencyKey,
+    },
+    async () => {
+      const orm = await getOrm();
+      const userGlobal = sel.scope === "user" && !(def.perTenantUser && chain.tenantId);
+      if (sel.scope === "user" && def.perTenantUser && !chain.tenantId)
+        throw APIError.failedPrecondition("no active tenant; switch tenant first");
+      let p: Persisted;
+      if (sel.scope === "platform")
+        p = await withGlobal(orm, (em) => persistPlatform(em, a, def, input, value));
+      else if (userGlobal) p = await withGlobal(orm, (em) => persistUser(em, a, def, input, value));
+      else if (def.sensitivity === "secret")
+        p = await withTenant(orm, a, (em) =>
+          persistSecret(em, a, chain.tenantId!, def, input, value),
+        );
+      else {
+        const kind = sel.scope as "tenant" | "node" | "user";
+        const ref =
+          kind === "tenant"
+            ? ""
+            : kind === "node"
+              ? chain.nodes.at(-1)!.uuid
+              : fromPublicId("user", a.userID);
+        p = await withTenant(orm, a, (em) => persistScoped(em, a, def, input, value, kind, ref));
+      }
+
+      if (p.changed) {
+        if (chain.tenantId && sel.scope !== "platform")
+          await recordAudit(a, chain.tenantId, {
+            action: input.reset ? "setting.reset" : "setting.changed",
+            scopePath: chain.scopePath ?? a.grantedPaths[0]?.split(".")[0] ?? "root",
+            target: { type: "setting", id: `${def.key}@${selector}`, label: def.key },
+            changes: [
+              {
+                field: def.key,
+                before: maskForAudit(def, p.before) as never,
+                after: maskForAudit(def, p.after) as never,
+                class: def.sensitivity === "public" ? "public" : "pii",
+              },
+            ],
+            idempotencyKey: input.idempotencyKey ?? null,
+          });
+        await publishChanged({
+          version: 1,
+          dedupeKey: newPublicId("event"),
+          tenantId: sel.scope === "platform" ? null : chain.tenantId,
+          scope: sel.scope,
+          ref: chain.target.ref,
+          key: def.key,
+          seq: p.seq,
+          occurredAt: new Date().toISOString(),
+        });
+      }
+      const set = await effectiveSet(a, sel);
+      return set.entries.find((e) => e.key === def.key)!;
+    },
+  );
+}

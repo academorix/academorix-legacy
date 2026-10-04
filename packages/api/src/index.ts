@@ -4,6 +4,8 @@ export { newIdempotencyKey } from "./idempotency";
 export * from "./notifications";
 export * from "./tenancy";
 export * from "./settings";
+export * from "./settings-fw";
+export * from "./generated/settings";
 export * from "./archive";
 export * from "./households";
 export * from "./scheduling";

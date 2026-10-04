@@ -56,6 +56,16 @@ export const ACADEMORIX_EVENTS = defineEvents({
     outcome: p.enum(["cache", "defaults"]),
     cache_age: p.enum(["none", "lt_1h", "lt_1d", "lt_7d", "gte_7d"]),
   },
+  // --- settings framework (spec 049): the key and where, never the value -----------------
+  settings_changed: {
+    /** The setting key ("security.password.minLength") — a code identifier, not a value. */
+    key: p.label(),
+    scope_kind: p.enum(["platform", "tenant", "node", "user"]),
+    enforced: p.boolean(),
+    reset: p.boolean(),
+    surface: p.enum(["console", "mobile"]),
+  },
+  settings_search_miss: { query_length: p.number() },
 
   // --- key domain events ----------------------------------------------------------------
   rsvp_answered: {

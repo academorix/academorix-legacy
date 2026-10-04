@@ -165,6 +165,7 @@ const PlanSettings = named(settings, "PlanSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
 const SportsSettings = named(settings, "SportsInSettings");
 const SpecSettings = named(settings, "SpecSettingsPage");
+const FrameworkSettings = named(settings, "FrameworkSettingsPage");
 const SpecRow = named(settings, "SpecRowDrawer");
 const AuditSettings = named(() => import("@/components/dashboard/audit"), "AuditLogSettingsPage");
 const footbar = () => import("@/components/dashboard/footbar");
@@ -401,6 +402,9 @@ const routes: RouteObject[] = [
               { path: "invoicing", element: <InvoicingSettings /> },
               { path: "memberships", element: <MembershipsSettings /> },
               { path: "audit", element: <AuditSettings /> },
+              // Settings framework pages (spec 049): rendered from the generated Form Metadata.
+              { path: "security", element: <FrameworkSettings page="security" /> },
+              { path: "appearance", element: <FrameworkSettings page="appearance" /> },
               {
                 path: ":page",
                 element: <SpecSettings />,

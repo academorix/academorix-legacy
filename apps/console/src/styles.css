@@ -25,12 +25,24 @@
  * motion, elevation) comes from the brand tokens unchanged.
  */
 :root {
-  /* Roboto / Roboto Condensed: the Cyrillic fallback (Barlow has none); Latin stays Barlow. */
-  --font-sans: "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  /* Roboto / Roboto Condensed: the Cyrillic fallback (Barlow has none); Latin stays Barlow.
+     The brand kit's Arabic faces (public/fonts/kit-arabic.css) follow Barlow, so an Arabic
+     name in an English screen renders in Tajawal / Changa / IBM Plex Sans Arabic, never the
+     OS fallback. */
+  --font-sans: "Barlow", "Tajawal", "Roboto", ui-sans-serif, system-ui, sans-serif;
   --font-display:
-    "Barlow Condensed", "Roboto Condensed", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
-  --font-endorse: "Geist", "Roboto", ui-sans-serif, system-ui, sans-serif;
+    "Barlow Condensed", "Roboto Condensed", "Changa", "Barlow", "Roboto", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-endorse: "Geist", "IBM Plex Sans Arabic", "Roboto", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace;
+}
+
+/* Arabic UI: the brand kit's Arabic stacks lead (packages/brand/tokens.css --font-arabic,
+   --font-arabic-display, --font-endorse-arabic), so Latin inside Arabic text matches too. */
+:root:lang(ar) {
+  --font-sans: "Tajawal", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Changa", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "IBM Plex Sans Arabic", "Geist", "Tajawal", ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme inline {

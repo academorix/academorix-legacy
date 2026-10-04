@@ -4936,7 +4936,7 @@
   "accountDeletion.explanation": "سيتم حذف حسابك. لن تتمكن من تسجيل الدخول مرة أخرى. يتم محي بياناتك بعد 30 يومًا.",
   "accountDeletion.retention": "تحتفظ الأكاديمية بسجلات الحضور والمدفوعات التي يجب عليها الاحتفاظ بها بموجب القانون.",
   "accountDeletion.confirmLabel": "اكتب DELETE للتأكيد",
-  "accountDeletion.placeholder": "DELETE",
+  "accountDeletion.placeholder": "حذف",
   "accountDeletion.confirmHint": "اكتب كلمة DELETE بالأحرف الكبيرة",
   "accountDeletion.deleteButton": "حذف الحساب",
   "accountDeletion.deleting": "جارٍ الحذف…",

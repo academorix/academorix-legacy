@@ -11,8 +11,3 @@ import { describe } from "vitest";
 describe("account deletion", () => {
   // Tests pending implementation
 });
-
-// Placeholder test for type checking
-test("account deletion types", () => {
-  expect(true).toBe(true);
-});

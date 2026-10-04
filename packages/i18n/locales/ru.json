@@ -4936,7 +4936,7 @@
   "accountDeletion.explanation": "Ваш аккаунт будет удалён. Вы не сможете войти снова. Ваши данные стираются через 30 дней.",
   "accountDeletion.retention": "Академия хранит записи о посещаемости и платежах, которые она обязана хранить по закону.",
   "accountDeletion.confirmLabel": "Напишите DELETE для подтверждения",
-  "accountDeletion.placeholder": "DELETE",
+  "accountDeletion.placeholder": "УДАЛИТЬ",
   "accountDeletion.confirmHint": "Напишите слово DELETE заглавными буквами",
   "accountDeletion.deleteButton": "Удалить аккаунт",
   "accountDeletion.deleting": "Удаление…",

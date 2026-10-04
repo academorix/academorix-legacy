@@ -102,7 +102,7 @@ describe("personalisation (Property 13)", () => {
     ).toBe("Hi Huda from Elite  {{x}}");
   });
 
-  it("validateContent flags unknown fields, empty bodies and Russian (planned)", () => {
+  it("validateContent flags unknown fields and empty bodies", () => {
     expect(validateContent({ default: { en: { body: "Open day {{first_name}}" } } })).toEqual([]);
     expect(validateContent({ default: { en: { body: "{{child_first_name}}" } } })).toEqual([
       "default.en: {{child_first_name}} is not a personalisation field",
@@ -110,9 +110,12 @@ describe("personalisation (Property 13)", () => {
     expect(validateContent({ default: { en: { body: " " } } })).toContain(
       "default.en: write the message",
     );
+    // Russian is now available for marketing
+    expect(validateContent({ default: { en: { body: "x" }, ru: { body: "y" } } })).toEqual([]);
+    // Unknown language should still be flagged
     expect(
-      validateContent({ default: { en: { body: "x" }, ru: { body: "y" } } } as never),
-    ).toContain("default: language ru is not available yet");
+      validateContent({ default: { en: { body: "x" }, fr: { body: "y" } } } as never),
+    ).toContain("default: language fr is not available yet");
   });
 
   it("copyFor falls back channel → default, then English", () => {

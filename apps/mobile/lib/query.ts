@@ -1,7 +1,12 @@
-import { QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { isApiError, isNotAvailable } from "@academorix/api";
 
+import { reportRequestError } from "./support-session";
+
 export const queryClient = new QueryClient({
+  // An ended support session answers "support access ended": the session drops its token (2.5).
+  queryCache: new QueryCache({ onError: reportRequestError }),
+  mutationCache: new MutationCache({ onError: reportRequestError }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,

@@ -64,6 +64,7 @@ export interface BetterAuthClientLike {
     verifyBackupCode(input: { code: string; trustDevice?: boolean }): Result<Loose>;
     enable(input: { password: string }): Result<{ totpURI: string; backupCodes: string[] }>;
     disable(input: { password: string }): Result<Loose>;
+    generateBackupCodes(input: { password: string }): Result<{ backupCodes: string[] }>;
   };
   passkey: {
     addPasskey(input?: { name?: string }): Result<Loose>;
@@ -97,7 +98,7 @@ function mapError(e: { status?: number; code?: string; message?: string }): Iden
   else if (code.includes("CANCEL") || code.includes("NOT_ALLOWED")) c = "cancelled";
   else if (e.status === 401) c = "unauthenticated";
   else if (e.status === 404) c = "not_a_member";
-  return new IdentityError(c, e.message);
+  return new IdentityError(c, e.message, e.code);
 }
 
 async function unwrap<T>(r: Result<T>): Promise<T> {
@@ -166,6 +167,7 @@ export function fromBetterAuthClient(
       activeTenantId: str(s["activeTenantId"]),
       expiresAt: str(s["expiresAt"]),
       token: opts.bearer ? await opts.bearer.get() : null,
+      twoFactorEnabled: u["twoFactorEnabled"] === true,
     };
   }
 
@@ -274,8 +276,26 @@ export function fromBetterAuthClient(
       return { totpURI: r.totpURI, backupCodes: r.backupCodes };
     },
 
+    async confirmTwoFactor({ code }) {
+      // Better Auth turns two-factor on with the first valid code after `enable`.
+      await unwrap(ba.twoFactor.verifyTotp({ code: code.trim() }));
+    },
+
+    async regenerateBackupCodes({ password }) {
+      const r = await unwrap(ba.twoFactor.generateBackupCodes({ password }));
+      return r?.backupCodes ?? [];
+    },
+
     async disableTwoFactor({ password }) {
       await unwrap(ba.twoFactor.disable({ password }));
+    },
+
+    async passwordPolicy(input) {
+      const r = await api<{ minLength: number; maxLength: number }>(
+        "/identity/password/policy",
+        input?.token ? { token: input.token } : {},
+      );
+      return { minLength: r.minLength, maxLength: r.maxLength, breachCheck: true };
     },
   };
   return client;

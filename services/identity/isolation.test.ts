@@ -109,7 +109,8 @@ describe("identity: auth handler, switch-tenant, membership isolation", () => {
     expect(a.method).toBe("jwt");
     expect(a.userID).toBe(user.userId);
     expect(a.tenantID).toBe(A.tenantId);
-    expect(a.sessionID).toBeNull();
+    // The session it was minted from (`sid`), so switch-tenant can serve the mobile app.
+    expect(a.sessionID).toBe((await resolveAuth({ authorization: `Bearer ${token}` })).sessionID);
   });
 
   it("X-Scope-Path outside the caller's grants is dropped", async () => {

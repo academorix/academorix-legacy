@@ -1,0 +1,168 @@
+import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
+import { checkAcademySecurityValues } from "@academorix/identity";
+import { defineSettings } from "@academorix/settings";
+
+/*
+ * identity's settings (spec 049 Definitions File — data and pure validators only, never an
+ * Encore primitive; the Settings Service and `pnpm settings:gen` import it).
+ *
+ * Security policy (spec 044 Req 5; 049 Req 3.3): the platform floor is the default and the
+ * platform scope (operators); an academy may only make each key stricter. Identity reads the
+ * Effective Values through `services/lib/settings-client.ts`; until 044 lands, Better Auth's
+ * constants still apply (INTEGRATION(044): the read path is 044's).
+ *
+ * Appearance keys owned here: digits and the user's language. Mode, preset and text size are
+ * spec 043's (`appearance.mode`, `appearance.preset`, `appearance.textSize`) and are declared
+ * in this file by 043.
+ */
+
+const TENANT_EDIT = "settings.tenant.edit";
+
+/** spec 044: names the PLATFORM bound a value crosses (the framework names the parent bound). */
+const platformBound = (field: Parameters<typeof checkAcademySecurityValues>[0]) => {
+  const v = checkAcademySecurityValues(field)[0];
+  return v ? `must be ${v.bound}` : null;
+};
+
+/** The platform maximum session lifetime academies may shorten: 30 days (owner default). */
+export const PLATFORM_MAX_SESSION_HOURS = 24 * 30;
+
+export default defineSettings("identity", {
+  "security.password.minLength": {
+    type: "integer",
+    default: 8,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) => platformBound({ minLength: v as number }),
+    sensitivity: "public",
+    stricterOnly: { kind: "min" },
+    i18n: {
+      label: "setting.security.password.minLength",
+      description: "setting.security.password.minLength.description",
+    },
+    keywords: ["password", "length"],
+    page: "security",
+    group: "password",
+    order: 1,
+    ui: { min: 8, max: 128 },
+    surfaces: ["console"],
+  },
+  "security.password.breachCheck": {
+    type: "boolean",
+    default: true,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) => platformBound({ breachCheck: v as boolean }),
+    sensitivity: "public",
+    stricterOnly: { kind: "true" },
+    i18n: {
+      label: "setting.security.password.breachCheck",
+      description: "setting.security.password.breachCheck.description",
+    },
+    keywords: ["password", "breach", "hibp"],
+    page: "security",
+    group: "password",
+    order: 2,
+    surfaces: ["console"],
+  },
+  "security.factor.requireFor": {
+    type: "string[]",
+    default: [],
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "superset" },
+    i18n: {
+      label: "setting.security.factor.requireFor",
+      description: "setting.security.factor.requireFor.description",
+    },
+    keywords: ["2fa", "passkey", "two-factor"],
+    page: "security",
+    group: "factor",
+    order: 1,
+    ui: {
+      options: CONSOLE_ROLE_KEYS.map((r) => ({ id: r, i18n: `setting.option.role.${r}` })),
+    },
+    surfaces: ["console"],
+  },
+  "security.factor.graceDays": {
+    type: "integer",
+    default: 14,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.security.factor.graceDays",
+      description: "setting.security.factor.graceDays.description",
+    },
+    page: "security",
+    group: "factor",
+    order: 2,
+    ui: { min: 0, max: 90, unit: "setting.unit.days" },
+    surfaces: ["console"],
+  },
+  "security.session.maxAgeHours": {
+    type: "integer",
+    default: PLATFORM_MAX_SESSION_HOURS,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) => platformBound({ sessionMaxAgeHours: v as number }),
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.security.session.maxAgeHours",
+      description: "setting.security.session.maxAgeHours.description",
+    },
+    keywords: ["session", "sign out", "timeout"],
+    page: "security",
+    group: "session",
+    ui: { min: 1, max: PLATFORM_MAX_SESSION_HOURS, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
+  "appearance.digits": {
+    type: "enum",
+    default: "latn",
+    scopes: ["tenant", "user"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    lockable: true,
+    i18n: {
+      label: "setting.appearance.digits",
+      description: "setting.appearance.digits.description",
+    },
+    keywords: ["numbers", "arabic"],
+    page: "appearance",
+    group: "language",
+    order: 2,
+    ui: {
+      options: [
+        { id: "latn", i18n: "common.digits.latn" },
+        { id: "arab", i18n: "common.digits.arab" },
+      ],
+    },
+    surfaces: ["console", "mobile"],
+  },
+  "appearance.locale": {
+    type: "enum",
+    default: "en",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.locale",
+      description: "setting.appearance.locale.description",
+    },
+    keywords: ["language", "arabic", "english"],
+    page: "appearance",
+    group: "language",
+    order: 1,
+    ui: {
+      options: [
+        { id: "en", i18n: "setting.option.locale.en" },
+        { id: "ar", i18n: "setting.option.locale.ar" },
+      ],
+    },
+    surfaces: ["console", "mobile"],
+  },
+});

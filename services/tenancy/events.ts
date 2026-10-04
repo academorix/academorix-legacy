@@ -209,3 +209,22 @@ export interface DemoSeedRequestedV1 {
 export const demoSeedRequested = new Topic<DemoSeedRequestedV1>("demo-seed-requested", {
   deliveryGuarantee: "at-least-once",
 });
+
+// --- academy branding (spec 043) -------------------------------------------------------------
+
+/**
+ * `tenancy.tenant-updated` v1: an academy-level public field changed (today: its theme).
+ * INTEGRATION(042): the config service subscribes and bumps the member/bootstrap ETag, so
+ * clients pick the new theme up on their next check.
+ */
+export interface TenantUpdatedV1 {
+  version: 1;
+  tenantId: string;
+  /** Which part changed. */
+  fields: string[];
+  occurredAt: string;
+}
+
+export const tenantUpdated = new Topic<TenantUpdatedV1>("tenant-updated", {
+  deliveryGuarantee: "at-least-once",
+});

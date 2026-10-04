@@ -1,6 +1,8 @@
 import { Service } from "encore.dev/service";
 
+import { impersonationGuard } from "../lib/impersonation";
 import { readOnlyGuard } from "../lib/read-only";
+import { supportRecorder } from "./support-recorder";
 
 /**
  * people — athletes, guardians and guardian links, consents, document records (verify /
@@ -8,4 +10,6 @@ import { readOnlyGuard } from "../lib/read-only";
  * the atomic create flow, the family's reads, and the enrollment / CRM pipeline (leads,
  * trials, registrations, waitlists, offers with expiry, swept on a schedule).
  */
-export default new Service("people", { middlewares: [readOnlyGuard] });
+export default new Service("people", {
+  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+});

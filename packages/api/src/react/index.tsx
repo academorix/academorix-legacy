@@ -394,8 +394,14 @@ export * from "./wearables";
 // --- Coach Studio (boards, drills, session plans, lineups, my role) -------------------
 export * from "./studio";
 
+// --- collaboration (spec 047: presence Rooms, Live Boards) -----------------------------
+export * from "./collaboration";
+
 // --- audit log (viewer, per-record history, reveal, chain check) ---------------------
 export * from "./audit";
+
+// --- support access + help (spec 046) ------------------------------------------------
+export * from "./support";
 
 // --- front desk (reception, visitors, day passes, approvals inbox) -------------------
 export * from "./front-desk";
@@ -418,6 +424,7 @@ export * from "./person-links";
 // --- development (performance tests, pathways, scouting, awards) + competition ----------
 export * from "./development";
 export * from "./goals";
+export * from "./marketing";
 
 // --- share links (public, expiring snapshots of a card / award / goal) ------------------
 export * from "./shares";
@@ -436,3 +443,9 @@ export * from "./registers";
 export * from "./memberships";
 export * from "./signup";
 export * from "./access";
+export * from "./config";
+
+// Settings framework (spec 049): effective values per scope, save / reset, the scope switcher.
+export * from "./settings-fw";
+export * from "./theming";
+export * from "./onboarding";

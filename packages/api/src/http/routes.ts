@@ -9,8 +9,10 @@ import type { SignupOutboxEntry } from "../signup";
 import type { TenancySnapshot } from "../tenancy";
 import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
 import { ASSISTANT_ROUTES } from "./routes-assistant";
+import { ONBOARDING_ROUTES } from "./routes-onboarding";
 import { CALENDAR_ROUTES } from "./routes-calendar";
 import { CARE_ROUTES } from "./routes-care";
+import { CONFIG_ROUTES } from "./routes-config";
 import { DEVELOPMENT_ROUTES } from "./routes-development";
 import { ENGAGE_ROUTES } from "./routes-engage";
 import { FINANCE_ROUTES } from "./routes-finance";
@@ -19,8 +21,11 @@ import { MONEY_ROUTES } from "./routes-money";
 import { OPS_ROUTES } from "./routes-ops";
 import { OPS2_ROUTES } from "./routes-ops2";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
+import { SETTINGS_ROUTES } from "./routes-settings";
 import { STRUCTURE_ROUTES } from "./routes-structure";
 import { STUDIO_ROUTES } from "./routes-studio";
+import { SUPPORT_ROUTES } from "./routes-support";
+import { MARKETING_ROUTES } from "./routes-marketing";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
 
@@ -84,6 +89,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "tenancy",
   "identity",
   "audit",
+  // Settings framework (spec 049): every SettingsFrameworkApi method is mapped (routes-settings.ts).
+  "settings",
   "people",
   "scheduling",
   "attendance",
@@ -130,12 +137,22 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "calendar-sync",
   // Assistant interest capture (OPS, 2026-10-03): ask, launch list, own saved requests.
   "assistant",
+  // Onboarding (045): journey runs, drafts, summary, sample data.
+  "onboarding",
+  // Support access + help (spec 046): grants, the session marker, operator console, tickets.
+  "support",
   // Share links (card / award / goal): the records they name are http now.
   "shares",
   // Finance (DEVELOP, 2026-10-03): expenses (setup, list, submit, decide, pay, vendors,
   // categories, recurring) and payroll (profiles, preview, runs, adjustments, approve, bank / WPS
   // export, paid) — routes-finance.ts; the P&L view (`financeOverview`) is in routes-ops2.ts.
   "finance",
+  // Remote config (spec 042): the bootstrap and member payloads. Always on in practice —
+  // createHttpClient never switches it off (an app needs it before anything else).
+  "config",
+  // Marketing (spec 048 Phase 1): campaigns, audiences, templates, reports, settings, consent
+  // (routes-marketing.ts). The console shows the area behind the `marketing` module flag.
+  "marketing",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -298,6 +315,33 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "iam",
     endpoint: "PUT /iam/grants/:id/revoke",
     impl: (c) => (id) => wire(c.enc.iam.revokeGrant(id)),
+  },
+  // --- theming (spec 043: services/tenancy/theme.ts, services/identity/appearance.ts) -----
+  tenantTheme: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/theme",
+    impl: (c) => () => wire(c.enc.tenancy.tenantTheme()),
+  },
+  saveTenantTheme: {
+    service: "tenancy",
+    endpoint: "PATCH /tenancy/theme",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.saveTenantTheme({
+          idempotencyKey: input.idempotencyKey,
+          theme: input.theme ? { ...input.theme, logo: { ...input.theme.logo } } : null,
+        }),
+      ),
+  },
+  myAppearance: {
+    service: "identity",
+    endpoint: "GET /identity/me/appearance",
+    impl: (c) => () => wire(c.enc.identity.myAppearance()),
+  },
+  saveMyAppearance: {
+    service: "identity",
+    endpoint: "PATCH /identity/me/appearance",
+    impl: (c) => (input) => wire(c.enc.identity.saveMyAppearance({ ...input })),
   },
   // --- account + business entities (services/tenancy/account.ts) ------------------------
   account: {
@@ -1112,12 +1156,17 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Assistant: AI feature interest, waitlist.
   ...ASSISTANT_ROUTES,
+  ...ONBOARDING_ROUTES,
+
+  // Support access + help (spec 046): grants, sessions, operator console, tickets, Intercom.
+  ...SUPPORT_ROUTES,
 
   // Engagement (ENGAGE): messaging, reports + dashboard analytics, front desk.
   ...ENGAGE_ROUTES,
 
   // Teams › Trials (DEVELOP): the trials board over people.
   ...TRIALS_ROUTES,
+  ...MARKETING_ROUTES,
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).
   ...DEVELOPMENT_ROUTES,
@@ -1135,6 +1184,11 @@ export const HTTP_ROUTES: HttpRoutes = {
   // OPS round 2: tenant context, commerce + invoicing settings, approvals, owner snapshot,
   // assessments, wearable suggestions, public registration link, archive (routes-ops2.ts).
   ...OPS2_ROUTES,
+
+  // Remote config (spec 042): bootstrap + member payloads with ETag re-validation.
+  ...CONFIG_ROUTES,
+  // Settings framework (spec 049): effective values per scope, writes, resets, switcher, history.
+  ...SETTINGS_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

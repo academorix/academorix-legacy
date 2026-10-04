@@ -1,0 +1,169 @@
+import type { HttpRoutes } from "./routes";
+
+/*
+ * Marketing (`MarketingApi`, spec 048) over the `marketing` service, plus the SMS provider
+ * routes `notifications` serves. Spread into `HTTP_ROUTES` (routes.ts) — its own file so
+ * parallel lanes don't edit the same table. The wire casts are made honest by
+ * `services/lib/contracts-marketing.test.ts`.
+ *
+ * The SMS provider methods ride the `notifications` switch (already on by default); the rest
+ * ride `marketing` (on by default; the console gates the area with the `marketing` module flag).
+ */
+
+const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
+/** Contract inputs use readonly arrays and branded ids; the generated params are plain. */
+const w = <T>(v: T) => v as never;
+
+export const MARKETING_ROUTES: HttpRoutes = {
+  marketingOverview: {
+    service: "marketing",
+    endpoint: "GET /marketing/overview",
+    impl: (c) => () => wire(c.enc.marketing.marketingOverview()),
+  },
+  campaigns: {
+    service: "marketing",
+    endpoint: "GET /marketing/campaigns",
+    impl: (c) => (q) =>
+      wire(c.enc.marketing.campaigns({ state: q?.state, cursor: q?.cursor, limit: q?.limit })),
+  },
+  campaign: {
+    service: "marketing",
+    endpoint: "GET /marketing/campaigns/:campaignId",
+    impl: (c) => (id) => wire(c.enc.marketing.campaign(id)),
+  },
+  createCampaign: {
+    service: "marketing",
+    endpoint: "POST /marketing/campaigns",
+    impl: (c) => (i) => wire(c.enc.marketing.createCampaign(w(i))),
+  },
+  updateCampaign: {
+    service: "marketing",
+    endpoint: "PATCH /marketing/campaigns/:campaignId",
+    impl: (c) => (i) => wire(c.enc.marketing.updateCampaign(i.campaignId, w(i))),
+  },
+  scheduleCampaign: {
+    service: "marketing",
+    endpoint: "PUT /marketing/campaigns/:campaignId/schedule",
+    impl: (c) => (i) => wire(c.enc.marketing.scheduleCampaign(i.campaignId, w(i))),
+  },
+  approveCampaign: {
+    service: "marketing",
+    endpoint: "PUT /marketing/campaigns/:campaignId/approve",
+    impl: (c) => (i) => wire(c.enc.marketing.approveCampaign(i.campaignId, w(i))),
+  },
+  cancelCampaign: {
+    service: "marketing",
+    endpoint: "PUT /marketing/campaigns/:campaignId/cancel",
+    impl: (c) => (i) => wire(c.enc.marketing.cancelCampaign(i.campaignId, w(i))),
+  },
+  testSendCampaign: {
+    service: "marketing",
+    endpoint: "POST /marketing/campaigns/:campaignId/test-send",
+    impl: (c) => (i) => wire(c.enc.marketing.testSendCampaign(i.campaignId, w(i))),
+  },
+  campaignResults: {
+    service: "marketing",
+    endpoint: "GET /marketing/campaigns/:campaignId/results",
+    impl: (c) => (id) => wire(c.enc.marketing.campaignResults(id)),
+  },
+  audiences: {
+    service: "marketing",
+    endpoint: "GET /marketing/audiences",
+    impl: (c) => () => wire(c.enc.marketing.audiences()),
+  },
+  audienceOptions: {
+    service: "marketing",
+    endpoint: "GET /marketing/audience-options",
+    impl: (c) => () => wire(c.enc.marketing.audienceOptions()),
+  },
+  createAudience: {
+    service: "marketing",
+    endpoint: "POST /marketing/audiences",
+    impl: (c) => (i) => wire(c.enc.marketing.createAudience(w(i))),
+  },
+  updateAudience: {
+    service: "marketing",
+    endpoint: "PATCH /marketing/audiences/:audienceId",
+    impl: (c) => (i) => wire(c.enc.marketing.updateAudience(i.audienceId, w(i))),
+  },
+  previewMarketingAudience: {
+    service: "marketing",
+    endpoint: "POST /marketing/audiences/preview",
+    impl: (c) => (i) => wire(c.enc.marketing.previewMarketingAudience(w(i))),
+  },
+  marketingTemplates: {
+    service: "marketing",
+    endpoint: "GET /marketing/templates",
+    impl: (c) => () => wire(c.enc.marketing.marketingTemplates()),
+  },
+  createMarketingTemplate: {
+    service: "marketing",
+    endpoint: "POST /marketing/templates",
+    impl: (c) => (i) => wire(c.enc.marketing.createMarketingTemplate(w(i))),
+  },
+  updateMarketingTemplate: {
+    service: "marketing",
+    endpoint: "PATCH /marketing/templates/:templateId",
+    impl: (c) => (i) => wire(c.enc.marketing.updateMarketingTemplate(i.templateId, w(i))),
+  },
+  marketingReport: {
+    service: "marketing",
+    endpoint: "GET /marketing/reports",
+    impl: (c) => (q) => wire(c.enc.marketing.marketingReport({ from: q?.from, to: q?.to })),
+  },
+  marketingReportCsv: {
+    service: "marketing",
+    endpoint: "GET /marketing/reports/export",
+    impl: (c) => (q) => wire(c.enc.marketing.marketingReportCsv({ from: q?.from, to: q?.to })),
+  },
+  marketingSettings: {
+    service: "marketing",
+    endpoint: "GET /marketing/settings",
+    impl: (c) => () => wire(c.enc.marketing.marketingSettings()),
+  },
+  updateMarketingSettings: {
+    service: "marketing",
+    endpoint: "PATCH /marketing/settings",
+    impl: (c) => (i) => wire(c.enc.marketing.updateMarketingSettings(w(i))),
+  },
+  personMarketingConsent: {
+    service: "marketing",
+    endpoint: "GET /marketing/consent/:userId",
+    impl: (c) => (userId) => wire(c.enc.marketing.personMarketingConsent(userId)),
+  },
+  recordMarketingConsent: {
+    service: "marketing",
+    endpoint: "POST /marketing/consent",
+    impl: (c) => (i) => wire(c.enc.marketing.recordMarketingConsent(w(i))),
+  },
+  myMarketingConsent: {
+    service: "marketing",
+    endpoint: "GET /me/marketing-consent",
+    impl: (c) => () => wire(c.enc.marketing.myMarketingConsent()),
+  },
+  setMyMarketingConsent: {
+    service: "marketing",
+    endpoint: "PUT /me/marketing-consent",
+    impl: (c) => (i) => wire(c.enc.marketing.setMyMarketingConsent(w(i))),
+  },
+  smsProvider: {
+    service: "notifications",
+    endpoint: "GET /notifications/admin/providers/sms",
+    impl: (c) => () => wire(c.enc.notifications.smsProviderConfig()),
+  },
+  updateSmsProvider: {
+    service: "notifications",
+    endpoint: "PUT /notifications/admin/providers/sms",
+    impl: (c) => (i) => wire(c.enc.notifications.updateSmsProviderConfig(w(i))),
+  },
+  setSmsCredentials: {
+    service: "notifications",
+    endpoint: "PUT /notifications/admin/providers/sms/credentials",
+    impl: (c) => (i) => wire(c.enc.notifications.setSmsProviderCredentials(w(i))),
+  },
+  verifySmsProvider: {
+    service: "notifications",
+    endpoint: "POST /notifications/admin/providers/sms/verify",
+    impl: (c) => (i) => wire(c.enc.notifications.verifySmsProviderConfig(w(i))),
+  },
+};

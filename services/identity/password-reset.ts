@@ -1,4 +1,4 @@
-import { normalizeEmail } from "@academorix/identity";
+import { normalizeEmail, PLATFORM_PASSWORD_MINIMUM } from "@academorix/identity";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
 import log from "encore.dev/log";
@@ -8,6 +8,7 @@ import { clientIp, hit, type RateLimitRule } from "../lib/rate-limit";
 import { getAuth, resetPageURL } from "./better-auth";
 import { signupAttempts } from "./cache";
 import { rememberLocale } from "./mailer";
+import { passwordMessage } from "./password-policy";
 
 /*
  * "Forgot password?" — the console's and the mobile app's way back into a password account.
@@ -99,9 +100,17 @@ export const resetPassword = api(
       const password = req.newPassword ?? "";
       if (!token || token.length > 512)
         throw APIError.invalidArgument("this reset link is invalid or has expired");
-      if (password.length < 12 || password.length > 128)
-        throw APIError.invalidArgument("use 12 to 128 characters").withDetails({
-          fields: [{ field: "newPassword", message: "Use at least 12 characters" }],
+      // The Platform Minimum's length floor here; the rest of the rule (the account's strictest
+      // academy minimum, the common list, the breach check) is Better Auth's password-policy hook,
+      // which runs before the token is consumed.
+      if (password.length < PLATFORM_PASSWORD_MINIMUM.minLength || password.length > 128)
+        throw APIError.invalidArgument("use 8 to 128 characters").withDetails({
+          fields: [
+            {
+              field: "newPassword",
+              message: `Use at least ${PLATFORM_PASSWORD_MINIMUM.minLength} characters`,
+            },
+          ],
         });
       const ip = callerIp();
       if (ip) await hit(signupAttempts, RESET_LIMITS.confirmIp, ip);
@@ -110,10 +119,12 @@ export const resetPassword = api(
       } catch (e) {
         const x = e as { body?: { code?: string }; message?: string };
         const code = String(x?.body?.code ?? x?.message ?? "");
-        if (code.includes("PASSWORD"))
-          throw APIError.invalidArgument("choose a stronger password").withDetails({
-            fields: [{ field: "newPassword", message: "Choose a stronger password" }],
+        if (code.includes("PASSWORD")) {
+          const message = passwordMessage(e) ?? "Choose a stronger password";
+          throw APIError.invalidArgument(message).withDetails({
+            fields: [{ field: "newPassword", message }],
           });
+        }
         throw APIError.invalidArgument("this reset link is invalid or has expired");
       }
       return { status: "password_reset" };

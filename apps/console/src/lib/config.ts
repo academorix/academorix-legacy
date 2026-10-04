@@ -1,6 +1,8 @@
 import { isStrictEnv, moduleFlags, resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
 
+import { liveModules } from "./remote-config";
+
 /*
  * Build-time configuration (Vite inlines these; none is secret).
  *
@@ -15,6 +17,13 @@ import { resolveApiMode } from "@academorix/api/http";
  */
 export const APP_ENV = resolveAppEnv(import.meta.env.VITE_APP_ENV as string | undefined);
 
+/**
+ * The console build's version, sent with a support ticket (spec 046, 6.4). Set by CI as
+ * `VITE_APP_VERSION` (a release tag or commit); local builds report the environment instead.
+ */
+export const APP_VERSION: string =
+  (import.meta.env.VITE_APP_VERSION as string | undefined) || `console-${APP_ENV}`;
+
 /** staging / production: a missing API URL is a config error; only pilot modules are on. */
 export const STRICT = isStrictEnv(APP_ENV);
 
@@ -25,11 +34,20 @@ export const API_MODE = resolveApiMode(
   APP_ENV,
 );
 
-/** Whether a module (a key of `MODULE_FLAGS`) is shown in this build. */
-export const moduleOn = moduleFlags(APP_ENV, {
-  on: import.meta.env.VITE_MODULES_ON as string | undefined,
-  off: import.meta.env.VITE_MODULES_OFF as string | undefined,
-});
+/**
+ * Whether a module (a key of `MODULE_FLAGS`) is shown. Once a Member Config is known (spec 042,
+ * lib/remote-config.ts) its enabled set — plan entitlement ∩ effective flags — replaces the
+ * build-time default; `VITE_MODULES_OFF` / `VITE_MODULES_ON` still win. Display guidance only:
+ * the API authorises every action.
+ */
+export const moduleOn = moduleFlags(
+  APP_ENV,
+  {
+    on: import.meta.env.VITE_MODULES_ON as string | undefined,
+    off: import.meta.env.VITE_MODULES_OFF as string | undefined,
+  },
+  liveModules,
+);
 
 /**
  * Why this build can't run, or null: a staging / production build without an API origin (or

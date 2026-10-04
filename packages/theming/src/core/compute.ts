@@ -1,0 +1,235 @@
+/*
+ * computeTheme: Tenant Theme Input + Appearance Preference → Theme Output. Pure.
+ *
+ * Layer order (design): baseline → tenant (accent family, academy accent, tinted neutrals,
+ * radius, font) → user preset (surfaces | fields | default | accent | focus | link only) →
+ * locked semantics → contrast gate. Mode is resolved by the renderer from the output's
+ * `light` / `dark` maps and `mode`.
+ */
+
+import { formatOklch, toOklch } from "./color";
+import { gate } from "./contrast";
+import { BASELINE_DECLARED } from "./baseline.generated";
+import {
+  accentFamily,
+  completeDerived,
+  deriveAccent,
+  focusFor,
+  linkFor,
+  tint,
+  type AccentFamily,
+} from "./derive";
+import { ThemeInputError, type Finding } from "./findings";
+import {
+  effectiveMode,
+  isBaselineInput,
+  normaliseColor,
+  validateTenantTheme,
+  type AppearancePreference,
+  type TenantThemeInput,
+} from "./input";
+import {
+  PRESET_GROUPS,
+  RADIUS_STEPS,
+  SEMANTIC_TOKENS,
+  TEXT_SCALE,
+  TOKEN_GROUPS,
+  TOKEN_NAMES,
+  type ColorMode,
+  type ModePreference,
+  type TokenMap,
+  type TokenName,
+} from "./tokens";
+import { fontStacks, type FontSet, type FontStacks } from "../fonts";
+import type { PresetSet } from "../presets";
+
+export interface ThemeOutput {
+  light: TokenMap;
+  dark: TokenMap;
+  radius: { radius: string; fieldRadius: string };
+  fonts: FontStacks;
+  /** 0.9375 | 1 | 1.125 | 1.25 */
+  textScale: number;
+  /** The mode preference this member gets (academy lock applied). */
+  mode: ModePreference;
+  logo: { light: string | null; dark: string | null; darkDerived: boolean };
+  /** The surface and colours the "Powered by Academorix" mark sits on (4.4), per mode. */
+  poweredBy: Record<ColorMode, { background: string; foreground: string; mark: string }>;
+  findings: Finding[];
+  statusRequiresIconAndLabel: true;
+  /** No academy colour, radius, font or user preset: the Academorix baseline. */
+  isBaseline: boolean;
+  /** Stable hash of everything a renderer applies (pre-paint equality, Property 7). */
+  hash: string;
+}
+
+export interface ThemeDefinitions {
+  fonts: FontSet;
+  presets: PresetSet;
+}
+
+const MODES: readonly ColorMode[] = ["light", "dark"];
+const LOCKED: ReadonlySet<TokenName> = new Set(SEMANTIC_TOKENS);
+
+/** The baseline token set for a mode: declared values + the derived ones the brand omits. */
+export function baselineTokens(mode: ColorMode): TokenMap {
+  return completeDerived(BASELINE_DECLARED[mode], mode);
+}
+
+const BASELINE: Record<ColorMode, TokenMap> = {
+  light: baselineTokens("light"),
+  dark: baselineTokens("dark"),
+};
+
+function setFamily(t: TokenMap, prefix: "accent" | "academy-accent", f: AccentFamily) {
+  t[prefix] = formatOklch(f.base);
+  t[`${prefix}-foreground`] = formatOklch(f.foreground);
+  t[`${prefix}-soft`] = formatOklch(f.soft);
+  t[`${prefix}-soft-foreground`] = formatOklch(f.softForeground);
+  if (prefix === "accent") {
+    t["accent-hover"] = formatOklch(f.hover);
+    t["accent-soft-hover"] = formatOklch(f.softHover);
+  }
+}
+
+/** FNV-1a, hex. Deterministic across JS engines. */
+export function stableHash(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+export function computeTheme(
+  input: TenantThemeInput | null,
+  appearance: AppearancePreference | null,
+  defs: ThemeDefinitions,
+): ThemeOutput {
+  const findings: Finding[] = [];
+  const out: Record<ColorMode, TokenMap> = {
+    light: { ...BASELINE.light },
+    dark: { ...BASELINE.dark },
+  };
+  const baselineInput = isBaselineInput(input);
+
+  if (input && !baselineInput) {
+    const problems = validateTenantTheme(input, defs);
+    if (problems.some((f) => f.severity === "error")) throw new ThemeInputError(problems);
+    findings.push(...problems);
+
+    const primaryRaw = normaliseColor(input.primary);
+    const primary = primaryRaw ? toOklch(primaryRaw) : null;
+    const accentRaw = normaliseColor(input.accent);
+    const accent = accentRaw ? toOklch(accentRaw) : primary ? deriveAccent(primary) : null;
+    if (!accentRaw && primary)
+      findings.push({
+        code: "BRAND_TENANT_LINK_DERIVED",
+        subject: "accent",
+        severity: "info",
+        resolved: true,
+      });
+
+    for (const mode of MODES) {
+      const t = out[mode];
+      if (primary) {
+        const fam = accentFamily(primary, mode);
+        setFamily(t, "accent", fam);
+        t.focus = formatOklch(focusFor(fam, mode));
+        for (const g of ["surfaces", "default", "fields"] as const)
+          for (const n of TOKEN_GROUPS[g]) t[n] = tint(t[n], primary);
+      }
+      if (accent) {
+        const fam = accentFamily(accent, mode);
+        setFamily(t, "academy-accent", fam);
+        t.link = formatOklch(linkFor(fam.base, mode));
+        t.mark = t.link;
+        t.keyline = formatOklch(fam.base);
+      }
+    }
+  }
+
+  // User preset: colours only, its own groups only (8.3); `academy` is the identity (8.4).
+  const presetId = appearance?.preset ?? "academy";
+  const preset = presetId === "academy" ? undefined : defs.presets.byId.get(presetId);
+  if (preset) {
+    for (const mode of MODES)
+      for (const g of PRESET_GROUPS)
+        for (const n of TOKEN_GROUPS[g]) {
+          const v = preset[mode][n];
+          if (v !== undefined) out[mode][n] = v;
+        }
+  }
+
+  // Locked semantics, always the baseline's (2.3), then the gate (3.1–3.3, 8.9).
+  for (const mode of MODES) {
+    for (const n of SEMANTIC_TOKENS) out[mode][n] = BASELINE[mode][n];
+    findings.push(...gate(out[mode], BASELINE[mode], mode, LOCKED));
+  }
+
+  const radius = { ...RADIUS_STEPS[input?.radius ?? "md"] };
+  const fonts = fontStacks(defs.fonts, input?.fontId ?? null);
+  const textScale = TEXT_SCALE[appearance?.textSize ?? "md"];
+  const logoLight = input?.logo.light ?? null;
+  const logoDark = input?.logo.dark ?? null;
+  const logo = {
+    light: logoLight ?? logoDark,
+    dark: logoDark ?? logoLight,
+    darkDerived: !logoDark && !!logoLight,
+  };
+  const mode = effectiveMode(input, appearance);
+  const poweredBy = {
+    light: {
+      background: BASELINE.light["surface-secondary"],
+      foreground: BASELINE.light.foreground,
+      mark: BASELINE.light.link,
+    },
+    dark: {
+      background: BASELINE.dark["surface-secondary"],
+      foreground: BASELINE.dark.foreground,
+      mark: BASELINE.dark.link,
+    },
+  };
+  const isBaseline = baselineInput && !preset;
+  const hash = stableHash(
+    JSON.stringify([
+      TOKEN_NAMES.map((n) => out.light[n]),
+      TOKEN_NAMES.map((n) => out.dark[n]),
+      radius,
+      fonts,
+      textScale,
+      mode,
+      isBaseline,
+    ]),
+  );
+  return {
+    light: out.light,
+    dark: out.dark,
+    radius,
+    fonts,
+    textScale,
+    mode,
+    logo,
+    poweredBy,
+    findings,
+    statusRequiresIconAndLabel: true,
+    isBaseline,
+    hash,
+  };
+}
+
+/** Validation + compute that never throws: an invalid input yields the baseline + its findings. */
+export function previewTheme(
+  input: TenantThemeInput | null,
+  appearance: AppearancePreference | null,
+  defs: ThemeDefinitions,
+): ThemeOutput {
+  try {
+    return computeTheme(input, appearance, defs);
+  } catch (e) {
+    if (!(e instanceof ThemeInputError)) throw e;
+    const base = computeTheme(null, appearance, defs);
+    return { ...base, findings: [...e.findings, ...base.findings] };
+  }
+}

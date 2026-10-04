@@ -1,10 +1,11 @@
 import { isNotAvailable } from "@academorix/api";
-import { ApiProvider } from "@academorix/api/react";
+import { ApiProvider, ConfigEnvironment, RealtimeProvider } from "@academorix/api/react";
 import { Toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
-import { api } from "@/lib/api";
+import { api, backend } from "@/lib/api";
+import { APP_ENV } from "@/lib/config";
 import { ConsoleI18n } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 
@@ -55,8 +56,10 @@ export function Providers({ children }: { children: ReactNode }) {
       <ConsoleI18n>
         <QueryClientProvider client={queryClient}>
           <ApiProvider client={api}>
-            {children}
-            <Toast.Provider placement="bottom end" />
+            <ConfigEnvironment env={APP_ENV}>
+              <RealtimeProvider realtime={backend?.realtime ?? null}>{children}</RealtimeProvider>
+              <Toast.Provider placement="bottom end" />
+            </ConfigEnvironment>
           </ApiProvider>
         </QueryClientProvider>
       </ConsoleI18n>

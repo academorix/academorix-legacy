@@ -1,6 +1,6 @@
 import "../global.css";
 
-import { ApiProvider } from "@academorix/api/react";
+import { ApiProvider, ConfigEnvironment } from "@academorix/api/react";
 import {
   Barlow_400Regular,
   Barlow_500Medium,
@@ -19,28 +19,39 @@ import { Stack, usePathname, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { HeroUINativeProvider, useThemeColor, type HeroUINativeConfig } from "heroui-native";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { AssistantProvider } from "@/components/ai/assistant";
+import {
+  LimitedModeNotice,
+  MaintenanceScreen,
+  MemberConfigSync,
+  UpdateScreen,
+  useConfigGate,
+} from "@/components/config-gate";
+import { SupportFrame } from "@/components/impersonation-banner";
 import { FONT } from "@/components/tab-stack";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
 import { api } from "@/lib/api";
 import { applyStoredAppearance } from "@/lib/appearance";
-import { CONFIG_ERROR } from "@/lib/config";
+import { APP_ENV, CONFIG_ERROR } from "@/lib/config";
 import { hiddenModuleAt } from "@/lib/modules";
 import { queryClient } from "@/lib/query";
+import { useLiveModulesVersion } from "@/lib/remote-config";
 import { CardPaymentsProvider } from "@/lib/stripe-provider";
 import { SessionProvider, useSession } from "@/lib/session";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
+import { ThemeRuntime } from "@/lib/theme-runtime";
 
 void SplashScreen.preventAutoHideAsync();
 
-// Night is the brand default; a saved Settings choice (system / light / dark) wins. Applied
-// before the first render so the first frame is already in the right theme.
+// Night is the brand default; the stored academy theme and the member's appearance (mode,
+// colour preset, text size — spec 043) are applied before the first render, so the first
+// frame is already themed.
 applyStoredAppearance();
 // React Native fixes LTR/RTL at launch: align it with the stored language before rendering.
 applyStoredDirection();
@@ -70,6 +81,10 @@ function RootStack() {
   const pathname = usePathname();
   // A route whose module is off in this environment (deep link, stale push) → "Coming soon".
   const hidden = hiddenModuleAt(pathname);
+  // Remote config (spec 042): force update / maintenance / limited mode, and a live module set
+  // from the Member Config re-renders this stack (and its coming-soon redirect) without a reload.
+  useLiveModulesVersion();
+  const gate = useConfigGate();
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -98,6 +113,9 @@ function RootStack() {
     );
 
   if (!ready) return null;
+  // A build below the force-update version renders no signed-in screen (Requirement 1.4).
+  if (gate.decision === "force") return <UpdateScreen url={gate.updateUrl} />;
+  if (gate.maintenance) return <MaintenanceScreen {...gate.maintenance} />;
 
   const signedIn = status === "signedIn";
   const has = (p: "coach" | "family" | "athlete") => signedIn && !!me?.personas.includes(p);
@@ -108,6 +126,8 @@ function RootStack() {
           through Appearance. Reading useUniwind() here instead re-rendered the whole tree on a
           theme change, and Uniwind cancelled the transition ("Theme transition was cancelled"). */}
       <StatusBar />
+      {signedIn ? <MemberConfigSync /> : null}
+      {gate.limited ? <LimitedModeNotice /> : null}
       <Stack
         screenOptions={{
           headerShadowVisible: false,
@@ -121,6 +141,8 @@ function RootStack() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         {/* A public share link (universal link): the snapshot only, signed in or not. */}
         <Stack.Screen name="s/[token]" options={{ title: t("mobile.share.page.title") }} />
+        {/* Operator-signed support deep link (spec 046, 3.8): signed in or not. */}
+        <Stack.Screen name="support/enter" options={{ headerShown: false, animation: "fade" }} />
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false, animation: "fade" }} />
           <Stack.Screen
@@ -252,6 +274,16 @@ function RootStack() {
           <Stack.Screen
             name="notifications/preferences"
             options={{ title: t("mobile.header.notificationSettings") }}
+          />
+          {/* Spec 045: the personal journey, full screen, before the home screen. */}
+          <Stack.Screen
+            name="onboarding"
+            options={{
+              title: t("mobile.header.onboarding"),
+              presentation: "fullScreenModal",
+              headerShown: false,
+              gestureEnabled: false,
+            }}
           />
           <Stack.Screen
             name="notifications/push"
@@ -392,6 +424,35 @@ function RootStack() {
             }}
           />
           <Stack.Screen name="cases/[id]" options={{ title: t("mobile.header.request") }} />
+          {/* Help & support (spec 046): help for the screen, contact, support access. */}
+          <Stack.Screen
+            name="help/index"
+            options={{ title: t("support.help.title"), headerLargeTitle: true }}
+          />
+          <Stack.Screen
+            name="help/access"
+            options={{ title: t("support.grants.title"), headerLargeTitle: true }}
+          />
+          <Stack.Screen
+            name="help/contact"
+            options={{
+              title: t("support.ticket.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.85, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="help/grant"
+            options={{
+              title: t("support.grant.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           {/* Footbar (wearables): consent sheet, sessions list, session detail. */}
           <Stack.Screen
             name="footbar/connect/[athleteId]"
@@ -519,9 +580,17 @@ function RootStack() {
   // Face ID unlock (opt-in in Settings) covers the signed-in app after time away.
   return (
     <BiometricLock enabled={signedIn}>
-      <NavigationDirection>{stack}</NavigationDirection>
+      {/* Support session (spec 046): the non-dismissible banner above every screen. */}
+      <SupportFrame>
+        <NavigationDirection>{stack}</NavigationDirection>
+      </SupportFrame>
     </BiometricLock>
   );
+}
+
+function SessionThemeRuntime({ children }: { children: ReactNode }) {
+  const { status } = useSession();
+  return <ThemeRuntime signedIn={status === "signedIn"}>{children}</ThemeRuntime>;
 }
 
 export default function RootLayout() {
@@ -531,20 +600,25 @@ export default function RootLayout() {
         <AppI18n>
           <QueryClientProvider client={queryClient}>
             <ApiProvider client={api}>
-              <CardPaymentsProvider>
-                <SessionProvider>
-                  <AppTenancy>
-                    <TenantLabels>
-                      <AppAnalytics>
-                        {/* Academorix AI (coming soon): one assistant sheet for the whole app. */}
-                        <AssistantProvider>
-                          <RootStack />
-                        </AssistantProvider>
-                      </AppAnalytics>
-                    </TenantLabels>
-                  </AppTenancy>
-                </SessionProvider>
-              </CardPaymentsProvider>
+              <ConfigEnvironment env={APP_ENV}>
+                <CardPaymentsProvider>
+                  <SessionProvider>
+                    <AppTenancy>
+                      <TenantLabels>
+                        <AppAnalytics>
+                          {/* Spec 043: the academy theme + the member's appearance. */}
+                          <SessionThemeRuntime>
+                            {/* Academorix AI (coming soon): one assistant sheet for the whole app. */}
+                            <AssistantProvider>
+                              <RootStack />
+                            </AssistantProvider>
+                          </SessionThemeRuntime>
+                        </AppAnalytics>
+                      </TenantLabels>
+                    </AppTenancy>
+                  </SessionProvider>
+                </CardPaymentsProvider>
+              </ConfigEnvironment>
             </ApiProvider>
           </QueryClientProvider>
         </AppI18n>

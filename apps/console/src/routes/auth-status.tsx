@@ -1,0 +1,73 @@
+import { ArrowRight, CircleCheck, Clock } from "@gravity-ui/icons";
+import { Button, Card } from "@heroui/react";
+import { useNavigate, useSearchParams } from "react-router";
+
+import { AuthFrame } from "@/components/auth/auth-frame";
+import { expiredSessionEmail, safeNext } from "@/lib/console-session";
+import { useI18n } from "@/lib/i18n";
+
+/*
+ * Spec 044 Requirement 9 — the two places a session ends:
+ *
+ *   /session-expired?next=…  the session expired or was revoked mid-use. "Sign in again" opens
+ *                            sign-in with the email kept (router state, never the URL) and the
+ *                            path the person was on, so they land back there (9.1).
+ *   /signed-out              after "Sign out": the session, the cached `me` and the query cache
+ *                            are already cleared (9.4); a sign-in action.
+ */
+
+export function SessionExpiredPage() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const email = expiredSessionEmail();
+  return (
+    <AuthFrame context="signin" docTitle={t("auth.sessionExpired.docTitle")}>
+      <Card className="space-y-4 p-5" data-testid="session-expired">
+        <span className="grid size-10 place-items-center rounded-full bg-warning-soft text-warning-soft-foreground">
+          <Clock aria-hidden className="size-5" />
+        </span>
+        <div className="space-y-1">
+          <h1 className="type-h3">{t("auth.sessionExpired.title")}</h1>
+          <p className="type-small text-muted">{t("auth.sessionExpired.body")}</p>
+          {email ? (
+            <p className="type-small font-semibold" dir="ltr">
+              {email}
+            </p>
+          ) : null}
+        </div>
+        <Button
+          fullWidth
+          onPress={() =>
+            void navigate(`/sign-in?next=${encodeURIComponent(next)}`, { state: { email } })
+          }
+        >
+          {t("auth.sessionExpired.signIn")}
+          <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+        </Button>
+      </Card>
+    </AuthFrame>
+  );
+}
+
+export function SignedOutPage() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  return (
+    <AuthFrame context="signin" docTitle={t("auth.signedOut.docTitle")}>
+      <Card className="space-y-4 p-5" data-testid="signed-out">
+        <span className="grid size-10 place-items-center rounded-full bg-success-soft text-success-soft-foreground">
+          <CircleCheck aria-hidden className="size-5" />
+        </span>
+        <div className="space-y-1">
+          <h1 className="type-h3">{t("auth.signedOut.title")}</h1>
+          <p className="type-small text-muted">{t("auth.signedOut.body")}</p>
+        </div>
+        <Button fullWidth onPress={() => void navigate("/sign-in")}>
+          {t("auth.signedOut.signIn")}
+        </Button>
+      </Card>
+    </AuthFrame>
+  );
+}

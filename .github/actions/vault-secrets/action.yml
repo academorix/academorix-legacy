@@ -21,7 +21,7 @@ runs:
   using: composite
   steps:
     - if: inputs.identity-id != ''
-      uses: Infisical/secrets-action@v1
+      uses: Infisical/secrets-action@v1.0.18 # no floating v1 tag upstream
       with:
         method: oidc
         # The project lives on the EU instance (.infisical.json); the action defaults to US.

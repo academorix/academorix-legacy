@@ -12,6 +12,8 @@ import { tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
+import { themeWire } from "./theme";
+import type { TenantThemeInputWire } from "../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
 
 /*
@@ -74,6 +76,8 @@ export interface TenantSummary {
   status: string;
   /** The language the academy works in (en | ar); null when never chosen. Email copy uses it. */
   defaultLocale: string | null;
+  /** Spec 043: the academy's Tenant Theme Input (null = Academorix baseline). Email uses it. */
+  theme: TenantThemeInputWire | null;
 }
 
 /** Public-facing summaries of academies (switcher, workspace hints). The registry is global. */
@@ -94,7 +98,58 @@ export const tenantSummaries = api(
             brandColor: t.brandColor,
             status: t.status,
             defaultLocale: t.defaultLocale ?? null,
+            theme: themeWire(t.theme),
           })),
+        };
+      });
+    }),
+);
+
+export interface AcademyProfileRequest {
+  /** A workspace slug (a public hint, spec 042) … */
+  slug?: string;
+  /** … or the session's membership-checked tenant (`ten_…`), never client input. */
+  tenantId?: string;
+}
+
+export interface AcademyProfile {
+  id: string;
+  slug: string;
+  name: string;
+  logoUrl: string | null;
+  brandColor: string;
+  defaultLocale: string | null;
+  reportingCurrency: string;
+}
+
+/**
+ * The academy fields remote config (spec 042) composes: the public branding by workspace slug
+ * (sign-in pages) or by the session's tenant, plus the locale and currency the member payload
+ * needs. Only `active` academies answer; anything else is `null` — no existence leak.
+ */
+export const academyProfile = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/academy-profile" },
+  async (req: AcademyProfileRequest): Promise<{ academy: AcademyProfile | null }> =>
+    guard(async () => {
+      const slug = req.slug?.trim().toLowerCase();
+      if (!slug && !req.tenantId) return { academy: null };
+      const orm = await getOrm();
+      return withGlobal(orm, async (em) => {
+        const t = await em.findOne(
+          TenantRow,
+          slug ? { slug, status: "active" } : { id: req.tenantId as never, status: "active" },
+        );
+        if (!t) return { academy: null };
+        return {
+          academy: {
+            id: t.id,
+            slug: t.slug,
+            name: t.name,
+            logoUrl: t.logoUrl ?? null,
+            brandColor: t.brandColor,
+            defaultLocale: t.defaultLocale ?? null,
+            reportingCurrency: t.reportingCurrency,
+          },
         };
       });
     }),

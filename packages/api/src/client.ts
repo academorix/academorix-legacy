@@ -91,6 +91,7 @@ import type { AuditApi } from "./audit";
 import type { EnrollmentApi } from "./enrollment";
 import type { DevelopmentApi } from "./development";
 import type { GoalsApi } from "./goals";
+import type { MarketingApi } from "./marketing";
 import type { CompetitionApi } from "./competition";
 import type { FrontDeskApi } from "./front-desk";
 import type { NotificationsApi } from "./notifications";
@@ -101,9 +102,11 @@ import type { FinanceApi } from "./finance";
 import type { ArchiveApi } from "./archive";
 import type { HouseholdsApi } from "./households";
 import type { SettingsApi } from "./settings";
+import type { SettingsFrameworkApi } from "./settings-fw";
 import type { TenancyApi } from "./tenancy";
 import type { FacilitiesApi } from "./facilities";
 import type { AssistantApi } from "./assistant";
+import type { SupportApi } from "./support";
 import type { PersonLinksApi } from "./person-links";
 import type { MessagingApi } from "./messaging";
 import type { DocumentsApi } from "./documents";
@@ -114,7 +117,10 @@ import type { WearablesClient } from "./wearables";
 import type { ReportsApi } from "./reports";
 import type { ConsolePagesApi } from "./console-pages";
 import type { SignupApi } from "./signup";
+import type { ConfigApi } from "./config";
+import type { OnboardingApi } from "./onboarding";
 import type { AccessApi } from "./access";
+import type { ThemingApi } from "./theming";
 
 /*
  * Read models are shaped for screens (one request per screen), the way the
@@ -268,6 +274,7 @@ export interface AcademorixClient
     NotificationsApi,
     TenancyApi,
     SettingsApi,
+    SettingsFrameworkApi,
     ArchiveApi,
     HouseholdsApi,
     SafetyApi,
@@ -279,6 +286,7 @@ export interface AcademorixClient
     EnrollmentApi,
     DevelopmentApi,
     GoalsApi,
+    MarketingApi,
     CompetitionApi,
     FinanceApi,
     FacilitiesApi,
@@ -291,8 +299,12 @@ export interface AcademorixClient
     SharesApi,
     ConsolePagesApi,
     AssistantApi,
+    SupportApi,
     AccessApi,
-    SignupApi {
+    SignupApi,
+    ConfigApi,
+    ThemingApi,
+    OnboardingApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
   signOut(): Promise<void>;

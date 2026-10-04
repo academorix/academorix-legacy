@@ -1,0 +1,222 @@
+import { fromPublicId, withTenant } from "@academorix/db";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+
+import { caller, can, requirePermission } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { buildChain, nodesUnder, parseSelector } from "./chain";
+import { isOperator } from "./operator";
+import { getOrm } from "./orm";
+import { effectiveSet } from "./read";
+import { definitionOf } from "./registry";
+import type { EffectiveEntryWire, EffectiveSetWire, ScopeOptionWire } from "./wire";
+import { writeValue } from "./write";
+
+/*
+ * The settings API (spec 049). Every route is authenticated; tenant, scope and actor come from
+ * AuthData. `scope` selects where in the chain to read or write: `tenant` (the academy),
+ * `node:<scp_…>` (a branch, team … of the caller's academy — another academy's node answers
+ * not_found), `user` (the caller's own), `platform` (operators).
+ */
+
+interface EffectiveRequest {
+  scope?: Query<"scope">;
+  ifNoneMatch?: Header<"If-None-Match">;
+}
+
+interface EffectiveResponse extends EffectiveSetWire {
+  etagHeader: Header<"ETag">;
+  /** True when `If-None-Match` matched: `entries` is empty and the cached set still applies. */
+  notModified: boolean;
+}
+
+/**
+ * The Effective Set for the chain ending at `scope` (default `tenant`), with each key's
+ * source, lock, clamp and whether the caller may edit it here. Values only — never UI.
+ * `If-None-Match` equal to the current ETag answers `notModified: true` with no entries.
+ */
+export const effective = api(
+  { expose: true, auth: true, method: "GET", path: "/settings/effective" },
+  async (req: EffectiveRequest): Promise<EffectiveResponse> =>
+    guard(async () => {
+      const a = caller();
+      const sel = parseSelector(req.scope);
+      if (sel.scope === "platform" && !isOperator(a))
+        throw APIError.permissionDenied("platform settings are for operators");
+      const set = await effectiveSet(a, sel);
+      if (req.ifNoneMatch && req.ifNoneMatch === set.etag)
+        return { ...set, entries: [], etagHeader: set.etag, notModified: true };
+      return { ...set, etagHeader: set.etag, notModified: false };
+    }),
+);
+
+/** One Effective Entry. */
+export const effectiveValue = api(
+  { expose: true, auth: true, method: "GET", path: "/settings/effective/:key" },
+  async (req: { key: string; scope?: Query<"scope"> }): Promise<EffectiveEntryWire> =>
+    guard(async () => {
+      const a = caller();
+      definitionOf(req.key);
+      const sel = parseSelector(req.scope);
+      if (sel.scope === "platform" && !isOperator(a))
+        throw APIError.permissionDenied("platform settings are for operators");
+      const set = await effectiveSet(a, sel);
+      return set.entries.find((e) => e.key === req.key)!;
+    }),
+);
+
+interface PutValueRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** platform | tenant | node:<scp_…> | user */
+  scope: string;
+  key: string;
+  /** JSON value of the key's type; a secret's plaintext (write-only). */
+  value: unknown;
+  /** Lock the value for every lower scope (lockable keys only). */
+  enforced?: boolean;
+  /** The `rowVersion` the client last saw; a mismatch answers `aborted`. */
+  expectedVersion?: number;
+}
+
+/** Write one key at one scope. Idempotent; audited (masked); publishes `settings-changed`. */
+export const putValue = api(
+  { expose: true, auth: true, method: "PUT", path: "/settings/values", sensitive: true },
+  async (req: PutValueRequest): Promise<EffectiveEntryWire> =>
+    guard(async () =>
+      writeValue(caller(), {
+        scope: req.scope,
+        key: req.key,
+        value: req.value,
+        enforced: req.enforced,
+        expectedVersion: req.expectedVersion,
+        idempotencyKey: req.idempotencyKey,
+        reset: false,
+      }),
+    ),
+);
+
+interface ResetValueRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  scope: Query<"scope">;
+  key: Query<"key">;
+  expectedVersion?: Query<number, "expectedVersion">;
+}
+
+/** "Reset to inherited": remove the value stored at `scope` (a secret: clear it). Audited. */
+export const resetValue = api(
+  { expose: true, auth: true, method: "DELETE", path: "/settings/values" },
+  async (req: ResetValueRequest): Promise<EffectiveEntryWire> =>
+    guard(async () =>
+      writeValue(caller(), {
+        scope: req.scope,
+        key: req.key,
+        expectedVersion: req.expectedVersion,
+        idempotencyKey: req.idempotencyKey,
+        reset: true,
+      }),
+    ),
+);
+
+/**
+ * The scope switcher: the academy, every node under the caller's grants (root excluded), the
+ * caller ("Me"), and the platform for operators. `canEdit` = `settings.tenant.edit` there.
+ */
+export const scopes = api(
+  { expose: true, auth: true, method: "GET", path: "/settings/scopes" },
+  async (): Promise<{ items: ScopeOptionWire[] }> =>
+    guard(async () => {
+      const a = caller();
+      const items: ScopeOptionWire[] = [];
+      if (isOperator(a))
+        items.push({
+          kind: "platform",
+          selector: "platform",
+          id: null,
+          name: null,
+          type: null,
+          path: null,
+          depth: 0,
+          canEdit: true,
+        });
+      if (a.tenantID) {
+        items.push({
+          kind: "tenant",
+          selector: "tenant",
+          id: null,
+          name: null,
+          type: null,
+          path: null,
+          depth: 0,
+          canEdit: can(a, "settings.tenant.edit", null),
+        });
+        for (const n of await nodesUnder(a.tenantID, a.grantedPaths))
+          items.push({
+            kind: "node",
+            selector: `node:${n.id}`,
+            id: n.id,
+            name: n.name,
+            type: n.type,
+            path: n.path,
+            depth: n.path.split(".").length - 1,
+            canEdit: can(a, "settings.tenant.edit", n.path),
+          });
+      }
+      items.push({
+        kind: "user",
+        selector: "user",
+        id: null,
+        name: null,
+        type: null,
+        path: null,
+        depth: 0,
+        canEdit: true,
+      });
+      return { items };
+    }),
+);
+
+export interface HistoryEntryWire {
+  /** Masked by sensitivity: a secret reads "set" / "cleared". */
+  before: unknown;
+  after: unknown;
+  version: number;
+  /** usr_… */
+  actor: string;
+  at: string;
+}
+
+/** A key's change history at a tenant or node scope (newest first, 100). `settings.tenant.view`. */
+export const history = api(
+  { expose: true, auth: true, method: "GET", path: "/settings/history/:key" },
+  async (req: { key: string; scope?: Query<"scope"> }): Promise<{ items: HistoryEntryWire[] }> =>
+    guard(async () => {
+      const a = caller();
+      const def = definitionOf(req.key);
+      const sel = parseSelector(req.scope);
+      if (sel.scope !== "tenant" && sel.scope !== "node")
+        throw APIError.invalidArgument("history is kept per academy and scope node");
+      const chain = await buildChain(a, sel);
+      requirePermission(a, "settings.tenant.view", chain.scopePath);
+      const ref = sel.scope === "node" ? chain.nodes.at(-1)!.uuid : "";
+      // buildChain refused a node outside the caller's academy (not_found); the tenant
+      // predicate below is the application layer beside RLS.
+      const tenantUuid = fromPublicId("tenant", chain.tenantId!);
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.execute<{ before: unknown; after: unknown; version: number; actor: string; at: Date }[]>(
+          `SELECT before, after, version, actor, at FROM value_history
+           WHERE tenant_id = ?::uuid AND scope_kind = ? AND scope_ref = ? AND key = ?
+           ORDER BY at DESC LIMIT 100`,
+          [tenantUuid, sel.scope, ref, def.key],
+        ),
+      );
+      return {
+        items: rows.map((r) => ({
+          // history rows are stored masked by sensitivity (write.ts)
+          before: r.before,
+          after: r.after,
+          version: r.version,
+          actor: r.actor,
+          at: new Date(r.at).toISOString(),
+        })),
+      };
+    }),
+);

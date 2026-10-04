@@ -1,0 +1,86 @@
+import { useTrack } from "@academorix/analytics/react";
+import { isApiError } from "@academorix/api";
+import { useRemoveSampleData, useSampleData } from "@academorix/api/react";
+import { roleCan } from "@academorix/iam";
+import { Flask } from "@gravity-ui/icons";
+import { AlertDialog, Button, toast } from "@heroui/react";
+import { useState } from "react";
+
+import { useConsoleSession } from "@/lib/console-session";
+import { useI18n } from "@/lib/i18n";
+
+/*
+ * "You're looking at sample data" (spec 045 criterion 11.4): shown on every console screen to
+ * every member while the academy has loaded sample data. Owners / admins get the one-click
+ * "Remove sample data" (11.5), confirmed, audited by the service.
+ */
+export function SampleBanner() {
+  const { t } = useI18n();
+  const { me } = useConsoleSession();
+  const sample = useSampleData(Boolean(me));
+  const remove = useRemoveSampleData();
+  const track = useTrack();
+  const [open, setOpen] = useState(false);
+  const canRemove = roleCan(me?.consoleRole ?? null, "settings.tenant.edit");
+  const s = sample.data;
+  if (!s || s.status !== "loaded") return null;
+
+  async function confirm() {
+    try {
+      await remove.mutateAsync({});
+      track("onboarding_sample", { action: "remove", size: s?.size ?? "none" });
+      toast.success(t("console.onb.banner.removed"));
+      setOpen(false);
+    } catch (e) {
+      toast.danger(isApiError(e) ? e.message : t("console.onb.error"));
+    }
+  }
+
+  return (
+    <div
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-warning/30 bg-warning-soft px-4 py-2 text-warning-soft-foreground"
+      data-testid="sample-banner"
+      role="status"
+    >
+      <Flask aria-hidden className="size-4 shrink-0" />
+      <p className="type-small min-w-0 flex-1 font-medium">
+        {t("console.onb.banner.text")}
+        {s.engineStub ? (
+          <span className="font-normal opacity-80"> · {t("console.onb.banner.stub")}</span>
+        ) : null}
+      </p>
+      {canRemove ? (
+        <>
+          <Button size="sm" variant="secondary" onPress={() => setOpen(true)}>
+            {t("console.onb.banner.remove")}
+          </Button>
+          <AlertDialog.Backdrop isOpen={open} onOpenChange={setOpen}>
+            <AlertDialog.Container>
+              <AlertDialog.Dialog className="sm:max-w-[420px]">
+                <AlertDialog.Header>
+                  <AlertDialog.Icon status="danger" />
+                  <AlertDialog.Heading>{t("console.onb.banner.confirmTitle")}</AlertDialog.Heading>
+                </AlertDialog.Header>
+                <AlertDialog.Body>
+                  <p className="text-sm text-muted">{t("console.onb.banner.confirmBody")}</p>
+                </AlertDialog.Body>
+                <AlertDialog.Footer>
+                  <Button slot="close" variant="tertiary">
+                    {t("console.onb.banner.cancel")}
+                  </Button>
+                  <Button
+                    isPending={remove.isPending}
+                    variant="danger"
+                    onPress={() => void confirm()}
+                  >
+                    {t("console.onb.banner.remove")}
+                  </Button>
+                </AlertDialog.Footer>
+              </AlertDialog.Dialog>
+            </AlertDialog.Container>
+          </AlertDialog.Backdrop>
+        </>
+      ) : null}
+    </div>
+  );
+}

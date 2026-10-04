@@ -58,6 +58,7 @@ Every email is a React Email template in `packages/emails/src/emails/`, rendered
 | `account-exists` | Academorix | mailer (`account_exists`) ← `signup.ts` | sign-up with a taken address (no enumeration) |
 | `reset-password` | Academorix | mailer (`reset_password`) ← Better Auth `sendResetPassword` | "Forgot password?" link → console `/reset-password?token=…` |
 | `new-sign-in` | Academorix | mailer (`new_sign_in`) ← `identity/sign-in-alert.ts` | security alert: a new browser / device |
+| `password-breached` | Academorix | mailer (`password_breached`) ← `identity/breach-check.ts` (hourly re-check) | a password accepted while the breach lookup was down was later found breached (spec 044, 5.4) |
 | `trial-reminder` | Academorix | `emailFor()` ← `account.trial_reminder` | the academy's free trial is ending |
 | `staff-invite` | academy | `iam/invites.ts` | invite a coach / head coach / front desk (academy's language) |
 | `announcement` | academy | `emailFor()` fallback, console announcements, landing lead forms | free-form news |
@@ -71,6 +72,7 @@ Every email is a React Email template in `packages/emails/src/emails/`, rendered
 | `digest` | academy | `notifications/core.ts` `sendDigests()` | daily digest |
 | `report-digest` | academy | `notifications/wiring.ts` | scheduled report |
 | `lead-message` | academy | `notifications/lead-messages.ts` ← `people.lead-message-requested` | CRM "Message leads" (email channel) |
+| `marketing-campaign` | academy | `emailFor()` ← `marketing.promotion` (spec 048, `services/marketing` dispatcher) | a campaign email to a guardian / adult athlete who opted in — unsubscribe link + `List-Unsubscribe` / one-click POST; from-name "<academy> via Academorix" |
 
 ### Language
 

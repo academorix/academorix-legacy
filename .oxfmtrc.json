@@ -25,6 +25,7 @@
     "**/ios/**",
     "**/android/**",
     "**/generated/**",
+    "**/*.generated.ts",
     "pnpm-lock.yaml",
     "**/CHANGELOG.md",
     "apps/studio/schema.json",

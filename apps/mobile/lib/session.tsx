@@ -9,12 +9,15 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
 import { api } from "./api";
 import { identity } from "./identity";
+import { forgetMemberConfig } from "./remote-config";
+import { clearDeviceJourneys } from "./onboarding";
 
 const PERSONA_KEY = "academorix.persona";
 
@@ -25,10 +28,37 @@ interface SessionValue {
   me: Me | null;
   /** The experience the user is in; one of `me.personas`. */
   persona: Persona | null;
-  /** Better Auth email + password. */
-  signIn: (email: string, password: string) => Promise<void>;
+  /**
+   * Better Auth email + password. Resolves `"two_factor"` when the account has two-step
+   * verification on (spec 044, 6.4): answer it with `verifyTwoFactor`.
+   */
+  signIn: (email: string, password: string) => Promise<"signed_in" | "two_factor">;
+  verifyTwoFactor: (input: {
+    factor: "totp" | "backup_code";
+    code: string;
+    trustDevice?: boolean;
+  }) => Promise<void>;
+  /** Signs out — or, inside a support session, only ends that session. */
   signOut: () => Promise<void>;
   setPersona: (p: Persona) => Promise<void>;
+  /** True while an operator's Impersonation Session token is pinned (spec 046, 3.8). */
+  support: boolean;
+  /**
+   * Opens an Impersonation Session from the operator-signed deep link: pins `token` in memory on
+   * the API client (never SecureStore, never logged), checks the server reports an Acting-For
+   * Marker, then loads the member's `me`. Rejects — and forgets the token — for anything else.
+   */
+  enterSupportSession: (token: string) => Promise<void>;
+  /** Drops the support token; the app returns to the sign-in screen. */
+  endSupportSession: () => Promise<void>;
+}
+
+/** Why a support deep link was refused (the enter screen words it). */
+export class SupportEnterError extends Error {
+  constructor(readonly reason: "invalid" | "console_only") {
+    super(`support link refused: ${reason}`);
+    this.name = "SupportEnterError";
+  }
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -48,6 +78,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
   const [me, setMe] = useState<Me | null>(null);
   const [persona, setPersonaState] = useState<Persona | null>(null);
+  const [support, setSupport] = useState(false);
+  const supportRef = useRef(false);
 
   const load = useCallback(
     async (preferred: string | null) => {
@@ -81,43 +113,126 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     })();
   }, [load]);
 
+  /** A sign-in step finished with a session: load `me` and the persona. */
+  const enter = useCallback(async () => {
+    await api.signOut(); // forget any bearer pinned for the previous person
+    qc.clear();
+    await load(await store.get(PERSONA_KEY));
+  }, [qc, load]);
+
   const signIn = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string): Promise<"signed_in" | "two_factor"> => {
       const outcome = await identity.signInPassword({ email, password });
+      if (outcome.status === "two_factor_required") return "two_factor";
       if (outcome.status !== "signed_in")
         throw new IdentityError(
           "unknown",
           "This sign-in needs a step the app doesn't support yet.",
         );
-      await api.signOut(); // forget any bearer pinned for the previous person
-      qc.clear();
-      await load(await store.get(PERSONA_KEY));
+      await enter();
+      return "signed_in";
     },
-    [qc, load],
+    [enter],
   );
 
-  const signOut = useCallback(async () => {
-    await identity.signOut();
-    await api.signOut();
-    await store.del(PERSONA_KEY);
+  const verifyTwoFactor = useCallback(
+    async (input: { factor: "totp" | "backup_code"; code: string; trustDevice?: boolean }) => {
+      const outcome = await identity.verify2FA({
+        factor: input.factor,
+        code: input.code,
+        trustDevice: input.trustDevice ?? false,
+      });
+      if (outcome.status !== "signed_in") throw new IdentityError("invalid_code");
+      await enter();
+    },
+    [enter],
+  );
+
+  const enterSupportSession = useCallback(
+    async (token: string) => {
+      // Whatever was showing belongs to someone else: nothing cached survives the switch.
+      api.setToken(token);
+      qc.clear();
+      try {
+        const marker = await api.supportSession();
+        if (!marker.actingFor) throw new SupportEnterError("invalid");
+        const next = await qc.fetchQuery({ queryKey: queryKeys.me, queryFn: () => api.me() });
+        if (isConsoleOnly(next)) throw new SupportEnterError("console_only");
+        supportRef.current = true;
+        setSupport(true);
+        setMe(next);
+        setPersonaState(next.personas[0] ?? null);
+        setStatus("signedIn");
+      } catch (e) {
+        api.setToken(null);
+        qc.clear();
+        throw e instanceof SupportEnterError ? e : new SupportEnterError("invalid");
+      }
+    },
+    [qc],
+  );
+
+  const endSupportSession = useCallback(async () => {
+    // The support token lived only in memory; the member's own stored session is not touched.
+    api.setToken(null);
+    supportRef.current = false;
+    setSupport(false);
     qc.clear();
     setMe(null);
     setPersonaState(null);
     setStatus("signedOut");
   }, [qc]);
 
+  const signOut = useCallback(async () => {
+    if (supportRef.current) return endSupportSession();
+    // Onboarding drafts on this device go with the session (spec 045, 2.6); the server runs stay.
+    await clearDeviceJourneys(me?.activeTenantId, me?.user.id);
+    await identity.signOut();
+    await api.signOut();
+    await store.del(PERSONA_KEY);
+    // Remote config (spec 042, 6.5): the Member Config goes, the Bootstrap Config stays.
+    forgetMemberConfig();
+    qc.clear();
+    setMe(null);
+    setPersonaState(null);
+    setStatus("signedOut");
+  }, [qc, me, endSupportSession]);
+
   const setPersona = useCallback(
     async (p: Persona) => {
       if (!me?.personas.includes(p)) return;
       setPersonaState(p);
-      await store.set(PERSONA_KEY, p);
+      // A support session never rewrites this device's remembered persona.
+      if (!supportRef.current) await store.set(PERSONA_KEY, p);
     },
     [me],
   );
 
   const value = useMemo(
-    () => ({ status, me, persona, signIn, signOut, setPersona }),
-    [status, me, persona, signIn, signOut, setPersona],
+    () => ({
+      status,
+      me,
+      persona,
+      signIn,
+      verifyTwoFactor,
+      signOut,
+      setPersona,
+      support,
+      enterSupportSession,
+      endSupportSession,
+    }),
+    [
+      status,
+      me,
+      persona,
+      signIn,
+      verifyTwoFactor,
+      signOut,
+      setPersona,
+      support,
+      enterSupportSession,
+      endSupportSession,
+    ],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

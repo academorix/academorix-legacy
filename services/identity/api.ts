@@ -12,6 +12,7 @@ import { idempotent } from "../lib/idempotency";
 import { authDataFor } from "./auth";
 import { getAuth } from "./better-auth";
 import { idempotencyStore } from "./cache";
+import { CREDENTIAL_REFUSAL, isCredentialRoute, isImpersonatedRequest } from "./impersonation";
 import { cluster } from "../lib/cache-cluster";
 import { db } from "./db";
 import { MembershipRow, PersonRow } from "./entities";
@@ -22,6 +23,12 @@ import { getOrm } from "./orm";
 export const betterAuth = api.raw(
   { expose: true, auth: false, method: "*", path: "/auth/*path", sensitive: true },
   async (req, resp) => {
+    // Support access (spec 046): an Impersonation Session never changes a credential.
+    if (isCredentialRoute(req.url ?? "") && (await isImpersonatedRequest(req.headers))) {
+      resp.writeHead(412, { "content-type": "application/json" });
+      resp.end(JSON.stringify({ code: "failed_precondition", message: CREDENTIAL_REFUSAL }));
+      return;
+    }
     const { toNodeHandler } = await import("better-auth/node");
     await toNodeHandler(getAuth())(req, resp);
   },
@@ -98,6 +105,8 @@ export const switchTenant = api(
   async (req: SwitchTenantRequest): Promise<TenancySnapshotWire> =>
     guard(async () => {
       const a = caller();
+      // A cookie / bearer session, or the mobile app's JWT (its `sid` claim names the session
+      // it was minted from). An API key or a JWT without `sid` has no session to switch.
       if (!a.sessionID)
         throw APIError.failedPrecondition(
           "switching needs a session; sign in again to get a new token",
@@ -106,11 +115,21 @@ export const switchTenant = api(
         idempotencyStore,
         { tenant: null, op: `switchTenant:${a.userID}`, key: req.idempotencyKey },
         async () => {
+          // An academy-scope Impersonation Session stays inside its academy (spec 046).
+          if (a.actingFor?.grantScope === "academy" && req.tenantId !== a.tenantID)
+            throw APIError.notFound("academy not found");
           const m = req.tenantId.startsWith("ten_")
             ? await membershipOf(a.userID, req.tenantId)
             : null;
           if (!m) throw APIError.notFound("academy not found");
-          await db.exec`UPDATE session SET "activeTenantId" = ${req.tenantId} WHERE id = ${a.sessionID} AND "userId" = ${fromPublicId("user", a.userID)}`;
+          // Only a live session of this user: a JWT can outlive its session (sign-out,
+          // revocation) by up to its own lifetime, and then there is nothing to switch.
+          const moved = await db.queryRow<{ id: string }>`
+            UPDATE session SET "activeTenantId" = ${req.tenantId}
+            WHERE id = ${a.sessionID} AND "userId" = ${fromPublicId("user", a.userID)}
+              AND "expiresAt" > now()
+            RETURNING id`;
+          if (!moved) throw APIError.unauthenticated("the session has ended; sign in again");
           await withUser(a.userID, (em) =>
             em.nativeUpdate(MembershipRow, { id: m.id }, { lastActiveAt: new Date() }),
           );
@@ -122,6 +141,7 @@ export const switchTenant = api(
               personID: a.personID,
               sessionID: a.sessionID,
               activeTenantId: req.tenantId,
+              impersonationId: a.actingFor?.sessionID ?? null,
             },
             null,
           );

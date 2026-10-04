@@ -106,6 +106,18 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     label: "Change academy notification defaults",
   },
   "notifications.deliveries.retry": { group: "Communication", label: "Retry failed deliveries" },
+  // marketing (spec 048) — promotional messages, kept apart from operational communication
+  "marketing.view": { group: "Marketing", label: "See campaigns, audiences and results" },
+  "marketing.manage": {
+    group: "Marketing",
+    label: "Create and send campaigns, audiences and templates",
+    description: "Promotional messages reach only guardians and adult athletes who opted in.",
+  },
+  "marketing.approve": {
+    group: "Marketing",
+    label: "Approve large campaigns",
+    description: "A campaign over the approval threshold needs a second member's approval.",
+  },
   // messaging (agent-care)
   "messages.send": {
     group: "Communication",

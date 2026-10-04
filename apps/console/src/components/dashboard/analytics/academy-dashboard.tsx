@@ -11,6 +11,8 @@ import { SummariseChip, useAssistantContext } from "../assistant";
 import { EventRow } from "../event-row";
 import { formatWeekday } from "../format";
 import { useOverview } from "../refine";
+import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
+
 import { OnboardingChecklist } from "../onboarding/onboarding-checklist";
 import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { ChartCard } from "./chart-card";
@@ -76,6 +78,8 @@ export function AcademyDashboard() {
 
       {/* First-run setup for a self-served academy (hidden for the demo academy). */}
       <OnboardingChecklist />
+      {/* A journey left with "Finish later" (spec 045). */}
+      <OnboardingResumeCard />
 
       {q.isError ? (
         <Panel title={t("console.analytics.overview.kpis")}>

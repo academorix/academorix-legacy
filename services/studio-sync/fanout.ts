@@ -1,0 +1,43 @@
+import { Subscription } from "encore.dev/pubsub";
+import { studio } from "~encore/clients";
+
+import { RoomRelay } from "../lib/realtime/relay";
+import { relayLog, relaySeq } from "./cache";
+import { boardFanout } from "./events";
+import { BoardHub, type BoardEvent } from "./hub";
+
+/*
+ * This instance's board hub and relay. Loading and persisting go through studio's internal
+ * endpoints from inside the stream handler, so they run as the connection's Member (tenant,
+ * read / edit permission and RLS all from that AuthData).
+ */
+
+let hubRef: BoardHub | null = null;
+
+export const relay = new RoomRelay<BoardEvent>(
+  { seq: relaySeq, log: relayLog },
+  (m) => boardFanout.publish(m),
+  (room, seq, ev) => hubRef?.deliver(room, seq, ev),
+);
+
+export const hub = new BoardHub(relay, {
+  load: async (id) => {
+    const d = await studio.studioBoardDocument({ id });
+    return { state: d.state, canEdit: d.canEdit };
+  },
+  save: async (id, state) => {
+    await studio.saveStudioBoardDocument({ id, update: state });
+  },
+});
+hubRef = hub;
+
+export const materializeBoardFanout = async (m: {
+  room: string;
+  seq: number;
+  origin: string;
+  payload: string;
+}) => relay.materialize(m);
+
+export const fanoutLog = new Subscription(boardFanout, "studio-sync-fanout-log", {
+  handler: materializeBoardFanout,
+});

@@ -1,4 +1,4 @@
-import type { AdminStructure, SettingsValues } from "@academorix/api";
+import type { AdminStructure, CapabilityKey, SettingsValues } from "@academorix/api";
 import { BUSINESS_TYPES, sport, type BusinessType } from "@academorix/domain";
 import type { ReactNode } from "react";
 
@@ -42,6 +42,13 @@ export interface CardSpec {
   fields?: (ctx: SpecContext) => readonly F[];
   rows?: (ctx: SpecContext) => readonly RowSpec[];
   render?: (ctx: SpecContext) => ReactNode;
+  /**
+   * An entitlement (spec 042): the card's controls show only when the academy's Member Config
+   * includes this capability (plan ∩ flags); otherwise `capabilityNote`. Display guidance — the
+   * API decides on save.
+   */
+  capability?: CapabilityKey;
+  capabilityNote?: string;
 }
 
 export interface PageSpec {
@@ -115,7 +122,6 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
     defaults: ({ structure }) => ({
       name: structure.tenant.name,
       businessType: structure.tenant.businessType,
-      brandColor: "#0E7C66",
       reportingCurrency: structure.tenant.reportingCurrency,
     }),
     cards: [
@@ -140,16 +146,17 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
         ],
       },
       {
+        // Spec 043: logo, colours, typeface and corners moved to their own page.
         id: "brand",
         title: "Brand",
-        helper: "Tints the family and coach apps. Volt stays the action colour.",
-        fields: () => [text("brandColor", "Brand colour (hex)", { placeholder: "#0E7C66" })],
+        helper: "Logo, colours, typeface and corners are set in Settings → Branding.",
+        fields: () => [],
         rows: () => [
           {
-            id: "logo",
-            label: "Logo",
-            value: () => "Not uploaded",
-            description: "Uploads arrive with the files service.",
+            id: "branding",
+            label: "Branding",
+            value: () => "Settings → Branding",
+            description: "Previewed on the console, the phone app and email before you save.",
           },
         ],
       },

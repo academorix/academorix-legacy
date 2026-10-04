@@ -43,6 +43,7 @@ export type AuditTargetType =
   | "grant"
   | "sport"
   | "settings"
+  | "setting"
   | "medical_card"
   | "pickup_person"
   | "incident"
@@ -99,9 +100,20 @@ export type AuditTargetType =
   | "wearable_connection"
   | "epts_request"
   | "calendar_connection"
-  | "global_person";
+  | "global_person"
+  // support access (spec 046)
+  | "support_grant"
+  | "support_session"
+  // marketing (spec 048)
+  | "campaign"
+  | "audience"
+  | "marketing_template"
+  | "marketing_consent"
+  | "provider_config";
 
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
+  support_grant: "Support access",
+  support_session: "Support session",
   athlete: "Athlete",
   message_thread: "Message thread",
   message: "Message",
@@ -135,6 +147,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   grant: "Access grant",
   sport: "Sport",
   settings: "Settings",
+  setting: "Setting",
   medical_card: "Medical card",
   pickup_person: "Pickup person",
   incident: "Incident report",
@@ -188,12 +201,18 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   global_person: "Academorix ID",
   membership: "Membership",
   announcement: "Announcement",
+  campaign: "Campaign",
+  audience: "Audience",
+  marketing_template: "Marketing template",
+  marketing_consent: "Marketing consent",
+  provider_config: "Messaging provider",
 };
 
 /** Which area of the product an action belongs to (the viewer's module filter). */
 export type AuditModule =
   | "athletes"
   | "communication"
+  | "marketing"
   | "medical"
   | "enrollment"
   | "billing"
@@ -340,6 +359,54 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "announcement.sent": a("Announcement sent", "communication", "announcement", "create"),
+  // marketing (spec 048): every campaign step, consent change and provider change
+  "campaign.created": a("Campaign created", "marketing", "campaign", "create"),
+  "campaign.updated": a("Campaign updated", "marketing", "campaign", "update"),
+  "campaign.scheduled": a("Campaign scheduled", "marketing", "campaign", "transition"),
+  "campaign.approved": a("Campaign approved", "marketing", "campaign", "transition"),
+  "campaign.sent": a("Campaign sent", "marketing", "campaign", "transition"),
+  "campaign.cancelled": a("Campaign cancelled", "marketing", "campaign", "transition"),
+  "campaign.test_sent": a("Campaign test sent", "marketing", "campaign", "create"),
+  "audience.saved": a("Audience saved", "marketing", "audience", "update"),
+  "marketing_template.saved": a(
+    "Marketing template saved",
+    "marketing",
+    "marketing_template",
+    "update",
+  ),
+  "marketing_consent.recorded": a(
+    "Marketing consent recorded",
+    "marketing",
+    "marketing_consent",
+    "create",
+  ),
+  "marketing_settings.changed": a("Marketing settings changed", "marketing", "settings", "update"),
+  "provider_config.changed": a(
+    "Messaging provider changed",
+    "marketing",
+    "provider_config",
+    "update",
+    "security",
+  ),
+  "provider_config.credentials_set": a(
+    "Messaging provider credentials replaced",
+    "marketing",
+    "provider_config",
+    "update",
+    "security",
+  ),
+  "provider_config.verified": a(
+    "Messaging provider verified",
+    "marketing",
+    "provider_config",
+    "transition",
+  ),
+  "provider_config.paused": a(
+    "Messaging provider paused",
+    "marketing",
+    "provider_config",
+    "transition",
+  ),
   // structure / seasons
   "season.created": a("Season created", "structure", "season", "create"),
   "season.status_changed": a("Season status changed", "structure", "season", "transition"),
@@ -409,9 +476,17 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "emergency.sent": a("Emergency broadcast sent", "safety", "emergency", "create", "safeguarding"),
   // settings
   "settings.updated": a("Settings changed", "settings", "settings", "update"),
+  // settings framework (spec 049): one key at one scope; values masked by sensitivity
+  "setting.changed": a("Setting changed", "settings", "setting", "update"),
+  "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // remote config (042): a Platform Operator overrode a feature flag for this academy
+  "feature_flag.overridden": a("Feature flag changed", "settings", "settings", "update"),
+  // onboarding (045): "start with sample data" and its one-click removal (size + row counts)
+  "sample_data.loaded": a("Sample data loaded", "settings", "settings", "create"),
+  "sample_data.removed": a("Sample data removed", "settings", "settings", "delete"),
   "policy.updated": a("Policy changed", "settings", "policy", "update"),
   "sport.terminology_changed": a("Sport terminology changed", "settings", "sport", "update"),
   // enrollment & CRM (M4)
@@ -722,6 +797,49 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
   ),
   "global_person.registered": a("Academorix ID issued", "athletes", "global_person", "create"),
+  // support access (spec 046): grants, operator sessions and every request served in one
+  "support_grant.created": a(
+    "Support access granted",
+    "access",
+    "support_grant",
+    "create",
+    "security",
+  ),
+  "support_grant.revoked": a(
+    "Support access revoked",
+    "access",
+    "support_grant",
+    "transition",
+    "security",
+  ),
+  "support_grant.expired": a(
+    "Support access expired",
+    "access",
+    "support_grant",
+    "transition",
+    "security",
+  ),
+  "support_session.entered": a(
+    "Support session started",
+    "access",
+    "support_session",
+    "create",
+    "security",
+  ),
+  "support_session.ended": a(
+    "Support session ended",
+    "access",
+    "support_session",
+    "transition",
+    "security",
+  ),
+  "support_session.requested": a(
+    "Support session request",
+    "access",
+    "support_session",
+    "view",
+    "security",
+  ),
   // access (reads of sensitive records — the "who viewed" projection)
   "record.viewed": a("Record viewed", "access", "athlete", "view", "access"),
   "record.exported": a("Record exported", "access", "athlete", "export", "access"),
@@ -732,6 +850,7 @@ export type AuditAction = keyof typeof AUDIT_ACTIONS;
 export const AUDIT_MODULE_LABELS: Record<AuditModule, string> = {
   athletes: "Athletes",
   communication: "Communication",
+  marketing: "Marketing",
   medical: "Medical",
   enrollment: "Enrollment & CRM",
   billing: "Billing",

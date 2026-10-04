@@ -1,0 +1,278 @@
+import {
+  CONFIG_PLATFORMS,
+  FLAG_CATALOGUE,
+  layerFlags,
+  permissiveRelease,
+  type AppEnv,
+  type ConfigPlatform,
+  type EffectiveFlags,
+  type FlagLayer,
+  type PlatformStatus,
+  type ReleasePolicy,
+} from "@academorix/api";
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import log from "encore.dev/log";
+
+import { envConfig } from "../lib/env-config";
+import { getOrm } from "./orm";
+
+/*
+ * The override store (global / tenant / user), release policy and platform status. The tenant
+ * layer is tenant-owned (RLS ENABLE + FORCE) and read only inside `withTenant` with the tenant
+ * from AuthData (or, for an operator write, the academy the operator names). Global tables are
+ * read through `withGlobal`. An absent row is the built-in default; nothing is ever seeded.
+ */
+
+/** The catalogue's environment for this Encore environment (local / test → development). */
+export function flagEnv(): AppEnv {
+  const name = envConfig().name;
+  return name === "production" ? "production" : name === "staging" ? "staging" : "development";
+}
+
+type Overrides = Record<string, unknown>;
+const toMap = (rows: { key: string; value: unknown }[]): Overrides =>
+  Object.fromEntries(rows.map((r) => [r.key, r.value]));
+
+export async function globalOverrides(): Promise<Overrides> {
+  return withGlobal(await getOrm(), async (em) =>
+    toMap(await em.execute(`SELECT key, value FROM flag_overrides_global`)),
+  );
+}
+
+export async function tenantOverrides(tenantID: string): Promise<Overrides> {
+  return withTenant(await getOrm(), { tenantID }, async (em) =>
+    toMap(
+      await em.execute(`SELECT key, value FROM flag_overrides_tenant WHERE tenant_id = ?::uuid`, [
+        fromPublicId("tenant", tenantID),
+      ]),
+    ),
+  );
+}
+
+export async function userOverrides(userID: string): Promise<Overrides> {
+  return withGlobal(await getOrm(), async (em) =>
+    toMap(
+      await em.execute(`SELECT key, value FROM flag_overrides_user WHERE user_id = ?`, [
+        fromPublicId("user", userID),
+      ]),
+    ),
+  );
+}
+
+/**
+ * Effective flags for a caller (or for nobody: the bootstrap's global flags). When the store
+ * cannot be read the answer is the catalogue default with `source: "defaults"` (Requirement 9.2).
+ */
+export async function effectiveFlags(
+  who: { tenantID: string | null; userID: string } | null,
+): Promise<EffectiveFlags> {
+  const env = flagEnv();
+  try {
+    const [global, tenant, user] = await Promise.all([
+      globalOverrides(),
+      who?.tenantID ? tenantOverrides(who.tenantID) : Promise.resolve({}),
+      who ? userOverrides(who.userID) : Promise.resolve({}),
+    ]);
+    return { source: "store", values: layerFlags(FLAG_CATALOGUE, env, { global, tenant, user }) };
+  } catch (e) {
+    log.warn("config: flag store unreachable, serving catalogue defaults", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    return { source: "defaults", values: layerFlags(FLAG_CATALOGUE, env) };
+  }
+}
+
+interface PolicyRow {
+  platform: string;
+  minimum_version: string;
+  force_update_below: string;
+  update_url: string | null;
+}
+
+export async function releasePolicies(): Promise<ReleasePolicy[]> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<PolicyRow[]>(
+      `SELECT platform, minimum_version, force_update_below, update_url FROM release_policies`,
+    ),
+  );
+  return CONFIG_PLATFORMS.map((platform) => {
+    const r = rows.find((x) => x.platform === platform);
+    return r
+      ? {
+          platform,
+          minimumVersion: r.minimum_version,
+          forceUpdateBelow: r.force_update_below,
+          updateUrl: r.update_url,
+        }
+      : permissiveRelease(platform);
+  });
+}
+
+export async function platformStatus(): Promise<PlatformStatus> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ state: string; message: string | null; until: Date | string | null }[]>(
+      `SELECT state, message, until FROM platform_status WHERE id = 1`,
+    ),
+  );
+  const r = rows[0];
+  if (!r) return { state: "operational", message: null, until: null };
+  return {
+    state: r.state === "maintenance" ? "maintenance" : "operational",
+    message: r.message,
+    until: r.until ? new Date(r.until).toISOString() : null,
+  };
+}
+
+// --- writes (operator only; internal.ts checks the Operator Flag) ----------------------------
+
+const TABLE: Record<FlagLayer, string> = {
+  global: "flag_overrides_global",
+  tenant: "flag_overrides_tenant",
+  user: "flag_overrides_user",
+};
+
+/**
+ * Subject column + value for the layer. The tenant layer names its tenant explicitly (from
+ * AuthData via the caller) as well as running under RLS: both layers, always.
+ */
+function subjectWhere(
+  layer: FlagLayer,
+  userUuid: string | null,
+  tenantUuid: string | null,
+): { sql: string; args: unknown[] } {
+  if (layer === "user") return { sql: " AND user_id = ?", args: [userUuid] };
+  if (layer === "tenant") return { sql: " AND tenant_id = ?::uuid", args: [tenantUuid] };
+  return { sql: "", args: [] };
+}
+
+/**
+ * Set (value) or remove (null) one override inside `em`'s transaction and append the history
+ * row. Returns the value before (null = none).
+ */
+export async function writeOverride(
+  em: EntityManager,
+  w: {
+    layer: FlagLayer;
+    tenantUuid: string | null;
+    userUuid: string | null;
+    key: string;
+    value: unknown;
+    actorUuid: string;
+    reason: string;
+    idempotencyKey: string | null;
+    historyId: string;
+  },
+): Promise<{ before: unknown }> {
+  const t = TABLE[w.layer];
+  const where = subjectWhere(w.layer, w.userUuid, w.tenantUuid);
+  const prev = await em.execute<{ value: unknown }[]>(
+    `SELECT value FROM ${t} WHERE key = ?${where.sql} FOR UPDATE`,
+    [w.key, ...where.args],
+  );
+  const before = prev[0]?.value ?? null;
+  if (w.value === null) {
+    await em.execute(`DELETE FROM ${t} WHERE key = ?${where.sql}`, [w.key, ...where.args]);
+  } else if (w.layer === "global") {
+    await em.execute(
+      `INSERT INTO flag_overrides_global (key, value, updated_by, updated_at)
+       VALUES (?, ?::jsonb, ?, now())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by,
+         updated_at = now()`,
+      [w.key, JSON.stringify(w.value), w.actorUuid],
+    );
+  } else if (w.layer === "tenant") {
+    await em.execute(
+      `INSERT INTO flag_overrides_tenant (tenant_id, key, value, updated_by, updated_at)
+       VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?::jsonb, ?, now())
+       ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value,
+         updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [w.key, JSON.stringify(w.value), w.actorUuid],
+    );
+  } else {
+    await em.execute(
+      `INSERT INTO flag_overrides_user (user_id, key, value, updated_by, updated_at)
+       VALUES (?, ?, ?::jsonb, ?, now())
+       ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value,
+         updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [w.userUuid, w.key, JSON.stringify(w.value), w.actorUuid],
+    );
+  }
+  await em.execute(
+    `INSERT INTO override_history (id, layer, subject, key, before, after, reason, actor,
+       idempotency_key, at)
+     VALUES (?, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, ?, now())`,
+    [
+      w.historyId,
+      w.layer,
+      w.layer === "tenant" ? w.tenantUuid : w.layer === "user" ? w.userUuid : null,
+      w.key,
+      before === null ? null : JSON.stringify(before),
+      w.value === null ? null : JSON.stringify(w.value),
+      w.reason,
+      w.actorUuid,
+      w.idempotencyKey,
+    ],
+  );
+  return { before };
+}
+
+/** Run a write for the layer: tenant through withTenant (RLS), the others through withGlobal. */
+export async function inLayer<T>(
+  layer: FlagLayer,
+  tenantID: string | null,
+  fn: (em: EntityManager) => Promise<T>,
+): Promise<T> {
+  const orm = await getOrm();
+  return layer === "tenant" ? withTenant(orm, { tenantID }, fn) : withGlobal(orm, fn);
+}
+
+export async function listOverrides(
+  layer: FlagLayer,
+  tenantID: string | null,
+  userUuid: string | null,
+): Promise<{ key: string; value: unknown; updatedAt: string }[]> {
+  const where = subjectWhere(layer, userUuid, tenantID ? fromPublicId("tenant", tenantID) : null);
+  const rows = await inLayer(layer, tenantID, (em) =>
+    em.execute<{ key: string; value: unknown; updated_at: Date | string }[]>(
+      `SELECT key, value, updated_at FROM ${TABLE[layer]} WHERE true${where.sql} ORDER BY key`,
+      where.args,
+    ),
+  );
+  return rows.map((r) => ({
+    key: r.key,
+    value: r.value,
+    updatedAt: new Date(r.updated_at).toISOString(),
+  }));
+}
+
+export async function writeReleasePolicy(p: ReleasePolicy & { actorUuid: string }): Promise<void> {
+  await withGlobal(await getOrm(), (em) =>
+    em.execute(
+      `INSERT INTO release_policies (platform, minimum_version, force_update_below, update_url,
+         updated_by, updated_at)
+       VALUES (?, ?, ?, ?, ?, now())
+       ON CONFLICT (platform) DO UPDATE SET minimum_version = EXCLUDED.minimum_version,
+         force_update_below = EXCLUDED.force_update_below, update_url = EXCLUDED.update_url,
+         updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [p.platform, p.minimumVersion, p.forceUpdateBelow, p.updateUrl, p.actorUuid],
+    ),
+  );
+}
+
+export async function writePlatformStatus(
+  s: PlatformStatus & { actorUuid: string },
+): Promise<void> {
+  await withGlobal(await getOrm(), (em) =>
+    em.execute(
+      `INSERT INTO platform_status (id, state, message, until, updated_by, updated_at)
+       VALUES (1, ?, ?, ?, ?, now())
+       ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state, message = EXCLUDED.message,
+         until = EXCLUDED.until, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [s.state, s.message, s.until, s.actorUuid],
+    ),
+  );
+}
+
+export const isPlatform = (p: string): p is ConfigPlatform =>
+  (CONFIG_PLATFORMS as readonly string[]).includes(p);

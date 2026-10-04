@@ -1,0 +1,345 @@
+import { taxRegimeFor } from "./commerce/tax";
+import type { NotificationCategory, NotificationChannel } from "./notifications";
+import type { SignupCountry } from "./signup";
+import type { SportKey } from "./sports";
+
+/*
+ * Onboarding (spec 045) — the coded journeys and their pure rules, shared by
+ * `services/onboarding`, `@academorix/api` and both apps. No I/O here.
+ *
+ *   personal  every member, first sign-in, any surface: language → appearance →
+ *             notifications → preferences → security → (celebration)
+ *   academy   the founder after sign-up, console only: profile → sports → branding →
+ *             structure → staff → fees → sample → (celebration)
+ *
+ * A Journey Run moves forward only: `completed ∪ skipped` grows, the status goes
+ * not_started → in_progress → complete, and completing or skipping the last step completes the
+ * run exactly once (Property 3). The Draft is the current step's unsaved answers; on resume the
+ * newer of the device copy and the server copy wins (Property 2).
+ */
+
+export type JourneyId = "personal" | "academy";
+export const JOURNEYS: readonly JourneyId[] = ["personal", "academy"];
+export const isJourneyId = (v: unknown): v is JourneyId => JOURNEYS.some((j) => j === v);
+
+export const PERSONAL_STEPS = [
+  "language",
+  "appearance",
+  "notifications",
+  "preferences",
+  "security",
+] as const;
+export type PersonalStepId = (typeof PERSONAL_STEPS)[number];
+
+/**
+ * The essentials, in dependency order: sports before structure (teams need a sport), structure
+ * before staff (a coach is invited to teams), fees after the country is known.
+ */
+export const ACADEMY_STEPS = [
+  "profile",
+  "sports",
+  "branding",
+  "structure",
+  "staff",
+  "fees",
+  "sample",
+] as const;
+export type AcademyStepId = (typeof ACADEMY_STEPS)[number];
+
+export type StepId = PersonalStepId | AcademyStepId;
+
+export const JOURNEY_STEPS: Readonly<Record<JourneyId, readonly StepId[]>> = {
+  personal: PERSONAL_STEPS,
+  academy: ACADEMY_STEPS,
+};
+
+export const isStepOf = (journey: JourneyId, step: unknown): step is StepId =>
+  JOURNEY_STEPS[journey].some((s) => s === step);
+
+export type OnboardingSurface = "console" | "mobile";
+
+/**
+ * Steps a member sees, in definition order. Every personal step applies on both surfaces; the
+ * surface changes a step's content (the console has no push primer and offers email digests,
+ * the app offers biometric unlock), not the list. The academy journey runs on the console only.
+ */
+export function journeySteps(journey: JourneyId, surface: OnboardingSurface): readonly StepId[] {
+  if (journey === "academy" && surface === "mobile") return [];
+  return JOURNEY_STEPS[journey];
+}
+
+// --- runs ------------------------------------------------------------------------------------
+
+export type RunStatus = "not_started" | "in_progress" | "complete";
+
+/** Answers are plain values only: never a credential, a token or an uploaded file. */
+export type StepAnswers = Readonly<
+  Record<string, string | number | boolean | readonly string[] | null>
+>;
+
+export interface DraftEnvelope {
+  stepId: StepId;
+  answers: StepAnswers;
+  /** ISO time the device wrote it. */
+  updatedAt: string;
+  device: OnboardingSurface;
+}
+
+export interface RunState {
+  journey: JourneyId;
+  status: RunStatus;
+  currentStep: StepId | null;
+  completed: readonly StepId[];
+  skipped: readonly StepId[];
+  /** The answers of finished steps, by step. */
+  answers: Readonly<Partial<Record<StepId, StepAnswers>>>;
+  draft: DraftEnvelope | null;
+  /** Set by "Finish later"; cleared when the member continues. Keeps the run from auto-opening. */
+  deferredAt: string | null;
+}
+
+export type RunAction =
+  | { kind: "complete"; stepId: StepId; answers: StepAnswers }
+  | { kind: "skip"; stepId: StepId }
+  | { kind: "finish_later" }
+  | { kind: "resume" };
+
+export class RunTransitionError extends Error {
+  constructor(readonly reason: "unknown_step" | "already_complete") {
+    super(
+      reason === "unknown_step"
+        ? "That step isn't part of this journey"
+        : "This journey is complete",
+    );
+    this.name = "RunTransitionError";
+  }
+}
+
+export function newRun(journey: JourneyId): RunState {
+  return {
+    journey,
+    status: "not_started",
+    currentStep: JOURNEY_STEPS[journey][0] ?? null,
+    completed: [],
+    skipped: [],
+    answers: {},
+    draft: null,
+    deferredAt: null,
+  };
+}
+
+/** The first step neither completed nor skipped, in definition order; null when none is left. */
+export function nextStep(
+  journey: JourneyId,
+  completed: readonly StepId[],
+  skipped: readonly StepId[],
+): StepId | null {
+  return JOURNEY_STEPS[journey].find((s) => !completed.includes(s) && !skipped.includes(s)) ?? null;
+}
+
+/**
+ * Apply one action. Completing a step that was skipped moves it to completed (a member can come
+ * back and do it); skipping a completed step is a no-op. Completing or skipping is accepted for
+ * any step of the journey, not only the current one, so a member may go back.
+ */
+export function reduceRun(run: RunState, action: RunAction, now: Date = new Date()): RunState {
+  if (action.kind === "finish_later")
+    return run.status === "complete"
+      ? run
+      : { ...run, status: "in_progress", deferredAt: now.toISOString() };
+  if (action.kind === "resume")
+    return run.status === "complete" ? run : { ...run, deferredAt: null };
+  if (!isStepOf(run.journey, action.stepId)) throw new RunTransitionError("unknown_step");
+  const id = action.stepId;
+  let completed = run.completed;
+  let skipped = run.skipped;
+  let answers = run.answers;
+  if (action.kind === "complete") {
+    if (!completed.includes(id)) completed = [...completed, id];
+    skipped = skipped.filter((s) => s !== id);
+    answers = { ...answers, [id]: action.answers };
+  } else if (!completed.includes(id) && !skipped.includes(id)) {
+    skipped = [...skipped, id];
+  }
+  const next = nextStep(run.journey, completed, skipped);
+  const draft = run.draft && run.draft.stepId === id ? null : run.draft;
+  if (run.status === "complete") return { ...run, completed, skipped, answers, draft };
+  return {
+    ...run,
+    completed,
+    skipped,
+    answers,
+    draft,
+    currentStep: next,
+    status: next === null ? "complete" : "in_progress",
+    deferredAt: null,
+  };
+}
+
+/** Newest wins (by `updatedAt`); ties keep the server copy. */
+export function pickDraft(
+  server: DraftEnvelope | null,
+  local: DraftEnvelope | null,
+): DraftEnvelope | null {
+  if (!local) return server;
+  if (!server) return local;
+  return Date.parse(local.updatedAt) > Date.parse(server.updatedAt) ? local : server;
+}
+
+/** Whether a surface should open the journey by itself (before the home screen). */
+export function shouldAutoOpen(run: Pick<RunState, "status" | "deferredAt"> | null): boolean {
+  if (!run) return false;
+  return run.status === "not_started" || (run.status === "in_progress" && run.deferredAt === null);
+}
+
+// --- sample data -----------------------------------------------------------------------------
+
+/** `docs/staging.md` "Plan: per-tenant sample data": the generator's entry point takes these. */
+export type SampleSize = "none" | "minimal" | "full";
+export const SAMPLE_SIZES: readonly SampleSize[] = ["none", "minimal", "full"];
+export const isSampleSize = (v: unknown): v is SampleSize => SAMPLE_SIZES.some((s) => s === v);
+
+export type SampleStatus = "none" | "loading" | "loaded" | "failed" | "removed";
+
+// --- personal: notifications -----------------------------------------------------------------
+
+/** The categories the notifications step shows (the rest keep the member's current settings). */
+export const ONBOARDING_NOTIFICATION_CATEGORIES: readonly NotificationCategory[] = [
+  "schedule",
+  "safeguarding",
+  "payments",
+  "documents",
+  "messages",
+  "announcements",
+  "marketing",
+];
+export const ONBOARDING_NOTIFICATION_CHANNELS: readonly NotificationChannel[] = ["push", "email"];
+
+/**
+ * Criterion 3.2: push on for schedule, safety and payments; email on for payments and
+ * documents; marketing off. Mandatory cells stay on whatever this says (`isLockedCell`).
+ */
+export function onboardingNotificationDefaults(): Record<
+  NotificationCategory,
+  Partial<Record<NotificationChannel, boolean>>
+> {
+  const push = new Set<NotificationCategory>(["schedule", "safeguarding", "payments"]);
+  const email = new Set<NotificationCategory>(["payments", "documents"]);
+  return Object.fromEntries(
+    ONBOARDING_NOTIFICATION_CATEGORIES.map((c) => [c, { push: push.has(c), email: email.has(c) }]),
+  ) as Record<NotificationCategory, Partial<Record<NotificationChannel, boolean>>>;
+}
+
+export const ONBOARDING_QUIET_HOURS = { enabled: true, start: "21:00", end: "07:00" } as const;
+
+// --- personal: appearance ------------------------------------------------------------------
+
+/**
+ * Colour presets, identified by their neutral Product Names (spec 043 §8.6: Sky, Mint, Lavender,
+ * Coral, Cobalt, Indigo, Crimson, Tangerine, Emerald, Ink). `academy` is the identity preset (the
+ * academy's own colours). INTEGRATION(043): the token files and swatch images come from
+ * `@academorix/theming/presets`; the hex here is only the swatch dot beside the text label.
+ */
+export const COLOUR_PRESETS = [
+  { id: "academy", swatch: null },
+  { id: "sky", swatch: "#0EA5E9" },
+  { id: "mint", swatch: "#10B981" },
+  { id: "lavender", swatch: "#8B5CF6" },
+  { id: "coral", swatch: "#FF385C" },
+  { id: "cobalt", swatch: "#0052FF" },
+  { id: "indigo", swatch: "#5865F2" },
+  { id: "crimson", swatch: "#E50914" },
+  { id: "tangerine", swatch: "#FF6B00" },
+  { id: "emerald", swatch: "#1DB954" },
+  { id: "ink", swatch: "#111111" },
+] as const;
+export type ColourPresetId = (typeof COLOUR_PRESETS)[number]["id"];
+export const isColourPresetId = (v: unknown): v is ColourPresetId =>
+  COLOUR_PRESETS.some((p) => p.id === v);
+
+// --- academy: profile / fees -----------------------------------------------------------------
+
+export const ATHLETE_BANDS = ["up_to_50", "51_200", "201_500", "over_500"] as const;
+export type AthleteBand = (typeof ATHLETE_BANDS)[number];
+export const STAFF_BANDS = ["up_to_5", "6_20", "21_50", "over_50"] as const;
+export type StaffBand = (typeof STAFF_BANDS)[number];
+
+/**
+ * Criterion 7.2: the tax the fees step preselects for the academy's country — commerce's own
+ * regime table (`taxRegimeFor`), so onboarding and invoicing never disagree.
+ */
+export function onboardingTax(country: SignupCountry | string): {
+  rateBps: number;
+  taxNumberRequired: boolean;
+  zatca: boolean;
+} {
+  const r = taxRegimeFor(country);
+  return { rateBps: r.rateBps, taxNumberRequired: r.rateBps > 0, zatca: r.eInvoicing === "zatca" };
+}
+
+/** Payment methods the fees step offers (the Payments settings page's own values). */
+export const ONBOARDING_PAYMENT_METHODS = ["card", "apple_pay", "bank_transfer", "cash"] as const;
+export type OnboardingPaymentMethod = (typeof ONBOARDING_PAYMENT_METHODS)[number];
+
+// --- academy: structure templates --------------------------------------------------------------
+
+export interface StructureTemplate {
+  sport: SportKey;
+  /** Age groups offered, in order; `defaults` are preselected. */
+  ageGroups: readonly string[];
+  defaults: readonly string[];
+  /** Squad size a new team starts with. */
+  capacity: number;
+}
+
+const YOUTH = ["U6", "U8", "U10", "U12", "U14", "U16", "U18", "Adults"] as const;
+
+export const STRUCTURE_TEMPLATES: Readonly<Record<SportKey, StructureTemplate>> = {
+  football: { sport: "football", ageGroups: YOUTH, defaults: ["U8", "U10", "U12"], capacity: 18 },
+  basketball: {
+    sport: "basketball",
+    ageGroups: YOUTH,
+    defaults: ["U10", "U12", "U14"],
+    capacity: 12,
+  },
+  swimming: { sport: "swimming", ageGroups: YOUTH, defaults: ["U8", "U10", "U12"], capacity: 10 },
+  tennis: { sport: "tennis", ageGroups: YOUTH, defaults: ["U8", "U10", "U12"], capacity: 8 },
+  karate: { sport: "karate", ageGroups: YOUTH, defaults: ["U8", "U12", "U16"], capacity: 16 },
+  generic: { sport: "generic", ageGroups: YOUTH, defaults: ["U10", "U14"], capacity: 15 },
+};
+
+/** "Football U10" — the team name a template proposes (editable later). */
+export const templateTeamName = (sportName: string, ageGroup: string): string =>
+  `${sportName} ${ageGroup}`;
+
+/** The teams a template creates for the chosen sports × age groups, capped at `max`. */
+export function templateTeams(
+  picks: readonly { sport: SportKey; ageGroups: readonly string[] }[],
+  max = 24,
+): { sport: SportKey; ageGroup: string }[] {
+  const out: { sport: SportKey; ageGroup: string }[] = [];
+  for (const p of picks)
+    for (const g of STRUCTURE_TEMPLATES[p.sport].ageGroups)
+      if (p.ageGroups.includes(g) && out.length < max) out.push({ sport: p.sport, ageGroup: g });
+  return out;
+}
+
+/**
+ * The first season: the GCC school year. From May on it is the coming year (September → June,
+ * starting today once September has begun); January–April it is the current one, today → June.
+ */
+export function defaultSeason(today: Date): { name: string; startsOn: string; endsOn: string } {
+  const month = today.getUTCMonth(); // 0 = January
+  const y = month >= 4 ? today.getUTCFullYear() : today.getUTCFullYear() - 1;
+  const startsOn = month >= 4 && month < 8 ? `${y}-09-01` : isoDay(today);
+  return {
+    name: `${y}/${String((y + 1) % 100).padStart(2, "0")}`,
+    startsOn,
+    endsOn: `${y + 1}-06-30`,
+  };
+}
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Deterministic idempotency key for one owner write a step makes (retries replay, never duplicate). */
+export const stepWriteKey = (runId: string, stepId: StepId, record: string): string =>
+  `onb.${runId}.${stepId}.${record}`.replace(/[^A-Za-z0-9_.:-]/g, "-").slice(0, 128);

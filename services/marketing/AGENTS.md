@@ -1,0 +1,26 @@
+# marketing — agent notes
+
+- Never send directly: hand recipient × channel intents to notifications (`deliverMarketing`)
+  with `dedupeKey = mkt:<sendId>`. The `sends` row (UNIQUE campaign × occurrence × user ×
+  channel) is the idempotency unit; never insert a second row for a pair.
+- Consent is appended, never edited (`appendConsent`; the table has an append-only trigger).
+  Every append is mirrored to notifications (`syncMarketingConsent`) in the same flow.
+- Recipients come from people's `marketingRecipients` only — never build an audience from
+  athletes directly; minors are excluded there.
+- Personalisation is closed over `PERSONALISATION_FIELDS` (`@academorix/domain`). Never add a
+  child's name, date of birth or any medical / safeguarding detail as a field.
+- No address, number, IP address or message body per recipient is stored here; results are
+  counts and statuses.
+- Settings are `marketing.*` keys (`settings.ts`, INTEGRATION(049)); credentials are never
+  marketing's (notifications owns the SMS port and its encrypted credentials).
+
+## PII
+
+| Data                                    | Table                   | Class    | Notes                                                                         |
+| --------------------------------------- | ----------------------- | -------- | ----------------------------------------------------------------------------- |
+| Consent records (user, channel, value, source, text version, actor, evidence) | `consent_records` | internal | append-only; evidence is free text with "no personal details" guidance; staff with `marketing.view`, the person themself |
+| Recipient ids per send, status, reason  | `sends`                 | internal | user ids only; names resolved from identity per read, never stored            |
+| Unsubscribe token                       | `sends.unsubscribe_hash` | internal | SHA-256 only; the token itself lives only in the email                        |
+| Campaign / template content             | `campaigns`, `templates` | public  | the academy's own words; allow-listed placeholders, no child data            |
+| Audience filters                        | `audiences`, `campaigns.audience` | internal | ids and enums; a single send lists ≤ 10 user ids                    |
+| Recipient first name, language, team    | —                       | pii      | read from people at send time to personalise, never stored                    |

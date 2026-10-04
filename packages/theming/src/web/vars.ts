@@ -1,0 +1,66 @@
+/*
+ * The CSS variables a Theme Output sets on `:root` for one mode. One function, used by both the
+ * runtime (`applyTheme`) and the stored Pre-paint Theme, so what the pre-paint script applies
+ * before first paint is exactly what the runtime applies after compute (Property 7).
+ */
+
+import type { ThemeOutput } from "../core/compute";
+import { TOKEN_NAMES, type ColorMode, type ModePreference } from "../core/tokens";
+
+export type CssVars = Record<`--${string}`, string>;
+
+/** Every variable the runtime may set (so a switch back to baseline can remove them all). */
+export const MANAGED_VARS: readonly `--${string}`[] = [
+  ...TOKEN_NAMES.map((n) => `--${n}` as const),
+  "--radius",
+  "--field-radius",
+  "--font-sans",
+  "--font-display",
+  "--font-arabic",
+  "--font-arabic-display",
+];
+
+/** The variables for a mode. The baseline sets none: the stylesheet already is the baseline. */
+export function cssVariables(output: ThemeOutput, mode: ColorMode): CssVars {
+  if (output.isBaseline) return {};
+  const vars: CssVars = {};
+  for (const n of TOKEN_NAMES) vars[`--${n}`] = output[mode][n];
+  vars["--radius"] = output.radius.radius;
+  vars["--field-radius"] = output.radius.fieldRadius;
+  vars["--font-sans"] = output.fonts.sans;
+  vars["--font-display"] = output.fonts.display;
+  vars["--font-arabic"] = output.fonts.arabic;
+  vars["--font-arabic-display"] = output.fonts.arabicDisplay;
+  return vars;
+}
+
+/** Root font size for a text scale ("" = the stylesheet's own 100%). */
+export const rootFontSize = (scale: number): string => (scale === 1 ? "" : `${scale * 100}%`);
+
+/** What the Pre-paint Theme stores (small, JSON-safe, enough to paint without computing). */
+export interface PrePaintRecord {
+  v: 1;
+  hash: string;
+  mode: ModePreference;
+  vars: Record<ColorMode, CssVars>;
+  fontSize: string;
+  logo: ThemeOutput["logo"];
+  isBaseline: boolean;
+}
+
+export function prePaintRecord(output: ThemeOutput): PrePaintRecord {
+  return {
+    v: 1,
+    hash: output.hash,
+    mode: output.mode,
+    vars: { light: cssVariables(output, "light"), dark: cssVariables(output, "dark") },
+    fontSize: rootFontSize(output.textScale),
+    logo: output.logo,
+    isBaseline: output.isBaseline,
+  };
+}
+
+/** `system` → the OS scheme; otherwise the preference itself. */
+export function resolveMode(pref: ModePreference, prefersDark: boolean): ColorMode {
+  return pref === "system" ? (prefersDark ? "dark" : "light") : pref;
+}

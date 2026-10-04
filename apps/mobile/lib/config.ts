@@ -1,6 +1,8 @@
 import { isStrictEnv, moduleFlags, resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
 
+import { liveModules } from "./remote-config";
+
 /*
  * Build-time configuration (Expo inlines `EXPO_PUBLIC_*`; none is secret).
  *
@@ -18,11 +20,19 @@ export const APP_ENV = resolveAppEnv(process.env.EXPO_PUBLIC_APP_ENV);
 /** staging / production: a missing API URL is a config error; only pilot modules are on. */
 export const STRICT = isStrictEnv(APP_ENV);
 
-/** Whether a module (a key of `MODULE_FLAGS`) is shown in this build. */
-export const moduleOn = moduleFlags(APP_ENV, {
-  on: process.env.EXPO_PUBLIC_MODULES_ON,
-  off: process.env.EXPO_PUBLIC_MODULES_OFF,
-});
+/**
+ * Whether a module (a key of `MODULE_FLAGS`) is shown. Once a Member Config is known (spec 042,
+ * lib/remote-config.ts) its enabled set — plan entitlement ∩ effective flags — replaces the
+ * build-time default; the env lists still win. Display guidance: the API authorises each action.
+ */
+export const moduleOn = moduleFlags(
+  APP_ENV,
+  {
+    on: process.env.EXPO_PUBLIC_MODULES_ON,
+    off: process.env.EXPO_PUBLIC_MODULES_OFF,
+  },
+  liveModules,
+);
 
 /**
  * Why this build can't run, or null: a staging / production build without an API origin (or a

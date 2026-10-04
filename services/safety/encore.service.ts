@@ -1,6 +1,8 @@
 import { Service } from "encore.dev/service";
 
+import { impersonationGuard } from "../lib/impersonation";
 import { readOnlyGuard } from "../lib/read-only";
+import { supportRecorder } from "./support-recorder";
 
 /**
  * safety — Guardian safety & compliance (M11 special category):
@@ -15,4 +17,6 @@ import { readOnlyGuard } from "../lib/read-only";
  * Every medical read is logged, never cached on clients (gcTime: 0), and shown in the family
  * access log (minus safeguarding reads). Owner / admin never read safeguarding cases (tested).
  */
-export default new Service("safety", { middlewares: [readOnlyGuard] });
+export default new Service("safety", {
+  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+});

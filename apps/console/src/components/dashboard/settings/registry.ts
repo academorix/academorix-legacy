@@ -17,6 +17,7 @@ import {
   ListUl,
   Lock,
   MapPin,
+  Palette,
   Persons,
   Receipt,
   Shield,
@@ -62,8 +63,17 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     label: "Academy profile",
     level: "tenant",
     icon: House,
-    description: "Name, logo, brand colour and business type.",
-    keywords: ["logo", "brand", "name"],
+    description: "Name, business type and reporting currency.",
+    keywords: ["name", "currency"],
+  },
+  {
+    // Spec 043. Branding ships on every plan; INTEGRATION(042): `requires` a plan flag later.
+    id: "branding",
+    label: "Branding",
+    level: "tenant",
+    icon: Palette,
+    description: "Logo, colours, typeface and corners.",
+    keywords: ["logo", "brand", "colour", "color", "theme", "font", "radius", "dark"],
   },
   {
     id: "users",
@@ -140,6 +150,14 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     keywords: ["api", "webhooks", "xero", "keys"],
   },
   // scope
+  {
+    id: "appearance",
+    label: "Appearance & language",
+    level: "scope",
+    icon: Globe,
+    description: "Language and digits, for the academy and for you.",
+    keywords: ["language", "digits", "arabic", "numbers", "locale"],
+  },
   {
     id: "general",
     label: "General",

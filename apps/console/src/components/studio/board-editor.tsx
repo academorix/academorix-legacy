@@ -1,10 +1,14 @@
 import type { StudioBoardView, StudioPlayer } from "@academorix/api";
 import {
+  useLiveBoardsEnabled,
+  usePresenceRoom,
   useSaveStudioBoard,
   useStudioBoard,
   useStudioSquad,
   useStudioTeams,
 } from "@academorix/api/react";
+import { useTrack } from "@academorix/analytics/react";
+import { participantsBucket, roomId } from "@academorix/collaboration";
 import {
   applyFormation,
   canRedo,
@@ -71,6 +75,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link, useParams } from "react-router";
 
 import { PageShell } from "@/components/dashboard/layout";
+import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
+import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
+import { PresenceAvatars } from "@/components/dashboard/presence/presence-avatars";
+import {
+  NewerVersionNotice,
+  SoftLockBanner,
+  editingOthers,
+} from "@/components/dashboard/presence/softlock-banner";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 
 import { BoardCanvas, type CanvasHandle, type Tool } from "./board-canvas";
@@ -82,14 +94,26 @@ import { RosterPanel, type PlayerDragData } from "./roster-panel";
 import { SequenceBuilder, SwimSetBuilder } from "./set-builders";
 import { SelectInput, TextInput, toastError } from "./studio-kit";
 import { Timeline } from "./timeline";
+import { useLiveBoard } from "./live/use-live-board";
 
 /** Route: /studio/boards/:id — lazy chunk; the only place Konva is loaded. */
 export function BoardEditorRoute() {
   const { id } = useParams();
   const q = useStudioBoard(id as Id<"board">);
+  // Bumped by "Reload their changes" (spec 047): remount the editor on the fresh board.
+  const [reloads, setReloads] = useState(0);
   if (q.isLoading) return <RowsSkeleton label="Loading board" rows={8} />;
   if (q.error || !q.data) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  return <BoardEditor key={q.data.id} board={q.data} />;
+  return (
+    <BoardEditor
+      key={`${q.data.id}:${reloads}`}
+      board={q.data}
+      latestVersion={async () => (await q.refetch()).data?.version ?? null}
+      onReload={() => {
+        void q.refetch().then(() => setReloads((n) => n + 1));
+      }}
+    />
+  );
 }
 
 const TOOL_KEYS: Record<string, Tool> = {
@@ -197,7 +221,15 @@ const ArrowGlyph = ({ type }: { type: ArrowType }) => (
 
 type RightTab = "props" | "formation" | "layers" | "board";
 
-function BoardEditor({ board }: { board: StudioBoardView }) {
+function BoardEditor({
+  board,
+  onReload,
+  latestVersion,
+}: {
+  board: StudioBoardView;
+  onReload(): void;
+  latestVersion(): Promise<number | null>;
+}) {
   const readOnly = !board.canEdit;
   const config = sport(board.sportKey).studio;
   const [history, setHistory] = useState<BoardHistory>(() => createHistory(board.content));
@@ -222,7 +254,45 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
   const canvas = useRef<CanvasHandle>(null);
 
   const content = history.present;
-  const dirty = history.revision !== savedRev || metaDirty;
+
+  // --- collaboration (spec 047) -------------------------------------------------------------
+  // Live Boards on: co-editing over Yjs, cursors, content persisted by the server. Off (or the
+  // live stream unavailable): single editor + presence soft-lock + the version guard on save.
+  const replacePresent = useCallback(
+    (next: BoardContent) => setHistory((h) => (h.present === next ? h : { ...h, present: next })),
+    [setHistory],
+  );
+  const live = useLiveBoard({
+    boardId: board.id,
+    enabled: useLiveBoardsEnabled(),
+    present: content,
+    replacePresent,
+  });
+  const liveOn = live.active && live.state?.status !== "unavailable";
+  const dirty = (!liveOn && history.revision !== savedRev) || metaDirty;
+  const room = roomId("board", board.id);
+  const presence = usePresenceRoom(room, { editing: !readOnly && dirty });
+  const [conflict, setConflict] = useState(false);
+  const trackEvent = useTrack();
+  const analyticsBase = {
+    record_type: "board" as const,
+    participants_bucket: participantsBucket(presence.total || presence.others.length + 1),
+    surface: "console" as const,
+  };
+  const joinedStatus = presence.status;
+  useEffect(() => {
+    if (joinedStatus === "live" || joinedStatus === "partial")
+      trackEvent("presence_room_joined", { ...analyticsBase, outcome: joinedStatus });
+    // once per status change, not per participant count
+  }, [joinedStatus]);
+  const softLocked = !liveOn && editingOthers(presence).length > 0;
+  useEffect(() => {
+    if (softLocked) trackEvent("presence_softlock_shown", { ...analyticsBase, outcome: "shown" });
+  }, [softLocked]);
+  const pointerRef = useRef<Point | null>(null);
+  useEffect(() => {
+    if (liveOn) live.setAwareness(pointerRef.current, selection);
+  }, [selection, liveOn]);
   const s = content.surfaceId ? surfaceOf(content.surfaceId) : null;
 
   const squadQ = useStudioSquad(teamId, eventId);
@@ -306,7 +376,7 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
     if (t === "player" || t === "opponent" || t === "ball" || t === "coach") {
       const id = nextElementId(
         content,
-        t === "opponent" ? "o" : t === "ball" ? "ball" : t === "coach" ? "c" : "p",
+        live.idPrefix(t === "opponent" ? "o" : t === "ball" ? "ball" : t === "coach" ? "c" : "p"),
       );
       addElements([
         {
@@ -325,12 +395,12 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
         },
       ]);
     } else if (t === "text") {
-      const id = nextElementId(content, "n");
+      const id = nextElementId(content, live.idPrefix("n"));
       addElements([{ el: "note", id, layerId: layerFor("note"), x: at.x, y: at.y, text: "Note" }]);
       setTab("props");
       setTool("select");
     } else if (t.startsWith("equip:")) {
-      const id = nextElementId(content, "e");
+      const id = nextElementId(content, live.idPrefix("e"));
       addElements([
         {
           el: "equipment",
@@ -346,7 +416,7 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
   };
 
   const onArrow = (type: ArrowType, points: number[], from: string | null, to: string | null) => {
-    const id = nextElementId(content, "a");
+    const id = nextElementId(content, live.idPrefix("a"));
     addElements([
       {
         el: "arrow",
@@ -362,7 +432,7 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
     ]);
   };
   const onZone = (shape: "rect" | "ellipse", r: { x: number; y: number; w: number; h: number }) => {
-    const id = nextElementId(content, "z");
+    const id = nextElementId(content, live.idPrefix("z"));
     addElements([
       { el: "zone", id, layerId: DEFAULT_LAYER_FOR.zone, shape, ...r, tone: "accent", label: null },
     ]);
@@ -400,7 +470,7 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
       if (e.el === "arrow")
         return {
           ...e,
-          id: fresh("a"),
+          id: fresh(live.idPrefix("a")),
           points: e.points.map((v) => v + 2),
           fromTokenId: null,
           toTokenId: null,
@@ -409,16 +479,17 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
       if (e.el === "token")
         return {
           ...e,
-          id: fresh("p"),
+          id: fresh(live.idPrefix("p")),
           x: e.x + 2,
           y: e.y + 2,
           athleteId: null,
           slotId: null,
           label: e.athleteId ? (e.role ?? "") : e.label,
         };
-      if (e.el === "zone") return { ...e, id: fresh("z"), x: e.x + 2, y: e.y + 2 };
-      if (e.el === "equipment") return { ...e, id: fresh("e"), x: e.x + 2, y: e.y + 2 };
-      return { ...e, id: fresh("n"), x: e.x + 2, y: e.y + 2 };
+      if (e.el === "zone") return { ...e, id: fresh(live.idPrefix("z")), x: e.x + 2, y: e.y + 2 };
+      if (e.el === "equipment")
+        return { ...e, id: fresh(live.idPrefix("e")), x: e.x + 2, y: e.y + 2 };
+      return { ...e, id: fresh(live.idPrefix("n")), x: e.x + 2, y: e.y + 2 };
     });
     addElements(copies);
   };
@@ -429,13 +500,17 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
   };
 
   // --- save --------------------------------------------------------------------------------
-  const doSave = () => {
+  const doSave = (overrideVersion?: number) => {
     if (readOnly || save.isPending) return;
     const rev = history.revision;
+    // Live: the server bumps the version as it persists the document; its record_changed
+    // events (presence) carry the latest, which a title / team / sharing save must name.
+    const v =
+      overrideVersion ?? (liveOn ? Math.max(version, presence.lastChange?.version ?? 0) : version);
     save.mutate(
       {
         id: board.id,
-        version,
+        version: v,
         title,
         sportKey: board.sportKey,
         teamId,
@@ -450,9 +525,26 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
           setMetaDirty(false);
           toast.success("Board saved");
         },
-        onError: (e) => toastError("Couldn't save the board", e),
+        onError: (e) => {
+          // A stale version (2.4): someone saved first — the Conflict Warning, not a toast.
+          if ((e as { code?: string }).code === "aborted") setConflict(true);
+          else toastError("Couldn't save the board", e);
+        },
       },
     );
+  };
+
+  const resolveConflict = async (outcome: "reloaded" | "overwritten" | "cancelled") => {
+    setConflict(false);
+    trackEvent("presence_conflict", { ...analyticsBase, outcome });
+    if (outcome === "reloaded") onReload();
+    if (outcome === "overwritten") {
+      const latest = await latestVersion();
+      if (latest !== null) {
+        setVersion(latest);
+        doSave(latest);
+      }
+    }
   };
 
   useEffect(() => {
@@ -604,7 +696,12 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
             ...content,
             frames: [
               ...content.frames,
-              { id: nextElementId(content, "f"), durationMs: 1500, positions: {}, label: null },
+              {
+                id: nextElementId(content, live.idPrefix("f")),
+                durationMs: 1500,
+                positions: {},
+                label: null,
+              },
             ],
           },
         });
@@ -672,13 +769,20 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
   };
 
   const sameSportTeams = (teams.data ?? []).filter((t) => t.sportKey === board.sportKey);
+  const liveStatus = live.state?.status;
   const savedLabel = readOnly
-    ? "Read-only"
+    ? liveOn && liveStatus === "live"
+      ? "Read-only · live"
+      : "Read-only"
     : save.isPending
       ? "Saving…"
-      : dirty
-        ? "Unsaved changes"
-        : "All changes saved";
+      : liveOn && liveStatus !== "live"
+        ? "Reconnecting… your edits are kept"
+        : dirty
+          ? "Unsaved changes"
+          : liveOn
+            ? "Live · changes saved automatically"
+            : "All changes saved";
 
   const headerTitle = (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -715,8 +819,28 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
       >
         {savedLabel}
       </span>
+      <PresenceAvatars view={presence} />
+      <PresenceLiveRegion room={room} view={presence} />
       <h1 className="sr-only">{title}</h1>
     </div>
+  );
+
+  // Soft-lock + newer-version notice (single-editor mode only: live boards merge instead).
+  const collabNotices = liveOn ? null : (
+    <>
+      <SoftLockBanner noun="board" view={presence} />
+      <NewerVersionNotice noun="board" version={version} view={presence} onReload={onReload} />
+    </>
+  );
+  const conflictDialog = (
+    <ConflictDialog
+      by={presence.lastChange?.by ?? editingOthers(presence)[0] ?? null}
+      isOpen={conflict}
+      noun="board"
+      onCancel={() => void resolveConflict("cancelled")}
+      onOverwrite={() => void resolveConflict("overwritten")}
+      onReload={() => void resolveConflict("reloaded")}
+    />
   );
   const headerActions = (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -734,7 +858,7 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
         <Button
           isDisabled={!dirty || save.isPending || title.trim().length < 2}
           size="sm"
-          onPress={doSave}
+          onPress={() => doSave()}
         >
           <FloppyDisk aria-hidden className="size-4" /> Save
         </Button>
@@ -822,6 +946,8 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
           {headerTitle}
           {headerActions}
         </header>
+        {collabNotices}
+        {conflictDialog}
         <div className="flex flex-wrap items-center gap-2">
           <Button
             isDisabled={!canUndo(history)}
@@ -904,6 +1030,8 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
       <PageShell actions={headerActions} pageId="studio-board" title={headerTitle} variant="canvas">
         <div className="flex min-h-full flex-col gap-3 p-3">
           <title>{`${title} · Coach Studio`}</title>
+          {collabNotices}
+          {conflictDialog}
           <div
             aria-label="Board tools"
             className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-surface p-1"
@@ -1042,6 +1170,15 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
                   }
                   onTranslate={onTranslate}
                   onZone={onZone}
+                  remote={liveOn ? live.peers : undefined}
+                  onPointer={
+                    liveOn
+                      ? (p) => {
+                          pointerRef.current = p;
+                          live.setAwareness(p, selection);
+                        }
+                      : undefined
+                  }
                 />
               </BoardDrop>
             </div>
@@ -1118,7 +1255,7 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
             active={active}
             content={content}
             exec={exec}
-            newFrameId={() => nextElementId(content, "f")}
+            newFrameId={() => nextElementId(content, live.idPrefix("f"))}
             playing={playing}
             readOnly={readOnly}
             time={time}

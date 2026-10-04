@@ -45,4 +45,33 @@ export interface AuthData {
    * lib/read-only.ts. Resolved by the authHandler from tenancy; absent = false.
    */
   tenantReadOnly?: boolean;
+  /**
+   * True only when the user is on the support operator roster (services/support, spec 046).
+   * Never derived from a tenant role or grant. Absent = false.
+   */
+  operator?: boolean;
+  /**
+   * Present only inside an Impersonation Session (spec 046): an Academorix operator acting as
+   * this user under the user's Support Grant. Absent = null. Set only by the authHandler from
+   * the session's impersonation record, never from client input.
+   */
+  actingFor?: ActingFor | null;
+}
+
+/** The Acting-For Marker of an Impersonation Session (spec 046). */
+export interface ActingFor {
+  /** The operator's user id (`usr_…`). */
+  operatorUserID: string;
+  /** The operator's display name, for audit trails ("by <operator> on behalf of <member>"). */
+  operatorName: string;
+  /** The Support Grant (`sag_…`). */
+  grantID: string;
+  /** `account` (the grantor's own account) or `academy` (one tenant). */
+  grantScope: string;
+  /** The Impersonation Session (`ims_…`). */
+  sessionID: string;
+  /** Special Allowance: special-category permissions stay when true. */
+  special: boolean;
+  /** When the grant (and so the session) ends, ISO 8601. */
+  expiresAt: string;
 }

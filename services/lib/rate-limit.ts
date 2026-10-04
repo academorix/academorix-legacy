@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { appMeta, currentRequest } from "encore.dev";
 import { APIError } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 
 /*
@@ -39,7 +40,20 @@ export function clientIp(): string {
 export const hashed = (bucket: string, value: string) =>
   createHash("sha256").update(`${bucket}:${value}`).digest("hex").slice(0, 32);
 
-/** Count one hit on `value` under `rule`; `resource_exhausted` over the limit. */
+/** The counter key `value` is counted under for `rule` at `now` (exported for tests). */
+export function rateLimitKey(rule: RateLimitRule, value: string, now = Date.now()): RateLimitKey {
+  return {
+    bucket: rule.bucket,
+    key: hashed(rule.bucket, value),
+    window: String(Math.floor(now / rule.windowMs)),
+  };
+}
+
+/**
+ * Count one hit on `value` under `rule`; `resource_exhausted` over the limit. Fails open when
+ * the cache errors (a Redis outage must not lock everyone out of sign-up), but says so in the
+ * log: a silently skipped hit is otherwise indistinguishable from "under the limit".
+ */
 export async function hit(
   counter: IntKeyspace<RateLimitKey>,
   rule: RateLimitRule,
@@ -48,15 +62,12 @@ export async function hit(
 ): Promise<void> {
   let n: number;
   try {
-    n = await counter.increment(
-      {
-        bucket: rule.bucket,
-        key: hashed(rule.bucket, value),
-        window: String(Math.floor(now / rule.windowMs)),
-      },
-      1,
-    );
-  } catch {
+    n = await counter.increment(rateLimitKey(rule, value, now), 1);
+  } catch (err) {
+    warn("rate limit: cache unavailable, request let through", {
+      bucket: rule.bucket,
+      error: err instanceof Error ? err.message : String(err),
+    });
     return;
   }
   if (n > rule.max) throw APIError.resourceExhausted("too many attempts; try again later");

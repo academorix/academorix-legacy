@@ -24,6 +24,7 @@ describe("identity migrations", () => {
     expect(global).toEqual(
       [
         "account",
+        "breach_rechecks",
         "jwks",
         "known_devices",
         "signup_claims",
@@ -32,6 +33,7 @@ describe("identity migrations", () => {
         "session",
         "twoFactor",
         "user",
+        "user_preferences",
         "verification",
       ].sort(),
     );

@@ -3,9 +3,11 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
+import { rateLimitKey, type RateLimitRule } from "../lib/rate-limit";
 import { idem, testSlug } from "../lib/testing";
 import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
+import { signupAttempts } from "./cache";
 import { db } from "./db";
 import {
   limitSignup,
@@ -277,27 +279,45 @@ describe("POST /signup/status (the signing-up tab learns the link was opened els
     expect(await status(claim)).toEqual({ verified: true });
   });
 
+  /*
+   * The status limits are large (600 per claim, 1 200 per IP an hour), so these tests bring a
+   * counter to "max - 3" directly instead of making ~1 800 sequential cache round trips — on
+   * Encore's build runner (in-process miniredis) that loop alone outran the 30 s test timeout,
+   * and vitest does not cancel a timed-out test, so its loop kept hammering the cache under
+   * the next test. The last few hits still go through the real limiter.
+   */
+  const fillTo = async (rule: RateLimitRule, value: string, now: number, count: number) => {
+    await signupAttempts.set(rateLimitKey(rule, value, now), count);
+  };
+
   it("rate-limits one claim and one network", async () => {
     const now = Date.now();
     const claim = `rl${testSlug("c")}`.replace(/[^A-Za-z0-9_-]/g, "").padEnd(43, "x");
-    for (let i = 0; i < SIGNUP_STATUS_LIMITS.claim.max; i++)
-      await limitSignupStatus(null, claim, now);
+    const { claim: perClaim, ip: perIp } = SIGNUP_STATUS_LIMITS;
+    await fillTo(perClaim, claim, now, perClaim.max - 3);
+    for (let i = 0; i < 3; i++) await limitSignupStatus(null, claim, now);
     await expect(limitSignupStatus(null, claim, now)).rejects.toMatchObject({
       code: "resource_exhausted",
     });
+
     const ip = `198.51.100.${Math.floor(Math.random() * 250)}`;
-    for (let i = 0; i < SIGNUP_STATUS_LIMITS.ip.max; i++)
-      await limitSignupStatus(ip, `${claim}${i}`, now);
+    await fillTo(perIp, ip, now, perIp.max - 3);
+    for (let i = 0; i < 3; i++) await limitSignupStatus(ip, `${claim}${i}`, now);
     await expect(limitSignupStatus(ip, `${claim}-last`, now)).rejects.toMatchObject({
       code: "resource_exhausted",
     });
+    // Counters are per value: another network with a fresh claim still answers.
+    await expect(limitSignupStatus(`${ip}1`, `${claim}-other`, now)).resolves.toBeUndefined();
   });
 
   it("the endpoint itself is rate-limited per claim", async () => {
     const claim = "Z".repeat(30) + testSlug("e").replace(/[^A-Za-z0-9_-]/g, "");
+    const rule = SIGNUP_STATUS_LIMITS.claim;
+    // The endpoint counts at its own Date.now(): fill this window and the next, so a test that
+    // straddles an hour boundary still hits a full counter.
     const now = Date.now();
-    for (let i = 0; i < SIGNUP_STATUS_LIMITS.claim.max; i++)
-      await limitSignupStatus(null, claim, now);
+    await fillTo(rule, claim, now, rule.max);
+    await fillTo(rule, claim, now + rule.windowMs, rule.max);
     await expect(status(claim)).rejects.toMatchObject({ code: "resource_exhausted" });
   });
 });

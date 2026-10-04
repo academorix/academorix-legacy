@@ -20,12 +20,12 @@ export const COACH_ROLES: readonly string[] = ["coach", "head_coach"];
 
 /** Grant paths where the caller holds `permission` without a condition. */
 export function unconditionalPaths(
-  a: Pick<AuthData, "userID" | "grants">,
+  a: Pick<AuthData, "userID" | "grants" | "actingFor">,
   permission: AcademorixPermission,
 ): string[] {
   const out: string[] = [];
   for (const g of a.grants) {
-    const one = toIamGrants({ userID: a.userID, grants: [g] });
+    const one = toIamGrants({ userID: a.userID, grants: [g], actingFor: a.actingFor });
     if (resolvePermissions(one, g.scopePath).has(permission)) out.push(g.scopePath);
   }
   return [...new Set(out)];

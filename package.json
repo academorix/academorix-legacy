@@ -7,6 +7,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "lint": "turbo run lint",
+    "delegate": "node tools/scripts/delegate.mjs",
+    "agents:sync": "node tools/scripts/agents-sync.mjs",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "verify": "pnpm format:check && turbo run lint typecheck test build",
@@ -24,6 +26,8 @@
     "e2e:mobile": "maestro --device ${MAESTRO_DEVICE:-BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1} test apps/mobile/.maestro",
     "gen:client": "turbo run gen:client --filter=@academorix/backend",
     "gen:client:check": "turbo run gen:client:check --filter=@academorix/backend",
+    "settings:gen": "pnpm --filter @academorix/backend settings:gen",
+    "settings:gen:check": "pnpm --filter @academorix/backend settings:gen:check",
     "api:coverage": "pnpm --filter @academorix/api coverage"
   },
   "devDependencies": {

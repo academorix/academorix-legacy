@@ -5,19 +5,23 @@ import * as Haptics from "expo-haptics";
 import { ListGroup, Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Platform, Text, View } from "react-native";
-import { useUniwind } from "uniwind";
 
+import { UserSettings } from "@/components/settings/user-settings";
 import { Pill } from "@/components/ui/pill";
+import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
-import { setAppearance, type Appearance } from "@/lib/appearance";
+import { AppearanceEditor } from "@/components/appearance/appearance-editor";
+import { BrandingReadOnly, PoweredBy } from "@/components/appearance/branding";
+import { useSession } from "@/lib/session";
 import { biometricGate } from "@/lib/identity";
 import { biometricName, setBiometricPref, useBiometrics } from "@/lib/biometrics";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
 
 export default function Settings() {
-  const { theme, hasAdaptiveThemes } = useUniwind();
-  const appearance: Appearance = hasAdaptiveThemes ? "system" : theme === "dark" ? "dark" : "light";
+  const { me, persona } = useSession();
+  // 7.7: staff see the academy's branding read-only (it is edited in the console).
+  const staff = !!me?.consoleRole || persona === "coach";
   const { t, locale, setLocale } = useI18n();
   const { digits, setDigits } = useDigitsPreference();
   const version = Constants.expoConfig?.version ?? "—";
@@ -45,29 +49,11 @@ export default function Settings() {
 
   return (
     <Screen contentClassName="gap-8">
-      <View className="gap-3">
-        <Eyebrow className="px-1">{t("mobile.settings.appearance")}</Eyebrow>
-        <Segment
-          value={appearance}
-          onValueChange={(v: string) => {
-            void Haptics.selectionAsync();
-            setAppearance(v as Appearance);
-          }}
-        >
-          <Segment.Group>
-            <Segment.ScrollView>
-              <Segment.Indicator />
-              {(["system", "light", "dark"] as const).map((v) => (
-                <Segment.Item key={v} value={v}>
-                  <Segment.Label className="font-body-semibold">
-                    {t(`mobile.settings.appearance.${v}`)}
-                  </Segment.Label>
-                </Segment.Item>
-              ))}
-            </Segment.ScrollView>
-          </Segment.Group>
-        </Segment>
-      </View>
+      {/* Spec 045: finish the personal setup; the security reminder. */}
+      <PersonalSetupRow />
+      {/* Spec 043: mode, colour preset and text size (Settings → Appearance). */}
+      <AppearanceEditor />
+      {staff ? <BrandingReadOnly /> : null}
 
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.settings.notifications")}</Eyebrow>
@@ -162,69 +148,113 @@ export default function Settings() {
         </ListGroup>
       </View>
 
-      <View className="gap-3">
-        <Eyebrow className="px-1">{t("mobile.settings.language")}</Eyebrow>
-        <ListGroup className="rounded-md">
-          {languages.map((l) => {
-            const current = l.code === locale;
-            return (
-              <ListGroup.Item
-                key={l.code}
-                accessibilityRole="radio"
-                accessibilityLabel={t("mobile.settings.languageRow", {
-                  language: l.nativeLabel,
-                  state: current ? "current" : "other",
+      {/*
+       * Language and digits are the person's own settings (spec 049, user scope): rendered from
+       * the generated Form Metadata and saved on the server, then mirrored onto the device for
+       * the next launch. The device-only rows below are the fallback while offline.
+       */}
+      <UserSettings
+        fallback={
+          <>
+            <View className="gap-3">
+              <Eyebrow className="px-1">{t("mobile.settings.language")}</Eyebrow>
+              <ListGroup className="rounded-md">
+                {languages.map((l) => {
+                  const current = l.code === locale;
+                  return (
+                    <ListGroup.Item
+                      key={l.code}
+                      accessibilityRole="radio"
+                      accessibilityLabel={t("mobile.settings.languageRow", {
+                        language: l.nativeLabel,
+                        state: current ? "current" : "other",
+                      })}
+                      accessibilityState={{ selected: current }}
+                      onPress={() => {
+                        if (current) return;
+                        void Haptics.selectionAsync();
+                        setLocale(l.code);
+                      }}
+                    >
+                      <ListGroup.ItemContent>
+                        <ListGroup.ItemTitle className="font-body-semibold">
+                          {l.nativeLabel}
+                        </ListGroup.ItemTitle>
+                        {l.nativeLabel !== l.label ? (
+                          <ListGroup.ItemDescription className="font-body">
+                            {l.label}
+                          </ListGroup.ItemDescription>
+                        ) : null}
+                      </ListGroup.ItemContent>
+                      <ListGroup.ItemSuffix>
+                        {current ? (
+                          <Pill label={t("common.languageCurrent")} tone="success" />
+                        ) : null}
+                      </ListGroup.ItemSuffix>
+                    </ListGroup.Item>
+                  );
                 })}
-                accessibilityState={{ selected: current }}
-                onPress={() => {
-                  if (current) return;
+              </ListGroup>
+            </View>
+
+            <View className="gap-3">
+              <Eyebrow className="px-1">{t("mobile.settings.digits")}</Eyebrow>
+              {/* Western by default; Arabic-Indic pending the owner's confirmation. */}
+              <Segment
+                value={digits}
+                onValueChange={(v: string) => {
                   void Haptics.selectionAsync();
-                  setLocale(l.code);
+                  setDigits(v === "arab" ? "arab" : "latn");
                 }}
               >
-                <ListGroup.ItemContent>
-                  <ListGroup.ItemTitle className="font-body-semibold">
-                    {l.nativeLabel}
-                  </ListGroup.ItemTitle>
-                  {l.nativeLabel !== l.label ? (
-                    <ListGroup.ItemDescription className="font-body">
-                      {l.label}
-                    </ListGroup.ItemDescription>
-                  ) : null}
-                </ListGroup.ItemContent>
-                <ListGroup.ItemSuffix>
-                  {current ? <Pill label={t("common.languageCurrent")} tone="success" /> : null}
-                </ListGroup.ItemSuffix>
-              </ListGroup.Item>
-            );
-          })}
-        </ListGroup>
-      </View>
+                <Segment.Group>
+                  <Segment.ScrollView>
+                    <Segment.Indicator />
+                    {(["latn", "arab"] as const).map((v) => (
+                      <Segment.Item key={v} value={v}>
+                        <Segment.Label className="font-body-semibold">
+                          {t(`common.digits.${v}`)}
+                        </Segment.Label>
+                      </Segment.Item>
+                    ))}
+                  </Segment.ScrollView>
+                </Segment.Group>
+              </Segment>
+              <Text className="px-1 font-body text-sm text-muted">{t("common.digits.hint")}</Text>
+            </View>
+          </>
+        }
+        onApplied={{
+          "appearance.locale": (v) => {
+            const next = languages.find((l) => l.code === v);
+            if (next) setLocale(next.code);
+          },
+          "appearance.digits": (v) => setDigits(v === "arab" ? "arab" : "latn"),
+        }}
+      />
 
+      {/* Help & support (spec 046, 6.1). */}
       <View className="gap-3">
-        <Eyebrow className="px-1">{t("mobile.settings.digits")}</Eyebrow>
-        {/* Western by default; Arabic-Indic pending the owner's confirmation. */}
-        <Segment
-          value={digits}
-          onValueChange={(v: string) => {
-            void Haptics.selectionAsync();
-            setDigits(v === "arab" ? "arab" : "latn");
-          }}
-        >
-          <Segment.Group>
-            <Segment.ScrollView>
-              <Segment.Indicator />
-              {(["latn", "arab"] as const).map((v) => (
-                <Segment.Item key={v} value={v}>
-                  <Segment.Label className="font-body-semibold">
-                    {t(`common.digits.${v}`)}
-                  </Segment.Label>
-                </Segment.Item>
-              ))}
-            </Segment.ScrollView>
-          </Segment.Group>
-        </Segment>
-        <Text className="px-1 font-body text-sm text-muted">{t("common.digits.hint")}</Text>
+        <Eyebrow className="px-1">{t("support.help.title")}</Eyebrow>
+        <ListGroup className="rounded-md">
+          <ListGroup.Item
+            accessibilityRole="button"
+            accessibilityLabel={t("support.help.title")}
+            onPress={() =>
+              router.push({ pathname: "/help", params: { from: "/settings", entry: "settings" } })
+            }
+          >
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("support.help.title")}
+              </ListGroup.ItemTitle>
+              <ListGroup.ItemDescription className="font-body">
+                {t("support.help.contact")} · {t("support.help.manageAccess")}
+              </ListGroup.ItemDescription>
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix />
+          </ListGroup.Item>
+        </ListGroup>
       </View>
 
       <View className="gap-3">
@@ -256,6 +286,7 @@ export default function Settings() {
           </ListGroup.Item>
         </ListGroup>
       </View>
+      <PoweredBy />
     </Screen>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { ComboField } from "./combo-field";
+import { SelectField } from "./select-field";
 import type { PickerFieldProps, PickerOption } from "./types";
 
 /*
@@ -74,14 +74,16 @@ export function EntityCombobox(props: EntityComboboxProps | EntityMultiComboboxP
   const common = {
     ...rest,
     clearable,
+    // Records are always searchable (TASKS.md picker rule), however short the first page.
+    searchable: true,
     filterLocally: !load,
     isLoading: loadingProp || loading,
     options: dedup,
     onQueryChange: load ? setQuery : undefined,
   };
   return props.multiple ? (
-    <ComboField {...(common as EntityMultiComboboxProps & typeof common)} multiple />
+    <SelectField {...(common as EntityMultiComboboxProps & typeof common)} multiple />
   ) : (
-    <ComboField {...(common as EntityComboboxProps & typeof common)} multiple={false} />
+    <SelectField {...(common as EntityComboboxProps & typeof common)} multiple={false} />
   );
 }

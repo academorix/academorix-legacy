@@ -3,7 +3,10 @@
   "apple": {
     "version": "1.0.0",
     "copyright": "2026 Figentra Technologies FZ-LLC",
-    "categories": ["SPORTS", "EDUCATION"],
+    "categories": [
+      "SPORTS",
+      "EDUCATION"
+    ],
     "release": {
       "automaticRelease": false
     },
@@ -82,8 +85,8 @@
       }
     },
     "review": {
-      "firstName": "",
-      "lastName": "",
+      "firstName": "Abdelrhman",
+      "lastName": "Kouta",
       "email": "hello@academorix.com",
       "phone": "",
       "demoUsername": "",

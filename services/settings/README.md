@@ -57,8 +57,10 @@ Consumers read through `services/lib/settings-client.ts` (per-tenant cache, inva
 - **042** `integration/config-042.ts` declares `modules.<key>`, `platform.status`,
   `platform.release.policy` until `services/config/settings.ts` lands; `internal.ts`
   `importLegacyOverrides` / `compareLegacyOverrides` move 042's override tables.
-- **046** `AuthData.operator` (declared optional in `lib/auth-data.ts`, read in `operator.ts`);
-  nothing sets it yet, so platform writes are refused everywhere.
+- **046** `AuthData.operator` (set by the authHandler from the support roster, read in
+  `operator.ts`) plus a second factor on this sign-in (`AuthData.secondFactor`, criterion 5.3,
+  `operatorFactorSatisfied` in `lib/support-access.ts`); without both, platform-scope and
+  operator-only reads and writes are refused.
 - **044** reads `security.*` through the settings client; **043** declares `branding.theme`
   and `appearance.mode|preset|textSize`.
 

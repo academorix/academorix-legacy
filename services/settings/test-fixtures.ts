@@ -118,5 +118,6 @@ export async function provisionAcademy(label: string) {
   return { ...t, owner, manager, coach, branch, team };
 }
 
-/** INTEGRATION(046): an operator — AuthData.operator lands with spec 046. */
-export const asOperator = <T extends object>(a: T): T => ({ ...a, operator: true }) as T;
+/** An operator (spec 046) who signed in with a second factor (criterion 5.3). */
+export const asOperator = <T extends object>(a: T): T =>
+  ({ ...a, operator: true, secondFactor: "totp" }) as T;

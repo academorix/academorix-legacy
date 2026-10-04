@@ -1,6 +1,6 @@
 import { ACADEMORIX_ROLES, type AcademorixGrant } from "@academorix/iam";
 
-import type { ActingFor } from "./auth-data";
+import type { ActingFor, AuthData } from "./auth-data";
 
 /*
  * Support Access policy (spec 046) — pure, no Encore imports, so lib/grants.ts, the authHandler
@@ -97,4 +97,25 @@ export function guardDecision(call: {
     return call.tags.includes(FINANCIAL_TAG) ? { kind: "financial" } : { kind: "record" };
   if (call.operator) return { kind: "not_found" };
   return { kind: "pass" };
+}
+
+/** The second factors that open operator surfaces (criterion 5.3). */
+export const OPERATOR_FACTORS: readonly string[] = ["totp", "backup_code", "passkey"];
+
+/** Stable message of the refusal; the console shows its own enrol / re-sign-in state. */
+export const OPERATOR_FACTOR_REQUIRED = "the operator console needs a second factor";
+
+/**
+ * Criterion 5.3 — every operator action (support console, platform settings, config overrides)
+ * requires a second factor on this sign-in, regardless of any academy's policy: the session was
+ * signed in with a TOTP code, a backup code or a passkey (`AuthData.secondFactor`, stamped by
+ * identity when the session was created). A password, magic-link, social or trusted-device
+ * sign-in does not count. Fails closed: no Operator Flag, an Impersonation Session, or a missing
+ * / unknown factor answers false.
+ */
+export function operatorFactorSatisfied(
+  a: Pick<AuthData, "operator" | "actingFor" | "secondFactor">,
+): boolean {
+  if (a.operator !== true || a.actingFor) return false;
+  return typeof a.secondFactor === "string" && OPERATOR_FACTORS.includes(a.secondFactor);
 }

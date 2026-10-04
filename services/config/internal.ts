@@ -16,6 +16,7 @@ import { tenancy } from "~encore/clients";
 import type { AuthData } from "../lib/auth-data";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
+import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../lib/support-access";
 import { publishOverrideChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -47,7 +48,9 @@ type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 function operator(): AuthData {
   const a = getAuthData() as AuthData | null;
-  if (!a?.operator) throw APIError.permissionDenied("platform operators only");
+  if (!a?.operator || a.actingFor) throw APIError.permissionDenied("platform operators only");
+  // Criterion 5.3 (spec 046): an operator action needs a second factor on this sign-in.
+  if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
   return a;
 }
 

@@ -1,6 +1,11 @@
 import { APIError } from "encore.dev/api";
 
 import type { AuthData } from "../lib/auth-data";
+import {
+  OPERATOR_FACTOR_REQUIRED,
+  OPERATOR_FACTORS,
+  operatorFactorSatisfied,
+} from "../lib/support-access";
 
 /*
  * Pure rules of Support Access (spec 046) — no database, no Encore runtime beyond APIError, so
@@ -68,12 +73,6 @@ export function refuseInsideSession(a: Pick<AuthData, "actingFor">): void {
   if (a.actingFor) throw APIError.permissionDenied("not available under support access");
 }
 
-/** The second factors that open the Operator Console (criterion 5.3). */
-export const OPERATOR_FACTORS: readonly string[] = ["totp", "backup_code", "passkey"];
-
-/** Stable message of the refusal; the console shows its own enrol / re-sign-in state. */
-export const OPERATOR_FACTOR_REQUIRED = "the operator console needs a second factor";
-
 /** The caller must be an Operator outside any session; anyone else gets `not_found`. */
 export function requireOperatorFlag(
   a: Pick<AuthData, "operator" | "actingFor" | "secondFactor">,
@@ -82,19 +81,8 @@ export function requireOperatorFlag(
   if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
 }
 
-/**
- * Criterion 5.3 — the Operator Console requires a second factor on every sign-in, regardless of
- * any academy's policy: this session must have been signed in with a TOTP code, a backup code
- * or a passkey (`AuthData.secondFactor`, stamped by identity when the session was created). A
- * password, magic-link, social or trusted-device sign-in does not count. Fails closed: no
- * operator flag, an Impersonation Session, or a missing / unknown factor answers false.
- */
-export function operatorFactorSatisfied(
-  a: Pick<AuthData, "operator" | "actingFor" | "secondFactor">,
-): boolean {
-  if (a.operator !== true || a.actingFor) return false;
-  return typeof a.secondFactor === "string" && OPERATOR_FACTORS.includes(a.secondFactor);
-}
+// Criterion 5.3 lives in lib/support-access.ts so settings and config apply the same rule.
+export { OPERATOR_FACTOR_REQUIRED, OPERATOR_FACTORS, operatorFactorSatisfied };
 
 /** Paths whose details stay hidden in the Support activity view without a reveal permission. */
 export function isSpecialRoute(service: string, path: string): boolean {

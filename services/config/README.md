@@ -43,9 +43,10 @@ with the same 200. Over 60 hinted requests per address per minute (hashed counte
 and logs only the field path. The Stripe **publishable** key comes from `lib/env-config.ts`
 (`stripePublishableKey`, public by design) — never from the secret manager.
 
-**Operators.** The operator endpoints need `AuthData.operator`, which spec 046 sets from the
-operator roster; today's authHandler never sets it, so they answer `permission_denied` to every
-real caller. Each override write appends `override_history` (append-only) in the same
+**Operators.** The operator endpoints need `AuthData.operator` (spec 046, from the operator
+roster), no Impersonation Session, and a second factor on this sign-in (`AuthData.secondFactor`,
+criterion 5.3, `operatorFactorSatisfied` in `lib/support-access.ts`); anything less answers
+`permission_denied`. Each override write appends `override_history` (append-only) in the same
 transaction, publishes `flag-override-changed` v1 and, for a tenant override, records
 `feature_flag.overridden` in that academy's audit log.
 

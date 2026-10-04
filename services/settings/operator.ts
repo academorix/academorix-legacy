@@ -1,11 +1,12 @@
 import type { AuthData } from "../lib/auth-data";
+import { operatorFactorSatisfied } from "../lib/support-access";
 
 /*
- * INTEGRATION(046): the Operator Flag. Spec 046 adds `AuthData.operator` (true only for a user
- * on the operator roster, never from a tenant role) and sets it in the authHandler. This
- * branch declares the optional field in lib/auth-data.ts under 046's name; nothing sets it
- * yet, so every platform-scope / operator-only write is refused in every environment.
+ * The Operator Flag (spec 046): `AuthData.operator` is true only for a user on the support
+ * operator roster, never from a tenant role. Platform-scope and operator-only settings — reads
+ * and writes — also need a second factor on this sign-in and no Impersonation Session
+ * (criterion 5.3, `operatorFactorSatisfied`); without one the caller is treated as a member.
  */
 export function isOperator(a: AuthData): boolean {
-  return a.operator === true;
+  return operatorFactorSatisfied(a);
 }

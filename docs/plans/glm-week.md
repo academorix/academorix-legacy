@@ -50,6 +50,7 @@ briefs that touch the same files at the same time (see the "conflicts with" colu
 | Wed 7 | B | `studio-ru` | `landing-ru` merged | — | `landing-ru-full.ndjson` generated |
 | Thu 8 | A | `offline-banner` | `account-deletion` merged | i18n json | new wording on console + mobile |
 | Thu 8 | B | `docs-hygiene` | — | — | secrets doctor clean |
+| Fri 9 | A | `sentry-wiring` | — | `offline-banner` (mobile `_layout`) | three apps report to Sentry |
 | Fri 9 | — | re-runs of anything failed; owner checks (§4) | | | |
 | Sat 10 | — | end-of-week snapshot (§6) | | | `docs/HANDOFF.md` updated |
 
@@ -78,8 +79,9 @@ briefs that touch the same files at the same time (see the "conflicts with" colu
 
 | Date | Brief | Result | PR | Notes |
 |---|---|---|---|---|
-| 2026-10-04 | emails-ru | running | | |
-| 2026-10-04 | landing-ru | running | | |
+| 2026-10-04 | emails-ru | PASS | #39 | Russian email templates |
+| 2026-10-04 | server-ru | PASS | #40 | Backend/domain API accepts ru locale |
+| 2026-10-04 | landing-ru | FAIL | | GLM incomplete: 12 content files untranslated (4000+ lines) |
 
 ## 6. End-of-week snapshot (do this before tokens or the week run out)
 

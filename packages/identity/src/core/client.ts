@@ -1,3 +1,4 @@
+import type { PasswordPolicy } from "./password-policy";
 import type {
   IdentitySession,
   LookupResult,
@@ -54,7 +55,20 @@ export interface IdentityClient {
 
   /** Starts TOTP enrolment; the password re-proves identity. */
   enrollTwoFactor(input: { password: string }): Promise<TwoFactorEnrollment>;
+  /**
+   * Activates the enrolment started by `enrollTwoFactor` with the first code from the
+   * authenticator (spec 044, 6.2). Until then two-step verification is not on.
+   */
+  confirmTwoFactor(input: { code: string }): Promise<void>;
+  /** Ten new backup codes; the old ones stop working. The password re-proves identity. */
+  regenerateBackupCodes(input: { password: string }): Promise<readonly string[]>;
   disableTwoFactor(input: { password: string }): Promise<void>;
+
+  /**
+   * The password rule a new password must meet (spec 044, 5.2): the Platform Minimum, or — with
+   * a reset link's token — that account's strictest academy rule. Public; no session needed.
+   */
+  passwordPolicy(input?: { token?: string }): Promise<PasswordPolicy>;
 }
 
 /** Where a bearer token is kept between launches (native / fixture). Async by design. */

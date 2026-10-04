@@ -165,6 +165,7 @@ const PlanSettings = named(settings, "PlanSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
 const SportsSettings = named(settings, "SportsInSettings");
 const SpecSettings = named(settings, "SpecSettingsPage");
+const FrameworkSettings = named(settings, "FrameworkSettingsPage");
 const SpecRow = named(settings, "SpecRowDrawer");
 const AuditSettings = named(() => import("@/components/dashboard/audit"), "AuditLogSettingsPage");
 const footbar = () => import("@/components/dashboard/footbar");
@@ -180,6 +181,10 @@ const SignIn = named(() => import("@/routes/sign-in"), "default");
 const SignUp = named(() => import("@/routes/sign-up"), "default");
 const ForgotPassword = named(() => import("@/routes/forgot-password"), "default");
 const ResetPassword = named(() => import("@/routes/reset-password"), "default");
+const authStatus = () => import("@/routes/auth-status");
+const SessionExpired = named(authStatus, "SessionExpiredPage");
+const SignedOut = named(authStatus, "SignedOutPage");
+const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
 const OrderCreate = named(
@@ -329,6 +334,9 @@ const routes: RouteObject[] = [
       // link (`?token=`). Account-exists / new-sign-in emails link to /forgot-password.
       { path: "forgot-password", element: page("Forgot password", <ForgotPassword />) },
       { path: "reset-password", element: page("Reset password", <ResetPassword />) },
+      // Spec 044 Requirement 9: where an expired session and a sign-out land (public).
+      { path: "session-expired", element: page("Session ended", <SessionExpired />) },
+      { path: "signed-out", element: page("Signed out", <SignedOut />) },
       {
         element: <ConsoleGate />,
         children: [
@@ -394,6 +402,9 @@ const routes: RouteObject[] = [
               { path: "invoicing", element: <InvoicingSettings /> },
               { path: "memberships", element: <MembershipsSettings /> },
               { path: "audit", element: <AuditSettings /> },
+              // Settings framework pages (spec 049): rendered from the generated Form Metadata.
+              { path: "security", element: <FrameworkSettings page="security" /> },
+              { path: "appearance", element: <FrameworkSettings page="appearance" /> },
               {
                 path: ":page",
                 element: <SpecSettings />,
@@ -681,6 +692,7 @@ const routes: RouteObject[] = [
           // AI has no pages: old links open the assistant panel instead.
           { path: "ai/:assistant?", element: <AiRedirect /> },
           { path: "me", element: page("My profile", <MyProfile />) },
+          { path: "me/security", element: page("Sign-in & security", <MySecurity />) },
           {
             path: "studio",
             element: (

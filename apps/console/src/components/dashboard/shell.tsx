@@ -507,7 +507,7 @@ function UserMenu() {
             if (key === "profile") void navigate("/me");
             if (key === "privacy") openPrivacyChoices();
             if (key === "sign-out")
-              void signOut().then(() => navigate("/sign-in", { replace: true }));
+              void signOut().then(() => navigate("/signed-out", { replace: true }));
           }}
         >
           {/* Language: sets lang + dir on <html> (I18nProvider syncDocument). */}

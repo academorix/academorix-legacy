@@ -63,7 +63,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <SignupShell docTitle={t("console.passwordReset.docTitle")}>
+    <SignupShell context="recovery" docTitle={t("console.passwordReset.docTitle")}>
       <Card className="space-y-4 p-5">
         {sent ? (
           <div aria-live="polite" className="space-y-3" role="status">

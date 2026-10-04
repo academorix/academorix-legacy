@@ -2,7 +2,7 @@
   "$comment": "i18n check (scripts/check.mjs). shellFiles are repo-relative: the files that must read every user-facing string from the catalog. Add a file once it is fully adopted.",
   "source": "locales/en.json",
   "targets": ["locales/ar.json"],
-  "allowIdentical": ["console.assistant.contextLabel"],
+  "allowIdentical": ["console.assistant.contextLabel", "setting.option.locale.en"],
   "allow": ["Academorix", "K", "⌘K", "—"],
   "shellFiles": [
     "apps/console/src/components/dashboard/shell.tsx",

@@ -43,6 +43,7 @@ export type AuditTargetType =
   | "grant"
   | "sport"
   | "settings"
+  | "setting"
   | "medical_card"
   | "pickup_person"
   | "incident"
@@ -135,6 +136,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   grant: "Access grant",
   sport: "Sport",
   settings: "Settings",
+  setting: "Setting",
   medical_card: "Medical card",
   pickup_person: "Pickup person",
   incident: "Incident report",
@@ -409,9 +411,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "emergency.sent": a("Emergency broadcast sent", "safety", "emergency", "create", "safeguarding"),
   // settings
   "settings.updated": a("Settings changed", "settings", "settings", "update"),
+  // settings framework (spec 049): one key at one scope; values masked by sensitivity
+  "setting.changed": a("Setting changed", "settings", "setting", "update"),
+  "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // remote config (042): a Platform Operator overrode a feature flag for this academy
+  "feature_flag.overridden": a("Feature flag changed", "settings", "settings", "update"),
   "policy.updated": a("Policy changed", "settings", "policy", "update"),
   "sport.terminology_changed": a("Sport terminology changed", "settings", "sport", "update"),
   // enrollment & CRM (M4)

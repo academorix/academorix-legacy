@@ -1,7 +1,7 @@
 import type { Persona, Role } from "@academorix/domain";
 
 import type { AcademorixClient, DemoAccount } from "../client";
-import { ApiError, NotAvailableError } from "../errors";
+import { ApiError, MaintenanceError, NotAvailableError } from "../errors";
 import Client from "../generated/encore-client";
 import type { TenancySnapshot } from "../tenancy";
 import { toApiError } from "./errors";
@@ -67,6 +67,12 @@ export interface HttpClientOptions {
    * seed's accounts (the endpoint itself answers only on Encore's local cloud). Off = `[]`.
    */
   localDevelopment?: boolean;
+  /**
+   * Maintenance gate (spec 042, Requirement 1.3): while this returns a message (or "" for the
+   * default one), every method except the `config` service's rejects with `MaintenanceError`
+   * without making a request. The app wires it to its Bootstrap Config's platform status.
+   */
+  blocked?: () => string | null;
 }
 
 /**
@@ -79,6 +85,9 @@ export type MethodBacking = "http" | "session" | "off";
 export type HttpAcademorixClient = AcademorixClient & {
   readonly backing: Readonly<Record<string, MethodBacking>>;
 };
+
+/** The remote-config service: always on, and the one service maintenance never blocks. */
+const CONFIG_SERVICE = "config";
 
 /** Contract methods every instance handles itself, whatever the map says. */
 const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts"] as const;
@@ -173,12 +182,17 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     const route = routes[name as keyof AcademorixClient];
     if (!route) continue;
     // `me` is the session's own identity: always `GET /identity/me`, whatever is switched on.
-    if (!enabled(route.service) && name !== "me") {
+    // `config` (remote config) is what an app reads first: always on as well.
+    const alwaysOn = name === "me" || route.service === CONFIG_SERVICE;
+    if (!enabled(route.service) && !alwaysOn) {
       backing[name] = "off";
       continue;
     }
     const impl = (route.impl as (c: RouteContext) => (...a: unknown[]) => Promise<unknown>)(ctx);
+    const gated = route.service !== CONFIG_SERVICE;
     out[name] = async (...args: unknown[]) => {
+      const block = gated ? (opts.blocked?.() ?? null) : null;
+      if (block !== null) throw new MaintenanceError(block || null);
       try {
         return await impl(...args);
       } catch (e) {

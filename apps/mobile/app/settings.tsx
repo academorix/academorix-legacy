@@ -7,6 +7,7 @@ import { Segment } from "heroui-native-pro";
 import { Platform, Text, View } from "react-native";
 import { useUniwind } from "uniwind";
 
+import { UserSettings } from "@/components/settings/user-settings";
 import { Pill } from "@/components/ui/pill";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
@@ -162,70 +163,90 @@ export default function Settings() {
         </ListGroup>
       </View>
 
-      <View className="gap-3">
-        <Eyebrow className="px-1">{t("mobile.settings.language")}</Eyebrow>
-        <ListGroup className="rounded-md">
-          {languages.map((l) => {
-            const current = l.code === locale;
-            return (
-              <ListGroup.Item
-                key={l.code}
-                accessibilityRole="radio"
-                accessibilityLabel={t("mobile.settings.languageRow", {
-                  language: l.nativeLabel,
-                  state: current ? "current" : "other",
+      {/*
+       * Language and digits are the person's own settings (spec 049, user scope): rendered from
+       * the generated Form Metadata and saved on the server, then mirrored onto the device for
+       * the next launch. The device-only rows below are the fallback while offline.
+       */}
+      <UserSettings
+        fallback={
+          <>
+            <View className="gap-3">
+              <Eyebrow className="px-1">{t("mobile.settings.language")}</Eyebrow>
+              <ListGroup className="rounded-md">
+                {languages.map((l) => {
+                  const current = l.code === locale;
+                  return (
+                    <ListGroup.Item
+                      key={l.code}
+                      accessibilityRole="radio"
+                      accessibilityLabel={t("mobile.settings.languageRow", {
+                        language: l.nativeLabel,
+                        state: current ? "current" : "other",
+                      })}
+                      accessibilityState={{ selected: current }}
+                      onPress={() => {
+                        if (current) return;
+                        void Haptics.selectionAsync();
+                        setLocale(l.code);
+                      }}
+                    >
+                      <ListGroup.ItemContent>
+                        <ListGroup.ItemTitle className="font-body-semibold">
+                          {l.nativeLabel}
+                        </ListGroup.ItemTitle>
+                        {l.nativeLabel !== l.label ? (
+                          <ListGroup.ItemDescription className="font-body">
+                            {l.label}
+                          </ListGroup.ItemDescription>
+                        ) : null}
+                      </ListGroup.ItemContent>
+                      <ListGroup.ItemSuffix>
+                        {current ? (
+                          <Pill label={t("common.languageCurrent")} tone="success" />
+                        ) : null}
+                      </ListGroup.ItemSuffix>
+                    </ListGroup.Item>
+                  );
                 })}
-                accessibilityState={{ selected: current }}
-                onPress={() => {
-                  if (current) return;
+              </ListGroup>
+            </View>
+
+            <View className="gap-3">
+              <Eyebrow className="px-1">{t("mobile.settings.digits")}</Eyebrow>
+              {/* Western by default; Arabic-Indic pending the owner's confirmation. */}
+              <Segment
+                value={digits}
+                onValueChange={(v: string) => {
                   void Haptics.selectionAsync();
-                  setLocale(l.code);
+                  setDigits(v === "arab" ? "arab" : "latn");
                 }}
               >
-                <ListGroup.ItemContent>
-                  <ListGroup.ItemTitle className="font-body-semibold">
-                    {l.nativeLabel}
-                  </ListGroup.ItemTitle>
-                  {l.nativeLabel !== l.label ? (
-                    <ListGroup.ItemDescription className="font-body">
-                      {l.label}
-                    </ListGroup.ItemDescription>
-                  ) : null}
-                </ListGroup.ItemContent>
-                <ListGroup.ItemSuffix>
-                  {current ? <Pill label={t("common.languageCurrent")} tone="success" /> : null}
-                </ListGroup.ItemSuffix>
-              </ListGroup.Item>
-            );
-          })}
-        </ListGroup>
-      </View>
-
-      <View className="gap-3">
-        <Eyebrow className="px-1">{t("mobile.settings.digits")}</Eyebrow>
-        {/* Western by default; Arabic-Indic pending the owner's confirmation. */}
-        <Segment
-          value={digits}
-          onValueChange={(v: string) => {
-            void Haptics.selectionAsync();
-            setDigits(v === "arab" ? "arab" : "latn");
-          }}
-        >
-          <Segment.Group>
-            <Segment.ScrollView>
-              <Segment.Indicator />
-              {(["latn", "arab"] as const).map((v) => (
-                <Segment.Item key={v} value={v}>
-                  <Segment.Label className="font-body-semibold">
-                    {t(`common.digits.${v}`)}
-                  </Segment.Label>
-                </Segment.Item>
-              ))}
-            </Segment.ScrollView>
-          </Segment.Group>
-        </Segment>
-        <Text className="px-1 font-body text-sm text-muted">{t("common.digits.hint")}</Text>
-      </View>
+                <Segment.Group>
+                  <Segment.ScrollView>
+                    <Segment.Indicator />
+                    {(["latn", "arab"] as const).map((v) => (
+                      <Segment.Item key={v} value={v}>
+                        <Segment.Label className="font-body-semibold">
+                          {t(`common.digits.${v}`)}
+                        </Segment.Label>
+                      </Segment.Item>
+                    ))}
+                  </Segment.ScrollView>
+                </Segment.Group>
+              </Segment>
+              <Text className="px-1 font-body text-sm text-muted">{t("common.digits.hint")}</Text>
+            </View>
+          </>
+        }
+        onApplied={{
+          "appearance.locale": (v) => {
+            const next = languages.find((l) => l.code === v);
+            if (next) setLocale(next.code);
+          },
+          "appearance.digits": (v) => setDigits(v === "arab" ? "arab" : "latn"),
+        }}
+      />
 
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.settings.about")}</Eyebrow>

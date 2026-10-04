@@ -101,6 +101,7 @@ import type { FinanceApi } from "./finance";
 import type { ArchiveApi } from "./archive";
 import type { HouseholdsApi } from "./households";
 import type { SettingsApi } from "./settings";
+import type { SettingsFrameworkApi } from "./settings-fw";
 import type { TenancyApi } from "./tenancy";
 import type { FacilitiesApi } from "./facilities";
 import type { AssistantApi } from "./assistant";
@@ -114,6 +115,7 @@ import type { WearablesClient } from "./wearables";
 import type { ReportsApi } from "./reports";
 import type { ConsolePagesApi } from "./console-pages";
 import type { SignupApi } from "./signup";
+import type { ConfigApi } from "./config";
 import type { AccessApi } from "./access";
 
 /*
@@ -268,6 +270,7 @@ export interface AcademorixClient
     NotificationsApi,
     TenancyApi,
     SettingsApi,
+    SettingsFrameworkApi,
     ArchiveApi,
     HouseholdsApi,
     SafetyApi,
@@ -292,7 +295,8 @@ export interface AcademorixClient
     ConsolePagesApi,
     AssistantApi,
     AccessApi,
-    SignupApi {
+    SignupApi,
+    ConfigApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
   signOut(): Promise<void>;

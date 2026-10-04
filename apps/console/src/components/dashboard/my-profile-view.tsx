@@ -5,6 +5,7 @@ import { Link } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
+import { useI18n } from "@/lib/i18n";
 
 import { PageShell } from "./layout";
 import { EmptyNote, InitialsAvatar, Panel, RowsSkeleton } from "./ui";
@@ -44,6 +45,7 @@ function MyTeams() {
 }
 
 export function MyProfileView() {
+  const { t } = useI18n();
   const { me } = useConsoleSession();
   const coach = useIsTeamScoped();
   if (!me) return null;
@@ -79,6 +81,20 @@ export function MyProfileView() {
             <MyTeams />
           </Panel>
         ) : null}
+        <Panel
+          action={
+            <Link
+              className="type-small shrink-0 font-semibold underline-offset-4 hover:underline"
+              to="/me/security"
+            >
+              {t("auth.security.link")}
+            </Link>
+          }
+          description={t("auth.security.subtitle")}
+          title={t("auth.security.title")}
+        >
+          <p className="type-small text-muted">{t("auth.security.passkeysBody")}</p>
+        </Panel>
         <p className="type-small text-muted">
           Language, number style and theme are in the account menu (top right). To change your name
           or email, ask an academy admin.

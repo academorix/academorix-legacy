@@ -31,6 +31,42 @@ export const ACADEMORIX_EVENTS = defineEvents({
   // --- consent --------------------------------------------------------------------------
   consent_updated: { analytics: p.boolean(), replay: p.boolean() },
 
+  // --- remote config (spec 042): platform, version, outcome, cache age — no person or academy
+  config_loaded: {
+    platform: p.enum(["ios", "android", "web"]),
+    app_version: p.label(),
+    outcome: p.enum(["network", "cache", "defaults"]),
+    cache_age: p.enum(["none", "lt_1h", "lt_1d", "lt_7d", "gte_7d"]),
+  },
+  config_update_required: {
+    platform: p.enum(["ios", "android", "web"]),
+    app_version: p.label(),
+    outcome: p.enum(["notice", "force"]),
+    cache_age: p.enum(["none", "lt_1h", "lt_1d", "lt_7d", "gte_7d"]),
+  },
+  config_maintenance_shown: {
+    platform: p.enum(["ios", "android", "web"]),
+    app_version: p.label(),
+    outcome: p.enum(["maintenance"]),
+    cache_age: p.enum(["none", "lt_1h", "lt_1d", "lt_7d", "gte_7d"]),
+  },
+  config_offline_fallback: {
+    platform: p.enum(["ios", "android", "web"]),
+    app_version: p.label(),
+    outcome: p.enum(["cache", "defaults"]),
+    cache_age: p.enum(["none", "lt_1h", "lt_1d", "lt_7d", "gte_7d"]),
+  },
+  // --- settings framework (spec 049): the key and where, never the value -----------------
+  settings_changed: {
+    /** The setting key ("security.password.minLength") — a code identifier, not a value. */
+    key: p.label(),
+    scope_kind: p.enum(["platform", "tenant", "node", "user"]),
+    enforced: p.boolean(),
+    reset: p.boolean(),
+    surface: p.enum(["console", "mobile"]),
+  },
+  settings_search_miss: { query_length: p.number() },
+
   // --- key domain events ----------------------------------------------------------------
   rsvp_answered: {
     event_id: p.id(),
@@ -48,6 +84,29 @@ export const ACADEMORIX_EVENTS = defineEvents({
   athlete_registered: {
     sport: p.label(),
     source: p.enum(["console", "family", "import"]),
+  },
+
+  // --- authentication (spec 044, Requirement 11.3 / 11.4): enums and a boolean only -------
+  auth_step: {
+    screen: p.enum([
+      "email",
+      "workspace",
+      "method",
+      "magic_sent",
+      "two_factor",
+      "backup_code",
+      "session_expired",
+      "signed_out",
+    ]),
+    method: p.enum(["password", "passkey", "magic_link", "totp", "backup_code", "none"]),
+    outcome: p.enum(["shown", "success", "failure"]),
+    surface: p.enum(["console", "mobile"]),
+    has_academy_context: p.boolean(),
+  },
+  auth_slide_viewed: {
+    /** The Slide Registry's stable id ("coach", "trial" …), never its text. */
+    slide_id: p.label(),
+    context: p.enum(["signin", "signup"]),
   },
 });
 

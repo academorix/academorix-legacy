@@ -1,4 +1,4 @@
-import type { AdminStructure, SettingsValues } from "@academorix/api";
+import type { AdminStructure, CapabilityKey, SettingsValues } from "@academorix/api";
 import { BUSINESS_TYPES, sport, type BusinessType } from "@academorix/domain";
 import type { ReactNode } from "react";
 
@@ -42,6 +42,13 @@ export interface CardSpec {
   fields?: (ctx: SpecContext) => readonly F[];
   rows?: (ctx: SpecContext) => readonly RowSpec[];
   render?: (ctx: SpecContext) => ReactNode;
+  /**
+   * An entitlement (spec 042): the card's controls show only when the academy's Member Config
+   * includes this capability (plan ∩ flags); otherwise `capabilityNote`. Display guidance — the
+   * API decides on save.
+   */
+  capability?: CapabilityKey;
+  capabilityNote?: string;
 }
 
 export interface PageSpec {
@@ -143,6 +150,10 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
         id: "brand",
         title: "Brand",
         helper: "Tints the family and coach apps. Volt stays the action colour.",
+        // Every plan today (owner decision 2026-10-04); gatable in the flag catalogue.
+        capability: "academyBranding",
+        capabilityNote:
+          "Your plan doesn't include academy branding. Upgrade to add your logo and colours.",
         fields: () => [text("brandColor", "Brand colour (hex)", { placeholder: "#0E7C66" })],
         rows: () => [
           {

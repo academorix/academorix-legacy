@@ -67,6 +67,7 @@ describe("account emails (React Email)", () => {
       at: new Date("2026-10-03T09:14:00Z"),
       dedupe: "d",
     },
+    { kind: "password_breached", to: "a@example.test", dedupe: "r" },
   ];
   for (const c of cases)
     for (const locale of ["en", "ar"] as const)

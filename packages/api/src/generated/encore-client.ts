@@ -38,6 +38,7 @@ export default class Client {
     public readonly calendar_sync: calendar_sync.ServiceClient
     public readonly commerce: commerce.ServiceClient
     public readonly competition: competition.ServiceClient
+    public readonly config: config.ServiceClient
     public readonly development: development.ServiceClient
     public readonly documents: documents.ServiceClient
     public readonly facilities: facilities.ServiceClient
@@ -54,6 +55,7 @@ export default class Client {
     public readonly reports: reports.ServiceClient
     public readonly safety: safety.ServiceClient
     public readonly scheduling: scheduling.ServiceClient
+    public readonly settings: settings.ServiceClient
     public readonly structure: structure.ServiceClient
     public readonly studio: studio.ServiceClient
     public readonly tenancy: tenancy.ServiceClient
@@ -78,6 +80,7 @@ export default class Client {
         this.calendar_sync = new calendar_sync.ServiceClient(base)
         this.commerce = new commerce.ServiceClient(base)
         this.competition = new competition.ServiceClient(base)
+        this.config = new config.ServiceClient(base)
         this.development = new development.ServiceClient(base)
         this.documents = new documents.ServiceClient(base)
         this.facilities = new facilities.ServiceClient(base)
@@ -94,6 +97,7 @@ export default class Client {
         this.reports = new reports.ServiceClient(base)
         this.safety = new safety.ServiceClient(base)
         this.scheduling = new scheduling.ServiceClient(base)
+        this.settings = new settings.ServiceClient(base)
         this.structure = new structure.ServiceClient(base)
         this.studio = new studio.ServiceClient(base)
         this.tenancy = new tenancy.ServiceClient(base)
@@ -4339,6 +4343,43 @@ export namespace competition {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/competition/fixtures/${encodeURIComponent(fixtureId)}/schedule`, JSON.stringify(body), {headers})
             return await resp.json() as FixtureDetailWire
+        }
+    }
+}
+
+/**
+ * config — remote configuration (spec 042). Owns release policy, platform status and feature-flag
+ * overrides (global / tenant / user over the coded catalogue in `@academorix/api` flags.ts) and
+ * composes the two payloads every client reads first: the public `GET /config/bootstrap` and the
+ * signed-in `GET /me/config`, both ETag-validated. Everything else in the payloads is read from
+ * the services that own it (tenancy, iam, commerce) through `~encore/clients`.
+ * 
+ * No read-only guard: the read endpoints are reads, and the only writes are operator endpoints
+ * (`expose: false`) that act on the platform, not on an academy's data.
+ */
+export namespace config {
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.bootstrap = this.bootstrap.bind(this)
+            this.myConfig = this.myConfig.bind(this)
+        }
+
+        /**
+         * `GET /config/bootstrap` — PUBLIC by necessity (pre-sign-in); see the file header.
+         */
+        public async bootstrap(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/config/bootstrap`, body, options)
+        }
+
+        /**
+         * `GET /me/config` — the caller's Member Config for the active academy (AuthData only).
+         */
+        public async myConfig(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/me/config`, body, options)
         }
     }
 }
@@ -17236,6 +17277,333 @@ export namespace scheduling {
 }
 
 /**
+ * settings — the settings framework's store (spec 049): Setting Values per scope (platform,
+ * academy, scope node, user), Effective Sets with inheritance, enforced locks and
+ * stricter-only clamps, versioned and audited writes, `settings-changed` events, and
+ * write-only tenant secrets. Keys are declared in each service's `settings.ts`; this service
+ * holds values, never UI.
+ */
+export namespace settings {
+    export interface EffectiveEntryWire {
+        key: string
+        /**
+         * JSON value; null for a secret (see `secret`) or a pii value the caller may not read.
+         */
+        value: any
+
+        /**
+         * platform | plan | tenant | node | user | default
+         */
+        source: string
+
+        /**
+         * scp_… for a node, usr_… for a user, null otherwise.
+         */
+        sourceRef: string | null
+
+        /**
+         * The enforced scope above that locks this key, when there is one.
+         */
+        locked: LockWire | null
+
+        /**
+         * A stricter-only value here was less strict than its parent and the parent's applies.
+         */
+        clamped: boolean
+
+        /**
+         * The academy's plan lacks the key's gate: the default applies and writes are refused.
+         */
+        planBlocked: boolean
+
+        /**
+         * The plan the key needs, when gated.
+         */
+        planGate: string | null
+
+        /**
+         * The caller may write this key at the requested scope.
+         */
+        editable: boolean
+
+        /**
+         * A value is stored at the requested scope (the "Overridden" badge; reset offered).
+         */
+        overridden: boolean
+
+        /**
+         * The stored value at the requested scope is enforced (locks every lower scope).
+         */
+        enforced: boolean
+
+        /**
+         * The Effective Value of the parent chain ("Reset to inherited" shows it).
+         */
+        inherited: any
+
+        /**
+         * Version of the stored row at the requested scope (0 = none) — send as expectedVersion.
+         */
+        rowVersion: number
+
+        secret: SecretStatusWire | null
+        /**
+         * A pii value hidden from this caller.
+         */
+        redacted: boolean
+    }
+
+    export interface EffectiveRequest {
+        scope?: string
+        ifNoneMatch?: string
+    }
+
+    export interface EffectiveResponse {
+        etagHeader: string
+        /**
+         * True when `If-None-Match` matched: `entries` is empty and the cached set still applies.
+         */
+        notModified: boolean
+
+        /**
+         * The requested scope: platform | tenant | node:<scp_…> | user
+         */
+        scope: string
+
+        /**
+         * Max change sequence in the chain — changes iff some layer of the chain changed.
+         */
+        version: number
+
+        etag: string
+        entries: EffectiveEntryWire[]
+    }
+
+    export interface HistoryEntryWire {
+        /**
+         * Masked by sensitivity: a secret reads "set" / "cleared".
+         */
+        before: any
+
+        after: any
+        version: number
+        /**
+         * usr_…
+         */
+        actor: string
+
+        at: string
+    }
+
+    export interface LockWire {
+        scope: string
+        ref: string | null
+    }
+
+    export interface PutValueRequest {
+        idempotencyKey: string
+        /**
+         * platform | tenant | node:<scp_…> | user
+         */
+        scope: string
+
+        key: string
+        /**
+         * JSON value of the key's type; a secret's plaintext (write-only).
+         */
+        value: any
+
+        /**
+         * Lock the value for every lower scope (lockable keys only).
+         */
+        enforced?: boolean
+
+        /**
+         * The `rowVersion` the client last saw; a mismatch answers `aborted`.
+         */
+        expectedVersion?: number
+    }
+
+    export interface ResetValueRequest {
+        idempotencyKey: string
+        scope: string
+        key: string
+        expectedVersion?: number
+    }
+
+    export interface ScopeOptionWire {
+        /**
+         * platform | tenant | node | user
+         */
+        kind: string
+
+        /**
+         * The selector to send (`tenant`, `node:<scp_…>`, `user`, `platform`).
+         */
+        selector: string
+
+        /**
+         * scp_… for a node.
+         */
+        id: string | null
+
+        /**
+         * The node's name; null for academy / me / platform (the client labels those).
+         */
+        name: string | null
+
+        /**
+         * The node's scope-level key (branch, team, …) — labelled by the tenancy level labels.
+         */
+        type: string | null
+
+        path: string | null
+        depth: number
+        /**
+         * The caller holds `settings.tenant.edit` here (or it is their own user scope).
+         */
+        canEdit: boolean
+    }
+
+    export interface SecretStatusWire {
+        set: boolean
+        setAt: string | null
+        setBy: string | null
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.effective = this.effective.bind(this)
+            this.effectiveValue = this.effectiveValue.bind(this)
+            this.history = this.history.bind(this)
+            this.putValue = this.putValue.bind(this)
+            this.resetValue = this.resetValue.bind(this)
+            this.scopes = this.scopes.bind(this)
+        }
+
+        /**
+         * The Effective Set for the chain ending at `scope` (default `tenant`), with each key's
+         * source, lock, clamp and whether the caller may edit it here. Values only — never UI.
+         * `If-None-Match` equal to the current ETag answers `notModified: true` with no entries.
+         */
+        public async effective(params: EffectiveRequest): Promise<EffectiveResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "if-none-match": params.ifNoneMatch,
+            })
+
+            const query = makeRecord<string, string | string[]>({
+                scope: params.scope,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/settings/effective`, undefined, {headers, query})
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as EffectiveResponse
+            rtn.etagHeader = mustBeSet("Header `etag`", resp.headers.get("etag"))
+            return rtn
+        }
+
+        /**
+         * One Effective Entry.
+         */
+        public async effectiveValue(key: string, params: {
+    scope?: string
+}): Promise<EffectiveEntryWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                scope: params.scope,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/settings/effective/${encodeURIComponent(key)}`, undefined, {query})
+            return await resp.json() as EffectiveEntryWire
+        }
+
+        /**
+         * A key's change history at a tenant or node scope (newest first, 100). `settings.tenant.view`.
+         */
+        public async history(key: string, params: {
+    scope?: string
+}): Promise<{
+    items: HistoryEntryWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                scope: params.scope,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/settings/history/${encodeURIComponent(key)}`, undefined, {query})
+            return await resp.json() as {
+    items: HistoryEntryWire[]
+}
+        }
+
+        /**
+         * Write one key at one scope. Idempotent; audited (masked); publishes `settings-changed`.
+         */
+        public async putValue(params: PutValueRequest): Promise<EffectiveEntryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                enforced:        params.enforced,
+                expectedVersion: params.expectedVersion,
+                key:             params.key,
+                scope:           params.scope,
+                value:           params.value,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/settings/values`, JSON.stringify(body), {headers})
+            return await resp.json() as EffectiveEntryWire
+        }
+
+        /**
+         * "Reset to inherited": remove the value stored at `scope` (a secret: clear it). Audited.
+         */
+        public async resetValue(params: ResetValueRequest): Promise<EffectiveEntryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            const query = makeRecord<string, string | string[]>({
+                expectedVersion: params.expectedVersion === undefined ? undefined : String(params.expectedVersion),
+                key:             params.key,
+                scope:           params.scope,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/settings/values`, undefined, {headers, query})
+            return await resp.json() as EffectiveEntryWire
+        }
+
+        /**
+         * The scope switcher: the academy, every node under the caller's grants (root excluded), the
+         * caller ("Me"), and the platform for operators. `canEdit` = `settings.tenant.edit` there.
+         */
+        public async scopes(): Promise<{
+    items: ScopeOptionWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/settings/scopes`)
+            return await resp.json() as {
+    items: ScopeOptionWire[]
+}
+        }
+    }
+}
+
+/**
  * structure — organizations, branches, teams hierarchy, seasons with registration
  * windows and age rules. Publishes structure-changed events for denormalised copies.
  * 
@@ -20924,6 +21292,21 @@ function makeRecord<K extends string | number | symbol, V>(record: Record<K, V |
         }
     }
     return record as Record<K, V>
+}
+
+
+// mustBeSet will throw an APIError with the Data Loss code if value is null or undefined
+function mustBeSet<A>(field: string, value: A | null | undefined): A {
+    if (value === null || value === undefined) {
+        throw new APIError(
+            500,
+            {
+                code: ErrCode.DataLoss,
+                message: `${field} was unexpectedly ${value}`, // ${value} will create the string "null" or "undefined"
+            },
+        )
+    }
+    return value
 }
 
 function encodeWebSocketHeaders(headers: Record<string, string>) {

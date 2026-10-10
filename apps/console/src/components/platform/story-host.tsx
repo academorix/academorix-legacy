@@ -11,6 +11,8 @@ import {
   useRef,
   useState,
   type ReactNode,
+  lazy,
+  Suspense,
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 
@@ -24,7 +26,10 @@ import { CONSOLE_STORIES } from "@/walkthroughs/stories";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
 import { OPEN_HELP_EVENT } from "./events";
-import { StoryDialog, type StoryEnd } from "./story-dialog";
+import type { StoryEnd } from "./story-dialog";
+
+// Loaded on demand (spec 053 Req 10.2): the dialog is not in the shell chunk.
+const StoryDialog = lazy(() => import("./story-dialog").then((m) => ({ default: m.StoryDialog })));
 
 /*
  * Walkthrough stories on the console (spec 053), behind the `walkthroughs` flag. The provider
@@ -178,22 +183,24 @@ export function StoryProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={api}>
       {children}
       {active ? (
-        <StoryDialog
-          key={active.story.id}
-          ctaAvailable={(c) =>
-            c.kind === "route" ? canOpen(c.href) : storyActionAvailable(c.action, canOpen)
-          }
-          story={active.story}
-          onEnd={onEnd}
-          onSlide={(index, advance) =>
-            track("story_slide_viewed", {
-              story_id: active.story.id,
-              surface: "console",
-              slide_index: index,
-              advance,
-            })
-          }
-        />
+        <Suspense fallback={null}>
+          <StoryDialog
+            key={active.story.id}
+            ctaAvailable={(c) =>
+              c.kind === "route" ? canOpen(c.href) : storyActionAvailable(c.action, canOpen)
+            }
+            story={active.story}
+            onEnd={onEnd}
+            onSlide={(index, advance) =>
+              track("story_slide_viewed", {
+                story_id: active.story.id,
+                surface: "console",
+                slide_index: index,
+                advance,
+              })
+            }
+          />
+        </Suspense>
       ) : null}
     </Ctx.Provider>
   );

@@ -1,5 +1,5 @@
 import { CircleInfo } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Button, Tooltip } from "@heroui/react";
 import { useLocation } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
@@ -18,20 +18,25 @@ export function StoryInfoButton({ title }: { title: string }) {
   if (!stories?.enabled) return null;
   const story = stories.storyFor(pathname);
   return (
-    <Button
-      isIconOnly
-      aria-label={t("tours.info.label", { page: title })}
-      className="size-8 shrink-0 text-muted"
-      data-testid="story-info-button"
-      size="sm"
-      variant="ghost"
-      onPress={() =>
-        story
-          ? stories.open(story, "info_button")
-          : window.dispatchEvent(new Event(OPEN_HELP_EVENT))
-      }
-    >
-      <CircleInfo aria-hidden className="size-4" />
-    </Button>
+    <Tooltip delay={200}>
+      <Tooltip.Trigger>
+        <Button
+          isIconOnly
+          aria-label={t("tours.info.label", { page: title })}
+          className="size-8 shrink-0 text-muted"
+          data-testid="story-info-button"
+          size="sm"
+          variant="ghost"
+          onPress={() =>
+            story
+              ? stories.open(story, "info_button")
+              : window.dispatchEvent(new Event(OPEN_HELP_EVENT))
+          }
+        >
+          <CircleInfo aria-hidden className="size-4" />
+        </Button>
+      </Tooltip.Trigger>
+      <Tooltip.Content placement="bottom">{t("tours.info.label", { page: title })}</Tooltip.Content>
+    </Tooltip>
   );
 }

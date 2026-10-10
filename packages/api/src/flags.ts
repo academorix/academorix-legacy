@@ -297,7 +297,7 @@ export const CAPABILITY_FLAGS = {
     label: "Walkthrough stories",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: false },
+    default: { development: true, staging: false, production: false },
     tenantOverridable: true,
     userOverridable: false,
   },

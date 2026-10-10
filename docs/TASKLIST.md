@@ -160,7 +160,10 @@ Inspired by SportEasy's onboarding (story slides per feature, permission priming
 | 5.9 | Story analytics: catalogued PostHog events (story shown / completed / skipped / CTA tapped, no personal data) to see which tours help | P3 | C | [ ] |
 | 5.10 | "Explore with sample data" for a new academy (switchable demo teams/sessions, one click to clear) so the first look isn't empty | P2 | C | [ ] |
 | 5.11 | "What's new" sheet in console + app fed from the changelog, once per release | P3 | C | [ ] |
-| 5.12 | WhatsApp as an invite / reminder channel (most GCC families live there) — needs owner decision 4.7 | P2 | Y decide → C | [ ] |
+| 5.12 | WhatsApp as an invite / reminder channel (most GCC families live there) — owner approved 2026-10-10 (4.7 channel: email + WhatsApp); needs a WhatsApp Business provider account | P2 | Y account → C | [ ] |
+| 5.13 | Offline attendance for coaches: mutation queue with idempotency keys, sends when the connection returns, conflicts shown for review (no sync engine, R16) | P1 | C | [ ] |
+| 5.14 | Tablet front-desk kiosk: full-screen check-in / pickup scanner, locked to the front-desk role, auto sign-out (part of spec 054) | P2 | C | [ ] |
+| 5.15 | **Spec 055 — academy community** (owner idea 2026-10-10): academy-scoped feed (posts, photos, clips, reactions, comments, emoji picker), 24 h stories (match highlights), live match streaming with live comments/reactions. Academy members only, never public; media of a child only with the guardian's photo consent; staff posts, guardians/adult athletes comment; no child-to-child or adult-to-child DMs outside messaging's safeguarding rules; report / block / moderation queue (App Store 1.2); Play content rating + Families policy answers change (UGC = yes). Needs architecture-guardian ADRs: streaming provider (e.g. Mux / AWS IVS — Cloudflare R2 and storage SDKs are off the list), video storage, emoji-picker + video-player dependencies (not in HeroUI Native Pro) | P2 | C → Y | [ ] |
 
 
 ---

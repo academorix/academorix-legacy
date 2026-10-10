@@ -1,14 +1,31 @@
 import type { NormBand, TrendDirection } from "@academorix/domain";
-import { NORM_BAND_LABEL } from "@academorix/domain";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Minus } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
+
+import { useT } from "@/lib/i18n";
+
 import { EnumCombobox } from "../pickers";
 
 /*
  * Shared bits for the Development pages: norm band chips, trend arrows, a sparkline and a
  * plain single-choice select (no "All" option, unlike FilterSelect).
  */
+
+const BAND_LABEL: Record<NormBand, AcademorixMessageKey> = {
+  excellent: "console.development.kit.band.excellent",
+  above: "console.development.kit.band.above",
+  average: "console.development.kit.band.average",
+  below: "console.development.kit.band.below",
+  well_below: "console.development.kit.band.wellBelow",
+};
+
+/** A norm band's word, translated. */
+export function useBandLabel() {
+  const t = useT();
+  return (band: NormBand) => t(BAND_LABEL[band]);
+}
 
 const BAND_TONE: Record<NormBand, "success" | "accent" | "default" | "warning" | "danger"> = {
   excellent: "success",
@@ -25,24 +42,43 @@ export function BandChip({
   band: NormBand | null;
   percentile?: number | null;
 }) {
+  const bandLabel = useBandLabel();
   if (!band) return <span className="type-small text-muted">—</span>;
   return (
     <Chip color={BAND_TONE[band]} size="sm" variant="soft">
       <Chip.Label>
-        {NORM_BAND_LABEL[band]}
+        {bandLabel(band)}
         {percentile != null ? <span className="tabular-nums"> · P{percentile}</span> : null}
       </Chip.Label>
     </Chip>
   );
 }
 
-const TREND: Record<TrendDirection, { icon: typeof ArrowRight; label: string; className: string }> =
-  {
-    improving: { icon: ArrowUpRight, label: "Improving", className: "text-success" },
-    steady: { icon: ArrowRight, label: "Steady", className: "text-muted" },
-    declining: { icon: ArrowDownRight, label: "Declining", className: "text-danger" },
-    insufficient: { icon: Minus, label: "Not enough results", className: "text-muted" },
-  };
+const TREND: Record<
+  TrendDirection,
+  { icon: typeof ArrowRight; label: AcademorixMessageKey; className: string }
+> = {
+  improving: {
+    icon: ArrowUpRight,
+    label: "console.development.kit.trend.improving",
+    className: "text-success",
+  },
+  steady: {
+    icon: ArrowRight,
+    label: "console.development.kit.trend.steady",
+    className: "text-muted",
+  },
+  declining: {
+    icon: ArrowDownRight,
+    label: "console.development.kit.trend.declining",
+    className: "text-danger",
+  },
+  insufficient: {
+    icon: Minus,
+    label: "console.development.kit.trend.insufficient",
+    className: "text-muted",
+  },
+};
 
 export function TrendMark({
   direction,
@@ -51,15 +87,17 @@ export function TrendMark({
   direction: TrendDirection;
   showLabel?: boolean;
 }) {
+  const tr = useT();
   const t = TREND[direction];
   const I = t.icon;
+  const label = tr(t.label);
   return (
-    <span className={clsx("inline-flex items-center gap-1", t.className)} title={t.label}>
+    <span className={clsx("inline-flex items-center gap-1", t.className)} title={label}>
       <I aria-hidden className="size-3.5" />
       {showLabel ? (
-        <span className="type-small">{t.label}</span>
+        <span className="type-small">{label}</span>
       ) : (
-        <span className="sr-only">{t.label}</span>
+        <span className="sr-only">{label}</span>
       )}
     </span>
   );
@@ -82,7 +120,9 @@ export function Sparkline({
   width?: number;
   height?: number;
 }) {
-  if (points.length === 0) return <span className="type-small text-muted">No results yet</span>;
+  const tr = useT();
+  if (points.length === 0)
+    return <span className="type-small text-muted">{tr("console.development.kit.noResults")}</span>;
   const vals = points.map((p) => p.value);
   const min = Math.min(...vals);
   const max = Math.max(...vals);

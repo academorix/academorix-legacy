@@ -1,6 +1,9 @@
 import type { DistanceSplit } from "@academorix/domain";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { clsx } from "clsx";
 import { useState } from "react";
+
+import { useT } from "@/lib/i18n";
 
 import { formatShortDate, formatTime } from "../format";
 import { formatDistance, formatDuration, formatSpeed } from "./units";
@@ -13,9 +16,13 @@ import { formatDistance, formatDuration, formatSpeed } from "./units";
  */
 
 const INTENSITY = [
-  { key: "walkM", label: "Walk", fill: "var(--separator)" },
-  { key: "runM", label: "Run", fill: "color-mix(in oklab, var(--success) 45%, transparent)" },
-  { key: "sprintM", label: "Sprint", fill: "var(--success)" },
+  { key: "walkM", label: "console.development.footbar.charts.walk", fill: "var(--separator)" },
+  {
+    key: "runM",
+    label: "console.development.footbar.charts.run",
+    fill: "color-mix(in oklab, var(--success) 45%, transparent)",
+  },
+  { key: "sprintM", label: "console.development.footbar.charts.sprint", fill: "var(--success)" },
 ] as const;
 
 function Legend({ items }: { items: readonly { label: string; fill: string }[] }) {
@@ -40,9 +47,12 @@ function TableToggle({
   head: readonly string[];
   rows: readonly (readonly string[])[];
 }) {
+  const t = useT();
   return (
     <details className="mt-2 text-sm">
-      <summary className="type-small cursor-pointer text-muted select-none">Show as table</summary>
+      <summary className="type-small cursor-pointer text-muted select-none">
+        {t("console.development.footbar.charts.showTable")}
+      </summary>
       <table className="mt-2 w-full tabular-nums">
         <caption className="sr-only">{caption}</caption>
         <thead>
@@ -82,9 +92,12 @@ function TableToggle({
 
 /** Distance per 5-minute slice, stacked walk / run / sprint. */
 export function SplitsChart({ splits }: { splits: readonly DistanceSplit[] }) {
+  const t = useT();
   const [hover, setHover] = useState<number | null>(null);
   if (!splits.length)
-    return <p className="type-small text-muted">No splits reported for this session.</p>;
+    return (
+      <p className="type-small text-muted">{t("console.development.footbar.charts.noSplits")}</p>
+    );
   const W = 640;
   const H = 160;
   const PAD = { top: 8, bottom: 20, left: 36, right: 4 };
@@ -103,38 +116,46 @@ export function SplitsChart({ splits }: { splits: readonly DistanceSplit[] }) {
   return (
     <figure className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Legend items={INTENSITY} />
+        <Legend items={INTENSITY.map((i) => ({ label: t(i.label), fill: i.fill }))} />
         <p aria-live="polite" className="type-small min-h-5 text-muted tabular-nums">
           {h
-            ? `${minuteOf(h)}–${minuteOf(h) + 5} min · ${formatDistance(h.walkM + h.runM + h.sprintM)} (sprint ${formatDistance(h.sprintM)})`
-            : "Hover a bar for its split"}
+            ? t("console.development.footbar.charts.splitHover", {
+                from: minuteOf(h),
+                to: minuteOf(h) + 5,
+                total: formatDistance(h.walkM + h.runM + h.sprintM),
+                sprint: formatDistance(h.sprintM),
+              })
+            : t("console.development.footbar.charts.hoverHint")}
         </p>
       </div>
       <svg
-        aria-label={`Distance per 5-minute split, ${splits.length} splits, peak ${formatDistance(Math.max(...totals))}`}
+        aria-label={t("console.development.footbar.charts.splitsAria", {
+          count: splits.length,
+          peak: formatDistance(Math.max(...totals)),
+        })}
         className="h-auto w-full"
         role="img"
         viewBox={`0 0 ${W} ${H}`}
         onMouseLeave={() => setHover(null)}
       >
-        {[0, 0.5, 1].map((t) => (
-          <g key={t}>
+        {[0, 0.5, 1].map((f) => (
+          <g key={f}>
             <line
               stroke="var(--separator)"
               strokeWidth={1}
               x1={PAD.left}
               x2={W - PAD.right}
-              y1={y(top * t)}
-              y2={y(top * t)}
+              y1={y(top * f)}
+              y2={y(top * f)}
             />
             <text
               className="fill-(--muted) text-[10px] tabular-nums"
               dominantBaseline="middle"
               textAnchor="end"
               x={PAD.left - 6}
-              y={y(top * t)}
+              y={y(top * f)}
             >
-              {Math.round(top * t)} m
+              {Math.round(top * f)} m
             </text>
           </g>
         ))}
@@ -186,10 +207,16 @@ export function SplitsChart({ splits }: { splits: readonly DistanceSplit[] }) {
         })}
       </svg>
       <TableToggle
-        caption="Distance per 5-minute split"
-        head={["From", "Walk", "Run", "Sprint", "Total"]}
+        caption={t("console.development.footbar.charts.splitsCaption")}
+        head={[
+          t("console.development.footbar.charts.from"),
+          t("console.development.footbar.charts.walk"),
+          t("console.development.footbar.charts.run"),
+          t("console.development.footbar.charts.sprint"),
+          t("console.development.footbar.charts.total"),
+        ]}
         rows={splits.map((s, i) => [
-          `${minuteOf(s)} min`,
+          t("console.development.footbar.charts.minutes", { minutes: minuteOf(s) }),
           formatDistance(s.walkM),
           formatDistance(s.runM),
           formatDistance(s.sprintM),
@@ -206,16 +233,22 @@ export function WeeklyMiniBars({
 }: {
   weeks: readonly { weekStart: string; distanceM: number }[];
 }) {
+  const t = useT();
   const max = Math.max(1, ...weeks.map((w) => w.distanceM));
   const H = 24;
   const bw = 6;
   const gap = 3;
   const label = weeks
-    .map((w) => `week of ${formatShortDate(w.weekStart)}: ${formatDistance(w.distanceM)}`)
+    .map((w) =>
+      t("console.development.footbar.charts.weekOf", {
+        date: formatShortDate(w.weekStart),
+        distance: formatDistance(w.distanceM),
+      }),
+    )
     .join(", ");
   return (
     <svg
-      aria-label={`Weekly distance — ${label}`}
+      aria-label={t("console.development.footbar.charts.weeklyAria", { weeks: label })}
       height={H}
       role="img"
       width={weeks.length * (bw + gap)}
@@ -232,7 +265,12 @@ export function WeeklyMiniBars({
             x={i * (bw + gap)}
             y={H - h}
           >
-            <title>{`Week of ${formatShortDate(w.weekStart)}: ${formatDistance(w.distanceM)}`}</title>
+            <title>
+              {t("console.development.footbar.charts.weekOf", {
+                date: formatShortDate(w.weekStart),
+                distance: formatDistance(w.distanceM),
+              })}
+            </title>
           </rect>
         );
       })}
@@ -267,13 +305,20 @@ export function SpeedBands({
   );
 }
 
-const PHASE_LABEL: Record<string, string> = {
-  beg: "Kick-off",
-  ht: "Half-time",
-  pp: "Second half",
-  end: "Full time",
+const PHASE_LABEL: Record<string, AcademorixMessageKey> = {
+  beg: "console.development.footbar.charts.phase.kickOff",
+  ht: "console.development.footbar.charts.phase.halfTime",
+  pp: "console.development.footbar.charts.phase.secondHalf",
+  end: "console.development.footbar.charts.phase.fullTime",
 };
-export const phaseLabel = (p: string) => PHASE_LABEL[p] ?? p;
+/** A game phase's word, translated; an unknown code is shown as-is. */
+export function usePhaseLabel() {
+  const t = useT();
+  return (p: string) => {
+    const key = PHASE_LABEL[p];
+    return key ? t(key) : p;
+  };
+}
 
 /** Game phases on the session's time axis. */
 export function PhasesTimeline({
@@ -287,13 +332,17 @@ export function PhasesTimeline({
   startsAt: string;
   endsAt: string;
 }) {
+  const t = useT();
+  const phaseLabel = usePhaseLabel();
   const s0 = Date.parse(startsAt);
   const span = Math.max(1, Date.parse(endsAt) - s0);
   const pos = (at: string) =>
     `${Math.min(100, Math.max(0, ((Date.parse(at) - s0) / span) * 100))}%`;
   const minute = (at: string) => Math.round((Date.parse(at) - s0) / 60_000);
   if (!phases.length && !shots.length)
-    return <p className="type-small text-muted">No game phases reported for this session.</p>;
+    return (
+      <p className="type-small text-muted">{t("console.development.footbar.charts.noPhases")}</p>
+    );
   return (
     <div className="space-y-3">
       <div aria-hidden className="relative mx-2 h-10">
@@ -330,8 +379,10 @@ export function PhasesTimeline({
       {shots.length ? (
         <p className="type-small text-muted">
           <span aria-hidden className="me-1 inline-block size-2 rounded-full bg-success" />
-          Shots on the timeline ({shots.length}) — fastest{" "}
-          {formatSpeed(Math.max(...shots.map((s) => s.speedMps)))}
+          {t("console.development.footbar.charts.shotsLine", {
+            count: shots.length,
+            speed: formatSpeed(Math.max(...shots.map((s) => s.speedMps))),
+          })}
         </p>
       ) : null}
     </div>

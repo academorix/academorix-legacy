@@ -1,5 +1,4 @@
 import {
-  TRIAL_STAGE_LABEL,
   trialStage,
   type TrialBoard,
   type TrialDecision,
@@ -30,10 +29,10 @@ import { filterToggle, KpiStrip, MetricKpi } from "../analytics";
 import { FilterSelect, ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatShortDate, formatTimeRange } from "../format";
-import { plural } from "../labels";
 import { PageShell, useUrlView, ViewSegment } from "../layout";
 import { ToneChip } from "../tone-chip";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { useTrialLabels } from "./labels";
 import { TrialStageBoard } from "./trial-board";
 
 /*
@@ -49,10 +48,12 @@ import { TrialStageBoard } from "./trial-board";
  * contact details, marks attendance and records the outcome.
  */
 
-const DECISIONS: readonly { id: TrialDecision; label: string }[] = [
-  { id: "offer", label: "Offer a place" },
-  { id: "waitlist", label: "Waitlist" },
-  { id: "decline", label: "Decline" },
+type Translate = ReturnType<typeof useT>;
+
+const decisions = (t: Translate): readonly { id: TrialDecision; label: string }[] => [
+  { id: "offer", label: t("console.enrollment.trials.decision.offer") },
+  { id: "waitlist", label: t("console.enrollment.trials.decision.waitlist") },
+  { id: "decline", label: t("console.enrollment.trials.decision.decline") },
 ];
 const when = (s: { startsAt: string; endsAt?: string }) =>
   `${formatShortDate(s.startsAt)}${s.endsAt ? ` · ${formatTimeRange(s.startsAt, s.endsAt)}` : ""}`;
@@ -67,6 +68,7 @@ export function TrialsView() {
   const [text, setText] = useState("");
   const [stage, setStage] = useState<string>(ALL);
   const t = useT();
+  const labels = useTrialLabels();
 
   const candidates = useMemo(
     () =>
@@ -103,28 +105,28 @@ export function TrialsView() {
               onPress={() => void navigate("sessions/new")}
             >
               <Calendar aria-hidden className="size-4" />
-              New trial session
+              {t("console.enrollment.trials.newSession")}
             </Button>
             <Button
               className="min-h-11 sm:min-h-9"
               size="sm"
               onPress={() => void navigate("invite")}
             >
-              Invite
+              {t("console.enrollment.trials.invite")}
             </Button>
           </>
         ) : null
       }
       description={
         board
-          ? `${plural(candidates.filter((c) => trialStage(c) === "invited").length, "invited trialist")} · ${plural(slots.filter((s) => !s.past).length, "upcoming session")}${teamScoped ? " · your teams" : ""}`
+          ? `${t("console.enrollment.trials.invitedCount", { count: candidates.filter((c) => trialStage(c) === "invited").length })} · ${t("console.enrollment.trials.upcomingCount", { count: slots.filter((s) => !s.past).length })}${teamScoped ? ` · ${t("console.enrollment.trials.yourTeams")}` : ""}`
           : undefined
       }
       filterCount={Number(team !== ALL) + Number(stage !== ALL)}
       filters={
         <FilterSelect
-          allLabel="All teams"
-          label="Team"
+          allLabel={t("console.enrollment.trials.allTeams")}
+          label={t("console.enrollment.trials.team")}
           options={(board?.teams ?? []).map((x) => ({
             id: x.id,
             label: x.name,
@@ -137,17 +139,17 @@ export function TrialsView() {
       search={{
         value: text,
         onChange: setText,
-        label: "Search trialists",
-        placeholder: "Child, team or guardian",
+        label: t("console.enrollment.trials.search"),
+        placeholder: t("console.enrollment.trials.searchPlaceholder"),
       }}
-      title="Trials"
+      title={t("console.enrollment.trials.title")}
       variant="canvas"
       views={
         <ViewSegment
-          ariaLabel="View"
+          ariaLabel={t("console.enrollment.trials.view")}
           options={[
-            { id: "board", label: "Board" },
-            { id: "sessions", label: "Sessions" },
+            { id: "board", label: t("console.enrollment.trials.viewBoard") },
+            { id: "sessions", label: t("console.enrollment.trials.viewSessions") },
           ]}
           value={view}
           onChange={setView}
@@ -158,13 +160,13 @@ export function TrialsView() {
         {board ? (
           <KpiStrip label={t("console.analytics.list.trials")}>
             <MetricKpi
-              label={TRIAL_STAGE_LABEL.invited}
+              label={labels.stage("invited")}
               value={byStage("invited")}
               {...toggle("invited")}
             />
             <MetricKpi
               detail={t("console.analytics.list.awaitingDecision")}
-              label={TRIAL_STAGE_LABEL.attended}
+              label={labels.stage("attended")}
               tone={byStage("attended") ? "warning" : undefined}
               value={byStage("attended")}
               {...toggle("attended")}
@@ -173,7 +175,7 @@ export function TrialsView() {
               detail={t("console.analytics.list.offerRate", {
                 rate: decided ? Math.round((byStage("offer") / decided) * 100) : 0,
               })}
-              label={TRIAL_STAGE_LABEL.offer}
+              label={labels.stage("offer")}
               value={byStage("offer")}
               {...toggle("offer")}
             />
@@ -187,7 +189,7 @@ export function TrialsView() {
         ) : null}
         <div className="flex min-h-0 flex-1 flex-col">
           {q.isPending ? (
-            <RowsSkeleton label="Loading trials" />
+            <RowsSkeleton label={t("console.enrollment.trials.loading")} />
           ) : q.isError ? (
             <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
           ) : view === "board" ? (
@@ -199,10 +201,10 @@ export function TrialsView() {
                 onOpen={(c) => void navigate(c.id)}
               />
             ) : (
-              <EmptyNote illustration="onboarding" title="No trialists yet">
+              <EmptyNote illustration="onboarding" title={t("console.enrollment.trials.empty")}>
                 {board!.can.invite
-                  ? "Invite a child to a trial session — they appear here as they move from invited to an outcome."
-                  : "Trialists for your teams appear here once the front desk invites them."}
+                  ? t("console.enrollment.trials.emptyInvite")
+                  : t("console.enrollment.trials.emptyCoach")}
               </EmptyNote>
             )
           ) : (
@@ -227,12 +229,13 @@ function Sessions({
   slots: readonly TrialSlotView[];
   onInvite: (s: TrialSlotView) => void;
 }) {
+  const t = useT();
   if (!slots.length)
     return (
-      <EmptyNote illustration="empty-schedule" title="No trial sessions">
+      <EmptyNote illustration="empty-schedule" title={t("console.enrollment.trials.noSessions")}>
         {board.can.schedule
-          ? "Schedule one with “New trial session”."
-          : "None scheduled for your teams."}
+          ? t("console.enrollment.trials.noSessionsSchedule")
+          : t("console.enrollment.trials.noSessionsCoach")}
       </EmptyNote>
     );
   return (
@@ -253,18 +256,22 @@ function Sessions({
                   </p>
                 </div>
                 {s.past ? (
-                  <ToneChip label="Done" tone="default" />
+                  <ToneChip label={t("console.enrollment.trials.done")} tone="default" />
                 ) : full ? (
-                  <ToneChip label="Full" tone="warning" />
+                  <ToneChip label={t("console.enrollment.trials.full")} tone="warning" />
                 ) : (
-                  <ToneChip label="Open" tone="success" />
+                  <ToneChip label={t("console.enrollment.trials.open")} tone="success" />
                 )}
               </div>
               <p className="text-sm tabular-nums">{when(s)}</p>
               <p className="type-small text-muted [overflow-wrap:anywhere]">{s.venue}</p>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="type-small tabular-nums">
-                  {s.invited}/{s.capacity} invited{s.past ? ` · ${s.attended} came` : ""}
+                  {t("console.enrollment.trials.invitedOf", {
+                    invited: s.invited,
+                    capacity: s.capacity,
+                  })}
+                  {s.past ? ` · ${t("console.enrollment.trials.came", { count: s.attended })}` : ""}
                 </span>
                 {board.can.invite && !s.past && !full ? (
                   <Button
@@ -273,7 +280,7 @@ function Sessions({
                     variant="secondary"
                     onPress={() => onInvite(s)}
                   >
-                    Invite to this session
+                    {t("console.enrollment.trials.inviteToSession")}
                   </Button>
                 ) : null}
               </div>
@@ -289,6 +296,9 @@ function Sessions({
 
 export function TrialCandidateRoute() {
   const { candidateId } = useParams();
+  const t = useT();
+  const labels = useTrialLabels();
+  const DECISIONS = decisions(t);
   const teamScoped = useIsTeamScoped();
   const q = useTrialBoard();
   const attend = useRecordTrialAttendance();
@@ -305,7 +315,7 @@ export function TrialCandidateRoute() {
       notify.success(done);
       return true;
     } catch (e) {
-      notify.danger("Couldn't save", { description: errorMessage(e) });
+      notify.danger(t("console.enrollment.trials.couldntSave"), { description: errorMessage(e) });
       return false;
     }
   };
@@ -315,7 +325,9 @@ export function TrialCandidateRoute() {
     if (
       await act(
         () => decide.mutateAsync({ candidateId: c.id, decision, note: note.trim() || null }),
-        `Outcome saved: ${DECISIONS.find((d) => d.id === decision)!.label}`,
+        t("console.enrollment.trials.outcomeSaved", {
+          stage: DECISIONS.find((d) => d.id === decision)!.label,
+        }),
       )
     ) {
       setDecision(null);
@@ -325,21 +337,35 @@ export function TrialCandidateRoute() {
   };
 
   return (
-    <RouteDrawer ariaLabel={c ? `${c.child.firstName} ${c.child.lastName}` : "Trialist"} size="md">
+    <RouteDrawer
+      ariaLabel={
+        c ? `${c.child.firstName} ${c.child.lastName}` : t("console.enrollment.trials.trialist")
+      }
+      size="md"
+    >
       {q.isError ? (
-        <ResourceDrawer hideCancel title="Trialist">
+        <ResourceDrawer hideCancel title={t("console.enrollment.trials.trialist")}>
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         </ResourceDrawer>
       ) : !c ? (
-        <ResourceDrawer hideCancel title={q.isPending ? "Loading…" : "Trialist not found"}>
-          {q.isPending ? <RowsSkeleton label="Loading trialist" rows={4} /> : null}
+        <ResourceDrawer
+          hideCancel
+          title={
+            q.isPending
+              ? t("console.enrollment.trials.loadingEllipsis")
+              : t("console.enrollment.trials.notFound")
+          }
+        >
+          {q.isPending ? (
+            <RowsSkeleton label={t("console.enrollment.trials.loadingTrialist")} rows={4} />
+          ) : null}
         </ResourceDrawer>
       ) : (
         <ResourceDrawer
-          cancelLabel="Close"
+          cancelLabel={t("console.enrollment.trials.close")}
           meta={
             <ToneChip
-              label={TRIAL_STAGE_LABEL[trialStage(c)]}
+              label={labels.stage(trialStage(c))}
               tone={
                 trialStage(c) === "decline"
                   ? "danger"
@@ -352,29 +378,32 @@ export function TrialCandidateRoute() {
           primary={
             c.can.convert
               ? {
-                  label: "Convert to registration",
+                  label: t("console.enrollment.trials.convert"),
                   isPending: convert.isPending,
                   onPress: () =>
                     void act(
                       () => convert.mutateAsync({ candidateId: c.id }),
-                      "Registration request filed",
+                      t("console.enrollment.trials.registrationFiled"),
                     ),
                 }
               : undefined
           }
-          subtitle={`${c.teamName} trial · ${when(c)}`}
+          subtitle={`${t("console.enrollment.trials.teamTrial", { team: c.teamName })} · ${when(c)}`}
           title={`${c.child.firstName} ${c.child.lastName}`}
         >
           <div className="space-y-6">
             <DrawerFacts
               items={[
                 {
-                  label: "Age",
-                  value: `${c.child.age} · born ${formatShortDate(c.child.dateOfBirth)}`,
+                  label: t("console.enrollment.trials.age"),
+                  value: t("console.enrollment.trials.ageValue", {
+                    age: c.child.age,
+                    date: formatShortDate(c.child.dateOfBirth),
+                  }),
                 },
-                { label: "Source", value: c.source ?? "—" },
+                { label: t("console.enrollment.trials.source"), value: c.source ?? "—" },
                 {
-                  label: "Guardian",
+                  label: t("console.enrollment.trials.guardian"),
                   wide: true,
                   value: c.guardian ? (
                     <>
@@ -384,13 +413,17 @@ export function TrialCandidateRoute() {
                       </span>
                     </>
                   ) : (
-                    <span className="text-muted">Contact details stay with the front desk.</span>
+                    <span className="text-muted">
+                      {t("console.enrollment.trials.contactAtDesk")}
+                    </span>
                   ),
                 },
-                ...(c.note ? [{ label: "Note", value: c.note, wide: true }] : []),
+                ...(c.note
+                  ? [{ label: t("console.enrollment.trials.note"), value: c.note, wide: true }]
+                  : []),
               ]}
             />
-            <DrawerSection title="Attendance">
+            <DrawerSection title={t("console.enrollment.trials.attendance")}>
               {c.can.attend ? (
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -400,11 +433,11 @@ export function TrialCandidateRoute() {
                     onPress={() =>
                       void act(
                         () => attend.mutateAsync({ candidateId: c.id, attended: true }),
-                        "Marked attended",
+                        t("console.enrollment.trials.markedAttended"),
                       )
                     }
                   >
-                    Attended
+                    {t("console.enrollment.trials.attended")}
                   </Button>
                   <Button
                     className="min-h-11 sm:min-h-9"
@@ -413,27 +446,31 @@ export function TrialCandidateRoute() {
                     onPress={() =>
                       void act(
                         () => attend.mutateAsync({ candidateId: c.id, attended: false }),
-                        "Marked no-show",
+                        t("console.enrollment.trials.markedNoShow"),
                       )
                     }
                   >
-                    No-show
+                    {t("console.enrollment.trials.noShow")}
                   </Button>
                 </div>
               ) : (
                 <p className="type-small text-muted">
                   {c.status === "attended"
-                    ? "Attended."
+                    ? t("console.enrollment.trials.attendedDot")
                     : c.status === "no_show"
-                      ? "Didn't come."
-                      : "Attendance can be recorded once the session starts."}
+                      ? t("console.enrollment.trials.didntCome")
+                      : t("console.enrollment.trials.blocked.notStarted")}
                 </p>
               )}
             </DrawerSection>
-            <DrawerSection title="Outcome">
+            <DrawerSection title={t("console.enrollment.trials.outcome")}>
               {c.can.decide ? (
                 <div className="space-y-3">
-                  <div aria-label="Outcome" className="flex flex-wrap gap-2" role="group">
+                  <div
+                    aria-label={t("console.enrollment.trials.outcome")}
+                    className="flex flex-wrap gap-2"
+                    role="group"
+                  >
                     {DECISIONS.map((d) => (
                       <Button
                         key={d.id}
@@ -455,7 +492,9 @@ export function TrialCandidateRoute() {
                         onChange={setNote}
                       >
                         <Label>
-                          {decision === "decline" ? "Reason for the family" : "Note (optional)"}
+                          {decision === "decline"
+                            ? t("console.enrollment.trials.reasonForFamily")
+                            : t("console.enrollment.trials.noteOptional")}
                         </Label>
                         <TextArea maxLength={500} rows={3} />
                       </TextField>
@@ -464,7 +503,7 @@ export function TrialCandidateRoute() {
                         isPending={decide.isPending}
                         onPress={() => void saveDecision()}
                       >
-                        Save outcome
+                        {t("console.enrollment.trials.saveOutcome")}
                       </Button>
                     </>
                   ) : null}
@@ -472,30 +511,29 @@ export function TrialCandidateRoute() {
               ) : (
                 <p className="type-small text-muted">
                   {c.decision
-                    ? `${DECISIONS.find((d) => d.id === c.decision)!.label}${c.registrationId ? " — registration request filed." : "."}`
-                    : "The outcome follows attendance."}
+                    ? `${DECISIONS.find((d) => d.id === c.decision)!.label}${c.registrationId ? t("console.enrollment.trials.requestFiledSuffix") : "."}`
+                    : t("console.enrollment.trials.outcomeFollows")}
                 </p>
               )}
             </DrawerSection>
             {c.registrationId ? (
-              <DrawerSection title="Registration">
+              <DrawerSection title={t("console.enrollment.trials.registration")}>
                 {teamScoped ? (
                   <p className="type-small text-muted">
-                    The front desk is processing the registration.
+                    {t("console.enrollment.trials.deskProcessing")}
                   </p>
                 ) : (
                   <Link
                     className="text-sm font-medium text-link"
                     to={`/enrollment/registrations/${c.registrationId}`}
                   >
-                    Open the registration request
+                    {t("console.enrollment.trials.openRequest")}
                   </Link>
                 )}
               </DrawerSection>
             ) : c.decision === "offer" && !teamScoped ? (
               <p className="type-small text-muted">
-                Converting files a registration request for {c.teamName}. Accepting it in Enrollment
-                › Registrations creates the athlete, the membership and the first invoice.
+                {t("console.enrollment.trials.convertHint", { team: c.teamName })}
               </p>
             ) : null}
           </div>
@@ -521,110 +559,159 @@ interface InviteValues extends Record<string, unknown> {
   idempotencyKey: string;
 }
 
-const inviteFlow = defineCreateFlow<InviteValues, { board: TrialBoard; slotId: string | null }>({
-  id: "trials.invite",
-  resource: "leads",
-  tier: "drawer",
-  module: "M3",
-  title: "Invite to a trial",
-  description: "The guardian gets the invitation with the session's time and place.",
-  submitLabel: "Send invitation",
-  review: true,
-  draft: false,
-  initialValues: (d) => ({
-    slotId: d.slotId,
-    childFirstName: "",
-    childLastName: "",
-    dateOfBirth: "",
-    gender: null,
-    guardianFirstName: "",
-    guardianLastName: "",
-    email: "",
-    phone: "",
-    source: "",
-    idempotencyKey: crypto.randomUUID(),
-  }),
-  steps: [
-    {
-      id: "session",
-      title: "Session",
-      fields: (d) => [
-        {
-          name: "slotId",
-          label: "Trial session",
-          kind: "select",
-          required: true,
-          options: d.board.slots
-            .filter((s) => !s.past && s.invited < s.capacity)
-            .map((s) => ({ id: s.id, label: `${s.teamName} · ${when(s)}` })),
-        },
-        {
-          name: "source",
-          label: "How they heard",
-          kind: "select",
-          options: ["Website", "Referral", "Open day", "Social", "Walk-in"].map((x) => ({
-            id: x,
-            label: x,
-          })),
-        },
-      ],
-      validate: (v): Record<string, string> => (v.slotId ? {} : { slotId: "Choose a session." }),
-    },
-    {
-      id: "child",
-      title: "Child",
-      fields: () => [
-        { name: "childFirstName", label: "First name", kind: "text", required: true },
-        { name: "childLastName", label: "Last name", kind: "text", required: true },
-        { name: "dateOfBirth", label: "Date of birth", kind: "date", required: true },
-        {
-          name: "gender",
-          label: "Gender",
-          kind: "select",
-          required: true,
-          options: [
-            { id: "female", label: "Female" },
-            { id: "male", label: "Male" },
-          ],
-        },
-      ],
-      validate: (v): Record<string, string> => {
-        const e: Record<string, string> = {};
-        if (!v.childFirstName.trim()) e.childFirstName = "Enter a first name.";
-        if (!v.childLastName.trim()) e.childLastName = "Enter a last name.";
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.dateOfBirth)) e.dateOfBirth = "Enter the date of birth.";
-        if (!v.gender) e.gender = "Choose one.";
-        return e;
+/** How they heard: the stored value stays the English id; only the label is translated. */
+const HEARD_FROM = [
+  { id: "Website", key: "website" },
+  { id: "Referral", key: "referral" },
+  { id: "Open day", key: "openDay" },
+  { id: "Social", key: "social" },
+  { id: "Walk-in", key: "walkIn" },
+] as const;
+
+const inviteFlow = (t: Translate) =>
+  defineCreateFlow<InviteValues, { board: TrialBoard; slotId: string | null }>({
+    id: "trials.invite",
+    resource: "leads",
+    tier: "drawer",
+    module: "M3",
+    title: t("console.enrollment.trials.inviteTitle"),
+    description: t("console.enrollment.trials.inviteDescription"),
+    submitLabel: t("console.enrollment.trials.sendInvitation"),
+    review: true,
+    draft: false,
+    initialValues: (d) => ({
+      slotId: d.slotId,
+      childFirstName: "",
+      childLastName: "",
+      dateOfBirth: "",
+      gender: null,
+      guardianFirstName: "",
+      guardianLastName: "",
+      email: "",
+      phone: "",
+      source: "",
+      idempotencyKey: crypto.randomUUID(),
+    }),
+    steps: [
+      {
+        id: "session",
+        title: t("console.enrollment.trials.stepSession"),
+        fields: (d) => [
+          {
+            name: "slotId",
+            label: t("console.enrollment.trials.trialSession"),
+            kind: "select",
+            required: true,
+            options: d.board.slots
+              .filter((s) => !s.past && s.invited < s.capacity)
+              .map((s) => ({ id: s.id, label: `${s.teamName} · ${when(s)}` })),
+          },
+          {
+            name: "source",
+            label: t("console.enrollment.trials.howHeard"),
+            kind: "select",
+            options: HEARD_FROM.map((x) => ({
+              id: x.id,
+              label: t.dynamic(`console.enrollment.trials.heard.${x.key}`, x.id),
+            })),
+          },
+        ],
+        validate: (v): Record<string, string> =>
+          v.slotId ? {} : { slotId: t("console.enrollment.trials.chooseSession") },
       },
-    },
-    {
-      id: "guardian",
-      title: "Guardian",
-      fields: () => [
-        { name: "guardianFirstName", label: "First name", kind: "text", required: true },
-        { name: "guardianLastName", label: "Last name", kind: "text", required: true },
-        { name: "email", label: "Email", kind: "email", required: true },
-        { name: "phone", label: "Phone", kind: "phone" },
-      ],
-      validate: (v): Record<string, string> => {
-        const e: Record<string, string> = {};
-        if (!v.guardianFirstName.trim()) e.guardianFirstName = "Enter a first name.";
-        if (!v.guardianLastName.trim()) e.guardianLastName = "Enter a last name.";
-        if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) e.email = "Enter a valid email.";
-        return e;
+      {
+        id: "child",
+        title: t("console.enrollment.trials.stepChild"),
+        fields: () => [
+          {
+            name: "childFirstName",
+            label: t("console.enrollment.trials.firstName"),
+            kind: "text",
+            required: true,
+          },
+          {
+            name: "childLastName",
+            label: t("console.enrollment.trials.lastName"),
+            kind: "text",
+            required: true,
+          },
+          {
+            name: "dateOfBirth",
+            label: t("console.enrollment.trials.dob"),
+            kind: "date",
+            required: true,
+          },
+          {
+            name: "gender",
+            label: t("console.enrollment.trials.gender"),
+            kind: "select",
+            required: true,
+            options: [
+              { id: "female", label: t("console.enrollment.trials.female") },
+              { id: "male", label: t("console.enrollment.trials.male") },
+            ],
+          },
+        ],
+        validate: (v): Record<string, string> => {
+          const e: Record<string, string> = {};
+          if (!v.childFirstName.trim())
+            e.childFirstName = t("console.enrollment.trials.enterFirstName");
+          if (!v.childLastName.trim())
+            e.childLastName = t("console.enrollment.trials.enterLastName");
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(v.dateOfBirth))
+            e.dateOfBirth = t("console.enrollment.trials.enterDob");
+          if (!v.gender) e.gender = t("console.enrollment.trials.chooseOne");
+          return e;
+        },
       },
-    },
-  ],
-});
+      {
+        id: "guardian",
+        title: t("console.enrollment.trials.guardian"),
+        fields: () => [
+          {
+            name: "guardianFirstName",
+            label: t("console.enrollment.trials.firstName"),
+            kind: "text",
+            required: true,
+          },
+          {
+            name: "guardianLastName",
+            label: t("console.enrollment.trials.lastName"),
+            kind: "text",
+            required: true,
+          },
+          {
+            name: "email",
+            label: t("console.enrollment.trials.email"),
+            kind: "email",
+            required: true,
+          },
+          { name: "phone", label: t("console.enrollment.trials.phone"), kind: "phone" },
+        ],
+        validate: (v): Record<string, string> => {
+          const e: Record<string, string> = {};
+          if (!v.guardianFirstName.trim())
+            e.guardianFirstName = t("console.enrollment.trials.enterFirstName");
+          if (!v.guardianLastName.trim())
+            e.guardianLastName = t("console.enrollment.trials.enterLastName");
+          if (!/^\S+@\S+\.\S+$/.test(v.email.trim()))
+            e.email = t("console.enrollment.trials.enterEmail");
+          return e;
+        },
+      },
+    ],
+  });
 
 export function TrialInviteRoute() {
   const [params] = useSearchParams();
+  const t = useT();
+  const flow = useMemo(() => inviteFlow(t), [t]);
   const q = useTrialBoard();
   const invite = useInviteTrialCandidate();
   return (
     <CreateFlow
       data={q.data ? { board: q.data, slotId: params.get("slot") } : undefined}
-      flow={inviteFlow}
+      flow={flow}
       onSubmit={async (v) => {
         const c = await invite.mutateAsync({
           idempotencyKey: v.idempotencyKey,
@@ -643,7 +730,9 @@ export function TrialInviteRoute() {
           },
           source: v.source || null,
         });
-        notify.success("Invitation sent", { description: `${c.child.firstName} · ${c.teamName}` });
+        notify.success(t("console.enrollment.trials.invitationSent"), {
+          description: `${c.child.firstName} · ${c.teamName}`,
+        });
         return { to: `/teams/trials/${c.id}` };
       }}
     />
@@ -661,71 +750,93 @@ interface SlotValues extends Record<string, unknown> {
   idempotencyKey: string;
 }
 
-const slotFlow = defineCreateFlow<SlotValues, TrialBoard>({
-  id: "trials.session",
-  resource: "leads",
-  tier: "drawer",
-  module: "M3",
-  title: "New trial session",
-  description: "A session trialists can be invited to. The team's coaches run it.",
-  submitLabel: "Schedule session",
-  review: false,
-  draft: false,
-  initialValues: (d) => ({
-    teamId: d.teams.length === 1 ? d.teams[0]!.id : null,
-    startsAt: "",
-    durationMinutes: "60",
-    capacity: 8,
-    venue: "",
-    idempotencyKey: crypto.randomUUID(),
-  }),
-  steps: [
-    {
-      id: "details",
-      title: "Details",
-      fields: (d) => [
-        {
-          name: "teamId",
-          label: "Team",
-          kind: "select",
-          required: true,
-          options: d.teams.map((t) => ({ id: t.id, label: t.name })),
+const slotFlow = (t: Translate) =>
+  defineCreateFlow<SlotValues, TrialBoard>({
+    id: "trials.session",
+    resource: "leads",
+    tier: "drawer",
+    module: "M3",
+    title: t("console.enrollment.trials.newSession"),
+    description: t("console.enrollment.trials.sessionDescription"),
+    submitLabel: t("console.enrollment.trials.scheduleSession"),
+    review: false,
+    draft: false,
+    initialValues: (d) => ({
+      teamId: d.teams.length === 1 ? d.teams[0]!.id : null,
+      startsAt: "",
+      durationMinutes: "60",
+      capacity: 8,
+      venue: "",
+      idempotencyKey: crypto.randomUUID(),
+    }),
+    steps: [
+      {
+        id: "details",
+        title: t("console.enrollment.trials.stepDetails"),
+        fields: (d) => [
+          {
+            name: "teamId",
+            label: t("console.enrollment.trials.team"),
+            kind: "select",
+            required: true,
+            options: d.teams.map((x) => ({ id: x.id, label: x.name })),
+          },
+          {
+            name: "startsAt",
+            label: t("console.enrollment.trials.starts"),
+            kind: "datetime",
+            required: true,
+          },
+          {
+            name: "durationMinutes",
+            label: t("console.enrollment.trials.length"),
+            kind: "select",
+            required: true,
+            options: [
+              { id: "45", label: t("console.enrollment.trials.min45") },
+              { id: "60", label: t("console.enrollment.trials.hour1") },
+              { id: "90", label: t("console.enrollment.trials.hour1half") },
+            ],
+          },
+          {
+            name: "capacity",
+            label: t("console.enrollment.trials.places"),
+            kind: "number",
+            min: 1,
+            max: 40,
+            required: true,
+          },
+          {
+            name: "venue",
+            label: t("console.enrollment.trials.venue"),
+            kind: "text",
+            placeholder: t("console.enrollment.trials.venuePlaceholder"),
+          },
+        ],
+        validate: (v): Record<string, string> => {
+          const e: Record<string, string> = {};
+          if (!v.teamId) e.teamId = t("console.enrollment.trials.chooseTeam");
+          if (!v.startsAt || Number.isNaN(Date.parse(v.startsAt)))
+            e.startsAt = t("console.enrollment.trials.chooseStart");
+          else if (Date.parse(v.startsAt) <= Date.now())
+            e.startsAt = t("console.enrollment.trials.futureTime");
+          if (!v.capacity || v.capacity < 1 || v.capacity > 40)
+            e.capacity = t("console.enrollment.trials.placesRange");
+          return e;
         },
-        { name: "startsAt", label: "Starts", kind: "datetime", required: true },
-        {
-          name: "durationMinutes",
-          label: "Length",
-          kind: "select",
-          required: true,
-          options: [
-            { id: "45", label: "45 minutes" },
-            { id: "60", label: "1 hour" },
-            { id: "90", label: "1½ hours" },
-          ],
-        },
-        { name: "capacity", label: "Places", kind: "number", min: 1, max: 40, required: true },
-        { name: "venue", label: "Venue", kind: "text", placeholder: "The branch's address" },
-      ],
-      validate: (v): Record<string, string> => {
-        const e: Record<string, string> = {};
-        if (!v.teamId) e.teamId = "Choose the team.";
-        if (!v.startsAt || Number.isNaN(Date.parse(v.startsAt)))
-          e.startsAt = "Choose when it starts.";
-        else if (Date.parse(v.startsAt) <= Date.now()) e.startsAt = "Pick a future time.";
-        if (!v.capacity || v.capacity < 1 || v.capacity > 40) e.capacity = "1 to 40 places.";
-        return e;
       },
-    },
-  ],
-});
+    ],
+  });
 
 export function TrialSlotCreateRoute() {
+  const t = useT();
+  const flow = useMemo(() => slotFlow(t), [t]);
   const q = useTrialBoard();
   const create = useCreateTrialSlot();
   return (
     <CreateFlow
       data={q.data}
-      flow={slotFlow}
+      flow={flow}
       onSubmit={async (v) => {
         const s = await create.mutateAsync({
           idempotencyKey: v.idempotencyKey,
@@ -735,7 +846,9 @@ export function TrialSlotCreateRoute() {
           capacity: Number(v.capacity),
           venue: v.venue.trim() || null,
         });
-        notify.success("Trial session scheduled", { description: `${s.teamName} · ${when(s)}` });
+        notify.success(t("console.enrollment.trials.sessionScheduled"), {
+          description: `${s.teamName} · ${when(s)}`,
+        });
         return { to: "/teams/trials?view=sessions" };
       }}
     />

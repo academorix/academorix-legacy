@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform/notify";
 import type { StudioLineupView, StudioPlayer } from "@academorix/api";
 import {
   useArchiveStudioItem,
@@ -46,17 +47,25 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
-import { notify } from "@/components/platform/notify";
+import { useT } from "@/lib/i18n";
 
 import { FormationPicker } from "./formation-picker";
 import { DraggablePlayer, type PlayerDragData } from "./roster-panel";
-import { PlayerStatus, SelectInput, SessionAttach, TextArea, TextInput } from "./studio-kit";
+import {
+  PlayerStatus,
+  SelectInput,
+  SessionAttach,
+  TextArea,
+  TextInput,
+  toastError,
+} from "./studio-kit";
 import { SurfaceSvg } from "./surface-svg";
 
 export function LineupBuilderRoute() {
+  const t = useT();
   const { id } = useParams();
   const q = useStudioLineup(id as Id<"lineup">);
-  if (q.isLoading) return <RowsSkeleton label="Loading lineup" rows={8} />;
+  if (q.isLoading) return <RowsSkeleton label={t("console.studio.lineup.loading")} rows={8} />;
   if (q.error || !q.data) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
   return <LineupBuilder key={q.data.id} lineup={q.data} />;
 }
@@ -81,6 +90,7 @@ function SlotTarget({
   captain: boolean;
   readOnly: boolean;
 }) {
+  const t = useT();
   const drop = useDroppable({ id: `slot:${slotId}` });
   const drag = useDraggable({
     id: `slotp:${player?.athleteId ?? slotId}`,
@@ -100,8 +110,10 @@ function SlotTarget({
         ref={drag.setNodeRef}
         aria-label={
           player
-            ? `${role}: ${player.name}${captain ? ", captain" : ""}`
-            : `${role}: empty — drop a player here`
+            ? captain
+              ? t("console.studio.lineup.slotCaptain", { role, name: player.name })
+              : t("console.studio.lineup.slotFilled", { role, name: player.name })
+            : t("console.studio.lineup.slotEmpty", { role })
         }
         className={clsx(
           "flex size-10 items-center justify-center rounded-full border-2 text-sm font-extrabold shadow",
@@ -119,7 +131,9 @@ function SlotTarget({
         {player ? (player.number ?? player.label.slice(0, 2)) : role}
       </div>
       <span className="mt-1 max-w-full truncate rounded bg-black/55 px-1.5 text-[11px] font-semibold text-white">
-        {player ? `${player.label}${captain ? " (C)" : ""}` : role}
+        {player
+          ? `${player.label}${captain ? ` ${t("console.studio.lineup.captainShort")}` : ""}`
+          : role}
       </span>
     </div>
   );
@@ -180,6 +194,7 @@ function DropList({
 }
 
 function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
+  const t = useT();
   const readOnly = !lineup.canEdit;
   const navigate = useNavigate();
   const cfg = sport(lineup.sportKey).studio;
@@ -281,9 +296,9 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
         onSuccess: (x) => {
           setVersion(x.version);
           setSavedAs(snapshot({ title, surfaceId, shared, l }));
-          notify.success("Lineup saved");
+          notify.success(t("console.studio.lineup.saved"));
         },
-        onError: (err) => notify.apiError(err),
+        onError: (err) => toastError(t("console.studio.lineup.saveFailed"), err),
       },
     );
 
@@ -298,10 +313,10 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
       onDragStart={onDragStart}
     >
       <div className="space-y-4">
-        <title>{`${title} · Lineup`}</title>
+        <title>{t("console.studio.lineup.documentTitle", { title })}</title>
         <header className="flex flex-wrap items-center gap-2">
           <Link
-            aria-label="Back to Coach Studio"
+            aria-label={t("console.studio.common.back")}
             className="rounded-md p-1 text-muted hover:bg-surface-secondary"
             to="/studio"
           >
@@ -311,7 +326,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
             hideLabel
             className="w-80 max-w-full"
             disabled={readOnly}
-            label="Lineup title"
+            label={t("console.studio.lineup.titleLabel")}
             maxLength={80}
             value={title}
             onChange={setTitle}
@@ -324,12 +339,12 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
             className={clsx("type-small", dirty ? "text-warning" : "text-muted")}
           >
             {readOnly
-              ? "Read-only"
+              ? t("console.studio.common.readOnly")
               : save.isPending
-                ? "Saving…"
+                ? t("console.studio.common.saving")
                 : dirty
-                  ? "Unsaved changes"
-                  : "All changes saved"}
+                  ? t("console.studio.common.unsaved")
+                  : t("console.studio.common.allSaved")}
           </span>
           {!readOnly ? (
             <div className="ms-auto flex gap-1.5">
@@ -341,15 +356,15 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                     { kind: "lineup", id: lineup.id },
                     {
                       onSuccess: () => void navigate("/studio"),
-                      onError: (err) => notify.apiError(err),
+                      onError: (err) => toastError(t("console.studio.common.archiveFailed"), err),
                     },
                   )
                 }
               >
-                Archive
+                {t("console.studio.common.archive")}
               </Button>
               <Button isDisabled={!dirty || save.isPending} size="sm" onPress={doSave}>
-                <FloppyDisk aria-hidden className="size-4" /> Save
+                <FloppyDisk aria-hidden className="size-4" /> {t("console.studio.common.save")}
               </Button>
             </div>
           ) : null}
@@ -357,11 +372,13 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
 
         <div className="grid gap-4 xl:grid-cols-[16rem_minmax(0,1fr)_20rem]">
           <Card className="order-2 max-h-[70vh] gap-2 overflow-hidden p-3 xl:order-1">
-            <h2 className="type-h3">Squad</h2>
-            <p className="type-small text-muted">
-              Drag onto a position or the bench. Drag back here to leave out.
-            </p>
-            <DropList className="overflow-y-auto" id="squad" label="Not selected">
+            <h2 className="type-h3">{t("console.studio.lineup.squad")}</h2>
+            <p className="type-small text-muted">{t("console.studio.lineup.squadHint")}</p>
+            <DropList
+              className="overflow-y-auto"
+              id="squad"
+              label={t("console.studio.lineup.notSelected")}
+            >
               {players
                 .filter((p) => !inLineup.has(p.athleteId))
                 .map((p) => (
@@ -372,7 +389,9 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                     player={p}
                   />
                 ))}
-              {squadQ.isLoading ? <li className="type-small text-muted">Loading squad…</li> : null}
+              {squadQ.isLoading ? (
+                <li className="type-small text-muted">{t("console.studio.lineup.loadingSquad")}</li>
+              ) : null}
             </DropList>
           </Card>
 
@@ -380,7 +399,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
             <div className="relative overflow-hidden rounded-xl">
               <SurfaceSvg
                 content={emptyBoardContent("field", surfaceId)}
-                label={`${s.label} with the starting lineup`}
+                label={t("console.studio.lineup.surfaceLabel", { surface: s.label })}
               />
               <div className="absolute inset-0">
                 {placed.map((p) => {
@@ -402,12 +421,12 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
               </div>
               {!fm ? (
                 <p className="absolute inset-x-0 top-1/2 text-center text-sm font-semibold text-white">
-                  Pick a formation →
+                  {t("console.studio.lineup.pickFormation")}
                 </p>
               ) : null}
             </div>
             {issues.length ? (
-              <ul aria-label="Lineup checks" className="space-y-1">
+              <ul aria-label={t("console.studio.lineup.checks")} className="space-y-1">
                 {issues.map((i, k) => (
                   <li
                     key={k}
@@ -429,22 +448,24 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
             ) : null}
             <Panel
               description={
-                cfg.maxBench ? `Up to ${cfg.maxBench}. Drag to reorder.` : "Drag to reorder."
+                cfg.maxBench
+                  ? t("console.studio.lineup.benchUpTo", { max: cfg.maxBench })
+                  : t("console.studio.lineup.benchReorder")
               }
-              title={`Bench (${l.bench.length})`}
+              title={t("console.studio.lineup.benchTitle", { count: l.bench.length })}
             >
               <SortableContext
                 items={l.bench.map((a) => `bench:${a}`)}
                 strategy={verticalListSortingStrategy}
               >
-                <DropList id="bench" label="Bench">
+                <DropList id="bench" label={t("console.studio.lineup.bench")}>
                   {l.bench.map((a) => {
                     const p = byId.get(a);
                     return p ? <BenchItem key={a} player={p} readOnly={readOnly} /> : null;
                   })}
                   {!l.bench.length ? (
                     <li className="type-small p-3 text-center text-muted">
-                      Drop substitutes here.
+                      {t("console.studio.lineup.dropSubs")}
                     </li>
                   ) : null}
                 </DropList>
@@ -453,11 +474,11 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
           </div>
 
           <aside className="order-3 space-y-4">
-            <Panel title="Formation">
+            <Panel title={t("console.studio.lineup.formation")}>
               <div className="space-y-3">
                 <SelectInput<SurfaceId>
                   disabled={readOnly}
-                  label="Pitch"
+                  label={t("console.studio.lineup.pitch")}
                   options={surfaces.map((id) => ({ id, label: surfaceOf(id).label }))}
                   value={surfaceId}
                   onChange={(id) => {
@@ -474,7 +495,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                 />
               </div>
             </Panel>
-            <Panel title="Match day">
+            <Panel title={t("console.studio.lineup.matchDay")}>
               <div className="space-y-3">
                 <SessionAttach
                   canEdit={!readOnly && !dirty}
@@ -485,9 +506,9 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                 />
                 <SelectInput
                   disabled={readOnly}
-                  label="Captain"
+                  label={t("console.studio.lineup.captain")}
                   options={[
-                    { id: "", label: "No captain" },
+                    { id: "", label: t("console.studio.lineup.noCaptain") },
                     ...everyone.map((a) => ({ id: a as string, label: byId.get(a)?.name ?? a })),
                   ]}
                   value={l.captainId ?? ""}
@@ -495,7 +516,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                 />
                 {cfg.setPieces.length ? (
                   <div className="space-y-2">
-                    <p className="type-label text-muted">Set pieces</p>
+                    <p className="type-label text-muted">{t("console.studio.lineup.setPieces")}</p>
                     {cfg.setPieces.map((sp) => {
                       const cur = l.setPieces.find((x) => x.kind === sp.key);
                       return (
@@ -532,7 +553,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                 ) : null}
                 <TextArea
                   disabled={readOnly}
-                  label="Notes for the team"
+                  label={t("console.studio.lineup.notes")}
                   maxLength={500}
                   value={l.notes ?? ""}
                   onChange={(v) => setL({ ...l, notes: v || null })}
@@ -546,14 +567,16 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                     onChange={(e) => setShared(e.target.checked)}
                   />
                   <span>
-                    <span className="font-semibold">Share with the squad</span>
+                    <span className="font-semibold">{t("console.studio.lineup.share")}</span>
                     <span className="type-small block text-muted">
-                      Picked players see their position (or the bench) in the app.
+                      {t("console.studio.lineup.shareHint")}
                     </span>
                   </span>
                 </label>
                 {dirty && !readOnly ? (
-                  <p className="type-small text-muted">Save before attaching to a match.</p>
+                  <p className="type-small text-muted">
+                    {t("console.studio.lineup.saveBeforeAttach")}
+                  </p>
                 ) : null}
               </div>
             </Panel>

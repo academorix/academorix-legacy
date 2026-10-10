@@ -5,6 +5,8 @@ import { Button, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import { useT } from "@/lib/i18n";
+
 import { formatDate } from "../format";
 import { notify } from "@/components/platform/notify";
 import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
@@ -20,10 +22,8 @@ import { SuggestionChip } from "./chips";
  * primary, and the brand allows one volt action per view.
  */
 
-const APPROVED_COPY =
-  "Approved — pre-filled in the coach's assessment; saving it updates the PlayerCard";
-
 export function SuggestionsView() {
+  const t = useT();
   const q = useAttributeSuggestions();
   const [justApproved, setJustApproved] = useState<ReadonlySet<string>>(new Set());
 
@@ -42,29 +42,31 @@ export function SuggestionsView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Rating changes suggested by Footbar measurements. Measured data never changes a rating on its own: a coach approves, and the change lands only when they save the assessment."
-        title="Footbar suggestions"
+        description={t("console.development.footbar.suggestions.description")}
+        title={t("console.development.footbar.suggestions.title")}
       />
       {q.isError ? (
-        <Panel title="Suggestions">
+        <Panel title={t("console.development.footbar.suggestions.suggestions")}>
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         </Panel>
       ) : q.isPending ? (
-        <Panel title="Pending">
-          <RowsSkeleton label="Loading suggestions" rows={4} />
+        <Panel title={t("console.development.footbar.suggestions.pending")}>
+          <RowsSkeleton label={t("console.development.footbar.suggestions.loading")} rows={4} />
         </Panel>
       ) : (
         <>
           <Panel
             bodyClassName="px-0 pb-0"
             description={
-              <span className="tabular-nums">{pending.length} waiting for coach review</span>
+              <span className="tabular-nums">
+                {t("console.development.footbar.suggestions.waiting", { count: pending.length })}
+              </span>
             }
-            title="Pending"
+            title={t("console.development.footbar.suggestions.pending")}
           >
             {pending.length === 0 ? (
-              <EmptyNote title="Nothing to review">
-                New suggestions appear after a player has enough tracked sessions.
+              <EmptyNote title={t("console.development.footbar.suggestions.nothingTitle")}>
+                {t("console.development.footbar.suggestions.nothingBody")}
               </EmptyNote>
             ) : (
               <ul>
@@ -81,11 +83,11 @@ export function SuggestionsView() {
 
           <Panel
             bodyClassName="px-0 pb-0"
-            description="Approved and rejected suggestions."
-            title="History"
+            description={t("console.development.footbar.suggestions.historyHelper")}
+            title={t("console.development.footbar.suggestions.history")}
           >
             {history.length === 0 ? (
-              <EmptyNote title="No decisions yet" />
+              <EmptyNote title={t("console.development.footbar.suggestions.noDecisions")} />
             ) : (
               <ul>
                 {history.map((s) => (
@@ -109,6 +111,7 @@ function SuggestionRow({
   onApproved?: () => void;
   highlight?: boolean;
 }) {
+  const t = useT();
   const decide = useDecideSuggestion();
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState("");
@@ -122,14 +125,18 @@ function SuggestionRow({
         note: decision === "reject" ? note.trim() || undefined : undefined,
       });
       if (decision === "approve") {
-        notify.success(APPROVED_COPY);
+        notify.success(t("console.development.footbar.suggestions.approvedToast"));
         onApproved?.();
       } else {
-        notify.success(`Suggestion for ${s.athleteName} rejected`);
+        notify.success(
+          t("console.development.footbar.suggestions.rejectedToast", { name: s.athleteName }),
+        );
       }
       setRejecting(false);
     } catch (e) {
-      notify.danger(isApiError(e) ? e.message : "Couldn't record the decision");
+      notify.danger(
+        isApiError(e) ? e.message : t("console.development.footbar.suggestions.decideFailed"),
+      );
     }
   };
 
@@ -155,7 +162,11 @@ function SuggestionRow({
               {s.to}
             </span>
             <span className="sr-only">
-              {s.attributeLabel} from {s.from} to {s.to}
+              {t("console.development.footbar.suggestions.srChange", {
+                attribute: s.attributeLabel,
+                from: s.from,
+                to: s.to,
+              })}
             </span>
             <span className="type-small text-muted">
               ({up ? "+" : "−"}
@@ -165,30 +176,42 @@ function SuggestionRow({
           <ul className="type-small list-disc space-y-0.5 ps-5 text-muted">
             {s.evidence.map((e) => (
               <li key={e.metric}>
-                {e.basis} <span className="tabular-nums">· {e.sessions} sessions</span>
+                {e.basis}{" "}
+                <span className="tabular-nums">
+                  · {t("console.development.footbar.suggestions.sessions", { count: e.sessions })}
+                </span>
               </li>
             ))}
           </ul>
           <p className="type-small text-muted tabular-nums">
-            Suggested {formatDate(s.createdAt)}
-            {s.decidedAt ? ` · decided ${formatDate(s.decidedAt)}` : ""}
+            {t("console.development.footbar.suggestions.suggested", {
+              date: formatDate(s.createdAt),
+            })}
+            {s.decidedAt
+              ? t("console.development.footbar.suggestions.decided", {
+                  date: formatDate(s.decidedAt),
+                })
+              : ""}
           </p>
           {s.status === "rejected" && s.note ? (
             <p className="type-small">
-              <span className="text-muted">Coach note:</span> {s.note}
+              <span className="text-muted">
+                {t("console.development.footbar.suggestions.coachNote")}
+              </span>{" "}
+              {s.note}
             </p>
           ) : null}
           {s.status === "approved" ? (
             <p className="type-small flex items-start gap-1.5">
               <CircleInfo aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted" />
               <span>
-                {highlight ? "Approved — " : ""}Pre-filled in the coach&apos;s assessment; saving it
-                updates the PlayerCard.{" "}
+                {highlight ? t("console.development.footbar.suggestions.approvedPrefix") : ""}
+                {t("console.development.footbar.suggestions.prefilled")}{" "}
                 <Link
                   className="text-link underline-offset-4 hover:underline"
                   to={`/athletes/${s.athleteId}`}
                 >
-                  Open assessment
+                  {t("console.development.footbar.suggestions.openAssessment")}
                 </Link>
               </span>
             </p>
@@ -202,7 +225,7 @@ function SuggestionRow({
             !rejecting ? (
               <div className="flex gap-2">
                 <Button size="sm" variant="tertiary" onPress={() => setRejecting(true)}>
-                  Reject
+                  {t("console.development.footbar.suggestions.reject")}
                 </Button>
                 <Button
                   isPending={decide.isPending}
@@ -211,12 +234,14 @@ function SuggestionRow({
                   onPress={() => void run("approve")}
                 >
                   <Check aria-hidden className="size-4" />
-                  Approve
+                  {t("console.development.footbar.suggestions.approve")}
                 </Button>
               </div>
             ) : null
           ) : (
-            <p className="type-small text-muted">Coach review required</p>
+            <p className="type-small text-muted">
+              {t("console.development.footbar.suggestions.reviewRequired")}
+            </p>
           )}
         </div>
       </div>
@@ -224,16 +249,16 @@ function SuggestionRow({
       {rejecting ? (
         <div className="mt-3 space-y-2 rounded-md bg-surface-secondary p-3">
           <TextField className="w-full" name="note" value={note} onChange={setNote}>
-            <Label>Note for the record (optional)</Label>
+            <Label>{t("console.development.footbar.suggestions.noteLabel")}</Label>
             <TextArea
               className="w-full"
-              placeholder="Why this doesn't reflect the player yet"
+              placeholder={t("console.development.footbar.suggestions.notePlaceholder")}
               rows={2}
             />
           </TextField>
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="tertiary" onPress={() => setRejecting(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               isPending={decide.isPending}
@@ -241,7 +266,7 @@ function SuggestionRow({
               variant="danger-soft"
               onPress={() => void run("reject")}
             >
-              Reject suggestion
+              {t("console.development.footbar.suggestions.rejectSuggestion")}
             </Button>
           </div>
         </div>

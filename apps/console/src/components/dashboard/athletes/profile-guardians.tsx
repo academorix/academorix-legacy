@@ -24,6 +24,8 @@ import { Button, Chip, Switch } from "@heroui/react";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { formatDate } from "../format";
@@ -66,6 +68,8 @@ function toEntry(g: GuardianView): GuardianEntry {
 }
 
 export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
+  const t = useT();
+  const formFlow = useMemo(() => guardianFormFlow(t), [t]);
   const stack = useStackedOverlay();
   const existing = useExistingGuardians();
   const upsert = useUpsertGuardianLink();
@@ -92,7 +96,7 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
         relationship: g.relationship,
         isPrimary: true,
       })
-      .then(() => notify.success(`${name(g)} is now the primary contact`))
+      .then(() => notify.success(t("console.athletes.guardians.nowPrimary", { name: name(g) })))
       .catch((e: unknown) => notify.danger(errorSentence(e)));
 
   return (
@@ -102,17 +106,17 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
           can ? (
             <Button variant="primary" onPress={() => open(null)}>
               <Plus aria-hidden className="size-4" />
-              Add guardian
+              {t("console.athletes.guardian.add")}
             </Button>
           ) : null
         }
-        title="Guardians"
+        title={t("console.athletes.profile.tab.guardians")}
       >
-        Contact order — the primary guardian is called first.
+        {t("console.athletes.guardians.hint")}
       </TabHeader>
       {detail.guardians.length === 0 ? (
         <p className="type-small rounded-md bg-surface-secondary px-3 py-3 text-muted">
-          No guardians linked.
+          {t("console.athletes.guardians.empty")}
         </p>
       ) : (
         <ol className="space-y-3">
@@ -120,7 +124,7 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
             <li key={g.userId} className="rounded-lg border border-separator p-4">
               <div className="flex flex-wrap items-start gap-3">
                 <span
-                  aria-label={`Contact ${g.order}`}
+                  aria-label={t("console.athletes.guardians.contactN", { n: g.order })}
                   className="type-data inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-sm"
                 >
                   {g.order}
@@ -129,17 +133,17 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
                   <p className="flex flex-wrap items-center gap-2 font-semibold">
                     {name(g)}
                     <span className="type-small font-normal text-muted">
-                      {RELATIONSHIP_LABEL[g.relationship]}
+                      {t(RELATIONSHIP_LABEL[g.relationship])}
                     </span>
                     {g.isPrimary ? (
                       <Chip color="success" size="sm" variant="soft">
                         <CircleCheck aria-hidden className="size-3" />
-                        <Chip.Label>Primary</Chip.Label>
+                        <Chip.Label>{t("console.athletes.guardian.primary")}</Chip.Label>
                       </Chip>
                     ) : null}
                     {g.isPayer ? (
                       <Chip size="sm" variant="soft">
-                        <Chip.Label>Pays membership</Chip.Label>
+                        <Chip.Label>{t("console.athletes.guardians.paysMembership")}</Chip.Label>
                       </Chip>
                     ) : null}
                   </p>
@@ -162,13 +166,17 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
                     ) : null}
                   </p>
                   <p className="type-small text-muted">
-                    {g.canPickUp ? "May collect from sessions" : "May not collect from sessions"} ·{" "}
-                    {g.communication.channels.map(channelLabel).join(", ")} ·{" "}
-                    {g.communication.language === "ar" ? "Arabic" : "English"}
+                    {g.canPickUp
+                      ? t("console.athletes.guardians.mayCollect")
+                      : t("console.athletes.guardians.mayNotCollect")}{" "}
+                    · {g.communication.channels.map(channelLabel).join(", ")} ·{" "}
+                    {g.communication.language === "ar"
+                      ? t("console.athletes.language.ar")
+                      : t("console.athletes.language.en")}
                   </p>
                   {g.custodyNote ? (
                     <p className="type-small rounded-md bg-warning-soft px-2 py-1 text-warning-soft-foreground">
-                      Custody: {g.custodyNote}
+                      {t("console.athletes.guardian.custody", { note: g.custodyNote })}
                     </p>
                   ) : null}
                 </div>
@@ -176,12 +184,12 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
                   <div className="flex shrink-0 flex-wrap gap-1">
                     {!g.isPrimary ? (
                       <Button size="sm" variant="ghost" onPress={() => void makePrimary(g)}>
-                        Make primary
+                        {t("console.athletes.guardians.makePrimary")}
                       </Button>
                     ) : null}
                     <Button
                       isIconOnly
-                      aria-label={`Edit ${name(g)}`}
+                      aria-label={t("console.athletes.common.editName", { name: name(g) })}
                       size="sm"
                       variant="ghost"
                       onPress={() => open(toEntry(g))}
@@ -190,14 +198,14 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
                     </Button>
                     <Button
                       isIconOnly
-                      aria-label={`Remove ${name(g)}`}
+                      aria-label={t("console.athletes.common.removeName", { name: name(g) })}
                       size="sm"
                       variant="ghost"
                       onPress={() =>
                         setConfirm({
-                          title: `Remove ${name(g)}?`,
-                          body: "They lose access to this athlete in the family app. Their account stays.",
-                          confirmLabel: "Remove guardian",
+                          title: t("console.athletes.guardians.removeTitle", { name: name(g) }),
+                          body: t("console.athletes.guardians.removeBody"),
+                          confirmLabel: t("console.athletes.guardians.remove"),
                           tone: "danger",
                           run: () => remove.mutateAsync({ athleteId, userId: g.userId }),
                         })
@@ -228,11 +236,15 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
             isFirst: detail.guardians.length === 0,
           }}
           flow={{
-            ...guardianFormFlow,
+            ...formFlow,
             title: editing.entry
-              ? `Edit ${editing.entry.existingName ?? "guardian"}`
-              : "Add guardian",
-            submitLabel: editing.entry ? "Save guardian" : "Link guardian",
+              ? editing.entry.existingName
+                ? t("console.athletes.common.editName", { name: editing.entry.existingName })
+                : t("console.athletes.guardian.edit")
+              : t("console.athletes.guardian.add"),
+            submitLabel: editing.entry
+              ? t("console.athletes.guardian.save")
+              : t("console.athletes.guardians.link"),
           }}
           mode={{ kind: "stacked", id: "profile-guardian" }}
           onSubmit={async (v) => {
@@ -261,7 +273,11 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
                 transport: v.consentTransport,
               },
             });
-            notify.success(editing.entry ? "Guardian updated" : "Guardian linked");
+            notify.success(
+              editing.entry
+                ? t("console.athletes.guardians.updated")
+                : t("console.athletes.guardians.linked"),
+            );
           }}
         />
       ) : null}
@@ -273,15 +289,16 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
 // --- consents -------------------------------------------------------------------------------
 
 function Granted({ on }: { on: boolean }) {
+  const t = useT();
   return on ? (
     <span className="inline-flex items-center gap-1 text-sm font-medium text-success">
       <CircleCheck aria-hidden className="size-4" />
-      Given
+      {t("console.athletes.consents.given")}
     </span>
   ) : (
     <span className="inline-flex items-center gap-1 text-sm font-medium text-muted">
       <CircleXmark aria-hidden className="size-4" />
-      Not given
+      {t("console.athletes.consents.notGiven")}
     </span>
   );
 }
@@ -289,6 +306,7 @@ function Granted({ on }: { on: boolean }) {
 const when = (at: string | null) => (at ? formatDate(at.slice(0, 10)) : null);
 
 export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
+  const t = useT();
   const setConsents = useSetConsents();
   const [confirm, setConfirm] = useState<NoteDialogSpec | null>(null);
   const can = detail.can.manageGuardians;
@@ -313,9 +331,16 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
 
   const record = (g: GuardianView, kind: ConsentKind, on: boolean) =>
     setConfirm({
-      title: `${on ? "Record consent" : "Withdraw consent"} for ${name(g)}?`,
-      body: `${CONSENT_LABEL[kind]} — recorded as ${name(g)}'s decision, by you, now. The athlete's effective consent is the latest decision from any guardian.`,
-      confirmLabel: on ? "Record consent" : "Withdraw consent",
+      title: on
+        ? t("console.athletes.consents.recordTitle", { name: name(g) })
+        : t("console.athletes.consents.withdrawTitle", { name: name(g) }),
+      body: t("console.athletes.consents.recordBody", {
+        consent: t(CONSENT_LABEL[kind]),
+        name: name(g),
+      }),
+      confirmLabel: on
+        ? t("console.athletes.consents.record")
+        : t("console.athletes.consents.withdraw"),
       tone: on ? "default" : "danger",
       run: async () => {
         await setConsents.mutateAsync({
@@ -323,14 +348,14 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
           consents: { [kind]: on },
           guardianUserId: g.userId,
         });
-        notify.success("Consent recorded");
+        notify.success(t("console.athletes.consents.recorded"));
       },
     });
 
   return (
     <div className="space-y-5">
-      <TabHeader title="Effective consent">
-        The latest decision from any guardian applies.
+      <TabHeader title={t("console.athletes.consents.effective")}>
+        {t("console.athletes.consents.effectiveHint")}
       </TabHeader>
       <ul className="divide-y divide-separator rounded-lg border border-separator">
         {CONSENT_KINDS.map((k) => {
@@ -338,11 +363,11 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
           return (
             <li key={k} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <div className="min-w-0">
-                <p className="font-medium">{CONSENT_LABEL[k]}</p>
+                <p className="font-medium">{t(CONSENT_LABEL[k])}</p>
                 <p className="type-small text-muted">
                   {c.byName
                     ? `${c.byName}${c.at ? ` · ${when(c.at)}` : ""}`
-                    : "No decision recorded"}
+                    : t("console.athletes.consents.noDecision")}
                 </p>
               </div>
               <Granted on={c.granted} />
@@ -351,13 +376,13 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
         })}
       </ul>
 
-      <TabHeader title="By guardian">
+      <TabHeader title={t("console.athletes.consents.byGuardian")}>
         {can
-          ? "Record a decision a guardian gave you in person or by phone."
-          : "Guardians change these in the family app."}
+          ? t("console.athletes.consents.byGuardianStaff")
+          : t("console.athletes.consents.byGuardianFamily")}
       </TabHeader>
       {detail.guardians.length === 0 ? (
-        <p className="type-small text-muted">No guardians linked.</p>
+        <p className="type-small text-muted">{t("console.athletes.guardians.empty")}</p>
       ) : (
         <div className="space-y-3">
           {detail.guardians.map((g) => (
@@ -371,16 +396,20 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
                 {CONSENT_KINDS.map((k) => (
                   <li key={k} className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm">
-                      {CONSENT_LABEL[k]}
+                      {t(CONSENT_LABEL[k])}
                       <span className="type-small block text-muted">
                         {g.consentLog[k].at
-                          ? `${when(g.consentLog[k].at)} · ${g.consentLog[k].by === g.userId ? "by the guardian" : "recorded by staff"}`
-                          : "Never recorded"}
+                          ? `${when(g.consentLog[k].at)} · ${
+                              g.consentLog[k].by === g.userId
+                                ? t("console.athletes.consents.byTheGuardian")
+                                : t("console.athletes.consents.recordedByStaff")
+                            }`
+                          : t("console.athletes.consents.neverRecorded")}
                       </span>
                     </span>
                     {can ? (
                       <Switch
-                        aria-label={`${CONSENT_LABEL[k]} — ${name(g)}`}
+                        aria-label={`${t(CONSENT_LABEL[k])} — ${name(g)}`}
                         isSelected={g.consents[k]}
                         onChange={(on) => record(g, k, on)}
                       >
@@ -399,21 +428,31 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
         </div>
       )}
 
-      <TabHeader title="History">Latest decision per guardian, newest first.</TabHeader>
+      <TabHeader title={t("console.athletes.profile.tab.history")}>
+        {t("console.athletes.consents.historyHint")}
+      </TabHeader>
       {history.length ? (
         <ol className="space-y-2">
           {history.map((h) => (
             <li key={h.key} className="type-small flex flex-wrap gap-x-2">
               <span className="type-data text-muted">{when(h.at)}</span>
               <span>
-                {h.guardian} {h.granted ? "gave" : "withdrew"} {CONSENT_LABEL[h.kind].toLowerCase()}
-                {h.byGuardian ? "" : " (recorded by staff)"}
+                {t(
+                  h.granted
+                    ? "console.athletes.consents.gave"
+                    : "console.athletes.consents.withdrew",
+                  {
+                    name: h.guardian,
+                    consent: t(CONSENT_LABEL[h.kind]).toLowerCase(),
+                  },
+                )}
+                {h.byGuardian ? "" : ` (${t("console.athletes.consents.recordedByStaff")})`}
               </span>
             </li>
           ))}
         </ol>
       ) : (
-        <p className="type-small text-muted">No decisions recorded yet.</p>
+        <p className="type-small text-muted">{t("console.athletes.consents.noDecisions")}</p>
       )}
       <NoteDialog spec={confirm} onClose={() => setConfirm(null)} />
     </div>

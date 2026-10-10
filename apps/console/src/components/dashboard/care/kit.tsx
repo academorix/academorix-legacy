@@ -18,9 +18,10 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
-import { useCallback, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useMemo, useRef, useState, type PointerEvent } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { useT } from "@/lib/i18n";
 
 /*
  * Shared bits for Messages, Documents & forms and Medical (agent-care): the permission hook
@@ -50,9 +51,10 @@ const REVIEW: Record<DocumentReviewState, { tone: Tone; icon: typeof Clock }> = 
   verified: { tone: "success", icon: CircleCheck },
   rejected: { tone: "warning", icon: TriangleExclamation },
 };
-export const ReviewPill = ({ state }: { state: DocumentReviewState }) => (
-  <Pill {...REVIEW[state]} label={REVIEW_STATE_LABELS[state]} />
-);
+export const ReviewPill = ({ state }: { state: DocumentReviewState }) => {
+  const labels = useCareLabels();
+  return <Pill {...REVIEW[state]} label={labels.reviewState(state)} />;
+};
 
 const SIGN: Record<SignatureRequestStatus, { tone: Tone; icon: typeof Clock }> = {
   pending: { tone: "accent", icon: Clock },
@@ -61,27 +63,51 @@ const SIGN: Record<SignatureRequestStatus, { tone: Tone; icon: typeof Clock }> =
   expired: { tone: "warning", icon: TriangleExclamation },
   cancelled: { tone: "default", icon: FileText },
 };
-export const SignaturePill = ({ status }: { status: SignatureRequestStatus }) => (
-  <Pill {...SIGN[status]} label={SIGNATURE_STATUS_LABELS[status]} />
-);
+export const SignaturePill = ({ status }: { status: SignatureRequestStatus }) => {
+  const labels = useCareLabels();
+  return <Pill {...SIGN[status]} label={labels.signatureStatus(status)} />;
+};
 
 const INJURY: Record<InjuryStatus, { tone: Tone; icon: typeof Clock }> = {
   available: { tone: "success", icon: CircleCheck },
   injured: { tone: "danger", icon: CircleExclamation },
   cleared: { tone: "accent", icon: ShieldCheck },
 };
-export const InjuryPill = ({ status }: { status: InjuryStatus }) => (
-  <Pill {...INJURY[status]} label={INJURY_STATUS_LABELS[status]} />
-);
-
-const CLEARANCE: Record<MedicalClearance, { tone: Tone; icon: typeof Clock; label: string }> = {
-  valid: { tone: "success", icon: CircleCheck, label: "In date" },
-  expired: { tone: "danger", icon: CircleExclamation, label: "Expired" },
-  unknown: { tone: "warning", icon: TriangleExclamation, label: "None on file" },
+export const InjuryPill = ({ status }: { status: InjuryStatus }) => {
+  const labels = useCareLabels();
+  return <Pill {...INJURY[status]} label={labels.injuryStatus(status)} />;
 };
-export const ClearancePill = ({ clearance }: { clearance: MedicalClearance }) => (
-  <Pill {...CLEARANCE[clearance]} />
-);
+
+const CLEARANCE: Record<MedicalClearance, { tone: Tone; icon: typeof Clock }> = {
+  valid: { tone: "success", icon: CircleCheck },
+  expired: { tone: "danger", icon: CircleExclamation },
+  unknown: { tone: "warning", icon: TriangleExclamation },
+};
+export const ClearancePill = ({ clearance }: { clearance: MedicalClearance }) => {
+  const t = useT();
+  const label = {
+    valid: t("console.care.care.kit.clearanceValid"),
+    expired: t("console.care.care.kit.clearanceExpired"),
+    unknown: t("console.care.care.kit.clearanceUnknown"),
+  }[clearance];
+  return <Pill {...CLEARANCE[clearance]} label={label} />;
+};
+
+/** Review / signature / injury status words from the catalog (domain English as fallback). */
+export function useCareLabels() {
+  const t = useT();
+  return useMemo(
+    () => ({
+      reviewState: (s: DocumentReviewState) =>
+        t.dynamic(`console.care.care.kit.reviewState.${s}`, REVIEW_STATE_LABELS[s]),
+      signatureStatus: (s: SignatureRequestStatus) =>
+        t.dynamic(`console.care.care.kit.signatureStatus.${s}`, SIGNATURE_STATUS_LABELS[s]),
+      injuryStatus: (s: InjuryStatus) =>
+        t.dynamic(`console.care.care.kit.injuryStatus.${s}`, INJURY_STATUS_LABELS[s]),
+    }),
+    [t],
+  );
+}
 
 /**
  * A picked file → a file slot. The file stays in the browser (object URL) until storage
@@ -106,6 +132,7 @@ export async function fileToDraft(file: File): Promise<FileDraft> {
 
 /** Drawn signature (pointer events → SVG path in a 300×100 box). */
 export function SignaturePad({ onChange }: { onChange: (path: string) => void }) {
+  const t = useT();
   const [path, setPath] = useState("");
   const drawing = useRef(false);
   const ref = useRef<SVGSVGElement | null>(null);
@@ -117,7 +144,7 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
     <div className="space-y-1">
       <svg
         ref={ref}
-        aria-label="Signature box — draw your signature"
+        aria-label={t("console.care.care.kit.signatureBox")}
         className="h-32 w-full touch-none rounded-md border border-border bg-surface"
         preserveAspectRatio="none"
         role="img"
@@ -154,7 +181,7 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
           onChange("");
         }}
       >
-        Clear signature
+        {t("console.care.care.kit.clearSignature")}
       </button>
     </div>
   );

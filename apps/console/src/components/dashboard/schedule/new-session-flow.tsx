@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform/notify";
 import type { ScheduleBoard, SessionCreateResult, SessionDraft } from "@academorix/api";
 import {
   DEFAULT_RSVP_SETTINGS,
@@ -9,9 +10,12 @@ import {
   type WeekdayCode,
 } from "@academorix/domain";
 import { Checkbox, CheckboxGroup, Description, Label } from "@heroui/react";
-import { notify } from "@/components/platform/notify";
+import type { Translate } from "@academorix/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";
@@ -71,21 +75,21 @@ interface FlowData {
   };
 }
 
-const KIND_OPTIONS: { id: EventKind; label: string }[] = [
-  { id: "training", label: "Training" },
-  { id: "match", label: "Match / fixture" },
-  { id: "trial", label: "Trial" },
-  { id: "private_session", label: "Private session" },
-];
-const DAY_NAMES: Record<WeekdayCode, string> = {
-  MO: "Mon",
-  TU: "Tue",
-  WE: "Wed",
-  TH: "Thu",
-  FR: "Fri",
-  SA: "Sat",
-  SU: "Sun",
-};
+const KIND_OPTIONS = [
+  { id: "training", label: "console.ops.schedule.newFlow.kind.training" },
+  { id: "match", label: "console.ops.schedule.newFlow.kind.match" },
+  { id: "trial", label: "console.ops.schedule.newFlow.kind.trial" },
+  { id: "private_session", label: "console.ops.schedule.newFlow.kind.privateSession" },
+] as const satisfies readonly { id: EventKind; label: string }[];
+const DAY_NAMES = {
+  MO: "console.ops.schedule.newFlow.day.mo",
+  TU: "console.ops.schedule.newFlow.day.tu",
+  WE: "console.ops.schedule.newFlow.day.we",
+  TH: "console.ops.schedule.newFlow.day.th",
+  FR: "console.ops.schedule.newFlow.day.fr",
+  SA: "console.ops.schedule.newFlow.day.sa",
+  SU: "console.ops.schedule.newFlow.day.su",
+} as const satisfies Record<WeekdayCode, string>;
 const TIMES = Array.from({ length: (22 - 6) * 4 + 1 }, (_, i) => {
   const m = 6 * 60 + i * 15;
   const t = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -129,6 +133,7 @@ export function toDraft(v: NewSessionValues): SessionDraft | null {
 }
 
 function WeekdayPicker({ values, set }: StepRenderProps<NewSessionValues, FlowData>) {
+  const t = useT();
   if (values.repeat !== "weekly") return null;
   return (
     <CheckboxGroup
@@ -136,7 +141,7 @@ function WeekdayPicker({ values, set }: StepRenderProps<NewSessionValues, FlowDa
       value={values.weekdays}
       onChange={(v) => set("weekdays", v as WeekdayCode[])}
     >
-      <Label>On</Label>
+      <Label>{t("console.ops.schedule.newFlow.on")}</Label>
       <div className="flex flex-wrap gap-3">
         {WEEKDAY_CODES.map((d) => (
           <Checkbox key={d} value={d}>
@@ -144,17 +149,18 @@ function WeekdayPicker({ values, set }: StepRenderProps<NewSessionValues, FlowDa
               <Checkbox.Indicator />
             </Checkbox.Control>
             <Checkbox.Content>
-              <Label>{DAY_NAMES[d]}</Label>
+              <Label>{t(DAY_NAMES[d])}</Label>
             </Checkbox.Content>
           </Checkbox>
         ))}
       </div>
-      <Description>Term breaks and holidays come from the season calendar.</Description>
+      <Description>{t("console.ops.schedule.newFlow.breaksFromSeason")}</Description>
     </CheckboxGroup>
   );
 }
 
 function DraftCheck({ values, set, data }: StepRenderProps<NewSessionValues, FlowData>) {
+  const t = useT();
   const draft = useMemo(() => toDraft(values), [values]);
   const preview = useDraftPreview(draft);
   const p = preview.data;
@@ -163,29 +169,39 @@ function DraftCheck({ values, set, data }: StepRenderProps<NewSessionValues, Flo
     const msg =
       p.invalid ??
       (p.blocked
-        ? `${p.blocked} session${p.blocked === 1 ? "" : "s"} can't be booked — change the time, venue or coach`
+        ? t("console.ops.schedule.newFlow.blockedMessage", { count: p.blocked })
         : p.scheduled === 0
-          ? "No sessions fall inside the season"
+          ? t("console.ops.schedule.newFlow.noneInSeason")
           : null);
     if (msg !== values.blocked) set("blocked", msg);
-  }, [p, set, values.blocked]);
+  }, [p, set, values.blocked, t]);
   const tz = data.board.timeZone;
   if (preview.isError)
     return <ErrorNote error={preview.error} onRetry={() => void preview.refetch()} />;
-  if (!p) return <RowsSkeleton label="Checking every session" rows={4} />;
+  if (!p) return <RowsSkeleton label={t("console.ops.schedule.newFlow.checking")} rows={4} />;
   if (p.invalid) return <p className="text-sm text-danger">{p.invalid}</p>;
   return (
     <div className="space-y-3">
       <p className="text-sm">
         {p.recurrenceText ? <>{p.recurrenceText}. </> : null}
-        <strong className="type-data">{p.scheduled}</strong> session{p.scheduled === 1 ? "" : "s"}
-        {p.skipped ? <>, {p.skipped} skipped (breaks / outside the season)</> : null}
-        {p.blocked ? <span className="text-danger">, {p.blocked} blocked</span> : null}
-        {p.warned ? <span className="text-warning">, {p.warned} with warnings</span> : null}.
+        <strong className="type-data">{p.scheduled}</strong>{" "}
+        {t("console.ops.schedule.newFlow.sessionsWord", { count: p.scheduled })}
+        {p.skipped ? t("console.ops.schedule.newFlow.skippedCount", { count: p.skipped }) : null}
+        {p.blocked ? (
+          <span className="text-danger">
+            {t("console.ops.schedule.newFlow.blockedCount", { count: p.blocked })}
+          </span>
+        ) : null}
+        {p.warned ? (
+          <span className="text-warning">
+            {t("console.ops.schedule.newFlow.warnedCount", { count: p.warned })}
+          </span>
+        ) : null}
+        {t("console.ops.schedule.newFlow.sentenceEnd")}
       </p>
       <ol
         className="max-h-[46vh] divide-y divide-separator overflow-auto rounded-lg border border-separator"
-        aria-label="Sessions to create"
+        aria-label={t("console.ops.schedule.newFlow.toCreate")}
       >
         {p.occurrences.map((o) => (
           <li key={o.startLocal} className="space-y-1.5 px-3 py-2 text-sm">
@@ -194,7 +210,9 @@ function DraftCheck({ values, set, data }: StepRenderProps<NewSessionValues, Flo
                 {formatDay(o.start, tz)} · {formatClockRange(o.start, o.end, tz)}
               </span>
               {o.status === "skipped" ? (
-                <span className="ms-2 text-xs no-underline">Skipped — {o.reason}</span>
+                <span className="ms-2 text-xs no-underline">
+                  {t("console.ops.schedule.newFlow.skippedReason", { reason: o.reason ?? "" })}
+                </span>
               ) : null}
             </div>
             <ConflictList conflicts={o.conflicts} />
@@ -205,15 +223,15 @@ function DraftCheck({ values, set, data }: StepRenderProps<NewSessionValues, Flo
   );
 }
 
-export function buildNewSessionFlow() {
+export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>) {
   return defineCreateFlow<NewSessionValues, FlowData>({
     id: "m5.new-session",
     resource: "events",
     tier: "focus",
     module: "M5",
-    title: "New session",
-    description: "One-off or repeating — checked against venues, coaches, the season and breaks.",
-    submitLabel: "Create sessions",
+    title: t("console.ops.schedule.newSession"),
+    description: t("console.ops.schedule.newFlow.description"),
+    submitLabel: t("console.ops.schedule.newFlow.submit"),
     review: true,
     initialValues: ({ board, prefill }) => {
       const tz = board.timeZone;
@@ -233,7 +251,7 @@ export function buildNewSessionFlow() {
       const res = prefill.resource
         ? board.resources.find((r) => r.id === prefill.resource)
         : undefined;
-      const team = prefill.team ? board.teams.find((t) => t.id === prefill.team) : undefined;
+      const team = prefill.team ? board.teams.find((tm) => tm.id === prefill.team) : undefined;
       const match = prefill.kind === "match";
       return {
         idempotencyKey: crypto.randomUUID(),
@@ -247,7 +265,7 @@ export function buildNewSessionFlow() {
             ? [res.staffId]
             : (team?.coachStaffIds.slice() ?? []),
         date,
-        time: TIMES.some((t) => t.id === startLocal.slice(11)) ? startLocal.slice(11) : "17:00",
+        time: TIMES.some((x) => x.id === startLocal.slice(11)) ? startLocal.slice(11) : "17:00",
         durationMinutes: duration,
         // A friendly is a one-off; training usually repeats.
         repeat: match ? "none" : "weekly",
@@ -268,80 +286,79 @@ export function buildNewSessionFlow() {
     steps: [
       {
         id: "team",
-        title: "Team",
+        title: t("console.ops.schedule.filter.team"),
         fields: ({ board }, v) => [
           {
             name: "branchScopeId",
-            label: "Branch",
+            label: t("console.ops.schedule.filter.branch"),
             kind: "scope",
             wide: true,
             allow: isBranch,
-            description: "Narrows the teams below.",
+            description: t("console.ops.schedule.newFlow.branchHint"),
           },
           {
             name: "teamId",
-            label: "Team",
+            label: t("console.ops.schedule.filter.team"),
             kind: "select",
             required: true,
             wide: true,
             options: board.teams
-              .filter((t) => !v.branchScopeId || t.branchScopeId === v.branchScopeId)
-              .map((t) => ({
-                id: t.id,
-                label: `${t.name} · ${board.branches.find((b) => b.scopeId === t.branchScopeId)?.name ?? ""} · ${t.rosterSize} athletes`,
+              .filter((tm) => !v.branchScopeId || tm.branchScopeId === v.branchScopeId)
+              .map((tm) => ({
+                id: tm.id,
+                label: `${tm.name} · ${board.branches.find((b) => b.scopeId === tm.branchScopeId)?.name ?? ""} · ${t("console.ops.schedule.newFlow.athletes", { count: tm.rosterSize })}`,
               })),
           },
         ],
       },
       {
         id: "type",
-        title: "Type",
+        title: t("console.ops.schedule.newFlow.type"),
         fields: () => [
           {
             name: "kind",
-            label: "Session type",
+            label: t("console.ops.schedule.newFlow.sessionType"),
             kind: "select",
             required: true,
-            options: KIND_OPTIONS,
+            options: KIND_OPTIONS.map((o) => ({ id: o.id, label: t(o.label) })),
           },
           {
             name: "title",
-            label: "Title",
+            label: t("console.ops.schedule.newFlow.title"),
             kind: "text",
             required: true,
-            placeholder: "U10 technical training",
-            description: "Families see this in the app and their calendar.",
+            placeholder: t("console.ops.schedule.newFlow.titlePlaceholder"),
+            description: t("console.ops.schedule.newFlow.titleHint"),
           },
           {
             name: "notes",
-            label: "Notes for families",
+            label: t("console.ops.schedule.newFlow.notes"),
             kind: "textarea",
             wide: true,
-            placeholder: "Bring shin pads and water",
+            placeholder: t("console.ops.schedule.newFlow.notesPlaceholder"),
           },
         ],
       },
       {
         id: "venue",
-        title: "Venue",
-        description:
-          "Where it happens — a pitch, court, pool or lane. Booking a whole venue books everything in it.",
+        title: t("console.ops.schedule.filter.venue"),
+        description: t("console.ops.schedule.newFlow.venueHint"),
         fields: ({ board }, v) => {
-          const team = board.teams.find((t) => t.id === v.teamId);
+          const team = board.teams.find((tm) => tm.id === v.teamId);
           return [
             {
               name: "resourceIds",
-              label: "Venue / resource",
+              label: t("console.ops.schedule.newFlow.resource"),
               kind: "multiselect",
               wide: true,
-              description: "Leave empty for away fixtures.",
+              description: t("console.ops.schedule.newFlow.resourceHint"),
               options: board.resources
                 .filter(
                   (r) => r.kind !== "coach" && (!team || r.branchScopeId === team.branchScopeId),
                 )
                 .map((r) => ({
                   id: r.id,
-                  label: `${r.name}${r.capacity ? ` · holds ${r.capacity}` : ""}${r.kind === "venue" ? " · whole venue" : ""}`,
+                  label: `${r.name}${r.capacity ? ` · ${t("console.ops.schedule.newFlow.holds", { count: r.capacity })}` : ""}${r.kind === "venue" ? ` · ${t("console.ops.schedule.newFlow.wholeVenue")}` : ""}`,
                 })),
             },
           ];
@@ -349,22 +366,21 @@ export function buildNewSessionFlow() {
       },
       {
         id: "coach",
-        title: "Coach",
+        title: t("console.ops.schedule.filter.coach"),
         fields: ({ board }, v) => {
-          const team = board.teams.find((t) => t.id === v.teamId);
+          const team = board.teams.find((tm) => tm.id === v.teamId);
           return [
             {
               name: "coachStaffIds",
-              label: "Coaches",
+              label: t("console.ops.schedule.panel.coaches"),
               kind: "multiselect",
               wide: true,
-              description:
-                "Their synced calendars are checked for free/busy (never event details).",
+              description: t("console.ops.schedule.newFlow.coachesHint"),
               options: board.coaches
                 .filter((c) => !team || c.sports.includes(team.sportKey))
                 .map((c) => ({
                   id: c.staffId,
-                  label: `${c.name}${c.syncsFreeBusy ? " · calendar synced" : ""}`,
+                  label: `${c.name}${c.syncsFreeBusy ? ` · ${t("console.ops.schedule.newFlow.calendarSynced")}` : ""}`,
                 })),
             },
           ];
@@ -372,13 +388,24 @@ export function buildNewSessionFlow() {
       },
       {
         id: "when",
-        title: "When & repeat",
+        title: t("console.ops.schedule.newFlow.when"),
         fields: () => [
-          { name: "date", label: "First session", kind: "date", required: true },
-          { name: "time", label: "Starts", kind: "select", required: true, options: TIMES },
+          {
+            name: "date",
+            label: t("console.ops.schedule.newFlow.firstSession"),
+            kind: "date",
+            required: true,
+          },
+          {
+            name: "time",
+            label: t("console.ops.schedule.newFlow.starts"),
+            kind: "select",
+            required: true,
+            options: TIMES,
+          },
           {
             name: "durationMinutes",
-            label: "Length (minutes)",
+            label: t("console.ops.schedule.newFlow.length"),
             kind: "number",
             min: 15,
             max: 720,
@@ -386,46 +413,46 @@ export function buildNewSessionFlow() {
           },
           {
             name: "repeat",
-            label: "Repeats",
+            label: t("console.ops.schedule.panel.repeats"),
             kind: "select",
             required: true,
             options: [
-              { id: "none", label: "Doesn't repeat" },
-              { id: "weekly", label: "Weekly" },
-              { id: "daily", label: "Daily" },
-              { id: "monthly", label: "Monthly" },
+              { id: "none", label: t("console.ops.schedule.newFlow.repeat.none") },
+              { id: "weekly", label: t("console.ops.schedule.newFlow.repeat.weekly") },
+              { id: "daily", label: t("console.ops.schedule.newFlow.repeat.daily") },
+              { id: "monthly", label: t("console.ops.schedule.newFlow.repeat.monthly") },
             ],
           },
           {
             name: "interval",
-            label: "Every",
+            label: t("console.ops.schedule.newFlow.every"),
             kind: "number",
             min: 1,
             max: 52,
-            description: "1 = every week / day / month",
+            description: t("console.ops.schedule.newFlow.everyHint"),
             hidden: (v) => v.repeat === "none",
           },
           {
             name: "endMode",
-            label: "Ends",
+            label: t("console.ops.schedule.newFlow.ends"),
             kind: "select",
             options: [
-              { id: "season", label: "When the season ends" },
-              { id: "until", label: "On a date" },
-              { id: "count", label: "After a number of sessions" },
+              { id: "season", label: t("console.ops.schedule.newFlow.end.season") },
+              { id: "until", label: t("console.ops.schedule.newFlow.end.until") },
+              { id: "count", label: t("console.ops.schedule.newFlow.end.count") },
             ],
             hidden: (v) => v.repeat === "none",
           },
           {
             name: "until",
-            label: "Last date",
+            label: t("console.ops.schedule.newFlow.lastDate"),
             kind: "date",
             hidden: (v) => v.repeat === "none" || v.endMode !== "until",
             required: true,
           },
           {
             name: "count",
-            label: "Sessions",
+            label: t("console.ops.schedule.map.sessions"),
             kind: "number",
             min: 1,
             max: 260,
@@ -434,7 +461,7 @@ export function buildNewSessionFlow() {
           },
           {
             name: "skipBreaks",
-            label: "Skip term breaks and holidays",
+            label: t("console.ops.schedule.newFlow.skipBreaks"),
             kind: "switch",
             hidden: (v) => v.repeat === "none",
           },
@@ -443,25 +470,35 @@ export function buildNewSessionFlow() {
         validate: (v): Record<string, string> => {
           const e: Record<string, string> = {};
           if (v.repeat === "weekly" && v.weekdays.length === 0)
-            e.weekdays = "Pick at least one day";
+            e.weekdays = t("console.ops.schedule.newFlow.pickDay");
           if (v.endMode === "until" && v.until && v.until < v.date)
-            e.until = "The last date must be after the first session";
+            e.until = t("console.ops.schedule.newFlow.untilAfter");
           return e;
         },
         summarize: (v) =>
           v.repeat === "weekly"
-            ? [{ label: "On", value: v.weekdays.map((d) => DAY_NAMES[d]).join(", ") }]
+            ? [
+                {
+                  label: t("console.ops.schedule.newFlow.on"),
+                  value: v.weekdays.map((d) => t(DAY_NAMES[d])).join(", "),
+                },
+              ]
             : [],
       },
       {
         id: "rsvp",
-        title: "RSVP",
-        description: "How families confirm. Invitations follow these settings for every session.",
+        title: t("console.ops.schedule.newFlow.rsvp"),
+        description: t("console.ops.schedule.newFlow.rsvpHint"),
         fields: () => [
-          { name: "rsvpRequired", label: "Ask families to confirm", kind: "switch", wide: true },
+          {
+            name: "rsvpRequired",
+            label: t("console.ops.schedule.newFlow.rsvpRequired"),
+            kind: "switch",
+            wide: true,
+          },
           {
             name: "opensDaysBefore",
-            label: "Invite (days before)",
+            label: t("console.ops.schedule.newFlow.opensDaysBefore"),
             kind: "number",
             min: 0,
             max: 60,
@@ -469,7 +506,7 @@ export function buildNewSessionFlow() {
           },
           {
             name: "closesHoursBefore",
-            label: "Replies close (hours before)",
+            label: t("console.ops.schedule.newFlow.closesHoursBefore"),
             kind: "number",
             min: 0,
             max: 72,
@@ -477,22 +514,22 @@ export function buildNewSessionFlow() {
           },
           {
             name: "reminder",
-            label: "Remind non-responders",
+            label: t("console.ops.schedule.newFlow.reminder"),
             kind: "select",
             hidden: (v) => !v.rsvpRequired,
             options: [
-              { id: "48", label: "48 hours before" },
-              { id: "24", label: "24 hours before" },
-              { id: "4", label: "4 hours before" },
-              { id: "none", label: "Don't remind" },
+              { id: "48", label: t("console.ops.schedule.newFlow.hoursBefore", { count: 48 }) },
+              { id: "24", label: t("console.ops.schedule.newFlow.hoursBefore", { count: 24 }) },
+              { id: "4", label: t("console.ops.schedule.newFlow.hoursBefore", { count: 4 }) },
+              { id: "none", label: t("console.ops.schedule.newFlow.noReminder") },
             ],
           },
         ],
       },
       {
         id: "check",
-        title: "Check",
-        description: "Every session, checked against venues, coaches, the season and breaks.",
+        title: t("console.ops.schedule.newFlow.check"),
+        description: t("console.ops.schedule.newFlow.checkHint"),
         render: (p) => <DraftCheck {...p} />,
         validate: (v): Record<string, string> => (v.blocked ? { blocked: v.blocked } : {}),
       },
@@ -501,6 +538,7 @@ export function buildNewSessionFlow() {
 }
 
 export function NewSessionRoute() {
+  const t = useT();
   const [search] = useSearchParams();
   // A one-day board gives the flow its lists (teams, resources, coaches, season).
   const [range] = useState(() => ({
@@ -509,7 +547,7 @@ export function NewSessionRoute() {
   }));
   const board = useBoard(range);
   const command = useScheduleCommand<SessionCreateResult>();
-  const flow = useMemo(buildNewSessionFlow, []);
+  const flow = useMemo(() => buildNewSessionFlow(t), [t]);
   // Without the board the flow has no lists to offer; say why instead of loading forever.
   if (board.isError) return <ErrorNote error={board.error} onRetry={() => void board.refetch()} />;
   const data: FlowData | undefined = board.data
@@ -533,7 +571,7 @@ export function NewSessionRoute() {
       flow={flow}
       onSubmit={async (v) => {
         const draft = toDraft(v);
-        if (!draft) throw new Error("Pick a team, a date and a time");
+        if (!draft) throw new Error(t("console.ops.schedule.newFlow.missingDraft"));
         const res = await command.mutateAsync({
           url: "schedule/sessions",
           method: "post",
@@ -544,7 +582,7 @@ export function NewSessionRoute() {
         });
         const r = res.data as unknown as SessionCreateResult;
         notify.success(
-          `${r.eventIds.length} session${r.eventIds.length === 1 ? "" : "s"} created${r.skipped ? ` · ${r.skipped} skipped for breaks` : ""}`,
+          `${t("console.ops.schedule.newFlow.created", { count: r.eventIds.length })}${r.skipped ? ` · ${t("console.ops.schedule.newFlow.skippedForBreaks", { count: r.skipped })}` : ""}`,
         );
       }}
     />

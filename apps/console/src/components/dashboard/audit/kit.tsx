@@ -10,6 +10,10 @@ import {
 import { EyeSlash, ShieldCheck, ShieldExclamation } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 
+import { useT } from "@/lib/i18n";
+
+type Translate = ReturnType<typeof useT>;
+
 import { formatShortDate, formatTime } from "../format";
 import { ROLE_LABEL } from "../workspace/labels";
 
@@ -25,9 +29,9 @@ export const actionLabel = (e: Pick<AuditEventView, "action">) =>
 export const targetLabel = (e: Pick<AuditEventView, "target">) =>
   `${AUDIT_TARGET_LABELS[e.target.type] ?? e.target.type}${e.target.label ? ` · ${e.target.label}` : ""}`;
 
-export const roleLabel = (role: string) =>
+export const roleLabel = (t: Translate, role: string) =>
   role === "system"
-    ? "System"
+    ? t("console.finance.audit.role.system")
     : (ROLE_LABEL[role as keyof typeof ROLE_LABEL] ??
       role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, " "));
 
@@ -47,13 +51,17 @@ export const fieldLabel = (path: string) =>
     })
     .join(" › ");
 
-export function formatAuditValue(v: AuditValue | undefined): string {
+export function formatAuditValue(t: Translate, v: AuditValue | undefined): string {
   if (v === undefined) return "—";
-  if (v === null) return "empty";
+  if (v === null) return t("console.finance.audit.value.empty");
   if (v === MASK) return MASK;
-  if (typeof v === "boolean") return v ? "Yes" : "No";
+  if (typeof v === "boolean")
+    return v ? t("console.finance.audit.value.yes") : t("console.finance.audit.value.no");
   if (typeof v === "string" || typeof v === "number") return String(v);
-  if (Array.isArray(v)) return v.length ? v.map((x) => formatAuditValue(x)).join(", ") : "none";
+  if (Array.isArray(v))
+    return v.length
+      ? v.map((x) => formatAuditValue(t, x)).join(", ")
+      : t("console.finance.audit.value.none");
   // Money-shaped objects read as money; anything else as compact JSON.
   const o = v as Record<string, AuditValue>;
   if (typeof o.amountMinor === "number" && typeof o.currency === "string")
@@ -63,15 +71,22 @@ export function formatAuditValue(v: AuditValue | undefined): string {
 }
 
 export function ChainBadge({ chain }: { chain: AuditChainStatus | undefined }) {
+  const t = useT();
   if (!chain) return null;
   if (chain.ok)
     return (
       <span
-        title={`${chain.count} events link by hash · head ${chain.headHash ?? "—"}… · checked ${formatTime(chain.checkedAt)}`}
+        title={t("console.finance.audit.chain.tooltip", {
+          count: chain.count,
+          head: chain.headHash ?? "—",
+          time: formatTime(chain.checkedAt),
+        })}
       >
         <Chip color="success" size="sm" variant="soft">
           <ShieldCheck aria-hidden className="size-3" />
-          <Chip.Label>Chain verified · {chain.count}</Chip.Label>
+          <Chip.Label>
+            {t("console.finance.audit.chain.verified", { count: chain.count })}
+          </Chip.Label>
         </Chip>
       </span>
     );
@@ -79,7 +94,7 @@ export function ChainBadge({ chain }: { chain: AuditChainStatus | undefined }) {
     <Chip color="danger" size="sm" variant="soft">
       <ShieldExclamation aria-hidden className="size-3" />
       <Chip.Label>
-        Chain broken at #{chain.broken?.seq}
+        {t("console.finance.audit.chain.broken", { seq: chain.broken?.seq })}
         {chain.broken ? ` — ${CHAIN_BREAK_LABELS[chain.broken.reason]}` : ""}
       </Chip.Label>
     </Chip>
@@ -87,26 +102,32 @@ export function ChainBadge({ chain }: { chain: AuditChainStatus | undefined }) {
 }
 
 export function RedactedChip({ e }: { e: Pick<AuditEventView, "redacted" | "revealable"> }) {
+  const t = useT();
   if (!e.redacted || !e.revealable) return null;
   return (
     <Chip size="sm" variant="soft">
       <EyeSlash aria-hidden className="size-3" />
-      <Chip.Label>{FIELD_CLASS_LABELS[e.revealable]} hidden</Chip.Label>
+      <Chip.Label>
+        {t("console.finance.audit.redacted", { kind: FIELD_CLASS_LABELS[e.revealable] })}
+      </Chip.Label>
     </Chip>
   );
 }
 
 /** "3 fields" / "Adam › level 2 → 3" — a one-line summary for lists. */
-export function changeSummary(e: AuditEventView): string {
+export function changeSummary(t: Translate, e: AuditEventView): string {
   if (e.changes.length === 0) return e.reason && !e.reasonMasked ? e.reason : "—";
   if (e.changes.length === 1) {
     const c = e.changes[0]!;
     return c.masked
-      ? `${fieldLabel(c.field)} changed`
-      : `${fieldLabel(c.field)}: ${formatAuditValue(c.before)} → ${formatAuditValue(c.after)}`;
+      ? t("console.finance.audit.summary.changed", { field: fieldLabel(c.field) })
+      : `${fieldLabel(c.field)}: ${formatAuditValue(t, c.before)} → ${formatAuditValue(t, c.after)}`;
   }
-  return `${e.changes.length} fields: ${e.changes
-    .slice(0, 3)
-    .map((c) => fieldLabel(c.field))
-    .join(", ")}${e.changes.length > 3 ? "…" : ""}`;
+  return t("console.finance.audit.summary.fields", {
+    count: e.changes.length,
+    fields: `${e.changes
+      .slice(0, 3)
+      .map((c) => fieldLabel(c.field))
+      .join(", ")}${e.changes.length > 3 ? "…" : ""}`,
+  });
 }

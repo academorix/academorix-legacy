@@ -1,9 +1,23 @@
 import { isApiError } from "@academorix/api";
-import type {
-  ConcernSeverity,
-  CredentialStatus,
-  IncidentStatus,
-  SafeguardingStatus,
+import {
+  ACCESS_RESOURCE_LABELS,
+  AUTONOMY_LABELS,
+  CONCERN_CATEGORIES,
+  CONSENT_CENTER_LABELS,
+  CREDENTIAL_LABELS,
+  EMERGENCY_KIND_LABELS,
+  INCIDENT_KIND_LABELS,
+  type AccessResource,
+  type AutonomyLevel,
+  type ConcernCategory,
+  type ConcernSeverity,
+  type ConsentCenterKind,
+  type CredentialKind,
+  type CredentialStatus,
+  type EmergencyKind,
+  type IncidentKind,
+  type IncidentStatus,
+  type SafeguardingStatus,
 } from "@academorix/domain";
 import {
   CircleCheck,
@@ -17,7 +31,9 @@ import {
 } from "@gravity-ui/icons";
 import { Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
+
+import { useT } from "@/lib/i18n";
 
 import { formatShortDate, formatTime } from "../format";
 
@@ -59,7 +75,8 @@ const SEVERITY: Record<ConcernSeverity, { tone: Tone; icon: Icon }> = {
 };
 
 export function SeverityChip({ severity }: { severity: ConcernSeverity }) {
-  return <ToneChip {...SEVERITY[severity]} label={SEVERITY_LABEL[severity]} />;
+  const labels = useSafetyLabels();
+  return <ToneChip {...SEVERITY[severity]} label={labels.severity(severity)} />;
 }
 
 export const CASE_STATUS_LABEL: Record<SafeguardingStatus, string> = {
@@ -79,11 +96,13 @@ const CASE_STATUS: Record<SafeguardingStatus, { tone: Tone; icon: Icon }> = {
 };
 
 export function CaseStatusChip({ status }: { status: SafeguardingStatus }) {
-  return <ToneChip {...CASE_STATUS[status]} label={CASE_STATUS_LABEL[status]} />;
+  const labels = useSafetyLabels();
+  return <ToneChip {...CASE_STATUS[status]} label={labels.caseStatus(status)} />;
 }
 
 /** The persistent banner on every safeguarding surface. */
 export function RestrictedBanner({ className }: { className?: string }) {
+  const t = useT();
   return (
     <p
       className={clsx(
@@ -94,8 +113,8 @@ export function RestrictedBanner({ className }: { className?: string }) {
     >
       <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
       <span>
-        <strong className="font-semibold">Restricted</strong> — every view is logged; only the DSL
-        rota and people they add can read cases.
+        <strong className="font-semibold">{t("console.care.safety.kit.restricted")}</strong>{" "}
+        {t("console.care.safety.kit.restrictedBanner")}
       </span>
     </p>
   );
@@ -103,15 +122,15 @@ export function RestrictedBanner({ className }: { className?: string }) {
 
 /** A permission_denied read, rendered as a calm restricted state (not an error). */
 export function RestrictedState({ error, children }: { error: unknown; children?: ReactNode }) {
+  const t = useT();
   const message = isApiError(error) ? error.message : null;
   return (
     <Card className="items-center gap-3 px-4 py-10 text-center" role="status">
       <Lock aria-hidden className="size-6 text-muted" />
-      <p className="font-semibold">Restricted</p>
+      <p className="font-semibold">{t("console.care.safety.kit.restricted")}</p>
       {message ? <p className="type-small max-w-md text-muted">{message}</p> : null}
       <p className="type-small max-w-md text-muted">
-        {children ??
-          "Safeguarding cases are only visible to the Designated Safeguarding Lead rota and the people they add. To raise a concern, use “I’m concerned” in the coach app — it goes straight to the DSL."}
+        {children ?? t("console.care.safety.kit.restrictedBody")}
       </p>
     </Card>
   );
@@ -138,11 +157,19 @@ const CREDENTIAL: Record<CredentialStatus, { tone: Tone; icon: Icon }> = {
 };
 
 export function CredentialChip({ status }: { status: CredentialStatus }) {
-  return <ToneChip {...CREDENTIAL[status]} label={CREDENTIAL_STATUS_LABEL[status]} />;
+  const labels = useSafetyLabels();
+  return <ToneChip {...CREDENTIAL[status]} label={labels.credentialStatus(status)} />;
 }
 
 export function VerifiedBadge() {
-  return <ToneChip icon={ShieldCheck} label="Verified coach" tone="success" />;
+  const t = useT();
+  return (
+    <ToneChip
+      icon={ShieldCheck}
+      label={t("console.care.safety.kit.verifiedCoach")}
+      tone="success"
+    />
+  );
 }
 
 // --- incidents -----------------------------------------------------------------------------
@@ -160,7 +187,53 @@ const INCIDENT: Record<IncidentStatus, { tone: Tone; icon: Icon }> = {
 };
 
 export function IncidentStatusChip({ status }: { status: IncidentStatus }) {
-  return <ToneChip {...INCIDENT[status]} label={INCIDENT_STATUS_LABEL[status]} />;
+  const labels = useSafetyLabels();
+  return <ToneChip {...INCIDENT[status]} label={labels.incidentStatus(status)} />;
+}
+
+/**
+ * The status / severity words above, from the catalog — the English maps stay as fallbacks
+ * (and for module-level column definitions that cannot call hooks).
+ */
+export function useSafetyLabels() {
+  const t = useT();
+  return useMemo(
+    () => ({
+      severity: (s: ConcernSeverity) =>
+        t.dynamic(`console.care.safety.kit.severity.${s}`, SEVERITY_LABEL[s]),
+      caseStatus: (s: SafeguardingStatus) =>
+        t.dynamic(`console.care.safety.kit.caseStatus.${s}`, CASE_STATUS_LABEL[s]),
+      credentialStatus: (s: CredentialStatus) =>
+        t.dynamic(`console.care.safety.kit.credentialStatus.${s}`, CREDENTIAL_STATUS_LABEL[s]),
+      incidentStatus: (s: IncidentStatus) =>
+        t.dynamic(`console.care.safety.kit.incidentStatus.${s}`, INCIDENT_STATUS_LABEL[s]),
+      credentialKind: (k: CredentialKind) =>
+        t.dynamic(`console.care.safety.kit.credentialKind.${k}`, CREDENTIAL_LABELS[k]),
+      incidentKind: (k: IncidentKind) =>
+        t.dynamic(`console.care.safety.kit.incidentKind.${k}`, INCIDENT_KIND_LABELS[k]),
+      emergencyKind: (k: EmergencyKind) =>
+        t.dynamic(`console.care.safety.kit.emergencyKind.${k}`, EMERGENCY_KIND_LABELS[k]),
+      accessResource: (r: AccessResource) =>
+        t.dynamic(`console.care.safety.kit.accessResource.${r}`, ACCESS_RESOURCE_LABELS[r]),
+      consentKind: (k: ConsentCenterKind) =>
+        t.dynamic(`console.care.safety.kit.consentKind.${k}`, CONSENT_CENTER_LABELS[k].label),
+      consentKindDescription: (k: ConsentCenterKind) =>
+        t.dynamic(
+          `console.care.safety.kit.consentKindDescription.${k}`,
+          CONSENT_CENTER_LABELS[k].description,
+        ),
+      concernCategory: (c: ConcernCategory) =>
+        t.dynamic(`console.care.safety.kit.concernCategory.${c}`, CONCERN_CATEGORIES[c]),
+      autonomy: (l: AutonomyLevel) =>
+        t.dynamic(`console.care.safety.kit.autonomy.${l}`, AUTONOMY_LABELS[l].label),
+      autonomyDescription: (l: AutonomyLevel) =>
+        t.dynamic(
+          `console.care.safety.kit.autonomyDescription.${l}`,
+          AUTONOMY_LABELS[l].description,
+        ),
+    }),
+    [t],
+  );
 }
 
 /** A labelled meter: "12 of 20 acknowledged". */

@@ -2,6 +2,8 @@ import type { BoardSession, ScheduleBoard } from "@academorix/api";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { useMediaQuery } from "../crud/use-media-query";
 import { OverlaySheet } from "../drawer";
 import { SessionPanel } from "./session-panel";
@@ -23,6 +25,7 @@ export function SessionDrawer({
   onClose: () => void;
   onCancel: (s: BoardSession) => void;
 }) {
+  const t = useT();
   const wide = useMediaQuery("(min-width: 900px)");
   const reduce = useReducedMotion();
   // Keep the last session so the sheet's exit animation still has content.
@@ -42,7 +45,11 @@ export function SessionDrawer({
   if (!wide)
     return (
       <OverlaySheet
-        ariaLabel={shown ? `${shown.teamName} session` : "Session"}
+        ariaLabel={
+          shown
+            ? t("console.ops.schedule.sessionOf", { team: shown.teamName })
+            : t("console.ops.schedule.session")
+        }
         isOpen={Boolean(session)}
         size="sm"
         onOpenChange={(open) => (open ? undefined : onClose())}
@@ -66,7 +73,7 @@ export function SessionDrawer({
         <motion.aside
           key="session-drawer"
           animate={{ opacity: 1, x: 0 }}
-          aria-label="Session details"
+          aria-label={t("console.ops.schedule.sessionDetails")}
           className="m-2 ms-0 w-[360px] max-w-[40%] shrink-0 overflow-y-auto rounded-[calc(var(--radius)*2)] shadow-overlay"
           data-slot="session-drawer"
           exit={{ opacity: 0, x: reduce ? 0 : 24 }}

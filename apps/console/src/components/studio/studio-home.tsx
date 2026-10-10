@@ -27,6 +27,7 @@ import { Link, useNavigate } from "react-router";
 import { ALL, FilterSelect } from "@/components/dashboard/filters";
 import { formatShortDate } from "@/components/dashboard/format";
 import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "@/components/dashboard/ui";
+import { useT } from "@/lib/i18n";
 
 import {
   minutesLabel,
@@ -39,6 +40,7 @@ import {
 import { SurfaceSvg } from "./surface-svg";
 
 function BoardCard({ b }: { b: StudioBoardSummary }) {
+  const t = useT();
   const full = useStudioBoard(b.id);
   return (
     <li>
@@ -51,24 +53,29 @@ function BoardCard({ b }: { b: StudioBoardSummary }) {
             <SurfaceSvg
               className="h-full"
               content={full.data.content}
-              label={`Preview of ${b.title}`}
+              label={t("console.studio.home.preview", { title: b.title })}
             />
           ) : full.data ? (
             <div className="type-small flex h-full items-center justify-center p-3 text-center text-muted">
               {full.data.content.mode === "sets"
-                ? `${full.data.content.swim?.blocks.reduce((n, x) => n + x.sets.length, 0) ?? 0} swim sets`
-                : `${full.data.content.sequence?.steps.length ?? 0} technique steps`}
+                ? t("console.studio.home.swimSets", {
+                    count:
+                      full.data.content.swim?.blocks.reduce((n, x) => n + x.sets.length, 0) ?? 0,
+                  })
+                : t("console.studio.home.techniqueSteps", {
+                    count: full.data.content.sequence?.steps.length ?? 0,
+                  })}
             </div>
           ) : null}
         </div>
         <span className="px-1 font-semibold">{b.title}</span>
         <span className="type-small flex flex-wrap items-center gap-1 px-1 text-muted">
-          {b.team?.name ?? "Personal"} ·{" "}
+          {b.team?.name ?? t("console.studio.home.personal")} ·{" "}
           {b.surfaceId ? surfaceOf(b.surfaceId).label : sport(b.sportKey).name}
-          {b.frames ? ` · ${b.frames} step${b.frames === 1 ? "" : "s"}` : ""}
+          {b.frames ? ` · ${t("console.studio.home.steps", { count: b.frames })}` : ""}
           {b.sharedWithAthletes ? (
             <Chip color="success" size="sm" variant="soft">
-              <Chip.Label>Shared</Chip.Label>
+              <Chip.Label>{t("console.studio.home.shared")}</Chip.Label>
             </Chip>
           ) : null}
         </span>
@@ -80,11 +87,12 @@ function BoardCard({ b }: { b: StudioBoardSummary }) {
 type Creating = "board" | "plan" | "lineup" | null;
 
 function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: () => void }) {
+  const t = useT();
   const navigate = useNavigate();
   const teams = useStudioTeams();
-  const editable = (teams.data ?? []).filter((t) => t.canEdit);
+  const editable = (teams.data ?? []).filter((tm) => tm.canEdit);
   const [teamId, setTeamId] = useState<string>("");
-  const team = editable.find((t) => t.id === teamId) ?? editable[0];
+  const team = editable.find((tm) => tm.id === teamId) ?? editable[0];
   const cfg = team ? sport(team.sportKey).studio : null;
   const [title, setTitle] = useState("");
   const [surfaceId, setSurfaceId] = useState<SurfaceId | "">("");
@@ -98,17 +106,15 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
 
   if (teams.isLoading) return <RowsSkeleton rows={2} />;
   if (!team || !cfg)
-    return (
-      <p className="type-small text-muted">Your role can't create Studio content for any team.</p>
-    );
+    return <p className="type-small text-muted">{t("console.studio.home.noRole")}</p>;
 
   const name =
     title.trim() ||
     (kind === "board"
-      ? `${team.name} board`
+      ? t("console.studio.home.defaultBoard", { team: team.name })
       : kind === "plan"
-        ? `${team.name} session`
-        : `${team.name} lineup`);
+        ? t("console.studio.home.defaultPlan", { team: team.name })
+        : t("console.studio.home.defaultLineup", { team: team.name }));
   const create = () => {
     if (kind === "board")
       saveBoard.mutate(
@@ -121,7 +127,7 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
         },
         {
           onSuccess: (b) => void navigate(`/studio/boards/${b.id}`),
-          onError: (e) => toastError("Couldn't create the board", e),
+          onError: (e) => toastError(t("console.studio.home.createBoardFailed"), e),
         },
       );
     else if (kind === "plan")
@@ -135,7 +141,7 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
             {
               id: "b1",
               phase: "warm_up",
-              title: "Warm-up",
+              title: t("console.studio.home.warmUp"),
               drillId: null,
               durationMin: 12,
               intensity: 2,
@@ -144,7 +150,7 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
             {
               id: "b2",
               phase: "cool_down",
-              title: "Cool-down",
+              title: t("console.studio.home.coolDown"),
               drillId: null,
               durationMin: 8,
               intensity: 1,
@@ -154,7 +160,7 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
         },
         {
           onSuccess: (p) => void navigate(`/studio/plans/${p.id}`),
-          onError: (e) => toastError("Couldn't create the plan", e),
+          onError: (e) => toastError(t("console.studio.home.createPlanFailed"), e),
         },
       );
     else {
@@ -175,7 +181,7 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
         },
         {
           onSuccess: (l) => void navigate(`/studio/lineups/${l.id}`),
-          onError: (e) => toastError("Couldn't create the lineup", e),
+          onError: (e) => toastError(t("console.studio.home.createLineupFailed"), e),
         },
       );
     }
@@ -191,10 +197,10 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
     >
       <SelectInput
         className="w-56"
-        label="Team"
-        options={editable.map((t) => ({
-          id: t.id as string,
-          label: `${t.name} · ${sport(t.sportKey).name}`,
+        label={t("console.studio.plan.team")}
+        options={editable.map((tm) => ({
+          id: tm.id as string,
+          label: `${tm.name} · ${sport(tm.sportKey).name}`,
         }))}
         value={team.id}
         onChange={(v) => {
@@ -204,7 +210,7 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
       />
       <TextInput
         className="w-64"
-        label="Title"
+        label={t("console.studio.drills.title")}
         placeholder={name}
         value={title}
         onChange={setTitle}
@@ -212,7 +218,7 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
       {kind !== "plan" && cfg.mode === "field" ? (
         <SelectInput<SurfaceId>
           className="w-52"
-          label="Surface"
+          label={t("console.studio.home.surface")}
           options={cfg.surfaces.map((id) => ({ id, label: surfaceOf(id).label }))}
           value={surf}
           onChange={setSurfaceId}
@@ -221,9 +227,9 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
       {kind === "lineup" ? (
         <SelectInput
           className="w-64"
-          label="Match"
+          label={t("console.studio.kit.match")}
           options={[
-            { id: "", label: "No match yet" },
+            { id: "", label: t("console.studio.home.noMatchYet") },
             ...sessions.map((s) => ({
               id: s.id as string,
               label: `${formatShortDate(s.startsAt)} · ${s.title}`,
@@ -234,10 +240,10 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
         />
       ) : null}
       <Button isDisabled={busy} size="sm" type="submit">
-        Create
+        {t("console.studio.home.create")}
       </Button>
       <Button size="sm" variant="tertiary" onPress={onDone}>
-        Cancel
+        {t("console.studio.drills.cancel")}
       </Button>
     </form>
   );
@@ -245,6 +251,7 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
 
 /** Route: /studio — boards, session plans and lineups for the teams you can see. */
 export function StudioHome() {
+  const t = useT();
   const teams = useStudioTeams();
   const [team, setTeam] = useState(ALL);
   const teamId = team === ALL ? undefined : (team as Id<"team">);
@@ -252,56 +259,62 @@ export function StudioHome() {
   const plans = useStudioPlans(teamId);
   const lineups = useStudioLineups(teamId);
   const [creating, setCreating] = useState<Creating>(null);
-  const canCreate = (teams.data ?? []).some((t) => t.canEdit);
+  const canCreate = (teams.data ?? []).some((tm) => tm.canEdit);
 
   return (
     <div className="space-y-5">
-      <title>Coach Studio · Academorix Console</title>
+      <title>{t("console.studio.home.documentTitle")}</title>
       <PageHeader
         actions={
           canCreate ? (
             <>
               <Button size="sm" variant="secondary" onPress={() => setCreating("lineup")}>
-                <Plus aria-hidden className="size-4" /> Lineup
+                <Plus aria-hidden className="size-4" /> {t("console.studio.home.lineup")}
               </Button>
               <Button size="sm" variant="secondary" onPress={() => setCreating("plan")}>
-                <Plus aria-hidden className="size-4" /> Session plan
+                <Plus aria-hidden className="size-4" /> {t("console.studio.home.sessionPlan")}
               </Button>
               <Button size="sm" onPress={() => setCreating("board")}>
-                <Plus aria-hidden className="size-4" /> Board
+                <Plus aria-hidden className="size-4" /> {t("console.studio.home.board")}
               </Button>
             </>
           ) : null
         }
-        description="What happens inside a session or match: tactics boards, session plans, lineups. The Agenda decides when; Studio decides what."
-        title="Coach Studio"
+        description={t("console.studio.home.description")}
+        title={t("console.studio.kit.coachStudio")}
       />
       <StudioNav />
       {creating ? (
         <Card className="gap-3 p-4">
-          <h2 className="type-h3">New {creating === "plan" ? "session plan" : creating}</h2>
+          <h2 className="type-h3">
+            {creating === "plan"
+              ? t("console.studio.home.newPlan")
+              : creating === "lineup"
+                ? t("console.studio.home.newLineup")
+                : t("console.studio.home.newBoard")}
+          </h2>
           <CreateForm kind={creating} onDone={() => setCreating(null)} />
         </Card>
       ) : null}
       <FilterSelect
-        allLabel="All teams"
-        label="Team"
-        options={(teams.data ?? []).map((t) => ({ id: t.id, label: t.name }))}
+        allLabel={t("console.studio.home.allTeams")}
+        label={t("console.studio.plan.team")}
+        options={(teams.data ?? []).map((tm) => ({ id: tm.id, label: tm.name }))}
         value={team}
         onChange={setTeam}
       />
 
       <section aria-labelledby="studio-boards" className="space-y-2">
         <h2 className="type-h3" id="studio-boards">
-          Boards
+          {t("console.studio.home.boards")}
         </h2>
         {boards.isLoading ? (
           <RowsSkeleton rows={3} />
         ) : boards.error ? (
           <ErrorNote error={boards.error} onRetry={() => void boards.refetch()} />
         ) : !boards.data?.length ? (
-          <EmptyNote title="No boards yet">
-            Draw a formation, a set piece or a drill diagram.
+          <EmptyNote title={t("console.studio.home.noBoards")}>
+            {t("console.studio.home.noBoardsBody")}
           </EmptyNote>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -313,12 +326,12 @@ export function StudioHome() {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Session plans">
+        <Panel title={t("console.studio.home.sessionPlans")}>
           {plans.isLoading ? (
             <RowsSkeleton rows={3} />
           ) : !plans.data?.length ? (
-            <EmptyNote title="No session plans">
-              Warm-up → drills → game → cool-down, attached to a session.
+            <EmptyNote title={t("console.studio.home.noPlans")}>
+              {t("console.studio.home.noPlansBody")}
             </EmptyNote>
           ) : (
             <ul className="divide-y divide-border">
@@ -331,12 +344,14 @@ export function StudioHome() {
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{p.title}</span>
                       <span className="type-small text-muted">
-                        {p.team?.name ?? "No team"} · {p.blocks} blocks · {minutesLabel(p.minutes)}
+                        {p.team?.name ?? t("console.studio.plan.noTeam")} ·{" "}
+                        {t("console.studio.home.blocks", { count: p.blocks })} ·{" "}
+                        {minutesLabel(p.minutes)}
                       </span>
                     </span>
                     {p.eventId ? (
                       <Chip color="success" size="sm" variant="soft">
-                        <Chip.Label>Attached</Chip.Label>
+                        <Chip.Label>{t("console.studio.home.attached")}</Chip.Label>
                       </Chip>
                     ) : null}
                   </Link>
@@ -345,11 +360,13 @@ export function StudioHome() {
             </ul>
           )}
         </Panel>
-        <Panel title="Lineups">
+        <Panel title={t("console.studio.home.lineups")}>
           {lineups.isLoading ? (
             <RowsSkeleton rows={3} />
           ) : !lineups.data?.length ? (
-            <EmptyNote title="No lineups">Pick a starting lineup and bench for a match.</EmptyNote>
+            <EmptyNote title={t("console.studio.home.noLineups")}>
+              {t("console.studio.home.noLineupsBody")}
+            </EmptyNote>
           ) : (
             <ul className="divide-y divide-border">
               {lineups.data.map((l) => (
@@ -361,13 +378,17 @@ export function StudioHome() {
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{l.title}</span>
                       <span className="type-small text-muted">
-                        {l.team.name} · {formationOf(l.formationId)?.name ?? "No formation"} ·{" "}
-                        {l.starters} starting, {l.bench} on the bench
+                        {l.team.name} ·{" "}
+                        {formationOf(l.formationId)?.name ?? t("console.studio.home.noFormation")} ·{" "}
+                        {t("console.studio.home.lineupCounts", {
+                          starters: l.starters,
+                          bench: l.bench,
+                        })}
                       </span>
                     </span>
                     {l.eventId ? (
                       <Chip color="success" size="sm" variant="soft">
-                        <Chip.Label>Match set</Chip.Label>
+                        <Chip.Label>{t("console.studio.home.matchSet")}</Chip.Label>
                       </Chip>
                     ) : null}
                   </Link>

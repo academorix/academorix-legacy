@@ -20,6 +20,7 @@ import { RowsSkeleton } from "../ui";
 import { ScopePicker } from "../tenancy/scope-picker";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard } from "./kit";
 import { EnumCombobox } from "../pickers";
+import { useT } from "@/lib/i18n";
 
 /*
  * Settings → Structure: the levels the academy uses, what it calls them, and the tree.
@@ -43,6 +44,7 @@ function useErrorToast() {
 // --- levels ------------------------------------------------------------------------------
 
 export function StructureLevelsCard() {
+  const t = useT();
   const { levels, scopes, scopeTypes } = useScopeLevels();
   const canEdit = useCan("structure.edit", null);
   const setLevels = useSetScopeLevels();
@@ -67,7 +69,8 @@ export function StructureLevelsCard() {
     setLabels(baseline.labels);
   }, [baseline]);
 
-  if (!levels || !baseline) return <RowsSkeleton label="Loading levels" rows={5} />;
+  if (!levels || !baseline)
+    return <RowsSkeleton label={t("console.settings.structure.loadingLevels")} rows={5} />;
 
   const levelsChanged =
     enabled.length !== baseline.enabled.length ||
@@ -103,9 +106,9 @@ export function StructureLevelsCard() {
       )
         return setPreview(dry);
       await setLevels.mutateAsync({ config: config(), dryRun: false });
-      notify.open?.({ type: "success", message: "Structure saved" });
+      notify.open?.({ type: "success", message: t("console.settings.structure.saved") });
     } catch (e) {
-      toastError(e, "Couldn't save the structure");
+      toastError(e, t("console.settings.structure.saveFailed"));
     }
   };
 
@@ -121,12 +124,12 @@ export function StructureLevelsCard() {
     <>
       <SettingsCard
         flush
-        helper="Academy is always the top and team always the bottom — sports, rosters and sessions hang off teams. A level with one node is hidden in lists and pickers."
-        title="Levels"
+        helper={t("console.settings.structure.levelsHelper")}
+        title={t("console.settings.structure.levelsTitle")}
       >
         {!canEdit ? (
           <div className="px-4 pt-3 sm:px-5">
-            <ReadOnlyNote>Only owners and admins change the structure.</ReadOnlyNote>
+            <ReadOnlyNote>{t("console.settings.structure.ownersOnly")}</ReadOnlyNote>
           </div>
         ) : null}
         <ul>
@@ -150,7 +153,9 @@ export function StructureLevelsCard() {
                       }))
                     }
                   >
-                    <Label>{`${l.defaultLabel} — label`}</Label>
+                    <Label>
+                      {t("console.settings.structure.levelLabel", { level: l.defaultLabel })}
+                    </Label>
                     <Input maxLength={32} placeholder={l.defaultLabel} />
                   </TextField>
                   <TextField
@@ -163,22 +168,26 @@ export function StructureLevelsCard() {
                       }))
                     }
                   >
-                    <Label>Plural</Label>
+                    <Label>{t("console.settings.structure.plural")}</Label>
                     <Input maxLength={32} placeholder={l.defaultPluralLabel} />
                   </TextField>
                 </div>
                 <div className="flex items-center gap-3 sm:justify-end sm:pt-6">
                   <span className="type-small text-muted">
-                    {n} {n === 1 ? "node" : "nodes"}
-                    {on && hidden.has(l.key) && n > 0 ? " · hidden" : ""}
+                    {t("console.settings.structure.nodeCount", { count: n })}
+                    {on && hidden.has(l.key) && n > 0
+                      ? t("console.settings.structure.hiddenSuffix")
+                      : ""}
                   </span>
                   {locked ? (
                     <Chip size="sm" variant="soft">
-                      Always on
+                      {t("console.settings.structure.alwaysOn")}
                     </Chip>
                   ) : (
                     <Switch
-                      aria-label={`Use the ${l.defaultLabel.toLowerCase()} level`}
+                      aria-label={t("console.settings.structure.useLevel", {
+                        level: l.defaultLabel.toLowerCase(),
+                      })}
                       isDisabled={!canEdit}
                       isSelected={on}
                       onChange={(v) =>
@@ -188,7 +197,11 @@ export function StructureLevelsCard() {
                       <Switch.Control>
                         <Switch.Thumb />
                       </Switch.Control>
-                      <Switch.Content className="text-sm">{on ? "On" : "Off"}</Switch.Content>
+                      <Switch.Content className="text-sm">
+                        {on
+                          ? t("console.settings.structure.on")
+                          : t("console.settings.structure.off")}
+                      </Switch.Content>
                     </Switch>
                   )}
                 </div>
@@ -197,8 +210,7 @@ export function StructureLevelsCard() {
           })}
         </ul>
         <p className="type-small border-t border-separator px-4 py-3 text-muted sm:px-5">
-          Currency, tax, locale and time zone aren't a level: they're settings a node inherits from
-          the nearest one above it that sets them (General).
+          {t("console.settings.structure.inheritNote")}
         </p>
       </SettingsCard>
       <ContextualSaveBar
@@ -211,7 +223,7 @@ export function StructureLevelsCard() {
         onSave={() => void save()}
       />
       <OverlaySheet
-        ariaLabel="Review the level change"
+        ariaLabel={t("console.settings.structure.reviewTitle")}
         isOpen={preview !== null}
         size="lg"
         onOpenChange={(o) => (o ? undefined : setPreview(null))}
@@ -223,10 +235,13 @@ export function StructureLevelsCard() {
             onApply={async () => {
               try {
                 await setLevels.mutateAsync({ config: config(), dryRun: false });
-                notify.open?.({ type: "success", message: "Levels changed and paths rewritten" });
+                notify.open?.({
+                  type: "success",
+                  message: t("console.settings.structure.levelsChanged"),
+                });
                 setPreview(null);
               } catch (e) {
-                toastError(e, "Couldn't apply the change");
+                toastError(e, t("console.settings.structure.applyFailed"));
               }
             }}
           />
@@ -245,6 +260,7 @@ function LevelChangeReview({
   applying: boolean;
   onApply: () => void;
 }) {
+  const t = useT();
   const label = useScopeLevels();
   const nameOf = (id: string | null) =>
     [...preview.after, ...preview.removed.map((r) => r.node)].find((n) => n.id === id)?.name ?? "—";
@@ -252,20 +268,20 @@ function LevelChangeReview({
   return (
     <ResourceDrawer
       primary={{
-        label: "Apply change",
+        label: t("console.settings.structure.apply"),
         onPress: onApply,
         isPending: applying,
         isDisabled: blocked,
       }}
-      subtitle="Nothing changes until you apply. Records follow their node; paths below a moved node are rewritten."
-      title="Review the level change"
+      subtitle={t("console.settings.structure.reviewSubtitle")}
+      title={t("console.settings.structure.reviewTitle")}
     >
       <div className="space-y-5">
         {blocked ? (
           <div className="rounded-lg border border-separator bg-surface-secondary p-3" role="alert">
             <p className="flex items-center gap-2 font-semibold">
               <TriangleExclamation aria-hidden className="size-4 text-warning" />
-              Warning: this change can't run yet
+              {t("console.settings.structure.blocked")}
             </p>
             <ul className="type-small mt-1.5 list-disc space-y-0.5 ps-9 text-muted">
               {preview.blocked.map((b) => (
@@ -275,35 +291,40 @@ function LevelChangeReview({
           </div>
         ) : null}
         <ReviewList
-          empty="No new nodes."
+          empty={t("console.settings.structure.noCreated")}
           items={preview.created.map((n) => ({
             key: n.id,
             title: n.name,
-            detail: `New ${n.type} under ${nameOf(n.parentId)}`,
+            detail: t("console.settings.structure.createdDetail", {
+              type: n.type,
+              parent: nameOf(n.parentId),
+            }),
           }))}
-          title="Created"
+          title={t("console.settings.structure.created")}
         />
         <ReviewList
-          empty="No nodes removed."
+          empty={t("console.settings.structure.noRemoved")}
           items={preview.removed.map((r) => ({
             key: r.node.id,
             title: r.node.name,
-            detail: `Its records move to ${nameOf(r.ownerAfter)}`,
+            detail: t("console.settings.structure.removedDetail", { owner: nameOf(r.ownerAfter) }),
           }))}
-          title="Removed"
+          title={t("console.settings.structure.removed")}
         />
         <ReviewList
-          empty="No paths change."
+          empty={t("console.settings.structure.noMoves")}
           items={preview.moves.map((m) => ({
             key: m.nodeId,
             title: m.name,
             detail: `${m.fromPath} → ${m.toPath}`,
             mono: true,
           }))}
-          title={`Moved (${preview.moves.length})`}
+          title={t("console.settings.structure.moved", { count: preview.moves.length })}
         />
         <p className="type-small text-muted">
-          {label.levels ? `${label.levels.enabled.length} levels in use today.` : null}
+          {label.levels
+            ? t("console.settings.structure.levelsInUse", { count: label.levels.enabled.length })
+            : null}
         </p>
       </div>
     </ResourceDrawer>
@@ -346,6 +367,7 @@ type NodeDrawer = { mode: "add"; parentId: string | null } | { mode: "edit"; nod
 
 export function StructureTreeCard() {
   const { levels, scopes } = useScopeLevels();
+  const t = useT();
   const { tenant } = useTenant();
   const canEdit = useCan("structure.edit", null);
   const [drawer, setDrawer] = useState<NodeDrawer | null>(null);
@@ -368,7 +390,7 @@ export function StructureTreeCard() {
           </span>
           {n.status === "archived" ? (
             <Chip size="sm" variant="tertiary">
-              Archived
+              {t("console.settings.structure.archived")}
             </Chip>
           ) : null}
           <Chip size="sm" variant="soft">
@@ -378,7 +400,7 @@ export function StructureTreeCard() {
             <span className="flex shrink-0 gap-1">
               {!isLeaf ? (
                 <Button
-                  aria-label={`Add under ${n.name}`}
+                  aria-label={t("console.settings.structure.addUnder", { name: n.name })}
                   size="sm"
                   variant="ghost"
                   onPress={() => setDrawer({ mode: "add", parentId: n.id })}
@@ -392,7 +414,7 @@ export function StructureTreeCard() {
                   variant="ghost"
                   onPress={() => setDrawer({ mode: "edit", node: n })}
                 >
-                  Edit
+                  {t("console.settings.structure.edit")}
                 </Button>
               ) : null}
             </span>
@@ -414,18 +436,26 @@ export function StructureTreeCard() {
               onPress={() => setDrawer({ mode: "add", parentId: null })}
             >
               <Plus aria-hidden className="size-4" />
-              Add
+              {t("console.settings.structure.add")}
             </Button>
           ) : undefined
         }
         flush
-        helper={`Everything in ${tenant?.name ?? "the academy"} sits somewhere in this tree; a grant on a node covers everything below it.`}
-        title="Tree"
+        helper={
+          tenant?.name
+            ? t("console.settings.structure.treeHelper", { name: tenant.name })
+            : t("console.settings.structure.treeHelperFallback")
+        }
+        title={t("console.settings.structure.treeTitle")}
       >
         <ul className="[&>li:first-child>div]:border-t-0">{tree.map(renderItem)}</ul>
       </SettingsCard>
       <OverlaySheet
-        ariaLabel={drawer?.mode === "edit" ? "Edit node" : "Add node"}
+        ariaLabel={
+          drawer?.mode === "edit"
+            ? t("console.settings.structure.editNode")
+            : t("console.settings.structure.addNode")
+        }
         isOpen={drawer !== null}
         size="md"
         onOpenChange={(o) => (o ? undefined : setDrawer(null))}
@@ -437,6 +467,7 @@ export function StructureTreeCard() {
 }
 
 function NodeDrawerBody({ drawer }: { drawer: NodeDrawer }) {
+  const t = useT();
   const layer = useOverlayLayer();
   const { levels, scopes } = useScopeLevels();
   const save = useSaveScopeNode();
@@ -469,12 +500,16 @@ function NodeDrawerBody({ drawer }: { drawer: NodeDrawer }) {
           ...(editing ? { nodeId: editing.id } : {}),
         })
       : null;
-  const typeLabel = levels.all.find((l) => l.key === type)?.label.toLowerCase() ?? "node";
+  const typeLabel =
+    levels.all.find((l) => l.key === type)?.label.toLowerCase() ??
+    t("console.settings.structure.nodeWord");
 
   return (
     <ResourceDrawer
       primary={{
-        label: editing ? "Save" : `Add ${typeLabel}`,
+        label: editing
+          ? t("console.settings.kit.save")
+          : t("console.settings.structure.addLevel", { level: typeLabel }),
         isPending: save.isPending,
         isDisabled: !name.trim() || !type || !parentId || issue !== null,
         onPress: async () => {
@@ -487,23 +522,33 @@ function NodeDrawerBody({ drawer }: { drawer: NodeDrawer }) {
             });
             notify.open?.({
               type: "success",
-              message: editing ? `${name.trim()} saved` : `${name.trim()} added`,
+              message: t(
+                editing
+                  ? "console.settings.structure.nodeSaved"
+                  : "console.settings.structure.nodeAdded",
+                { name: name.trim() },
+              ),
             });
             layer.forceClose();
           } catch (e) {
             notify.open?.({
               type: "error",
-              message: e instanceof Error ? e.message : "Couldn't save",
+              message:
+                e instanceof Error ? e.message : t("console.settings.structure.nodeSaveFailed"),
             });
           }
         },
       }}
       subtitle={
         editing
-          ? "Moving a node moves everything under it and rewrites their paths."
-          : "Nodes own and grant things — a court or a pool is a facility, not a node."
+          ? t("console.settings.structure.editSubtitle")
+          : t("console.settings.structure.addSubtitle")
       }
-      title={editing ? `Edit ${editing.name}` : "Add to the structure"}
+      title={
+        editing
+          ? t("console.settings.structure.editTitle", { name: editing.name })
+          : t("console.settings.structure.addTitle")
+      }
     >
       <div className="space-y-4">
         <ScopePicker
@@ -516,9 +561,17 @@ function NodeDrawerBody({ drawer }: { drawer: NodeDrawer }) {
                 nodeId: editing.id,
               }) === null)
           }
-          description={editing ? "Its new parent." : "The node it sits under."}
+          description={
+            editing
+              ? t("console.settings.structure.parentHintEdit")
+              : t("console.settings.structure.parentHintAdd")
+          }
           isRequired
-          label={editing ? "Sits under" : "Under"}
+          label={
+            editing
+              ? t("console.settings.structure.parentLabelEdit")
+              : t("console.settings.structure.parentLabelAdd")
+          }
           showSingle
           value={parentId}
           onChange={setParentId}
@@ -527,20 +580,23 @@ function NodeDrawerBody({ drawer }: { drawer: NodeDrawer }) {
           <EnumCombobox
             isDisabled={typeChoices.length < 2}
             isRequired
-            label="Level"
+            label={t("console.settings.structure.level")}
             options={typeChoices.map((l) => ({ id: l.key, label: l.label }))}
             value={type}
             onChange={setType}
           />
         ) : null}
         <TextField isRequired value={name} onChange={setName}>
-          <Label>Name</Label>
-          <Input maxLength={80} placeholder={editing ? editing.name : "Downtown"} />
+          <Label>{t("console.settings.structure.name")}</Label>
+          <Input
+            maxLength={80}
+            placeholder={editing ? editing.name : t("console.settings.structure.namePlaceholder")}
+          />
         </TextField>
         {issue ? (
           <p className="flex items-center gap-1.5 text-sm" role="alert">
             <TriangleExclamation aria-hidden className="size-4 text-warning" />
-            <span>Warning: {issue.message}</span>
+            <span>{t("console.settings.structure.warning", { message: issue.message })}</span>
           </p>
         ) : null}
       </div>

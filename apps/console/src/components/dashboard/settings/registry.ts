@@ -52,222 +52,222 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   // tenant
   {
     id: "organization",
-    label: "Organization",
+    label: "Organization", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Briefcase,
-    description: "Account, business entities and academies.",
+    description: "Account, business entities and academies.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["account", "entity", "legal", "vat", "company"],
   },
   {
     id: "profile",
-    label: "Academy profile",
+    label: "Academy profile", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: House,
-    description: "Name, business type and reporting currency.",
+    description: "Name, business type and reporting currency.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["name", "currency"],
   },
   {
     // Spec 043. Branding ships on every plan; INTEGRATION(042): `requires` a plan flag later.
     id: "branding",
-    label: "Branding",
+    label: "Branding", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Palette,
-    description: "Logo, colours, typeface and corners.",
+    description: "Logo, colours, typeface and corners.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["logo", "brand", "colour", "color", "theme", "font", "radius", "dark"],
   },
   {
     id: "users",
-    label: "Users & access",
+    label: "Users & access", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Persons,
-    description: "Staff, roles and scoped grants.",
+    description: "Staff, roles and scoped grants.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["staff", "roles", "permissions", "grants", "invite"],
   },
   {
     id: "structure",
-    label: "Structure",
+    label: "Structure", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Hierarchy,
-    description: "Scope levels, their labels and the tree.",
+    description: "Scope levels, their labels and the tree.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["scope", "levels", "tree", "organizations", "branches"],
   },
   {
     id: "plan",
-    label: "Plan",
+    label: "Plan", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Star,
-    description: "Your Academorix plan and its limits.",
+    description: "Your Academorix plan and its limits.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["subscription", "tier", "limits"],
     requires: "settings.billing.manage",
   },
   {
     id: "billing",
-    label: "Billing",
+    label: "Billing", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: CreditCard,
-    description: "How you pay Academorix: method, invoices.",
+    description: "How you pay Academorix: method, invoices.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["subscription", "invoices", "card"],
     requires: "settings.billing.manage",
   },
   {
     id: "domains",
-    label: "Domains & workspace",
+    label: "Domains & workspace", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Globe,
-    description: "Workspace address and custom domains.",
+    description: "Workspace address and custom domains.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["subdomain", "domain", "url", "slug"],
   },
   {
     id: "security",
-    label: "Security",
+    label: "Security", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: ShieldCheck,
-    description: "SSO, passkeys, two-factor policy and sessions.",
+    description: "SSO, passkeys, two-factor policy and sessions.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["sso", "2fa", "mfa", "passkey", "sessions"],
   },
   {
     id: "audit",
-    label: "Audit log",
+    label: "Audit log", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: ListUl,
-    description: "Who changed what, and when.",
+    description: "Who changed what, and when.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["history", "log", "events"],
   },
   {
     id: "privacy",
-    label: "Data & privacy",
+    label: "Data & privacy", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Lock,
-    description: "Retention, exports and the consents policy.",
+    description: "Retention, exports and the consents policy.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["gdpr", "pdpl", "retention", "export", "erasure"],
   },
   {
     id: "integrations",
-    label: "Integrations & API",
+    label: "Integrations & API", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Code,
-    description: "Connected apps, API keys and webhooks.",
+    description: "Connected apps, API keys and webhooks.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["api", "webhooks", "xero", "keys"],
   },
   // scope
   {
     id: "appearance",
-    label: "Appearance & language",
+    label: "Appearance & language", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Globe,
-    description: "Language and digits, for the academy and for you.",
+    description: "Language and digits, for the academy and for you.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["language", "digits", "arabic", "numbers", "locale"],
   },
   {
     id: "general",
-    label: "General",
+    label: "General", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Gear,
-    description: "Name, contact, address and region.",
+    description: "Name, contact, address and region.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["address", "contact", "timezone", "currency", "invoice prefix"],
   },
   {
     id: "sports",
-    label: "Sports & programmes",
+    label: "Sports & programmes", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Flag,
-    description: "Which sports run here and their words.",
+    description: "Which sports run here and their words.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["terminology", "programmes"],
   },
   {
     id: "seasons",
-    label: "Seasons & registration",
+    label: "Seasons & registration", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Calendar,
-    description: "Seasons, windows and age cut-offs.",
+    description: "Seasons, windows and age cut-offs.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["registration", "age", "rollover"],
   },
   {
     id: "payments",
-    label: "Payments",
+    label: "Payments", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: CreditCard,
-    description: "Payment methods, payout account, Stripe status.",
+    description: "Payment methods, payout account, Stripe status.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["stripe", "payout", "cards"],
   },
   {
     id: "invoicing",
-    label: "Invoicing & tax",
+    label: "Invoicing & tax", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Receipt,
-    description: "VAT, invoicing entity and e-invoicing (ZATCA).",
+    description: "VAT, invoicing entity and e-invoicing (ZATCA).", // i18n-ignore: English fallback, catalog key by id
     keywords: ["vat", "tax", "zatca", "e-invoicing"],
   },
   {
     id: "memberships",
-    label: "Membership plans & discounts",
+    label: "Membership plans & discounts", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Ticket,
-    description: "Plans, sibling discounts and proration.",
+    description: "Plans, sibling discounts and proration.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["plans", "discounts", "siblings"],
   },
   {
     id: "notifications",
-    label: "Notifications",
+    label: "Notifications", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Bell,
-    description: "Templates and category defaults.",
+    description: "Templates and category defaults.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["email", "push", "sms", "templates"],
   },
   {
     id: "safeguarding",
-    label: "Safeguarding",
+    label: "Safeguarding", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Shield,
-    description: "Ratios, pickup policy and the DSL.",
+    description: "Ratios, pickup policy and the DSL.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["dsl", "ratio", "pickup", "child protection"],
   },
   {
     id: "documents",
-    label: "Documents & consents",
+    label: "Documents & consents", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: FileText,
-    description: "Required documents and consents per age group.",
+    description: "Required documents and consents per age group.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["consent", "passport", "medical form"],
   },
   {
     id: "locations",
-    label: "Locations & facilities",
+    label: "Locations & facilities", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: MapPin,
-    description: "Venues, facilities and capacity.",
+    description: "Venues, facilities and capacity.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["venues", "pitches", "pools"],
   },
   {
     id: "calendar",
-    label: "Calendar sync",
+    label: "Calendar sync", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Clock,
-    description: "Calendar feeds for staff and families.",
+    description: "Calendar feeds for staff and families.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["ical", "google", "outlook"],
   },
   {
     id: "languages",
-    label: "Languages",
+    label: "Languages", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Book,
-    description: "Languages families and staff can use.",
+    description: "Languages families and staff can use.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["arabic", "english", "rtl"],
   },
   {
     id: "website",
-    label: "Website",
+    label: "Website", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: LayoutHeaderCells,
-    description: "Public site content (Sanity).",
+    description: "Public site content (Sanity).", // i18n-ignore: English fallback, catalog key by id
     keywords: ["cms", "sanity", "site"],
   },
   {
     id: "policies",
-    label: "Policies",
+    label: "Policies", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Folder,
-    description: "Terms, refund and privacy policies.",
+    description: "Terms, refund and privacy policies.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["terms", "refund", "privacy"],
   },
 ];

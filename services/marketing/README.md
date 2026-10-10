@@ -28,6 +28,16 @@ read model (`syncMarketingConsent`) — the second consent layer.
   STOP line in SMS, the preference line / deep link in in-app and push (6.2).
 - Personalisation fields: `first_name`, `academy_name`, `team_name` only (3.4). No child's name.
 
+## Automations
+
+An automation is a saved audience + a wait (0–90 days) + a message. The dispatcher looks at
+each active automation's audience at most every 5 minutes: the first look records who is already
+there (`automation_enrolments.state = existing`, never messaged); anyone seen later is enrolled
+`waiting` and, once due, gets one send per channel through the same `sends` pipeline
+(`campaign_id` = the automation, `occurrence = 'automation'`), so consent, the CRM blocker, quiet
+hours and the frequency cap apply, and a person is messaged at most once per automation. Pausing
+holds queued sends; archiving skips them. Changing the audience looks at the new one afresh.
+
 ## Endpoints
 
 | Endpoint                   | Method | Path                                         | Permission                    |
@@ -46,6 +56,8 @@ read model (`syncMarketingConsent`) — the second consent layer.
 | `audienceOptions`          | GET    | `/marketing/audience-options`                | `marketing.view`              |
 | `previewMarketingAudience` | POST   | `/marketing/audiences/preview`               | `marketing.view`              |
 | `marketingTemplates` / `createMarketingTemplate` / `updateMarketingTemplate` | GET / POST / PATCH | `/marketing/templates[/:templateId]` | view / manage |
+| `automations` / `createAutomation` / `updateAutomation` | GET / POST / PATCH | `/marketing/automations[/:automationId]` | view / manage |
+| `setAutomationStatus`      | PUT    | `/marketing/automations/:automationId/status` | `marketing.manage` (active · paused · archived) |
 | `marketingReport` / `marketingReportCsv` | GET | `/marketing/reports`, `/marketing/reports/export` | `marketing.view` |
 | `marketingSettings` / `updateMarketingSettings` | GET / PATCH | `/marketing/settings` | view / `settings.tenant.edit` |
 | `personMarketingConsent`   | GET    | `/marketing/consent/:userId`                 | `marketing.view` or `registrations.review` |
@@ -76,5 +88,5 @@ academy per run.
 ## Not in Phase 1
 
 WhatsApp, credits / top-ups and metering (Phase 2 — SMS already records provider, account model
-and units per send), automations (Phase 3), conversions, A/B tests, referrals (Phase 4), CSV
+and units per send), conversions, A/B tests, referrals (Phase 4), CSV
 import with double opt-in (6.8), open / click tracking (provider events not wired yet).

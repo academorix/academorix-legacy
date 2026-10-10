@@ -24,7 +24,7 @@ import type { AuthData } from "../lib/auth-data";
 import { envConfig } from "../lib/env-config";
 import { authAs } from "../lib/synthetic-auth";
 import { randomToken, sha256Hex } from "../lib/token-crypto";
-import { evaluate, type Recipient } from "./audiences";
+import { evaluate, resolveRecipients, type Recipient } from "./audiences";
 import { recordSystemAudit, rootPathOf } from "./audit-publish";
 import { campaignStateChanged } from "./events";
 import { getOrm } from "./orm";
@@ -159,6 +159,7 @@ interface ResultSqlRow {
 export async function resultsFor(
   em: EntityManager,
   campaignIds: readonly string[],
+  kind: "campaign" | "marketingAutomation" = "campaign",
 ): Promise<Map<string, CampaignResults>> {
   const out = new Map<string, CampaignResults>();
   for (const id of campaignIds) out.set(id, emptyResults());
@@ -175,15 +176,15 @@ export async function resultsFor(
             count(*) FILTER (WHERE unsubscribed_at IS NOT NULL)::int AS unsubscribed
        FROM sends WHERE campaign_id = ANY(?::uuid[]) AND tenant_id = ?::uuid
       GROUP BY campaign_id, channel`,
-    [`{${campaignIds.map((c) => fromPublicId("campaign", c)).join(",")}}`, tid(em)],
+    [`{${campaignIds.map((c) => fromPublicId(kind, c)).join(",")}}`, tid(em)],
   );
   const users = await em.execute<{ campaign_id: string; n: number }[]>(
     `SELECT campaign_id::text AS campaign_id, count(DISTINCT user_id)::int AS n
        FROM sends WHERE campaign_id = ANY(?::uuid[]) AND tenant_id = ?::uuid GROUP BY campaign_id`,
-    [`{${campaignIds.map((c) => fromPublicId("campaign", c)).join(",")}}`, tid(em)],
+    [`{${campaignIds.map((c) => fromPublicId(kind, c)).join(",")}}`, tid(em)],
   );
   for (const r of rows) {
-    const id = toPublicId("campaign", r.campaign_id);
+    const id = toPublicId(kind, r.campaign_id);
     const res = out.get(id)!;
     const ch = {
       sent: r.sent,
@@ -204,7 +205,7 @@ export async function resultsFor(
     res.clicked += ch.clicked;
     res.unsubscribed += ch.unsubscribed;
   }
-  for (const u of users) out.get(toPublicId("campaign", u.campaign_id))!.recipients = u.n;
+  for (const u of users) out.get(toPublicId(kind, u.campaign_id))!.recipients = u.n;
   return out;
 }
 
@@ -414,6 +415,40 @@ interface DueSendRow {
   channel: string;
 }
 
+/** What the hand-off needs from a campaign or an automation. */
+type Sendable = Pick<CampaignRecord, "id" | "name" | "content" | "audience" | "channels">;
+
+/** An automation's message + its saved audience's filters (`automationUuid` is internal). */
+async function loadAutomationSendable(
+  em: EntityManager,
+  automationUuid: string,
+): Promise<Sendable | null> {
+  const rows = await em.execute<
+    {
+      id: string;
+      name: string;
+      content: MarketingContent;
+      channels: string[];
+      filters: AudienceFilters;
+    }[]
+  >(
+    `SELECT a.id::text AS id, a.name, a.content, a.channels, au.filters
+       FROM automations a JOIN audiences au ON au.id = a.audience_id AND au.tenant_id = a.tenant_id
+      WHERE a.id = ? AND a.tenant_id = ?::uuid`,
+    [automationUuid, tid(em)],
+  );
+  const r = rows[0];
+  return r
+    ? {
+        id: toPublicId("marketingAutomation", r.id),
+        name: r.name,
+        content: r.content,
+        audience: r.filters,
+        channels: r.channels as MarketingChannel[],
+      }
+    : null;
+}
+
 /** Hand due queued sends to notifications (≤ HAND_PER_TICK per tenant per run). */
 async function handDue(tenantId: string, now: Date): Promise<number> {
   const orm = await getOrm();
@@ -421,16 +456,21 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
   return withTenant(orm, { tenantID: tenantId }, async (em) => {
     const due = await em.execute<DueSendRow[]>(
       `SELECT s.id::text AS id, s.campaign_id::text AS campaign_id, s.user_id::text AS user_id, s.channel
-         FROM sends s JOIN campaigns c ON c.id = s.campaign_id AND c.tenant_id = s.tenant_id
-        WHERE s.tenant_id = ?::uuid AND s.status = 'queued' AND s.scheduled_at <= ? AND c.state = 'sending'
+         FROM sends s
+         LEFT JOIN campaigns c ON c.id = s.campaign_id AND c.tenant_id = s.tenant_id
+         LEFT JOIN automations a ON a.id = s.campaign_id AND a.tenant_id = s.tenant_id
+        WHERE s.tenant_id = ?::uuid AND s.status = 'queued' AND s.scheduled_at <= ?
+          AND (c.state = 'sending' OR a.status = 'active')
         ORDER BY s.scheduled_at, s.id LIMIT ${HAND_PER_TICK}`,
       [tid(em), now.toISOString()],
     );
     if (due.length === 0) return 0;
     const settings = await readSettings(em);
-    const campaigns = new Map<string, CampaignRecord>();
+    const campaigns = new Map<string, Sendable>();
     for (const id of new Set(due.map((x) => x.campaign_id))) {
-      const c = await loadCampaign(em, toPublicId("campaign", id));
+      const c =
+        (await loadCampaign(em, toPublicId("campaign", id))) ??
+        (await loadAutomationSendable(em, id));
       if (c) campaigns.set(id, c);
     }
     // Recipient details (first name, language, team) — re-resolved now, never stored.
@@ -588,9 +628,123 @@ async function finish(tenantId: string, now: Date): Promise<void> {
   for (const x of done) await systemTransition(tenantId, x.c, x.state, x.c.recipients, x.rootPath);
 }
 
-/** One dispatcher pass for a tenant: claim due campaigns, hand due sends, finish. */
+// --- automations ---------------------------------------------------------------------------------
+
+// shortcut: an active automation re-reads its audience at most every 5 minutes (one people call
+// each); move to people's membership events if an academy runs many automations.
+export const AUTOMATION_EVALUATE_MS = 5 * 60_000;
+
+interface ActiveAutomationRow {
+  id: string;
+  channels: string[];
+  delay_days: number;
+  seeded_at: Date | null;
+  evaluated_at: Date | null;
+  filters: AudienceFilters;
+}
+
+/**
+ * Active automations: enrol people who joined the audience since the last look (the first look
+ * only records who was already there — they are never messaged), then turn enrolments that are
+ * due into queued sends. Consent, the CRM blocker, quiet hours and the frequency cap apply as
+ * for a campaign; the UNIQUE sends key (occurrence `automation`) makes one message per person ×
+ * channel, however often this runs. A person who left the audience by the due time is skipped.
+ */
+async function runAutomations(tenantId: string, now: Date): Promise<void> {
+  const orm = await getOrm();
+  const auth = system(tenantId);
+  await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const autos = await em.execute<ActiveAutomationRow[]>(
+      `SELECT a.id::text AS id, a.channels, a.delay_days, a.seeded_at, a.evaluated_at, au.filters
+         FROM automations a JOIN audiences au ON au.id = a.audience_id AND au.tenant_id = a.tenant_id
+        WHERE a.tenant_id = ?::uuid AND a.status = 'active'`,
+      [tid(em)],
+    );
+    if (autos.length === 0) return;
+    const settings = await readSettings(em);
+    for (const a of autos) {
+      const seeding = !a.seeded_at;
+      if (
+        seeding ||
+        !a.evaluated_at ||
+        now.getTime() - new Date(a.evaluated_at).getTime() >= AUTOMATION_EVALUATE_MS
+      ) {
+        const members = await resolveRecipients(a.filters, auth);
+        const due = new Date(now.getTime() + a.delay_days * 86_400_000);
+        for (const r of members)
+          await em.execute(
+            `INSERT INTO automation_enrolments (tenant_id, automation_id, user_id, state, enrolled_at, due_at)
+             VALUES (?::uuid, ?, ?, ?, ?, ?)
+             ON CONFLICT (automation_id, user_id) DO NOTHING`,
+            [
+              tid(em),
+              a.id,
+              fromPublicId("user", r.userId),
+              seeding ? "existing" : "waiting",
+              now.toISOString(),
+              due.toISOString(),
+            ],
+          );
+        await em.execute(
+          `UPDATE automations SET evaluated_at = ?, seeded_at = COALESCE(seeded_at, ?)
+            WHERE id = ? AND tenant_id = ?::uuid`,
+          [now.toISOString(), now.toISOString(), a.id, tid(em)],
+        );
+      }
+      const dueRows = await em.execute<{ user_id: string }[]>(
+        `SELECT user_id::text AS user_id FROM automation_enrolments
+          WHERE tenant_id = ?::uuid AND automation_id = ? AND state = 'waiting' AND due_at <= ?
+          ORDER BY due_at LIMIT ${HAND_PER_TICK}`,
+        [tid(em), a.id, now.toISOString()],
+      );
+      if (dueRows.length === 0) continue;
+      const dueUsers = new Set(dueRows.map((r) => toPublicId("user", r.user_id)));
+      const ev = await evaluate(em, a.filters, a.channels as MarketingChannel[], auth);
+      const pairs = ev.pairs.filter((p) => dueUsers.has(p.recipient.userId));
+      const recent = await recentSends(
+        em,
+        pairs.map((p) => p.recipient.userId),
+        now,
+      );
+      const at = nextAllowedSendAt(now, settings);
+      for (const p of pairs) {
+        const capped = !underFrequencyCap(
+          recent.get(`${p.recipient.userId}:${p.channel}`) ?? [],
+          now,
+          settings.frequencyCap,
+        );
+        await em.execute(
+          `INSERT INTO sends (id, tenant_id, campaign_id, occurrence, user_id, channel, status, reason,
+                              scheduled_at, created_at, updated_at)
+           VALUES (?, ?::uuid, ?, 'automation', ?, ?, ?, ?, ?, now(), now())
+           ON CONFLICT (campaign_id, occurrence, user_id, channel) DO NOTHING`,
+          [
+            fromPublicId("marketingSend", newPublicId("marketingSend")),
+            tid(em),
+            a.id,
+            fromPublicId("user", p.recipient.userId),
+            p.channel,
+            capped ? "skipped" : "queued",
+            capped ? "frequency_cap" : null,
+            at.toISOString(),
+          ],
+        );
+      }
+      const reached = [...new Set(pairs.map((p) => fromPublicId("user", p.recipient.userId)))];
+      await em.execute(
+        `UPDATE automation_enrolments
+            SET state = CASE WHEN user_id = ANY(?::uuid[]) THEN 'sent' ELSE 'skipped' END
+          WHERE tenant_id = ?::uuid AND automation_id = ? AND user_id = ANY(?::uuid[])`,
+        [`{${reached.join(",")}}`, tid(em), a.id, `{${dueRows.map((r) => r.user_id).join(",")}}`],
+      );
+    }
+  });
+}
+
+/** One dispatcher pass for a tenant: claim due campaigns + automations, hand due sends, finish. */
 export async function dispatchTenant(tenantId: string, now = new Date()): Promise<number> {
   await claimDue(tenantId, now);
+  await runAutomations(tenantId, now);
   const handed = await handDue(tenantId, now);
   await finish(tenantId, now);
   return handed;

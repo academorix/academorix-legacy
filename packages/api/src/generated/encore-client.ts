@@ -47,6 +47,7 @@ export default class Client {
     public readonly frontdesk: frontdesk.ServiceClient
     public readonly iam: iam.ServiceClient
     public readonly identity: identity.ServiceClient
+    public readonly live: live.ServiceClient
     public readonly marketing: marketing.ServiceClient
     public readonly medical: medical.ServiceClient
     public readonly messaging: messaging.ServiceClient
@@ -94,6 +95,7 @@ export default class Client {
         this.frontdesk = new frontdesk.ServiceClient(base)
         this.iam = new iam.ServiceClient(base)
         this.identity = new identity.ServiceClient(base)
+        this.live = new live.ServiceClient(base)
         this.marketing = new marketing.ServiceClient(base)
         this.medical = new medical.ServiceClient(base)
         this.messaging = new messaging.ServiceClient(base)
@@ -9808,6 +9810,49 @@ export namespace identity {
 }
 
 /**
+ * live — "this list changed, refetch it" for the apps' tables. Owners publish `record-changed`
+ * v1 (ids only) from their write paths; one authenticated `streamOut` per client
+ * (`/live/changes`) forwards the events of the caller's tenant whose scope sits inside the
+ * caller's granted paths. Fan-out across instances reuses presence's relay (shared cache log).
+ * No database: a change notice is ephemeral, and the client refetches through the owner's API.
+ */
+export namespace live {
+    /**
+     * An outbound frame (flat: Encore parses the stream's message type).
+     */
+    export interface LiveFrame {
+        /**
+         * `hello` on connect, `change` per notice, `ping` as a keep-alive.
+         */
+        t: "hello" | "change" | "ping"
+
+        resource?: string
+        id?: string
+        op?: "create" | "update" | "delete" | "archive"
+        at?: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.changes = this.changes.bind(this)
+        }
+
+        /**
+         * The one change stream: `hello`, then a `change` frame (resource, id, op, at) for each
+         * committed write in the caller's tenant inside the caller's granted paths, and `ping` every
+         * 25 s. Auth is the session (cookie on the console's same-site WebSocket, bearer on mobile);
+         * the tenant and grants are AuthData's — the client sends nothing.
+         */
+        public async changes(): Promise<StreamIn<LiveFrame>> {
+            return await this.baseClient.createStreamIn(`/live/changes`)
+        }
+    }
+}
+
+/**
  * marketing (spec 048) — promotional messages, kept apart from operational communication:
  * campaigns and single sends, saved audiences (guardians and adult athletes only), templates
  * with allow-listed personalisation, the append-only consent ledger and unsubscribe, results
@@ -9866,6 +9911,61 @@ export namespace marketing {
         description: string
         updatedAt: string
         lastCount: number | null
+    }
+
+    export interface AutomationCanWire {
+        edit: boolean
+        activate: boolean
+        pause: boolean
+        archive: boolean
+    }
+
+    export interface AutomationInputWire {
+        idempotencyKey: string
+        name: string
+        audienceId: string
+        channels: string[]
+        content: src.MarketingContent
+        delayDays: number
+    }
+
+    export interface AutomationPatchWire {
+        idempotencyKey: string
+        name?: string
+        audienceId?: string
+        channels?: string[]
+        content?: src.MarketingContent
+        delayDays?: number
+    }
+
+    export interface AutomationStatusWire {
+        status: "active" | "paused" | "archived"
+        idempotencyKey: string
+    }
+
+    export interface AutomationViewWire {
+        id: string
+        name: string
+        status: string
+        audienceId: string
+        audienceName: string
+        channels: string[]
+        content: src.MarketingContent
+        delayDays: number
+        /**
+         * People who joined since it was switched on (waiting + sent + skipped).
+         */
+        enrolled: number
+
+        /**
+         * Joined, message not due yet.
+         */
+        waiting: number
+
+        results: src.CampaignResults
+        updatedAt: string
+        updatedByName: string
+        can: AutomationCanWire
     }
 
     export interface CampaignCanWire {
@@ -10160,11 +10260,13 @@ export namespace marketing {
             this.approveCampaign = this.approveCampaign.bind(this)
             this.audienceOptions = this.audienceOptions.bind(this)
             this.audiences = this.audiences.bind(this)
+            this.automations = this.automations.bind(this)
             this.campaign = this.campaign.bind(this)
             this.campaignResults = this.campaignResults.bind(this)
             this.campaigns = this.campaigns.bind(this)
             this.cancelCampaign = this.cancelCampaign.bind(this)
             this.createAudience = this.createAudience.bind(this)
+            this.createAutomation = this.createAutomation.bind(this)
             this.createCampaign = this.createCampaign.bind(this)
             this.createMarketingTemplate = this.createMarketingTemplate.bind(this)
             this.marketingOverview = this.marketingOverview.bind(this)
@@ -10177,10 +10279,12 @@ export namespace marketing {
             this.previewMarketingAudience = this.previewMarketingAudience.bind(this)
             this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
             this.scheduleCampaign = this.scheduleCampaign.bind(this)
+            this.setAutomationStatus = this.setAutomationStatus.bind(this)
             this.setMyMarketingConsent = this.setMyMarketingConsent.bind(this)
             this.testSendCampaign = this.testSendCampaign.bind(this)
             this.unsubscribe = this.unsubscribe.bind(this)
             this.updateAudience = this.updateAudience.bind(this)
+            this.updateAutomation = this.updateAutomation.bind(this)
             this.updateCampaign = this.updateCampaign.bind(this)
             this.updateMarketingSettings = this.updateMarketingSettings.bind(this)
             this.updateMarketingTemplate = this.updateMarketingTemplate.bind(this)
@@ -10224,6 +10328,19 @@ export namespace marketing {
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/audiences`)
             return await resp.json() as {
     items: AudienceViewWire[]
+}
+        }
+
+        /**
+         * `GET /marketing/automations` — every automation that is not archived, A–Z.
+         */
+        public async automations(): Promise<{
+    items: AutomationViewWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/automations`)
+            return await resp.json() as {
+    items: AutomationViewWire[]
 }
         }
 
@@ -10304,6 +10421,29 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/audiences`, JSON.stringify(body), {headers})
             return await resp.json() as AudienceViewWire
+        }
+
+        /**
+         * `POST /marketing/automations` — a draft; nothing is sent until it is switched on.
+         */
+        public async createAutomation(params: AutomationInputWire): Promise<AutomationViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                audienceId: params.audienceId,
+                channels:   params.channels,
+                content:    params.content,
+                delayDays:  params.delayDays,
+                name:       params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/automations`, JSON.stringify(body), {headers})
+            return await resp.json() as AutomationViewWire
         }
 
         /**
@@ -10504,6 +10644,26 @@ export namespace marketing {
         }
 
         /**
+         * `PUT /marketing/automations/:automationId/status` — switch on, pause, or archive. Setting the
+         * status it already has is a no-op. Archiving drops its queued, not yet handed messages.
+         */
+        public async setAutomationStatus(automationId: string, params: AutomationStatusWire): Promise<AutomationViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                status: params.status,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/automations/${encodeURIComponent(automationId)}/status`, JSON.stringify(body), {headers})
+            return await resp.json() as AutomationViewWire
+        }
+
+        /**
          * `PUT /me/marketing-consent` — the recipient's own toggle (mobile; source `mobile_self`).
          */
         public async setMyMarketingConsent(params: MyConsentInputWire): Promise<MyConsentWire> {
@@ -10585,6 +10745,30 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/audiences/${encodeURIComponent(audienceId)}`, JSON.stringify(body), {headers})
             return await resp.json() as AudienceViewWire
+        }
+
+        /**
+         * `PATCH /marketing/automations/:automationId` — edits apply to messages not yet handed over.
+         * A new audience is looked at afresh: the people already in it are recorded, not messaged.
+         */
+        public async updateAutomation(automationId: string, params: AutomationPatchWire): Promise<AutomationViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                audienceId: params.audienceId,
+                channels:   params.channels,
+                content:    params.content,
+                delayDays:  params.delayDays,
+                name:       params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/automations/${encodeURIComponent(automationId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as AutomationViewWire
         }
 
         /**
@@ -20934,6 +21118,7 @@ export namespace tenancy {
          * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
          */
         photoFileId: string | null
+
         sports: string[]
     }
 
@@ -21956,6 +22141,11 @@ export namespace tenancy {
         displayName: string
         title: string
         avatarUrl: string | null
+        /**
+         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         */
+        photoFileId: string | null
+
         sports: string[]
         role: string
     }[]
@@ -21973,6 +22163,11 @@ export namespace tenancy {
         displayName: string
         title: string
         avatarUrl: string | null
+        /**
+         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         */
+        photoFileId: string | null
+
         sports: string[]
         role: string
     }[]

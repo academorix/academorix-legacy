@@ -109,6 +109,7 @@ export type AuditTargetType =
   | "campaign"
   | "audience"
   | "marketing_template"
+  | "marketing_automation"
   | "marketing_consent"
   | "provider_config";
 
@@ -206,6 +207,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   campaign: "Campaign",
   audience: "Audience",
   marketing_template: "Marketing template",
+  marketing_automation: "Marketing automation",
   marketing_consent: "Marketing consent",
   provider_config: "Messaging provider",
 };
@@ -399,6 +401,18 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "marketing",
     "marketing_template",
     "update",
+  ),
+  "marketing_automation.saved": a(
+    "Marketing automation saved",
+    "marketing",
+    "marketing_automation",
+    "update",
+  ),
+  "marketing_automation.status_changed": a(
+    "Marketing automation switched on or off",
+    "marketing",
+    "marketing_automation",
+    "transition",
   ),
   "marketing_consent.recorded": a(
     "Marketing consent recorded",

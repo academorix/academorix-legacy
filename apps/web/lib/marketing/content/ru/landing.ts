@@ -31,7 +31,7 @@ export const STRINGS: Record<string, string> = {
   "The console's week calendar with recurring swim and football sessions":
     "Недельный календарь в панели управления с регулярными занятиями по плаванию и футболу",
   "Every session's register, with late ones flagged before they're forgotten.":
-    "Журнал посещаемости каждого занятия — опоздавшие отмечаются, пока о них не забыли.",
+    "Журнал посещаемости каждого занятия — просроченные журналы отмечаются, пока о них не забыли.",
   "The console's attendance registers: open, late, submitted and confirmed sessions":
     "Журналы посещаемости в панели управления: открытые, просроченные, отправленные и подтверждённые занятия",
   "One household per family, whatever each child trains in.":

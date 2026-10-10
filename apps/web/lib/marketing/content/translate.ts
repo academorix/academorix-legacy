@@ -1,9 +1,9 @@
 /**
  * Applies a translation dictionary to a content value (document, navigation, site settings).
  *
- * Shared by the loader's local fallback and `apps/studio/scripts/seed.ts` (which writes the
- * same translations as `seed/landing-ar-full.ndjson`), so `/ar` reads the same before and after
- * the Arabic import.
+ * Shared by every dictionary locale (`./ar`, `./ru`), the loader's local fallback and
+ * `apps/studio/scripts/seed.ts` (which writes the same translations as
+ * `seed/landing-ar-full.ndjson`), so `/ar` reads the same before and after the Arabic import.
  *
  * Rules:
  * - every string is looked up by its exact English text in `strings`;

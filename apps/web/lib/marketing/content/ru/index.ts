@@ -1,6 +1,6 @@
 /**
  * Russian drafts of every English document — part of the build-time fallback snapshot, built
- * the same way as the Arabic ones (`../ar/index.ts`, `../ar/translate.ts`): each part maps the
+ * the same way as the Arabic ones (`../ar/index.ts`, `../translate.ts`): each part maps the
  * exact English text to its Russian, so `/ru` renders the English snapshot translated whenever
  * the dataset has no Russian document for a page.
  *
@@ -21,7 +21,7 @@ import * as safety from "./safety";
 import * as site from "./site";
 import * as solutions from "./solutions";
 import * as sports from "./sports";
-import { conflicts, mergeParts, type Dictionary } from "../ar/translate";
+import { conflicts, mergeParts, type Dictionary } from "../translate";
 
 const PARTS = [
   site,

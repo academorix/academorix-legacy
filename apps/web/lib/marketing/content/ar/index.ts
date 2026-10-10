@@ -32,7 +32,7 @@ import {
   translate,
   type Dictionary,
   type TranslateResult,
-} from "./translate";
+} from "../translate";
 
 const PARTS = [
   site,

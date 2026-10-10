@@ -15,7 +15,7 @@ register("./ts-resolve.mjs", import.meta.url);
 const C = "../lib/marketing/content";
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
 const { LOCAL_LIBRARY } = await import(`${C}/library/index.ts`);
-const { translate } = await import(`${C}/ar/translate.ts`);
+const { translate } = await import(`${C}/translate.ts`);
 const LOCALES = {
   ar: await import(`${C}/ar/index.ts`),
   ru: await import(`${C}/ru/index.ts`),

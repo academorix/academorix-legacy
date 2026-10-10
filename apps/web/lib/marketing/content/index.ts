@@ -46,7 +46,7 @@ import { localizeHrefs } from "@/lib/i18n/content";
 import { DEFAULT_LOCALE, stripLocale, type Locale } from "@/lib/i18n/locale";
 
 import { AR } from "./ar";
-import { draftDoc, translate, type Dictionary } from "./ar/translate";
+import { draftDoc, translate, type Dictionary } from "./translate";
 import { RU } from "./ru";
 import { sortLibrary } from "./collections";
 import { LOCAL_LIBRARY } from "./library";

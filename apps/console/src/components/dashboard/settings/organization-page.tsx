@@ -26,7 +26,7 @@ import { useCreateAcademy } from "@academorix/api/react";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useConsoleList } from "../refine";
-import { EmptyNote, RowsSkeleton } from "../ui";
+import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { WorkspaceLogo } from "../workspace/workspace-picker";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "./kit";
 import { EnumCombobox } from "../pickers";
@@ -271,6 +271,8 @@ export function OrganizationSettingsPage() {
             values={{ name: current }}
             onChange={(_, v) => setName(typeof v === "string" ? v : "")}
           />
+        ) : account.query.isError ? (
+          <ErrorNote error={account.query.error} onRetry={() => void account.query.refetch()} />
         ) : (
           <RowsSkeleton label="Loading account" rows={1} />
         )}
@@ -351,7 +353,9 @@ export function OrganizationSettingsPage() {
           </div>
           {(["active", "archived"] as const).map((s) => (
             <div key={s} className="pt-2" hidden={s !== tab}>
-              {!entitiesList.data ? (
+              {entitiesList.isError ? (
+                <ErrorNote error={entitiesList.error} onRetry={() => void entitiesList.refetch()} />
+              ) : !entitiesList.data ? (
                 <div className="px-4 pb-4">
                   <RowsSkeleton label="Loading entities" rows={3} />
                 </div>
@@ -378,7 +382,9 @@ export function OrganizationSettingsPage() {
         helper="Academies (workspaces) under this account. Each has its own data, staff and address."
         title="Academies"
       >
-        {!academies.data ? (
+        {academies.isError ? (
+          <ErrorNote error={academies.error} onRetry={() => void academies.refetch()} />
+        ) : !academies.data ? (
           <div className="px-4 py-4">
             <RowsSkeleton label="Loading academies" rows={2} />
           </div>

@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n";
 
 import { DrawerFacts, OverlaySheet } from "../drawer";
 import { formatShortDate, formatTime } from "../format";
-import { RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { useBoard } from "./data";
 import type { MatchRow } from "./matches-view";
 import { ChangeDialog, type PendingChange } from "./move-dialog";
@@ -66,6 +66,8 @@ function MatchBody({ row, onClose }: { row: MatchRow; onClose: () => void }) {
           onCancel={() => setPending({ kind: "cancel", session })}
           onClose={onClose}
         />
+      ) : board.isError ? (
+        <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
       ) : board.isPending ? (
         <RowsSkeleton label={t("console.matches.loadingSession")} rows={4} />
       ) : null}

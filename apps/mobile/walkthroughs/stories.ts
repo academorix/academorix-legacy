@@ -41,7 +41,7 @@ export const STORY_ROUTES = [
   "/safety",
   "/calendar-subscribe",
   "/family/progress",
-  "/invoices",
+  "/family/payments",
   "/athlete/schedule",
   "/athlete/progress",
   "/athlete/goals",
@@ -148,7 +148,7 @@ export const MOBILE_STORIES = defineStories<MobileStory>(
       tab: "payments",
       module: "invoices",
       slides: 3,
-      cta: { id: "open-invoices", href: "/invoices" },
+      cta: { id: "open-invoices", href: "/family/payments" },
     }),
     def({ persona: "family", tab: "family", module: null, slides: 3 }),
     def({

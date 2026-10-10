@@ -26,9 +26,11 @@ export default function VerifyEmail() {
   const { toast } = useToast();
   const email = me?.user.email ?? "";
 
+  const callbackURL = consoleUrl("/sign-up?verified=1");
   const send = () =>
+    callbackURL &&
     resend.mutate(
-      { email, callbackURL: consoleUrl("/sign-up?verified=1") ?? "" },
+      { email, callbackURL },
       {
         onSuccess: () => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -58,7 +60,7 @@ export default function VerifyEmail() {
       <View className="gap-2">
         <Button
           size="lg"
-          isDisabled={resend.isPending || !email}
+          isDisabled={resend.isPending || !email || !callbackURL}
           onPress={send}
           testID="verify-email.resend"
           accessibilityLabel={t("mobile.verify.resend")}

@@ -20,7 +20,10 @@ export interface LocalToursStore {
   clear(): Promise<void>;
 }
 
-const localKey = ["tours", "local"] as const;
+const localKey = (userId?: string) => ["tours", "local", userId ?? null] as const;
+/** The signed-in person's id from the cached `me` read (keys the device copy per user). */
+const useUserId = () =>
+  (useQueryClient().getQueryData(["me"]) as { user?: { id?: string } } | undefined)?.user?.id;
 const EMPTY: ToursValue["seen"] = {};
 
 const asSeen = (v: unknown): ToursValue["seen"] => {
@@ -29,9 +32,10 @@ const asSeen = (v: unknown): ToursValue["seen"] => {
 };
 
 export function useTours(local?: LocalToursStore) {
+  const userId = useUserId();
   const settings = useEffectiveSettings("user");
   const device = useQuery({
-    queryKey: localKey,
+    queryKey: localKey(userId),
     queryFn: () => local!.get(),
     enabled: !!local,
     gcTime: 0,
@@ -80,7 +84,7 @@ function useWriteSeen(local?: LocalToursStore) {
   const done = () =>
     Promise.all([
       qc.invalidateQueries({ queryKey: settingsFwKeys.all }),
-      qc.invalidateQueries({ queryKey: localKey }),
+      qc.invalidateQueries({ queryKey: ["tours", "local"] }),
     ]);
   return { sync, done, local };
 }
@@ -100,8 +104,10 @@ export function useMarkStorySeen(local?: LocalToursStore) {
         at: new Date().toISOString(),
       };
       const mine = { [input.storyId]: rec };
-      if (local) await local.set(mergeSeen(await local.get(), mine));
-      await sync((current) => mergeSeen(current, mine)).catch(() => undefined);
+      const device = local ? mergeSeen(await local.get(), mine) : mine;
+      if (local) await local.set(device);
+      // Merge the whole device store so records from earlier failed writes sync once the network is back.
+      await sync((current) => mergeSeen(current, device)).catch(() => undefined);
     },
     onSettled: done,
   });

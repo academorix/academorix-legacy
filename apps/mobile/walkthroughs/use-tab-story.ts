@@ -28,6 +28,7 @@ AppState.addEventListener("change", (s) =>
 );
 
 /** Wait for the tab's first content to settle before a story covers it. */
+// shortcut: fixed delay, not "first data rendered" (spec 053 5.1); upgrade when tabs expose a ready signal.
 const SETTLE_MS = 1200;
 
 /**

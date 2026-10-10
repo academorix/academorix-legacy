@@ -41,6 +41,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { PageShell, PageTabs } from "../layout";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { fieldHelp } from "../help/registry";
 
 /*
  * Development → Awards & certificates
@@ -663,12 +664,14 @@ function useTemplateFlow() {
               {
                 kind: "textarea",
                 name: "levels",
+                help: fieldHelp("awardType", "levels"),
                 label: tr("console.development.awards.levels"),
                 description: tr("console.development.awards.levelsHint"),
               },
               {
                 kind: "switch",
                 name: "oncePerPeriod",
+                help: fieldHelp("awardType", "oncePerPeriod"),
                 label: tr("console.development.awards.oncePerPeriod"),
               },
               {

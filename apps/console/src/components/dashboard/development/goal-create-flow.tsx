@@ -18,6 +18,7 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import type { FieldValue } from "../crud/types";
 import { CreateFlow, defineCreateFlow } from "../flows";
+import { fieldHelp } from "../help/registry";
 
 /*
  * New goal — a CreateFlow stacked over the athlete drawer: type → target (from the athlete's
@@ -154,6 +155,7 @@ function useGoalFlow() {
             },
             {
               name: "metricKey",
+              help: fieldHelp("newGoal", "metric"),
               label: t("console.goals.create.metric"),
               kind: "select",
               required: true,
@@ -165,6 +167,7 @@ function useGoalFlow() {
             },
             {
               name: "commitment",
+              help: fieldHelp("newGoal", "commitment"),
               label: t("console.goals.create.commitment"),
               kind: "select",
               required: true,
@@ -176,6 +179,7 @@ function useGoalFlow() {
             },
             {
               name: "target",
+              help: fieldHelp("newGoal", "target"),
               label: t("console.goals.create.target"),
               description: t("console.goals.create.targetHint"),
               kind: "number",
@@ -207,6 +211,7 @@ function useGoalFlow() {
           fields: () => [
             {
               name: "dueDate",
+              help: fieldHelp("newGoal", "dueDate"),
               label: t("console.goals.create.dueDate"),
               kind: "date",
               required: true,

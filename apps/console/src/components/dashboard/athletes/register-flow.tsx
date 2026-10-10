@@ -43,6 +43,7 @@ import { isBranch } from "../tenancy/scope-picker";
 import { formatDate } from "../format";
 import { CheckLine, DocumentStatusChip } from "./chips";
 import { FromTo } from "../from-to";
+import { fieldHelp } from "../help/registry";
 
 /*
  * M2 "Register athlete" — focus tier (RouteFocusSheet at /athletes/new):
@@ -479,18 +480,21 @@ export const guardianFormFlow = (t: T) =>
           },
           {
             name: "isPrimary",
+            help: fieldHelp("guardian", "isPrimary"),
             label: t("console.athletes.guardian.isPrimary"),
             kind: "switch",
             wide: true,
           },
           {
             name: "canPickUp",
+            help: fieldHelp("guardian", "canPickUp"),
             label: t("console.athletes.guardian.canPickUp"),
             kind: "switch",
             wide: true,
           },
           {
             name: "consentPhoto",
+            help: fieldHelp("guardian", "consentPhoto"),
             label: t("console.athletes.guardian.consentsTo", {
               consent: t(CONSENT_LABEL.photo).toLowerCase(),
             }),
@@ -499,6 +503,7 @@ export const guardianFormFlow = (t: T) =>
           },
           {
             name: "consentMedical",
+            help: fieldHelp("guardian", "consentMedical"),
             label: t("console.athletes.guardian.consentsTo", {
               consent: t(CONSENT_LABEL.medical).toLowerCase(),
             }),
@@ -507,6 +512,7 @@ export const guardianFormFlow = (t: T) =>
           },
           {
             name: "consentTransport",
+            help: fieldHelp("guardian", "consentTransport"),
             label: t("console.athletes.guardian.consentsTo", {
               consent: t(CONSENT_LABEL.transport).toLowerCase(),
             }),
@@ -515,6 +521,7 @@ export const guardianFormFlow = (t: T) =>
           },
           {
             name: "custodyNote",
+            help: fieldHelp("guardian", "custodyNote"),
             label: t("console.athletes.guardian.custodyNote"),
             kind: "textarea",
             description: t("console.athletes.guardian.custodyNoteHint"),
@@ -1120,6 +1127,7 @@ export function buildRegisterFlow(
           },
           {
             name: "dateOfBirth",
+            help: fieldHelp("registerAthlete", "dateOfBirth"),
             label: t("console.athletes.field.dateOfBirth"),
             kind: "date",
             required: true,
@@ -1137,6 +1145,7 @@ export function buildRegisterFlow(
           },
           {
             name: "medicalNotes",
+            help: fieldHelp("registerAthlete", "medicalNotes"),
             label: t("console.athletes.field.medicalNotes"),
             kind: "textarea",
             description: t("console.athletes.register.medicalHint"),
@@ -1201,6 +1210,7 @@ export function buildRegisterFlow(
         fields: (d, v) => [
           {
             name: "branchScopeId",
+            help: fieldHelp("registerAthlete", "branch"),
             label: t("console.athletes.register.branch"),
             kind: "scope",
             wide: true,
@@ -1209,6 +1219,7 @@ export function buildRegisterFlow(
           },
           {
             name: "teamId",
+            help: fieldHelp("registerAthlete", "team"),
             label: t("console.athletes.register.team"),
             kind: "select",
             wide: true,
@@ -1268,6 +1279,7 @@ export function buildRegisterFlow(
         fields: (d, v) => [
           {
             name: "planId",
+            help: fieldHelp("registerAthlete", "membershipPlan"),
             label: t("console.athletes.register.membershipPlan"),
             kind: "select",
             wide: true,
@@ -1282,6 +1294,7 @@ export function buildRegisterFlow(
           },
           {
             name: "payer",
+            help: fieldHelp("registerAthlete", "payer"),
             label: t("console.athletes.field.paidBy"),
             kind: "select",
             required: true,

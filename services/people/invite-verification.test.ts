@@ -1,9 +1,10 @@
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, people } from "~encore/clients";
 
 import { afterGuardianLinked } from "./core";
+import { guardianLinked } from "./events";
 import { onEmailVerified } from "./subscriptions";
 import { buildTestWorld, draft, idem, type TestWorld } from "./testing";
 
@@ -17,11 +18,35 @@ describe("guardian invite needs a verified email", () => {
   let W: TestWorld;
   let guardianUserId = "";
 
+  // Spy before any link is made: calls carry (tenantId, userId) so each assertion is tenant-exact.
+  const spy = vi.spyOn(guardianLinked, "publish");
+  const publishedFor = (userId: string) =>
+    spy.mock.calls
+      .map((c) => c[0])
+      .filter((m) => m.kind === "linked" && m.userId === userId && m.tenantId === W.tenantId);
+
   beforeAll(async () => {
     W = await buildTestWorld("iv");
     const r = await people.createAthlete(draft(W.teams.u10.id), { authData: W.frontDesk });
     guardianUserId = r.guardians[0]!.userId;
   });
+
+  /** The user's membership statuses in this academy, read straight from identity's table. */
+  const membershipRows = async (userId: string): Promise<string[]> => {
+    const tx = await identityDb.begin();
+    try {
+      await tx.exec`select set_config('app.user_id', ${fromPublicId("user", userId)}, true)`;
+      const out: string[] = [];
+      for await (const r of tx.query<{ status: string }>`
+        SELECT status FROM memberships
+         WHERE user_id = ${fromPublicId("user", userId)}
+           AND tenant_id = ${fromPublicId("tenant", W.tenantId)}`)
+        out.push(r.status);
+      return out;
+    } finally {
+      await tx.rollback();
+    }
+  };
 
   const tenantsOf = async () =>
     (await identity.myMemberships({ authData: W.guardianAuth(guardianUserId) })).memberships.map(
@@ -53,11 +78,16 @@ describe("guardian invite needs a verified email", () => {
     expect(tenants).toEqual([]);
   });
 
-  it("an identity error grants nothing (fails closed)", async () => {
-    const userId = newPublicId("user");
-    await afterGuardianLinked("not-a-tenant", "ath_x", userId, "linked");
-    const g = await iam.resolve({ userID: userId, tenantID: W.tenantId });
+  it("an identity error grants nothing and publishes nothing (same tenant)", async () => {
+    const userId = "not-a-user"; // addMembership throws on it; afterGuardianLinked swallows
+    expect(await afterGuardianLinked(W.tenantId, "ath_x", userId, "linked")).toBe(false);
+    expect(publishedFor(userId)).toEqual([]);
+    const g = await iam.resolve({ userID: newPublicId("user"), tenantID: W.tenantId });
     expect(g.grants).toEqual([]);
+  });
+
+  it("guardian-linked was never published for the unverified invitee", () => {
+    expect(publishedFor(guardianUserId)).toEqual([]);
   });
 
   it("unlinked before verifying: verification admits nobody with no child", async () => {
@@ -71,10 +101,12 @@ describe("guardian invite needs a verified email", () => {
       },
       { authData: W.owner },
     );
+    expect(await membershipRows(k.userId)).toEqual(["pending"]);
     await people.removeGuardianLink(
       { idempotencyKey: idem(), athleteId: r.athlete.id, userId: k.userId },
       { authData: W.owner },
     );
+    expect(await membershipRows(k.userId)).toEqual([]); // removePendingMembership deleted it
     await identityDb.exec`UPDATE "user" SET "emailVerified" = true WHERE id = ${fromPublicId("user", k.userId)}`;
     await onEmailVerified({
       version: 1,
@@ -83,9 +115,8 @@ describe("guardian invite needs a verified email", () => {
       tenantId: W.tenantId,
       occurredAt: new Date().toISOString(),
     });
-    const tenants = (await identity.myMemberships({ authData: W.guardianAuth(k.userId) }))
-      .memberships;
-    expect(tenants).toEqual([]);
+    expect(await membershipRows(k.userId)).toEqual([]);
+    expect(publishedFor(k.userId)).toEqual([]);
   });
 
   it("once the address is verified the access appears", async () => {
@@ -98,5 +129,7 @@ describe("guardian invite needs a verified email", () => {
       occurredAt: new Date().toISOString(),
     });
     expect(await tenantsOf()).toEqual([W.tenantId]);
+    // Positive control: the spy does see publishes, so the empty assertions above mean something.
+    expect(publishedFor(guardianUserId)).not.toEqual([]);
   });
 });

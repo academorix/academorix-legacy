@@ -2,6 +2,7 @@ import { CronJob } from "encore.dev/cron";
 
 import { breachRecheck } from "./breach-check";
 import { eraseDeletedAccounts } from "./account-erase-job";
+import { pendingReconcile } from "./pending-reconcile";
 
 /** Breached-password re-checks queued while the lookup was unavailable (spec 044, 5.4). */
 export const _breachRecheckHourly = new CronJob("identity-breach-recheck", {
@@ -15,4 +16,11 @@ export const _eraseDeletedAccountsDaily = new CronJob("identity-erase-deleted-ac
   title: "Erase accounts older than 30 days after deletion request",
   schedule: "3 2 * * *", // Daily at 02:03 UTC
   endpoint: eraseDeletedAccounts,
+});
+
+/** Re-publish identity.email-verified for verified users still holding a pending membership. */
+export const _pendingReconcileHourly = new CronJob("identity-pending-reconcile", {
+  title: "Re-publish email-verified for pending memberships of verified users",
+  schedule: "41 * * * *",
+  endpoint: pendingReconcile,
 });

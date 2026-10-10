@@ -60,7 +60,7 @@ export async function activatePendingMemberships(userID: string): Promise<void> 
       await emailVerified
         .publish({
           version: 1,
-          dedupeKey: `email.verified:${userID}:${tenantId}:${Date.now()}`,
+          dedupeKey: `email.verified:${userID}:${tenantId}`,
           userId: userID,
           tenantId,
           occurredAt: new Date().toISOString(),

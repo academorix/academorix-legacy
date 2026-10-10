@@ -385,12 +385,13 @@ export const acceptStaffInvite = api(
           if (!inv || normEmail(me.user.email) !== inv.email)
             throw APIError.notFound("invite not found");
 
-          await identity.addMembership({
+          const joined = await identity.addMembership({
             userId: a.userID,
             tenantId,
             personas: [],
-            requireVerified: false,
           });
+          if (!joined.active)
+            throw APIError.failedPrecondition("Verify your email to accept this invite");
           const scopes = await Promise.all(
             inv.scope_ids.map((id) => tenancy.resolveScope({ scopeId: id }, { authData: bound })),
           );

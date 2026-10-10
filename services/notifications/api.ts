@@ -364,6 +364,12 @@ interface PreferencePatchWire {
 }
 
 function checkPatch(p: PreferencePatchWire) {
+  for (const [c, m] of Object.entries(p.mode ?? {})) {
+    if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(c))
+      throw APIError.invalidArgument(`unknown category ${c}`);
+    if (m !== "instant" && m !== "digest")
+      throw APIError.invalidArgument("Delivery is instant or digest");
+  }
   for (const [c, row] of Object.entries(p.matrix ?? {})) {
     if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(c))
       throw APIError.invalidArgument(`unknown category ${c}`);

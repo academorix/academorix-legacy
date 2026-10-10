@@ -162,6 +162,8 @@ export async function priceDraft(
       });
     if (p && p.variants.length > 0 && !l.variant)
       problems.push({ field: `lines.${idx}.variant`, message: "Choose a size" });
+    if (p && l.variant && p.variants.length > 0 && !p.variants.includes(l.variant))
+      problems.push({ field: `lines.${idx}.variant`, message: "Unknown size" });
     let unit = p?.priceMinor ?? l.unitMinor ?? 0;
     let description = p?.name ?? l.description ?? "Item";
     if (kind === "membership" && l.prorateFrom && settings.prorateFirstPeriod) {

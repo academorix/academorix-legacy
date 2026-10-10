@@ -49,6 +49,7 @@ import {
   useCommerceToasts,
 } from "./kit";
 import { PageTabs } from "../layout";
+import { fieldHelp } from "../help/registry";
 
 /*
  * /payment-plans — instalment plans (paid / total, next due, status) and a Dunning tab
@@ -495,6 +496,7 @@ function usePlanFlow() {
               },
               {
                 name: "count",
+                help: fieldHelp("paymentPlan", "count"),
                 label: t("console.commerce.plans.field.count"),
                 kind: "number",
                 min: 2,
@@ -513,12 +515,14 @@ function usePlanFlow() {
               },
               {
                 name: "firstDueOn",
+                help: fieldHelp("paymentPlan", "firstDueOn"),
                 label: t("console.commerce.plans.field.firstDue"),
                 kind: "date",
                 required: true,
               },
               {
                 name: "autopay",
+                help: fieldHelp("paymentPlan", "autopay"),
                 label: t("console.commerce.plans.field.autopay"),
                 kind: "switch",
                 description: t("console.commerce.plans.field.autopayHint"),

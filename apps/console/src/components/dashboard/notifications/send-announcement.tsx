@@ -20,6 +20,7 @@ import { useMemo, useState } from "react";
 import { useT } from "@/lib/i18n";
 
 import { CreateFlow, defineCreateFlow, type FlowValues } from "../flows";
+import { fieldHelp } from "../help/registry";
 
 /*
  * /announcements/new — "Send announcement", a focus CreateFlow:
@@ -124,6 +125,7 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
         fields: (d) => [
           {
             name: "personas",
+            help: fieldHelp("announcement", "audience"),
             label: t("console.ops.notifications.announce.who"),
             kind: "multiselect",
             options: d.personas.map((p) => ({ id: p.persona, label: p.label })),
@@ -131,6 +133,7 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
           },
           {
             name: "scopeIds",
+            help: fieldHelp("announcement", "scope"),
             label: t("console.ops.notifications.announce.where"),
             kind: "scope",
             multiple: true,
@@ -213,6 +216,7 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
           },
           {
             name: "sendAt",
+            help: fieldHelp("announcement", "sendAt"),
             label: t("console.ops.notifications.announce.sendAt"),
             kind: "datetime",
             hidden: (v) => v.when !== "later",

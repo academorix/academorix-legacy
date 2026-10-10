@@ -41,6 +41,7 @@ import { CreateFlow, defineCreateFlow, type FlowValues } from "../flows";
 import { EmptyNote, Panel } from "../ui";
 import { timeOf, useDeskCan, VisitorFlagPill, VisitorStatusPill } from "./kit";
 import { useT } from "@/lib/i18n";
+import { fieldHelp } from "../help/registry";
 
 type T = ReturnType<typeof useT>;
 
@@ -531,6 +532,7 @@ const visitorFlowOf = (t: T) =>
           { name: "company", label: t("console.rest.visitors.flow.company"), kind: "text" },
           {
             name: "purpose",
+            help: fieldHelp("visitor", "purpose"),
             label: t("console.rest.visitors.col.purpose"),
             kind: "select",
             required: true,
@@ -551,6 +553,7 @@ const visitorFlowOf = (t: T) =>
           },
           {
             name: "nearMinors",
+            help: fieldHelp("visitor", "nearMinors"),
             label: t("console.rest.visitors.flow.nearMinors"),
             kind: "switch",
             description: purposeNearMinors(v.purpose as VisitorPurpose)
@@ -559,6 +562,7 @@ const visitorFlowOf = (t: T) =>
           },
           {
             name: "escortUserId",
+            help: fieldHelp("visitor", "escort"),
             label: t("console.rest.visitors.flow.escort"),
             kind: "select",
             options: d.escorts.map((e) => ({ id: e.userId, label: e.name })),

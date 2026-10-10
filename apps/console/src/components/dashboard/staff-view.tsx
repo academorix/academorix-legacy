@@ -17,6 +17,7 @@ import { useConsoleList, type StaffRecord } from "./refine";
 import { COACH_TITLES, STAFF_TITLE, initialsOf } from "./labels";
 import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
+import { StaffPhoto } from "./staff/staff-photo";
 import { InitialsAvatar } from "./ui";
 
 const COLUMNS: readonly ResourceColumn<AdminStaffRow>[] = [
@@ -198,6 +199,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
             <InitialsAvatar className="size-8" text={initialsOf(selected.staff.displayName)} />
           }
           sections={[
+            { title: "Photo", content: <StaffPhoto row={selected} /> },
             {
               title: "Contact",
               content: (

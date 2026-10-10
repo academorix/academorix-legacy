@@ -5,7 +5,7 @@ import {
   useAttachDocumentFile,
   useCreateAthlete,
 } from "@academorix/api/react";
-import { fullName, type FieldError } from "@academorix/domain";
+import { fullName, maskDocumentNumber, type FieldError } from "@academorix/domain";
 import { useMemo, useRef } from "react";
 
 import { AthleteProfileRoute } from "@/components/dashboard/athletes/athlete-profile";
@@ -14,6 +14,7 @@ import { ImportAthletesRoute } from "@/components/dashboard/athletes/import-flow
 import { buildRegisterFlow, toDraft } from "@/components/dashboard/athletes/register-flow";
 import { TransferRoute } from "@/components/dashboard/athletes/transfer-flow";
 import { CreateFlow } from "@/components/dashboard/flows";
+import { useT } from "@/lib/i18n";
 
 /*
  * M2 athlete routes (children of /athletes, rendered over the list):
@@ -28,6 +29,7 @@ export { AthleteProfileRoute, ImportAthletesRoute, TransferRoute };
 export function RegisterAthleteRoute() {
   const teams = useAdminTeams();
   const plans = useAdminPlans();
+  const t = useT();
   const create = useCreateAthlete();
   const attach = useAttachDocumentFile();
   // The last server `invalid_argument` details + the draft they were for.
@@ -35,7 +37,7 @@ export function RegisterAthleteRoute() {
     sig: "",
     errors: [],
   });
-  const flow = useMemo(() => buildRegisterFlow(serverErrors), []);
+  const flow = useMemo(() => buildRegisterFlow(serverErrors, t), [t]);
   const data = teams.data && plans.data ? { teams: teams.data, plans: plans.data } : undefined;
 
   return (
@@ -51,18 +53,31 @@ export function RegisterAthleteRoute() {
             // One key per registration: a retry after a network failure can't register twice.
             idempotencyKey: v.idempotencyKey,
           });
-          // The scans are already in the private bucket; attach each to the record just created
-          // (same order as the draft). A failure here must not undo the registration.
+          // The scans are already in the private bucket; attach each to the record just created.
+          // The server returns documents sorted by expiry, not in draft order, so match on the
+          // fields the draft sent (type, masked number, dates), each record used once. A failure
+          // here must not undo the registration.
+          const free = [...r.documents];
           const attached = await Promise.allSettled(
-            v.documents.map((d, i) =>
-              d.file && r.documents[i]
-                ? attach.mutateAsync({ documentId: r.documents[i].id, file: d.file })
-                : Promise.resolve(null),
-            ),
+            draft.documents.map((dd, i) => {
+              const file = v.documents[i]?.file;
+              if (!file) return Promise.resolve(null);
+              const masked = maskDocumentNumber(dd.number ?? null);
+              const at = free.findIndex(
+                (x) =>
+                  x.type === dd.type &&
+                  x.numberMasked === masked &&
+                  (x.issuedOn ?? null) === (dd.issuedOn ?? null) &&
+                  (x.expiresOn ?? null) === (dd.expiresOn ?? null),
+              );
+              if (at < 0) return Promise.reject(new Error("document record not found"));
+              const [doc] = free.splice(at, 1);
+              return attach.mutateAsync({ documentId: doc!.id, file });
+            }),
           );
           if (attached.some((a) => a.status === "rejected"))
-            notify.warning("Some document scans were not attached", {
-              description: "Add them from the athlete's Documents tab.",
+            notify.warning(t("files.register.notAttached"), {
+              description: t("files.register.notAttachedHelp"),
             });
           notify.success(`${fullName(r.athlete)} registered`, {
             description: r.invoice ? `First invoice ${r.invoice.number} issued` : undefined,

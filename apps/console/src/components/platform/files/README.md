@@ -22,7 +22,7 @@ Limits come from `@academorix/api` and match the service: `UPLOAD_PURPOSES`
 ## `<FileDropzone>`
 
 ```tsx
-import { FileDropzone } from "@/components/files/file-dropzone";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 
 const [logo, setLogo] = useState<FileRef | null>(null);
 const [busy, setBusy] = useState(false);

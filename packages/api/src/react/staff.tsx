@@ -37,6 +37,18 @@ export const useSaveTeam = () => {
   });
 };
 
+export const useSetStaffPhoto = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: WithKey<{ staffId: Id<"staff">; fileId: Id<"file"> | null }>,
+    ): ReturnType<StaffApi["setStaffPhoto"]> =>
+      api.setStaffPhoto({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+  });
+};
+
 export const useCreateStaffInvite = () => {
   const api = useApi();
   const qc = useQueryClient();

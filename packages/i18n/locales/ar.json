@@ -5104,6 +5104,13 @@
   "files.document.upload": "رفع نسخة ممسوحة",
   "files.document.label": "نسخة ممسوحة من {name}",
   "files.document.attached": "تم إرفاق نسخة {name}",
+  "files.register.notAttached": "تعذّر إرفاق بعض نسخ المستندات الممسوحة",
+  "files.register.notAttachedHelp": "أضفها من تبويب المستندات في ملف اللاعب.",
+  "files.register.waitUpload": "انتظر حتى ينتهي رفع المستند.",
+  "files.staffPhoto.alt": "صورة {name}",
+  "files.staffPhoto.label": "الصورة الشخصية لـ {name}",
+  "files.staffPhoto.remove": "إزالة الصورة",
+  "files.staffPhoto.removeNamed": "إزالة صورة {name}",
   "finance.expense.receipt": "الإيصال أو الفاتورة الضريبية",
   "finance.expense.receiptHelp": "ملف PDF أو صورة. لا يمكن استرداد ضريبة القيمة المضافة إلا بالفاتورة الضريبية من المورّد."
 }

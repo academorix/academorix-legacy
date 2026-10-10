@@ -8,6 +8,7 @@ import {
 } from "@academorix/api";
 import {
   useDecideExpenses,
+  useFileUpload,
   useExpenses,
   useFinanceSetup,
   usePayExpenses,
@@ -30,7 +31,7 @@ import {
 } from "@academorix/domain";
 import { CircleCheck, CircleXmark, CreditCard, Paperclip } from "@gravity-ui/icons";
 import { Button, Chip, Tabs, Tooltip } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import {
@@ -41,7 +42,7 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "../crud";
-import { FileDropzone } from "@/components/files/file-dropzone";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
@@ -822,6 +823,22 @@ function ReceiptSlot({
   error?: string;
 }) {
   const { t } = useI18n();
+  const { checkStatus } = useFileUpload({ purpose: "expense_receipt" });
+  // A reopened expense has no local upload row: read the real scan status once (shown as attached
+  // until it answers) instead of claiming "scanning" forever.
+  const [status, setStatus] = useState<UploadedFile["status"]>("clean");
+  const fileId = value?.fileId;
+  useEffect(() => {
+    if (!fileId) return;
+    let live = true;
+    checkStatus(fileId as UploadedFile["id"]).then(
+      (s) => live && setStatus(s),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [fileId, checkStatus]);
   return (
     <div className="space-y-1.5" data-field="receipt">
       <FileDropzone
@@ -836,7 +853,7 @@ function ReceiptSlot({
                 name: value.name,
                 mime: value.contentType ?? "application/octet-stream",
                 sizeBytes: value.sizeBytes ?? 0,
-                status: "scanning",
+                status,
               }
             : null
         }

@@ -193,7 +193,11 @@ export const isUploadAborted = (e: unknown): boolean =>
 
 /** Hex SHA-256 of a blob (Web Crypto). Null where `crypto.subtle` is missing (insecure origin). */
 export async function sha256Hex(blob: Blob): Promise<string | null> {
-  const subtle = (globalThis as { crypto?: Crypto }).crypto?.subtle;
+  const subtle = (
+    globalThis as {
+      crypto?: { subtle?: { digest(alg: string, data: ArrayBuffer): Promise<ArrayBuffer> } };
+    }
+  ).crypto?.subtle;
   if (!subtle) return null;
   try {
     const digest = await subtle.digest("SHA-256", await blob.arrayBuffer());
@@ -210,6 +214,22 @@ export type PutBytes = (
   opts: { onProgress?: (fraction: number) => void; signal?: AbortSignal },
 ) => Promise<void>;
 
+/** The XMLHttpRequest surface used below (this package is also compiled by the DOM-less services). */
+interface Xhr {
+  status: number;
+  upload: {
+    addEventListener(
+      t: "progress",
+      f: (e: { lengthComputable: boolean; loaded: number; total: number }) => void,
+    ): void;
+  };
+  open(method: string, url: string): void;
+  setRequestHeader(name: string, value: string): void;
+  addEventListener(t: "load" | "error" | "abort", f: () => void): void;
+  abort(): void;
+  send(body: Blob): void;
+}
+
 /**
  * PUT the bytes to the signed URL with upload progress (XMLHttpRequest — `fetch` has no upload
  * progress events). No credentials or auth header: the signature is the authorisation.
@@ -217,7 +237,7 @@ export type PutBytes = (
 export const putWithProgress: PutBytes = (url, body, mime, { onProgress, signal }) =>
   new Promise<void>((resolve, reject) => {
     if (signal?.aborted) return reject(new UploadAbortedError());
-    const xhr = new XMLHttpRequest();
+    const xhr = new (globalThis as unknown as { XMLHttpRequest: new () => Xhr }).XMLHttpRequest();
     const onAbort = () => xhr.abort();
     xhr.open("PUT", url);
     xhr.setRequestHeader("content-type", mime);

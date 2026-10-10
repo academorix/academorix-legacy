@@ -29,7 +29,7 @@ import { Button, Chip, Switch, Label, Description } from "@heroui/react";
 import type { MutableRefObject, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 
-import { FileDropzone } from "@/components/files/file-dropzone";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { useT } from "@/lib/i18n";
 
 import { Field } from "../crud/resource-form";
@@ -990,6 +990,7 @@ const cadenceLabel = { monthly: "month", termly: "term", annual: "year" } as con
  */
 export function buildRegisterFlow(
   serverErrors: MutableRefObject<{ sig: string; errors: readonly FieldError[] }>,
+  t: ReturnType<typeof useT>,
 ) {
   const withServer = (step: AthleteDraftStep, v: RegisterValues) => {
     const sig = JSON.stringify(toDraft(v));
@@ -1098,9 +1099,7 @@ export function buildRegisterFlow(
         render: (p) => <DocumentsStep {...p} />,
         validate: (v) => ({
           ...withServer("documents", v),
-          ...(v.documents.some((d) => d.busy)
-            ? { documents: "Wait for the document upload to finish." }
-            : {}),
+          ...(v.documents.some((d) => d.busy) ? { documents: t("files.register.waitUpload") } : {}),
         }),
         summarize: (v) =>
           v.documents.map((d) => ({

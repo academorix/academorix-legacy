@@ -66,6 +66,10 @@ export interface StaffApi {
       teamIds?: readonly Id<"team">[];
     },
   ): Promise<StaffInviteView>;
+  /** Owner / admin: set (`fileId`) or remove (`null`) a staff member's profile photo. */
+  setStaffPhoto(
+    input: Idempotent & { staffId: Id<"staff">; fileId: Id<"file"> | null },
+  ): Promise<{ staffId: Id<"staff">; photoFileId: Id<"file"> | null }>;
   revokeStaffInvite(input: Idempotent & { inviteId: Id<"staffInvite"> }): Promise<StaffInviteView>;
   /** The signed-in invitee; their account email must be the invited one (else `not_found`). */
   acceptStaffInvite(

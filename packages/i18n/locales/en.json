@@ -5104,6 +5104,13 @@
   "files.document.upload": "Upload scan",
   "files.document.label": "Scan of {name}",
   "files.document.attached": "{name} scan attached",
+  "files.register.notAttached": "Some document scans were not attached",
+  "files.register.notAttachedHelp": "Add them from the athlete's Documents tab.",
+  "files.register.waitUpload": "Wait for the document upload to finish.",
+  "files.staffPhoto.alt": "Photo of {name}",
+  "files.staffPhoto.label": "Profile photo of {name}",
+  "files.staffPhoto.remove": "Remove photo",
+  "files.staffPhoto.removeNamed": "Remove the photo of {name}",
   "finance.expense.receipt": "Receipt or tax invoice",
   "finance.expense.receiptHelp": "PDF or photo. VAT is only reclaimable with the supplier's tax invoice."
 }

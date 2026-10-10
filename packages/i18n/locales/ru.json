@@ -5104,6 +5104,13 @@
   "files.document.upload": "Загрузить скан",
   "files.document.label": "Скан документа: {name}",
   "files.document.attached": "Скан «{name}» прикреплён",
+  "files.register.notAttached": "Некоторые сканы документов не прикреплены",
+  "files.register.notAttachedHelp": "Добавьте их на вкладке «Документы» спортсмена.",
+  "files.register.waitUpload": "Дождитесь окончания загрузки документа.",
+  "files.staffPhoto.alt": "Фото: {name}",
+  "files.staffPhoto.label": "Фото профиля: {name}",
+  "files.staffPhoto.remove": "Удалить фото",
+  "files.staffPhoto.removeNamed": "Удалить фото: {name}",
   "finance.expense.receipt": "Чек или налоговый счёт",
   "finance.expense.receiptHelp": "PDF или фото. НДС возвращается только по налоговому счёту поставщика."
 }

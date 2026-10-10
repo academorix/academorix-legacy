@@ -13,7 +13,7 @@ import {
 } from "@academorix/domain";
 import { CircleCheck, Paperclip, Pencil, Plus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { FileDropzone } from "@/components/files/file-dropzone";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { useT } from "@/lib/i18n";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useState } from "react";

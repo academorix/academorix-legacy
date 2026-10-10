@@ -31,6 +31,19 @@ runs:
         env-slug: ${{ inputs.env-slug }}
         secret-path: /ci
         export-type: env
+    - if: inputs.identity-id != ''
+      shell: bash
+      run: |
+        # Infisical secrets-action exports to env for this step only.
+        # We need to re-export to GITHUB_ENV for subsequent steps.
+        if [ -n "$HEROUI_AUTH_TOKEN" ]; then
+          echo "HEROUI_AUTH_TOKEN=$HEROUI_AUTH_TOKEN" >> $GITHUB_ENV
+          echo "::notice::Exported HEROUI_AUTH_TOKEN"
+        fi
+        if [ -n "$UNIWIND_AUTH_TOKEN" ]; then
+          echo "UNIWIND_AUTH_TOKEN=$UNIWIND_AUTH_TOKEN" >> $GITHUB_ENV
+          echo "::notice::Exported UNIWIND_AUTH_TOKEN"
+        fi
     - if: inputs.identity-id == ''
       shell: bash
       run: echo "::notice::Vault not wired (vars.INFISICAL_IDENTITY_ID unset) — secret-dependent steps will be skipped."

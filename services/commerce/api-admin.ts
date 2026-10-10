@@ -8,6 +8,8 @@ import {
   disputeSubmitBlocker,
   dunningState,
   normalizePromoCode,
+  parseIsoDate,
+  requireMaxLength,
   refreshPlan,
   scheduleInstalments,
   usableCredit,
@@ -892,6 +894,8 @@ export const createCase = api(
       const a = me();
       staff(a, "cases.manage");
       fromPublicId("user", req.payerUserId);
+      if (req.priority !== undefined && !CASE_PRIORITIES.includes(req.priority))
+        throw APIError.invalidArgument("priority must be low, normal or high");
       const done = await writeOp(
         userActor(a),
         { op: "createCase", key: req.idempotencyKey, request: req },
@@ -947,6 +951,8 @@ export const updateCase = api(
     guard(async () => {
       const a = me();
       staff(a, "cases.manage");
+      if (req.priority && !CASE_PRIORITIES.includes(req.priority))
+        throw APIError.invalidArgument("priority must be low, normal or high");
       const done = await writeOp(
         userActor(a),
         { op: "updateCase", key: req.idempotencyKey, request: req },
@@ -1281,6 +1287,8 @@ export const adminDiscounts = api(
     }),
 );
 
+const CASE_PRIORITIES: readonly string[] = ["low", "normal", "high"];
+
 interface UpsertDiscountRequest extends Idem {
   id?: string;
   name: string;
@@ -1304,6 +1312,10 @@ export const upsertDiscount = api(
     guard(async () => {
       const a = me();
       staff(a, "discounts.manage");
+      requireMaxLength(req.name, 120, "name");
+      if (req.currency !== null) requireMaxLength(req.currency, 3, "currency");
+      if (req.validFrom) parseIsoDate(req.validFrom, "validFrom");
+      if (req.validUntil) parseIsoDate(req.validUntil, "validUntil");
       const draft = {
         name: req.name,
         code: req.code ? normalizePromoCode(req.code) : null,

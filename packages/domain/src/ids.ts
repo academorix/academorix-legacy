@@ -251,9 +251,59 @@ export function isId<K extends IdKind>(kind: K, value: string): value is Id<K> {
   return value.startsWith(`${ID_PREFIX[kind]}_`) && value.length > ID_PREFIX[kind].length + 1;
 }
 
+/** Bad client input at a service boundary; `services/lib/errors.ts` maps it to `invalid_argument`. */
+export class InvalidInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidInputError";
+  }
+}
+
+const clip = (v: unknown) => String(v).slice(0, 40);
+
 export function parseId<K extends IdKind>(kind: K, value: string): Id<K> {
-  if (!isId(kind, value))
-    throw new Error(`Expected a ${kind} id (${ID_PREFIX[kind]}_…), got "${value}"`);
+  if (typeof value !== "string" || value.length > 64 || !isId(kind, value))
+    throw new InvalidInputError(
+      `Expected a ${kind} id (${ID_PREFIX[kind]}_…), got "${clip(value)}"`,
+    );
+  return value;
+}
+
+/** `YYYY-MM-DD` that is a real calendar day. */
+export function parseIsoDate(value: unknown, field = "date"): string {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+    new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) !== value
+  )
+    throw new InvalidInputError(`${field} must be a calendar date like 2026-09-01`);
+  return value;
+}
+
+/** An ISO-8601 timestamp (date-time with a zone or a bare date); returns the original string. */
+export function parseIsoDateTime(value: unknown, field = "timestamp"): string {
+  if (
+    typeof value !== "string" ||
+    value.length > 40 ||
+    !/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(value) ||
+    Number.isNaN(Date.parse(value))
+  )
+    throw new InvalidInputError(`${field} must be an ISO date-time like 2026-09-01T10:00:00Z`);
+  return value;
+}
+
+/** An opaque list cursor: bounded string, otherwise `invalid_argument` instead of a decode crash. */
+export function parseCursor(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value !== "string" || value.length > 512)
+    throw new InvalidInputError("cursor is not valid; restart the list from the first page");
+  return value;
+}
+
+/** Reject a string longer than `max` before it reaches a varchar column. */
+export function requireMaxLength(value: unknown, max: number, field: string): string {
+  if (typeof value !== "string" || value.length > max)
+    throw new InvalidInputError(`${field} must be at most ${max} characters`);
   return value;
 }
 

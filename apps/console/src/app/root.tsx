@@ -1,5 +1,5 @@
 import { Spinner } from "@heroui/react";
-import { Suspense, useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, type ReactNode } from "react";
 import { RouterProvider as AriaRouterProvider } from "react-aria-components";
 import {
   isRouteErrorResponse,
@@ -20,12 +20,13 @@ import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
-import { RowsSkeleton } from "@/components/dashboard/ui";
+import { KpiSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
+import { useAuthAcademy } from "@/lib/auth-branding";
 import { useT } from "@/lib/i18n";
 import { CONFIG_ERROR } from "@/lib/config";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
-import { useLiveModulesVersion } from "@/lib/remote-config";
+import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
 import { ThemeSync } from "@/lib/theme-sync";
 
@@ -80,15 +81,40 @@ function ConfiguredRoot() {
   );
 }
 
+/**
+ * The academy's public branding for the first-load screen, before the session answers: the last
+ * Bootstrap Config this browser stored, else the device-remembered academy for the workspace hint.
+ */
+function useLoaderBrand(): { name: string; light: string | null; dark: string | null } | null {
+  const remembered = useAuthAcademy();
+  const cached = useMemo(() => cachedBootstrap()?.payload.academy ?? null, []);
+  if (cached) return { name: cached.name, light: cached.logo.light, dark: cached.logo.dark };
+  return remembered
+    ? { name: remembered.name, light: remembered.logoUrl, dark: remembered.logoUrl }
+    : null;
+}
+
 function FullScreenSpinner({ label }: { label?: string }) {
   const t = useT();
+  const brand = useLoaderBrand();
+  const light = brand?.light ?? brand?.dark;
+  const dark = brand?.dark ?? brand?.light;
   return (
-    <div
-      aria-busy="true"
-      className="loading-delayed grid min-h-dvh place-items-center bg-background"
-      role="status"
-    >
-      <Spinner aria-label={label ?? t("console.state.loading")} />
+    <div aria-busy="true" className="grid min-h-dvh place-items-center bg-background" role="status">
+      <div className="flex flex-col items-center gap-4">
+        {light && dark ? (
+          <>
+            <img alt="" className="size-14 rounded-xl object-contain dark:hidden" src={light} />
+            <img
+              alt=""
+              className="hidden size-14 rounded-xl object-contain dark:block"
+              src={dark}
+            />
+          </>
+        ) : null}
+        {brand ? <p className="type-small font-semibold">{brand.name}</p> : null}
+        <Spinner aria-label={label ?? t("console.state.loading")} />
+      </div>
     </div>
   );
 }
@@ -161,9 +187,9 @@ export function OnboardingGate() {
 
 export function PageSkeleton() {
   return (
-    <div className="loading-delayed space-y-6">
+    <div className="space-y-6">
       <div className="h-9 w-56 animate-pulse rounded-md bg-surface-secondary" />
-      <RowsSkeleton rows={8} />
+      <KpiSkeleton rows={8} />
     </div>
   );
 }

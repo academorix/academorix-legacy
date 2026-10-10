@@ -14,7 +14,7 @@ import type { SettingsValues } from "@academorix/api";
 
 import type { FieldValue } from "../crud/types";
 import { useConsoleList } from "../refine";
-import { RowsSkeleton } from "../ui";
+import { FormSkeleton } from "../ui";
 import {
   ComingSoonCard,
   ContextualSaveBar,
@@ -75,7 +75,7 @@ export function GeneralSettingsPage() {
   if (!scope || !draft.loaded)
     return (
       <SettingsPage title={t("console.settings.general.title")}>
-        <RowsSkeleton label={t("console.settings.general.loading")} rows={6} />
+        <FormSkeleton label={t("console.settings.general.loading")} rows={6} />
       </SettingsPage>
     );
 

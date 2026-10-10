@@ -15,7 +15,7 @@ import {
   SettingsFields,
   SettingsPage,
 } from "../settings/kit";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, FormSkeleton } from "../ui";
 import { fieldErrors, useCommerceToasts } from "./kit";
 
 /*
@@ -114,7 +114,7 @@ export function MembershipsSettingsPage() {
   if (!q.data || !baseline)
     return (
       <SettingsPage title={title}>
-        <RowsSkeleton label={t("console.commerce.settings.memberships.loading")} rows={6} />
+        <FormSkeleton label={t("console.commerce.settings.memberships.loading")} rows={6} />
       </SettingsPage>
     );
 

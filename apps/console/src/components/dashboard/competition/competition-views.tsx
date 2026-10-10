@@ -44,7 +44,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { ALL, FilterSelect } from "../filters";
 import { formatDate, formatTime } from "../format";
 import { PageShell, PageTabs, ViewSegment } from "../layout";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { DetailSkeleton, EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "../development/kit";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { useT } from "@/lib/i18n";
@@ -247,7 +247,7 @@ export function CompetitionDetailRoute() {
           cancelLabel={t("console.rest.common.close")}
           title={t("console.rest.competition.col.competition")}
         >
-          <RowsSkeleton label={t("console.rest.competition.loadingOne")} rows={8} />
+          <DetailSkeleton label={t("console.rest.competition.loadingOne")} rows={8} />
         </ResourceDrawer>
       ) : (
         <CompetitionDetailBody d={q.data} />
@@ -814,7 +814,7 @@ export function FixtureDetailRoute() {
           cancelLabel={t("console.rest.common.close")}
           title={t("console.rest.competition.fixture")}
         >
-          <RowsSkeleton label={t("console.rest.competition.loadingFixture")} rows={6} />
+          <DetailSkeleton label={t("console.rest.competition.loadingFixture")} rows={6} />
         </ResourceDrawer>
       ) : (
         <FixtureBody key={`${q.data.id}:${q.data.version}`} f={q.data} />

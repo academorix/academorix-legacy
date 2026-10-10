@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform/notify";
 import { isApiError, type AdminNotificationSettings } from "@academorix/api";
 import { useAdminNotificationSettings, useUpdateNotificationDefaults } from "@academorix/api/react";
 import {
@@ -11,12 +12,11 @@ import { Checkbox, Chip, Input, Label, Switch, TextField } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
-import { useT } from "@/lib/i18n";
-import { notify } from "@/components/platform/notify";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { ContextualSaveBar, SettingsCard, SettingsPage } from "../settings/kit";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { channelLabel } from "./labels";
+import { useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
 
 /*
@@ -49,24 +49,24 @@ const validClock = (v: string) => {
 };
 
 export function NotificationSettingsPage() {
+  const t = useT();
   const q = useAdminNotificationSettings();
   return (
     <SettingsPage
       description={
         <>
-          What families and staff hear about, and how. These are the defaults people start with —
-          each person can change their own in the app.{" "}
+          {t("console.ops.notifications.settings.description")}{" "}
           <Link className="text-link" to="/notifications/log">
-            Delivery log
+            {t("console.ops.notifications.deliveryLog")}
           </Link>
         </>
       }
-      title="Notifications"
+      title={t("console.ops.notifications.title")}
     >
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
-        <RowsSkeleton label="Loading notification settings" rows={6} />
+        <RowsSkeleton label={t("console.ops.notifications.settings.loading")} rows={6} />
       ) : (
         <Editor settings={q.data} />
       )}
@@ -75,7 +75,8 @@ export function NotificationSettingsPage() {
 }
 
 function Editor({ settings }: { settings: AdminNotificationSettings }) {
-  const t = useT();
+  const { t, format } = useI18n();
+  const labels = useNotificationLabels();
   const save = useUpdateNotificationDefaults();
   const initial = useMemo(() => toDraft(settings), [settings]);
   const [draft, setDraft] = useState<Draft>(initial);
@@ -95,7 +96,8 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
     }));
 
   const onSave = async () => {
-    if (!clocksValid) return void notify.danger("Use 24-hour times like 07:00");
+    if (!clocksValid)
+      return void notify.danger(t("console.ops.notifications.settings.clockInvalid"));
     try {
       await save.mutateAsync({
         matrix: draft.defaults,
@@ -103,9 +105,11 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         quietHours: draft.quietHours,
         digestAt: draft.digestAt,
       });
-      notify.success("Notification defaults saved");
+      notify.success(t("console.ops.notifications.settings.saved"));
     } catch (e) {
-      notify.danger("Couldn't save", { description: isApiError(e) ? e.message : "Try again." });
+      notify.danger(t("console.ops.notifications.settings.saveFailed"), {
+        description: isApiError(e) ? e.message : t("console.ops.notifications.settings.tryAgain"),
+      });
     }
   };
 
@@ -115,26 +119,28 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         flush
         helper={
           readOnly
-            ? "View only — owners, admins and branch managers can change these."
-            : "Safeguarding, account security and failed payments are always sent and can't be turned off."
+            ? t("console.ops.notifications.settings.viewOnly")
+            : t("console.ops.notifications.settings.mandatoryHint")
         }
-        title="Category defaults"
+        title={t("console.ops.notifications.settings.categoryDefaults")}
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
-            <caption className="sr-only">Default channels per notification category</caption>
+            <caption className="sr-only">
+              {t("console.ops.notifications.settings.tableCaption")}
+            </caption>
             <thead>
               <tr className="border-b border-separator text-start text-xs text-muted">
                 <th className="px-4 py-2 text-start font-medium sm:px-5" scope="col">
-                  Category
+                  {t("console.ops.notifications.log.category")}
                 </th>
                 {channels.map((c) => (
                   <th key={c.channel} className="px-2 py-2 text-center font-medium" scope="col">
-                    {c.label}
+                    {labels.channel(c.channel)}
                   </th>
                 ))}
                 <th className="px-4 py-2 text-start font-medium" scope="col">
-                  Delivery
+                  {t("console.ops.notifications.settings.delivery")}
                 </th>
               </tr>
             </thead>
@@ -145,7 +151,10 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                     <span className="flex items-center gap-1.5 font-medium">
                       {t(`notifications.category.${cat.category}`)}
                       {cat.mandatory ? (
-                        <Lock aria-label="Always on" className="size-3.5 text-muted" />
+                        <Lock
+                          aria-label={t("console.ops.notifications.settings.alwaysOn")}
+                          className="size-3.5 text-muted"
+                        />
                       ) : null}
                     </span>
                     <span className="type-small block text-muted">
@@ -159,7 +168,15 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                     return (
                       <td key={c.channel} className="px-2 py-2.5 text-center">
                         <Checkbox
-                          aria-label={`${cat.label} by ${channelLabel(c.channel)}${locked ? ", always on" : ""}`}
+                          aria-label={t(
+                            locked
+                              ? "console.ops.notifications.settings.cellLocked"
+                              : "console.ops.notifications.settings.cell",
+                            {
+                              category: labels.category(cat.category),
+                              channel: labels.channel(c.channel),
+                            },
+                          )}
                           className="inline-flex"
                           isDisabled={locked || readOnly}
                           isSelected={on}
@@ -176,16 +193,20 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                   })}
                   <td className="px-4 py-2.5">
                     {cat.mandatory ? (
-                      <span className="text-xs text-muted">Instant</span>
+                      <span className="text-xs text-muted">
+                        {t("console.ops.notifications.settings.instant")}
+                      </span>
                     ) : (
                       <EnumCombobox
                         className="w-36"
                         hideLabel
                         isDisabled={readOnly}
-                        label={`${cat.label} delivery`}
+                        label={t("console.ops.notifications.settings.deliveryOf", {
+                          category: labels.category(cat.category),
+                        })}
                         options={[
-                          { id: "instant", label: "Instant" },
-                          { id: "digest", label: "Daily digest" },
+                          { id: "instant", label: t("console.ops.notifications.settings.instant") },
+                          { id: "digest", label: t("console.ops.notifications.settings.digest") },
                         ]}
                         value={draft.modes[cat.category]}
                         onChange={(k) =>
@@ -204,17 +225,17 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
           </table>
         </div>
         <p className="type-small px-4 py-3 text-muted sm:px-5">
-          {settings.channels
-            .filter((c) => !c.available)
-            .map((c) => c.label)
-            .join(" and ")}{" "}
-          are coming later.
+          {t("console.ops.notifications.settings.comingLater", {
+            channels: format.list(
+              settings.channels.filter((c) => !c.available).map((c) => labels.channel(c.channel)),
+            ),
+          })}
         </p>
       </SettingsCard>
 
       <SettingsCard
-        helper="Times are in each person's own timezone. Safety and security notices ignore quiet hours."
-        title="Quiet hours & digest"
+        helper={t("console.ops.notifications.settings.quietHint")}
+        title={t("console.ops.notifications.settings.quietTitle")}
       >
         <div className="space-y-4">
           <Switch
@@ -228,26 +249,26 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
               <Switch.Thumb />
             </Switch.Control>
             <Switch.Content>
-              <Label>Quiet hours on by default</Label>
+              <Label>{t("console.ops.notifications.settings.quietDefault")}</Label>
             </Switch.Content>
           </Switch>
           <div className="grid gap-3 sm:grid-cols-3">
             {(
               [
                 [
-                  "From",
+                  t("console.ops.notifications.settings.from"),
                   draft.quietHours.start,
                   (v: string) =>
                     setDraft((d) => ({ ...d, quietHours: { ...d.quietHours, start: v } })),
                 ],
                 [
-                  "Until",
+                  t("console.ops.notifications.settings.until"),
                   draft.quietHours.end,
                   (v: string) =>
                     setDraft((d) => ({ ...d, quietHours: { ...d.quietHours, end: v } })),
                 ],
                 [
-                  "Daily digest at",
+                  t("console.ops.notifications.settings.digestAt"),
                   draft.digestAt,
                   (v: string) => setDraft((d) => ({ ...d, digestAt: v })),
                 ],
@@ -261,7 +282,11 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                 onChange={onChange}
               >
                 <Label>{label}</Label>
-                <Input inputMode="numeric" maxLength={5} placeholder="HH:MM" />
+                <Input
+                  inputMode="numeric"
+                  maxLength={5}
+                  placeholder={t("console.ops.notifications.settings.clockPlaceholder")}
+                />
               </TextField>
             ))}
           </div>
@@ -270,37 +295,40 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
 
       <SettingsCard
         flush
-        helper="Wording is coded per category; email templates live in @academorix/emails."
-        title="Templates"
+        helper={t("console.ops.notifications.settings.templatesHint")}
+        title={t("console.ops.notifications.settings.templates")}
       >
         <ul>
-          {settings.templates.map((t) => (
+          {settings.templates.map((tpl) => (
             <li
-              key={t.key}
+              key={tpl.key}
               className="flex items-center gap-3 border-t border-separator px-4 py-3 first:border-t-0 sm:px-5"
             >
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 font-medium">
-                  {t.name}
-                  {t.mandatory ? (
-                    <Lock aria-label="Always sent" className="size-3.5 text-muted" />
+                  {tpl.name}
+                  {tpl.mandatory ? (
+                    <Lock
+                      aria-label={t("console.ops.notifications.settings.alwaysSent")}
+                      className="size-3.5 text-muted"
+                    />
                   ) : null}
                 </span>
                 <span className="type-small block text-muted">
-                  {t.description} · {t.channels.map(channelLabel).join(", ")}
+                  {tpl.description} · {tpl.channels.map(labels.channel).join(", ")}
                 </span>
               </span>
-              {t.emailTemplate ? (
+              {tpl.emailTemplate ? (
                 <Chip size="sm" variant="soft">
                   <Envelope aria-hidden className="size-3" />
-                  <Chip.Label>{t.emailTemplate}</Chip.Label>
+                  <Chip.Label>{tpl.emailTemplate}</Chip.Label>
                 </Chip>
               ) : null}
               <span
                 className="type-data w-16 text-end text-sm tabular-nums text-muted"
-                title="Sent in the last 30 days"
+                title={t("console.ops.notifications.settings.sent30d")}
               >
-                {t.sent30d}
+                {tpl.sent30d}
               </span>
             </li>
           ))}

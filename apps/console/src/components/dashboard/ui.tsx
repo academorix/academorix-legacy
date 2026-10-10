@@ -60,9 +60,15 @@ export function Panel({
   );
 }
 
-export function RowsSkeleton({ rows = 6, label = "Loading" }: { rows?: number; label?: string }) {
+export function RowsSkeleton({ rows = 6, label }: { rows?: number; label?: string }) {
+  const t = useT();
   return (
-    <div aria-busy="true" aria-label={label} className="space-y-3 py-2" role="status">
+    <div
+      aria-busy="true"
+      aria-label={label ?? t("console.state.loading")}
+      className="space-y-3 py-2"
+      role="status"
+    >
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-3">
           <Skeleton className="size-8 shrink-0 rounded-full" />

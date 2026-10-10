@@ -16,10 +16,12 @@ import { Plus, TrashBin, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, toast } from "@heroui/react";
 import { useMemo } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import type { FieldValue } from "../crud/types";
 import { CreateFlow, defineCreateFlow, type FlowStep } from "../flows";
 import { useDebounced } from "../filters";
-import { Bound, money, MoneyText, ORDER_KIND_LABEL } from "./kit";
+import { Bound, money, MoneyText, useCommerceLabels } from "./kit";
 
 /*
  * /orders/new — the stepped order create (RouteFocusSheet via CreateFlow `focus`):
@@ -110,26 +112,30 @@ function LineEditor({
   onRemove: () => void;
   canRemove: boolean;
 }) {
+  const t = useT();
+  const L = useCommerceLabels();
   const product = data.products.find((p) => p.id === line.productId);
   const err = (f: string) => errors[`lines.${index}.${f}`];
   const str = (v: FieldValue) => (typeof v === "string" && v ? v : null);
   return (
     <fieldset className="space-y-3 rounded-lg border border-separator p-3">
-      <legend className="type-label px-1 text-muted">Item {index + 1}</legend>
+      <legend className="type-label px-1 text-muted">
+        {t("console.commerce.orderCreate.item", { n: index + 1 })}
+      </legend>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Bound
             error={err("productId")}
             field={{
               name: `lines.${index}.productId`,
-              label: "Product",
+              label: t("console.commerce.orderCreate.field.product"),
               kind: "select",
               required: true,
               options: data.products
                 .filter((p) => p.active)
                 .map((p) => ({
                   id: p.id,
-                  label: `${p.name} · ${ORDER_KIND_LABEL[p.kind]} · ${formatMoney(p.price)}`,
+                  label: `${p.name} · ${L.orderKind(p.kind)} · ${formatMoney(p.price)}`,
                 })),
             }}
             value={line.productId}
@@ -140,10 +146,10 @@ function LineEditor({
           error={err("athleteId")}
           field={{
             name: `lines.${index}.athleteId`,
-            label: "For athlete",
+            label: t("console.commerce.orderCreate.field.athlete"),
             kind: "select",
             options: [
-              { id: "", label: "Not for a specific athlete" },
+              { id: "", label: t("console.commerce.orderCreate.field.noAthlete") },
               ...(payer?.children ?? []).map((c) => ({ id: c.id, label: c.name })),
             ],
           }}
@@ -154,7 +160,7 @@ function LineEditor({
           error={err("quantity")}
           field={{
             name: `lines.${index}.quantity`,
-            label: "Quantity",
+            label: t("console.commerce.orderCreate.field.quantity"),
             kind: "number",
             min: 1,
             max: 99,
@@ -168,7 +174,7 @@ function LineEditor({
             error={err("variant")}
             field={{
               name: `lines.${index}.variant`,
-              label: "Size",
+              label: t("console.commerce.orderCreate.field.size"),
               kind: "select",
               required: true,
               options: product.variants.map((s) => ({ id: s, label: s })),
@@ -182,10 +188,9 @@ function LineEditor({
             error={err("prorateFrom")}
             field={{
               name: `lines.${index}.prorateFrom`,
-              label: "Pro-rate from",
+              label: t("console.commerce.orderCreate.field.prorateFrom"),
               kind: "date",
-              description:
-                "Charge only from this date to the end of the period (if pro-rating is on).",
+              description: t("console.commerce.orderCreate.field.prorateHint"),
             }}
             value={line.prorateFrom}
             onChange={(v) => onChange({ prorateFrom: str(v) })}
@@ -200,7 +205,7 @@ function LineEditor({
       {canRemove ? (
         <Button size="sm" variant="ghost" onPress={onRemove}>
           <TrashBin aria-hidden className="size-4" />
-          Remove item
+          {t("console.commerce.orderCreate.removeItem")}
         </Button>
       ) : null}
     </fieldset>
@@ -209,41 +214,50 @@ function LineEditor({
 
 /** Live price of the current draft; `compact` shows totals only. */
 function QuotePanel({ values, compact }: { values: OrderFlowValues; compact?: boolean }) {
+  const t = useT();
   const draft = useDebounced(JSON.stringify(toDraft(values)), 300);
   const parsed = useMemo(() => JSON.parse(draft) as OrderDraft | null, [draft]);
   const q = useOrderQuote(parsed);
   if (!parsed || parsed.lines.length === 0)
-    return <p className="type-small text-muted">Add an item to see the price.</p>;
+    return <p className="type-small text-muted">{t("console.commerce.orderCreate.quote.empty")}</p>;
   if (q.isError)
     return (
       <p className="type-small text-danger" role="alert">
-        Couldn&apos;t price this order right now.
+        {t("console.commerce.orderCreate.quote.error")}
       </p>
     );
-  if (!q.data) return <p className="type-small text-muted">Pricing…</p>;
+  if (!q.data)
+    return (
+      <p className="type-small text-muted">{t("console.commerce.orderCreate.quote.pricing")}</p>
+    );
   return compact ? <QuoteTotals quote={q.data} /> : <QuoteView quote={q.data} />;
 }
 
 function QuoteTotals({ quote }: { quote: OrderQuote }) {
+  const t = useT();
   return (
     <dl
       aria-live="polite"
       className="type-data grid grid-cols-2 gap-x-6 gap-y-1 rounded-md bg-surface-secondary px-3 py-2 text-sm sm:grid-cols-4"
     >
       <div>
-        <dt className="type-label text-muted">Subtotal</dt>
+        <dt className="type-label text-muted">
+          {t("console.commerce.orderCreate.quote.subtotal")}
+        </dt>
         <dd>{money(quote.subtotal)}</dd>
       </div>
       <div>
-        <dt className="type-label text-muted">Discount</dt>
+        <dt className="type-label text-muted">
+          {t("console.commerce.orderCreate.quote.discount")}
+        </dt>
         <dd>{quote.discount.amountMinor ? `−${money(quote.discount)}` : "—"}</dd>
       </div>
       <div>
-        <dt className="type-label text-muted">VAT</dt>
+        <dt className="type-label text-muted">{t("console.commerce.orderCreate.quote.vat")}</dt>
         <dd>{money(quote.tax)}</dd>
       </div>
       <div>
-        <dt className="type-label text-muted">Total</dt>
+        <dt className="type-label text-muted">{t("console.commerce.orderCreate.quote.total")}</dt>
         <dd className="font-semibold">{money(quote.total)}</dd>
       </div>
     </dl>
@@ -251,6 +265,7 @@ function QuoteTotals({ quote }: { quote: OrderQuote }) {
 }
 
 function QuoteView({ quote }: { quote: OrderQuote }) {
+  const t = useT();
   return (
     <div className="space-y-4" aria-live="polite">
       {quote.problems.length ? (
@@ -260,7 +275,7 @@ function QuoteView({ quote }: { quote: OrderQuote }) {
         >
           <p className="flex items-center gap-1.5 font-semibold">
             <TriangleExclamation aria-hidden className="size-3.5" />
-            Fix before creating
+            {t("console.commerce.orderCreate.quote.problems")}
           </p>
           <ul className="list-disc ps-5">
             {quote.problems.map((p, i) => (
@@ -271,26 +286,26 @@ function QuoteView({ quote }: { quote: OrderQuote }) {
       ) : null}
       <div className="overflow-x-auto rounded-lg border border-separator">
         <table className="w-full min-w-[560px] text-sm">
-          <caption className="sr-only">Priced items</caption>
+          <caption className="sr-only">{t("console.commerce.orderCreate.quote.caption")}</caption>
           <thead>
             <tr className="type-label text-muted">
               <th className="px-3 py-2 text-start font-semibold" scope="col">
-                Item
+                {t("console.commerce.orderCreate.quote.itemCol")}
               </th>
               <th className="px-3 py-2 text-end font-semibold" scope="col">
-                Qty
+                {t("console.commerce.orderCreate.quote.qty")}
               </th>
               <th className="px-3 py-2 text-end font-semibold" scope="col">
-                Unit
+                {t("console.commerce.orderCreate.quote.unit")}
               </th>
               <th className="px-3 py-2 text-end font-semibold" scope="col">
-                Discount
+                {t("console.commerce.orderCreate.quote.discount")}
               </th>
               <th className="px-3 py-2 text-end font-semibold" scope="col">
-                VAT
+                {t("console.commerce.orderCreate.quote.vat")}
               </th>
               <th className="px-3 py-2 text-end font-semibold" scope="col">
-                Total
+                {t("console.commerce.orderCreate.quote.total")}
               </th>
             </tr>
           </thead>
@@ -300,7 +315,13 @@ function QuoteView({ quote }: { quote: OrderQuote }) {
                 <th className="px-3 py-2 text-start font-normal" scope="row">
                   <span className="block">{l.description}</span>
                   <span className="type-small block text-muted">
-                    {[l.athleteName, l.variant ? `Size ${l.variant}` : null, l.discountLabel]
+                    {[
+                      l.athleteName,
+                      l.variant
+                        ? t("console.commerce.orderCreate.quote.size", { size: l.variant })
+                        : null,
+                      l.discountLabel,
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
@@ -330,12 +351,20 @@ function QuoteView({ quote }: { quote: OrderQuote }) {
       <QuoteTotals quote={quote} />
       {quote.promo ? (
         <p className={quote.promo.applied ? "type-small text-success" : "type-small text-danger"}>
-          Promo <span className="type-data">{quote.promo.code}</span>:{" "}
-          {quote.promo.applied ? "applied" : (quote.promo.message ?? "not applied")}
+          {t("console.commerce.orderCreate.quote.promo")}{" "}
+          <span className="type-data">{quote.promo.code}</span>:{" "}
+          {quote.promo.applied
+            ? t("console.commerce.orderCreate.quote.promoApplied")
+            : (quote.promo.message ?? t("console.commerce.orderCreate.quote.promoNotApplied"))}
         </p>
       ) : null}
-      <section aria-label="Issuer" className="rounded-lg border border-separator px-3 py-2">
-        <h4 className="type-label text-muted">Invoice issued by</h4>
+      <section
+        aria-label={t("console.commerce.orderCreate.quote.issuer")}
+        className="rounded-lg border border-separator px-3 py-2"
+      >
+        <h4 className="type-label text-muted">
+          {t("console.commerce.orderCreate.quote.issuedBy")}
+        </h4>
         {quote.issuer ? (
           <>
             <p className="text-sm font-medium">{quote.issuer.legalName}</p>
@@ -343,17 +372,21 @@ function QuoteView({ quote }: { quote: OrderQuote }) {
               {quote.issuer.regime.name} · {quote.issuer.regime.rateBps / 100}% ·{" "}
               {quote.issuer.regime.taxNumberLabel}{" "}
               <span className="type-data">{quote.issuer.vatNumberMasked || "—"}</span>
-              {quote.issuer.inheritedFrom ? ` · inherited from ${quote.issuer.inheritedFrom}` : ""}
+              {quote.issuer.inheritedFrom
+                ? ` · ${t("console.commerce.orderCreate.quote.inheritedFrom", { from: quote.issuer.inheritedFrom })}`
+                : ""}
             </p>
             {quote.issuer.missing.length ? (
               <p className="type-small mt-1 text-warning" role="note">
-                The entity is missing: {quote.issuer.missing.join(", ")}.
+                {t("console.commerce.orderCreate.quote.missing", {
+                  fields: quote.issuer.missing.join(", "),
+                })}
               </p>
             ) : null}
           </>
         ) : (
           <p className="type-small text-muted">
-            No invoicing entity for this branch — no VAT is charged.
+            {t("console.commerce.orderCreate.quote.noIssuer")}
           </p>
         )}
       </section>
@@ -361,177 +394,199 @@ function QuoteView({ quote }: { quote: OrderQuote }) {
   );
 }
 
-const steps: FlowStep<OrderFlowValues, OrderFlowData>[] = [
-  {
-    id: "payer",
-    title: "Payer",
-    description:
-      "Who pays, and which branch the sale belongs to (it decides the invoicing entity and VAT).",
-    fields: (d) => [
+function useOrderFlow() {
+  const t = useT();
+  return useMemo(() => {
+    const steps: FlowStep<OrderFlowValues, OrderFlowData>[] = [
       {
-        name: "payerUserId",
-        label: "Payer",
-        kind: "select",
-        required: true,
-        wide: true,
-        options: d.payers.map((p) => ({
-          id: p.userId,
-          label: `${p.name} · ${p.email}${p.walletBalance.amountMinor ? ` · wallet ${formatMoney(p.walletBalance)}` : ""}`,
-        })),
+        id: "payer",
+        title: t("console.commerce.orderCreate.step.payer"),
+        description: t("console.commerce.orderCreate.step.payerHint"),
+        fields: (d) => [
+          {
+            name: "payerUserId",
+            label: t("console.commerce.orderCreate.step.payer"),
+            kind: "select",
+            required: true,
+            wide: true,
+            options: d.payers.map((p) => ({
+              id: p.userId,
+              label: `${p.name} · ${p.email}${p.walletBalance.amountMinor ? ` · ${t("console.commerce.orderCreate.wallet", { amount: formatMoney(p.walletBalance) })}` : ""}`,
+            })),
+          },
+          {
+            name: "scopeId",
+            label: t("console.commerce.orderCreate.field.branch"),
+            kind: "scope",
+            wide: true,
+            description: t("console.commerce.orderCreate.field.branchHint"),
+            allow: (n) =>
+              n.type !== "team" && n.type !== "academy" && d.scopes.some((s) => s.id === n.id),
+          },
+        ],
+        summarize: (v, d) => {
+          const p = d.payers.find((x) => x.userId === v.payerUserId);
+          return p
+            ? [
+                {
+                  label: t("console.commerce.orderCreate.children"),
+                  value: p.children.map((c) => c.name).join(", ") || "—",
+                },
+              ]
+            : [];
+        },
       },
       {
-        name: "scopeId",
-        label: "Branch",
-        kind: "scope",
-        wide: true,
-        description: "Leave empty to use the payer's home branch.",
-        allow: (n) =>
-          n.type !== "team" && n.type !== "academy" && d.scopes.some((s) => s.id === n.id),
+        id: "items",
+        title: t("console.commerce.orderCreate.step.items"),
+        description: t("console.commerce.orderCreate.step.itemsHint"),
+        render: ({ values, data, set, errors, showErrors }) => {
+          const payer = data.payers.find((p) => p.userId === values.payerUserId);
+          const patch = (i: number, p: Partial<LineDraft>) =>
+            set(
+              "lines",
+              values.lines.map((l, j) => (j === i ? { ...l, ...p } : l)),
+            );
+          return (
+            <div className="space-y-3">
+              {values.lines.map((l, i) => (
+                <LineEditor
+                  key={l.key}
+                  canRemove={values.lines.length > 1}
+                  data={data}
+                  errors={showErrors ? errors : {}}
+                  index={i}
+                  line={l}
+                  payer={payer}
+                  onChange={(p) => patch(i, p)}
+                  onRemove={() =>
+                    set(
+                      "lines",
+                      values.lines.filter((_, j) => j !== i),
+                    )
+                  }
+                />
+              ))}
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => set("lines", [...values.lines, blankLine()])}
+              >
+                <Plus aria-hidden className="size-4" />
+                {t("console.commerce.orderCreate.addItem")}
+              </Button>
+              {showErrors && errors.lines ? (
+                <p className="type-small text-danger" role="alert">
+                  {errors.lines}
+                </p>
+              ) : null}
+              <QuotePanel compact values={values} />
+            </div>
+          );
+        },
+        validate: (v, d) => {
+          const e: Record<string, string> = {};
+          if (v.lines.length === 0) e.lines = t("console.commerce.orderCreate.error.noLines");
+          v.lines.forEach((l, i) => {
+            const p = d.products.find((x) => x.id === l.productId);
+            if (!l.productId)
+              e[`lines.${i}.productId`] = t("console.commerce.orderCreate.error.product");
+            if (!l.quantity || l.quantity < 1)
+              e[`lines.${i}.quantity`] = t("console.commerce.orderCreate.error.quantity");
+            if (p?.variants.length && !l.variant)
+              e[`lines.${i}.variant`] = t("console.commerce.orderCreate.error.size");
+          });
+          return e;
+        },
+        summarize: (v, d) =>
+          v.lines.map((l, i) => {
+            const p = d.products.find((x) => x.id === l.productId);
+            const payer = d.payers.find((x) => x.userId === v.payerUserId);
+            const who = payer?.children.find((c) => c.id === l.athleteId)?.name;
+            return {
+              label: t("console.commerce.orderCreate.item", { n: i + 1 }),
+              value: [
+                p?.name ?? "—",
+                l.variant
+                  ? t("console.commerce.orderCreate.summary.size", { size: l.variant })
+                  : null,
+                `× ${l.quantity ?? 1}`,
+                who,
+                l.prorateFrom
+                  ? t("console.commerce.orderCreate.summary.from", { date: l.prorateFrom })
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            };
+          }),
       },
-    ],
-    summarize: (v, d) => {
-      const p = d.payers.find((x) => x.userId === v.payerUserId);
-      return p
-        ? [{ label: "Children", value: p.children.map((c) => c.name).join(", ") || "—" }]
-        : [];
-    },
-  },
-  {
-    id: "items",
-    title: "Items",
-    description: "Products, who each is for, sizes and quantities.",
-    render: ({ values, data, set, errors, showErrors }) => {
-      const payer = data.payers.find((p) => p.userId === values.payerUserId);
-      const patch = (i: number, p: Partial<LineDraft>) =>
-        set(
-          "lines",
-          values.lines.map((l, j) => (j === i ? { ...l, ...p } : l)),
-        );
-      return (
-        <div className="space-y-3">
-          {values.lines.map((l, i) => (
-            <LineEditor
-              key={l.key}
-              canRemove={values.lines.length > 1}
-              data={data}
-              errors={showErrors ? errors : {}}
-              index={i}
-              line={l}
-              payer={payer}
-              onChange={(p) => patch(i, p)}
-              onRemove={() =>
-                set(
-                  "lines",
-                  values.lines.filter((_, j) => j !== i),
-                )
-              }
-            />
-          ))}
-          <Button
-            size="sm"
-            variant="secondary"
-            onPress={() => set("lines", [...values.lines, blankLine()])}
-          >
-            <Plus aria-hidden className="size-4" />
-            Add item
-          </Button>
-          {showErrors && errors.lines ? (
-            <p className="type-small text-danger" role="alert">
-              {errors.lines}
-            </p>
-          ) : null}
-          <QuotePanel compact values={values} />
-        </div>
-      );
-    },
-    validate: (v, d) => {
-      const e: Record<string, string> = {};
-      if (v.lines.length === 0) e.lines = "Add at least one item.";
-      v.lines.forEach((l, i) => {
-        const p = d.products.find((x) => x.id === l.productId);
-        if (!l.productId) e[`lines.${i}.productId`] = "Choose a product.";
-        if (!l.quantity || l.quantity < 1) e[`lines.${i}.quantity`] = "At least 1.";
-        if (p?.variants.length && !l.variant) e[`lines.${i}.variant`] = "Choose a size.";
-      });
-      return e;
-    },
-    summarize: (v, d) =>
-      v.lines.map((l, i) => {
-        const p = d.products.find((x) => x.id === l.productId);
-        const payer = d.payers.find((x) => x.userId === v.payerUserId);
-        const who = payer?.children.find((c) => c.id === l.athleteId)?.name;
-        return {
-          label: `Item ${i + 1}`,
-          value: [
-            p?.name ?? "—",
-            l.variant ? `size ${l.variant}` : null,
-            `× ${l.quantity ?? 1}`,
-            who,
-            l.prorateFrom ? `from ${l.prorateFrom}` : null,
-          ]
-            .filter(Boolean)
-            .join(" · "),
-        };
-      }),
-  },
-  {
-    id: "discounts",
-    title: "Discounts",
-    description: "A promo code, and the household sibling discount for memberships and packs.",
-    fields: () => [
-      { name: "promoCode", label: "Promo code", kind: "text", placeholder: "e.g. SUMMER10" },
       {
-        name: "applySiblingDiscount",
-        label: "Apply the sibling discount",
-        kind: "switch",
-        description: "2nd and 3rd+ children get the rule from Settings → Memberships & discounts.",
+        id: "discounts",
+        title: t("console.commerce.orderCreate.step.discounts"),
+        description: t("console.commerce.orderCreate.step.discountsHint"),
+        fields: () => [
+          {
+            name: "promoCode",
+            label: t("console.commerce.orderCreate.field.promoCode"),
+            kind: "text",
+            placeholder: t("console.commerce.orderCreate.field.promoPlaceholder"),
+          },
+          {
+            name: "applySiblingDiscount",
+            label: t("console.commerce.orderCreate.field.sibling"),
+            kind: "switch",
+            description: t("console.commerce.orderCreate.field.siblingHint"),
+          },
+          { name: "note", label: t("console.commerce.orderCreate.field.note"), kind: "textarea" },
+        ],
+        render: ({ values }) => <QuotePanel compact values={values} />,
       },
-      { name: "note", label: "Internal note", kind: "textarea" },
-    ],
-    render: ({ values }) => <QuotePanel compact values={values} />,
-  },
-  {
-    id: "review",
-    title: "Review",
-    description: "Live price from the server. Nothing is saved until you create the order.",
-    fields: () => [
       {
-        name: "issue",
-        label: "Issue the invoice now",
-        kind: "switch",
-        wide: true,
-        description:
-          "On: the order moves to awaiting payment and the family is invoiced. Off: saved as a draft.",
+        id: "review",
+        title: t("console.commerce.orderCreate.step.review"),
+        description: t("console.commerce.orderCreate.step.reviewHint"),
+        fields: () => [
+          {
+            name: "issue",
+            label: t("console.commerce.orderCreate.field.issue"),
+            kind: "switch",
+            wide: true,
+            description: t("console.commerce.orderCreate.field.issueHint"),
+          },
+        ],
+        render: ({ values }) => <QuotePanel values={values} />,
       },
-    ],
-    render: ({ values }) => <QuotePanel values={values} />,
-  },
-];
+    ];
 
-export const orderFlow = defineCreateFlow<OrderFlowValues, OrderFlowData>({
-  id: "commerce.order",
-  resource: "orders",
-  tier: "focus",
-  module: "M6",
-  title: "New order",
-  description: "Sell a membership, pack, camp place, event entry or kit to a family.",
-  submitLabel: "Create order",
-  // The last step is a custom live-priced review (the generic one can't quote).
-  review: false,
-  initialValues: () => ({
-    payerUserId: null,
-    scopeId: null,
-    lines: [blankLine()],
-    promoCode: "",
-    applySiblingDiscount: true,
-    note: "",
-    issue: true,
-    idempotencyKey: newIdempotencyKey(),
-  }),
-  steps,
-});
+    return defineCreateFlow<OrderFlowValues, OrderFlowData>({
+      id: "commerce.order",
+      resource: "orders",
+      tier: "focus",
+      module: "M6",
+      title: t("console.commerce.orderCreate.title"),
+      description: t("console.commerce.orderCreate.description"),
+      submitLabel: t("console.commerce.orderCreate.submit"),
+      // The last step is a custom live-priced review (the generic one can't quote).
+      review: false,
+      initialValues: () => ({
+        payerUserId: null,
+        scopeId: null,
+        lines: [blankLine()],
+        promoCode: "",
+        applySiblingDiscount: true,
+        note: "",
+        issue: true,
+        idempotencyKey: newIdempotencyKey(),
+      }),
+      steps,
+    });
+  }, [t]);
+}
 
 export function OrderCreateRoute() {
+  const t = useT();
+  const orderFlow = useOrderFlow();
   const payers = useAdminPayers();
   const products = useAdminProducts();
   const invoicing = useInvoicingSettings();
@@ -543,14 +598,14 @@ export function OrderCreateRoute() {
       payers: payers.data,
       products: products.data,
       scopes: [
-        { id: "", label: "Payer's home branch" },
+        { id: "", label: t("console.commerce.orderCreate.homeBranch") },
         ...(invoicing.data?.scopes ?? []).map((s) => ({
           id: s.scopeId,
           label: `${"— ".repeat(Math.max(0, s.depth))}${s.name}${s.regime ? ` · ${s.regime.name}` : ""}`,
         })),
       ],
     };
-  }, [payers.data, products.data, invoicing.data]);
+  }, [payers.data, products.data, invoicing.data, t]);
 
   return (
     <CreateFlow
@@ -558,17 +613,25 @@ export function OrderCreateRoute() {
       flow={orderFlow}
       onSubmit={async (v) => {
         const draft = toDraft(v);
-        if (!draft) throw new Error("Choose a payer");
+        if (!draft) throw new Error(t("console.commerce.orderCreate.error.payer"));
         const o = await create.mutateAsync({
           ...draft,
           submit: v.issue,
           idempotencyKey: v.idempotencyKey,
         });
-        toast.success(`Order ${o.number} ${v.issue ? "created" : "saved as draft"}`, {
-          description: o.invoice
-            ? `Invoice ${o.invoice.number} · ${money(o.invoice.amountDue)} due`
-            : undefined,
-        });
+        toast.success(
+          v.issue
+            ? t("console.commerce.orderCreate.toast.created", { number: o.number })
+            : t("console.commerce.orderCreate.toast.draft", { number: o.number }),
+          {
+            description: o.invoice
+              ? t("console.commerce.orderCreate.toast.invoice", {
+                  number: o.invoice.number,
+                  due: money(o.invoice.amountDue),
+                })
+              : undefined,
+          },
+        );
         return { to: `/orders/${o.id}` };
       }}
     />

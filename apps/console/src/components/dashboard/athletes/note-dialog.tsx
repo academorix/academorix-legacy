@@ -9,6 +9,8 @@ import {
 } from "@heroui/react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { describeError } from "../refine/http-error";
 
 export interface NoteDialogSpec {
@@ -33,6 +35,7 @@ export function NoteDialog({
   spec: NoteDialogSpec | null;
   onClose: () => void;
 }) {
+  const t = useT();
   const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -87,7 +90,7 @@ export function NoteDialog({
                 <Label>{spec.note.label}</Label>
                 <TextArea className="w-full" rows={3} />
                 {spec.note.description ? <Description>{spec.note.description}</Description> : null}
-                <FieldError>Add a note</FieldError>
+                <FieldError>{t("console.athletes.note.required")}</FieldError>
               </TextField>
             ) : null}
             {error ? (
@@ -98,7 +101,7 @@ export function NoteDialog({
           </AlertDialog.Body>
           <AlertDialog.Footer>
             <Button slot="close" variant="tertiary">
-              Cancel
+              {t("console.athletes.common.cancel")}
             </Button>
             <Button
               isPending={busy}

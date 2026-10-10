@@ -5,6 +5,8 @@ import { CircleInfo, TriangleExclamation } from "@gravity-ui/icons";
 import { Spinner } from "@heroui/react";
 import { useEffect, useRef } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import { formatDate, formatTime } from "../format";
 import { notify } from "@/components/platform/notify";
@@ -31,21 +33,22 @@ const errorMessage = (e: unknown, fallback: string) => (isApiError(e) ? e.messag
 /** The EPTS block inside the session drawer: state of the timeline, or why it can't be fetched. */
 export function EptsSection({ session }: { session: WearableSessionDetail }) {
   const q = useEptsTimeline(session.id);
-  const t = q.data ?? null;
+  const tl = q.data ?? null;
+  const t = useT();
 
   return (
-    <DrawerSection title="Match timeline (EPTS)">
+    <DrawerSection title={t("console.development.footbar.epts.title")}>
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : q.isPending ? (
-        <RowsSkeleton label="Loading match timeline" rows={2} />
-      ) : !t ? (
+        <RowsSkeleton label={t("console.development.footbar.epts.loading")} rows={2} />
+      ) : !tl ? (
         <p className="type-small text-muted">
           {session.canFetchEpts
-            ? "Not fetched. Footbar charges per match for the full timeline (speed bands, accelerations, shots, game phases) — the cost is shown before anything is billed."
-            : (session.eptsBlockedReason ?? "The match timeline isn't available for this session.")}
+            ? t("console.development.footbar.epts.notFetched")
+            : (session.eptsBlockedReason ?? t("console.development.footbar.epts.unavailable"))}
         </p>
-      ) : t.status === "preparing" ? (
+      ) : tl.status === "preparing" ? (
         <div
           aria-live="polite"
           className="flex items-center gap-3 rounded-md bg-surface-secondary p-3 text-sm"
@@ -53,57 +56,69 @@ export function EptsSection({ session }: { session: WearableSessionDetail }) {
         >
           <Spinner size="sm" />
           <span>
-            Footbar is preparing the timeline…
+            {t("console.development.footbar.epts.preparing")}
             <span className="block text-muted">
-              Checking again in {t.retryAfterS ?? 3} s · requested by {t.requestedBy} at{" "}
-              {formatTime(t.requestedAt)}
+              {t("console.development.footbar.epts.checkingAgain", {
+                seconds: tl.retryAfterS ?? 3,
+                name: tl.requestedBy,
+                time: formatTime(tl.requestedAt),
+              })}
             </span>
           </span>
         </div>
-      ) : t.summary ? (
+      ) : tl.summary ? (
         <div className="space-y-5">
           <p className="type-small text-muted tabular-nums">
-            Fetched by {t.requestedBy} on {formatDate(t.requestedAt)} · {formatMoney(t.cost)} billed
-            to the academy
+            {t("console.development.footbar.epts.fetchedBy", {
+              name: tl.requestedBy,
+              date: formatDate(tl.requestedAt),
+              cost: formatMoney(tl.cost),
+            })}
           </p>
           <DrawerFacts
             items={[
               {
-                label: "Top speed",
-                value: <span className="tabular-nums">{formatSpeed(t.summary.maxSpeedMps)}</span>,
+                label: t("console.development.footbar.epts.topSpeed"),
+                value: <span className="tabular-nums">{formatSpeed(tl.summary.maxSpeedMps)}</span>,
               },
               {
-                label: "High accelerations",
-                value: <span className="tabular-nums">{t.summary.highAccCount}</span>,
+                label: t("console.development.footbar.epts.highAcc"),
+                value: <span className="tabular-nums">{tl.summary.highAccCount}</span>,
               },
               {
-                label: "High decelerations",
-                value: <span className="tabular-nums">{t.summary.highDecCount}</span>,
+                label: t("console.development.footbar.epts.highDec"),
+                value: <span className="tabular-nums">{tl.summary.highDecCount}</span>,
               },
               {
-                label: "Shots",
-                value: <span className="tabular-nums">{t.summary.shots.length}</span>,
+                label: t("console.development.footbar.epts.shots"),
+                value: <span className="tabular-nums">{tl.summary.shots.length}</span>,
               },
             ]}
           />
           <div className="space-y-2">
-            <h4 className="text-sm font-semibold">Time in speed bands</h4>
-            <SpeedBands bands={t.summary.speedBands} />
+            <h4 className="text-sm font-semibold">
+              {t("console.development.footbar.epts.speedBands")}
+            </h4>
+            <SpeedBands bands={tl.summary.speedBands} />
           </div>
           <div className="space-y-2">
-            <h4 className="text-sm font-semibold">Game phases</h4>
+            <h4 className="text-sm font-semibold">
+              {t("console.development.footbar.epts.gamePhases")}
+            </h4>
             <PhasesTimeline
               endsAt={session.endsAt}
-              phases={t.summary.phases}
-              shots={t.summary.shots}
+              phases={tl.summary.phases}
+              shots={tl.summary.shots}
               startsAt={session.startsAt}
             />
           </div>
-          {t.summary.shots.length ? (
+          {tl.summary.shots.length ? (
             <div className="space-y-2">
-              <h4 className="text-sm font-semibold">Shots</h4>
+              <h4 className="text-sm font-semibold">
+                {t("console.development.footbar.epts.shots")}
+              </h4>
               <ol className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm tabular-nums sm:grid-cols-3">
-                {t.summary.shots.map((s, i) => (
+                {tl.summary.shots.map((s, i) => (
                   <li key={`${s.at}-${i}`} className="flex justify-between gap-3">
                     <span className="text-muted">
                       {Math.round((Date.parse(s.at) - Date.parse(session.startsAt)) / 60_000)}′
@@ -116,7 +131,9 @@ export function EptsSection({ session }: { session: WearableSessionDetail }) {
           ) : null}
         </div>
       ) : (
-        <p className="type-small text-muted">The timeline is ready but carried no aggregates.</p>
+        <p className="type-small text-muted">
+          {t("console.development.footbar.epts.noAggregates")}
+        </p>
       )}
     </DrawerSection>
   );
@@ -137,6 +154,7 @@ export function EptsCostDrawer({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   const quote = useQuoteEpts();
   const fetchEpts = useFetchEpts();
   // One idempotency key per confirmation, reused on a retry of the same intent.
@@ -162,65 +180,68 @@ export function EptsCostDrawer({
         confirmationToken: q.confirmationToken,
         idempotencyKey: intent.current,
       });
-      notify.success("Timeline requested — Footbar is preparing it");
+      notify.success(t("console.development.footbar.epts.requested"));
       onOpenChange(false);
     } catch (e) {
-      notify.danger(errorMessage(e, "Couldn't request the timeline"));
+      notify.danger(errorMessage(e, t("console.development.footbar.epts.requestFailed")));
     }
   };
 
   return (
     <OverlaySheet
-      ariaLabel="Confirm timeline cost"
+      ariaLabel={t("console.development.footbar.epts.confirmCost")}
       isOpen={isOpen}
       size="sm"
       onOpenChange={onOpenChange}
     >
       <ResourceDrawer
         primary={{
-          label: price ? `Fetch for ${price}` : "Fetch timeline",
+          label: price
+            ? t("console.development.footbar.epts.fetchFor", { price })
+            : t("console.development.footbar.epts.fetch"),
           onPress: () => void confirm(),
           isDisabled: !q,
           isPending: fetchEpts.isPending,
         }}
         subtitle={sessionTitle}
-        title="Fetch match timeline"
+        title={t("console.development.footbar.epts.fetchTitle")}
       >
         {quote.isError ? (
           <ErrorNote error={quote.error} onRetry={() => requestQuote(sessionId)} />
         ) : !q ? (
-          <RowsSkeleton label="Getting the price" rows={2} />
+          <RowsSkeleton label={t("console.development.footbar.epts.gettingPrice")} rows={2} />
         ) : (
           <div className="space-y-4">
             <div className="rounded-md bg-surface-secondary p-4">
-              <p className="type-label text-muted">Cost</p>
+              <p className="type-label text-muted">{t("console.development.footbar.epts.cost")}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums">{price}</p>
               <p className="type-small mt-1 text-muted">
-                {price} for this match, billed to the academy
-                {q.units > 1 ? ` (${q.units} units)` : ""}.
+                {q.units > 1
+                  ? t("console.development.footbar.epts.priceUnits", { price, units: q.units })
+                  : t("console.development.footbar.epts.price", { price })}
               </p>
             </div>
             {q.alreadyFetched ? (
               <p className="flex items-start gap-2 text-sm text-warning" role="alert">
                 <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
                 <span>
-                  <strong>Already fetched.</strong> Fetching again bills again.
+                  <strong>{t("console.development.footbar.epts.alreadyFetched")}</strong>{" "}
+                  {t("console.development.footbar.epts.billsAgain")}
                 </span>
               </p>
             ) : null}
             <DrawerFacts
               items={[
-                { label: "Footbar tier", value: TIER_LABEL[q.tier] },
+                { label: t("console.development.footbar.epts.tier"), value: TIER_LABEL[q.tier] },
                 {
-                  label: "Quote valid until",
+                  label: t("console.development.footbar.epts.validUntil"),
                   value: <span className="tabular-nums">{formatTime(q.expiresAt)}</span>,
                 },
               ]}
             />
             <p className="type-small flex items-start gap-2 text-muted">
               <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
-              Footbar prepares the timeline after you confirm; it usually takes a few seconds. Only
-              aggregates are kept — never the raw position stream.
+              {t("console.development.footbar.epts.prepareNote")}
             </p>
           </div>
         )}

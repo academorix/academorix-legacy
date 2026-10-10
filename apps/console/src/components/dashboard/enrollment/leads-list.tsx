@@ -1,21 +1,16 @@
+import { notify } from "@/components/platform/notify";
 import type { LeadView } from "@academorix/api";
 import { useMe, useMoveLead, useUpdateLead } from "@academorix/api/react";
-import {
-  LEAD_SOURCE_LABELS,
-  LEAD_STAGE_LABELS,
-  sport,
-  type Id,
-  type LeadId,
-} from "@academorix/domain";
+import { sport, type Id, type LeadId } from "@academorix/domain";
 import { CircleCheck, Person } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { useMemo } from "react";
 
+import { useI18n } from "@/lib/i18n";
+
 import { errorMessage, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatShortDate } from "../format";
-import { plural } from "../labels";
-import { notify } from "@/components/platform/notify";
-import { FollowUpChip } from "./kit";
+import { FollowUpChip, useEnrollmentLabels } from "./kit";
 
 /*
  * /enrollment/leads?view=list — the same leads as the board (the page's search and filters
@@ -58,85 +53,95 @@ const childText = (l: LeadView) => {
   return `${l.child.firstName}${a !== null ? `, ${a}` : ""}${l.sportKey ? ` · ${sport(l.sportKey).name}` : ""}`;
 };
 
-const COLUMNS: readonly ResourceColumn<LeadView>[] = [
-  {
-    id: "name",
-    header: "Name",
-    isPrimary: true,
-    sortable: true,
-    minWidth: 180,
-    value: (l) => `${l.contact.firstName} ${l.contact.lastName}`,
-    cell: (l) => (
-      <span className="flex flex-col">
-        <span className="font-medium">
-          {l.contact.firstName} {l.contact.lastName}
-        </span>
-        {l.contact.email || l.contact.phone ? (
-          <span className="type-small text-muted">{l.contact.email ?? l.contact.phone}</span>
-        ) : null}
-      </span>
-    ),
-  },
-  {
-    id: "child",
-    header: "Child / age group",
-    sortable: true,
-    minWidth: 160,
-    card: "subtitle",
-    value: (l) => childText(l),
-  },
-  {
-    id: "source",
-    header: "Source",
-    sortable: true,
-    card: "field",
-    value: (l) => LEAD_SOURCE_LABELS[l.source],
-  },
-  {
-    id: "stage",
-    header: "Stage",
-    sortable: true,
-    card: "status",
-    value: (l) => LEAD_STAGE_LABELS[l.stage],
-    cell: (l) => (
-      <span className="flex flex-wrap items-center gap-1">
-        <Chip color={STAGE_COLOR[l.stage]} size="sm" variant="soft">
-          <Chip.Label>{LEAD_STAGE_LABELS[l.stage]}</Chip.Label>
-        </Chip>
-        <FollowUpChip state={l.followUp} />
-      </span>
-    ),
-  },
-  {
-    id: "owner",
-    header: "Owner",
-    sortable: true,
-    card: "field",
-    value: (l) => l.ownerName ?? "Unassigned",
-    cell: (l) => l.ownerName ?? <span className="text-muted">Unassigned</span>,
-  },
-  {
-    id: "lastContact",
-    header: "Last contact",
-    sortable: true,
-    card: "field",
-    value: (l) => l.lastActivityAt?.slice(0, 10) ?? null,
-    cell: (l) =>
-      l.lastActivityAt ? (
-        formatShortDate(l.lastActivityAt.slice(0, 10))
-      ) : (
-        <span className="text-muted">Never</span>
-      ),
-  },
-  {
-    id: "created",
-    header: "Created",
-    sortable: true,
-    card: "field",
-    value: (l) => l.createdAt.slice(0, 10),
-    cell: (l) => formatShortDate(l.createdAt.slice(0, 10)),
-  },
-];
+function useColumns(): readonly ResourceColumn<LeadView>[] {
+  const { t } = useI18n();
+  const labels = useEnrollmentLabels();
+  return useMemo(
+    () => [
+      {
+        id: "name",
+        header: t("console.enrollment.list.name"),
+        isPrimary: true,
+        sortable: true,
+        minWidth: 180,
+        value: (l) => `${l.contact.firstName} ${l.contact.lastName}`,
+        cell: (l) => (
+          <span className="flex flex-col">
+            <span className="font-medium">
+              {l.contact.firstName} {l.contact.lastName}
+            </span>
+            {l.contact.email || l.contact.phone ? (
+              <span className="type-small text-muted">{l.contact.email ?? l.contact.phone}</span>
+            ) : null}
+          </span>
+        ),
+      },
+      {
+        id: "child",
+        header: t("console.enrollment.list.child"),
+        sortable: true,
+        minWidth: 160,
+        card: "subtitle",
+        value: (l) => childText(l),
+      },
+      {
+        id: "source",
+        header: t("console.enrollment.list.source"),
+        sortable: true,
+        card: "field",
+        value: (l) => labels.leadSource(l.source),
+      },
+      {
+        id: "stage",
+        header: t("console.enrollment.list.stage"),
+        sortable: true,
+        card: "status",
+        value: (l) => labels.leadStage(l.stage),
+        cell: (l) => (
+          <span className="flex flex-wrap items-center gap-1">
+            <Chip color={STAGE_COLOR[l.stage]} size="sm" variant="soft">
+              <Chip.Label>{labels.leadStage(l.stage)}</Chip.Label>
+            </Chip>
+            <FollowUpChip state={l.followUp} />
+          </span>
+        ),
+      },
+      {
+        id: "owner",
+        header: t("console.enrollment.list.owner"),
+        sortable: true,
+        card: "field",
+        value: (l) => l.ownerName ?? t("console.enrollment.list.unassigned"),
+        cell: (l) =>
+          l.ownerName ?? (
+            <span className="text-muted">{t("console.enrollment.list.unassigned")}</span>
+          ),
+      },
+      {
+        id: "lastContact",
+        header: t("console.enrollment.list.lastContact"),
+        sortable: true,
+        card: "field",
+        value: (l) => l.lastActivityAt?.slice(0, 10) ?? null,
+        cell: (l) =>
+          l.lastActivityAt ? (
+            formatShortDate(l.lastActivityAt.slice(0, 10))
+          ) : (
+            <span className="text-muted">{t("console.enrollment.list.never")}</span>
+          ),
+      },
+      {
+        id: "created",
+        header: t("console.enrollment.list.created"),
+        sortable: true,
+        card: "field",
+        value: (l) => l.createdAt.slice(0, 10),
+        cell: (l) => formatShortDate(l.createdAt.slice(0, 10)),
+      },
+    ],
+    [t, labels],
+  );
+}
 
 export function LeadsList({
   leads,
@@ -157,6 +162,8 @@ export function LeadsList({
   };
   onOpen: (lead: LeadView) => void;
 }) {
+  const { t } = useI18n();
+  const columns = useColumns();
   const me = useMe();
   const move = useMoveLead();
   const update = useUpdateLead();
@@ -186,9 +193,11 @@ export function LeadsList({
     const skipped = rows.length - ok.length;
     if (moved)
       notify.success(
-        `${plural(moved, "lead")} marked contacted${skipped ? ` · ${skipped} skipped (already past it or can't move)` : ""}`,
+        skipped
+          ? t("console.enrollment.list.markedContactedSkipped", { count: moved, skipped })
+          : t("console.enrollment.list.markedContacted", { count: moved }),
       );
-    else if (skipped) notify.danger("None of the selected leads can move to Contacted.");
+    else if (skipped) notify.danger(t("console.enrollment.list.noneCanMove"));
   };
 
   const assignToMe = async (rows: readonly LeadView[]) => {
@@ -207,37 +216,37 @@ export function LeadsList({
         notify.danger(`${l.contact.firstName}: ${errorMessage(e)}`);
       }
     }
-    if (done) notify.success(`${plural(done, "lead")} assigned to you`);
-    else notify.success("Those leads are already yours.");
+    if (done) notify.success(t("console.enrollment.list.assigned", { count: done }));
+    else notify.success(t("console.enrollment.list.alreadyYours"));
   };
 
   return (
     <ResourceTable<LeadView>
-      ariaLabel="Leads"
+      ariaLabel={t("console.enrollment.list.leads")}
       bulkActions={[
         {
           id: "contacted",
-          label: "Mark contacted",
+          label: t("console.enrollment.list.markContacted"),
           icon: <CircleCheck aria-hidden className="size-4" />,
           onAction: markContacted,
         },
         {
           id: "assign",
-          label: "Assign to me",
+          label: t("console.enrollment.list.assignToMe"),
           icon: <Person aria-hidden className="size-4" />,
           onAction: me.data ? assignToMe : undefined,
         },
       ]}
-      columns={COLUMNS}
+      columns={columns}
       csvFilename="leads"
       empty={
         filtered
           ? {
-              title: "No leads match",
-              description: "Try another search, or clear the filters.",
+              title: t("console.enrollment.list.noMatch"),
+              description: t("console.enrollment.list.noMatchHint"),
               pictogram: "report",
             }
-          : { title: "No leads yet", pictogram: "report" }
+          : { title: t("console.enrollment.list.empty"), pictogram: "report" }
       }
       getRowId={(l) => l.id}
       initialSort={{ column: "created", direction: "descending" }}

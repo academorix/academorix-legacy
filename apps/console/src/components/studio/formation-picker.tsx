@@ -7,12 +7,15 @@ import {
 } from "@academorix/domain";
 import { clsx } from "clsx";
 
-const PHASE_LABEL: Record<Formation["phase"], string> = {
-  shape: "Shapes",
-  attack: "Attack",
-  defence: "Defence",
-  rotation: "Rotations",
-};
+import { useT } from "@/lib/i18n";
+
+/** Catalog key per formation phase. */
+const PHASE_LABEL = {
+  shape: "console.studio.formation.phase.shape",
+  attack: "console.studio.formation.phase.attack",
+  defence: "console.studio.formation.phase.defence",
+  rotation: "console.studio.formation.phase.rotation",
+} as const satisfies Record<Formation["phase"], string>;
 
 /** A formation as dots on a mini surface outline. */
 export function FormationThumb({
@@ -69,20 +72,17 @@ export function FormationPicker({
   onPick: (f: Formation) => void;
   disabled?: boolean;
 }) {
+  const t = useT();
   const list = formationsFor(surfaceOf(surfaceId).format);
   if (!list.length)
-    return (
-      <p className="type-small text-muted">
-        No formations for this surface — place players freely.
-      </p>
-    );
+    return <p className="type-small text-muted">{t("console.studio.formation.none")}</p>;
   const phases = [...new Set(list.map((f) => f.phase))];
   return (
     <div className="space-y-3">
       {phases.map((ph) => (
         <div key={ph}>
           {phases.length > 1 ? (
-            <p className="type-label mb-1 text-muted">{PHASE_LABEL[ph]}</p>
+            <p className="type-label mb-1 text-muted">{t(PHASE_LABEL[ph])}</p>
           ) : null}
           <div className="grid grid-cols-2 gap-1.5">
             {list

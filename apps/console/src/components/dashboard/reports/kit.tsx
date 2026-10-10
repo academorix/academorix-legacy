@@ -17,6 +17,7 @@ import { Link } from "react-router";
 import { SummaryTable } from "@/components/platform/summary-table";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { Bound } from "../commerce/kit";
 import { runWithToast } from "../crud";
@@ -33,6 +34,17 @@ export function useReportsCan() {
     view: roleCan(role, "reports.view"),
     finance: roleCan(role, "reports.finance"),
     export: roleCan(role, "reports.export"),
+  };
+}
+
+/** A report's title and description in the UI language (the domain's English as fallback). */
+export function useReportText() {
+  const t = useT();
+  return {
+    title: (key: string, fallback: string) =>
+      t.dynamic(`console.ops.reports.def.${key}.title`, fallback),
+    description: (key: string, fallback: string) =>
+      t.dynamic(`console.ops.reports.def.${key}.description`, fallback),
   };
 }
 
@@ -62,20 +74,24 @@ export function ReportFilterFields({
   onChange: (f: ReportFilters) => void;
   team?: boolean;
 }) {
+  const t = useT();
   const o = catalog?.options;
   const teams = (o?.teams ?? []).filter(
-    (t) =>
-      (!value.branchScopeId || t.branchScopeId === value.branchScopeId) &&
-      (!value.sportKey || t.sportKey === value.sportKey),
+    (tm) =>
+      (!value.branchScopeId || tm.branchScopeId === value.branchScopeId) &&
+      (!value.sportKey || tm.sportKey === value.sportKey),
   );
   return (
     <div className="grid w-72 gap-3">
       <Bound
         field={{
           name: "branch",
-          label: "Branch",
+          label: t("console.ops.reports.filter.branch"),
           kind: "select",
-          options: [{ id: "", label: "All branches" }, ...(o?.branches ?? [])],
+          options: [
+            { id: "", label: t("console.ops.reports.filter.allBranches") },
+            ...(o?.branches ?? []),
+          ],
         }}
         value={value.branchScopeId ?? ""}
         onChange={(v) =>
@@ -89,9 +105,12 @@ export function ReportFilterFields({
       <Bound
         field={{
           name: "sport",
-          label: "Sport",
+          label: t("console.ops.reports.filter.sport"),
           kind: "select",
-          options: [{ id: "", label: "All sports" }, ...(o?.sports ?? [])],
+          options: [
+            { id: "", label: t("console.ops.reports.filter.allSports") },
+            ...(o?.sports ?? []),
+          ],
         }}
         value={value.sportKey ?? ""}
         onChange={(v) => onChange({ ...value, sportKey: (v as string) || null, teamId: null })}
@@ -100,9 +119,9 @@ export function ReportFilterFields({
         <Bound
           field={{
             name: "team",
-            label: "Team",
+            label: t("console.ops.reports.filter.team"),
             kind: "select",
-            options: [{ id: "", label: "All teams" }, ...teams],
+            options: [{ id: "", label: t("console.ops.reports.filter.allTeams") }, ...teams],
           }}
           value={value.teamId ?? ""}
           onChange={(v) =>
@@ -117,7 +136,14 @@ export function ReportFilterFields({
 export const filterCount = (f: ReportFilters) =>
   [f.branchScopeId, f.sportKey, f.teamId].filter(Boolean).length;
 
-export const PERIOD_OPTIONS = REPORT_PERIODS.map((p) => ({ id: p.id, label: p.label }));
+/** The report periods with their labels in the UI language. */
+export function usePeriodOptions() {
+  const t = useT();
+  return REPORT_PERIODS.map((p) => ({
+    id: p.id,
+    label: t.dynamic(`console.ops.reports.period.${p.id}`, p.label),
+  }));
+}
 
 export function PeriodSelect({
   value,
@@ -126,10 +152,17 @@ export function PeriodSelect({
   value: ReportFilters["period"];
   onChange: (p: ReportFilters["period"]) => void;
 }) {
+  const t = useT();
+  const options = usePeriodOptions();
   return (
     <div className="w-44">
       <Bound
-        field={{ name: "period", label: "Period", kind: "select", options: PERIOD_OPTIONS }}
+        field={{
+          name: "period",
+          label: t("console.ops.reports.filter.period"),
+          kind: "select",
+          options,
+        }}
         value={value}
         onChange={(v) => onChange(v as ReportFilters["period"])}
       />
@@ -151,8 +184,9 @@ export function ReportDataTable({
   rowHref?: (i: number) => string | null;
   rowKeys?: readonly string[];
 }) {
+  const t = useT();
   if (table.rows.length === 0)
-    return <p className="type-small text-muted">No rows for these filters.</p>;
+    return <p className="type-small text-muted">{t("console.ops.reports.noRows")}</p>;
   const rows = table.rows as ReportCell[][];
   return (
     <SummaryTable
@@ -189,12 +223,13 @@ export function ChartWithTable({
   table: ReportTable;
   caption: string;
 }) {
+  const t = useT();
   return (
     <div>
       {chart}
       <details className="mt-3 text-sm print:hidden">
         <summary className="type-small cursor-pointer text-muted select-none">
-          Show as table
+          {t("console.ops.reports.showAsTable")}
         </summary>
         <div className="mt-2">
           <ReportDataTable caption={caption} table={table} />
@@ -224,12 +259,13 @@ export function ExportButtons({
   input: Parameters<ReturnType<typeof useExportReport>["mutateAsync"]>[0];
   canExport: boolean;
 }) {
+  const t = useT();
   const ex = useExportReport();
   return (
     <div className="flex items-center gap-2 print:hidden">
       <Button size="sm" variant="secondary" onPress={() => window.print()}>
         <Printer aria-hidden className="size-4" />
-        Print / PDF
+        {t("console.ops.reports.print")}
       </Button>
       {canExport ? (
         <Button
@@ -237,11 +273,14 @@ export function ExportButtons({
           size="sm"
           variant="secondary"
           onPress={() =>
-            void runWithToast(() => ex.mutateAsync(input).then(downloadCsv), "CSV downloaded")
+            void runWithToast(
+              () => ex.mutateAsync(input).then(downloadCsv),
+              t("console.ops.reports.csvDownloaded"),
+            )
           }
         >
           <ArrowDownToLine aria-hidden className="size-4" />
-          Export CSV
+          {t("console.ops.reports.exportCsv")}
         </Button>
       ) : null}
     </div>
@@ -278,6 +317,7 @@ export function PrintHeader({
   generatedAt: string;
 }) {
   // The academy's own name (never a demo tenant's) on the printout.
+  const { t, format } = useI18n();
   const me = useConsoleSession().me;
   const academy = me?.memberships.find((m) => m.tenant.id === me.activeTenantId)?.tenant.name;
   return (
@@ -285,7 +325,7 @@ export function PrintHeader({
       <p className="type-label text-muted">{academy ? `${academy} · Academorix` : "Academorix"}</p>
       <h1 className="text-xl font-semibold">{title}</h1>
       <p className="type-small text-muted">
-        {scope} · generated {new Date(generatedAt).toLocaleString("en")}
+        {scope} · {t("console.ops.reports.generated", { time: format.dateTime(generatedAt) })}
       </p>
     </header>
   );

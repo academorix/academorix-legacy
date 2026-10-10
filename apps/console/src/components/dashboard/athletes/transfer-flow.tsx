@@ -1,3 +1,4 @@
+import { errorSentence, notify } from "@/components/platform/notify";
 import type { AdminAthleteDetail, AdminTeamRow } from "@academorix/api";
 import {
   useAdminAthlete,
@@ -8,9 +9,12 @@ import {
 } from "@academorix/api/react";
 import { fullName, type Id, type IsoDate } from "@academorix/domain";
 import { Description, Label, Switch } from "@heroui/react";
-import { errorSentence, notify } from "@/components/platform/notify";
+import type { Translate } from "@academorix/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo } from "react";
 import { useParams, useSearchParams } from "react-router";
+
+import { useI18n, useT } from "@/lib/i18n";
 
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";
@@ -50,12 +54,12 @@ interface TransferData {
   preselect: string | null;
 }
 
-const ROLE_LABEL: Record<string, string> = {
-  owner: "owner",
-  admin: "admin",
-  branch_manager: "branch manager",
-  front_desk: "front desk",
-  finance: "finance",
+const ROLE_LABEL: Record<string, AcademorixMessageKey> = {
+  owner: "console.athletes.transfer.role.owner",
+  admin: "console.athletes.transfer.role.admin",
+  branch_manager: "console.athletes.transfer.role.branchManager",
+  front_desk: "console.athletes.transfer.role.frontDesk",
+  finance: "console.athletes.transfer.role.finance",
 };
 
 function Toggle({
@@ -97,6 +101,7 @@ function usePreview(v: TransferValues) {
 }
 
 function TargetPreview({ values, set }: StepRenderProps<TransferValues, TransferData>) {
+  const t = useT();
   const preview = usePreview(values);
   const p = values.toTeamId ? preview.data : undefined;
   const blocked = p?.blockedReason ?? null;
@@ -118,14 +123,19 @@ function TargetPreview({ values, set }: StepRenderProps<TransferValues, Transfer
   if (!p)
     return (
       <p aria-busy="true" className="type-small text-muted" role="status">
-        Checking the move…
+        {t("console.athletes.transfer.checking")}
       </p>
     );
   return (
-    <section aria-label="The move" className="space-y-2 rounded-lg border border-separator p-4">
+    <section
+      aria-label={t("console.athletes.transfer.theMove")}
+      className="space-y-2 rounded-lg border border-separator p-4"
+    >
       <p className="font-semibold">
-        {p.kind === "branch" ? "Branch move" : "Team move"}:{" "}
-        <FromTo from={p.from.team.name} to={p.to.team.name} />
+        {p.kind === "branch"
+          ? t("console.athletes.transfer.branchMove")
+          : t("console.athletes.transfer.teamMove")}
+        : <FromTo from={p.from.team.name} to={p.to.team.name} />
       </p>
       <p className="type-small text-muted">
         <FromTo from={p.from.branchName} to={p.to.branchName} /> · <bdi>{p.to.seasonName}</bdi>
@@ -141,40 +151,36 @@ function TargetPreview({ values, set }: StepRenderProps<TransferValues, Transfer
 }
 
 function ApprovalStep({ values, data, set }: StepRenderProps<TransferValues, TransferData>) {
+  const { t, formatLocale } = useI18n();
   const preview = usePreview(values);
   const roles = preview.data?.approverRoles ?? ["owner", "admin", "branch_manager"];
-  const list = roles.map((r) => ROLE_LABEL[r] ?? r);
-  const who = list.length > 1 ? `${list.slice(0, -1).join(", ")} or ${list.at(-1)}` : list[0];
+  const list = roles.map((r) => (ROLE_LABEL[r] ? t(ROLE_LABEL[r]) : r));
+  const who = new Intl.ListFormat(formatLocale, { type: "disjunction" }).format(list);
   return (
     <div className="space-y-3">
-      <StepNote>
-        Every transfer needs approval by an {who}. Once approved it completes on the effective date
-        — the old enrollment closes and a new one opens.
-      </StepNote>
+      <StepNote>{t("console.athletes.transfer.approvalNote", { who })}</StepNote>
       {data.detail.can.decideTransfers ? (
         <Toggle
-          help="You're an approver — skip the approval queue."
+          help={t("console.athletes.transfer.approveNowHint")}
           isSelected={values.approveNow}
-          label="Approve it now"
+          label={t("console.athletes.transfer.approveNow")}
           onChange={(on) => set("approveNow", on)}
         />
       ) : (
-        <StepNote>
-          It goes to the approval queue; you'll see the decision on the athlete's profile.
-        </StepNote>
+        <StepNote>{t("console.athletes.transfer.queueNote")}</StepNote>
       )}
     </div>
   );
 }
 
-function buildTransferFlow() {
+function buildTransferFlow(t: Translate<AcademorixMessageKey>) {
   return defineCreateFlow<TransferValues, TransferData>({
     id: "m2.transfer",
     resource: "transfers",
     tier: "focus",
     module: "M2",
-    title: "Transfer athlete",
-    submitLabel: "Request transfer",
+    title: t("console.athletes.transfer.title"),
+    submitLabel: t("console.athletes.enrollments.requestTransfer"),
     review: true,
     initialValues: (d) => {
       const active = d.detail.enrollments.filter((e) => e.endedOn === null);
@@ -196,12 +202,12 @@ function buildTransferFlow() {
     steps: [
       {
         id: "from",
-        title: "From",
-        description: "The placement the athlete leaves.",
+        title: t("console.athletes.transfer.from"),
+        description: t("console.athletes.transfer.fromHint"),
         fields: (d) => [
           {
             name: "enrollmentId",
-            label: "Current team",
+            label: t("console.athletes.transfer.currentTeam"),
             kind: "select",
             required: true,
             wide: true,
@@ -216,64 +222,86 @@ function buildTransferFlow() {
       },
       {
         id: "to",
-        title: "To",
-        description: "Same sport — another team here, or another branch.",
+        title: t("console.athletes.transfer.to"),
+        description: t("console.athletes.transfer.toHint"),
         fields: (d, v) => {
           const from = d.detail.enrollments.find((e) => e.id === v.enrollmentId);
           return [
             {
               name: "toTeamId",
-              label: "New team",
+              label: t("console.athletes.transfer.newTeam"),
               kind: "select",
               required: true,
               wide: true,
               options: d.teams
                 .filter(
-                  (t) =>
-                    t.team.status !== "archived" &&
-                    t.team.id !== from?.teamId &&
-                    (!from || t.team.sportKey === from.team.sportKey),
+                  (r) =>
+                    r.team.status !== "archived" &&
+                    r.team.id !== from?.teamId &&
+                    (!from || r.team.sportKey === from.team.sportKey),
                 )
-                .map((t) => ({
-                  id: t.team.id as string,
-                  label: `${t.team.name} · ${t.branchName}`,
+                .map((r) => ({
+                  id: r.team.id as string,
+                  label: `${r.team.name} · ${r.branchName}`,
                 }))
                 .sort((a, b) => a.label.localeCompare(b.label)),
             },
             {
               name: "effectiveOn",
-              label: "Effective from",
+              label: t("console.athletes.transfer.effectiveFrom"),
               kind: "date",
               required: true,
-              description: "Completes on this date once approved.",
+              description: t("console.athletes.transfer.effectiveFromHint"),
             },
-            { name: "reason", label: "Reason", kind: "textarea", required: true },
+            {
+              name: "reason",
+              label: t("console.athletes.statusAction.reason"),
+              kind: "textarea",
+              required: true,
+            },
           ];
         },
         render: (p) => <TargetPreview {...p} />,
         validate: (v): Record<string, string> => (v.blocked ? { toTeamId: v.blocked } : {}),
         summarize: (v) =>
           v.kind
-            ? [{ label: "Kind", value: v.kind === "branch" ? "Branch move" : "Team move" }]
+            ? [
+                {
+                  label: t("console.athletes.transfer.kind"),
+                  value:
+                    v.kind === "branch"
+                      ? t("console.athletes.transfer.branchMove")
+                      : t("console.athletes.transfer.teamMove"),
+                },
+              ]
             : [],
       },
       {
         id: "carry",
-        title: "What carries over",
-        description: "What the new enrollment inherits from the old one.",
+        title: t("console.athletes.transfer.carry"),
+        description: t("console.athletes.transfer.carryHint"),
         render: ({ values, set }) => (
           <div className="space-y-3">
             {values.kind === "branch" ? (
-              <StepNote>
-                Branch moves leave per-branch data (skill ratings) behind by default — each branch
-                keeps its own.
-              </StepNote>
+              <StepNote>{t("console.athletes.transfer.branchCarryNote")}</StepNote>
             ) : null}
             {(
               [
-                ["attributes", "Skill ratings", "The athlete card's attribute values."],
-                ["squadRole", "Squad role", "Captain stays captain."],
-                ["jerseyNumber", "Jersey number", "Only if it's free in the new team."],
+                [
+                  "attributes",
+                  t("console.athletes.transfer.skillRatings"),
+                  t("console.athletes.transfer.skillRatingsHint"),
+                ],
+                [
+                  "squadRole",
+                  t("console.athletes.register.squadRole"),
+                  t("console.athletes.transfer.squadRoleHint"),
+                ],
+                [
+                  "jerseyNumber",
+                  t("console.athletes.register.jerseyNumber"),
+                  t("console.athletes.transfer.jerseyNumberHint"),
+                ],
               ] as const
             ).map(([key, label, help]) => (
               <Toggle
@@ -291,26 +319,28 @@ function buildTransferFlow() {
         ),
         summarize: (v) => [
           {
-            label: "Carries over",
+            label: t("console.athletes.transfer.carriesOver"),
             value:
               [
-                v.attributes && "skill ratings",
-                v.squadRole && "squad role",
-                v.jerseyNumber && "jersey number",
+                v.attributes && t("console.athletes.transfer.skillRatings").toLowerCase(),
+                v.squadRole && t("console.athletes.register.squadRole").toLowerCase(),
+                v.jerseyNumber && t("console.athletes.register.jerseyNumber").toLowerCase(),
               ]
                 .filter(Boolean)
-                .join(", ") || "Nothing",
+                .join(", ") || t("console.athletes.transfer.nothing"),
           },
         ],
       },
       {
         id: "approval",
-        title: "Approval",
+        title: t("console.athletes.transfer.approval"),
         render: (p) => <ApprovalStep {...p} />,
         summarize: (v) => [
           {
-            label: "Approval",
-            value: v.approveNow ? "Approved by you now" : "Goes to the approval queue",
+            label: t("console.athletes.transfer.approval"),
+            value: v.approveNow
+              ? t("console.athletes.transfer.approvedByYou")
+              : t("console.athletes.transfer.toQueue"),
           },
         ],
       },
@@ -325,7 +355,8 @@ export function TransferRoute() {
   const teams = useAdminTeams();
   const request = useRequestTransfer();
   const decide = useDecideTransfer();
-  const flow = useMemo(buildTransferFlow, []);
+  const tr = useT();
+  const flow = useMemo(() => buildTransferFlow(tr), [tr]);
 
   const data: TransferData | undefined =
     detail.data && teams.data
@@ -360,8 +391,8 @@ export function TransferRoute() {
         }
         notify.success(
           v.approveNow
-            ? `Transfer approved — effective ${formatDate(t.effectiveOn)}`
-            : "Transfer requested",
+            ? tr("console.athletes.transfer.approvedEffective", { date: formatDate(t.effectiveOn) })
+            : tr("console.athletes.transfer.requested"),
         );
       }}
     />

@@ -7,6 +7,8 @@ import { clsx } from "clsx";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { NavLink } from "react-router";
 
+import { useT } from "@/lib/i18n";
+
 import { errorMessage } from "@/components/dashboard/crud/use-resource";
 import { notify } from "@/components/platform/notify";
 import { formatShortDate, formatTimeRange } from "@/components/dashboard/format";
@@ -187,12 +189,13 @@ export function SelectInput<T extends string>({
 
 /** Section links shared by every Studio page. */
 export function StudioNav() {
+  const t = useT();
   const links = [
-    { to: "/studio", label: "Boards & plans", end: true },
-    { to: "/studio/drills", label: "Drill library", end: false },
+    { to: "/studio", label: t("console.studio.kit.boardsAndPlans"), end: true },
+    { to: "/studio/drills", label: t("console.studio.kit.drillLibrary"), end: false },
   ];
   return (
-    <nav aria-label="Coach Studio" className="flex flex-wrap gap-1">
+    <nav aria-label={t("console.studio.kit.coachStudio")} className="flex flex-wrap gap-1">
       {links.map((l) => (
         <NavLink
           key={l.to}
@@ -214,6 +217,7 @@ export function StudioNav() {
 
 /** RSVP / availability / eligibility for a squad member — words + icon, never colour alone. */
 export function PlayerStatus({ p, compact }: { p: StudioPlayer; compact?: boolean }) {
+  const t = useT();
   const items: {
     key: string;
     icon: ReactNode;
@@ -224,46 +228,48 @@ export function PlayerStatus({ p, compact }: { p: StudioPlayer; compact?: boolea
     items.push({
       key: "av",
       icon: <HeartCrack aria-hidden className="size-3" />,
-      label: p.availabilityNote ?? "Unavailable",
+      label: p.availabilityNote ?? t("console.studio.kit.unavailable"),
       tone: "danger",
     });
   else if (p.availability === "doubtful")
     items.push({
       key: "av",
       icon: <CircleExclamationFill aria-hidden className="size-3" />,
-      label: p.availabilityNote ?? "Doubtful",
+      label: p.availabilityNote ?? t("console.studio.kit.doubtful"),
       tone: "warning",
     });
   if (p.eligibility === "ineligible")
     items.push({
       key: "el",
       icon: <CircleExclamationFill aria-hidden className="size-3" />,
-      label: "Ineligible",
+      label: t("console.studio.kit.ineligible"),
       tone: "danger",
     });
   else if (p.eligibility === "action_needed")
     items.push({
       key: "el",
       icon: <CircleExclamationFill aria-hidden className="size-3" />,
-      label: "Documents due",
+      label: t("console.studio.kit.documentsDue"),
       tone: "warning",
     });
   if (p.rsvp === "confirmed")
     items.push({
       key: "rsvp",
       icon: <CircleCheckFill aria-hidden className="size-3" />,
-      label: "Going",
+      label: t("console.studio.kit.going"),
       tone: "success",
     });
   else if (p.rsvp === "pending")
     items.push({
       key: "rsvp",
       icon: <Clock aria-hidden className="size-3" />,
-      label: "No reply",
+      label: t("console.studio.kit.noReply"),
       tone: "default",
     });
   if (!items.length)
-    return compact ? null : <span className="type-small text-muted">Available</span>;
+    return compact ? null : (
+      <span className="type-small text-muted">{t("console.studio.kit.available")}</span>
+    );
   return (
     <span className="flex flex-wrap gap-1">
       {items.map((i) => (
@@ -309,6 +315,7 @@ export function SessionAttach({
   session: StudioSessionRef | null;
   canEdit: boolean;
 }) {
+  const t = useT();
   const { sessions, isLoading } = useTeamSessions(teamId, kind === "lineup" ? "match" : undefined);
   const attach = useAttachToSession();
   const [pick, setPick] = useState<string>("");
@@ -317,7 +324,9 @@ export function SessionAttach({
   if (!teamId)
     return (
       <p className="type-small text-muted">
-        Pick a team to attach this {kind} to one of its sessions.
+        {kind === "lineup"
+          ? t("console.studio.kit.pickTeamLineup")
+          : t("console.studio.kit.pickTeamPlan")}
       </p>
     );
 
@@ -326,8 +335,10 @@ export function SessionAttach({
       { kind, id: itemId, eventId },
       {
         onSuccess: () =>
-          notify.success(eventId ? "Attached to the session" : "Detached from the session"),
-        onError: (e) => notify.apiError(e),
+          notify.success(
+            eventId ? t("console.studio.kit.attached") : t("console.studio.kit.detached"),
+          ),
+        onError: (e) => toastError(t("console.studio.kit.attachFailed"), e),
       },
     );
 
@@ -342,21 +353,30 @@ export function SessionAttach({
           </span>
         </p>
       ) : (
-        <p className="type-small text-muted">Not attached to a session yet.</p>
+        <p className="type-small text-muted">{t("console.studio.kit.notAttached")}</p>
       )}
       {canEdit ? (
         <div className="flex flex-wrap items-end gap-2">
           <SelectInput
             className="min-w-52 flex-1"
             disabled={isLoading || !sessions.length}
-            label={kind === "lineup" ? "Match" : "Session"}
+            label={
+              kind === "lineup" ? t("console.studio.kit.match") : t("console.studio.kit.session")
+            }
             options={
               sessions.length
                 ? sessions.map((s) => ({
                     id: s.id,
-                    label: `${formatShortDate(s.startsAt)} · ${s.title}${s.id === session?.id ? " (attached)" : ""}`,
+                    label: `${formatShortDate(s.startsAt)} · ${s.title}${s.id === session?.id ? ` ${t("console.studio.kit.attachedSuffix")}` : ""}`,
                   }))
-                : [{ id: "", label: isLoading ? "Loading sessions…" : "No upcoming sessions" }]
+                : [
+                    {
+                      id: "",
+                      label: isLoading
+                        ? t("console.studio.kit.loadingSessions")
+                        : t("console.studio.kit.noUpcoming"),
+                    },
+                  ]
             }
             value={choose}
             onChange={setPick}
@@ -366,7 +386,7 @@ export function SessionAttach({
             size="sm"
             onPress={() => run(choose as Id<"event">)}
           >
-            {session ? "Move here" : "Attach to session"}
+            {session ? t("console.studio.kit.moveHere") : t("console.studio.kit.attachToSession")}
           </Button>
           {session ? (
             <Button
@@ -375,7 +395,7 @@ export function SessionAttach({
               variant="secondary"
               onPress={() => run(null)}
             >
-              Detach
+              {t("console.studio.kit.detach")}
             </Button>
           ) : null}
         </div>

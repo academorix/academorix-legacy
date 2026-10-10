@@ -5,6 +5,8 @@ import { toast } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import { useT } from "@/lib/i18n";
+
 import type { FieldValue, FormField, FormValues } from "../crud/types";
 import {
   ContextualSaveBar,
@@ -14,7 +16,7 @@ import {
   SettingsPage,
 } from "../settings/kit";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { errorText, fieldErrors } from "./kit";
+import { fieldErrors, useCommerceToasts } from "./kit";
 
 /*
  * Settings → Memberships & discounts (/settings/memberships): the academy-wide commerce
@@ -89,6 +91,8 @@ const ERROR_FIELD: Record<string, string> = {
 };
 
 export function MembershipsSettingsPage() {
+  const t = useT();
+  const { errorText } = useCommerceToasts();
   const q = useCommerceSettings();
   const update = useUpdateCommerceSettings();
   const [draft, setDraft] = useState<Values>({});
@@ -100,7 +104,7 @@ export function MembershipsSettingsPage() {
     ? Object.keys(draft).some((k) => JSON.stringify(draft[k]) !== JSON.stringify(baseline[k]))
     : false;
 
-  const title = "Memberships & discounts";
+  const title = t("console.commerce.settings.memberships.title");
   if (q.isError)
     return (
       <SettingsPage title={title}>
@@ -110,7 +114,7 @@ export function MembershipsSettingsPage() {
   if (!q.data || !baseline)
     return (
       <SettingsPage title={title}>
-        <RowsSkeleton label="Loading settings" rows={6} />
+        <RowsSkeleton label={t("console.commerce.settings.memberships.loading")} rows={6} />
       </SettingsPage>
     );
 
@@ -124,12 +128,14 @@ export function MembershipsSettingsPage() {
   const localErrors = (): Record<string, string> => {
     const e: Record<string, string> = {};
     for (const k of ["secondChildPct", "thirdPlusPct"])
-      if (num(values[k]) < 0 || num(values[k]) > 50) e[k] = "0–50%.";
+      if (num(values[k]) < 0 || num(values[k]) > 50)
+        e[k] = t("console.commerce.settings.memberships.error.pct");
     if (parseList(String(values.reminderDays ?? "")) === null)
-      e.reminderDays = "Whole days, comma separated (e.g. -3, 0, 3).";
+      e.reminderDays = t("console.commerce.settings.memberships.error.reminderDays");
     if (parseList(String(values.retryDays ?? "")) === null)
-      e.retryDays = "Whole days, comma separated.";
-    if (num(values.freezeMin) > num(values.freezeMax)) e.freezeMax = "At least the minimum.";
+      e.retryDays = t("console.commerce.settings.memberships.error.retryDays");
+    if (num(values.freezeMin) > num(values.freezeMax))
+      e.freezeMax = t("console.commerce.settings.memberships.error.freezeMax");
     return e;
   };
 
@@ -140,13 +146,15 @@ export function MembershipsSettingsPage() {
     try {
       await update.mutateAsync({ patch: toPatch(values, s.currency) });
       setDraft({});
-      toast.success(`${title} saved`);
+      toast.success(t("console.commerce.settings.memberships.toast.saved"));
     } catch (err) {
       const fe = fieldErrors(err);
       const mapped: Record<string, string> = {};
       for (const [k, m] of Object.entries(fe)) mapped[ERROR_FIELD[k] ?? k] = m;
       setErrors(mapped);
-      toast.danger("Couldn't save", { description: errorText(err) });
+      toast.danger(t("console.commerce.settings.memberships.toast.couldntSave"), {
+        description: errorText(err),
+      });
     }
   };
 
@@ -162,20 +170,20 @@ export function MembershipsSettingsPage() {
 
   return (
     <SettingsPage
-      description="How memberships, discounts, refunds and late payments work across the academy."
+      description={t("console.commerce.settings.memberships.description")}
       title={title}
     >
       {!editable ? (
-        <ReadOnlyNote>View only — owners and admins can change these rules.</ReadOnlyNote>
+        <ReadOnlyNote>{t("console.commerce.settings.memberships.readOnly")}</ReadOnlyNote>
       ) : null}
       <SettingsCard
-        helper="Staff refunds above this amount wait for a second person. Family requests always need approval."
-        title="Refund approval"
+        helper={t("console.commerce.settings.memberships.refund.helper")}
+        title={t("console.commerce.settings.memberships.refund.title")}
       >
         {card([
           {
             name: "refundApprovalThreshold",
-            label: "Approval threshold",
+            label: t("console.commerce.settings.memberships.refund.threshold"),
             kind: "money",
             currency: s.currency,
           },
@@ -187,17 +195,24 @@ export function MembershipsSettingsPage() {
             className="type-small inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
             to="/discounts"
           >
-            Promo codes <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
+            {t("console.commerce.settings.memberships.sibling.promoCodes")}{" "}
+            <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
           </Link>
         }
-        helper="Applied to memberships and session packs, by child order in the household (the first child pays full)."
-        title="Sibling discount"
+        helper={t("console.commerce.settings.memberships.sibling.helper")}
+        title={t("console.commerce.settings.memberships.sibling.title")}
       >
         {card([
-          { name: "secondChildPct", label: "Second child (%)", kind: "number", min: 0, max: 50 },
+          {
+            name: "secondChildPct",
+            label: t("console.commerce.settings.memberships.sibling.second"),
+            kind: "number",
+            min: 0,
+            max: 50,
+          },
           {
             name: "thirdPlusPct",
-            label: "Third child and more (%)",
+            label: t("console.commerce.settings.memberships.sibling.thirdPlus"),
             kind: "number",
             min: 0,
             max: 50,
@@ -205,67 +220,95 @@ export function MembershipsSettingsPage() {
         ])}
       </SettingsCard>
       <SettingsCard
-        helper="Families can pause a membership; the period end and next bill move out by the frozen days."
-        title="Freeze policy"
+        helper={t("console.commerce.settings.memberships.freeze.helper")}
+        title={t("console.commerce.settings.memberships.freeze.title")}
       >
         {card([
-          { name: "freezeMin", label: "Shortest freeze (days)", kind: "number", min: 1 },
-          { name: "freezeMax", label: "Longest freeze (days)", kind: "number", min: 1 },
-          { name: "freezeYear", label: "Days per rolling year", kind: "number", min: 1 },
-          { name: "freezeNotice", label: "Notice (days)", kind: "number", min: 0 },
+          {
+            name: "freezeMin",
+            label: t("console.commerce.settings.memberships.freeze.min"),
+            kind: "number",
+            min: 1,
+          },
+          {
+            name: "freezeMax",
+            label: t("console.commerce.settings.memberships.freeze.max"),
+            kind: "number",
+            min: 1,
+          },
+          {
+            name: "freezeYear",
+            label: t("console.commerce.settings.memberships.freeze.year"),
+            kind: "number",
+            min: 1,
+          },
+          {
+            name: "freezeNotice",
+            label: t("console.commerce.settings.memberships.freeze.notice"),
+            kind: "number",
+            min: 0,
+          },
         ])}
       </SettingsCard>
       <SettingsCard
-        helper="Days relative to the due date (negative = before). Card retries only apply with autopay."
-        title="Dunning schedule"
+        helper={t("console.commerce.settings.memberships.dunning.helper")}
+        title={t("console.commerce.settings.memberships.dunning.title")}
       >
         {card([
           {
             name: "reminderDays",
-            label: "Reminders on days",
+            label: t("console.commerce.settings.memberships.dunning.reminders"),
             kind: "text",
             placeholder: "-3, 0, 3, 7",
           },
           {
             name: "retryDays",
-            label: "Retry the card on days",
+            label: t("console.commerce.settings.memberships.dunning.retries"),
             kind: "text",
             placeholder: "1, 3, 7",
           },
           {
             name: "suspendAfterDays",
-            label: "Suspend after (days)",
+            label: t("console.commerce.settings.memberships.dunning.suspend"),
             kind: "number",
             min: 3,
             max: 90,
-            description: "A final notice goes out two days before.",
+            description: t("console.commerce.settings.memberships.dunning.suspendHint"),
           },
         ])}
       </SettingsCard>
-      <SettingsCard title="Billing">
+      <SettingsCard title={t("console.commerce.settings.memberships.billing.title")}>
         {card([
           {
             name: "prorateFirstPeriod",
-            label: "Pro-rate the first period",
+            label: t("console.commerce.settings.memberships.billing.prorate"),
             kind: "switch",
             wide: true,
-            description: "A membership that starts mid-period is charged only for the days left.",
+            description: t("console.commerce.settings.memberships.billing.prorateHint"),
           },
           {
             name: "maxInstalments",
-            label: "Most instalments in a plan",
+            label: t("console.commerce.settings.memberships.billing.maxInstalments"),
             kind: "number",
             min: 2,
             max: 12,
           },
         ])}
       </SettingsCard>
-      <SettingsCard helper="Credit given for a missed or cancelled session." title="Make-up credit">
+      <SettingsCard
+        helper={t("console.commerce.settings.memberships.makeUp.helper")}
+        title={t("console.commerce.settings.memberships.makeUp.title")}
+      >
         {card([
-          { name: "makeUpNever", label: "Never expires", kind: "switch", wide: true },
+          {
+            name: "makeUpNever",
+            label: t("console.commerce.settings.memberships.makeUp.never"),
+            kind: "switch",
+            wide: true,
+          },
           {
             name: "makeUpCreditExpiryDays",
-            label: "Expires after (days)",
+            label: t("console.commerce.settings.memberships.makeUp.expires"),
             kind: "number",
             min: 7,
             max: 730,

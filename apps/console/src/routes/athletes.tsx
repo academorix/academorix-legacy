@@ -79,8 +79,10 @@ export function RegisterAthleteRoute() {
             notify.warning(t("files.register.notAttached"), {
               description: t("files.register.notAttachedHelp"),
             });
-          notify.success(`${fullName(r.athlete)} registered`, {
-            description: r.invoice ? `First invoice ${r.invoice.number} issued` : undefined,
+          notify.success(t("console.athletes.register.registered", { name: fullName(r.athlete) }), {
+            description: r.invoice
+              ? t("console.athletes.register.invoiceIssued", { number: r.invoice.number })
+              : undefined,
           });
           return { to: `/athletes/${r.athlete.id}` };
         } catch (e) {
@@ -88,9 +90,10 @@ export function RegisterAthleteRoute() {
             serverErrors.current = { sig: JSON.stringify(draft), errors: e.details };
             throw new ApiError(
               "invalid_argument",
-              `Check ${e.details.length === 1 ? "this field" : `${e.details.length} fields`}: ${e.details
-                .map((d) => d.message)
-                .join("; ")}. Press “Register athlete” again to go to it.`,
+              t("console.athletes.register.checkFields", {
+                count: e.details.length,
+                messages: e.details.map((d) => d.message).join("; "),
+              }),
               e.details,
             );
           }

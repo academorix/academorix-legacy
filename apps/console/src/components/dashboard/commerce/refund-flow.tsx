@@ -2,10 +2,12 @@ import { newIdempotencyKey, type AdminOrderRow } from "@academorix/api";
 import { useIssueRefund, useOrder } from "@academorix/api/react";
 import { formatMoney, REFUND_REASONS, type OrderId, type OrderStatus } from "@academorix/domain";
 import { toast } from "@heroui/react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+
+import { useT } from "@/lib/i18n";
 
 import { CreateFlow, defineCreateFlow, type FlowMode } from "../flows";
-import { money } from "./kit";
+import { money, useCommerceLabels } from "./kit";
 
 /*
  * Issue refund — a drawer-tier CreateFlow with a Review step (it moves money). Used at
@@ -55,6 +57,7 @@ function RefundableNote({
   current: number | null;
   set: (name: "refundableMinor" | "currency", v: number | string | null) => void;
 }) {
+  const t = useT();
   const order = useOrder((orderId as OrderId | null) ?? null);
   const refundable = order.data?.refundable ?? null;
   useEffect(() => {
@@ -65,138 +68,157 @@ function RefundableNote({
   }, [refundable?.amountMinor, refundable?.currency]);
   if (!orderId) return null;
   if (!order.data)
-    return <p className="type-small text-muted">Checking what can still be refunded…</p>;
+    return <p className="type-small text-muted">{t("console.commerce.refunds.flow.checking")}</p>;
   return (
     <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
-      Paid on this order:{" "}
+      {t("console.commerce.refunds.flow.paidOnOrder")}{" "}
       <span className="type-data">
         {money({
           amountMinor: order.data.paidByCard.amountMinor + order.data.paidFromWallet.amountMinor,
           currency: order.data.currency,
         })}
       </span>
-      {" · "}still refundable:{" "}
+      {" · "}
+      {t("console.commerce.refunds.flow.stillRefundableInline")}{" "}
       <span className="type-data font-semibold">{money(order.data.refundable)}</span>
       {order.data.refunds.some((r) => r.status === "pending_approval")
-        ? " (pending requests already count against it)"
+        ? ` ${t("console.commerce.refunds.flow.pendingCount")}`
         : ""}
     </p>
   );
 }
 
-export const refundFlow = defineCreateFlow<RefundFlowValues, RefundFlowData>({
-  id: "commerce.refund",
-  resource: "commerce-refunds",
-  tier: "drawer",
-  module: "M6",
-  title: "Issue refund",
-  description:
-    "Refund to the card or to the family's wallet. Over the threshold it waits for a second approver.",
-  submitLabel: "Issue refund",
-  review: true,
-  draft: false,
-  initialValues: (d) => ({
-    orderId: d.presetOrderId,
-    amountMinor: null,
-    destination: "card",
-    reason: null,
-    note: "",
-    refundableMinor: d.presetRefundable?.amountMinor ?? null,
-    currency:
-      d.presetRefundable?.currency ??
-      d.orders.find((o) => o.id === d.presetOrderId)?.total.currency ??
-      null,
-    idempotencyKey: newIdempotencyKey(),
-  }),
-  steps: [
-    {
-      id: "refund",
-      title: "Refund",
-      fields: (d, v) => {
-        const currency =
-          v.currency ?? d.orders.find((o) => o.id === v.orderId)?.total.currency ?? "AED";
-        return [
-          ...(d.presetOrderId
-            ? []
-            : [
+function useRefundFlow() {
+  const t = useT();
+  const L = useCommerceLabels();
+  return useMemo(
+    () =>
+      defineCreateFlow<RefundFlowValues, RefundFlowData>({
+        id: "commerce.refund",
+        resource: "commerce-refunds",
+        tier: "drawer",
+        module: "M6",
+        title: t("console.commerce.refunds.flow.title"),
+        description: t("console.commerce.refunds.flow.description"),
+        submitLabel: t("console.commerce.refunds.flow.title"),
+        review: true,
+        draft: false,
+        initialValues: (d) => ({
+          orderId: d.presetOrderId,
+          amountMinor: null,
+          destination: "card",
+          reason: null,
+          note: "",
+          refundableMinor: d.presetRefundable?.amountMinor ?? null,
+          currency:
+            d.presetRefundable?.currency ??
+            d.orders.find((o) => o.id === d.presetOrderId)?.total.currency ??
+            null,
+          idempotencyKey: newIdempotencyKey(),
+        }),
+        steps: [
+          {
+            id: "refund",
+            title: t("console.commerce.refunds.flow.step"),
+            fields: (d, v) => {
+              const currency =
+                v.currency ?? d.orders.find((o) => o.id === v.orderId)?.total.currency ?? "AED";
+              return [
+                ...(d.presetOrderId
+                  ? []
+                  : [
+                      {
+                        name: "orderId",
+                        label: t("console.commerce.refunds.flow.order"),
+                        kind: "select" as const,
+                        required: true,
+                        wide: true,
+                        options: refundableOrders(d.orders).map((o) => ({
+                          id: o.id,
+                          label: `${o.number} · ${o.payer.name} · ${formatMoney(o.total)}`,
+                        })),
+                      },
+                    ]),
                 {
-                  name: "orderId",
-                  label: "Order",
+                  name: "amountMinor",
+                  label: t("console.commerce.refunds.flow.amount"),
+                  kind: "money" as const,
+                  currency,
+                  required: true,
+                },
+                {
+                  name: "destination",
+                  label: t("console.commerce.refunds.flow.destination"),
+                  kind: "select" as const,
+                  required: true,
+                  options: [
+                    { id: "card", label: t("console.commerce.refunds.flow.card") },
+                    { id: "wallet", label: t("console.commerce.refunds.flow.wallet") },
+                  ],
+                },
+                {
+                  name: "reason",
+                  label: t("console.commerce.refunds.flow.reason"),
                   kind: "select" as const,
                   required: true,
                   wide: true,
-                  options: refundableOrders(d.orders).map((o) => ({
-                    id: o.id,
-                    label: `${o.number} · ${o.payer.name} · ${formatMoney(o.total)}`,
+                  options: REFUND_REASONS.map((r) => ({
+                    id: r.code,
+                    label: L.refundReason(r.code),
                   })),
                 },
-              ]),
-          {
-            name: "amountMinor",
-            label: "Amount",
-            kind: "money" as const,
-            currency,
-            required: true,
+                {
+                  name: "note",
+                  label: t("console.commerce.refunds.flow.note"),
+                  kind: "textarea" as const,
+                  required: true,
+                  description: t("console.commerce.refunds.flow.noteHint"),
+                },
+              ];
+            },
+            render: ({ values, set }) => (
+              <RefundableNote
+                current={values.refundableMinor}
+                orderId={values.orderId}
+                set={(n, v) => set(n, v as never)}
+              />
+            ),
+            validate: (v) => {
+              const e: Record<string, string> = {};
+              if (v.amountMinor !== null && v.amountMinor <= 0)
+                e.amountMinor = t("console.commerce.refunds.flow.error.positiveAmount");
+              if (
+                v.amountMinor !== null &&
+                v.refundableMinor !== null &&
+                v.amountMinor > v.refundableMinor
+              )
+                e.amountMinor = t("console.commerce.refunds.flow.error.atMost", {
+                  amount: formatMoney({
+                    amountMinor: v.refundableMinor,
+                    currency: v.currency ?? "AED",
+                  }),
+                });
+              if (v.note.trim().length < 3) e.note = t("console.commerce.refunds.flow.error.note");
+              return e;
+            },
+            summarize: (v) =>
+              v.refundableMinor !== null
+                ? [
+                    {
+                      label: t("console.commerce.refunds.flow.stillRefundable"),
+                      value: money({
+                        amountMinor: v.refundableMinor,
+                        currency: v.currency ?? "AED",
+                      }),
+                    },
+                  ]
+                : [],
           },
-          {
-            name: "destination",
-            label: "Refund to",
-            kind: "select" as const,
-            required: true,
-            options: [
-              { id: "card", label: "Original card" },
-              { id: "wallet", label: "Family wallet (credit)" },
-            ],
-          },
-          {
-            name: "reason",
-            label: "Reason",
-            kind: "select" as const,
-            required: true,
-            wide: true,
-            options: REFUND_REASONS.map((r) => ({ id: r.code, label: r.label })),
-          },
-          {
-            name: "note",
-            label: "Note",
-            kind: "textarea" as const,
-            required: true,
-            description: "Goes on the refund record and the credit note.",
-          },
-        ];
-      },
-      render: ({ values, set }) => (
-        <RefundableNote
-          current={values.refundableMinor}
-          orderId={values.orderId}
-          set={(n, v) => set(n, v as never)}
-        />
-      ),
-      validate: (v) => {
-        const e: Record<string, string> = {};
-        if (v.amountMinor !== null && v.amountMinor <= 0)
-          e.amountMinor = "Enter a positive amount.";
-        if (
-          v.amountMinor !== null &&
-          v.refundableMinor !== null &&
-          v.amountMinor > v.refundableMinor
-        )
-          e.amountMinor = `At most ${formatMoney({ amountMinor: v.refundableMinor, currency: v.currency ?? "AED" })} can still be refunded.`;
-        if (v.note.trim().length < 3) e.note = "Add a short note.";
-        return e;
-      },
-      summarize: (v) =>
-        v.refundableMinor !== null
-          ? [
-              {
-                label: "Still refundable",
-                value: money({ amountMinor: v.refundableMinor, currency: v.currency ?? "AED" }),
-              },
-            ]
-          : [],
-    },
-  ],
-});
+        ],
+      }),
+    [t, L],
+  );
+}
 
 /** Mount the flow (route or stacked). */
 export function IssueRefundFlow({
@@ -210,6 +232,8 @@ export function IssueRefundFlow({
   presetRefundable?: { amountMinor: number; currency: string } | null;
   mode?: FlowMode;
 }) {
+  const t = useT();
+  const refundFlow = useRefundFlow();
   const issue = useIssueRefund();
   return (
     <CreateFlow
@@ -226,12 +250,16 @@ export function IssueRefundFlow({
           idempotencyKey: v.idempotencyKey,
         });
         if (r.status === "pending_approval")
-          toast.success("Refund requested", {
-            description: `${money(r.amount)} is waiting for a second approver.`,
+          toast.success(t("console.commerce.refunds.flow.toast.requested"), {
+            description: t("console.commerce.refunds.flow.toast.requestedDescription", {
+              amount: money(r.amount),
+            }),
           });
         else
-          toast.success("Refund processed", {
-            description: r.creditNote ? `Credit note ${r.creditNote.number} issued.` : undefined,
+          toast.success(t("console.commerce.refunds.flow.toast.processed"), {
+            description: r.creditNote
+              ? t("console.commerce.refunds.flow.toast.creditNote", { number: r.creditNote.number })
+              : undefined,
           });
         return mode?.kind === "stacked" ? undefined : { to: "/refunds" };
       }}

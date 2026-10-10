@@ -28,6 +28,7 @@ import {
 } from "./kit";
 import { useScopeKey } from "./settings-shell";
 import { useSettingsScope } from "./scope";
+import { useT } from "@/lib/i18n";
 
 /*
  * /settings/general for the selected organization or branch. A branch's name and address
@@ -38,6 +39,7 @@ import { useSettingsScope } from "./scope";
 const pct = (bps: number) => `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
 
 export function GeneralSettingsPage() {
+  const t = useT();
   const { scope } = useSettingsScope();
   const key = useScopeKey("general", "scope");
   const can = useCan({ resource: "scope-settings", action: "edit" });
@@ -72,8 +74,8 @@ export function GeneralSettingsPage() {
 
   if (!scope || !draft.loaded)
     return (
-      <SettingsPage title="General">
-        <RowsSkeleton label="Loading" rows={6} />
+      <SettingsPage title={t("console.settings.general.title")}>
+        <RowsSkeleton label={t("console.settings.general.loading")} rows={6} />
       </SettingsPage>
     );
 
@@ -101,7 +103,7 @@ export function GeneralSettingsPage() {
         });
         setBranchDraft({});
       }
-      if (draft.dirty) await draft.save("General settings saved");
+      if (draft.dirty) await draft.save(t("console.settings.general.saved"));
     } finally {
       setSaving(false);
     }
@@ -112,32 +114,51 @@ export function GeneralSettingsPage() {
 
   return (
     <SettingsPage
-      description={`${scope.kind === "branch" ? "Branch" : "Organization"} details, region and formats for ${scope.name}.`}
-      title="General"
+      description={t(
+        scope.kind === "branch"
+          ? "console.settings.general.descriptionBranch"
+          : "console.settings.general.descriptionOrganization",
+        { name: scope.name },
+      )}
+      title={t("console.settings.general.title")}
     >
       {!editable ? <ReadOnlyNote /> : null}
       <SettingsCard
         helper={
           scope.kind === "organization"
-            ? "Organizations are renamed from Structure."
-            : "Shown to families, on invoices and in the apps."
+            ? t("console.settings.general.detailsHelperOrganization")
+            : t("console.settings.general.detailsHelperBranch")
         }
-        title="Details"
+        title={t("console.settings.general.details")}
       >
         <SettingsFields
           disabled={!editable || (scope.kind === "branch" && !canBranch.data?.can)}
           fields={[
             {
               name: "name",
-              label: scope.kind === "branch" ? "Branch name" : "Organization name",
+              label: t(
+                scope.kind === "branch"
+                  ? "console.settings.general.branchName"
+                  : "console.settings.general.organizationName",
+              ),
               kind: "text",
               required: true,
               wide: true,
             },
             ...(scope.kind === "branch"
               ? ([
-                  { name: "address", label: "Address", kind: "text", wide: true },
-                  { name: "city", label: "City", kind: "text", required: true },
+                  {
+                    name: "address",
+                    label: t("console.settings.general.address"),
+                    kind: "text",
+                    wide: true,
+                  },
+                  {
+                    name: "city",
+                    label: t("console.settings.general.city"),
+                    kind: "text",
+                    required: true,
+                  },
                 ] as const)
               : []),
           ]}
@@ -146,12 +167,15 @@ export function GeneralSettingsPage() {
         />
       </SettingsCard>
 
-      <SettingsCard helper="Where families and staff reach this location." title="Contact">
+      <SettingsCard
+        helper={t("console.settings.general.contactHelper")}
+        title={t("console.settings.general.contact")}
+      >
         <SettingsFields
           disabled={!editable}
           fields={[
-            { name: "email", label: "Email", kind: "email" },
-            { name: "phone", label: "Phone", kind: "phone" },
+            { name: "email", label: t("console.settings.general.email"), kind: "email" },
+            { name: "phone", label: t("console.settings.general.phone"), kind: "phone" },
           ]}
           values={v}
           onChange={draft.set}
@@ -160,47 +184,52 @@ export function GeneralSettingsPage() {
 
       <SettingsCard
         flush
-        helper="Set by the region; change a branch's region from its edit drawer."
-        title="Region & currency"
+        helper={t("console.settings.general.regionHelper")}
+        title={t("console.settings.general.regionCurrency")}
       >
         <SettingsRows>
-          <SettingsRow label="Region" value={scope.region?.name ?? "—"} />
           <SettingsRow
-            label="Currency"
+            label={t("console.settings.general.region")}
+            value={scope.region?.name ?? "—"}
+          />
+          <SettingsRow
+            label={t("console.settings.general.currency")}
             value={<span className="type-data">{scope.region?.currency ?? "—"}</span>}
           />
           <SettingsRow
-            label="VAT"
+            label={t("console.settings.general.vat")}
             value={
               <span className="type-data">{scope.region ? pct(scope.region.taxBps) : "—"}</span>
             }
           />
-          <SettingsRow label="Time zone" value={scope.region?.timezone ?? "—"} />
+          <SettingsRow
+            label={t("console.settings.general.timeZone")}
+            value={scope.region?.timezone ?? "—"}
+          />
           <SettingsRow
             description={
               inv?.inheritedFrom
-                ? `Inherited from ${scope.organizationName}`
+                ? t("console.settings.general.inheritedFrom", { name: scope.organizationName })
                 : inv
-                  ? "Set on this scope"
-                  : "No entity assigned"
+                  ? t("console.settings.general.setOnScope")
+                  : t("console.settings.general.noEntity")
             }
-            label="Invoicing entity"
+            label={t("console.settings.general.invoicingEntity")}
             to="/settings/organization"
             value={inv?.entity.legalName ?? "—"}
           />
           {scope.kind === "branch" ? (
             <SettingsRow
-              label="Edit branch"
+              label={t("console.settings.general.editBranch")}
               to={`/structure/branches/${scope.id}/edit`}
-              value="Region, sports, capacity"
+              value={t("console.settings.general.editBranchValue")}
             />
           ) : null}
         </SettingsRows>
       </SettingsCard>
 
-      <ComingSoonCard title="Units & ID formats">
-        Measurement units and invoice and receipt number formats aren&apos;t configurable yet.
-        Invoice numbers are set under Invoicing &amp; tax.
+      <ComingSoonCard title={t("console.settings.general.unitsTitle")}>
+        {t("console.settings.general.unitsBody")}
       </ComingSoonCard>
 
       <ContextualSaveBar

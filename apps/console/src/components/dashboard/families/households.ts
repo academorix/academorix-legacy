@@ -1,6 +1,8 @@
 import type { AdminHouseholdQuery, AdminHouseholdRow } from "@academorix/api";
 import { queryKeys, useAdminHouseholds, useApi } from "@academorix/api/react";
 import type { CommunicationChannel, CommunicationPrefs } from "@academorix/domain";
+import type { Translate } from "@academorix/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -13,18 +15,24 @@ import { useMemo } from "react";
 
 export type Household = AdminHouseholdRow;
 
-export const CHANNEL_LABEL: Record<CommunicationChannel, string> = {
-  push: "App",
-  email: "Email",
-  sms: "SMS",
-  whatsapp: "WhatsApp",
+/** Catalog keys — translate with `t()`. */
+export const CHANNEL_LABEL: Record<CommunicationChannel, AcademorixMessageKey> = {
+  push: "console.athletes.families.channel.push",
+  email: "console.athletes.families.channel.email",
+  sms: "console.athletes.families.channel.sms",
+  whatsapp: "console.athletes.families.channel.whatsapp",
 };
 
 /** "Email · English" — the first channel and the language. */
-export function contactLabel(prefs: CommunicationPrefs | null): string | null {
+export function contactLabel(
+  t: Translate<AcademorixMessageKey>,
+  prefs: CommunicationPrefs | null,
+): string | null {
   if (!prefs) return null;
   const ch = prefs.channels[0];
-  return `${ch ? CHANNEL_LABEL[ch] : "—"} · ${prefs.language === "ar" ? "Arabic" : "English"}`;
+  return `${ch ? t(CHANNEL_LABEL[ch]) : "—"} · ${
+    prefs.language === "ar" ? t("console.athletes.language.ar") : t("console.athletes.language.en")
+  }`;
 }
 
 const PAGE = 100;

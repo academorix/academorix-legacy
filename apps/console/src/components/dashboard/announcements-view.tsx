@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useAnnouncements } from "@academorix/api/react";
 import { Pin } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
@@ -8,6 +9,7 @@ import { formatDate } from "./format";
 import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "./ui";
 
 export function AnnouncementsView() {
+  const t = useT();
   const q = useAnnouncements();
   const navigate = useNavigate();
   const canSend = useCan({ resource: "announcements", action: "create" });
@@ -28,7 +30,7 @@ export function AnnouncementsView() {
         </Panel>
       ) : q.isPending ? (
         <Card className="p-4">
-          <RowsSkeleton label="Loading announcements" rows={4} />
+          <RowsSkeleton label={t("console.common.loading.announcements")} rows={4} />
         </Card>
       ) : q.data.length === 0 ? (
         <Card>

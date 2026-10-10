@@ -1,5 +1,5 @@
+import { notify } from "@/components/platform/notify";
 import {
-  ROSTER_ELIGIBILITY_LABEL,
   type RosterBoard,
   type RosterEligibility,
   type RosterPlayer,
@@ -19,8 +19,11 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
+import type { Translate } from "@academorix/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+
 import { useIsTeamScoped } from "@/lib/access";
-import { notify } from "@/components/platform/notify";
+import { useT } from "@/lib/i18n";
 
 import { KpiStripSkeleton } from "../analytics";
 import {
@@ -32,7 +35,7 @@ import {
 } from "../crud";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
-import { LEVEL_LABEL, plural } from "../labels";
+import { LEVEL_LABEL } from "../labels";
 import { EnumCombobox } from "../pickers";
 import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
@@ -53,23 +56,34 @@ const ELIGIBILITY: Record<RosterEligibility, { tone: ChipTone; icon: typeof Circ
   clearance_expired: { tone: "danger", icon: CircleExclamation },
   clearance_unknown: { tone: "warning", icon: CircleInfo },
 };
-const ROLE_LABEL: Record<SquadRole, string> = {
-  player: "Player",
-  captain: "Captain",
-  trialist: "Trialist",
+type T = Translate<AcademorixMessageKey>;
+
+const ELIGIBILITY_LABEL: Record<RosterEligibility, AcademorixMessageKey> = {
+  cleared: "console.athletes.rosters.eligibility.cleared",
+  clearance_expired: "console.athletes.rosters.eligibility.expired",
+  clearance_unknown: "console.athletes.rosters.eligibility.unknown",
 };
-const ROLE_OPTIONS = (Object.keys(ROLE_LABEL) as SquadRole[]).map((id) => ({
-  id,
-  label: ROLE_LABEL[id],
-}));
-const END_REASONS: readonly { id: Exclude<EnrollmentEndReason, "transfer">; label: string }[] = [
-  { id: "left", label: "Left the academy" },
-  { id: "removed", label: "Removed from the team" },
-  { id: "season_end", label: "End of season" },
-  { id: "other", label: "Other" },
+const ROLE_LABEL: Record<SquadRole, AcademorixMessageKey> = {
+  player: "console.athletes.squad.player",
+  captain: "console.athletes.squad.captain",
+  trialist: "console.athletes.squad.trialist",
+};
+const ROLE_OPTIONS = (t: T) =>
+  (Object.keys(ROLE_LABEL) as SquadRole[]).map((id) => ({
+    id,
+    label: t(ROLE_LABEL[id]),
+  }));
+const END_REASONS = (
+  t: T,
+): readonly { id: Exclude<EnrollmentEndReason, "transfer">; label: string }[] => [
+  { id: "left", label: t("console.athletes.rosters.end.left") },
+  { id: "removed", label: t("console.athletes.rosters.end.removed") },
+  { id: "season_end", label: t("console.athletes.rosters.end.seasonEnd") },
+  { id: "other", label: t("console.athletes.relationship.other") },
 ];
 
 export function RostersView() {
+  const t = useT();
   const navigate = useNavigate();
   const teamScoped = useIsTeamScoped();
   const [params, setParams] = useSearchParams();
@@ -82,12 +96,12 @@ export function RostersView() {
   const remove = useRemoveFromRoster();
 
   const teams = board.data?.teams ?? [];
-  const selected = teams.find((t) => t.teamId === teamId) ?? null;
+  const selected = teams.find((x) => x.teamId === teamId) ?? null;
   const rows = useMemo<Row[]>(
     () =>
       (board.data?.teams ?? [])
-        .filter((t) => !teamId || t.teamId === teamId)
-        .flatMap((t) => t.players.map((p) => ({ ...p, team: t }))),
+        .filter((x) => !teamId || x.teamId === teamId)
+        .flatMap((x) => x.players.map((p) => ({ ...p, team: x }))),
     [board.data, teamId],
   );
   const setTeam = (id: string | null) =>
@@ -102,8 +116,8 @@ export function RostersView() {
     );
 
   const resource = useResource<Row>({
-    noun: "player",
-    plural: "players",
+    noun: t("console.athletes.rosters.noun"),
+    plural: t("console.athletes.rosters.nounPlural"),
     module: "M3",
     list: {
       data: board.data ? rows : undefined,
@@ -130,7 +144,7 @@ export function RostersView() {
       },
       {
         id: "athlete",
-        header: "Athlete",
+        header: t("console.athletes.profile.athlete"),
         isPrimary: true,
         sortable: true,
         value: (r) => r.name,
@@ -142,20 +156,22 @@ export function RostersView() {
             >
               {r.name}
             </Link>
-            <span className="type-small block truncate text-muted">Age {r.age}</span>
+            <span className="type-small block truncate text-muted">
+              {t("console.athletes.list.ageN", { age: r.age })}
+            </span>
           </span>
         ),
       },
       {
         id: "team",
-        header: "Team",
+        header: t("console.athletes.register.team"),
         sortable: true,
         card: "subtitle",
         value: (r) => r.team.name,
       },
       {
         id: "position",
-        header: "Position",
+        header: t("console.athletes.rosters.position"),
         sortable: true,
         card: "field",
         value: (r) => r.position ?? "",
@@ -163,25 +179,22 @@ export function RostersView() {
       },
       {
         id: "role",
-        header: "Role",
+        header: t("console.athletes.rosters.role"),
         card: "field",
-        value: (r) => ROLE_LABEL[r.squadRole],
+        value: (r) => t(ROLE_LABEL[r.squadRole]),
       },
       {
         id: "eligibility",
-        header: "Eligibility",
+        header: t("console.athletes.field.eligibility"),
         card: "status",
         sortable: true,
-        value: (r) => ROSTER_ELIGIBILITY_LABEL[r.eligibility],
+        value: (r) => t(ELIGIBILITY_LABEL[r.eligibility]),
         cell: (r) => (
-          <ToneChip
-            {...ELIGIBILITY[r.eligibility]}
-            label={ROSTER_ELIGIBILITY_LABEL[r.eligibility]}
-          />
+          <ToneChip {...ELIGIBILITY[r.eligibility]} label={t(ELIGIBILITY_LABEL[r.eligibility])} />
         ),
       },
     ],
-    [],
+    [t],
   );
 
   return (
@@ -190,48 +203,50 @@ export function RostersView() {
         count={board.data ? rows.length : null}
         description={
           teamScoped
-            ? "Your teams' players and staff. Eligibility shows the medical clearance status only — details stay with the medical team."
-            : "Every team's players and staff, per season. Eligibility shows the medical clearance status only — details stay with the medical team."
+            ? t("console.athletes.rosters.descriptionCoach")
+            : t("console.athletes.rosters.description")
         }
         module="M3"
         primary={
           manage
             ? {
-                label: "Add athlete",
+                label: t("console.athletes.rosters.addAthlete"),
                 module: "M3",
                 onPress: () => void navigate(`add${teamId ? `?team=${teamId}` : ""}`),
               }
             : undefined
         }
         status="live"
-        title="Rosters"
+        title={t("console.athletes.rosters.title")}
       />
       {board.isError ? (
         <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
       ) : !board.data ? (
-        <KpiStripSkeleton count={4} label="Loading teams" />
+        <KpiStripSkeleton count={4} label={t("console.athletes.rosters.loadingTeams")} />
       ) : (
         <TeamStrip board={board.data} selected={teamId} onSelect={setTeam} />
       )}
       {selected ? <StaffLine team={selected} /> : null}
       <ResourceTable<Row>
-        ariaLabel="Roster"
+        ariaLabel={t("console.athletes.rosters.roster")}
         columns={columns}
         csvFilename={
           selected ? `roster-${selected.name.toLowerCase().replace(/\s+/g, "-")}` : "rosters"
         }
         empty={{
-          title: selected ? `${selected.name} has no players yet` : "No players on these rosters",
+          title: selected
+            ? t("console.athletes.rosters.teamEmpty", { team: selected.name })
+            : t("console.athletes.rosters.empty"),
           description: manage
-            ? "Add athletes to a team to build its roster."
-            : "Players appear here once they're enrolled on your teams.",
+            ? t("console.athletes.rosters.emptyManage")
+            : t("console.athletes.rosters.emptyCoach"),
           illustration: "onboarding",
         }}
         filters={[
           {
             id: "season",
-            label: "Season",
-            allLabel: "Active season",
+            label: t("console.athletes.rosters.season"),
+            allLabel: t("console.athletes.rosters.activeSeason"),
             options: (board.data?.seasons ?? [])
               .filter((s) => s.status !== "active")
               .map((s) => ({ id: s.id, label: `${s.name} · ${s.status}` })),
@@ -243,19 +258,19 @@ export function RostersView() {
           },
           {
             id: "team",
-            label: "Team",
-            allLabel: "All teams",
-            options: teams.map((t) => ({ id: t.teamId, label: t.name })),
+            label: t("console.athletes.register.team"),
+            allLabel: t("console.athletes.list.allTeams"),
+            options: teams.map((x) => ({ id: x.teamId, label: x.name })),
             value: teamId ?? "all",
             onChange: setTeam,
           },
           {
             id: "eligibility",
-            label: "Eligibility",
-            allLabel: "Any eligibility",
-            options: (Object.keys(ROSTER_ELIGIBILITY_LABEL) as RosterEligibility[]).map((id) => ({
+            label: t("console.athletes.field.eligibility"),
+            allLabel: t("console.athletes.list.anyEligibility"),
+            options: (Object.keys(ELIGIBILITY_LABEL) as RosterEligibility[]).map((id) => ({
               id,
-              label: ROSTER_ELIGIBILITY_LABEL[id],
+              label: t(ELIGIBILITY_LABEL[id]),
             })),
             match: (r, v) => r.eligibility === v,
           },
@@ -266,10 +281,14 @@ export function RostersView() {
         rowActions={
           manage
             ? [
-                { id: "edit", label: "Number, position & role", onAction: (r) => setEditing(r) },
+                {
+                  id: "edit",
+                  label: t("console.athletes.rosters.editEntry"),
+                  onAction: (r) => setEditing(r),
+                },
                 {
                   id: "remove",
-                  label: "Take off the roster",
+                  label: t("console.athletes.rosters.takeOff"),
                   tone: "danger",
                   onAction: (r) => {
                     setEndReason("left");
@@ -280,12 +299,12 @@ export function RostersView() {
             : []
         }
         search={(r) => `${r.name} ${r.team.name} ${r.position ?? ""} ${r.jerseyNumber ?? ""}`}
-        searchPlaceholder="Athlete, number or position"
+        searchPlaceholder={t("console.athletes.rosters.searchPlaceholder")}
         selectable={false}
         onView={(r) => void navigate(`/athletes/${r.athleteId}`)}
       />
       <OverlaySheet
-        ariaLabel="Roster details"
+        ariaLabel={t("console.athletes.rosters.details")}
         isOpen={editing !== null}
         size="sm"
         onOpenChange={(o) => !o && setEditing(null)}
@@ -293,21 +312,28 @@ export function RostersView() {
         {editing ? <EditEntry row={editing} onDone={() => setEditing(null)} /> : null}
       </OverlaySheet>
       <ReasonDialog
-        body="Their enrollment on this team ends today. Their history, attendance and invoices stay."
-        confirmLabel="Take off the roster"
+        body={t("console.athletes.rosters.takeOffBody")}
+        confirmLabel={t("console.athletes.rosters.takeOff")}
         extra={
           <EnumCombobox
-            label="Why"
-            options={END_REASONS}
+            label={t("console.athletes.rosters.why")}
+            options={END_REASONS(t)}
             value={endReason}
             onChange={(v) => setEndReason(v ?? "left")}
           />
         }
         isOpen={removing !== null}
-        reasonHint="Recorded on the athlete's history."
-        reasonLabel="Note"
+        reasonHint={t("console.athletes.statusAction.reasonHint")}
+        reasonLabel={t("console.athletes.rosters.note")}
         reasonRequired={false}
-        title={removing ? `Take ${removing.name} off ${removing.team.name}?` : ""}
+        title={
+          removing
+            ? t("console.athletes.rosters.takeOffTitle", {
+                name: removing.name,
+                team: removing.team.name,
+              })
+            : ""
+        }
         onConfirm={async (note) => {
           if (!removing) return;
           await remove.mutateAsync({
@@ -315,7 +341,7 @@ export function RostersView() {
             reason: endReason as Exclude<EnrollmentEndReason, "transfer">,
             note: note || null,
           });
-          notify.success("Taken off the roster", { description: removing.name });
+          notify.success(t("console.athletes.rosters.takenOff"), { description: removing.name });
         }}
         onOpenChange={(o) => !o && setRemoving(null)}
       />
@@ -333,9 +359,13 @@ function TeamStrip({
   selected: string | null;
   onSelect: (id: string | null) => void;
 }) {
+  const tr = useT();
   if (!board.teams.length) return null;
   return (
-    <ul aria-label="Teams" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <ul
+      aria-label={tr("console.athletes.rosters.teams")}
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+    >
       {board.teams.map((t) => {
         const fill = Math.min(100, Math.round((t.players.length / Math.max(1, t.capacity)) * 100));
         const on = selected === t.teamId;
@@ -375,7 +405,11 @@ function TeamStrip({
                 />
               </span>
               <span className="type-small flex flex-wrap items-center gap-1.5 text-muted">
-                {head ? <span>Head coach {head}</span> : <span>No head coach</span>}
+                {head ? (
+                  <span>{tr("console.athletes.rosters.headCoachName", { name: head })}</span>
+                ) : (
+                  <span>{tr("console.athletes.rosters.noHeadCoach")}</span>
+                )}
                 {t.alert ? <ToneChip label={t.alert} tone="warning" /> : null}
               </span>
             </button>
@@ -387,33 +421,39 @@ function TeamStrip({
 }
 
 function StaffLine({ team }: { team: RosterTeam }) {
+  const t = useT();
   return (
     <section
-      aria-label={`${team.name} staff`}
+      aria-label={t("console.athletes.rosters.teamStaff", { team: team.name })}
       className="flex flex-wrap items-center gap-2 text-sm"
     >
-      <span className="type-label text-muted">Staff</span>
+      <span className="type-label text-muted">{t("console.athletes.rosters.staff")}</span>
       {team.staff.length ? (
         team.staff.map((s) => (
           <span key={s.staffId} className="rounded-sm bg-surface-secondary px-2 py-1">
             {s.name}
             <span className="text-muted">
               {" "}
-              · {s.role === "head_coach" ? "Head coach" : "Assistant"}
+              ·{" "}
+              {s.role === "head_coach"
+                ? t("console.athletes.rosters.headCoach")
+                : t("console.athletes.rosters.assistant")}
             </span>
           </span>
         ))
       ) : (
-        <span className="text-muted">No coaches assigned</span>
+        <span className="text-muted">{t("console.athletes.rosters.noCoaches")}</span>
       )}
       <span className="text-muted">
-        · {team.seasonName} · {plural(team.capacity - team.players.length, "place")} free
+        · {team.seasonName} ·{" "}
+        {t("console.athletes.rosters.placesFree", { count: team.capacity - team.players.length })}
       </span>
     </section>
   );
 }
 
 function EditEntry({ row, onDone }: { row: Row; onDone: () => void }) {
+  const t = useT();
   const update = useUpdateRosterEntry();
   const [num, setNum] = useState(row.jerseyNumber === null ? "" : String(row.jerseyNumber));
   const [position, setPosition] = useState<string | null>(row.position);
@@ -427,16 +467,16 @@ function EditEntry({ row, onDone }: { row: Row; onDone: () => void }) {
         position,
         squadRole: role as SquadRole,
       });
-      notify.success("Roster updated", { description: row.name });
+      notify.success(t("console.athletes.rosters.updated"), { description: row.name });
       onDone();
     } catch (e) {
-      notify.danger("Couldn't save", { description: errorMessage(e) });
+      notify.danger(t("console.athletes.rosters.saveFailed"), { description: errorMessage(e) });
     }
   };
   return (
     <ResourceDrawer
       primary={{
-        label: "Save",
+        label: t("console.athletes.rosters.save"),
         isDisabled: bad,
         isPending: update.isPending,
         onPress: () => void save(),
@@ -446,25 +486,25 @@ function EditEntry({ row, onDone }: { row: Row; onDone: () => void }) {
     >
       <div className="space-y-4">
         <TextField isInvalid={bad} value={num} onChange={setNum}>
-          <Label>Shirt number</Label>
+          <Label>{t("console.athletes.rosters.shirtNumber")}</Label>
           <Input inputMode="numeric" maxLength={2} placeholder="0–99" />
         </TextField>
         {row.team.positions.length ? (
           <EnumCombobox
             clearable
-            label="Position"
+            label={t("console.athletes.rosters.position")}
             options={row.team.positions.map((p) => ({ id: p, label: p }))}
             value={position}
             onChange={setPosition}
           />
         ) : null}
         <EnumCombobox
-          label="Role"
-          options={ROLE_OPTIONS}
+          label={t("console.athletes.rosters.role")}
+          options={ROLE_OPTIONS(t)}
           value={role}
           onChange={(v) => setRole(v ?? "player")}
         />
-        <p className="type-small text-muted">Numbers are unique within a team.</p>
+        <p className="type-small text-muted">{t("console.athletes.rosters.uniqueNumbers")}</p>
       </div>
     </ResourceDrawer>
   );
@@ -486,83 +526,91 @@ interface AddData {
   teamId: string | null;
 }
 
-const addFlow = defineCreateFlow<AddValues, AddData>({
-  id: "rosters.add",
-  resource: "athletes",
-  tier: "drawer",
-  module: "M3",
-  title: "Add to roster",
-  description: "Enrol an athlete on a team. Age rules and places are checked on save.",
-  submitLabel: "Add to roster",
-  review: false,
-  draft: false,
-  initialValues: (d) => ({
-    teamId: d.teamId,
-    athleteId: null,
-    jerseyNumber: "",
-    position: null,
-    squadRole: "player",
-    idempotencyKey: crypto.randomUUID(),
-  }),
-  steps: [
-    {
-      id: "player",
-      title: "Player",
-      fields: (d, v) => {
-        const team = d.board.teams.find((t) => t.teamId === v.teamId);
-        return [
-          {
-            name: "teamId",
-            label: "Team",
-            kind: "select",
-            required: true,
-            options: d.board.teams.map((t) => ({
-              id: t.teamId,
-              label: `${t.name} · ${t.players.length}/${t.capacity}`,
-            })),
-          },
-          {
-            name: "athleteId",
-            label: "Athlete",
-            kind: "select",
-            required: true,
-            options: d.athletes
-              .filter((a) => !v.teamId || !a.teamIds.includes(v.teamId))
-              .map((a) => ({ id: a.id, label: a.label, group: a.group })),
-          },
-          { name: "jerseyNumber", label: "Shirt number", kind: "text", placeholder: "0–99" },
-          ...(team?.positions.length
-            ? [
-                {
-                  name: "position" as const,
-                  label: "Position",
-                  kind: "select" as const,
-                  options: team.positions.map((p) => ({ id: p, label: p })),
-                },
-              ]
-            : []),
-          {
-            name: "squadRole",
-            label: "Role",
-            kind: "select",
-            required: true,
-            options: ROLE_OPTIONS,
-          },
-        ];
+const makeAddFlow = (t: T) =>
+  defineCreateFlow<AddValues, AddData>({
+    id: "rosters.add",
+    resource: "athletes",
+    tier: "drawer",
+    module: "M3",
+    title: t("console.athletes.rosters.add"),
+    description: t("console.athletes.rosters.addHint"),
+    submitLabel: t("console.athletes.rosters.add"),
+    review: false,
+    draft: false,
+    initialValues: (d) => ({
+      teamId: d.teamId,
+      athleteId: null,
+      jerseyNumber: "",
+      position: null,
+      squadRole: "player",
+      idempotencyKey: crypto.randomUUID(),
+    }),
+    steps: [
+      {
+        id: "player",
+        title: t("console.athletes.squad.player"),
+        fields: (d, v) => {
+          const team = d.board.teams.find((x) => x.teamId === v.teamId);
+          return [
+            {
+              name: "teamId",
+              label: t("console.athletes.register.team"),
+              kind: "select",
+              required: true,
+              options: d.board.teams.map((x) => ({
+                id: x.teamId,
+                label: `${x.name} · ${x.players.length}/${x.capacity}`,
+              })),
+            },
+            {
+              name: "athleteId",
+              label: t("console.athletes.profile.athlete"),
+              kind: "select",
+              required: true,
+              options: d.athletes
+                .filter((a) => !v.teamId || !a.teamIds.includes(v.teamId))
+                .map((a) => ({ id: a.id, label: a.label, group: a.group })),
+            },
+            {
+              name: "jerseyNumber",
+              label: t("console.athletes.rosters.shirtNumber"),
+              kind: "text",
+              placeholder: "0–99",
+            },
+            ...(team?.positions.length
+              ? [
+                  {
+                    name: "position" as const,
+                    label: t("console.athletes.rosters.position"),
+                    kind: "select" as const,
+                    options: team.positions.map((p) => ({ id: p, label: p })),
+                  },
+                ]
+              : []),
+            {
+              name: "squadRole",
+              label: t("console.athletes.rosters.role"),
+              kind: "select",
+              required: true,
+              options: ROLE_OPTIONS(t),
+            },
+          ];
+        },
+        validate: (v): Record<string, string> => {
+          const e: Record<string, string> = {};
+          if (!v.teamId) e.teamId = t("console.athletes.rosters.err.team");
+          if (!v.athleteId) e.athleteId = t("console.athletes.rosters.err.athlete");
+          if (v.jerseyNumber.trim() && !/^\d{1,2}$/.test(v.jerseyNumber.trim()))
+            e.jerseyNumber = t("console.athletes.rosters.err.number");
+          return e;
+        },
       },
-      validate: (v): Record<string, string> => {
-        const e: Record<string, string> = {};
-        if (!v.teamId) e.teamId = "Choose the team.";
-        if (!v.athleteId) e.athleteId = "Choose the athlete.";
-        if (v.jerseyNumber.trim() && !/^\d{1,2}$/.test(v.jerseyNumber.trim()))
-          e.jerseyNumber = "A number from 0 to 99.";
-        return e;
-      },
-    },
-  ],
-});
+    ],
+  });
 
 export function RosterAddRoute() {
+  const t = useT();
+  const addFlow = useMemo(() => makeAddFlow(t), [t]);
   const [params] = useSearchParams();
   const board = useAdminRosters();
   const athletes = useAdminAthletes();
@@ -577,8 +625,8 @@ export function RosterAddRoute() {
             .map((a) => ({
               id: a.athlete.id,
               label: `${a.athlete.firstName} ${a.athlete.lastName} · ${a.age}`,
-              group: a.teams.map((t) => t.name).join(", ") || "No team",
-              teamIds: a.teams.map((t) => t.id),
+              group: a.teams.map((x) => x.name).join(", ") || t("console.athletes.families.noTeam"),
+              teamIds: a.teams.map((x) => x.id),
             })),
         }
       : undefined;
@@ -595,7 +643,7 @@ export function RosterAddRoute() {
           position: v.position,
           squadRole: v.squadRole,
         });
-        notify.success("Added to the roster", { description: team.name });
+        notify.success(t("console.athletes.rosters.added"), { description: team.name });
         return { to: `/teams/rosters?team=${team.teamId}` };
       }}
     />

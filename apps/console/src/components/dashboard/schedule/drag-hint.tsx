@@ -1,6 +1,8 @@
 import { CircleCheck, CircleExclamation, TriangleExclamation } from "@gravity-ui/icons";
 import { createPortal } from "react-dom";
 
+import { useT } from "@/lib/i18n";
+
 /** The reason chip that follows the pointer while dragging (red = blocked, amber = warning). */
 export interface Hint {
   x: number;
@@ -10,6 +12,7 @@ export interface Hint {
 }
 
 export function DragHint({ hint }: { hint: Hint | null }) {
+  const t = useT();
   if (!hint || typeof document === "undefined") return null;
   const Icon =
     hint.severity === "block"
@@ -39,9 +42,9 @@ export function DragHint({ hint }: { hint: Hint | null }) {
       <span>
         <span className="sr-only">
           {hint.severity === "block"
-            ? "Can't drop here: "
+            ? `${t("console.ops.schedule.cantDrop")} `
             : hint.severity === "warn"
-              ? "Warning: "
+              ? `${t("console.ops.schedule.warningPrefix")} `
               : ""}
         </span>
         {hint.text}

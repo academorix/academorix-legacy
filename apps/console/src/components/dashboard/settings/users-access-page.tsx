@@ -85,7 +85,11 @@ function scopeName(scopes: readonly ScopeNode[], path: string) {
   return scopes.find((n) => n.path === path)?.name ?? path;
 }
 
-const STATUS_WORD = { active: null, scheduled: "starts later", expired: "expired" } as const;
+const STATUS_WORD = {
+  active: null,
+  scheduled: "console.settings.users.status.scheduled",
+  expired: "console.settings.users.status.expired",
+} as const;
 
 function GrantChip({
   grant,
@@ -100,16 +104,22 @@ function GrantChip({
   onPress: () => void;
   disabled: boolean;
 }) {
+  const t = useT();
   const status = grantStatus(grant, now);
   const what = grant.role
     ? roleLabel(grant.role)
     : ACADEMORIX_PERMISSIONS.info(grant.permission!).label;
   const conds = (grant.conditions ?? []).map((c) => ACADEMORIX_CONDITIONS[c].label).join(", ");
   const text = `${what} @ ${scopeName(scopes, grant.scopePath)}${conds ? ` · ${conds}` : ""}`;
-  const word = STATUS_WORD[status];
+  const wordKey = STATUS_WORD[status];
+  const word = wordKey ? t(wordKey) : null;
   return (
     <button
-      aria-label={`Edit grant: ${text}${word ? ` (${word})` : ""}`}
+      aria-label={
+        word
+          ? t("console.settings.users.editGrantStatus", { grant: text, status: word })
+          : t("console.settings.users.editGrant", { grant: text })
+      }
       className="rounded-full disabled:cursor-default"
       disabled={disabled}
       type="button"
@@ -119,7 +129,9 @@ function GrantChip({
         <Chip.Label>
           {text}
           {word ? ` — ${word}` : ""}
-          {grant.expiresAt && status === "active" ? ` — until ${grant.expiresAt.slice(0, 10)}` : ""}
+          {grant.expiresAt && status === "active"
+            ? t("console.settings.users.until", { date: grant.expiresAt.slice(0, 10) })
+            : ""}
         </Chip.Label>
       </Chip>
     </button>
@@ -169,17 +181,17 @@ export function UsersAccessContent() {
 
   return (
     <SettingsPage
-      description="Who can do what, where. A grant gives a role on a part of your structure and covers everything below it; conditions and an end date narrow it."
-      title="Users & access"
+      description={t("console.settings.users.description")}
+      title={t("console.settings.users.title")}
     >
       <SettingsCard
         flush
-        helper="Grants are per scope: a branch manager's grant covers their branches only."
-        title="Staff"
+        helper={t("console.settings.users.staffHelper")}
+        title={t("console.settings.users.staffTitle")}
       >
         {list.isPending ? (
           <div className="p-4">
-            <RowsSkeleton label="Loading staff" rows={4} />
+            <RowsSkeleton label={t("console.settings.users.loadingStaff")} rows={4} />
           </div>
         ) : list.isError ? (
           <ErrorNote error={list.error} onRetry={() => void list.refetch()} />
@@ -196,7 +208,9 @@ export function UsersAccessContent() {
                   key={p.userId}
                   description={
                     <span className="mt-1 flex flex-wrap gap-1.5">
-                      {mine.length === 0 ? <span>No access yet</span> : null}
+                      {mine.length === 0 ? (
+                        <span>{t("console.settings.users.noAccess")}</span>
+                      ) : null}
                       {mine.map((g) => (
                         <GrantChip
                           key={g.id}
@@ -218,7 +232,7 @@ export function UsersAccessContent() {
                         variant="tertiary"
                         onPress={() => setDrawer({ kind: "explain", person: p })}
                       >
-                        Explain access
+                        {t("console.settings.users.explain")}
                       </Button>
                       {canManage ? (
                         <Button
@@ -226,7 +240,7 @@ export function UsersAccessContent() {
                           variant="secondary"
                           onPress={() => setDrawer({ kind: "grant", person: p, grant: null })}
                         >
-                          Add grant
+                          {t("console.settings.users.addGrant")}
                         </Button>
                       ) : null}
                     </span>
@@ -242,8 +256,8 @@ export function UsersAccessContent() {
       </ComingSoonCard>
       <SettingsCard
         flush
-        helper="Roles are coded in @academorix/iam; custom roles arrive later."
-        title="Roles"
+        helper={t("console.settings.users.rolesHelper")}
+        title={t("console.settings.users.rolesTitle")}
       >
         <SettingsRows>
           {STAFF_ROLE_KEYS.map((r) => (
@@ -257,7 +271,11 @@ export function UsersAccessContent() {
       </SettingsCard>
 
       <OverlaySheet
-        ariaLabel={drawer?.kind === "explain" ? "Explain access" : "Grant access"}
+        ariaLabel={
+          drawer?.kind === "explain"
+            ? t("console.settings.users.explain")
+            : t("console.settings.users.grantAccess")
+        }
         isOpen={drawer !== null}
         size="md"
         onOpenChange={(open) => !open && setDrawer(null)}
@@ -307,6 +325,7 @@ function GrantDrawer({
     expiresAt: grant?.expiresAt?.slice(0, 10) ?? null,
     note: grant?.note ?? "",
   };
+  const t = useT();
   const [values, setValues] = useState<FormValues>(initial);
   const [errors, setErrors] = useState<string[]>([]);
   const [refused, setRefused] = useState<string | null>(null);
@@ -321,20 +340,20 @@ function GrantDrawer({
   const fields: FormField<FormValues>[] = [
     {
       name: "role",
-      label: "Role",
+      label: t("console.settings.users.role"),
       kind: "select",
       required: true,
       options: STAFF_ROLE_KEYS.map((r) => ({ id: r, label: ACADEMORIX_ROLES[r].label })),
     },
-    { name: "scope", label: "Where", kind: "scope", required: true },
+    { name: "scope", label: t("console.settings.users.where"), kind: "scope", required: true },
     {
       name: "conditions",
-      label: "Only for (optional)",
+      label: t("console.settings.users.onlyFor"),
       kind: "multiselect",
       options: CONDITION_OPTIONS,
     },
-    { name: "expiresAt", label: "Ends on (optional)", kind: "date" },
-    { name: "note", label: "Note", kind: "textarea" },
+    { name: "expiresAt", label: t("console.settings.users.endsOn"), kind: "date" },
+    { name: "note", label: t("console.settings.users.note"), kind: "textarea" },
   ];
   // A grant's role and place are fixed once given (the server edits only the end date, note
   // and conditions): to change either, revoke it and give a new one.
@@ -358,29 +377,43 @@ function GrantDrawer({
 
   return (
     <ResourceDrawer
-      primary={{ label: grant ? "Save grant" : "Add grant", form: id }}
+      primary={{
+        label: grant ? t("console.settings.users.saveGrant") : t("console.settings.users.addGrant"),
+        form: id,
+      }}
       secondary={
         grant
           ? [
               {
-                label: "Revoke",
+                label: t("console.settings.users.revoke"),
                 variant: "danger-soft",
                 onPress: () => {
                   revoke.mutate(grant.id, {
                     onSuccess: () => {
-                      notify.success(`Revoked ${roleLabel(grant.role ?? "")} for ${person.name}`);
+                      notify.success(
+                        t("console.settings.users.revoked", {
+                          role: roleLabel(grant.role ?? ""),
+                          name: person.name,
+                        }),
+                      );
                       onDone();
                     },
                     onError: (e) =>
-                      setRefused(isApiError(e) ? e.message : "Couldn't revoke that grant."),
+                      setRefused(
+                        isApiError(e) ? e.message : t("console.settings.users.revokeFailed"),
+                      ),
                   });
                 },
               },
             ]
           : undefined
       }
-      subtitle="The grant covers the chosen scope and everything under it."
-      title={grant ? `Edit ${person.name}'s grant` : `Give ${person.name} access`}
+      subtitle={t("console.settings.users.grantSubtitle")}
+      title={
+        grant
+          ? t("console.settings.users.editGrantTitle", { name: person.name })
+          : t("console.settings.users.giveAccessTitle", { name: person.name })
+      }
     >
       <OverlayForm
         id={id}
@@ -416,19 +449,25 @@ function GrantDrawer({
           } catch (e) {
             // The server's answer (no permission there, the plan's staff-login cap, …) — kept
             // in the drawer so the form isn't lost. A plan cap gets the upgrade prompt.
-            setRefused(isApiError(e) ? e.message : "Couldn't save that. Try again.");
+            setRefused(isApiError(e) ? e.message : t("console.settings.users.saveFailed"));
             if (isPlanLimitFailure(e)) setPlanLimited(true);
             return;
           }
-          notify.success(grant ? "Grant saved" : `Access given to ${person.name}`);
+          notify.success(
+            grant
+              ? t("console.settings.users.grantSaved")
+              : t("console.settings.users.accessGiven", { name: person.name }),
+          );
           onDone();
         }}
       >
         <div className="grid gap-4">
           {grant ? (
             <p className="type-small text-muted">
-              {roleLabel(grant.role ?? "")} @ {scopeName(scopes, grant.scopePath)}. To change the
-              role or the place, revoke this grant and give a new one.
+              {t("console.settings.users.fixedNote", {
+                role: roleLabel(grant.role ?? ""),
+                scope: scopeName(scopes, grant.scopePath),
+              })}
             </p>
           ) : null}
           {shown.map((f) => (
@@ -467,16 +506,18 @@ const PERMISSION_OPTIONS = ACADEMORIX_PERMISSIONS.groups().flatMap((g) =>
   g.permissions.map((p) => ({ id: p.key, label: `${g.group} — ${p.label}` })),
 );
 
-const OUTCOME_WORD: Record<string, string> = {
-  allowed: "Allows",
-  expired: "Expired",
-  scheduled: "Not started",
-  "out-of-scope": "Out of scope",
-  "no-permission": "Doesn't include it",
-  "condition-failed": "Condition not met",
-  "unknown-role": "Unknown role",
-  "other-subject": "Someone else",
-};
+const OUTCOME_KEY = {
+  allowed: "console.settings.users.outcome.allowed",
+  expired: "console.settings.users.outcome.expired",
+  scheduled: "console.settings.users.outcome.scheduled",
+  "out-of-scope": "console.settings.users.outcome.outOfScope",
+  "no-permission": "console.settings.users.outcome.noPermission",
+  "condition-failed": "console.settings.users.outcome.conditionFailed",
+  "unknown-role": "console.settings.users.outcome.unknownRole",
+  "other-subject": "console.settings.users.outcome.otherSubject",
+} as const;
+const outcomeKey = (o: string) =>
+  o in OUTCOME_KEY ? OUTCOME_KEY[o as keyof typeof OUTCOME_KEY] : null;
 
 function ExplainDrawer({
   person,
@@ -489,6 +530,7 @@ function ExplainDrawer({
   scopes: readonly ScopeNode[];
   root: ScopeNode | null;
 }) {
+  const t = useT();
   const [permission, setPermission] = useState<AcademorixPermission>("athletes.edit");
   const [scopeId, setScopeId] = useState<string | null>(root?.id ?? null);
   const node = scopes.find((n) => n.id === scopeId) ?? root;
@@ -497,7 +539,11 @@ function ExplainDrawer({
   const why = academorixIam.explain(grants, subject, permission, object);
   // iam explains in scope paths; show the tenant's names instead.
   const byLength = [...scopes].sort((a, b) => b.path.length - a.path.length);
-  const named = (text: string) => byLength.reduce((t, n) => t.split(n.path).join(n.name), text);
+  const named = (text: string) => byLength.reduce((acc, n) => acc.split(n.path).join(n.name), text);
+  const outcome = (o: string) => {
+    const key = outcomeKey(o);
+    return key ? t(key) : o;
+  };
   const effective = node
     ? academorixIam.resolvePermissions(grants, node.path, { subjectId: person.userId })
     : null;
@@ -505,14 +551,14 @@ function ExplainDrawer({
   return (
     <ResourceDrawer
       hideCancel
-      subtitle="Why this person can or can't do something, and where."
-      title={`Explain ${person.name}'s access`}
+      subtitle={t("console.settings.users.explainSubtitle")}
+      title={t("console.settings.users.explainTitle", { name: person.name })}
     >
       <div className="grid gap-4">
         <Bound
           field={{
             name: "permission",
-            label: "Can they…",
+            label: t("console.settings.users.canThey"),
             kind: "select",
             options: PERMISSION_OPTIONS,
           }}
@@ -522,47 +568,61 @@ function ExplainDrawer({
           }
         />
         <Bound
-          field={{ name: "scope", label: "At", kind: "scope" }}
+          field={{ name: "scope", label: t("console.settings.users.at"), kind: "scope" }}
           value={scopeId}
           onChange={(v) => setScopeId(typeof v === "string" ? v : null)}
         />
         <div aria-live="polite" className="rounded-lg bg-surface-secondary p-3">
-          <p className="font-medium">{why.allowed ? "Yes" : "No"}</p>
+          <p className="font-medium">
+            {why.allowed ? t("console.settings.users.yes") : t("console.settings.users.no")}
+          </p>
           <p className="type-small text-muted">{named(why.summary)}</p>
           {why.decisive?.conditions.length ? (
             <p className="type-small mt-1 text-muted">
-              Needs a matching record: the server checks each{" "}
-              {why.decisive.conditions.map((c) => ACADEMORIX_CONDITIONS[c].label).join(" and ")}.
+              {t("console.settings.users.needsRecord", {
+                conditions: why.decisive.conditions
+                  .map((c) => ACADEMORIX_CONDITIONS[c].label)
+                  .join(t("console.settings.users.and")),
+              })}
             </p>
           ) : null}
         </div>
         <section>
-          <h3 className="type-label text-muted">Every grant</h3>
+          <h3 className="type-label text-muted">{t("console.settings.users.everyGrant")}</h3>
           <ul className="mt-2 grid gap-2">
             {why.evaluated.length === 0 ? (
-              <li className="type-small text-muted">No grants.</li>
+              <li className="type-small text-muted">{t("console.settings.users.noGrants")}</li>
             ) : null}
             {why.evaluated.map((e) => (
               <li key={e.grant.id} className="type-small">
-                <span className="font-medium">{OUTCOME_WORD[e.outcome] ?? e.outcome}:</span>{" "}
-                {named(e.detail)}
+                <span className="font-medium">{outcome(e.outcome)}:</span> {named(e.detail)}
               </li>
             ))}
           </ul>
         </section>
         {effective ? (
           <section>
-            <h3 className="type-label text-muted">Everything they can do at {node?.name}</h3>
+            <h3 className="type-label text-muted">
+              {t("console.settings.users.everything", { name: node?.name ?? "" })}
+            </h3>
             <ul className="type-small mt-2 grid gap-1">
-              {effective.list().length === 0 ? <li className="text-muted">Nothing.</li> : null}
+              {effective.list().length === 0 ? (
+                <li className="text-muted">{t("console.settings.users.nothing")}</li>
+              ) : null}
               {effective.list().map((p) => (
                 <li key={p}>
                   {ACADEMORIX_PERMISSIONS.info(p).label}
                   {effective.conditional.has(p)
-                    ? ` (only ${effective.conditional
-                        .get(p)!
-                        .map((alt) => alt.map((c) => ACADEMORIX_CONDITIONS[c].label).join(" and "))
-                        .join(" or ")})`
+                    ? t("console.settings.users.onlyWhen", {
+                        conditions: effective.conditional
+                          .get(p)!
+                          .map((alt) =>
+                            alt
+                              .map((c) => ACADEMORIX_CONDITIONS[c].label)
+                              .join(t("console.settings.users.and")),
+                          )
+                          .join(t("console.settings.users.or")),
+                      })
                     : ""}
                 </li>
               ))}

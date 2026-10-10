@@ -2,7 +2,11 @@ import type { BoardSession, ScheduleBoard } from "@academorix/api";
 import type { Id, SchedulingResource } from "@academorix/domain";
 import type { CalendarDate } from "@internationalized/date";
 import { clsx } from "clsx";
+import type { Translate } from "@academorix/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo, useRef, useState } from "react";
+
+import { useT } from "@/lib/i18n";
 
 import { colorOf, SessionMarks } from "./agenda-board";
 import { DragHint, type Hint } from "./drag-hint";
@@ -35,7 +39,11 @@ export interface Lane {
 const LANE_WIDTH = 150;
 const SNAP = 15;
 
-export function lanesFor(board: ScheduleBoard, sessions: readonly BoardSession[]): Lane[] {
+export function lanesFor(
+  board: ScheduleBoard,
+  sessions: readonly BoardSession[],
+  t: Translate<AcademorixMessageKey>,
+): Lane[] {
   const used = new Set(sessions.flatMap((s) => s.resourceIds as string[]));
   const branchName = (id: string) => board.branches.find((b) => b.scopeId === id)?.name ?? "";
   const spaces = board.resources
@@ -46,14 +54,14 @@ export function lanesFor(board: ScheduleBoard, sessions: readonly BoardSession[]
     ...spaces.map((r) => ({
       id: r.id,
       label: r.name,
-      sublabel: `${r.kind === "venue" ? "Whole venue" : r.kind} · ${branchName(r.branchScopeId)}`,
+      sublabel: `${t.dynamic(`console.ops.schedule.resource.kind.${r.kind}`, r.kind)} · ${branchName(r.branchScopeId)}`,
       kind: r.kind,
       resource: r,
     })),
     ...coaches.map((r) => ({
       id: r.id,
       label: r.name,
-      sublabel: "Coach",
+      sublabel: t("console.ops.schedule.resource.coach"),
       kind: r.kind,
       resource: r,
     })),
@@ -61,8 +69,8 @@ export function lanesFor(board: ScheduleBoard, sessions: readonly BoardSession[]
   if (sessions.some((s) => s.resourceIds.length === 0))
     lanes.push({
       id: "none",
-      label: "No venue",
-      sublabel: "Away / to be confirmed",
+      label: t("console.ops.schedule.resource.noVenue"),
+      sublabel: t("console.ops.schedule.resource.awayTbc"),
       kind: "none",
       resource: null,
     });
@@ -122,7 +130,8 @@ export function ResourceView({
     () => sessions.filter((s) => s.status !== "cancelled" && s.end > from && s.start < to),
     [sessions, from, to],
   );
-  const lanes = useMemo(() => lanesFor(board, todays), [board, todays]);
+  const t = useT();
+  const lanes = useMemo(() => lanesFor(board, todays, t), [board, todays, t]);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [hint, setHint] = useState<Hint | null>(null);
   const dragRef = useRef<Drag | null>(null);
@@ -222,7 +231,7 @@ export function ResourceView({
 
   return (
     <div
-      aria-label={`Resources on ${day.toString()}`}
+      aria-label={t("console.ops.schedule.resource.on", { day: day.toString() })}
       className="agenda agenda--week relative overflow-auto rounded-xl border border-separator bg-surface"
       data-slot="agenda"
       role="grid"
@@ -284,7 +293,10 @@ export function ResourceView({
                 {busyFor(lane).map((b) => (
                   <div
                     key={b.start}
-                    aria-label={`Busy on their own calendar ${formatClock(b.start, tz)}–${formatClock(b.end, tz)}`}
+                    aria-label={t("console.ops.schedule.busyOwnCalendar", {
+                      from: formatClock(b.start, tz),
+                      to: formatClock(b.end, tz),
+                    })}
                     className="pointer-events-none absolute inset-x-0.5 z-[5] rounded-md border border-dashed border-separator px-1 text-[10px] text-muted"
                     role="img"
                     style={{
@@ -294,7 +306,7 @@ export function ResourceView({
                         "repeating-linear-gradient(135deg, color-mix(in oklab, var(--muted) 14%, transparent) 0 6px, transparent 6px 12px)",
                     }}
                   >
-                    Busy
+                    {t("console.ops.schedule.busy")}
                   </div>
                 ))}
                 {todays
@@ -307,7 +319,13 @@ export function ResourceView({
                     return (
                       <div
                         key={s.eventId}
-                        aria-label={`${s.teamName}, ${formatClock(s.start, tz)} to ${formatClock(s.end, tz)}, ${s.venue}${s.conflicts.length ? `, ${s.conflicts.length} conflict${s.conflicts.length > 1 ? "s" : ""}` : ""}`}
+                        aria-label={t("console.ops.schedule.resource.sessionLabel", {
+                          team: s.teamName,
+                          from: formatClock(s.start, tz),
+                          to: formatClock(s.end, tz),
+                          venue: s.venue,
+                          count: s.conflicts.length,
+                        })}
                         className={clsx("agenda__event select-none", dragging && "opacity-40")}
                         data-readonly={!s.canEdit || undefined}
                         data-session-id={s.eventId}

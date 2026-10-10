@@ -85,6 +85,7 @@ import {
   editingOthers,
 } from "@/components/dashboard/presence/softlock-banner";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
+import { useT } from "@/lib/i18n";
 
 import { BoardCanvas, type CanvasHandle, type Tool } from "./board-canvas";
 import { downloadPng, printPdf } from "./export";
@@ -93,17 +94,18 @@ import { ElementInspector, LayersPanel } from "./inspector";
 import { ARROW_PAINT, tokenRadius } from "./palette";
 import { RosterPanel, type PlayerDragData } from "./roster-panel";
 import { SequenceBuilder, SwimSetBuilder } from "./set-builders";
-import { SelectInput, TextInput } from "./studio-kit";
+import { SelectInput, TextInput, toastError } from "./studio-kit";
 import { Timeline } from "./timeline";
 import { useLiveBoard } from "./live/use-live-board";
 
 /** Route: /studio/boards/:id — lazy chunk; the only place Konva is loaded. */
 export function BoardEditorRoute() {
+  const tr = useT();
   const { id } = useParams();
   const q = useStudioBoard(id as Id<"board">);
   // Bumped by "Reload their changes" (spec 047): remount the editor on the fresh board.
   const [reloads, setReloads] = useState(0);
-  if (q.isLoading) return <RowsSkeleton label="Loading board" rows={8} />;
+  if (q.isLoading) return <RowsSkeleton label={tr("console.studio.board.loading")} rows={8} />;
   if (q.error || !q.data) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
   return (
     <BoardEditor
@@ -134,21 +136,22 @@ const TOOL_KEYS: Record<string, Tool> = {
   q: "equip:cone",
 };
 
-const SHORTCUTS: readonly [string, string][] = [
-  ["V / H", "Select / pan (or hold Space)"],
-  ["P / O / B / C", "Player / opponent / ball / coach"],
-  ["1 2 3 4", "Pass / run / dribble / shot arrow (Shift = 15° steps)"],
-  ["R / E", "Zone: rectangle / ellipse"],
-  ["T / Q", "Text / cone"],
-  ["⌘Z / ⇧⌘Z", "Undo / redo"],
-  ["⌘D / ⌘A", "Duplicate / select all"],
-  ["⌫", "Delete selection"],
-  ["Arrows", "Nudge 0.5 m (Shift: 2 m)"],
-  ["G", "Grid snapping on / off"],
-  ["K / Enter", "Add step / play"],
-  ["+ − 0", "Zoom in / out / fit"],
-  ["⌘S", "Save"],
-];
+/** Keys → catalog key of what they do. */
+const SHORTCUTS = [
+  ["V / H", "console.studio.board.shortcut.selectPan"],
+  ["P / O / B / C", "console.studio.board.shortcut.tokens"],
+  ["1 2 3 4", "console.studio.board.shortcut.arrows"],
+  ["R / E", "console.studio.board.shortcut.zones"],
+  ["T / Q", "console.studio.board.shortcut.textCone"],
+  ["⌘Z / ⇧⌘Z", "console.studio.board.shortcut.undoRedo"],
+  ["⌘D / ⌘A", "console.studio.board.shortcut.duplicateAll"],
+  ["⌫", "console.studio.board.shortcut.deleteSelection"],
+  ["Arrows", "console.studio.board.shortcut.nudge"],
+  ["G", "console.studio.board.shortcut.grid"],
+  ["K / Enter", "console.studio.board.shortcut.stepPlay"],
+  ["+ − 0", "console.studio.board.shortcut.zoom"],
+  ["⌘S", "console.studio.board.shortcut.save"],
+] as const;
 
 function isTyping(el: EventTarget | null) {
   const t = el as HTMLElement | null;
@@ -231,6 +234,8 @@ function BoardEditor({
   onReload(): void;
   latestVersion(): Promise<number | null>;
 }) {
+  // `t` names tools and tokens throughout this file, so the translator is `tr`.
+  const tr = useT();
   const readOnly = !board.canEdit;
   const config = sport(board.sportKey).studio;
   const [history, setHistory] = useState<BoardHistory>(() => createHistory(board.content));
@@ -397,7 +402,16 @@ function BoardEditor({
       ]);
     } else if (t === "text") {
       const id = nextElementId(content, live.idPrefix("n"));
-      addElements([{ el: "note", id, layerId: layerFor("note"), x: at.x, y: at.y, text: "Note" }]);
+      addElements([
+        {
+          el: "note",
+          id,
+          layerId: layerFor("note"),
+          x: at.x,
+          y: at.y,
+          text: tr("console.studio.board.noteDefault"),
+        },
+      ]);
       setTab("props");
       setTool("select");
     } else if (t.startsWith("equip:")) {
@@ -497,7 +511,11 @@ function BoardEditor({
 
   const applyShape = (f: Formation, side: "home" | "away") => {
     exec({ type: "replace", content: applyFormation(content, f.id, side) });
-    notify.success(side === "home" ? `${f.name} applied` : `Opponents in ${f.name}`);
+    notify.success(
+      side === "home"
+        ? tr("console.studio.board.formationApplied", { name: f.name })
+        : tr("console.studio.board.opponentsIn", { name: f.name }),
+    );
   };
 
   // --- save --------------------------------------------------------------------------------
@@ -524,12 +542,12 @@ function BoardEditor({
           setVersion(b.version);
           setSavedRev(rev);
           setMetaDirty(false);
-          notify.success("Board saved");
+          notify.success(tr("console.studio.board.saved"));
         },
         onError: (e) => {
           // A stale version (2.4): someone saved first — the Conflict Warning, not a toast.
           if ((e as { code?: string }).code === "aborted") setConflict(true);
-          else notify.apiError(e);
+          else toastError(tr("console.studio.board.saveFailed"), e);
         },
       },
     );
@@ -611,7 +629,7 @@ function BoardEditor({
               .filter((t) => t.note)
               .map(
                 (t) =>
-                  `${t.label || t.role || "Player"}${t.role && t.label ? ` (${t.role})` : ""}: ${t.note}`,
+                  `${t.label || t.role || tr("console.studio.board.player")}${t.role && t.label ? ` (${t.role})` : ""}: ${t.note}`,
               ),
           );
       }),
@@ -773,22 +791,22 @@ function BoardEditor({
   const liveStatus = live.state?.status;
   const savedLabel = readOnly
     ? liveOn && liveStatus === "live"
-      ? "Read-only · live"
-      : "Read-only"
+      ? tr("console.studio.board.readOnlyLive")
+      : tr("console.studio.common.readOnly")
     : save.isPending
-      ? "Saving…"
+      ? tr("console.studio.common.saving")
       : liveOn && liveStatus !== "live"
-        ? "Reconnecting… your edits are kept"
+        ? tr("console.studio.board.reconnecting")
         : dirty
-          ? "Unsaved changes"
+          ? tr("console.studio.common.unsaved")
           : liveOn
-            ? "Live · changes saved automatically"
-            : "All changes saved";
+            ? tr("console.studio.board.liveSaved")
+            : tr("console.studio.common.allSaved");
 
   const headerTitle = (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Link
-        aria-label="Back to Coach Studio"
+        aria-label={tr("console.studio.common.back")}
         className="rounded-md p-1 text-muted hover:bg-surface-secondary"
         to={board.drillId ? "/studio/drills" : "/studio"}
       >
@@ -798,7 +816,7 @@ function BoardEditor({
         hideLabel
         className="w-72 max-w-full"
         disabled={readOnly}
-        label="Board title"
+        label={tr("console.studio.board.titleLabel")}
         maxLength={80}
         value={title}
         onChange={(v) => {
@@ -811,7 +829,7 @@ function BoardEditor({
       </Chip>
       {board.drillId ? (
         <Chip color="accent" size="sm" variant="soft">
-          <Chip.Label>Drill diagram</Chip.Label>
+          <Chip.Label>{tr("console.studio.board.drillDiagram")}</Chip.Label>
         </Chip>
       ) : null}
       <span
@@ -861,7 +879,7 @@ function BoardEditor({
           size="sm"
           onPress={() => doSave()}
         >
-          <FloppyDisk aria-hidden className="size-4" /> Save
+          <FloppyDisk aria-hidden className="size-4" /> {tr("console.studio.common.save")}
         </Button>
       ) : null}
     </div>
@@ -872,7 +890,7 @@ function BoardEditor({
       {content.mode === "field" && s ? (
         <SelectInput<SurfaceId>
           disabled={readOnly}
-          label="Surface"
+          label={tr("console.studio.home.surface")}
           options={config.surfaces.map((id) => ({ id, label: surfaceOf(id).label }))}
           value={s.id}
           onChange={(id) => {
@@ -891,9 +909,9 @@ function BoardEditor({
       {!board.drillId ? (
         <SelectInput
           disabled={readOnly}
-          label="Team"
+          label={tr("console.studio.plan.team")}
           options={[
-            { id: "", label: "No team (personal)" },
+            { id: "", label: tr("console.studio.board.noTeamPersonal") },
             ...sameSportTeams.map((t) => ({ id: t.id as string, label: t.name })),
           ]}
           value={teamId ?? ""}
@@ -916,10 +934,9 @@ function BoardEditor({
             }}
           />
           <span>
-            <span className="font-semibold">Share with athletes</span>
+            <span className="font-semibold">{tr("console.studio.board.share")}</span>
             <span className="type-small block text-muted">
-              Players on the board see it read-only in the app under “My role”, with their
-              instructions.
+              {tr("console.studio.board.shareHint")}
             </span>
           </span>
         </label>
@@ -932,7 +949,7 @@ function BoardEditor({
             type="checkbox"
             onChange={(e) => setGrid(e.target.checked ? 0.5 : 0)}
           />
-          Snap to a 0.5 m grid <kbd className="text-[10px] text-muted">G</kbd>
+          {tr("console.studio.board.snapGrid")} <kbd className="text-[10px] text-muted">G</kbd>
         </label>
       </div>
     </div>
@@ -942,7 +959,7 @@ function BoardEditor({
   if (content.mode !== "field")
     return (
       <div className="space-y-4">
-        <title>{`${title} · Coach Studio`}</title>
+        <title>{tr("console.studio.board.documentTitle", { title })}</title>
         <header className="flex flex-wrap items-center justify-between gap-2">
           {headerTitle}
           {headerActions}
@@ -956,7 +973,8 @@ function BoardEditor({
             variant="ghost"
             onPress={() => setHistory(undo)}
           >
-            <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" /> Undo
+            <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" />{" "}
+            {tr("console.studio.board.undo")}
           </Button>
           <Button
             isDisabled={!canRedo(history)}
@@ -964,7 +982,8 @@ function BoardEditor({
             variant="ghost"
             onPress={() => setHistory(redo)}
           >
-            <ArrowUturnCwRight aria-hidden className="size-4 rtl:-scale-x-100" /> Redo
+            <ArrowUturnCwRight aria-hidden className="size-4 rtl:-scale-x-100" />{" "}
+            {tr("console.studio.board.redo")}
           </Button>
         </div>
         {content.mode === "sets" ? (
@@ -979,14 +998,19 @@ function BoardEditor({
   const tools: { t: Tool; label: string; key: string; icon: ReactNode }[] = [
     {
       t: "select",
-      label: "Select",
+      label: tr("console.studio.board.tool.select"),
       key: "V",
       icon: <HandPointUp aria-hidden className="size-4" />,
     },
-    { t: "pan", label: "Pan", key: "H", icon: <Hand aria-hidden className="size-4" /> },
+    {
+      t: "pan",
+      label: tr("console.studio.board.tool.pan"),
+      key: "H",
+      icon: <Hand aria-hidden className="size-4" />,
+    },
     {
       t: "player",
-      label: "Our player",
+      label: tr("console.studio.inspector.ourPlayer"),
       key: "P",
       icon: (
         <span aria-hidden className="size-3.5 rounded-full bg-[#c6f432] ring-1 ring-black/50" />
@@ -994,30 +1018,60 @@ function BoardEditor({
     },
     {
       t: "opponent",
-      label: "Opponent",
+      label: tr("console.studio.inspector.opponent"),
       key: "O",
       icon: (
         <span aria-hidden className="size-3.5 rounded-full bg-[#e5484d] ring-1 ring-black/50" />
       ),
     },
-    { t: "ball", label: "Ball", key: "B", icon: <CircleIcon aria-hidden className="size-3" /> },
-    { t: "arrow:pass", label: "Pass arrow", key: "1", icon: <ArrowGlyph type="pass" /> },
-    { t: "arrow:run", label: "Run arrow", key: "2", icon: <ArrowGlyph type="run" /> },
-    { t: "arrow:dribble", label: "Dribble arrow", key: "3", icon: <ArrowGlyph type="dribble" /> },
-    { t: "arrow:shot", label: "Shot arrow", key: "4", icon: <ArrowGlyph type="shot" /> },
+    {
+      t: "ball",
+      label: tr("console.studio.inspector.ball"),
+      key: "B",
+      icon: <CircleIcon aria-hidden className="size-3" />,
+    },
+    {
+      t: "arrow:pass",
+      label: tr("console.studio.board.tool.passArrow"),
+      key: "1",
+      icon: <ArrowGlyph type="pass" />,
+    },
+    {
+      t: "arrow:run",
+      label: tr("console.studio.board.tool.runArrow"),
+      key: "2",
+      icon: <ArrowGlyph type="run" />,
+    },
+    {
+      t: "arrow:dribble",
+      label: tr("console.studio.board.tool.dribbleArrow"),
+      key: "3",
+      icon: <ArrowGlyph type="dribble" />,
+    },
+    {
+      t: "arrow:shot",
+      label: tr("console.studio.board.tool.shotArrow"),
+      key: "4",
+      icon: <ArrowGlyph type="shot" />,
+    },
     {
       t: "zone-rect",
-      label: "Rectangle zone",
+      label: tr("console.studio.board.tool.rectZone"),
       key: "R",
       icon: <SquareDashed aria-hidden className="size-4" />,
     },
     {
       t: "zone-ellipse",
-      label: "Ellipse zone",
+      label: tr("console.studio.board.tool.ellipseZone"),
       key: "E",
       icon: <CircleIcon aria-hidden className="size-4 opacity-70" />,
     },
-    { t: "text", label: "Text", key: "T", icon: <Font aria-hidden className="size-4" /> },
+    {
+      t: "text",
+      label: tr("console.studio.inspector.text"),
+      key: "T",
+      icon: <Font aria-hidden className="size-4" />,
+    },
   ];
   const equipTool = tool.startsWith("equip:") ? (tool.slice(6) as EquipmentKind) : null;
 
@@ -1030,11 +1084,11 @@ function BoardEditor({
     >
       <PageShell actions={headerActions} pageId="studio-board" title={headerTitle} variant="canvas">
         <div className="flex min-h-full flex-col gap-3 p-3">
-          <title>{`${title} · Coach Studio`}</title>
+          <title>{tr("console.studio.board.documentTitle", { title })}</title>
           {collabNotices}
           {conflictDialog}
           <div
-            aria-label="Board tools"
+            aria-label={tr("console.studio.board.tools")}
             className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-surface p-1"
             role="toolbar"
           >
@@ -1054,9 +1108,9 @@ function BoardEditor({
               hideLabel
               className="w-40"
               disabled={readOnly}
-              label="Equipment (Q = cone)"
+              label={tr("console.studio.board.equipmentTool")}
               options={[
-                { id: "", label: "Equipment…" },
+                { id: "", label: tr("console.studio.board.equipmentPlaceholder") },
                 ...config.equipment.map((k) => ({ id: k, label: EQUIPMENT_LABEL[k] })),
               ]}
               value={equipTool ?? ""}
@@ -1066,7 +1120,7 @@ function BoardEditor({
             <Button
               isDisabled={!canUndo(history) || readOnly}
               isIconOnly
-              aria-label="Undo (⌘Z)"
+              aria-label={tr("console.studio.board.undoShortcut")}
               size="sm"
               variant="ghost"
               onPress={() => setHistory(undo)}
@@ -1076,7 +1130,7 @@ function BoardEditor({
             <Button
               isDisabled={!canRedo(history) || readOnly}
               isIconOnly
-              aria-label="Redo (⇧⌘Z)"
+              aria-label={tr("console.studio.board.redoShortcut")}
               size="sm"
               variant="ghost"
               onPress={() => setHistory(redo)}
@@ -1086,7 +1140,7 @@ function BoardEditor({
             <span aria-hidden className="mx-1 h-5 w-px bg-border" />
             <Button
               isIconOnly
-              aria-label="Zoom out (−)"
+              aria-label={tr("console.studio.board.zoomOut")}
               size="sm"
               variant="ghost"
               onPress={() => canvas.current?.zoom(1 / 1.2)}
@@ -1095,7 +1149,7 @@ function BoardEditor({
             </Button>
             <Button
               isIconOnly
-              aria-label="Zoom in (+)"
+              aria-label={tr("console.studio.board.zoomIn")}
               size="sm"
               variant="ghost"
               onPress={() => canvas.current?.zoom(1.2)}
@@ -1103,7 +1157,7 @@ function BoardEditor({
               <MagnifierPlus aria-hidden className="size-4" />
             </Button>
             <Button size="sm" variant="ghost" onPress={() => canvas.current?.fit()}>
-              Fit
+              {tr("console.studio.board.fit")}
             </Button>
             <Button
               aria-expanded={showKeys}
@@ -1112,7 +1166,7 @@ function BoardEditor({
               variant="ghost"
               onPress={() => setShowKeys((v) => !v)}
             >
-              <Keyboard aria-hidden className="size-4" /> Shortcuts
+              <Keyboard aria-hidden className="size-4" /> {tr("console.studio.board.shortcuts")}
             </Button>
           </div>
           {showKeys ? (
@@ -1121,7 +1175,7 @@ function BoardEditor({
                 {SHORTCUTS.map(([k, v]) => (
                   <div key={k} className="flex gap-2">
                     <dt className="type-data w-28 shrink-0 font-semibold">{k}</dt>
-                    <dd className="text-muted">{v}</dd>
+                    <dd className="text-muted">{tr(v)}</dd>
                   </div>
                 ))}
               </dl>
@@ -1129,7 +1183,7 @@ function BoardEditor({
           ) : null}
           <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
             <Card className="order-2 max-h-[max(420px,calc(100dvh-19rem))] min-h-0 gap-2 overflow-hidden p-3 xl:order-1">
-              <h2 className="type-h3">Squad</h2>
+              <h2 className="type-h3">{tr("console.studio.lineup.squad")}</h2>
               <RosterPanel
                 eventId={eventId}
                 loading={squadQ.isLoading}
@@ -1184,13 +1238,17 @@ function BoardEditor({
               </BoardDrop>
             </div>
             <Card className="order-3 max-h-[max(420px,calc(100dvh-19rem))] min-h-0 gap-3 overflow-y-auto p-3">
-              <div aria-label="Panels" className="flex flex-wrap gap-1" role="tablist">
+              <div
+                aria-label={tr("console.studio.board.panels")}
+                className="flex flex-wrap gap-1"
+                role="tablist"
+              >
                 {(
                   [
-                    ["props", "Properties"],
-                    ["formation", "Formation"],
-                    ["layers", "Layers"],
-                    ["board", "Board"],
+                    ["props", "console.studio.board.tab.props"],
+                    ["formation", "console.studio.board.tab.formation"],
+                    ["layers", "console.studio.board.tab.layers"],
+                    ["board", "console.studio.board.tab.board"],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -1206,7 +1264,7 @@ function BoardEditor({
                     type="button"
                     onClick={() => setTab(id)}
                   >
-                    {label}
+                    {tr(label)}
                   </button>
                 ))}
               </div>
@@ -1236,12 +1294,11 @@ function BoardEditor({
                         variant="secondary"
                         onPress={() => applyShape(formationOf(content.formationId)!, "away")}
                       >
-                        Mirror as opponents
+                        {tr("console.studio.board.mirror")}
                       </Button>
                     ) : null}
                     <p className="type-small text-muted">
-                      Applying a formation keeps real players in matching positions. Dragging a
-                      player near a slot snaps it in.
+                      {tr("console.studio.board.formationHint")}
                     </p>
                   </div>
                 ) : tab === "layers" ? (
@@ -1271,8 +1328,7 @@ function BoardEditor({
           {active > 0 && !preview ? (
             <p className="type-small flex items-center gap-1 text-muted">
               <ChevronLeft aria-hidden className="size-3 rtl:-scale-x-100" />
-              Editing step {active}: moves are recorded for this step only. Select “Start” to edit
-              the base layout.
+              {tr("console.studio.board.editingStep", { n: active })}
             </p>
           ) : null}
         </div>

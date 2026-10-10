@@ -26,6 +26,8 @@ import {
 } from "@academorix/domain";
 import { CircleCheck, Pencil, Plus, TrashBin, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Chip, Switch, Label, Description } from "@heroui/react";
+import type { Translate } from "@academorix/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import type { MutableRefObject, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -60,24 +62,33 @@ export const today = () => toIsoDate(new Date());
 let seq = 0;
 const newKey = () => `g${Date.now().toString(36)}${(seq++).toString(36)}`;
 
-export const RELATIONSHIP_LABEL: Readonly<Record<Relationship, string>> = {
-  mother: "Mother",
-  father: "Father",
-  grandparent: "Grandparent",
-  guardian: "Legal guardian",
-  other_relative: "Other relative",
-  carer: "Carer",
-  other: "Other",
+type T = Translate<AcademorixMessageKey>;
+
+/** Catalog keys — translate with `t()`. */
+export const RELATIONSHIP_LABEL: Readonly<Record<Relationship, AcademorixMessageKey>> = {
+  mother: "console.athletes.relationship.mother",
+  father: "console.athletes.relationship.father",
+  grandparent: "console.athletes.relationship.grandparent",
+  guardian: "console.athletes.relationship.guardian",
+  other_relative: "console.athletes.relationship.otherRelative",
+  carer: "console.athletes.relationship.carer",
+  other: "console.athletes.relationship.other",
 };
-export const CONSENT_LABEL: Readonly<Record<ConsentKind, string>> = {
-  photo: "Photos and video",
-  medical: "Emergency medical treatment",
-  transport: "Transport to fixtures",
+/** Catalog keys — translate with `t()`. */
+export const CONSENT_LABEL: Readonly<Record<ConsentKind, AcademorixMessageKey>> = {
+  photo: "console.athletes.consent.photo",
+  medical: "console.athletes.consent.medical",
+  transport: "console.athletes.consent.transport",
 };
-const SQUAD_LABEL: Readonly<Record<SquadRole, string>> = {
-  player: "Player",
-  captain: "Captain",
-  trialist: "Trialist",
+const SQUAD_LABEL: Readonly<Record<SquadRole, AcademorixMessageKey>> = {
+  player: "console.athletes.squad.player",
+  captain: "console.athletes.squad.captain",
+  trialist: "console.athletes.squad.trialist",
+};
+const LANGUAGE_LABEL: Readonly<Record<"en" | "ar" | "ru", AcademorixMessageKey>> = {
+  en: "console.athletes.language.en",
+  ar: "console.athletes.language.ar",
+  ru: "console.signup.language.ru",
 };
 
 // --- values -----------------------------------------------------------------------------
@@ -143,8 +154,10 @@ export interface RegisterData {
   plans: readonly MembershipPlan[];
 }
 
-export const guardianName = (g: GuardianEntry) =>
-  g.userId ? (g.existingName ?? "Existing guardian") : `${g.firstName} ${g.lastName}`.trim();
+export const guardianName = (g: GuardianEntry, t?: T) =>
+  g.userId
+    ? (g.existingName ?? (t ? t("console.athletes.guardian.existing") : ""))
+    : `${g.firstName} ${g.lastName}`.trim();
 
 function toGuardianDraft(g: GuardianEntry): GuardianDraft {
   const rest = {
@@ -371,163 +384,175 @@ const GUARDIAN_PATH: Readonly<Record<string, string>> = {
 };
 
 /** The guardian form, shared by the register flow (stacked) and the profile (Add guardian). */
-export const guardianFormFlow = defineCreateFlow<GuardianFormValues, GuardianFormData>({
-  id: "m2.guardian-link",
-  resource: "guardians",
-  tier: "drawer",
-  module: "M2",
-  title: "Guardian",
-  description: "Contact, consents and how they'd like to hear from the academy.",
-  submitLabel: "Save guardian",
-  review: false,
-  draft: false,
-  initialValues: (d) => toFormValues(d.initial, d.isFirst),
-  steps: [
-    {
-      id: "guardian",
-      title: "Guardian details",
-      fields: (d) => [
-        ...(d.existing.length
-          ? [
-              {
-                name: "mode",
-                label: "Guardian",
-                kind: "select" as const,
-                options: [
-                  { id: "new", label: "New guardian" },
-                  { id: "existing", label: "Already has a family account" },
-                ],
-                wide: true,
-              },
-              {
-                name: "userId",
-                label: "Family account",
-                kind: "select" as const,
-                required: true,
-                options: d.existing,
-                wide: true,
-                description: "Brothers and sisters share one family account.",
-                hidden: (v: FormValues) => v.mode !== "existing",
-              },
-            ]
-          : []),
-        {
-          name: "firstName",
-          label: "First name",
-          kind: "text",
-          required: true,
-          hidden: (v) => v.mode === "existing",
-        },
-        {
-          name: "lastName",
-          label: "Last name",
-          kind: "text",
-          required: true,
-          hidden: (v) => v.mode === "existing",
-        },
-        {
-          name: "email",
-          label: "Email",
-          kind: "email",
-          required: true,
-          description: "An account with this email is reused.",
-          hidden: (v) => v.mode === "existing",
-        },
-        {
-          name: "phone",
-          label: "Phone",
-          kind: "phone",
-          placeholder: "+971 50 000 0000",
-          hidden: (v) => v.mode === "existing",
-        },
-        {
-          name: "relationship",
-          label: "Relationship",
-          kind: "select",
-          required: true,
-          options: RELATIONSHIPS.map((r) => ({ id: r, label: RELATIONSHIP_LABEL[r] })),
-        },
-        {
-          name: "language",
-          label: "Language",
-          kind: "select",
-          options: [
-            { id: "en", label: "English" },
-            { id: "ar", label: "Arabic" },
-          ],
-        },
-        {
-          name: "channels",
-          label: "Contact by",
-          kind: "multiselect",
-          required: true,
-          options: COMMUNICATION_CHANNELS.map((c) => ({ id: c, label: channelLabel(c) })),
-        },
-        { name: "isPrimary", label: "Primary contact (called first)", kind: "switch", wide: true },
-        {
-          name: "canPickUp",
-          label: "May collect the athlete from sessions",
-          kind: "switch",
-          wide: true,
-        },
-        {
-          name: "consentPhoto",
-          label: `Consents: ${CONSENT_LABEL.photo.toLowerCase()}`,
-          kind: "switch",
-          wide: true,
-        },
-        {
-          name: "consentMedical",
-          label: `Consents: ${CONSENT_LABEL.medical.toLowerCase()}`,
-          kind: "switch",
-          wide: true,
-        },
-        {
-          name: "consentTransport",
-          label: `Consents: ${CONSENT_LABEL.transport.toLowerCase()}`,
-          kind: "switch",
-          wide: true,
-        },
-        {
-          name: "custodyNote",
-          label: "Custody note",
-          kind: "textarea",
-          description: "Staff only — e.g. “Collect only by mother on weekdays”.",
-        },
-      ],
-      validate: (v, d) => {
-        const g = toGuardianDraft(fromFormValues(v, "x", d.existing));
-        const errs = validateAthleteDraft(
-          "guardians",
+export const guardianFormFlow = (t: T) =>
+  defineCreateFlow<GuardianFormValues, GuardianFormData>({
+    id: "m2.guardian-link",
+    resource: "guardians",
+    tier: "drawer",
+    module: "M2",
+    title: t("console.athletes.guardian.title"),
+    description: t("console.athletes.guardian.description"),
+    submitLabel: t("console.athletes.guardian.save"),
+    review: false,
+    draft: false,
+    initialValues: (d) => toFormValues(d.initial, d.isFirst),
+    steps: [
+      {
+        id: "guardian",
+        title: t("console.athletes.guardian.details"),
+        fields: (d) => [
+          ...(d.existing.length
+            ? [
+                {
+                  name: "mode",
+                  label: t("console.athletes.guardian.title"),
+                  kind: "select" as const,
+                  options: [
+                    { id: "new", label: t("console.athletes.guardian.new") },
+                    { id: "existing", label: t("console.athletes.guardian.hasAccount") },
+                  ],
+                  wide: true,
+                },
+                {
+                  name: "userId",
+                  label: t("console.athletes.guardian.familyAccount"),
+                  kind: "select" as const,
+                  required: true,
+                  options: d.existing,
+                  wide: true,
+                  description: t("console.athletes.guardian.familyAccountHint"),
+                  hidden: (v: FormValues) => v.mode !== "existing",
+                },
+              ]
+            : []),
           {
-            athlete: {
-              firstName: "x",
-              lastName: "x",
-              dateOfBirth: "2000-01-01" as never,
-              gender: "male",
-            },
-            guardians: [g],
-            documents: [],
-            enrollment: null,
-            membership: null,
+            name: "firstName",
+            label: t("console.athletes.field.firstName"),
+            kind: "text",
+            required: true,
+            hidden: (v) => v.mode === "existing",
           },
-          today(),
-        );
-        const out: Record<string, string> = {};
-        for (const e of errs) {
-          const k = GUARDIAN_PATH[e.field.replace(/^guardians\.0\.?/, "")];
-          if (k) out[k] ??= e.message;
-        }
-        if (v.mode !== "existing" && v.email.trim()) {
-          const taken = d.takenEmails.includes(v.email.trim().toLowerCase());
-          if (taken) out.email ??= "This guardian is already listed";
-        }
-        if (!v.channels.length) out.channels ??= "Choose at least one channel";
-        return out;
+          {
+            name: "lastName",
+            label: t("console.athletes.field.lastName"),
+            kind: "text",
+            required: true,
+            hidden: (v) => v.mode === "existing",
+          },
+          {
+            name: "email",
+            label: t("console.athletes.guardian.email"),
+            kind: "email",
+            required: true,
+            description: t("console.athletes.guardian.emailHint"),
+            hidden: (v) => v.mode === "existing",
+          },
+          {
+            name: "phone",
+            label: t("console.athletes.guardian.phone"),
+            kind: "phone",
+            placeholder: "+971 50 000 0000",
+            hidden: (v) => v.mode === "existing",
+          },
+          {
+            name: "relationship",
+            label: t("console.athletes.guardian.relationship"),
+            kind: "select",
+            required: true,
+            options: RELATIONSHIPS.map((r) => ({ id: r, label: t(RELATIONSHIP_LABEL[r]) })),
+          },
+          {
+            name: "language",
+            label: t("console.athletes.guardian.language"),
+            kind: "select",
+            options: [
+              { id: "en", label: t(LANGUAGE_LABEL.en) },
+              { id: "ar", label: t(LANGUAGE_LABEL.ar) },
+            ],
+          },
+          {
+            name: "channels",
+            label: t("console.athletes.guardian.contactBy"),
+            kind: "multiselect",
+            required: true,
+            options: COMMUNICATION_CHANNELS.map((c) => ({ id: c, label: channelLabel(c) })),
+          },
+          {
+            name: "isPrimary",
+            label: t("console.athletes.guardian.isPrimary"),
+            kind: "switch",
+            wide: true,
+          },
+          {
+            name: "canPickUp",
+            label: t("console.athletes.guardian.canPickUp"),
+            kind: "switch",
+            wide: true,
+          },
+          {
+            name: "consentPhoto",
+            label: t("console.athletes.guardian.consentsTo", {
+              consent: t(CONSENT_LABEL.photo).toLowerCase(),
+            }),
+            kind: "switch",
+            wide: true,
+          },
+          {
+            name: "consentMedical",
+            label: t("console.athletes.guardian.consentsTo", {
+              consent: t(CONSENT_LABEL.medical).toLowerCase(),
+            }),
+            kind: "switch",
+            wide: true,
+          },
+          {
+            name: "consentTransport",
+            label: t("console.athletes.guardian.consentsTo", {
+              consent: t(CONSENT_LABEL.transport).toLowerCase(),
+            }),
+            kind: "switch",
+            wide: true,
+          },
+          {
+            name: "custodyNote",
+            label: t("console.athletes.guardian.custodyNote"),
+            kind: "textarea",
+            description: t("console.athletes.guardian.custodyNoteHint"),
+          },
+        ],
+        validate: (v, d) => {
+          const g = toGuardianDraft(fromFormValues(v, "x", d.existing));
+          const errs = validateAthleteDraft(
+            "guardians",
+            {
+              athlete: {
+                firstName: "x",
+                lastName: "x",
+                dateOfBirth: "2000-01-01" as never,
+                gender: "male",
+              },
+              guardians: [g],
+              documents: [],
+              enrollment: null,
+              membership: null,
+            },
+            today(),
+          );
+          const out: Record<string, string> = {};
+          for (const e of errs) {
+            const k = GUARDIAN_PATH[e.field.replace(/^guardians\.0\.?/, "")];
+            if (k) out[k] ??= e.message;
+          }
+          if (v.mode !== "existing" && v.email.trim()) {
+            const taken = d.takenEmails.includes(v.email.trim().toLowerCase());
+            if (taken) out.email ??= t("console.athletes.guardian.alreadyListed");
+          }
+          if (!v.channels.length) out.channels ??= t("console.athletes.guardian.chooseChannel");
+          return out;
+        },
       },
-    },
-  ],
-});
+    ],
+  });
 
 /** Known family accounts (guardians of any athlete) for "Already has a family account". */
 export function useExistingGuardians() {
@@ -549,6 +574,8 @@ function GuardiansStep({
   errors,
   showErrors,
 }: StepRenderProps<RegisterValues, RegisterData>) {
+  const t = useT();
+  const formFlow = useMemo(() => guardianFormFlow(t), [t]);
   const stack = useStackedOverlay();
   const existing = useExistingGuardians();
   const [editing, setEditing] = useState<{ entry: GuardianEntry | null; session: number }>({
@@ -588,7 +615,7 @@ function GuardiansStep({
     <div className="space-y-3">
       {stepError ? <StepNote tone="danger">{stepError}</StepNote> : null}
       {values.guardians.length === 0 && !stepError ? (
-        <StepNote>No guardians yet. Athletes under 18 need at least one.</StepNote>
+        <StepNote>{t("console.athletes.register.noGuardians")}</StepNote>
       ) : null}
       <ul className="space-y-3">
         {values.guardians.map((g, i) => {
@@ -599,36 +626,44 @@ function GuardiansStep({
               <div className="flex flex-wrap items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-semibold">
-                    {guardianName(g) || "Unnamed guardian"}
+                    {guardianName(g, t) || t("console.athletes.guardian.unnamed")}
                     {g.isPrimary ? (
                       <Chip color="success" size="sm" variant="soft">
                         <CircleCheck aria-hidden className="size-3" />
-                        <Chip.Label>Primary</Chip.Label>
+                        <Chip.Label>{t("console.athletes.guardian.primary")}</Chip.Label>
                       </Chip>
                     ) : null}
                   </p>
                   <p className="type-small text-muted">
-                    {RELATIONSHIP_LABEL[g.relationship]}
-                    {g.userId ? " · existing family account" : g.email ? ` · ${g.email}` : ""}
-                    {g.canPickUp ? " · may collect" : " · may not collect"}
+                    {t(RELATIONSHIP_LABEL[g.relationship])}
+                    {g.userId
+                      ? ` · ${t("console.athletes.register.existingAccount")}`
+                      : g.email
+                        ? ` · ${g.email}`
+                        : ""}
+                    {g.canPickUp
+                      ? ` · ${t("console.athletes.register.mayCollect")}`
+                      : ` · ${t("console.athletes.register.mayNotCollect")}`}
                   </p>
                   <p className="type-small mt-1 text-muted">
-                    Consents:{" "}
-                    {consents.length
-                      ? consents.map((k) => CONSENT_LABEL[k].toLowerCase()).join(", ")
-                      : "none given"}
+                    {t("console.athletes.register.consentsList", {
+                      list: consents.length
+                        ? consents.map((k) => t(CONSENT_LABEL[k]).toLowerCase()).join(", ")
+                        : t("console.athletes.register.noneGiven"),
+                    })}
                     {" · "}
-                    {g.channels.map(channelLabel).join(", ")} (
-                    {g.language === "ar" ? "Arabic" : "English"})
+                    {g.channels.map(channelLabel).join(", ")} ({t(LANGUAGE_LABEL[g.language])})
                   </p>
                   {g.custodyNote ? (
-                    <p className="type-small mt-1">Custody: {g.custodyNote}</p>
+                    <p className="type-small mt-1">
+                      {t("console.athletes.guardian.custody", { note: g.custodyNote })}
+                    </p>
                   ) : null}
                 </div>
                 <div className="flex shrink-0 gap-1">
                   <Button
                     isIconOnly
-                    aria-label={`Edit ${guardianName(g)}`}
+                    aria-label={t("console.athletes.common.editName", { name: guardianName(g, t) })}
                     size="sm"
                     variant="ghost"
                     onPress={() => open(g)}
@@ -637,7 +672,9 @@ function GuardiansStep({
                   </Button>
                   <Button
                     isIconOnly
-                    aria-label={`Remove ${guardianName(g)}`}
+                    aria-label={t("console.athletes.common.removeName", {
+                      name: guardianName(g, t),
+                    })}
                     size="sm"
                     variant="ghost"
                     onPress={() => remove(g.key)}
@@ -649,7 +686,9 @@ function GuardiansStep({
               {showErrors && errs.length ? (
                 <div className="mt-2">
                   <StepNote tone="danger">
-                    {errs.map(([, m]) => m).join(" · ")} — edit to fix.
+                    {t("console.athletes.register.editToFix", {
+                      errors: errs.map(([, m]) => m).join(" · "),
+                    })}
                   </StepNote>
                 </div>
               ) : null}
@@ -659,7 +698,7 @@ function GuardiansStep({
       </ul>
       <Button variant="secondary" onPress={() => open(null)}>
         <Plus aria-hidden className="size-4" />
-        Add guardian
+        {t("console.athletes.guardian.add")}
       </Button>
       {/* The stacked form sits inside this step's <form>; keep its submit from advancing the flow. */}
       <div onSubmit={(e) => e.stopPropagation()}>
@@ -673,7 +712,12 @@ function GuardiansStep({
               .map((g) => g.email.trim().toLowerCase()),
             isFirst: values.guardians.length === 0,
           }}
-          flow={{ ...guardianFormFlow, title: editing.entry ? "Edit guardian" : "Add guardian" }}
+          flow={{
+            ...formFlow,
+            title: editing.entry
+              ? t("console.athletes.guardian.edit")
+              : t("console.athletes.guardian.add"),
+          }}
           mode={{ kind: "stacked", id: "register-guardian" }}
           onDone={(v) => save(fromFormValues(v, editing.entry?.key ?? newKey(), existing))}
           onSubmit={async () => undefined}
@@ -685,9 +729,9 @@ function GuardiansStep({
 
 // --- documents ----------------------------------------------------------------------------
 
-const DOC_TYPE_OPTIONS = (Object.keys(DOCUMENT_TYPES) as DocumentType[]).map((t) => ({
-  id: t,
-  label: DOCUMENT_TYPES[t].label,
+const DOC_TYPE_OPTIONS = (Object.keys(DOCUMENT_TYPES) as DocumentType[]).map((k) => ({
+  id: k,
+  label: DOCUMENT_TYPES[k].label,
 }));
 
 /** One document record's inputs (type, name, number, dates). Shared with the profile's Add document. */
@@ -702,13 +746,14 @@ export function DocumentInputs({
   error?: string;
   prefix: string;
 }) {
+  const t = useT();
   const meta = DOCUMENT_TYPES[value.type];
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <SubField
         field={{
           name: `${prefix}.type`,
-          label: "Document",
+          label: t("console.athletes.documents.document"),
           kind: "select",
           required: true,
           options: DOC_TYPE_OPTIONS,
@@ -719,10 +764,16 @@ export function DocumentInputs({
       <SubField
         field={{
           name: `${prefix}.label`,
-          label: value.type === "other" ? "Name" : "Name (optional)",
+          label:
+            value.type === "other"
+              ? t("console.athletes.documents.name")
+              : t("console.athletes.documents.nameOptional"),
           kind: "text",
           required: value.type === "other",
-          placeholder: value.type === "national_id" ? "Emirates ID (front)" : undefined,
+          placeholder:
+            value.type === "national_id"
+              ? t("console.athletes.documents.nationalIdPlaceholder")
+              : undefined,
         }}
         value={value.label}
         onChange={(v) => onChange({ label: String(v ?? "") })}
@@ -730,22 +781,28 @@ export function DocumentInputs({
       <SubField
         field={{
           name: `${prefix}.number`,
-          label: "Number",
+          label: t("console.athletes.documents.number"),
           kind: "text",
-          description: "Stored securely; only the last 4 characters are ever shown.",
+          description: t("console.athletes.documents.numberStored"),
         }}
         value={value.number}
         onChange={(v) => onChange({ number: String(v ?? "") })}
       />
       <SubField
-        field={{ name: `${prefix}.issuedOn`, label: "Issued", kind: "date" }}
+        field={{
+          name: `${prefix}.issuedOn`,
+          label: t("console.athletes.documents.issued"),
+          kind: "date",
+        }}
         value={value.issuedOn}
         onChange={(v) => onChange({ issuedOn: v ? String(v) : null })}
       />
       <SubField
         field={{
           name: `${prefix}.expiresOn`,
-          label: meta.expires ? "Expires" : "Expires (if it does)",
+          label: meta.expires
+            ? t("console.athletes.documents.expires")
+            : t("console.athletes.documents.expiresOptional"),
           kind: "date",
           required: meta.expires,
         }}
@@ -775,19 +832,19 @@ function DocumentsStep({
     );
   return (
     <div className="space-y-3">
-      <StepNote>
-        Record the details and attach the scan if you have it; you can also add it later in
-        Documents &amp; Media. Missing documents never block enrollment — they show as “Action
-        needed”.
-      </StepNote>
+      <StepNote>{t("console.athletes.register.documentsNote")}</StepNote>
       {values.documents.map((d, i) => (
         <fieldset key={d.key} className="rounded-lg border border-separator p-4">
-          <legend className="sr-only">Document {i + 1}</legend>
+          <legend className="sr-only">
+            {t("console.athletes.register.documentN", { n: i + 1 })}
+          </legend>
           <div className="mb-3 flex items-center justify-between">
-            <span className="type-label text-muted">Document {i + 1}</span>
+            <span className="type-label text-muted">
+              {t("console.athletes.register.documentN", { n: i + 1 })}
+            </span>
             <Button
               isIconOnly
-              aria-label={`Remove document ${i + 1}`}
+              aria-label={t("console.athletes.register.removeDocumentN", { n: i + 1 })}
               size="sm"
               variant="ghost"
               onPress={() =>
@@ -833,7 +890,7 @@ function DocumentsStep({
         }
       >
         <Plus aria-hidden className="size-4" />
-        Add document
+        {t("console.athletes.documents.add")}
       </Button>
     </div>
   );
@@ -847,6 +904,7 @@ function EligibilityPanel({
   errors,
   showErrors,
 }: StepRenderProps<RegisterValues, RegisterData>) {
+  const t = useT();
   const query =
     values.teamId && values.dateOfBirth
       ? {
@@ -871,41 +929,44 @@ function EligibilityPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocked, canOverride]);
 
-  if (!values.teamId)
-    return (
-      <StepNote>
-        No team yet — the athlete is registered without a placement. You can enroll them later from
-        their profile.
-      </StepNote>
-    );
-  if (!values.dateOfBirth)
-    return <StepNote>Add a date of birth on the first step to check eligibility.</StepNote>;
+  if (!values.teamId) return <StepNote>{t("console.athletes.register.noTeamNote")}</StepNote>;
+  if (!values.dateOfBirth) return <StepNote>{t("console.athletes.register.needDob")}</StepNote>;
   if (preview.isError)
     return (
       <StepNote tone="danger">
-        {isApiError(preview.error) ? preview.error.message : "Couldn't check eligibility."}
+        {isApiError(preview.error)
+          ? preview.error.message
+          : t("console.athletes.register.eligibilityFailed")}
       </StepNote>
     );
   if (!p)
     return (
       <p aria-busy="true" className="type-small text-muted" role="status">
-        Checking eligibility…
+        {t("console.athletes.register.checkingEligibility")}
       </p>
     );
 
   const full = p.team.enrolled >= p.team.capacity;
   return (
-    <section aria-label="Eligibility" className="space-y-3 rounded-lg border border-separator p-4">
+    <section
+      aria-label={t("console.athletes.field.eligibility")}
+      className="space-y-3 rounded-lg border border-separator p-4"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold">
           {p.team.name} · {p.team.seasonName}
         </h3>
         <span className={`type-small tabular-nums ${full ? "text-danger" : "text-muted"}`}>
-          {p.team.enrolled} of {p.team.capacity} places taken
+          {t("console.athletes.register.placesTaken", {
+            enrolled: p.team.enrolled,
+            capacity: p.team.capacity,
+          })}
         </span>
       </div>
       <p className="type-small text-muted">
-        {p.team.branchName} · team age group {p.team.ageGroup} · born{" "}
+        {p.team.branchName} ·{" "}
+        {t("console.athletes.register.teamAgeGroup", { ageGroup: p.team.ageGroup })} ·{" "}
+        {t("console.athletes.register.bornLabel")}{" "}
         <FromTo from={formatDate(values.dateOfBirth)} to={p.ageGroupForDob} />
       </p>
       <ul className="divide-y divide-separator">
@@ -914,7 +975,10 @@ function EligibilityPanel({
         ))}
       </ul>
       {p.result.requirements.length ? (
-        <ul className="flex flex-wrap gap-2" aria-label="Required documents">
+        <ul
+          className="flex flex-wrap gap-2"
+          aria-label={t("console.athletes.register.requiredDocuments")}
+        >
           {p.result.requirements.map((r) => (
             <li key={r.id} className="flex items-center gap-1.5 text-sm">
               {r.label}
@@ -932,8 +996,8 @@ function EligibilityPanel({
             <Switch.Thumb />
           </Switch.Control>
           <Switch.Content>
-            <Label>Enroll outside the age group (playing up)</Label>
-            <Description>Owners and admins only. Recorded on the enrollment.</Description>
+            <Label>{t("console.athletes.register.ageOverride")}</Label>
+            <Description>{t("console.athletes.register.ageOverrideHint")}</Description>
           </Switch.Content>
         </Switch>
       ) : null}
@@ -945,44 +1009,51 @@ function EligibilityPanel({
 }
 
 function MembershipNote({ values, data }: StepRenderProps<RegisterValues, RegisterData>) {
+  const t = useT();
   const plan = data.plans.find((p) => p.id === values.planId);
   if (!values.teamId)
-    return <StepNote>Enroll the athlete in a team to start a membership.</StepNote>;
-  if (!plan) return <StepNote>No membership yet — you can add one later.</StepNote>;
+    return <StepNote>{t("console.athletes.register.membershipNeedsTeam")}</StepNote>;
+  if (!plan) return <StepNote>{t("console.athletes.register.membershipLater")}</StepNote>;
   const payer = values.guardians.find((g) => g.key === values.payer);
   return (
-    <section aria-label="First invoice" className="rounded-lg border border-separator p-4">
-      <h3 className="font-semibold">First invoice</h3>
+    <section
+      aria-label={t("console.athletes.register.firstInvoice")}
+      className="rounded-lg border border-separator p-4"
+    >
+      <h3 className="font-semibold">{t("console.athletes.register.firstInvoice")}</h3>
       <dl className="mt-2 grid grid-cols-2 gap-3 text-sm">
         <div>
-          <dt className="type-label text-muted">Plan</dt>
+          <dt className="type-label text-muted">{t("console.athletes.register.plan")}</dt>
           <dd>{plan.name}</dd>
         </div>
         <div>
-          <dt className="type-label text-muted">Amount</dt>
+          <dt className="type-label text-muted">{t("console.athletes.register.amount")}</dt>
           <dd className="type-data">
-            {formatMoney(plan.price)} <span className="type-small text-muted">+ tax</span>
+            {formatMoney(plan.price)}{" "}
+            <span className="type-small text-muted">{t("console.athletes.register.plusTax")}</span>
           </dd>
         </div>
         <div>
-          <dt className="type-label text-muted">Billed to</dt>
-          <dd>{payer ? guardianName(payer) : "—"}</dd>
+          <dt className="type-label text-muted">{t("console.athletes.register.billedTo")}</dt>
+          <dd>{payer ? guardianName(payer, t) : "—"}</dd>
         </div>
         <div>
-          <dt className="type-label text-muted">Due</dt>
-          <dd>Issued today, due in 7 days</dd>
+          <dt className="type-label text-muted">{t("console.athletes.register.due")}</dt>
+          <dd>{t("console.athletes.register.dueTerms")}</dd>
         </div>
       </dl>
-      <p className="type-small mt-2 text-muted">
-        Tax follows the team's branch region. Proration and discounts come with Memberships (M7).
-      </p>
+      <p className="type-small mt-2 text-muted">{t("console.athletes.register.taxNote")}</p>
     </section>
   );
 }
 
 // --- the flow -------------------------------------------------------------------------------
 
-const cadenceLabel = { monthly: "month", termly: "term", annual: "year" } as const;
+const PLAN_OPTION = {
+  monthly: "console.athletes.register.planOption.monthly",
+  termly: "console.athletes.register.planOption.termly",
+  annual: "console.athletes.register.planOption.annual",
+} as const satisfies Record<string, AcademorixMessageKey>;
 
 /**
  * Build the flow. `serverErrors` holds the last `invalid_argument` details from the
@@ -990,7 +1061,7 @@ const cadenceLabel = { monthly: "month", termly: "term", annual: "year" } as con
  */
 export function buildRegisterFlow(
   serverErrors: MutableRefObject<{ sig: string; errors: readonly FieldError[] }>,
-  t: ReturnType<typeof useT>,
+  t: T,
 ) {
   const withServer = (step: AthleteDraftStep, v: RegisterValues) => {
     const sig = JSON.stringify(toDraft(v));
@@ -1006,10 +1077,9 @@ export function buildRegisterFlow(
     resource: "athletes",
     tier: "focus",
     module: "M2",
-    title: "Register athlete",
-    description:
-      "Athlete, guardians and consents, documents, team and first invoice — saved together.",
-    submitLabel: "Register athlete",
+    title: t("console.athletes.register.title"),
+    description: t("console.athletes.register.description"),
+    submitLabel: t("console.athletes.register.title"),
     review: true,
     initialValues: () => ({
       idempotencyKey: crypto.randomUUID(),
@@ -1033,42 +1103,51 @@ export function buildRegisterFlow(
     steps: [
       {
         id: "athlete",
-        title: "Athlete",
-        description: "As on their passport or ID.",
+        title: t("console.athletes.profile.athlete"),
+        description: t("console.athletes.register.athleteHint"),
         fields: () => [
-          { name: "firstName", label: "First name", kind: "text", required: true },
-          { name: "lastName", label: "Last name", kind: "text", required: true },
+          {
+            name: "firstName",
+            label: t("console.athletes.field.firstName"),
+            kind: "text",
+            required: true,
+          },
+          {
+            name: "lastName",
+            label: t("console.athletes.field.lastName"),
+            kind: "text",
+            required: true,
+          },
           {
             name: "dateOfBirth",
-            label: "Date of birth",
+            label: t("console.athletes.field.dateOfBirth"),
             kind: "date",
             required: true,
-            description: "Sets the age group against each season's cut-off.",
+            description: t("console.athletes.register.dobHint"),
           },
           {
             name: "gender",
-            label: "Gender",
+            label: t("console.athletes.field.gender"),
             kind: "select",
             required: true,
             options: [
-              { id: "female", label: "Female" },
-              { id: "male", label: "Male" },
+              { id: "female", label: t("console.athletes.gender.female") },
+              { id: "male", label: t("console.athletes.gender.male") },
             ],
           },
           {
             name: "medicalNotes",
-            label: "Medical notes",
+            label: t("console.athletes.field.medicalNotes"),
             kind: "textarea",
-            description:
-              "Allergies, conditions. Visible to the athlete's coaches and guardians only.",
+            description: t("console.athletes.register.medicalHint"),
           },
         ],
         validate: (v) => withServer("athlete", v),
       },
       {
         id: "guardians",
-        title: "Guardians & consents",
-        description: "Who we contact, who may collect, and what they consent to.",
+        title: t("console.athletes.register.step.guardians"),
+        description: t("console.athletes.register.step.guardiansHint"),
         render: (p) => <GuardiansStep {...p} />,
         validate: (v) => {
           const e = withServer("guardians", v);
@@ -1078,15 +1157,21 @@ export function buildRegisterFlow(
         },
         summarize: (v) =>
           v.guardians.map((g) => ({
-            label: `${RELATIONSHIP_LABEL[g.relationship]}${g.isPrimary ? " · primary" : ""}`,
+            label: g.isPrimary
+              ? t("console.athletes.register.relationshipPrimary", {
+                  relationship: t(RELATIONSHIP_LABEL[g.relationship]),
+                })
+              : t(RELATIONSHIP_LABEL[g.relationship]),
             value: (
               <span>
-                {guardianName(g)}
+                {guardianName(g, t)}
                 <span className="type-small block text-muted">
-                  Consents:{" "}
-                  {CONSENT_KINDS.filter((k) => g.consents[k])
-                    .map((k) => CONSENT_LABEL[k].toLowerCase())
-                    .join(", ") || "none"}
+                  {t("console.athletes.register.consentsList", {
+                    list:
+                      CONSENT_KINDS.filter((k) => g.consents[k])
+                        .map((k) => t(CONSENT_LABEL[k]).toLowerCase())
+                        .join(", ") || t("console.athletes.register.none"),
+                  })}
                 </span>
               </span>
             ),
@@ -1094,8 +1179,8 @@ export function buildRegisterFlow(
       },
       {
         id: "documents",
-        title: "Documents",
-        description: "Passport, ID, medical form — with expiry dates.",
+        title: t("console.athletes.profile.tab.documents"),
+        description: t("console.athletes.register.step.documentsHint"),
         render: (p) => <DocumentsStep {...p} />,
         validate: (v) => ({
           ...withServer("documents", v),
@@ -1104,44 +1189,46 @@ export function buildRegisterFlow(
         summarize: (v) =>
           v.documents.map((d) => ({
             label: DOCUMENT_TYPES[d.type].label,
-            value: d.expiresOn ? `Expires ${formatDate(d.expiresOn)}` : "No expiry",
+            value: d.expiresOn
+              ? t("console.athletes.register.expiresOn", { date: formatDate(d.expiresOn) })
+              : t("console.athletes.documents.noExpiry"),
           })),
       },
       {
         id: "enrollment",
-        title: "Enrollment",
-        description: "Team for this season. Eligibility is checked as you choose.",
+        title: t("console.athletes.register.step.enrollment"),
+        description: t("console.athletes.register.step.enrollmentHint"),
         fields: (d, v) => [
           {
             name: "branchScopeId",
-            label: "Branch",
+            label: t("console.athletes.register.branch"),
             kind: "scope",
             wide: true,
             allow: isBranch,
-            description: "Narrows the teams below. Leave empty to see every team.",
+            description: t("console.athletes.register.branchHint"),
           },
           {
             name: "teamId",
-            label: "Team",
+            label: t("console.athletes.register.team"),
             kind: "select",
             wide: true,
-            placeholder: "No team yet",
+            placeholder: t("console.athletes.register.noTeam"),
             options: d.teams
-              .filter((t) => t.team.status !== "archived")
-              .filter((t) => !v.branchScopeId || t.team.branchScopeId === v.branchScopeId)
-              .map((t) => ({ id: t.team.id as string, label: `${t.team.name} · ${t.branchName}` }))
+              .filter((r) => r.team.status !== "archived")
+              .filter((r) => !v.branchScopeId || r.team.branchScopeId === v.branchScopeId)
+              .map((r) => ({ id: r.team.id as string, label: `${r.team.name} · ${r.branchName}` }))
               .sort((a, b) => a.label.localeCompare(b.label)),
           },
           {
             name: "squadRole",
-            label: "Squad role",
+            label: t("console.athletes.register.squadRole"),
             kind: "select",
-            options: SQUAD_ROLES.map((r) => ({ id: r, label: SQUAD_LABEL[r] })),
+            options: SQUAD_ROLES.map((r) => ({ id: r, label: t(SQUAD_LABEL[r]) })),
             hidden: (v) => !v.teamId,
           },
           {
             name: "jerseyNumber",
-            label: "Jersey number",
+            label: t("console.athletes.register.jerseyNumber"),
             kind: "number",
             min: 0,
             max: 99,
@@ -1152,7 +1239,7 @@ export function buildRegisterFlow(
           <div className="space-y-3">
             {p.values.teamId ? (
               <Button size="sm" variant="ghost" onPress={() => p.set("teamId", null)}>
-                Register without a team
+                {t("console.athletes.register.withoutTeam")}
               </Button>
             ) : null}
             <EligibilityPanel {...p} />
@@ -1166,34 +1253,39 @@ export function buildRegisterFlow(
         },
         summarize: (v) =>
           v.teamId && v.ageOverride
-            ? [{ label: "Age group", value: "Enrolled outside the age group" }]
+            ? [
+                {
+                  label: t("console.athletes.register.ageGroup"),
+                  value: t("console.athletes.register.outsideAgeGroup"),
+                },
+              ]
             : [],
       },
       {
         id: "membership",
-        title: "Membership & first invoice",
-        description: "Optional. The first invoice is issued when you register.",
+        title: t("console.athletes.register.step.membership"),
+        description: t("console.athletes.register.step.membershipHint"),
         fields: (d, v) => [
           {
             name: "planId",
-            label: "Membership plan",
+            label: t("console.athletes.register.membershipPlan"),
             kind: "select",
             wide: true,
-            placeholder: "No membership yet",
+            placeholder: t("console.athletes.register.noMembership"),
             options: d.plans
               .filter((p) => !p.teamId || p.teamId === v.teamId)
               .map((p) => ({
                 id: p.id as string,
-                label: `${p.name} · ${formatMoney(p.price)} a ${cadenceLabel[p.cadence]}`,
+                label: t(PLAN_OPTION[p.cadence], { plan: p.name, price: formatMoney(p.price) }),
               })),
             hidden: (x) => !x.teamId,
           },
           {
             name: "payer",
-            label: "Paid by",
+            label: t("console.athletes.field.paidBy"),
             kind: "select",
             required: true,
-            options: v.guardians.map((g) => ({ id: g.key, label: guardianName(g) })),
+            options: v.guardians.map((g) => ({ id: g.key, label: guardianName(g, t) })),
             hidden: (x) => !x.planId,
           },
         ],
@@ -1201,7 +1293,7 @@ export function buildRegisterFlow(
           <div className="space-y-3">
             {p.values.planId ? (
               <Button size="sm" variant="ghost" onPress={() => p.set("planId", null)}>
-                No membership yet
+                {t("console.athletes.register.noMembership")}
               </Button>
             ) : null}
             <MembershipNote {...p} />

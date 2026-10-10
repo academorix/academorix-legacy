@@ -52,7 +52,11 @@ export function CoachDashboard() {
   const f = useMetricFormat();
   const [register, setRegister] = useState<EventSummary | null>(null);
   const [raising, setRaising] = useState(false);
-  useAssistantContext({ kind: "dashboard", recordId: null, label: "My dashboard" });
+  useAssistantContext({
+    kind: "dashboard",
+    recordId: null,
+    label: t("console.studio.dashboard.myDashboard"),
+  });
 
   const due = today.data?.attendanceDue ?? [];
   // Last five results, newest first (win / draw / loss from our side).
@@ -77,13 +81,17 @@ export function CoachDashboard() {
               onPress={() => setRaising(true)}
             >
               <ShieldExclamation aria-hidden className="size-4" />
-              Raise a concern
+              {t("console.studio.dashboard.raiseConcern")}
             </Button>
           ) : null}
         </>
       }
-      description={`${formatWeekday(new Date())} · your teams only`}
-      title={me ? `Hello, ${me.user.firstName}` : "Your dashboard"}
+      description={t("console.studio.dashboard.description", { date: formatWeekday(new Date()) })}
+      title={
+        me
+          ? t("console.studio.dashboard.hello", { name: me.user.firstName })
+          : t("console.studio.dashboard.yourDashboard")
+      }
       variant="list"
     >
       <div className="space-y-6">
@@ -163,15 +171,15 @@ export function CoachDashboard() {
           <Panel
             action={
               <Link className={link} to="/schedule">
-                Schedule
+                {t("console.studio.dashboard.schedule")}
               </Link>
             }
-            title="My sessions today"
+            title={t("console.studio.dashboard.mySessionsToday")}
           >
             {today.isError ? (
               <ErrorNote error={today.error} onRetry={() => void today.refetch()} />
             ) : !today.data ? (
-              <RowsSkeleton label="Loading today's sessions" rows={3} />
+              <RowsSkeleton label={t("console.studio.dashboard.loadingToday")} rows={3} />
             ) : today.data.today.length ? (
               <div className="divide-y divide-separator">
                 {today.data.today.map((e) => (
@@ -179,20 +187,26 @@ export function CoachDashboard() {
                 ))}
               </div>
             ) : (
-              <EmptyNote illustration="empty-schedule" title="No sessions today">
+              <EmptyNote
+                illustration="empty-schedule"
+                title={t("console.studio.dashboard.noSessionsToday")}
+              >
                 {today.data.upcoming[0]
-                  ? `Next: ${today.data.upcoming[0].team.name}, ${formatShortDate(today.data.upcoming[0].event.startsAt)}.`
-                  : "Nothing scheduled."}
+                  ? t("console.studio.dashboard.next", {
+                      team: today.data.upcoming[0].team.name,
+                      date: formatShortDate(today.data.upcoming[0].event.startsAt),
+                    })
+                  : t("console.studio.dashboard.nothingScheduled")}
               </EmptyNote>
             )}
           </Panel>
 
           <Panel
-            description="Sessions that happened but whose register isn't submitted."
-            title="Attendance to take"
+            description={t("console.studio.dashboard.attendanceHint")}
+            title={t("console.studio.dashboard.attendanceToTake")}
           >
             {!today.data ? (
-              <RowsSkeleton label="Loading registers" rows={3} />
+              <RowsSkeleton label={t("console.studio.dashboard.loadingRegisters")} rows={3} />
             ) : due.length ? (
               <ul className="divide-y divide-separator">
                 {due.map((e) => (
@@ -211,28 +225,31 @@ export function CoachDashboard() {
                       size="sm"
                       onPress={() => setRegister(e)}
                     >
-                      Take register
+                      {t("console.studio.dashboard.takeRegister")}
                     </Button>
                   </li>
                 ))}
               </ul>
             ) : (
-              <EmptyNote illustration="pennant-win" title="All registers are in" />
+              <EmptyNote
+                illustration="pennant-win"
+                title={t("console.studio.dashboard.allRegistersIn")}
+              />
             )}
           </Panel>
 
           <Panel
             action={
               <Link className={link} to="/development/performance">
-                Performance tests
+                {t("console.studio.dashboard.performanceTests")}
               </Link>
             }
-            title="Assessments due"
+            title={t("console.studio.dashboard.assessmentsDue")}
           >
             {tests.isError ? (
               <ErrorNote error={tests.error} onRetry={() => void tests.refetch()} />
             ) : !tests.data ? (
-              <RowsSkeleton label="Loading assessments" rows={3} />
+              <RowsSkeleton label={t("console.studio.dashboard.loadingAssessments")} rows={3} />
             ) : unfinished.length ? (
               <ul className="divide-y divide-separator">
                 {unfinished.slice(0, 5).map((s) => (
@@ -240,17 +257,20 @@ export function CoachDashboard() {
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{s.title}</span>
                       <span className="type-small block text-muted">
-                        {s.team.name} · {formatShortDate(s.testedOn)} · {s.resultCount} results
+                        {s.team.name} · {formatShortDate(s.testedOn)} ·{" "}
+                        {t("console.studio.dashboard.results", { count: s.resultCount })}
                       </span>
                     </span>
                     <Link className={link} to={`/development/performance/sessions/${s.id}`}>
-                      Open
+                      {t("console.studio.dashboard.open")}
                     </Link>
                   </li>
                 ))}
               </ul>
             ) : (
-              <EmptyNote title="Nothing due">Every test session has its results.</EmptyNote>
+              <EmptyNote title={t("console.studio.dashboard.nothingDue")}>
+                {t("console.studio.dashboard.nothingDueBody")}
+              </EmptyNote>
             )}
           </Panel>
 

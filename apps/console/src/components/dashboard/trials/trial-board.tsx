@@ -1,5 +1,5 @@
+import { notify } from "@/components/platform/notify";
 import {
-  TRIAL_STAGE_LABEL,
   trialStage,
   type TrialBoard,
   type TrialCandidateView,
@@ -19,10 +19,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { isTextDropItem, useDragAndDrop, type DropItem } from "react-aria-components";
 
-import { notify } from "@/components/platform/notify";
+import { useI18n } from "@/lib/i18n";
+
 import { errorMessage } from "../crud";
 import { formatShortDate, formatTimeRange } from "../format";
 import { ToneChip, type ChipTone } from "../tone-chip";
+import { useTrialLabels } from "./labels";
 import { applyTrialMove, planTrialMove, type TrialMove } from "./move-rules";
 
 /*
@@ -58,20 +60,29 @@ const DRAG_TYPE = "application/x-academorix-trialist";
 const when = (s: { startsAt: string; endsAt?: string }) =>
   `${formatShortDate(s.startsAt)}${s.endsAt ? ` · ${formatTimeRange(s.startsAt, s.endsAt)}` : ""}`;
 
-function outcome(c: TrialCandidateView): { label: string; tone: ChipTone } {
-  if (c.registrationId) return { label: "Registration sent", tone: "success" };
-  if (c.status === "no_show") return { label: "No-show", tone: "danger" };
+type Outcome =
+  | "registrationSent"
+  | "noShow"
+  | "offered"
+  | "waitlisted"
+  | "declined"
+  | "awaiting"
+  | "invited";
+
+function outcome(c: TrialCandidateView): { id: Outcome; tone: ChipTone } {
+  if (c.registrationId) return { id: "registrationSent", tone: "success" };
+  if (c.status === "no_show") return { id: "noShow", tone: "danger" };
   switch (c.decision) {
     case "offer":
-      return { label: "Offered", tone: "success" };
+      return { id: "offered", tone: "success" };
     case "waitlist":
-      return { label: "Waitlisted", tone: "accent" };
+      return { id: "waitlisted", tone: "accent" };
     case "decline":
-      return { label: "Declined", tone: "danger" };
+      return { id: "declined", tone: "danger" };
     default:
       return c.status === "attended"
-        ? { label: "Awaiting outcome", tone: "warning" }
-        : { label: "Invited", tone: "default" };
+        ? { id: "awaiting", tone: "warning" }
+        : { id: "invited", tone: "default" };
   }
 }
 
@@ -88,6 +99,8 @@ export function TrialStageBoard({
   teamScoped: boolean;
   onOpen: (c: TrialCandidateView) => void;
 }) {
+  const { t } = useI18n();
+  const labels = useTrialLabels();
   const qc = useQueryClient();
   const attend = useRecordTrialAttendance();
   const decide = useDecideTrialCandidate();
@@ -129,20 +142,25 @@ export function TrialStageBoard({
     try {
       if (move.kind === "attend") {
         await attend.mutateAsync({ candidateId: c.id, attended: true });
-        notify.success("Marked attended", { description: `${c.child.firstName} · ${c.teamName}` });
+        notify.success(t("console.enrollment.trials.markedAttended"), {
+          description: `${c.child.firstName} · ${c.teamName}`,
+        });
       } else if (move.kind === "decide") {
         await decide.mutateAsync({
           candidateId: c.id,
           decision: move.decision,
           note: note?.trim() || null,
         });
-        notify.success(`Outcome saved: ${TRIAL_STAGE_LABEL[move.decision]}`, {
-          description: `${c.child.firstName} ${c.child.lastName}`,
-        });
+        notify.success(
+          t("console.enrollment.trials.outcomeSaved", { stage: labels.stage(move.decision) }),
+          {
+            description: `${c.child.firstName} ${c.child.lastName}`,
+          },
+        );
       }
     } catch (e) {
       rollback();
-      notify.danger("Couldn't move the card", { description: errorMessage(e) });
+      notify.danger(t("console.enrollment.trials.couldntMove"), { description: errorMessage(e) });
     }
   };
 
@@ -154,9 +172,13 @@ export function TrialStageBoard({
       const move = plan(c, to);
       if (move.kind === "none") continue;
       if (move.kind === "blocked") {
-        notify.warning(`Can't move ${c.child.firstName} to ${TRIAL_STAGE_LABEL[to]}`, {
-          description: move.why,
-        });
+        notify.warning(
+          t("console.enrollment.trials.cantMove", {
+            name: c.child.firstName,
+            stage: labels.stage(to),
+          }),
+          { description: labels.why(move) },
+        );
         continue;
       }
       const rollback = optimistic(c.id, (x) => applyTrialMove(x, move));
@@ -169,11 +191,13 @@ export function TrialStageBoard({
     setConverting(c.id);
     try {
       await convert.mutateAsync({ candidateId: c.id });
-      notify.success("Registration request filed", {
+      notify.success(t("console.enrollment.trials.registrationFiled"), {
         description: `${c.child.firstName} ${c.child.lastName} · ${c.teamName}`,
       });
     } catch (e) {
-      notify.danger("Couldn't convert", { description: errorMessage(e) });
+      notify.danger(t("console.enrollment.trials.couldntConvert"), {
+        description: errorMessage(e),
+      });
     } finally {
       setConverting(null);
     }
@@ -182,7 +206,7 @@ export function TrialStageBoard({
   return (
     <>
       <Kanban
-        aria-label="Trial board"
+        aria-label={t("console.enrollment.trials.board")}
         className="h-full min-h-0 items-stretch pb-2 max-sm:[--kanban-column-min-width:min(85%,300px)]"
         size="sm"
       >
@@ -193,7 +217,7 @@ export function TrialStageBoard({
               dragging && trialStage(dragging) !== stage
                 ? (() => {
                     const m = plan(dragging, stage);
-                    return m.kind === "blocked" ? m.why : null;
+                    return m.kind === "blocked" ? labels.why(m) : null;
                   })()
                 : null
             }
@@ -249,7 +273,8 @@ function StageColumn({
   onOpen: (c: TrialCandidateView) => void;
   onConvert: (c: TrialCandidateView) => void;
 }) {
-  const label = TRIAL_STAGE_LABEL[stage];
+  const { t } = useI18n();
+  const label = useTrialLabels().stage(stage);
   // The drag source's own column is never a target (no reordering inside a stage).
   // (useDragAndDrop rebuilds its hooks from these options on every render.)
   const own = dragging !== null && trialStage(dragging) === stage;
@@ -280,19 +305,23 @@ function StageColumn({
       <Kanban.ColumnHeader>
         <Kanban.ColumnIndicator className={STAGE_TONE[stage]} />
         <Kanban.ColumnTitle>{label}</Kanban.ColumnTitle>
-        <Kanban.ColumnCount aria-label={`${items.length} trialists`}>
+        <Kanban.ColumnCount
+          aria-label={t("console.enrollment.trials.trialistCount", { count: items.length })}
+        >
           {items.length}
         </Kanban.ColumnCount>
       </Kanban.ColumnHeader>
       <Kanban.ColumnBody className="min-h-0">
         <Kanban.ScrollShadow className="min-h-0">
           <Kanban.CardList
-            aria-label={`${label} trialists`}
+            aria-label={t("console.enrollment.trials.columnLabel", { stage: label })}
             dragAndDropHooks={dragAndDropHooks}
             items={items}
             renderEmptyState={() => (
               <span className="type-small px-3 text-muted">
-                {dragging && !blockedWhy ? `Drop here — ${label}` : "Nobody here"}
+                {dragging && !blockedWhy
+                  ? t("console.enrollment.trials.dropHere", { stage: label })
+                  : t("console.enrollment.trials.nobodyHere")}
               </span>
             )}
             onAction={(key) => {
@@ -328,8 +357,18 @@ function CandidateCard({
   converting: boolean;
   onConvert: () => void;
 }) {
+  const { t } = useI18n();
   const name = `${c.child.firstName} ${c.child.lastName}`;
   const badge = outcome(c);
+  const outcomeLabel: Record<Outcome, string> = {
+    registrationSent: t("console.enrollment.trials.outcome.registrationSent"),
+    noShow: t("console.enrollment.trials.outcome.noShow"),
+    offered: t("console.enrollment.trials.outcome.offered"),
+    waitlisted: t("console.enrollment.trials.outcome.waitlisted"),
+    declined: t("console.enrollment.trials.outcome.declined"),
+    awaiting: t("console.enrollment.trials.outcome.awaiting"),
+    invited: t("console.enrollment.trials.outcome.invited"),
+  };
   return (
     <div className="flex min-h-11 flex-col gap-1.5">
       <div className="flex items-start gap-2">
@@ -340,11 +379,14 @@ function CandidateCard({
             · {ageGroupFor(c.child.dateOfBirth, c.startsAt.slice(0, 10))}
           </span>
         </span>
-        <Kanban.DragHandle aria-label={`Move ${name}`} className="shrink-0" />
+        <Kanban.DragHandle
+          aria-label={t("console.enrollment.trials.moveCard", { name })}
+          className="shrink-0"
+        />
       </div>
       <span className="type-small text-muted">
         <Calendar aria-hidden className="me-1 inline size-3" />
-        {c.teamName} trial · {when(c)}
+        {t("console.enrollment.trials.teamTrial", { team: c.teamName })} · {when(c)}
       </span>
       <span className="type-small flex min-w-0 items-center gap-1 text-muted">
         {c.guardian ? (
@@ -355,12 +397,12 @@ function CandidateCard({
         ) : (
           <>
             <Lock aria-hidden className="size-3 shrink-0" />
-            <span>Guardian via front desk</span>
+            <span>{t("console.enrollment.trials.guardianViaDesk")}</span>
           </>
         )}
       </span>
       <span className="flex flex-wrap items-center gap-1">
-        <ToneChip label={badge.label} tone={badge.tone} />
+        <ToneChip label={outcomeLabel[badge.id]} tone={badge.tone} />
         {c.source ? <ToneChip label={c.source} tone="default" /> : null}
       </span>
       {stage === "offer" && c.can.convert ? (
@@ -371,7 +413,7 @@ function CandidateCard({
           variant="secondary"
           onPress={onConvert}
         >
-          Convert to registration
+          {t("console.enrollment.trials.convert")}
         </Button>
       ) : null}
     </div>
@@ -387,6 +429,7 @@ function DeclineDialog({
   onCancel: () => void;
   onConfirm: (reason: string) => void;
 }) {
+  const { t } = useI18n();
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
   const close = () => {
@@ -403,12 +446,15 @@ function DeclineDialog({
               <AlertDialog.Header>
                 <AlertDialog.Icon status="danger" />
                 <AlertDialog.Heading>
-                  Decline {pending.child.firstName} {pending.child.lastName}?
+                  {t("console.enrollment.trials.declineTitle", {
+                    name: `${pending.child.firstName} ${pending.child.lastName}`,
+                  })}
                 </AlertDialog.Heading>
               </AlertDialog.Header>
               <AlertDialog.Body className="space-y-3">
                 <p className="type-small text-muted">
-                  {pending.teamName} trial · {when(pending)}. The family sees this reason.
+                  {t("console.enrollment.trials.teamTrial", { team: pending.teamName })} ·{" "}
+                  {when(pending)}. {t("console.enrollment.trials.familySeesReason")}
                 </p>
                 <TextField
                   autoFocus
@@ -417,13 +463,13 @@ function DeclineDialog({
                   value={reason}
                   onChange={setReason}
                 >
-                  <Label>Reason for the family</Label>
+                  <Label>{t("console.enrollment.trials.reasonForFamily")}</Label>
                   <TextArea maxLength={500} rows={3} />
                 </TextField>
               </AlertDialog.Body>
               <AlertDialog.Footer>
                 <Button variant="tertiary" onPress={close}>
-                  Keep as is
+                  {t("console.enrollment.trials.keepAsIs")}
                 </Button>
                 <Button
                   variant="danger"
@@ -436,7 +482,7 @@ function DeclineDialog({
                     onConfirm(r);
                   }}
                 >
-                  Decline
+                  {t("console.enrollment.trials.decline")}
                 </Button>
               </AlertDialog.Footer>
             </>

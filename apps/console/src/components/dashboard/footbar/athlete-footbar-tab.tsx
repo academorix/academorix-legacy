@@ -9,6 +9,8 @@ import { ChevronRight, CircleInfo, TriangleExclamation } from "@gravity-ui/icons
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import { useT } from "@/lib/i18n";
+
 import { TabHeader } from "../athletes/profile-kit";
 import { DrawerFacts, DrawerSection } from "../drawer";
 import { formatDate, formatShortDate, formatTime } from "../format";
@@ -41,6 +43,7 @@ function totals(rows: readonly WearableSessionRow[]) {
 }
 
 export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const t = useT();
   const status = useFootbarStatus(athleteId);
   const sessions = useWearableSessions({ athleteId });
   const pending = useAttributeSuggestions({ athleteId, status: "pending" });
@@ -59,25 +62,24 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
   if (status.isError)
     return <ErrorNote error={status.error} onRetry={() => void status.refetch()} />;
   const v = status.data;
-  if (!v) return <RowsSkeleton label="Loading Footbar" rows={5} />;
+  if (!v) return <RowsSkeleton label={t("console.development.footbar.tab.loading")} rows={5} />;
 
   const needsReconnect = v.status === "needs_reconnect";
 
   return (
     <div className="space-y-6">
-      <TabHeader title="Footbar">
-        Measured by the academy&apos;s Footbar trackers. Measured data never changes a rating on its
-        own — a coach reviews every suggestion.
-      </TabHeader>
+      <TabHeader title="Footbar">{t("console.development.footbar.tab.intro")}</TabHeader>
 
-      <DrawerSection title="Connection">
+      <DrawerSection title={t("console.development.footbar.tab.connection")}>
         <div className="space-y-3 rounded-md bg-surface-secondary p-3">
           <div className="flex flex-wrap items-center gap-2">
             <ConnectionChip status={v.status} />
             {v.connection?.lastSyncAt ? (
               <span className="type-small text-muted tabular-nums">
-                Last sync {formatDate(v.connection.lastSyncAt)}{" "}
-                {formatTime(v.connection.lastSyncAt)}
+                {t("console.development.footbar.tab.lastSync", {
+                  date: formatDate(v.connection.lastSyncAt),
+                  time: formatTime(v.connection.lastSyncAt),
+                })}
               </span>
             ) : null}
           </div>
@@ -85,24 +87,31 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
             <p className="flex items-start gap-2 text-sm text-warning" role="status">
               <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
               <span>
-                <strong>Reconnect needed.</strong>{" "}
-                {v.connection?.statusReason ?? "Footbar stopped accepting this link."} New sessions
-                won&apos;t arrive until the player consents again in the Footbar app.
+                <strong>{t("console.development.footbar.tab.reconnectNeeded")}</strong>{" "}
+                {v.connection?.statusReason ?? t("console.development.footbar.tab.linkStopped")}{" "}
+                {t("console.development.footbar.tab.reconsent")}
               </span>
             </p>
           ) : null}
           {v.connection ? (
             <p className="type-small text-muted">
-              Linked {formatDate(v.connection.connectedAt)} by {v.connection.connectedByName}
+              {t("console.development.footbar.tab.linked", {
+                date: formatDate(v.connection.connectedAt),
+                name: v.connection.connectedByName,
+              })}
               {v.consent.granted && v.consent.byName
-                ? ` · data sharing consented by ${v.consent.byName}${v.consent.at ? ` on ${formatDate(v.consent.at)}` : ""}`
+                ? v.consent.at
+                  ? t("console.development.footbar.tab.consentedOn", {
+                      name: v.consent.byName,
+                      date: formatDate(v.consent.at),
+                    })
+                  : t("console.development.footbar.tab.consented", { name: v.consent.byName })
                 : ""}
             </p>
           ) : (
             <p className="type-small flex items-start gap-2 text-muted">
               <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
-              {v.blockedReason ??
-                "Not connected yet. The player gets a Footbar push to consent the first time they wear an academy tracker."}
+              {v.blockedReason ?? t("console.development.footbar.tab.notConnected")}
             </p>
           )}
         </div>
@@ -114,8 +123,9 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
             className="text-link underline-offset-2 hover:underline"
             to="/development/suggestions"
           >
-            {pending.data.length} rating suggestion{pending.data.length === 1 ? "" : "s"} waiting
-            for coach review
+            {t("console.development.footbar.tab.pendingSuggestions", {
+              count: pending.data.length,
+            })}
           </Link>
         </p>
       ) : null}
@@ -123,48 +133,54 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
       {sessions.isError ? (
         <ErrorNote error={sessions.error} onRetry={() => void sessions.refetch()} />
       ) : !summary || !rows ? (
-        <RowsSkeleton label="Loading sessions" rows={4} />
+        <RowsSkeleton label={t("console.development.footbar.tab.loadingSessions")} rows={4} />
       ) : (
         <>
-          <DrawerSection title="Totals">
+          <DrawerSection title={t("console.development.footbar.tab.totals")}>
             <DrawerFacts
               items={[
                 {
-                  label: "Season",
+                  label: t("console.development.footbar.tab.season"),
                   value: (
                     <span className="tabular-nums">
-                      {summary.season.sessions} sessions ·{" "}
-                      {formatDistance(summary.season.distanceM)} · {summary.season.sprints} sprints
+                      {t("console.development.footbar.tab.totalsLine", {
+                        sessions: summary.season.sessions,
+                        distance: formatDistance(summary.season.distanceM),
+                        sprints: summary.season.sprints,
+                      })}
                     </span>
                   ),
                 },
                 {
-                  label: "Last 6 weeks",
+                  label: t("console.development.footbar.tab.last6Weeks"),
                   value: (
                     <span className="tabular-nums">
-                      {summary.recent.sessions} sessions ·{" "}
-                      {formatDistance(summary.recent.distanceM)} · {summary.recent.sprints} sprints
+                      {t("console.development.footbar.tab.totalsLine", {
+                        sessions: summary.recent.sessions,
+                        distance: formatDistance(summary.recent.distanceM),
+                        sprints: summary.recent.sprints,
+                      })}
                     </span>
                   ),
                 },
                 {
-                  label: "HSR+ (6 weeks)",
+                  label: t("console.development.footbar.tab.hsr6Weeks"),
                   value: (
                     <span className="tabular-nums">{formatDistance(summary.recent.hsrPlusM)}</span>
                   ),
                 },
                 {
-                  label: "Top sprint (season)",
+                  label: t("console.development.footbar.tab.topSprint"),
                   value: <span className="tabular-nums">{formatSpeed(summary.season.max)}</span>,
                 },
               ]}
             />
           </DrawerSection>
 
-          <DrawerSection title="Recent sessions">
+          <DrawerSection title={t("console.development.footbar.tab.recentSessions")}>
             {rows.length === 0 ? (
-              <EmptyNote title="No Footbar sessions yet">
-                Sessions appear after the player wears an academy tracker and it syncs.
+              <EmptyNote title={t("console.development.footbar.tab.emptyTitle")}>
+                {t("console.development.footbar.tab.emptyBody")}
               </EmptyNote>
             ) : (
               <ul className="divide-y divide-separator overflow-hidden rounded-md border border-separator">
@@ -181,11 +197,11 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{r.title}</span>
                         <span className="type-small block truncate text-muted">
-                          {ACTIVITY_LABEL[r.activity]} ·{" "}
+                          {t(ACTIVITY_LABEL[r.activity])} ·{" "}
                           {r.match.kind === "own_training"
-                            ? "Own training"
+                            ? t("console.development.footbar.session.ownTraining")
                             : r.matchLabel === r.title
-                              ? "Matched"
+                              ? t("console.development.footbar.tab.matched")
                               : r.matchLabel}
                         </span>
                       </span>
@@ -193,7 +209,10 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
                       <span className="hidden text-end text-sm tabular-nums sm:block">
                         {formatDistance(r.distanceM)}
                         <span className="type-small block text-muted">
-                          {r.sprintCount} sprints · {formatSpeed(r.maxSprintSpeedMps)}
+                          {t("console.development.footbar.tab.sprintsLine", {
+                            count: r.sprintCount,
+                            speed: formatSpeed(r.maxSprintSpeedMps),
+                          })}
                         </span>
                       </span>
                       <ChevronRight

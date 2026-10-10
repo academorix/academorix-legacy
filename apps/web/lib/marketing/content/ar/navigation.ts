@@ -153,6 +153,7 @@ export const STRINGS: Record<string, string> = {
   Privacy: "الخصوصية",
   Terms: "الشروط",
   Cookies: "ملفات تعريف الارتباط",
+  "Delete account": "حذف الحساب",
   "Live uptime and incident history": "التوافر المباشر وسجل الأعطال",
   "The Academorix Engine waitlist is open": "قائمة انتظار محرّك Academorix مفتوحة",
   "AI built for the people who coach kids. Join to hear first.":

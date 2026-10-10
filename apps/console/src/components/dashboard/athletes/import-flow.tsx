@@ -1,4 +1,4 @@
-import type { ImportResult } from "@academorix/api";
+import { type ImportResult } from "@academorix/api";
 import { useImportAthletes } from "@academorix/api/react";
 import { IMPORT_COLUMNS, MAX_IMPORT_ROWS } from "@academorix/domain";
 import {
@@ -8,14 +8,15 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Button, Description, Label, TextArea, TextField } from "@heroui/react";
+import { type Translate } from "@academorix/i18n";
+import { type AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo, useRef, useState } from "react";
-
+import { useT } from "@/lib/i18n";
 import { downloadCsv } from "../crud/csv";
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { StepNote } from "./register-flow";
-
 /*
  * /athletes/import — CSV bulk import (focus tier): Upload → Check (a server dry run: per-row
  * errors and warnings) → Confirm (creates only the valid rows). One idempotency key per
@@ -40,6 +41,7 @@ const TEMPLATE = [
 ].join("\r\n");
 
 function UploadStep({ values, set, errors, showErrors }: StepRenderProps<ImportValues, null>) {
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
   const read = (file: File | undefined) => {
@@ -56,25 +58,25 @@ function UploadStep({ values, set, errors, showErrors }: StepRenderProps<ImportV
   return (
     <div className="space-y-4">
       <StepNote>
-        One athlete per row, up to {MAX_IMPORT_ROWS}. Columns:{" "}
-        <span className="type-data">{IMPORT_COLUMNS.join(", ")}</span>. Dates as YYYY-MM-DD; team by
-        name. A guardian with an existing email is reused.
+        {t("console.athletes.import.rowsNote", { max: MAX_IMPORT_ROWS })}{" "}
+        <span className="type-data">{IMPORT_COLUMNS.join(", ")}</span>.{" "}
+        {t("console.athletes.import.formatNote")}
       </StepNote>
       <div className="flex flex-wrap items-center gap-2">
         <input
           ref={input}
           accept=".csv,text/csv"
-          aria-label="CSV file"
+          aria-label={t("console.athletes.import.csvFile")}
           className="sr-only"
           type="file"
           onChange={(e) => read(e.target.files?.[0])}
         />
         <Button isPending={reading} variant="secondary" onPress={() => input.current?.click()}>
-          Choose CSV file
+          {t("console.athletes.import.chooseFile")}
         </Button>
         <Button variant="ghost" onPress={() => downloadCsv("athletes-template", TEMPLATE)}>
           <ArrowDownToLine aria-hidden className="size-4" />
-          Download template
+          {t("console.athletes.import.downloadTemplate")}
         </Button>
         {values.fileName ? <span className="type-small text-muted">{values.fileName}</span> : null}
       </div>
@@ -88,9 +90,9 @@ function UploadStep({ values, set, errors, showErrors }: StepRenderProps<ImportV
           if (values.fileName) set("fileName", "");
         }}
       >
-        <Label>Or paste CSV</Label>
+        <Label>{t("console.athletes.import.paste")}</Label>
         <TextArea className="type-data w-full text-xs" rows={8} />
-        <Description>The first line must be the header row.</Description>
+        <Description>{t("console.athletes.import.headerRow")}</Description>
       </TextField>
       {showErrors && errors.csv ? <StepNote tone="danger">{errors.csv}</StepNote> : null}
     </div>
@@ -98,6 +100,7 @@ function UploadStep({ values, set, errors, showErrors }: StepRenderProps<ImportV
 }
 
 function CheckStep({ values, set, errors, showErrors }: StepRenderProps<ImportValues, null>) {
+  const t = useT();
   const dry = useImportAthletes();
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -134,7 +137,9 @@ function CheckStep({ values, set, errors, showErrors }: StepRenderProps<ImportVa
   if (!result)
     return (
       <p aria-busy="true" className="type-small text-muted" role="status">
-        Checking {values.fileName || "the file"}…
+        {values.fileName
+          ? t("console.athletes.import.checkingFile", { file: values.fileName })
+          : t("console.athletes.import.checking")}
       </p>
     );
   const r = result.report;
@@ -145,9 +150,9 @@ function CheckStep({ values, set, errors, showErrors }: StepRenderProps<ImportVa
       ) : (
         <dl className="grid grid-cols-3 gap-3">
           {[
-            ["Rows", r.total],
-            ["Ready", r.valid],
-            ["With errors", r.invalid],
+            [t("console.athletes.import.rows"), r.total],
+            [t("console.athletes.import.ready"), r.valid],
+            [t("console.athletes.import.withErrors"), r.invalid],
           ].map(([label, n]) => (
             <div key={label} className="rounded-md bg-surface-secondary p-3">
               <dt className="type-label text-muted">{label}</dt>
@@ -157,11 +162,13 @@ function CheckStep({ values, set, errors, showErrors }: StepRenderProps<ImportVa
         </dl>
       )}
       {r.ignoredColumns.length ? (
-        <StepNote>Ignored columns: {r.ignoredColumns.join(", ")}.</StepNote>
+        <StepNote>
+          {t("console.athletes.import.ignoredColumns", { columns: r.ignoredColumns.join(", ") })}
+        </StepNote>
       ) : null}
       {rows.length ? (
         <ul
-          aria-label="Dry-run results per row"
+          aria-label={t("console.athletes.import.resultsLabel")}
           className="divide-y divide-separator rounded-lg border border-separator"
         >
           {rows.map((row) => (
@@ -170,7 +177,7 @@ function CheckStep({ values, set, errors, showErrors }: StepRenderProps<ImportVa
                 <p className="font-medium">
                   {[row.raw.first_name, row.raw.last_name].filter(Boolean).join(" ") || "—"}
                   <span className="type-small ms-2 font-normal text-muted">
-                    Line {row.line}
+                    {t("console.athletes.import.line", { n: row.line })}
                     {row.raw.date_of_birth ? ` · ${row.raw.date_of_birth}` : ""}
                     {row.raw.team ? ` · ${row.raw.team}` : ""}
                   </span>
@@ -178,7 +185,7 @@ function CheckStep({ values, set, errors, showErrors }: StepRenderProps<ImportVa
                 {row.errors.length ? null : (
                   <span className="type-small inline-flex items-center gap-1 text-success">
                     <CircleCheck aria-hidden className="size-3.5" />
-                    Ready
+                    {t("console.athletes.import.ready")}
                   </span>
                 )}
               </div>
@@ -188,7 +195,12 @@ function CheckStep({ values, set, errors, showErrors }: StepRenderProps<ImportVa
                     <li key={i} className="flex items-start gap-1">
                       <CircleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
                       <span>
-                        Error{e.field ? ` (${e.field.replace(/_/g, " ")})` : ""}: {e.message}
+                        {e.field
+                          ? t("console.athletes.import.errorField", {
+                              field: e.field.replace(/_/g, " "),
+                              message: e.message,
+                            })
+                          : t("console.athletes.import.error", { message: e.message })}
                       </span>
                     </li>
                   ))}
@@ -199,7 +211,7 @@ function CheckStep({ values, set, errors, showErrors }: StepRenderProps<ImportVa
                   {row.warnings.map((w, i) => (
                     <li key={i} className="flex items-start gap-1">
                       <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                      <span>Warning: {w.message}</span>
+                      <span>{t("console.athletes.import.warning", { message: w.message })}</span>
                     </li>
                   ))}
                 </ul>
@@ -209,82 +221,79 @@ function CheckStep({ values, set, errors, showErrors }: StepRenderProps<ImportVa
         </ul>
       ) : null}
       {showErrors && errors.check ? <StepNote tone="danger">{errors.check}</StepNote> : null}
-      <p className="type-small text-muted">
-        Fix rows with errors in your file and upload it again, or continue — only ready rows are
-        imported.
-      </p>
+      <p className="type-small text-muted">{t("console.athletes.import.fixHint")}</p>
     </div>
   );
 }
 
-const importFlow = defineCreateFlow<ImportValues, null>({
-  id: "m2.import-athletes",
-  resource: "athletes",
-  tier: "focus",
-  module: "M2",
-  title: "Import athletes",
-  description: "Bring a roster in from a spreadsheet.",
-  submitLabel: "Import athletes",
-  review: false,
-  draft: false,
-  initialValues: () => ({
-    idempotencyKey: crypto.randomUUID(),
-    fileName: "",
-    csv: "",
-    checkedCsv: "",
-    valid: 0,
-    invalid: 0,
-    fileErrors: 0,
-  }),
-  steps: [
-    {
-      id: "upload",
-      title: "Upload",
-      render: (p) => <UploadStep {...p} />,
-      validate: (v): Record<string, string> =>
-        v.csv.trim() ? {} : { csv: "Choose a CSV file or paste its contents" },
-    },
-    {
-      id: "check",
-      title: "Check",
-      description: "A dry run — nothing is created yet.",
-      render: (p) => <CheckStep {...p} />,
-      validate: (v): Record<string, string> =>
-        v.checkedCsv !== v.csv
-          ? { check: "Wait for the check to finish" }
-          : v.fileErrors
-            ? { check: "Fix the file problems first" }
-            : v.valid === 0
-              ? { check: "No rows are ready to import" }
-              : {},
-    },
-    {
-      id: "confirm",
-      title: "Confirm",
-      render: ({ values }) => (
-        <div className="space-y-3">
-          <p className="text-base">
-            <span className="type-data font-semibold">{values.valid}</span> athlete
-            {values.valid === 1 ? "" : "s"} will be created
-            {values.invalid ? (
-              <>
-                ; <span className="type-data">{values.invalid}</span> row
-                {values.invalid === 1 ? "" : "s"} with errors will be skipped
-              </>
-            ) : null}
-            .
-          </p>
-          <StepNote>
-            Guardians get family-app accounts (existing emails are reused) and athletes are placed
-            in the named teams. Nobody is invoiced by an import.
-          </StepNote>
-        </div>
-      ),
-    },
-  ],
-});
+const makeImportFlow = (t: Translate<AcademorixMessageKey>) =>
+  defineCreateFlow<ImportValues, null>({
+    id: "m2.import-athletes",
+    resource: "athletes",
+    tier: "focus",
+    module: "M2",
+    title: t("console.athletes.import.title"),
+    description: t("console.athletes.import.description"),
+    submitLabel: t("console.athletes.import.title"),
+    review: false,
+    draft: false,
+    initialValues: () => ({
+      idempotencyKey: crypto.randomUUID(),
+      fileName: "",
+      csv: "",
+      checkedCsv: "",
+      valid: 0,
+      invalid: 0,
+      fileErrors: 0,
+    }),
+    steps: [
+      {
+        id: "upload",
+        title: t("console.athletes.import.upload"),
+        render: (p) => <UploadStep {...p} />,
+        validate: (v): Record<string, string> =>
+          v.csv.trim() ? {} : { csv: t("console.athletes.import.needCsv") },
+      },
+      {
+        id: "check",
+        title: t("console.athletes.import.check"),
+        description: t("console.athletes.import.checkHint"),
+        render: (p) => <CheckStep {...p} />,
+        validate: (v): Record<string, string> =>
+          v.checkedCsv !== v.csv
+            ? { check: t("console.athletes.import.waitCheck") }
+            : v.fileErrors
+              ? { check: t("console.athletes.import.fixFile") }
+              : v.valid === 0
+                ? { check: t("console.athletes.import.noneReady") }
+                : {},
+      },
+      {
+        id: "confirm",
+        title: t("console.athletes.import.confirm"),
+        render: ({ values }) => (
+          <div className="space-y-3">
+            <p className="text-base">
+              <span className="type-data font-semibold">{values.valid}</span>{" "}
+              {t("console.athletes.import.willCreate", { count: values.valid })}
+              {values.invalid ? (
+                <>
+                  ; <span className="type-data">{values.invalid}</span>{" "}
+                  {t("console.athletes.import.willSkip", { count: values.invalid })}
+                </>
+              ) : null}
+              .
+            </p>
+            <StepNote>{t("console.athletes.import.confirmNote")}</StepNote>
+          </div>
+        ),
+      },
+    ],
+  });
 
 export function ImportAthletesRoute() {
+  const t = useT();
+  const importFlow = useMemo(() => makeImportFlow(t), [t]);
   const commit = useImportAthletes();
   return (
     <CreateFlow
@@ -296,8 +305,10 @@ export function ImportAthletesRoute() {
           dryRun: false,
           idempotencyKey: v.idempotencyKey,
         });
-        notify.success(`${r.created.length} athlete${r.created.length === 1 ? "" : "s"} imported`, {
-          description: r.report.invalid ? `${r.report.invalid} rows skipped` : undefined,
+        notify.success(t("console.athletes.import.imported", { count: r.created.length }), {
+          description: r.report.invalid
+            ? t("console.athletes.import.skipped", { count: r.report.invalid })
+            : undefined,
         });
       }}
     />

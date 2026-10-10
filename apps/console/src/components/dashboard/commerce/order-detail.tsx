@@ -1,11 +1,13 @@
 import type { OrderView } from "@academorix/api";
 import { useAdminOrders, useOrder, useTransitionOrders } from "@academorix/api/react";
-import { REFUND_REASONS, type OrderId, type OrderStatus } from "@academorix/domain";
+import type { OrderId, OrderStatus } from "@academorix/domain";
 import { ArrowUturnCcwLeft, CircleCheck, CircleDashed, Clock } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import {
   DrawerFacts,
@@ -19,16 +21,14 @@ import { HistoryTab } from "../audit";
 import { formatDate } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
-  CASE_STATUS,
   formatDateTime,
   money,
   MoneyText,
-  ORDER_KIND_LABEL,
   ORDER_STATUS,
   OrderStatusPill,
   RefundStatusPill,
-  RETURN_STATUS,
-  runBulk,
+  useCommerceLabels,
+  useCommerceToasts,
 } from "./kit";
 import { IssueRefundFlow } from "./refund-flow";
 import { TakePaymentSheet } from "./take-payment";
@@ -41,25 +41,29 @@ import { TakePaymentSheet } from "./take-payment";
  */
 
 const REFUND_STACK = "order-issue-refund";
-const reasonLabel = (code: string) => REFUND_REASONS.find((r) => r.code === code)?.label ?? code;
 
-const TRANSITION_LABEL: Partial<Record<OrderStatus, string>> = {
-  pending_payment: "Issue invoice",
-  fulfilled: "Mark fulfilled",
-  completed: "Complete",
-  cancelled: "Cancel order",
+/** Catalog keys for the manual transition buttons (others use the status word). */
+const TRANSITION_KEY: Partial<Record<OrderStatus, string>> = {
+  pending_payment: "issueInvoice",
+  fulfilled: "markFulfilled",
+  completed: "complete",
+  cancelled: "cancelOrder",
 };
 
 export function OrderDetailRoute() {
+  const t = useT();
   const { id } = useParams();
   return (
-    <RouteDrawer ariaLabel="Order" size="lg">
+    <RouteDrawer ariaLabel={t("console.commerce.orders.detail.order")} size="lg">
       <OrderDetail id={id as OrderId | undefined} />
     </RouteDrawer>
   );
 }
 
 function OrderDetail({ id }: { id: OrderId | undefined }) {
+  const t = useT();
+  const L = useCommerceLabels();
+  const { runBulk } = useCommerceToasts();
   const q = useOrder(id ?? null);
   const all = useAdminOrders();
   const stack = useStackedOverlay();
@@ -68,25 +72,37 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
 
   if (q.isError)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Order">
+      <ResourceDrawer
+        cancelLabel={t("console.commerce.orders.detail.close")}
+        title={t("console.commerce.orders.detail.order")}
+      >
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </ResourceDrawer>
     );
   if (!q.data)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Order">
-        <RowsSkeleton label="Loading order" rows={8} />
+      <ResourceDrawer
+        cancelLabel={t("console.commerce.orders.detail.close")}
+        title={t("console.commerce.orders.detail.order")}
+      >
+        <RowsSkeleton label={t("console.commerce.orders.detail.loading")} rows={8} />
       </ResourceDrawer>
     );
 
   const o = q.data;
   const secondary: DrawerAction[] = o.can.transitions.map((to) => ({
-    label: TRANSITION_LABEL[to] ?? ORDER_STATUS[to].label,
+    label: TRANSITION_KEY[to]
+      ? t.dynamic(
+          `console.commerce.orders.detail.transition.${TRANSITION_KEY[to]}`,
+          L.orderStatus(to),
+        )
+      : L.orderStatus(to),
     variant: to === "cancelled" ? "danger-soft" : "secondary",
     isPending: transition.isPending && transition.variables?.to === to,
     onPress: () =>
       void runBulk(
         () => transition.mutateAsync({ orderIds: [o.id], to }),
+        `order.${to}`,
         ORDER_STATUS[to].label.toLowerCase(),
       ),
   }));
@@ -94,23 +110,26 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
   return (
     <>
       <ResourceDrawer
-        cancelLabel="Close"
+        cancelLabel={t("console.commerce.orders.detail.close")}
         meta={
           <>
             <OrderStatusPill status={o.status} />
             {[...new Set(o.lines.map((l) => l.kind))].map((k) => (
               <Chip key={k} size="sm" variant="soft">
-                <Chip.Label>{ORDER_KIND_LABEL[k]}</Chip.Label>
+                <Chip.Label>{L.orderKind(k)}</Chip.Label>
               </Chip>
             ))}
           </>
         }
         primary={
           o.can.takePayment
-            ? { label: "Take payment", onPress: () => setPaying(true) }
+            ? {
+                label: t("console.commerce.orders.detail.takePayment"),
+                onPress: () => setPaying(true),
+              }
             : o.can.issueRefund
               ? {
-                  label: "Issue refund",
+                  label: t("console.commerce.orders.detail.issueRefund"),
                   icon: <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" />,
                   onPress: () => stack.setIsOpen(REFUND_STACK, true),
                 }
@@ -118,59 +137,95 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
         }
         secondary={secondary}
         subtitle={`${o.payer.name} · ${o.payer.email}`}
-        title={`Order ${o.number}`}
+        title={t("console.commerce.orders.detail.title", { number: o.number })}
       >
         <div className="space-y-6">
           <Timeline order={o} />
-          <DrawerSection title="Items">
+          <DrawerSection title={t("console.commerce.orders.detail.items")}>
             <LinesTable order={o} />
           </DrawerSection>
-          <DrawerSection title="Payment">
+          <DrawerSection title={t("console.commerce.orders.detail.payment")}>
             <DrawerFacts
               items={[
-                { label: "Total", value: money(o.total) },
-                { label: "Paid from wallet", value: money(o.paidFromWallet) },
-                { label: "Paid by card", value: money(o.paidByCard) },
+                { label: t("console.commerce.orders.detail.total"), value: money(o.total) },
+                {
+                  label: t("console.commerce.orders.detail.paidFromWallet"),
+                  value: money(o.paidFromWallet),
+                },
+                {
+                  label: t("console.commerce.orders.detail.paidByCard"),
+                  value: money(o.paidByCard),
+                },
                 ...(o.paidAtDesk
-                  ? [{ label: "Paid at reception", value: money(o.paidAtDesk) }]
+                  ? [
+                      {
+                        label: t("console.commerce.orders.detail.paidAtDesk"),
+                        value: money(o.paidAtDesk),
+                      },
+                    ]
                   : []),
-                { label: "Refunded", value: money(o.refunded) },
-                { label: "Still refundable", value: money(o.refundable) },
-                { label: "Promo code", value: o.promoCode ?? "—" },
+                { label: t("console.commerce.orders.detail.refunded"), value: money(o.refunded) },
+                {
+                  label: t("console.commerce.orders.detail.refundable"),
+                  value: money(o.refundable),
+                },
+                { label: t("console.commerce.orders.detail.promoCode"), value: o.promoCode ?? "—" },
               ]}
             />
           </DrawerSection>
-          <DrawerSection title="Invoice">
+          <DrawerSection title={t("console.commerce.orders.detail.invoice")}>
             {o.invoice ? (
               <DrawerFacts
                 items={[
-                  { label: "Number", value: <span className="type-data">{o.invoice.number}</span> },
-                  { label: "Status", value: o.invoice.status.replace(/_/g, " ") },
-                  { label: "Amount due", value: money(o.invoice.amountDue) },
-                  { label: "Due", value: formatDate(o.invoice.dueOn) },
+                  {
+                    label: t("console.commerce.orders.detail.number"),
+                    value: <span className="type-data">{o.invoice.number}</span>,
+                  },
+                  {
+                    label: t("console.commerce.orders.detail.status"),
+                    value: t.dynamic(
+                      `console.commerce.orders.detail.invoiceStatus.${o.invoice.status.replace(/_([a-z])/g, (_m, c: string) => c.toUpperCase())}`,
+                      o.invoice.status.replace(/_/g, " "),
+                    ),
+                  },
+                  {
+                    label: t("console.commerce.orders.detail.amountDue"),
+                    value: money(o.invoice.amountDue),
+                  },
+                  {
+                    label: t("console.commerce.orders.detail.due"),
+                    value: formatDate(o.invoice.dueOn),
+                  },
                 ]}
               />
             ) : (
               <p className="type-small text-muted">
-                No invoice yet — a draft order issues its invoice when submitted.
+                {t("console.commerce.orders.detail.noInvoice")}
               </p>
             )}
           </DrawerSection>
-          <DrawerSection title="Issued by">
+          <DrawerSection title={t("console.commerce.orders.detail.issuedBy")}>
             {o.issuer ? (
               <div className="space-y-2">
                 <DrawerFacts
                   items={[
-                    { label: "Legal entity", value: o.issuer.legalName },
                     {
-                      label: "Tax",
+                      label: t("console.commerce.orders.detail.legalEntity"),
+                      value: o.issuer.legalName,
+                    },
+                    {
+                      label: t("console.commerce.orders.detail.tax"),
                       value: `${o.issuer.regime.name} · ${(o.issuer.regime.rateBps / 100).toString()}%`,
                     },
                     {
                       label: o.issuer.regime.taxNumberLabel,
                       value: <span className="type-data">{o.issuer.vatNumberMasked || "—"}</span>,
                     },
-                    { label: "Inherited from", value: o.issuer.inheritedFrom ?? "Own entity" },
+                    {
+                      label: t("console.commerce.orders.detail.inheritedFrom"),
+                      value:
+                        o.issuer.inheritedFrom ?? t("console.commerce.orders.detail.ownEntity"),
+                    },
                   ]}
                 />
                 {o.issuer.missing.length ? (
@@ -178,17 +233,21 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
                     className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
                     role="note"
                   >
-                    Missing on the entity: {o.issuer.missing.join(", ")}.
+                    {t("console.commerce.orders.detail.missing", {
+                      fields: o.issuer.missing.join(", "),
+                    })}
                   </p>
                 ) : null}
               </div>
             ) : (
               <p className="type-small text-muted">
-                No invoicing entity is assigned to this branch.
+                {t("console.commerce.orders.detail.noIssuer")}
               </p>
             )}
           </DrawerSection>
-          <DrawerSection title={`Refunds (${o.refunds.length})`}>
+          <DrawerSection
+            title={t("console.commerce.orders.detail.refunds", { count: o.refunds.length })}
+          >
             {o.refunds.length ? (
               <ul className="divide-y divide-separator rounded-md border border-separator">
                 {o.refunds.map((r) => (
@@ -199,21 +258,29 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
                     <span className="type-data font-semibold">{money(r.amount)}</span>
                     <RefundStatusPill status={r.status} />
                     <span className="text-muted">
-                      to {r.destination === "wallet" ? "wallet" : "card"} · {reasonLabel(r.reason)}
+                      {r.destination === "wallet"
+                        ? t("console.commerce.orders.detail.toWallet")
+                        : t("console.commerce.orders.detail.toCard")}{" "}
+                      · {L.refundReason(r.reason)}
                     </span>
                     {r.creditNote ? (
                       <span className="type-small ms-auto text-muted">
-                        Credit note <span className="type-data">{r.creditNote.number}</span>
+                        {t("console.commerce.orders.detail.creditNote")}{" "}
+                        <span className="type-data">{r.creditNote.number}</span>
                       </span>
                     ) : null}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="type-small text-muted">No refunds.</p>
+              <p className="type-small text-muted">
+                {t("console.commerce.orders.detail.noRefunds")}
+              </p>
             )}
           </DrawerSection>
-          <DrawerSection title={`Returns (${o.returns.length})`}>
+          <DrawerSection
+            title={t("console.commerce.orders.detail.returns", { count: o.returns.length })}
+          >
             {o.returns.length ? (
               <ul className="divide-y divide-separator rounded-md border border-separator">
                 {o.returns.map((r) => (
@@ -221,20 +288,28 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
                     <span className="font-medium">
                       {r.itemName} × {r.quantity}
                     </span>
-                    <span className="text-muted">{RETURN_STATUS[r.status].label}</span>
+                    <span className="text-muted">{L.returnStatus(r.status)}</span>
                     <span className="type-small ms-auto text-muted">
                       {r.resolution === "exchange"
-                        ? `Exchange${r.exchangeVariant ? ` → ${r.exchangeVariant}` : ""}`
-                        : "Refund"}
+                        ? r.exchangeVariant
+                          ? t("console.commerce.orders.detail.exchangeTo", {
+                              variant: r.exchangeVariant,
+                            })
+                          : t("console.commerce.orders.detail.exchange")
+                        : t("console.commerce.orders.detail.refund")}
                     </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="type-small text-muted">No returns.</p>
+              <p className="type-small text-muted">
+                {t("console.commerce.orders.detail.noReturns")}
+              </p>
             )}
           </DrawerSection>
-          <DrawerSection title={`Cases (${o.cases.length})`}>
+          <DrawerSection
+            title={t("console.commerce.orders.detail.cases", { count: o.cases.length })}
+          >
             {o.cases.length ? (
               <ul className="divide-y divide-separator rounded-md border border-separator">
                 {o.cases.map((c) => (
@@ -245,15 +320,15 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
                     >
                       {c.number} · {c.subject}
                     </Link>
-                    <span className="ms-auto text-muted">{CASE_STATUS[c.status].label}</span>
+                    <span className="ms-auto text-muted">{L.caseStatus(c.status)}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="type-small text-muted">No resolution cases.</p>
+              <p className="type-small text-muted">{t("console.commerce.orders.detail.noCases")}</p>
             )}
           </DrawerSection>
-          <DrawerSection title="History">
+          <DrawerSection title={t("console.commerce.orders.detail.history")}>
             <HistoryTab id={o.id} limit={8} targetType="order" />
           </DrawerSection>
         </div>
@@ -274,8 +349,13 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
 }
 
 function Timeline({ order }: { order: OrderView }) {
+  const t = useT();
+  const L = useCommerceLabels();
   return (
-    <ol aria-label="Order timeline" className="flex flex-wrap gap-x-2 gap-y-3">
+    <ol
+      aria-label={t("console.commerce.orders.detail.timeline")}
+      className="flex flex-wrap gap-x-2 gap-y-3"
+    >
       {order.timeline.map((s, i) => {
         const Icon =
           s.state === "done" ? CircleCheck : s.state === "current" ? Clock : CircleDashed;
@@ -291,15 +371,15 @@ function Timeline({ order }: { order: OrderView }) {
           >
             <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
             <span className="min-w-0">
-              <span className="block text-sm font-medium">{ORDER_STATUS[s.status].label}</span>
+              <span className="block text-sm font-medium">{L.orderStatus(s.status)}</span>
               <span className="type-small block text-muted">
                 {s.at
                   ? formatDateTime(s.at)
                   : s.state === "skipped"
-                    ? "Skipped"
+                    ? t("console.commerce.orders.detail.skipped")
                     : s.state === "current"
-                      ? "Now"
-                      : "Upcoming"}
+                      ? t("console.commerce.orders.detail.now")
+                      : t("console.commerce.orders.detail.upcoming")}
               </span>
             </span>
           </li>
@@ -310,29 +390,30 @@ function Timeline({ order }: { order: OrderView }) {
 }
 
 function LinesTable({ order }: { order: OrderView }) {
+  const t = useT();
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[520px] text-sm">
-        <caption className="sr-only">Order lines</caption>
+        <caption className="sr-only">{t("console.commerce.orders.detail.lines")}</caption>
         <thead>
           <tr className="type-label text-muted">
             <th className="py-1 text-start font-semibold" scope="col">
-              Item
+              {t("console.commerce.orders.detail.item")}
             </th>
             <th className="py-1 text-end font-semibold" scope="col">
-              Qty
+              {t("console.commerce.orders.detail.qty")}
             </th>
             <th className="py-1 text-end font-semibold" scope="col">
-              Unit
+              {t("console.commerce.orders.detail.unit")}
             </th>
             <th className="py-1 text-end font-semibold" scope="col">
-              Discount
+              {t("console.commerce.orders.detail.discount")}
             </th>
             <th className="py-1 text-end font-semibold" scope="col">
-              VAT
+              {t("console.commerce.orders.detail.vat")}
             </th>
             <th className="py-1 text-end font-semibold" scope="col">
-              Total
+              {t("console.commerce.orders.detail.total")}
             </th>
           </tr>
         </thead>
@@ -342,7 +423,12 @@ function LinesTable({ order }: { order: OrderView }) {
               <th className="py-1.5 pe-2 text-start font-normal" scope="row">
                 <span className="block">{l.description}</span>
                 <span className="type-small block text-muted">
-                  {[l.athleteName, l.variant ? `Size ${l.variant}` : null]
+                  {[
+                    l.athleteName,
+                    l.variant
+                      ? t("console.commerce.orders.detail.size", { size: l.variant })
+                      : null,
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
@@ -366,27 +452,27 @@ function LinesTable({ order }: { order: OrderView }) {
         <tfoot className="type-data">
           <tr className="border-t border-separator text-muted">
             <th className="py-1 text-start font-normal" colSpan={5} scope="row">
-              Subtotal
+              {t("console.commerce.orders.detail.subtotal")}
             </th>
             <td className="py-1 text-end">{money(order.subtotal)}</td>
           </tr>
           {order.discount.amountMinor ? (
             <tr className="text-muted">
               <th className="py-1 text-start font-normal" colSpan={5} scope="row">
-                Discount
+                {t("console.commerce.orders.detail.discount")}
               </th>
               <td className="py-1 text-end">−{money(order.discount)}</td>
             </tr>
           ) : null}
           <tr className="text-muted">
             <th className="py-1 text-start font-normal" colSpan={5} scope="row">
-              VAT
+              {t("console.commerce.orders.detail.vat")}
             </th>
             <td className="py-1 text-end">{money(order.tax)}</td>
           </tr>
           <tr className="border-t border-separator font-semibold">
             <th className="py-1 text-start" colSpan={5} scope="row">
-              Total
+              {t("console.commerce.orders.detail.total")}
             </th>
             <td className="py-1 text-end">{money(order.total)}</td>
           </tr>

@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useTenant } from "@academorix/tenancy";
 import { TenantSwitcher } from "@academorix/tenancy/web";
 import { useNavigate } from "react-router";
@@ -16,6 +17,7 @@ import { RowsSkeleton } from "../ui";
  */
 
 function SwitcherBody() {
+  const t = useT();
   const layer = useOverlayLayer();
   const navigate = useNavigate();
   const { me, signOut } = useConsoleSession();
@@ -34,7 +36,7 @@ function SwitcherBody() {
       title="Switch academy"
     >
       {status === "loading" ? (
-        <RowsSkeleton label="Loading your academies" rows={2} />
+        <RowsSkeleton label={t("console.common.loading.yourAcademies")} rows={2} />
       ) : (
         <TenantSwitcher
           describe={(m) =>

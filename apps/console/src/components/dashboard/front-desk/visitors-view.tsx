@@ -23,7 +23,7 @@ import {
 import { ArrowRightFromSquare, ShieldCheck } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { Bound, errorText, NoAccess } from "../commerce/kit";
@@ -38,9 +38,11 @@ import {
 import { KpiStrip, MetricKpi } from "../analytics";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow, type FlowValues } from "../flows";
-import { plural } from "../labels";
 import { EmptyNote, Panel } from "../ui";
 import { timeOf, useDeskCan, VisitorFlagPill, VisitorStatusPill } from "./kit";
+import { useT } from "@/lib/i18n";
+
+type T = ReturnType<typeof useT>;
 
 /*
  * /front-desk/visitors — the visitor log and day passes.
@@ -55,17 +57,17 @@ import { timeOf, useDeskCan, VisitorFlagPill, VisitorStatusPill } from "./kit";
  */
 
 type Scope = "on_site" | "today" | "recent";
-const SCOPES: readonly { id: Scope; label: string }[] = [
-  { id: "on_site", label: "On site" },
-  { id: "today", label: "Today" },
-  { id: "recent", label: "Earlier (in retention)" },
+const scopesOf = (t: T): readonly { id: Scope; label: string }[] => [
+  { id: "on_site", label: t("console.rest.frontDesk.onSite") },
+  { id: "today", label: t("console.rest.visitors.scope.today") },
+  { id: "recent", label: t("console.rest.visitors.scope.recent") },
 ];
 const purposeLabel = (p: VisitorPurpose) => VISITOR_PURPOSES.find((x) => x.code === p)?.label ?? p;
 
-const COLUMNS: readonly ResourceColumn<VisitorView>[] = [
+const columnsOf = (t: T): readonly ResourceColumn<VisitorView>[] => [
   {
     id: "name",
-    header: "Visitor",
+    header: t("console.rest.visitors.col.visitor"),
     isPrimary: true,
     sortable: true,
     value: (v) => v.name,
@@ -76,14 +78,25 @@ const COLUMNS: readonly ResourceColumn<VisitorView>[] = [
       </span>
     ),
   },
-  { id: "badge", header: "Badge", sortable: true, card: "field", value: (v) => v.badge },
-  { id: "purpose", header: "Purpose", card: "subtitle", value: (v) => purposeLabel(v.purpose) },
-  { id: "host", header: "Host", value: (v) => v.hostName },
-  { id: "area", header: "Area", value: (v) => v.area },
+  {
+    id: "badge",
+    header: t("console.rest.visitors.col.badge"),
+    sortable: true,
+    card: "field",
+    value: (v) => v.badge,
+  },
+  {
+    id: "purpose",
+    header: t("console.rest.visitors.col.purpose"),
+    card: "subtitle",
+    value: (v) => purposeLabel(v.purpose),
+  },
+  { id: "host", header: t("console.rest.visitors.col.host"), value: (v) => v.hostName },
+  { id: "area", header: t("console.rest.visitors.col.area"), value: (v) => v.area },
   {
     id: "escort",
-    header: "Escort",
-    value: (v) => v.escortName ?? (v.nearMinors ? "Needed" : "—"),
+    header: t("console.rest.visitors.col.escort"),
+    value: (v) => v.escortName ?? (v.nearMinors ? t("console.rest.visitors.needed") : "—"),
     cell: (v) =>
       v.flags.length ? (
         <span className="flex flex-wrap gap-1">
@@ -97,34 +110,42 @@ const COLUMNS: readonly ResourceColumn<VisitorView>[] = [
   },
   {
     id: "in",
-    header: "In",
+    header: t("console.rest.visitors.col.in"),
     sortable: true,
     value: (v) => v.inAt,
     cell: (v) => <span className="type-data">{timeOf(v.inAt)}</span>,
   },
   {
     id: "out",
-    header: "Out",
+    header: t("console.rest.visitors.col.out"),
     sortable: true,
     value: (v) => v.outAt ?? "",
     cell: (v) => <span className="type-data">{v.outAt ? timeOf(v.outAt) : "—"}</span>,
   },
   {
     id: "status",
-    header: "Status",
+    header: t("console.rest.visitors.col.status"),
     card: "status",
-    value: (v) => (v.redactedAt ? "Redacted" : v.outAt ? "Signed out" : "On site"),
+    value: (v) =>
+      v.redactedAt
+        ? t("console.rest.frontDesk.redacted")
+        : v.outAt
+          ? t("console.rest.frontDesk.signedOut")
+          : t("console.rest.frontDesk.onSite"),
     cell: (v) => <VisitorStatusPill v={v} />,
   },
   {
     id: "retain",
-    header: "Name kept until",
+    header: t("console.rest.visitors.col.retain"),
     defaultHidden: true,
     value: (v) => v.retainUntil?.slice(0, 10) ?? "",
   },
 ];
 
 export function VisitorsView() {
+  const t = useT();
+  const COLUMNS = useMemo(() => columnsOf(t), [t]);
+  const SCOPES = useMemo(() => scopesOf(t), [t]);
   const navigate = useNavigate();
   const api = useApi();
   const manage = useDeskCan("visitors.manage");
@@ -151,7 +172,7 @@ export function VisitorsView() {
   if (!manage.can && !read.can)
     return (
       <div className="space-y-6">
-        <ResourcePageHeader module="M9" status="live" title="Visitors & day passes" />
+        <ResourcePageHeader module="M9" status="live" title={t("console.rest.visitors.title")} />
         <NoAccess what="the visitor log" />
       </div>
     );
@@ -159,9 +180,11 @@ export function VisitorsView() {
   const signOut = async (v: VisitorView) => {
     try {
       await out.mutateAsync({ visitorId: v.id });
-      notify.success(`${v.name} signed out`, { description: `Badge ${v.badge} is free again` });
+      notify.success(t("console.rest.visitors.signedOutToast", { name: v.name }), {
+        description: t("console.rest.visitors.badgeFree", { badge: v.badge }),
+      });
     } catch (e) {
-      notify.danger("Couldn't sign out", { description: errorText(e) });
+      notify.danger(t("console.rest.visitors.signOutFailed"), { description: errorText(e) });
     }
   };
 
@@ -169,13 +192,13 @@ export function VisitorsView() {
     ? [
         {
           id: "escort",
-          label: "Assign escort",
+          label: t("console.rest.visitors.assignEscort"),
           icon: <ShieldCheck aria-hidden className="size-4" />,
           onAction: (v) => (v.outAt ? undefined : setEscorting(v)),
         },
         {
           id: "out",
-          label: "Sign out",
+          label: t("console.rest.visitors.signOut"),
           icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
           onAction: (v) => (v.outAt ? undefined : signOut(v)),
         },
@@ -190,36 +213,39 @@ export function VisitorsView() {
         count={log.data?.onSite.length}
         description={
           <>
-            Who is on site, who they're with and why. Names only — no phone or ID numbers — and
-            names are redacted {log.data?.retentionDays ?? 30} days after sign-out. A visitor is
-            never alone with minors: anyone going where children are needs a staff escort.
-            {!manage.can ? " Your role can read the log but not change it." : ""}
+            {t("console.rest.visitors.description", { days: log.data?.retentionDays ?? 30 })}
+            {!manage.can ? ` ${t("console.rest.visitors.readOnly")}` : ""}
           </>
         }
         module="M9"
         primary={
           manage.can
-            ? { label: "Log visitor", module: "M9", onPress: () => void navigate("new") }
+            ? {
+                label: t("console.rest.reception.logVisitor"),
+                module: "M9",
+                onPress: () => void navigate("new"),
+              }
             : undefined
         }
         secondary={
           manage.can ? (
             <Button variant="secondary" onPress={() => void navigate("day-pass")}>
-              Sell day pass
+              {t("console.rest.reception.sellDayPass")}
             </Button>
           ) : null
         }
         status="live"
-        title="Visitors & day passes"
+        title={t("console.rest.visitors.title")}
       />
       {alerts.length ? (
         <div className="rounded-md border border-danger/40 bg-danger/10 p-3" role="alert">
           <p className="font-semibold">
-            {plural(alerts.length, "visitor")} near minors without an escort
+            {t("console.rest.reception.visitorAlerts", { count: alerts.length })}
           </p>
           <p className="type-small">
-            {alerts.map((v) => `${v.name} (${v.badge}, ${v.area})`).join(" · ")} — assign a staff
-            escort now.
+            {t("console.rest.visitors.alertBody", {
+              list: alerts.map((v) => `${v.name} (${v.badge}, ${v.area})`).join(" · "),
+            })}
           </p>
           {manage.can ? (
             <Button
@@ -228,21 +254,21 @@ export function VisitorsView() {
               variant="secondary"
               onPress={() => setEscorting(alerts[0]!)}
             >
-              Assign escort
+              {t("console.rest.visitors.assignEscort")}
             </Button>
           ) : null}
         </div>
       ) : null}
       <ResourceTable
-        ariaLabel="Visitor log"
+        ariaLabel={t("console.rest.visitors.log")}
         columns={COLUMNS}
         csvFilename="visitors"
-        empty={{ title: "Nobody on site", pictogram: "guardian" }}
+        empty={{ title: t("console.rest.visitors.nobodyOnSite"), pictogram: "guardian" }}
         filters={[
           {
             id: "scope",
-            label: "Show",
-            allLabel: "On site",
+            label: t("console.rest.visitors.show"),
+            allLabel: t("console.rest.frontDesk.onSite"),
             options: SCOPES.filter((s) => s.id !== "on_site"),
             value: scope === "on_site" ? "all" : scope,
             onChange: (v) => setScope(v === "all" || !v ? "on_site" : (v as Scope)),
@@ -252,7 +278,7 @@ export function VisitorsView() {
         initialSort={{ column: "in", direction: "descending" }}
         resource={visitors}
         rowActions={rowActions}
-        searchPlaceholder="Name, badge, host or area"
+        searchPlaceholder={t("console.rest.visitors.search")}
         selectable={false}
       />
       <DayPasses canSell={manage.can} />
@@ -267,12 +293,12 @@ export function VisitorsView() {
               visitorId: escorting.id,
               escortUserId: userId as Id<"user">,
             });
-            notify.success("Escort assigned", {
-              description: `${escorting.name} is with a staff member`,
+            notify.success(t("console.rest.visitors.escortAssigned"), {
+              description: t("console.rest.visitors.escortAssignedHint", { name: escorting.name }),
             });
             setEscorting(null);
           } catch (e) {
-            notify.danger("Couldn't assign", { description: errorText(e) });
+            notify.danger(t("console.rest.visitors.assignFailed"), { description: errorText(e) });
           }
         }}
       />
@@ -283,29 +309,32 @@ export function VisitorsView() {
 // --- day passes ---------------------------------------------------------------------------------
 
 function DayPasses({ canSell }: { canSell: boolean }) {
+  const t = useT();
   const venues = useDayPassVenues();
   const passes = useDayPasses();
   const redeem = useRedeemDayPass();
   const scan = async (p: DayPassView) => {
     try {
       await redeem.mutateAsync({ passId: p.id });
-      notify.success("Pass used", { description: `${p.holderName} · ${p.venueName}` });
+      notify.success(t("console.rest.visitors.passUsed"), {
+        description: `${p.holderName} · ${p.venueName}`,
+      });
     } catch (e) {
-      notify.danger("Can't use this pass", { description: errorText(e) });
+      notify.danger(t("console.rest.visitors.passFailed"), { description: errorText(e) });
     }
   };
   return (
     <Panel
-      description="Capacity per venue per day; each sale is a commerce order"
-      title="Day passes today"
+      description={t("console.rest.visitors.passesDescription")}
+      title={t("console.rest.visitors.passesToday")}
     >
       {venues.data?.length ? (
-        <KpiStrip label="Day passes today">
+        <KpiStrip label={t("console.rest.visitors.passesToday")}>
           {venues.data.map((v) => (
             <MetricKpi
               key={v.id}
-              detail={`${v.sold} sold · ${formatMoney(v.price)} · ${v.branchName}`}
-              display={`${v.remaining} left`}
+              detail={`${t("console.rest.visitors.sold", { n: v.sold })} · ${formatMoney(v.price)} · ${v.branchName}`}
+              display={t("console.rest.visitors.left", { n: v.remaining })}
               label={v.name}
               tone={v.remaining === 0 ? "danger" : v.remaining <= 2 ? "warning" : undefined}
               value={v.remaining}
@@ -314,33 +343,39 @@ function DayPasses({ canSell }: { canSell: boolean }) {
         </KpiStrip>
       ) : null}
       {passes.data?.length ? (
-        <ul className="mt-4 divide-y divide-separator" aria-label="Passes sold today">
+        <ul
+          className="mt-4 divide-y divide-separator"
+          aria-label={t("console.rest.visitors.passesSold")}
+        >
           {passes.data.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-2 py-2">
               <span className="min-w-0 flex-1">
                 <span className="font-medium">{p.holderName}</span>
                 <span className="type-small block text-muted">
-                  {p.venueName} · {p.orderNumber ?? "desk sale"} · sold {timeOf(p.soldAt)} by{" "}
-                  {p.soldByName}
+                  {p.venueName} · {p.orderNumber ?? t("console.rest.visitors.deskSale")} ·{" "}
+                  {t("console.rest.visitors.soldBy", {
+                    time: timeOf(p.soldAt),
+                    name: p.soldByName,
+                  })}
                 </span>
               </span>
               <span className="type-small">
                 {p.status === "used"
-                  ? `Used ${p.usedAt ? timeOf(p.usedAt) : ""}`
+                  ? t("console.rest.visitors.used", { time: p.usedAt ? timeOf(p.usedAt) : "" })
                   : p.status === "void"
-                    ? "Void"
-                    : "Valid"}
+                    ? t("console.rest.visitors.void")
+                    : t("console.rest.visitors.valid")}
               </span>
               {canSell && p.status === "valid" ? (
                 <Button size="sm" variant="secondary" onPress={() => void scan(p)}>
-                  Let in
+                  {t("console.rest.visitors.letIn")}
                 </Button>
               ) : null}
             </li>
           ))}
         </ul>
       ) : (
-        <EmptyNote title="No passes sold today" />
+        <EmptyNote title={t("console.rest.visitors.noPasses")} />
       )}
     </Panel>
   );
@@ -384,9 +419,10 @@ function EscortSheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <OverlaySheet
-      ariaLabel="Assign escort"
+      ariaLabel={t("console.rest.visitors.assignEscort")}
       isOpen={isOpen}
       size="sm"
       onOpenChange={(o) => !o && onClose()}
@@ -409,11 +445,12 @@ function EscortBody({
   setPick: (v: string) => void;
   onPick: (userId: string) => Promise<void>;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   return (
     <ResourceDrawer
       primary={{
-        label: "Assign escort",
+        label: t("console.rest.visitors.assignEscort"),
         isDisabled: !pick,
         isPending: busy,
         onPress: () => {
@@ -422,15 +459,13 @@ function EscortBody({
         },
       }}
       subtitle={`${visitor.name} · ${visitor.badge} · ${visitor.area}`}
-      title="Assign a staff escort"
+      title={t("console.rest.visitors.assignStaffEscort")}
     >
-      <p className="type-small mb-3 text-muted">
-        The escort stays with the visitor while they're anywhere children are.
-      </p>
+      <p className="type-small mb-3 text-muted">{t("console.rest.visitors.escortHint")}</p>
       <Bound
         field={{
           name: "escort",
-          label: "Staff member",
+          label: t("console.rest.visitors.staffMember"),
           kind: "select",
           required: true,
           options: escorts.map((e) => ({ id: e.userId, label: e.name })),
@@ -459,83 +494,89 @@ interface VisitorData {
   nextBadge: string;
 }
 
-export const visitorFlow = defineCreateFlow<VisitorValues, VisitorData>({
-  id: "m9.visitor",
-  resource: "visitors",
-  tier: "drawer",
-  module: "M9",
-  title: "Log a visitor",
-  description:
-    "Name only — no phone or ID numbers. A visitor going where children are needs a staff escort before they go in.",
-  submitLabel: "Sign in",
-  review: false,
-  draft: false,
-  initialValues: () => ({
-    name: "",
-    company: "",
-    purpose: "meeting",
-    hostName: "",
-    area: "",
-    nearMinors: false,
-    escortUserId: null,
-    idempotencyKey: newIdempotencyKey(),
-  }),
-  steps: [
-    {
-      id: "visitor",
-      title: "Visitor",
-      fields: (d, v) => [
-        {
-          name: "name",
-          label: "Name",
-          kind: "text",
-          required: true,
-          placeholder: "Ahmed K.",
-          description: `Badge ${d.nextBadge}`,
-        },
-        { name: "company", label: "Company", kind: "text" },
-        {
-          name: "purpose",
-          label: "Purpose",
-          kind: "select",
-          required: true,
-          options: VISITOR_PURPOSES.map((p) => ({ id: p.code, label: p.label })),
-        },
-        { name: "hostName", label: "Here to see", kind: "text", required: true },
-        {
-          name: "area",
-          label: "Going to",
-          kind: "text",
-          required: true,
-          placeholder: "Office, pool deck, pitch 2",
-        },
-        {
-          name: "nearMinors",
-          label: "Goes where children are",
-          kind: "switch",
-          description: purposeNearMinors(v.purpose as VisitorPurpose)
-            ? "Usual for this purpose — an escort is required."
-            : "Turn on for sessions, changing rooms, pool deck.",
-        },
-        {
-          name: "escortUserId",
-          label: "Staff escort",
-          kind: "select",
-          options: d.escorts.map((e) => ({ id: e.userId, label: e.name })),
-          hidden: (x) => !x.nearMinors && !purposeNearMinors(x.purpose as VisitorPurpose),
-          description:
-            "Leave empty only if they wait at reception — the log flags them until someone is assigned.",
-        },
-      ],
-      validate: (v): Record<string, string> =>
-        /\d{5,}/.test(v.name.replace(/\s/g, ""))
-          ? { name: "Just the name — no phone or ID numbers" }
-          : {},
-    },
-  ],
-});
+const visitorFlowOf = (t: T) =>
+  defineCreateFlow<VisitorValues, VisitorData>({
+    id: "m9.visitor",
+    resource: "visitors",
+    tier: "drawer",
+    module: "M9",
+    title: t("console.rest.visitors.flow.title"),
+    description: t("console.rest.visitors.flow.description"),
+    submitLabel: t("console.rest.visitors.flow.submit"),
+    review: false,
+    draft: false,
+    initialValues: () => ({
+      name: "",
+      company: "",
+      purpose: "meeting",
+      hostName: "",
+      area: "",
+      nearMinors: false,
+      escortUserId: null,
+      idempotencyKey: newIdempotencyKey(),
+    }),
+    steps: [
+      {
+        id: "visitor",
+        title: t("console.rest.visitors.col.visitor"),
+        fields: (d, v) => [
+          {
+            name: "name",
+            label: t("console.rest.visitors.flow.name"),
+            kind: "text",
+            required: true,
+            placeholder: t("console.rest.visitors.flow.namePlaceholder"),
+            description: t("console.rest.visitors.badge", { badge: d.nextBadge }),
+          },
+          { name: "company", label: t("console.rest.visitors.flow.company"), kind: "text" },
+          {
+            name: "purpose",
+            label: t("console.rest.visitors.col.purpose"),
+            kind: "select",
+            required: true,
+            options: VISITOR_PURPOSES.map((p) => ({ id: p.code, label: p.label })),
+          },
+          {
+            name: "hostName",
+            label: t("console.rest.visitors.flow.host"),
+            kind: "text",
+            required: true,
+          },
+          {
+            name: "area",
+            label: t("console.rest.visitors.flow.area"),
+            kind: "text",
+            required: true,
+            placeholder: t("console.rest.visitors.flow.areaPlaceholder"),
+          },
+          {
+            name: "nearMinors",
+            label: t("console.rest.visitors.flow.nearMinors"),
+            kind: "switch",
+            description: purposeNearMinors(v.purpose as VisitorPurpose)
+              ? t("console.rest.visitors.flow.nearMinorsUsual")
+              : t("console.rest.visitors.flow.nearMinorsHint"),
+          },
+          {
+            name: "escortUserId",
+            label: t("console.rest.visitors.flow.escort"),
+            kind: "select",
+            options: d.escorts.map((e) => ({ id: e.userId, label: e.name })),
+            hidden: (x) => !x.nearMinors && !purposeNearMinors(x.purpose as VisitorPurpose),
+            description: t("console.rest.visitors.flow.escortHint"),
+          },
+        ],
+        validate: (v): Record<string, string> =>
+          /\d{5,}/.test(v.name.replace(/\s/g, ""))
+            ? { name: t("console.rest.visitors.flow.nameOnly") }
+            : {},
+      },
+    ],
+  });
 
 export function VisitorCreateRoute() {
+  const t = useT();
+  const visitorFlow = useMemo(() => visitorFlowOf(t), [t]);
   const log = useVisitorLog();
   const checkIn = useCheckInVisitor();
   return (
@@ -554,8 +595,10 @@ export function VisitorCreateRoute() {
           nearMinors: near,
           escortUserId: near ? v.escortUserId || null : null,
         });
-        notify.success(`${r.name} signed in`, {
-          description: r.flags.length ? `Badge ${r.badge} · needs an escort` : `Badge ${r.badge}`,
+        notify.success(t("console.rest.visitors.signedIn", { name: r.name }), {
+          description: r.flags.length
+            ? t("console.rest.visitors.badgeNeedsEscort", { badge: r.badge })
+            : t("console.rest.visitors.badge", { badge: r.badge }),
         });
         return { to: "/front-desk/visitors" };
       }}
@@ -584,92 +627,117 @@ const namesOf = (s: string) =>
     .map((x) => x.trim())
     .filter(Boolean);
 
-export const dayPassFlow = defineCreateFlow<PassValues, PassData>({
-  id: "m9.day-pass",
-  resource: "visitors",
-  tier: "drawer",
-  module: "M9",
-  title: "Sell day passes",
-  description: "One commerce order for the sale; each holder gets a pass for that day.",
-  submitLabel: "Sell",
-  review: true,
-  draft: false,
-  initialValues: (d) => ({
-    venueId: d.venues.find((v) => v.remaining > 0)?.id ?? d.venues[0]?.id ?? "",
-    validOn: d.today,
-    holders: "",
-    payerUserId: WALK_IN,
-    idempotencyKey: newIdempotencyKey(),
-  }),
-  steps: [
-    {
-      id: "pass",
-      title: "Pass",
-      fields: (d) => [
-        {
-          name: "venueId",
-          label: "Venue",
-          kind: "select",
-          required: true,
-          wide: true,
-          options: d.venues.map((v) => ({
-            id: v.id,
-            label: `${v.name} · ${formatMoney(v.price)} · ${v.remaining} left today`,
-          })),
+const dayPassFlowOf = (t: T) =>
+  defineCreateFlow<PassValues, PassData>({
+    id: "m9.day-pass",
+    resource: "visitors",
+    tier: "drawer",
+    module: "M9",
+    title: t("console.rest.visitors.pass.title"),
+    description: t("console.rest.visitors.pass.description"),
+    submitLabel: t("console.rest.visitors.pass.submit"),
+    review: true,
+    draft: false,
+    initialValues: (d) => ({
+      venueId: d.venues.find((v) => v.remaining > 0)?.id ?? d.venues[0]?.id ?? "",
+      validOn: d.today,
+      holders: "",
+      payerUserId: WALK_IN,
+      idempotencyKey: newIdempotencyKey(),
+    }),
+    steps: [
+      {
+        id: "pass",
+        title: t("console.rest.visitors.pass.step"),
+        fields: (d) => [
+          {
+            name: "venueId",
+            label: t("console.rest.visitors.pass.venue"),
+            kind: "select",
+            required: true,
+            wide: true,
+            options: d.venues.map((v) => ({
+              id: v.id,
+              label: `${v.name} · ${formatMoney(v.price)} · ${t("console.rest.visitors.pass.leftToday", { n: v.remaining })}`,
+            })),
+          },
+          {
+            name: "validOn",
+            label: t("console.rest.visitors.pass.validOn"),
+            kind: "date",
+            required: true,
+          },
+          {
+            name: "holders",
+            label: t("console.rest.visitors.pass.holders"),
+            kind: "textarea",
+            required: true,
+            wide: true,
+            description: t("console.rest.visitors.pass.holdersHint"),
+          },
+        ],
+        validate: (v, d): Record<string, string> => {
+          const n = namesOf(v.holders).length;
+          const venue = d.venues.find((x) => x.id === v.venueId);
+          if (!n) return { holders: t("console.rest.visitors.pass.error.none") };
+          if (namesOf(v.holders).some((x) => /\d{5,}/.test(x.replace(/\s/g, ""))))
+            return { holders: t("console.rest.visitors.pass.error.namesOnly") };
+          if (venue && v.validOn === d.today && n > venue.remaining)
+            return {
+              holders: t("console.rest.visitors.pass.error.capacity", {
+                n: venue.remaining,
+                venue: venue.name,
+              }),
+            };
+          return {};
         },
-        { name: "validOn", label: "Valid on", kind: "date", required: true },
-        {
-          name: "holders",
-          label: "Holders",
-          kind: "textarea",
-          required: true,
-          wide: true,
-          description: "One name per line — a pass each. Names only.",
-        },
-      ],
-      validate: (v, d): Record<string, string> => {
-        const n = namesOf(v.holders).length;
-        const venue = d.venues.find((x) => x.id === v.venueId);
-        if (!n) return { holders: "Add at least one holder" };
-        if (namesOf(v.holders).some((x) => /\d{5,}/.test(x.replace(/\s/g, ""))))
-          return { holders: "Names only — no phone or ID numbers" };
-        if (venue && v.validOn === d.today && n > venue.remaining)
-          return { holders: `Only ${venue.remaining} left for ${venue.name} today` };
-        return {};
       },
-    },
-    {
-      id: "payment",
-      title: "Payment",
-      fields: (d) => [
-        {
-          name: "payerUserId",
-          label: "Charge to",
-          kind: "select",
-          required: true,
-          wide: true,
-          options: [
-            { id: WALK_IN, label: "Walk-in — pay at the desk" },
-            ...d.payers.map((p) => ({ id: p.userId, label: `${p.name} (family account)` })),
-          ],
-          description: "The order is invoiced at once; collect payment on the order.",
+      {
+        id: "payment",
+        title: t("console.rest.visitors.pass.payment"),
+        fields: (d) => [
+          {
+            name: "payerUserId",
+            label: t("console.rest.visitors.pass.chargeTo"),
+            kind: "select",
+            required: true,
+            wide: true,
+            options: [
+              { id: WALK_IN, label: t("console.rest.visitors.pass.walkIn") },
+              ...d.payers.map((p) => ({
+                id: p.userId,
+                label: t("console.rest.visitors.pass.familyAccount", { name: p.name }),
+              })),
+            ],
+            description: t("console.rest.visitors.pass.chargeHint"),
+          },
+        ],
+        summarize: (v, d) => {
+          const venue = d.venues.find((x) => x.id === v.venueId);
+          const n = namesOf(v.holders).length;
+          return venue
+            ? [
+                {
+                  label: t("console.rest.visitors.pass.passes"),
+                  value: t("console.rest.visitors.pass.beforeTax", {
+                    n,
+                    price: formatMoney(venue.price),
+                  }),
+                },
+                {
+                  label: t("console.rest.visitors.pass.holders"),
+                  value: namesOf(v.holders).join(", "),
+                },
+              ]
+            : [];
         },
-      ],
-      summarize: (v, d) => {
-        const venue = d.venues.find((x) => x.id === v.venueId);
-        const n = namesOf(v.holders).length;
-        return venue
-          ? [
-              { label: "Passes", value: `${n} × ${formatMoney(venue.price)} (before tax)` },
-              { label: "Holders", value: namesOf(v.holders).join(", ") },
-            ]
-          : [];
       },
-    },
-  ],
-});
+    ],
+  });
 
 export function DayPassSaleRoute() {
+  const t = useT();
+  const dayPassFlow = useMemo(() => dayPassFlowOf(t), [t]);
   const venues = useDayPassVenues();
   const payers = useAdminPayers();
   const sell = useSellDayPass();
@@ -694,7 +762,7 @@ export function DayPassSaleRoute() {
           holderNames: namesOf(v.holders),
           payerUserId: v.payerUserId === WALK_IN ? null : (v.payerUserId as Id<"user">),
         });
-        notify.success(`${plural(r.passes.length, "pass", "passes")} sold`, {
+        notify.success(t("console.rest.visitors.pass.soldToast", { count: r.passes.length }), {
           description: `${r.orderNumber} · ${formatMoney(r.total)}`,
         });
         return { to: "/front-desk/visitors" };

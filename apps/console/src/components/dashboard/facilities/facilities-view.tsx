@@ -29,6 +29,7 @@ import { notify } from "@/components/platform/notify";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { FacilityDrawer } from "./facility-drawer";
 import { minor, percentOf, useIamCan } from "./kit";
+import { useI18n, useT } from "@/lib/i18n";
 
 /*
  * /facilities — Facilities & resources (M11). Three views over the same spaces:
@@ -44,6 +45,7 @@ type View = "spaces" | "day" | "utilisation" | "map";
 const DAY = 86_400_000;
 
 export function FacilitiesView() {
+  const t = useT();
   const view = useIamCan("facilities.view");
   const [mode, setMode] = useState<View>("spaces");
   const [branch, setBranch] = useState<Id<"scope"> | "all">("all");
@@ -57,8 +59,10 @@ export function FacilitiesView() {
 
   if (!view.can)
     return (
-      <PageShell title="Facilities & resources" variant="list">
-        <EmptyNote title="No access">Your role can't see facilities.</EmptyNote>
+      <PageShell title={t("console.rest.facilities.title")} variant="list">
+        <EmptyNote title={t("console.rest.facilities.noAccess")}>
+          {t("console.rest.facilities.noAccessHint")}
+        </EmptyNote>
       </PageShell>
     );
 
@@ -74,53 +78,61 @@ export function FacilitiesView() {
                 void settings.mutateAsync({ publicBookingEnabled: on }).then(
                   () =>
                     notify.success(
-                      on ? "Families can book in the app" : "App booking switched off",
+                      on
+                        ? t("console.rest.facilities.bookingOn")
+                        : t("console.rest.facilities.bookingOff"),
                     ),
-                  (e: unknown) => notify.danger("Couldn't save", { description: errorMessage(e) }),
+                  (e: unknown) =>
+                    notify.danger(t("console.rest.facilities.saveFailed"), {
+                      description: errorMessage(e),
+                    }),
                 )
               }
             >
               <Switch.Control>
                 <Switch.Thumb />
               </Switch.Control>
-              <Switch.Content className="text-sm">App booking</Switch.Content>
+              <Switch.Content className="text-sm">
+                {t("console.rest.facilities.appBooking")}
+              </Switch.Content>
             </Switch>
           ) : null}
           <Button variant="primary" onPress={() => void navigate("/schedule/bookings")}>
-            Bookings
+            {t("console.rest.facilities.bookings")}
           </Button>
         </div>
       }
-      description="Courts, pitches, pools, lanes and halls — hours, pricing, closures and how busy they are."
+      description={t("console.rest.facilities.description")}
       filterCount={branch === "all" ? 0 : 1}
       filters={
         <div className="grid gap-1.5">
-          <span className="type-label text-muted">Branch</span>
-          {[{ scopeId: "all" as const, name: "All branches" }, ...(data?.branches ?? [])].map(
-            (b) => (
-              <Button
-                key={b.scopeId}
-                size="sm"
-                variant={branch === b.scopeId ? "primary" : "ghost"}
-                onPress={() => setBranch(b.scopeId as Id<"scope"> | "all")}
-              >
-                {b.name}
-              </Button>
-            ),
-          )}
+          <span className="type-label text-muted">{t("console.rest.facilities.branch")}</span>
+          {[
+            { scopeId: "all" as const, name: t("console.rest.facilities.allBranches") },
+            ...(data?.branches ?? []),
+          ].map((b) => (
+            <Button
+              key={b.scopeId}
+              size="sm"
+              variant={branch === b.scopeId ? "primary" : "ghost"}
+              onPress={() => setBranch(b.scopeId as Id<"scope"> | "all")}
+            >
+              {b.name}
+            </Button>
+          ))}
         </div>
       }
-      title="Facilities & resources"
+      title={t("console.rest.facilities.title")}
       variant="list"
     >
       <div className="mb-4">
         <ViewSwitcher
-          ariaLabel="Facilities view"
+          ariaLabel={t("console.rest.facilities.viewLabel")}
           options={[
-            { id: "spaces", label: "Spaces" },
-            { id: "day", label: "Day" },
-            { id: "utilisation", label: "Utilisation" },
-            { id: "map", label: "Map" },
+            { id: "spaces", label: t("console.rest.facilities.view.spaces") },
+            { id: "day", label: t("console.rest.facilities.view.day") },
+            { id: "utilisation", label: t("console.rest.facilities.view.utilisation") },
+            { id: "map", label: t("console.rest.facilities.view.map") },
           ]}
           value={mode}
           onChange={setMode}
@@ -143,7 +155,11 @@ export function FacilitiesView() {
         <Utilisation branch={branch === "all" ? undefined : branch} timeZone={tz} />
       )}
       <OverlaySheet
-        ariaLabel={open ? `${open.label} settings` : "Facility"}
+        ariaLabel={
+          open
+            ? t("console.rest.facilities.settingsOf", { name: open.label })
+            : t("console.rest.facilities.facility")
+        }
         isOpen={open !== null}
         size="lg"
         onOpenChange={(o) => !o && setOpen(null)}
@@ -170,6 +186,7 @@ function SpacesTable({
   list: ReturnType<typeof useFacilities>;
   onOpen: (f: FacilityView) => void;
 }) {
+  const t = useT();
   const today = weekdayOf(
     localDateOf(new Date().toISOString(), list.data?.branches[0]?.timeZone ?? "Asia/Dubai"),
   );
@@ -182,7 +199,7 @@ function SpacesTable({
   const columns: ResourceColumn<FacilityView>[] = [
     {
       id: "name",
-      header: "Space",
+      header: t("console.rest.facilities.col.space"),
       isPrimary: true,
       value: (f) => f.label,
       cell: (f) => (
@@ -202,21 +219,26 @@ function SpacesTable({
     },
     {
       id: "kind",
-      header: "Kind",
+      header: t("console.rest.facilities.col.kind"),
       card: "subtitle",
       value: (f) => FACILITY_KIND_LABEL[f.resource.kind as FacilityKind],
     },
-    { id: "capacity", header: "Capacity", align: "end", value: (f) => f.resource.capacity ?? "—" },
+    {
+      id: "capacity",
+      header: t("console.rest.facilities.col.capacity"),
+      align: "end",
+      value: (f) => f.resource.capacity ?? "—",
+    },
     {
       id: "hours",
-      header: "Today",
+      header: t("console.rest.facilities.col.today"),
       card: "field",
       value: (f) => describeDay(f.hours[today] ?? []),
       cell: (f) => <span className="type-data">{describeDay(f.hours[today] ?? [])}</span>,
     },
     {
       id: "price",
-      header: "Hire / hour",
+      header: t("console.rest.facilities.col.hire"),
       card: "field",
       value: (f) => (f.pricing ? f.pricing.hourlyMinor : null),
       cell: (f) =>
@@ -226,48 +248,58 @@ function SpacesTable({
             {f.pricing.peakHourlyMinor !== null ? (
               <span className="text-muted">
                 {" "}
-                · peak {minor(f.pricing.peakHourlyMinor, f.pricing.currency)}
+                ·{" "}
+                {t("console.rest.facilities.peak", {
+                  price: minor(f.pricing.peakHourlyMinor, f.pricing.currency),
+                })}
               </span>
             ) : null}
           </span>
         ) : (
-          <span className="text-muted">Not for hire</span>
+          <span className="text-muted">{t("console.rest.facilities.notForHire")}</span>
         ),
     },
     {
       id: "public",
-      header: "In the app",
-      value: (f) => (f.profile.publicBooking.enabled ? "Bookable" : "—"),
+      header: t("console.rest.facilities.col.inApp"),
+      value: (f) => (f.profile.publicBooking.enabled ? t("console.rest.facilities.bookable") : "—"),
     },
     {
       id: "blocks",
-      header: "Closures",
+      header: t("console.rest.facilities.col.closures"),
       card: "status",
       value: (f) => f.blocks.length,
       cell: (f) =>
         f.blocks.length ? (
-          <span className="type-small text-warning">{f.blocks.length} planned</span>
+          <span className="type-small text-warning">
+            {t("console.rest.facilities.planned", { n: f.blocks.length })}
+          </span>
         ) : (
           <span className="text-muted">—</span>
         ),
     },
-    { id: "upcoming", header: "Bookings ahead", align: "end", value: (f) => f.upcomingBookings },
+    {
+      id: "upcoming",
+      header: t("console.rest.facilities.col.ahead"),
+      align: "end",
+      value: (f) => f.upcomingBookings,
+    },
   ];
   return (
     <ResourceTable
-      ariaLabel="Facilities"
+      ariaLabel={t("console.rest.facilities.facilities")}
       columns={columns}
       csvFilename="facilities"
       empty={{
-        title: "No facilities",
-        description: "Branches get their venue when they're created.",
+        title: t("console.rest.facilities.empty"),
+        description: t("console.rest.facilities.emptyHint"),
         pictogram: "venue",
       }}
       getRowId={(f) => f.resource.id}
       pageSize={100}
       resource={resource}
-      rowActions={[{ id: "open", label: "Open", onAction: onOpen }]}
-      searchPlaceholder="Pitch, court, lane…"
+      rowActions={[{ id: "open", label: t("console.rest.facilities.open"), onAction: onOpen }]}
+      searchPlaceholder={t("console.rest.facilities.search")}
       onView={onOpen}
     />
   );
@@ -288,6 +320,8 @@ const ITEM_TONE: Record<OccupancyItem["kind"], string> = {
 };
 
 function DayBoard({ branch, timeZone }: { branch?: Id<"scope">; timeZone: string }) {
+  const t = useT();
+  const { formatLocale } = useI18n();
   const [date, setDate] = useState(() => localDateOf(new Date().toISOString(), timeZone));
   const day = useFacilityDay(date, branch);
   const shift = (d: number) =>
@@ -304,7 +338,7 @@ function DayBoard({ branch, timeZone }: { branch?: Id<"scope">; timeZone: string
     );
   };
   const hoursRow = Array.from({ length: TO_H - FROM_H }, (_, i) => FROM_H + i);
-  const label = new Intl.DateTimeFormat("en-GB", {
+  const label = new Intl.DateTimeFormat(formatLocale, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -323,7 +357,7 @@ function DayBoard({ branch, timeZone }: { branch?: Id<"scope">; timeZone: string
           {(["session", "hold", "hire", "maintenance", "blackout"] as const).map((k) => (
             <span key={k} className="flex items-center gap-1.5">
               <span className={clsx("inline-block size-3 rounded-sm border", ITEM_TONE[k])} />
-              {k[0]!.toUpperCase() + k.slice(1)}
+              {t(`console.rest.facilities.item.${k}`)}
             </span>
           ))}
         </div>
@@ -349,7 +383,7 @@ function DayBoard({ branch, timeZone }: { branch?: Id<"scope">; timeZone: string
                 ))}
               </div>
             </div>
-            <ul aria-label={`Facility occupancy, ${label}`}>
+            <ul aria-label={t("console.rest.facilities.occupancy", { date: label })}>
               {day.data!.rows.map((row) => (
                 <li
                   key={row.facility.resourceId}
@@ -390,7 +424,7 @@ function DayBoard({ branch, timeZone }: { branch?: Id<"scope">; timeZone: string
                             insetInlineStart: `${pct(it.start) * 100}%`,
                             width: `max(4px, ${(pct(it.end) - pct(it.start)) * 100}%)`,
                           }}
-                          title={`${it.title} · ${utcToLocal(it.start, timeZone).slice(11)}–${utcToLocal(it.end, timeZone).slice(11)}${inherited ? " (on a linked space)" : ""}`}
+                          title={`${it.title} · ${utcToLocal(it.start, timeZone).slice(11)}–${utcToLocal(it.end, timeZone).slice(11)}${inherited ? ` ${t("console.rest.facilities.linkedSpace")}` : ""}`}
                         >
                           {it.title}
                         </span>
@@ -411,14 +445,15 @@ function DayBoard({ branch, timeZone }: { branch?: Id<"scope">; timeZone: string
 
 type RangeId = "last30" | "last7" | "next7" | "next30";
 /** Day offsets from today (inclusive). Future ranges show booked-ahead load and hire revenue. */
-const RANGES: readonly { id: RangeId; label: string; from: number; to: number }[] = [
-  { id: "last30", label: "Last 30 days", from: -29, to: 0 },
-  { id: "last7", label: "Last 7 days", from: -6, to: 0 },
-  { id: "next7", label: "Next 7 days", from: 0, to: 6 },
-  { id: "next30", label: "Next 30 days", from: 0, to: 29 },
+const RANGES: readonly { id: RangeId; from: number; to: number }[] = [
+  { id: "last30", from: -29, to: 0 },
+  { id: "last7", from: -6, to: 0 },
+  { id: "next7", from: 0, to: 6 },
+  { id: "next30", from: 0, to: 29 },
 ];
 
 function Utilisation({ branch, timeZone }: { branch?: Id<"scope">; timeZone: string }) {
+  const t = useT();
   const [preset, setPreset] = useState<RangeId>("last30");
   const range = useMemo(() => {
     const today = localDateOf(new Date().toISOString(), timeZone);
@@ -437,7 +472,7 @@ function Utilisation({ branch, timeZone }: { branch?: Id<"scope">; timeZone: str
   );
   return (
     <div className="grid gap-4">
-      <div className="flex gap-2" role="group" aria-label="Range">
+      <div className="flex gap-2" role="group" aria-label={t("console.rest.facilities.range")}>
         {RANGES.map((r) => (
           <Button
             key={r.id}
@@ -446,7 +481,7 @@ function Utilisation({ branch, timeZone }: { branch?: Id<"scope">; timeZone: str
             variant={preset === r.id ? "primary" : "secondary"}
             onPress={() => setPreset(r.id)}
           >
-            {r.label}
+            {t(`console.rest.facilities.ranges.${r.id}`)}
           </Button>
         ))}
       </div>
@@ -456,25 +491,30 @@ function Utilisation({ branch, timeZone }: { branch?: Id<"scope">; timeZone: str
         <ErrorNote error={u.error} onRetry={() => void u.refetch()} />
       ) : (
         <>
-          <KpiStrip label="Utilisation figures">
+          <KpiStrip label={t("console.rest.facilities.utilisationFigures")}>
             <MetricKpi
               kind="percent"
-              label="Utilisation"
+              label={t("console.rest.facilities.view.utilisation")}
               value={u.data!.totals.utilisation}
-              detail={`${formatMinutes(u.data!.totals.usedMinutes)} used`}
+              detail={t("console.rest.facilities.used", {
+                time: formatMinutes(u.data!.totals.usedMinutes),
+              })}
             />
             <MetricKpi
               display={formatMinutes(u.data!.totals.availableMinutes)}
-              label="Open time"
+              label={t("console.rest.facilities.openTime")}
               value={u.data!.totals.availableMinutes}
-              detail="after closures"
+              detail={t("console.rest.facilities.afterClosures")}
             />
-            <MetricKpi label="Hires" value={u.data!.totals.hireCount} />
+            <MetricKpi
+              label={t("console.rest.facilities.col.hires")}
+              value={u.data!.totals.hireCount}
+            />
             {u.data!.revenue.length === 1 ? (
               <MetricKpi
                 currency={u.data!.revenue[0]!.currency}
                 kind="money"
-                label="Hire revenue (before VAT)"
+                label={t("console.rest.facilities.hireRevenue")}
                 value={u.data!.revenue[0]!.amountMinor}
               />
             ) : (
@@ -484,7 +524,7 @@ function Utilisation({ branch, timeZone }: { branch?: Id<"scope">; timeZone: str
                     ? u.data!.revenue.map((r) => minor(r.amountMinor, r.currency)).join(" + ")
                     : undefined
                 }
-                label="Hire revenue (before VAT)"
+                label={t("console.rest.facilities.hireRevenue")}
                 value={null}
               />
             )}
@@ -492,30 +532,30 @@ function Utilisation({ branch, timeZone }: { branch?: Id<"scope">; timeZone: str
           <Card className="gap-0 p-0">
             <table className="w-full text-sm">
               <caption className="sr-only">
-                Utilisation per space, {range.from} to {range.to}
+                {t("console.rest.facilities.caption", { from: range.from, to: range.to })}
               </caption>
               <thead className="type-label text-muted">
                 <tr className="border-b border-separator text-start">
                   <th className="px-4 py-2 text-start font-medium" scope="col">
-                    Space
+                    {t("console.rest.facilities.col.space")}
                   </th>
                   <th className="px-4 py-2 text-start font-medium" scope="col">
-                    Used
+                    {t("console.rest.facilities.col.used")}
                   </th>
                   <th className="hidden px-4 py-2 text-end font-medium md:table-cell" scope="col">
-                    Sessions
+                    {t("console.rest.facilities.col.sessions")}
                   </th>
                   <th className="hidden px-4 py-2 text-end font-medium md:table-cell" scope="col">
-                    Holds
+                    {t("console.rest.facilities.col.holds")}
                   </th>
                   <th className="hidden px-4 py-2 text-end font-medium md:table-cell" scope="col">
-                    Hires
+                    {t("console.rest.facilities.col.hires")}
                   </th>
                   <th className="hidden px-4 py-2 text-end font-medium md:table-cell" scope="col">
-                    Peak
+                    {t("console.rest.facilities.col.peak")}
                   </th>
                   <th className="px-4 py-2 text-end font-medium" scope="col">
-                    Revenue
+                    {t("console.rest.facilities.col.revenue")}
                   </th>
                 </tr>
               </thead>
@@ -579,6 +619,7 @@ function FacilitiesMap({
   selected: string | null;
   onSelect: (branchScopeId: string) => void;
 }) {
+  const t = useT();
   const pins: VenuePin[] = (data?.branches ?? []).flatMap((b) => {
     if (!b.location) return [];
     const spaces = data!.facilities.filter((f) => f.resource.branchScopeId === b.scopeId);
@@ -590,17 +631,21 @@ function FacilitiesMap({
         location: b.location,
         kind: "branch" as const,
         count: ahead,
-        detail: `${spaces.length} spaces · ${ahead} booking${ahead === 1 ? "" : "s"} ahead`,
+        detail: `${t("console.rest.facilities.spaces", { count: spaces.length })} · ${t("console.rest.facilities.bookingsAhead", { count: ahead })}`,
       },
     ];
   });
   if (!data) return <RowsSkeleton />;
   if (!pins.length)
-    return <EmptyNote title="No locations">Add a branch address to see it on the map.</EmptyNote>;
+    return (
+      <EmptyNote title={t("console.rest.facilities.noLocations")}>
+        {t("console.rest.facilities.noLocationsHint")}
+      </EmptyNote>
+    );
   return (
     <Card className="h-[28rem] overflow-hidden p-0">
       <LazyVenueMap
-        ariaLabel="Branches and their facilities"
+        ariaLabel={t("console.rest.facilities.mapLabel")}
         className="h-full"
         pins={pins}
         selectedId={selected}

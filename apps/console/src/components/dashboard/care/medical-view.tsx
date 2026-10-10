@@ -10,7 +10,6 @@ import {
 import {
   CLEARANCE_KINDS,
   CLEARANCE_OUTCOMES,
-  INJURY_STATUS_LABELS,
   type ClearanceKind,
   type ClearanceOutcome,
   type Id,
@@ -24,6 +23,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { moduleOn } from "@/lib/config";
+import { useT } from "@/lib/i18n";
 
 import { Bound, errorText, Facts, NoAccess } from "../commerce/kit";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
@@ -37,7 +37,7 @@ import {
 import { MedicalKpis, type MedicalFilter } from "../analytics/medical-dashboard";
 import { ALL } from "../filters";
 import { PageShell } from "../layout";
-import { ClearancePill, InjuryPill, useCareCan } from "./kit";
+import { ClearancePill, InjuryPill, useCareCan, useCareLabels } from "./kit";
 
 /*
  * /health/medical (M11) — medical & clearances. Special-category data.
@@ -49,6 +49,8 @@ import { ClearancePill, InjuryPill, useCareCan } from "./kit";
  * Every profile open and every roster load is an audited read.
  */
 export function MedicalView() {
+  const t = useT();
+  const labels = useCareLabels();
   const allowed = useCareCan("medical.status.read");
   const api = useApi();
   const [params, setParams] = useSearchParams();
@@ -95,27 +97,29 @@ export function MedicalView() {
 
   if (!allowed)
     return (
-      <PageShell title="Medical & clearances" variant="list">
-        <NoAccess what="medical status" />
+      <PageShell title={t("console.care.care.medical.title")} variant="list">
+        <NoAccess what={t("console.care.care.medical.noAccessWhat")} />
       </PageShell>
     );
 
   const columns: ResourceColumn<MedicalRosterRow>[] = [
     {
       id: "name",
-      header: "Athlete",
+      header: t("console.care.care.medical.colAthlete"),
       isPrimary: true,
       value: (r) => r.name,
       cell: (r) => (
         <span>
           <span className="font-medium">{r.name}</span>
-          <span className="type-small block text-muted">{r.teamName ?? "Not on a team"}</span>
+          <span className="type-small block text-muted">
+            {r.teamName ?? t("console.care.care.medical.notOnTeam")}
+          </span>
         </span>
       ),
     },
     {
       id: "status",
-      header: "Status",
+      header: t("console.care.care.medical.colStatus"),
       card: "status",
       sortable: true,
       value: (r) => r.status.status,
@@ -123,20 +127,22 @@ export function MedicalView() {
     },
     {
       id: "note",
-      header: "Note",
+      header: t("console.care.care.medical.colNote"),
       value: (r) => r.status.note ?? "",
       cell: (r) => <span className="type-small text-muted">{r.status.note ?? "—"}</span>,
     },
     {
       id: "clearance",
-      header: "Pre-participation",
+      header: t("console.care.care.medical.colPreParticipation"),
       sortable: true,
       value: (r) => r.clearance,
       cell: (r) => (
         <span className="flex flex-wrap items-center gap-1.5">
           <ClearancePill clearance={r.clearance} />
           {r.clearanceExpiresOn ? (
-            <span className="type-small text-muted">to {r.clearanceExpiresOn}</span>
+            <span className="type-small text-muted">
+              {t("console.care.care.medical.until", { date: r.clearanceExpiresOn })}
+            </span>
           ) : null}
         </span>
       ),
@@ -145,21 +151,24 @@ export function MedicalView() {
       ? ([
           {
             id: "allergy",
-            header: "Severe allergy",
-            value: (r) => (r.severeAllergy ? "Yes" : "No"),
+            header: t("console.care.care.medical.colSevereAllergy"),
+            value: (r) =>
+              r.severeAllergy
+                ? t("console.care.care.medical.yes")
+                : t("console.care.care.medical.no"),
             cell: (r) =>
               r.severeAllergy ? (
                 <span className="flex items-center gap-1 text-danger">
                   <TriangleExclamation aria-hidden className="size-3.5" />
-                  Yes
+                  {t("console.care.care.medical.yes")}
                 </span>
               ) : (
-                <span className="text-muted">No</span>
+                <span className="text-muted">{t("console.care.care.medical.no")}</span>
               ),
           },
           {
             id: "imm",
-            header: "Immunisations due",
+            header: t("console.care.care.medical.colImmunisationsDue"),
             align: "end",
             value: (r) => r.immunisationsDue ?? 0,
           },
@@ -171,11 +180,11 @@ export function MedicalView() {
     <PageShell
       description={
         clinical
-          ? "Medical staff view: full profiles, clearances and injuries. Every open is logged in the athlete's access log."
-          : "Status only. Full medical profiles are for medical staff; ask them to record a clearance or injury."
+          ? t("console.care.care.medical.descriptionClinical")
+          : t("console.care.care.medical.descriptionStatus")
       }
-      search={{ value: q, onChange: setQ, label: "Search athletes" }}
-      title="Medical & clearances"
+      search={{ value: q, onChange: setQ, label: t("console.care.care.medical.searchAthletes") }}
+      title={t("console.care.care.medical.title")}
       variant="list"
     >
       {c ? (
@@ -184,18 +193,18 @@ export function MedicalView() {
         </div>
       ) : null}
       <ResourceTable
-        ariaLabel="Medical status"
+        ariaLabel={t("console.care.care.medical.tableLabel")}
         columns={columns}
         csvFilename="medical-status"
-        empty={{ title: "No athletes", pictogram: "exam" }}
+        empty={{ title: t("console.care.care.medical.noAthletes"), pictogram: "exam" }}
         filters={[
           {
             id: "status",
-            label: "Status",
-            allLabel: "Any status",
+            label: t("console.care.care.medical.colStatus"),
+            allLabel: t("console.care.care.medical.anyStatus"),
             options: (["injured", "cleared", "available"] as const).map((s) => ({
               id: s,
-              label: INJURY_STATUS_LABELS[s],
+              label: labels.injuryStatus(s),
             })),
             value: status,
             onChange: setStatus,
@@ -205,11 +214,11 @@ export function MedicalView() {
         getRowId={(r) => r.athleteId}
         resource={resource}
         search={(r) => `${r.name} ${r.teamName ?? ""}`}
-        searchPlaceholder="Athlete or team"
+        searchPlaceholder={t("console.care.care.medical.searchPlaceholder")}
         onView={(r) => setParams({ athlete: r.athleteId }, { replace: true })}
       />
       <OverlaySheet
-        ariaLabel="Medical profile"
+        ariaLabel={t("console.care.care.medical.profile")}
         isOpen={open !== null}
         size="lg"
         onOpenChange={(o) => !o && setParams({}, { replace: true })}
@@ -247,29 +256,28 @@ const EDIT_STACK = "medical-edit";
  * a screen that would read (or write) records the backend doesn't serve yet.
  */
 function ProfileDrawer({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const t = useT();
   if (!moduleOn("medicalRecords"))
     return (
       <ResourceDrawer
-        cancelLabel="Close"
-        subtitle="Medical status only for now"
-        title="Medical profile"
+        cancelLabel={t("console.care.care.medical.close")}
+        subtitle={t("console.care.care.medical.statusOnlySubtitle")}
+        title={t("console.care.care.medical.profile")}
       >
-        <p className="type-small text-muted">
-          Full medical profiles, clearances and injury records arrive in a later release. The roster
-          shows each athlete&apos;s medical status.
-        </p>
+        <p className="type-small text-muted">{t("console.care.care.medical.laterRelease")}</p>
       </ResourceDrawer>
     );
   return <ProfileDrawerBody athleteId={athleteId} />;
 }
 
 function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const t = useT();
   const q = useMedicalProfile(athleteId, { reason: "Console medical page" });
   const stack = useStackedOverlay();
   const p = q.data;
   return (
     <ResourceDrawer
-      cancelLabel="Close"
+      cancelLabel={t("console.care.care.medical.close")}
       meta={
         p ? (
           <>
@@ -280,21 +288,24 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
       }
       primary={
         p?.canManageClearances
-          ? { label: "Record clearance", onPress: () => stack.setIsOpen(CLEARANCE_STACK, true) }
+          ? {
+              label: t("console.care.care.medical.recordClearance"),
+              onPress: () => stack.setIsOpen(CLEARANCE_STACK, true),
+            }
           : undefined
       }
       secondary={
         p?.canManageClearances
           ? [
               {
-                label: "Record injury",
+                label: t("console.care.care.medical.recordInjury"),
                 onPress: () => stack.setIsOpen(INJURY_STACK, true),
                 variant: "secondary",
               },
               ...(p.canEditProfile
                 ? [
                     {
-                      label: "Edit profile",
+                      label: t("console.care.care.medical.editProfile"),
                       onPress: () => stack.setIsOpen(EDIT_STACK, true),
                       variant: "secondary" as const,
                     },
@@ -304,16 +315,24 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
           : undefined
       }
       subtitle={p ? p.access.reason : undefined}
-      title={p?.athleteName ?? "Medical profile"}
+      title={p?.athleteName ?? t("console.care.care.medical.profile")}
     >
       {q.isError ? <p className="type-small text-danger">{errorText(q.error)}</p> : null}
       {p ? <ProfileBody p={p} /> : null}
       {p?.canManageClearances ? (
         <>
-          <StackedDrawer id={CLEARANCE_STACK} size="md" ariaLabel="Record clearance">
+          <StackedDrawer
+            id={CLEARANCE_STACK}
+            size="md"
+            ariaLabel={t("console.care.care.medical.recordClearance")}
+          >
             <ClearanceForm p={p} onDone={() => stack.setIsOpen(CLEARANCE_STACK, false)} />
           </StackedDrawer>
-          <StackedDrawer id={INJURY_STACK} size="sm" ariaLabel="Record injury">
+          <StackedDrawer
+            id={INJURY_STACK}
+            size="sm"
+            ariaLabel={t("console.care.care.medical.recordInjury")}
+          >
             <InjuryForm
               athleteId={p.athleteId}
               onDone={() => stack.setIsOpen(INJURY_STACK, false)}
@@ -322,7 +341,11 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
         </>
       ) : null}
       {p?.canEditProfile && p.profile ? (
-        <StackedDrawer id={EDIT_STACK} size="md" ariaLabel="Edit medical profile">
+        <StackedDrawer
+          id={EDIT_STACK}
+          size="md"
+          ariaLabel={t("console.care.care.medical.editMedicalProfile")}
+        >
           <ProfileForm p={p} onDone={() => stack.setIsOpen(EDIT_STACK, false)} />
         </StackedDrawer>
       ) : null}
@@ -331,6 +354,7 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
 }
 
 function ProfileBody({ p }: { p: MedicalProfileView }) {
+  const t = useT();
   const prof = p.profile;
   return (
     <div className="space-y-5">
@@ -338,14 +362,15 @@ function ProfileBody({ p }: { p: MedicalProfileView }) {
       {!prof ? (
         <p className="type-small flex items-center gap-1.5 rounded-md bg-surface-secondary px-3 py-2 text-muted">
           <Lock aria-hidden className="size-3.5" />
-          The full profile is for medical staff, the child's guardians and the on-duty coach during
-          a session.
+          {t("console.care.care.medical.fullProfileRestricted")}
         </p>
       ) : (
         <>
           {prof.emergencyPlan ? (
             <Card className="space-y-1 p-4">
-              <p className="type-label text-muted">Emergency plan</p>
+              <p className="type-label text-muted">
+                {t("console.care.care.medical.emergencyPlan")}
+              </p>
               <p className="font-medium">{prof.emergencyPlan.summary}</p>
               <ol className="list-decimal ps-5 text-sm">
                 {prof.emergencyPlan.steps.map((s, i) => (
@@ -353,79 +378,108 @@ function ProfileBody({ p }: { p: MedicalProfileView }) {
                 ))}
               </ol>
               {prof.emergencyPlan.hospital ? (
-                <p className="type-small text-muted">Hospital: {prof.emergencyPlan.hospital}</p>
+                <p className="type-small text-muted">
+                  {t("console.care.care.medical.hospitalValue", {
+                    hospital: prof.emergencyPlan.hospital,
+                  })}
+                </p>
               ) : null}
             </Card>
           ) : null}
           <Facts
             items={[
               {
-                label: "Allergies",
+                label: t("console.care.care.medical.allergies"),
                 value: prof.card.allergies.length
                   ? prof.card.allergies.map((a) => `${a.name} (${a.severity})`).join(", ")
-                  : "None known",
+                  : t("console.care.care.medical.noneKnown"),
               },
               {
-                label: "Conditions",
-                value: prof.card.conditions.map((c) => c.name).join(", ") || "None recorded",
+                label: t("console.care.care.medical.conditions"),
+                value:
+                  prof.card.conditions.map((c) => c.name).join(", ") ||
+                  t("console.care.care.medical.noneRecorded"),
               },
-              { label: "Medication", value: prof.card.medications.join(", ") || "None" },
-              { label: "Blood type", value: prof.card.bloodType ?? "—" },
               {
-                label: "Emergency contacts",
+                label: t("console.care.care.medical.medication"),
+                value: prof.card.medications.join(", ") || t("console.care.care.medical.none"),
+              },
+              {
+                label: t("console.care.care.medical.bloodType"),
+                value: prof.card.bloodType ?? "—",
+              },
+              {
+                label: t("console.care.care.medical.emergencyContacts"),
                 value:
                   prof.card.emergencyContacts
                     .map((c) => `${c.name} (${c.relationship}) ${c.phone}`)
                     .join(" · ") || "—",
               },
               {
-                label: "Immunisations",
+                label: t("console.care.care.medical.immunisations"),
                 value:
                   prof.immunisations
-                    .map((i) => `${i.name}${i.dueOn ? ` — next ${i.dueOn}` : ""}`)
-                    .join(", ") || "None recorded",
+                    .map(
+                      (i) =>
+                        `${i.name}${i.dueOn ? ` — ${t("console.care.care.medical.nextDue", { date: i.dueOn })}` : ""}`,
+                    )
+                    .join(", ") || t("console.care.care.medical.noneRecorded"),
               },
             ]}
           />
           {p.access.clinical ? (
             <div>
-              <p className="type-label mb-1 text-muted">Clinical notes (medical staff only)</p>
+              <p className="type-label mb-1 text-muted">
+                {t("console.care.care.medical.clinicalNotes")}
+              </p>
               <p className="whitespace-pre-wrap text-sm">{prof.clinicalNotes || "—"}</p>
             </div>
           ) : null}
         </>
       )}
       <div>
-        <p className="type-label mb-2 text-muted">Clearances</p>
+        <p className="type-label mb-2 text-muted">{t("console.care.care.medical.clearances")}</p>
         {p.clearances.length ? (
           <ul className="space-y-2">
             {p.clearances.map((c) => (
               <li key={c.id} className="rounded-md border border-border px-3 py-2 text-sm">
                 <span className="font-medium">
-                  {CLEARANCE_KINDS[c.kind].label} · {CLEARANCE_OUTCOMES[c.outcome]}
+                  {t.dynamic(
+                    `console.care.care.medical.clearanceKind.${c.kind}`,
+                    CLEARANCE_KINDS[c.kind].label,
+                  )}{" "}
+                  ·{" "}
+                  {t.dynamic(
+                    `console.care.care.medical.clearanceOutcome.${c.outcome}`,
+                    CLEARANCE_OUTCOMES[c.outcome],
+                  )}
                 </span>
                 <span className="type-small block text-muted">
                   {c.issuedOn}
                   {c.expiresOn ? ` → ${c.expiresOn}` : ""} · {c.issuedByName}
                   {c.injuryLabel ? ` · ${c.injuryLabel}` : ""}
                   {c.restrictions ? ` · ${c.restrictions}` : ""}
-                  {c.reference ? ` · ref ${c.reference}` : ""}
+                  {c.reference
+                    ? ` · ${t("console.care.care.medical.refValue", { reference: c.reference })}`
+                    : ""}
                 </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="type-small text-muted">None on file.</p>
+          <p className="type-small text-muted">{t("console.care.care.medical.noneOnFile")}</p>
         )}
       </div>
       {p.injuries.length ? (
         <div>
-          <p className="type-label mb-2 text-muted">Injuries</p>
+          <p className="type-label mb-2 text-muted">{t("console.care.care.medical.injuries")}</p>
           <ul className="space-y-1 text-sm">
             {p.injuries.map((i) => (
               <li key={i.id}>
                 {i.label} · {i.occurredOn} ·{" "}
-                {i.status === "open" ? "open" : `resolved ${i.resolvedOn ?? ""}`}
+                {i.status === "open"
+                  ? t("console.care.care.medical.injuryOpen")
+                  : t("console.care.care.medical.injuryResolved", { date: i.resolvedOn ?? "" })}
               </li>
             ))}
           </ul>
@@ -438,6 +492,7 @@ function ProfileBody({ p }: { p: MedicalProfileView }) {
 const today = () => new Date().toISOString().slice(0, 10);
 
 function ClearanceForm({ p, onDone }: { p: MedicalProfileView; onDone: () => void }) {
+  const t = useT();
   const record = useRecordClearance();
   const open = p.injuries.filter((i) => i.status === "open");
   const [kind, setKind] = useState<ClearanceKind>(
@@ -451,9 +506,13 @@ function ClearanceForm({ p, onDone }: { p: MedicalProfileView; onDone: () => voi
   const id = "medical-clearance-form";
   return (
     <ResourceDrawer
-      primary={{ label: "Record", form: id, isPending: record.isPending }}
-      subtitle="Pre-participation sets eligibility; return-to-play closes an injury."
-      title="Record clearance"
+      primary={{
+        label: t("console.care.care.medical.record"),
+        form: id,
+        isPending: record.isPending,
+      }}
+      subtitle={t("console.care.care.medical.clearanceSubtitle")}
+      title={t("console.care.care.medical.recordClearance")}
     >
       <OverlayForm
         id={id}
@@ -469,7 +528,7 @@ function ClearanceForm({ p, onDone }: { p: MedicalProfileView; onDone: () => voi
               reference: reference || null,
               ...(kind === "return_to_play" ? { injuryId: injuryId as Id<"injury"> } : {}),
             });
-            notify.success("Clearance recorded");
+            notify.success(t("console.care.care.medical.clearanceRecorded"));
             onDone();
           } catch (e) {
             notify.apiError(e);
@@ -480,11 +539,14 @@ function ClearanceForm({ p, onDone }: { p: MedicalProfileView; onDone: () => voi
           <Bound
             field={{
               name: "kind",
-              label: "Type",
+              label: t("console.care.care.medical.type"),
               kind: "select",
               options: (Object.keys(CLEARANCE_KINDS) as ClearanceKind[]).map((k) => ({
                 id: k,
-                label: CLEARANCE_KINDS[k].label,
+                label: t.dynamic(
+                  `console.care.care.medical.clearanceKind.${k}`,
+                  CLEARANCE_KINDS[k].label,
+                ),
               })),
             }}
             value={kind}
@@ -494,7 +556,7 @@ function ClearanceForm({ p, onDone }: { p: MedicalProfileView; onDone: () => voi
             <Bound
               field={{
                 name: "injury",
-                label: "Injury",
+                label: t("console.care.care.medical.injury"),
                 kind: "select",
                 options: open.map((i) => ({ id: i.id, label: `${i.label} · ${i.occurredOn}` })),
               }}
@@ -505,33 +567,45 @@ function ClearanceForm({ p, onDone }: { p: MedicalProfileView; onDone: () => voi
           <Bound
             field={{
               name: "outcome",
-              label: "Outcome",
+              label: t("console.care.care.medical.outcome"),
               kind: "select",
               options: (Object.keys(CLEARANCE_OUTCOMES) as ClearanceOutcome[]).map((k) => ({
                 id: k,
-                label: CLEARANCE_OUTCOMES[k],
+                label: t.dynamic(
+                  `console.care.care.medical.clearanceOutcome.${k}`,
+                  CLEARANCE_OUTCOMES[k],
+                ),
               })),
             }}
             value={outcome}
             onChange={(v) => setOutcome(v as ClearanceOutcome)}
           />
           <Bound
-            field={{ name: "issuedOn", label: "Date", kind: "date", required: true }}
+            field={{
+              name: "issuedOn",
+              label: t("console.care.care.medical.date"),
+              kind: "date",
+              required: true,
+            }}
             value={issuedOn}
             onChange={(v) => setIssuedOn(String(v ?? ""))}
           />
           <Bound
             field={{
               name: "restrictions",
-              label: "Restrictions (coaches see this)",
+              label: t("console.care.care.medical.restrictions"),
               kind: "text",
-              description: "Plain words, no diagnosis.",
+              description: t("console.care.care.medical.restrictionsHint"),
             }}
             value={restrictions}
             onChange={(v) => setRestrictions(String(v ?? ""))}
           />
           <Bound
-            field={{ name: "reference", label: "Reference (clinic letter)", kind: "text" }}
+            field={{
+              name: "reference",
+              label: t("console.care.care.medical.reference"),
+              kind: "text",
+            }}
             value={reference}
             onChange={(v) => setReference(String(v ?? ""))}
           />
@@ -542,15 +616,20 @@ function ClearanceForm({ p, onDone }: { p: MedicalProfileView; onDone: () => voi
 }
 
 function InjuryForm({ athleteId, onDone }: { athleteId: Id<"athlete">; onDone: () => void }) {
+  const t = useT();
   const record = useRecordInjury();
   const [label, setLabel] = useState("");
   const [occurredOn, setOccurredOn] = useState(today());
   const id = "medical-injury-form";
   return (
     <ResourceDrawer
-      primary={{ label: "Record", form: id, isPending: record.isPending }}
-      subtitle="Coaches see the label and 'not cleared to play' — nothing more."
-      title="Record injury"
+      primary={{
+        label: t("console.care.care.medical.record"),
+        form: id,
+        isPending: record.isPending,
+      }}
+      subtitle={t("console.care.care.medical.injurySubtitle")}
+      title={t("console.care.care.medical.recordInjury")}
     >
       <OverlayForm
         id={id}
@@ -558,7 +637,7 @@ function InjuryForm({ athleteId, onDone }: { athleteId: Id<"athlete">; onDone: (
         onSubmit={async () => {
           try {
             await record.mutateAsync({ athleteId, label, occurredOn });
-            notify.success("Injury recorded — unavailable in Coach Studio until cleared");
+            notify.success(t("console.care.care.medical.injuryRecorded"));
             onDone();
           } catch (e) {
             notify.apiError(e);
@@ -567,12 +646,22 @@ function InjuryForm({ athleteId, onDone }: { athleteId: Id<"athlete">; onDone: (
       >
         <div className="space-y-4">
           <Bound
-            field={{ name: "label", label: "Label (e.g. Ankle)", kind: "text", required: true }}
+            field={{
+              name: "label",
+              label: t("console.care.care.medical.injuryLabel"),
+              kind: "text",
+              required: true,
+            }}
             value={label}
             onChange={(v) => setLabel(String(v ?? ""))}
           />
           <Bound
-            field={{ name: "occurredOn", label: "Date", kind: "date", required: true }}
+            field={{
+              name: "occurredOn",
+              label: t("console.care.care.medical.date"),
+              kind: "date",
+              required: true,
+            }}
             value={occurredOn}
             onChange={(v) => setOccurredOn(String(v ?? ""))}
           />
@@ -589,6 +678,7 @@ const lines = (s: string) =>
     .filter(Boolean);
 
 function ProfileForm({ p, onDone }: { p: MedicalProfileView; onDone: () => void }) {
+  const t = useT();
   const save = useUpdateMedicalProfile();
   const prof = p.profile!;
   const [imm, setImm] = useState(
@@ -601,9 +691,9 @@ function ProfileForm({ p, onDone }: { p: MedicalProfileView; onDone: () => void 
   const id = "medical-profile-form";
   return (
     <ResourceDrawer
-      primary={{ label: "Save", form: id, isPending: save.isPending }}
-      subtitle="Allergies, conditions and contacts stay with the family's medical card."
-      title="Edit medical profile"
+      primary={{ label: t("console.care.care.medical.save"), form: id, isPending: save.isPending }}
+      subtitle={t("console.care.care.medical.profileSubtitle")}
+      title={t("console.care.care.medical.editMedicalProfile")}
     >
       <OverlayForm
         id={id}
@@ -622,7 +712,7 @@ function ProfileForm({ p, onDone }: { p: MedicalProfileView; onDone: () => void 
                 : null,
               clinicalNotes: notes,
             });
-            notify.success("Medical profile saved");
+            notify.success(t("console.care.care.medical.profileSaved"));
             onDone();
           } catch (e) {
             notify.apiError(e);
@@ -633,32 +723,44 @@ function ProfileForm({ p, onDone }: { p: MedicalProfileView; onDone: () => void 
           <Bound
             field={{
               name: "imm",
-              label: "Immunisations",
+              label: t("console.care.care.medical.immunisations"),
               kind: "textarea",
-              description: "One per line: name | given (YYYY-MM-DD) | next due",
+              description: t("console.care.care.medical.immunisationsHint"),
             }}
             value={imm}
             onChange={(v) => setImm(String(v ?? ""))}
           />
           <Bound
-            field={{ name: "summary", label: "Emergency plan — summary", kind: "text" }}
+            field={{
+              name: "summary",
+              label: t("console.care.care.medical.planSummary"),
+              kind: "text",
+            }}
             value={summary}
             onChange={(v) => setSummary(String(v ?? ""))}
           />
           <Bound
-            field={{ name: "steps", label: "Steps (one per line)", kind: "textarea" }}
+            field={{
+              name: "steps",
+              label: t("console.care.care.medical.planSteps"),
+              kind: "textarea",
+            }}
             value={steps}
             onChange={(v) => setSteps(String(v ?? ""))}
           />
           <Bound
-            field={{ name: "hospital", label: "Hospital", kind: "text" }}
+            field={{
+              name: "hospital",
+              label: t("console.care.care.medical.hospital"),
+              kind: "text",
+            }}
             value={hospital}
             onChange={(v) => setHospital(String(v ?? ""))}
           />
           <Bound
             field={{
               name: "notes",
-              label: "Clinical notes (medical staff only)",
+              label: t("console.care.care.medical.clinicalNotes"),
               kind: "textarea",
             }}
             value={notes}

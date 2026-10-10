@@ -11,6 +11,8 @@ import {
   disputeSubmitBlocker,
   dunningState,
   normalizePromoCode,
+  parseIsoDate,
+  requireMaxLength,
   refreshPlan,
   scheduleInstalments,
   usableCredit,
@@ -1322,6 +1324,10 @@ export const upsertDiscount = api(
     guard(async () => {
       const a = me();
       staff(a, "discounts.manage");
+      requireMaxLength(req.name, 120, "name");
+      if (req.currency !== null) requireMaxLength(req.currency, 3, "currency");
+      if (req.validFrom) parseIsoDate(req.validFrom, "validFrom");
+      if (req.validUntil) parseIsoDate(req.validUntil, "validUntil");
       const draft = {
         name: req.name,
         code: req.code ? normalizePromoCode(req.code) : null,

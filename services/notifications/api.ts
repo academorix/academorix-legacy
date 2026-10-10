@@ -8,6 +8,7 @@ import {
   NOTIFICATION_CHANNELS,
   notificationIntent,
   parseClock,
+  parseIsoDateTime,
   type AnnouncementPersona,
   type InboxFolder,
   type NotificationCategory,
@@ -185,7 +186,7 @@ export const notifications = api(
         const where: Record<string, unknown> = { recipientUserId: a.userID, inInbox: true };
         if (req.category) where.category = req.category;
         if (req.athleteId) where.athleteId = req.athleteId;
-        if (req.cursor) where.createdAt = { $lt: new Date(req.cursor) };
+        if (req.cursor) where.createdAt = { $lt: new Date(parseIsoDateTime(req.cursor, "cursor")) };
         const rows = (
           await em.find(NotificationRow, where, {
             orderBy: { createdAt: "desc" },
@@ -850,7 +851,7 @@ export const sendAnnouncement = api(
           const { userIds } = await resolveAudience(a, req.audience);
           const audienceLabel = describeAudience(req.audience as never, await audienceNames());
           const now = new Date();
-          const sendAt = req.sendAt ? new Date(req.sendAt) : now;
+          const sendAt = req.sendAt ? new Date(parseIsoDateTime(req.sendAt, "sendAt")) : now;
           const scheduled = sendAt.getTime() > now.getTime() + 60_000;
           const ann = await read(a, async (em) => {
             await rememberTenant(em, a.tenantID);
@@ -1018,7 +1019,7 @@ export const adminDeliveryLog = api(
         const where: Record<string, unknown> = {};
         if (req.status) where.status = req.status;
         if (req.channel) where.channel = req.channel;
-        if (req.cursor) where.createdAt = { $lt: new Date(req.cursor) };
+        if (req.cursor) where.createdAt = { $lt: new Date(parseIsoDateTime(req.cursor, "cursor")) };
         // A text search scans a bounded window (the latest 500) and filters it here.
         let rows = await em.find(DeliveryRow, where, {
           orderBy: { createdAt: "desc" },

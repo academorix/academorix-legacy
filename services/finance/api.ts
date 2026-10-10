@@ -19,6 +19,7 @@ import {
   validatePayProfile,
   wpsSif,
   PAY_ADJUSTMENT_KINDS,
+  parseIsoDate,
   VAT_RATES_BPS,
   type ExpensePayee,
   type FileRef,
@@ -767,6 +768,8 @@ export const savePayProfile = api(
       const a = me();
       fromPublicId("staff", req.staffId);
       fromPublicId("scope", req.branchScopeId);
+      parseIsoDate(req.startsOn, "startsOn");
+      if (req.endsOn) parseIsoDate(req.endsOn, "endsOn");
       const scope = await tenancy.resolveScope({ scopeId: req.branchScopeId });
       requirePermission(a, "payroll.manage", scope.path);
       const d = await loadDirectory();

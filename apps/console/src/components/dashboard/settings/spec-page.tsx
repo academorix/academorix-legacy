@@ -80,16 +80,16 @@ export function SpecSettingsPage() {
         <ReadOnlyNote>{t("console.settings.spec.ownersOnly")}</ReadOnlyNote>
       </SettingsPage>
     );
+  if (draft.isError)
+    return (
+      <SettingsPage title={spec.title}>
+        <ErrorNote error={draft.error} onRetry={draft.refetch} />
+      </SettingsPage>
+    );
   if (!structure || !draft.loaded)
     return (
       <SettingsPage description={spec.description} title={spec.title}>
         <RowsSkeleton label={t("console.settings.loading")} rows={5} />
-      </SettingsPage>
-    );
-  if (draft.isError)
-    return (
-      <SettingsPage title={spec.title}>
-        <ErrorNote error={null} />
       </SettingsPage>
     );
 

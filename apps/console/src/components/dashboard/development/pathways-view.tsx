@@ -608,6 +608,16 @@ function ProspectsTable({
         ariaLabel={t("console.development.pathways.prospects")}
         columns={columns}
         csvFilename="prospects"
+        empty={{
+          title: t("console.empty.prospects.title"),
+          description: t("console.empty.prospects.body"),
+          pictogram: "athlete",
+          action: o.can.write ? (
+            <Button size="sm" onPress={() => navigate("prospects/new")}>
+              {t("console.empty.prospects.action")}
+            </Button>
+          ) : undefined,
+        }}
         getRowId={(r) => r.id}
         resource={resource}
         selectable={false}

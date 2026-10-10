@@ -76,7 +76,7 @@ export interface Priced {
   tax: number;
   total: number;
   promo: { discount: DiscountE | null; code: string; message: string | null } | null;
-  problems: { field: string; message: string }[];
+  problems: { field: string; message: string; shape?: true }[];
 }
 
 export function discountDomain(d: DiscountE, redemptions: number): Discount {
@@ -128,10 +128,11 @@ export async function priceDraft(
   settings: Settings,
   today: string,
 ): Promise<Priced> {
-  const problems: { field: string; message: string }[] = [];
+  const problems: { field: string; message: string; shape?: true }[] = [];
   const currency = issuer.currency;
   const rateBps = issuer.regime.rateBps;
-  if (d.lines.length === 0) problems.push({ field: "lines", message: "Add at least one item" });
+  if (d.lines.length === 0)
+    problems.push({ field: "lines", message: "Add at least one item", shape: true });
   const productIds = d.lines.map((l) => l.productId).filter((x): x is string => !!x);
   const products = productIds.length
     ? await em.find(ProductRow, { id: { $in: productIds as never[] } })
@@ -139,7 +140,7 @@ export async function priceDraft(
   const base = d.lines.map((l, idx) => {
     const p = l.productId ? (products.find((x) => x.id === l.productId) ?? null) : null;
     if (l.productId && !p)
-      problems.push({ field: `lines.${idx}.productId`, message: "Unknown product" });
+      problems.push({ field: `lines.${idx}.productId`, message: "Unknown product", shape: true });
     if (p && !p.active)
       problems.push({ field: `lines.${idx}.productId`, message: `${p.name} isn't on sale` });
     if (p && p.currency !== currency)
@@ -148,7 +149,11 @@ export async function priceDraft(
         message: `${p.name} is priced in ${p.currency}, this branch bills in ${currency}`,
       });
     if (!Number.isInteger(l.quantity) || l.quantity < 1)
-      problems.push({ field: `lines.${idx}.quantity`, message: "Quantity must be at least 1" });
+      problems.push({
+        field: `lines.${idx}.quantity`,
+        message: "Quantity must be at least 1",
+        shape: true,
+      });
     const kind = (p?.kind ?? l.kind ?? "event") as OrderKind;
     if (
       !p &&
@@ -163,7 +168,7 @@ export async function priceDraft(
     if (p && p.variants.length > 0 && !l.variant)
       problems.push({ field: `lines.${idx}.variant`, message: "Choose a size" });
     if (p && l.variant && p.variants.length > 0 && !p.variants.includes(l.variant))
-      problems.push({ field: `lines.${idx}.variant`, message: "Unknown size" });
+      problems.push({ field: `lines.${idx}.variant`, message: "Unknown size", shape: true });
     let unit = p?.priceMinor ?? l.unitMinor ?? 0;
     let description = p?.name ?? l.description ?? "Item";
     if (kind === "membership" && l.prorateFrom && settings.prorateFirstPeriod) {

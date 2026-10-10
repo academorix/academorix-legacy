@@ -1,4 +1,5 @@
 import {
+  isIsoDate,
   canTransitionDispute,
   CASE_CATEGORY_LABELS,
   CASE_SLA_HOURS,
@@ -284,10 +285,7 @@ export const quoteOrder = api(
         staff(a, "orders.manage", issuer.scopePath);
         const p = await priceDraft(em, { ...req, scopeId }, issuer, s, today());
         // Shape errors are the caller's mistake (4xx); price/stock problems stay in `problems` for the form.
-        const bad = p.problems.find(
-          (x) =>
-            x.field === "lines" || x.field.endsWith(".quantity") || x.message.startsWith("Unknown"),
-        );
+        const bad = p.problems.find((x) => x.shape);
         if (bad) throw APIError.invalidArgument(bad.message);
         const c = p.currency;
         return {
@@ -1160,6 +1158,8 @@ export const adjustWallet = api(
       const a = me();
       staff(a, "wallet.adjust");
       fromPublicId("user", req.payerUserId);
+      if (req.currency != null && !/^[A-Z]{3}$/.test(req.currency))
+        throw APIError.invalidArgument("currency is a 3-letter upper-case code such as AED");
       const done = await writeOp(
         userActor(a),
         { op: "adjustWallet", key: req.idempotencyKey, request: req },
@@ -1167,8 +1167,6 @@ export const adjustWallet = api(
           let postingKey = "";
           const s = await loadSettings(tx.em);
           const currency = req.currency ?? s.currency;
-          if (!/^[A-Z]{3}$/.test(currency))
-            throw APIError.invalidArgument("currency is a 3-letter upper-case code such as AED");
           const balance = await walletBalance(tx.em, req.payerUserId, currency);
           const problem = checkWalletAdjustment({
             amountMinor: req.amountMinor,
@@ -1453,18 +1451,15 @@ export const createPaymentPlan = api(
       const a = me();
       staff(a, "payment_plans.manage");
       fromPublicId("invoice", req.invoiceId);
+      if (!isIsoDate(req.firstDueOn))
+        throw APIError.invalidArgument("The first due date must be a date (YYYY-MM-DD)");
+      if (req.firstDueOn < today())
+        throw APIError.invalidArgument("The first due date can't be in the past");
       const done = await writeOp(
         userActor(a),
         { op: "createPaymentPlan", key: req.idempotencyKey, request: req },
         async (tx) => {
           const s = await loadSettings(tx.em);
-          if (
-            !/^\d{4}-\d{2}-\d{2}$/.test(req.firstDueOn) ||
-            Number.isNaN(Date.parse(req.firstDueOn))
-          )
-            throw APIError.invalidArgument("The first due date must be a date (YYYY-MM-DD)");
-          if (req.firstDueOn < tx.today)
-            throw APIError.invalidArgument("The first due date can't be in the past");
           if (req.count > s.maxInstalments)
             throw APIError.invalidArgument(`At most ${s.maxInstalments} instalments`);
           const inv = await tx.em.findOne(InvoiceRow, { id: req.invoiceId as never });

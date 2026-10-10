@@ -1,4 +1,5 @@
 import {
+  AUDIT_TARGET_LABELS,
   decodeCursor,
   encodeCursor,
   isAuditAction,
@@ -141,16 +142,10 @@ export const recordHistory = api(
       const a = tenantCaller();
       if (!can(a, "audit.view", null) && !can(a, "athletes.view", null))
         throw APIError.permissionDenied("missing permission audit.view");
-      if (!/^[a-z][a-z0-9_]{0,39}$/.test(req.targetType))
-        throw APIError.invalidArgument(
-          "targetType must be a lower-case record type such as athlete",
-        );
-      // A uuid or a prefixed public id (ath_…); anything else can never match a stored target.
-      if (
-        !/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[a-z]{2,8}_[0-9a-z]{1,40})$/i.test(
-          req.targetId,
-        )
-      )
+      if (!Object.hasOwn(AUDIT_TARGET_LABELS, req.targetType))
+        throw APIError.invalidArgument("targetType must be a known record type such as athlete");
+      // Ids are uuids, prefixed public ids (ath_…) or a literal such as settings/"commerce".
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(req.targetId))
         throw APIError.invalidArgument("targetId must be a record id such as ath_01…");
       const grant = revealGrant(a);
       const orm = await getOrm();

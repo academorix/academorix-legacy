@@ -1,4 +1,5 @@
 import type { Id, Iso, IsoDate } from "../ids";
+import { isIsoDate } from "../athletes";
 import { assertMinor } from "./amounts";
 import type { CreditGrantId, LedgerTxnId } from "./ids";
 
@@ -409,13 +410,6 @@ export function grantsToExpire(grants: readonly GrantRemaining[]): GrantRemainin
 }
 
 /** Manual adjustments need a reason; a debit can't take the wallet below zero. */
-/** A real calendar date in YYYY-MM-DD form. */
-function isIsoDate(v: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
-  const t = Date.parse(`${v}T00:00:00Z`);
-  return !Number.isNaN(t) && new Date(t).toISOString().startsWith(v);
-}
-
 export function checkWalletAdjustment(input: {
   amountMinor: number;
   reason: string;

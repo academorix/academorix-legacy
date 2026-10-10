@@ -110,6 +110,7 @@ import type { SupportApi } from "./support";
 import type { PersonLinksApi } from "./person-links";
 import type { MessagingApi } from "./messaging";
 import type { DocumentsApi } from "./documents";
+import type { FilesApi } from "./files";
 import type { MedicalApi } from "./medical";
 import type { PlayerCardApi } from "./player-card";
 import type { SharesApi } from "./shares";
@@ -294,6 +295,7 @@ export interface AcademorixClient
     ReportsApi,
     MessagingApi,
     DocumentsApi,
+    FilesApi,
     MedicalApi,
     PlayerCardApi,
     SharesApi,

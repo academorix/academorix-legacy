@@ -1,13 +1,20 @@
 import type { AdminAthleteDetail, DocumentView } from "@academorix/api";
-import { useAddDocument, useUpdateDocument, useVerifyDocument } from "@academorix/api/react";
+import {
+  useAddDocument,
+  useAttachDocumentFile,
+  useUpdateDocument,
+  useVerifyDocument,
+} from "@academorix/api/react";
 import {
   DOCUMENT_TYPES,
   validateDocumentDraft,
   type DocumentType,
   type IsoDate,
 } from "@academorix/domain";
-import { CircleCheck, Pencil, Plus } from "@gravity-ui/icons";
+import { CircleCheck, Paperclip, Pencil, Plus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
+import { FileDropzone } from "@/components/files/file-dropzone";
+import { useT } from "@/lib/i18n";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useState } from "react";
 
@@ -129,6 +136,9 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
   const add = useAddDocument();
   const update = useUpdateDocument();
   const verify = useVerifyDocument();
+  const attach = useAttachDocumentFile();
+  const t = useT();
+  const [attaching, setAttaching] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ doc: DocumentView | null; session: number }>({
     doc: null,
     session: 0,
@@ -236,6 +246,17 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
                   ) : null}
                   {d.canEdit ? (
                     <Button
+                      aria-expanded={attaching === d.id}
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => setAttaching((cur) => (cur === d.id ? null : d.id))}
+                    >
+                      <Paperclip aria-hidden className="size-4" />
+                      {t("files.document.upload")}
+                    </Button>
+                  ) : null}
+                  {d.canEdit ? (
+                    <Button
                       isIconOnly
                       aria-label={`Edit ${d.typeLabel}`}
                       size="sm"
@@ -247,6 +268,25 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
                   ) : null}
                 </div>
               </div>
+              {attaching === d.id ? (
+                <FileDropzone
+                  className="mt-3"
+                  isDisabled={attach.isPending}
+                  label={t("files.document.label", { name: d.typeLabel })}
+                  purpose="document"
+                  value={null}
+                  onChange={(file) => {
+                    if (!file) return;
+                    attach
+                      .mutateAsync({ documentId: d.id, file })
+                      .then(() => {
+                        notify.success(t("files.document.attached", { name: d.typeLabel }));
+                        setAttaching(null);
+                      })
+                      .catch((e: unknown) => notify.danger(errorSentence(e)));
+                  }}
+                />
+              ) : null}
             </li>
           ))}
         </ul>

@@ -4,6 +4,7 @@ import {
   type FinanceSetup,
   type RecurringExpenseView,
   type VendorView,
+  type FileRef as UploadedFile,
 } from "@academorix/api";
 import {
   useDecideExpenses,
@@ -40,6 +41,8 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "../crud";
+import { FileDropzone } from "@/components/files/file-dropzone";
+import { useI18n } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { ALL } from "../filters";
@@ -808,7 +811,7 @@ interface ExpenseValues extends Record<string, unknown> {
 const today = () => new Date().toISOString().slice(0, 10);
 const rateOf = (s: FinanceSetup, id: string) => s.vatRates.find((r) => r.id === id)?.bps ?? 0;
 
-/** The receipt slot: picks a local file and keeps only its reference (upload is platform/files'). */
+/** The receipt slot: uploads straight to the private bucket (purpose `expense_receipt`), keeps only a reference. */
 function ReceiptSlot({
   value,
   onChange,
@@ -818,37 +821,31 @@ function ReceiptSlot({
   onChange: (f: FileRef | null) => void;
   error?: string;
 }) {
+  const { t } = useI18n();
   return (
     <div className="space-y-1.5" data-field="receipt">
-      <label className="type-label block" htmlFor="expense-receipt">
-        Receipt or tax invoice
-      </label>
-      <input
-        accept="application/pdf,image/*"
-        aria-describedby="expense-receipt-help"
-        aria-invalid={error ? true : undefined}
-        className="block w-full text-sm file:me-3 file:rounded-md file:border-0 file:bg-surface-secondary file:px-3 file:py-1.5"
-        id="expense-receipt"
-        type="file"
-        onChange={(ev) => {
-          const f = ev.target.files?.[0];
+      <FileDropzone
+        accept={["application/pdf", "image/*"]}
+        description={t("finance.expense.receiptHelp")}
+        label={t("finance.expense.receipt")}
+        purpose="expense_receipt"
+        value={
+          value
+            ? {
+                id: value.fileId as UploadedFile["id"],
+                name: value.name,
+                mime: value.contentType ?? "application/octet-stream",
+                sizeBytes: value.sizeBytes ?? 0,
+                status: "scanning",
+              }
+            : null
+        }
+        onChange={(f) =>
           onChange(
-            f
-              ? {
-                  fileId: `fil_local_${Date.now().toString(36)}`,
-                  name: f.name,
-                  contentType: f.type || null,
-                  sizeBytes: f.size,
-                }
-              : null,
-          );
-        }}
+            f ? { fileId: f.id, name: f.name, contentType: f.mime, sizeBytes: f.sizeBytes } : null,
+          )
+        }
       />
-      <p className="type-small text-muted" id="expense-receipt-help">
-        {value
-          ? `Attached: ${value.name}`
-          : "PDF or photo. VAT is only reclaimable with the supplier's tax invoice."}
-      </p>
       {error ? <p className="type-small text-danger">{error}</p> : null}
     </div>
   );

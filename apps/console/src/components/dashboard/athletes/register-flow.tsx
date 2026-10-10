@@ -1,4 +1,4 @@
-import { isApiError, type AdminTeamRow } from "@academorix/api";
+import { isApiError, type AdminTeamRow, type FileRef as UploadedFile } from "@academorix/api";
 import { useAdminAthletes, useAdminEligibilityPreview } from "@academorix/api/react";
 import {
   channelLabel,
@@ -28,6 +28,9 @@ import { CircleCheck, Pencil, Plus, TrashBin, TriangleExclamation } from "@gravi
 import { Button, Chip, Switch, Label, Description } from "@heroui/react";
 import type { MutableRefObject, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
+
+import { FileDropzone } from "@/components/files/file-dropzone";
+import { useT } from "@/lib/i18n";
 
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
@@ -105,6 +108,10 @@ export interface DocumentEntry {
   number: string;
   issuedOn: string | null;
   expiresOn: string | null;
+  /** The scan, uploaded to the private bucket while the form is open; attached after register. */
+  file?: UploadedFile | null;
+  /** True while that scan is uploading (not sent): blocks the step. */
+  busy?: boolean;
 }
 
 export interface RegisterValues {
@@ -760,6 +767,7 @@ function DocumentsStep({
   errors,
   showErrors,
 }: StepRenderProps<RegisterValues, RegisterData>) {
+  const t = useT();
   const update = (key: string, patch: Partial<DocumentEntry>) =>
     set(
       "documents",
@@ -768,8 +776,9 @@ function DocumentsStep({
   return (
     <div className="space-y-3">
       <StepNote>
-        Record the details now; scans upload with Documents &amp; Media. Missing documents never
-        block enrollment — they show as “Action needed”.
+        Record the details and attach the scan if you have it; you can also add it later in
+        Documents &amp; Media. Missing documents never block enrollment — they show as “Action
+        needed”.
       </StepNote>
       {values.documents.map((d, i) => (
         <fieldset key={d.key} className="rounded-lg border border-separator p-4">
@@ -796,6 +805,14 @@ function DocumentsStep({
             prefix={`documents.${i}`}
             value={d}
             onChange={(p) => update(d.key, p)}
+          />
+          <FileDropzone
+            className="mt-3"
+            label={t("files.document.label", { name: DOCUMENT_TYPES[d.type].label })}
+            purpose="document"
+            value={d.file ?? null}
+            onBusyChange={(busy) => d.busy !== busy && update(d.key, { busy })}
+            onChange={(file) => update(d.key, { file })}
           />
         </fieldset>
       ))}
@@ -1079,7 +1096,12 @@ export function buildRegisterFlow(
         title: "Documents",
         description: "Passport, ID, medical form — with expiry dates.",
         render: (p) => <DocumentsStep {...p} />,
-        validate: (v) => withServer("documents", v),
+        validate: (v) => ({
+          ...withServer("documents", v),
+          ...(v.documents.some((d) => d.busy)
+            ? { documents: "Wait for the document upload to finish." }
+            : {}),
+        }),
         summarize: (v) =>
           v.documents.map((d) => ({
             label: DOCUMENT_TYPES[d.type].label,

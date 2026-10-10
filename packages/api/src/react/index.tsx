@@ -431,6 +431,7 @@ export * from "./shares";
 export * from "./competition";
 export * from "./messaging";
 export * from "./documents";
+export * from "./files";
 export * from "./medical";
 export * from "./player-card";
 // --- console pages: regions, rosters, trials, private sessions, registers, memberships ----

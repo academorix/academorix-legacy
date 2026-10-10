@@ -289,6 +289,18 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: false,
   },
+  /**
+   * Walkthrough stories (spec 053, decision O8): on in development, off in staging / production
+   * until the en + ar + ru copy of every story is reviewed. Off hides autoplay and replay.
+   */
+  walkthroughs: {
+    label: "Walkthrough stories",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

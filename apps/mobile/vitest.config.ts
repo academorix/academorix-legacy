@@ -1,9 +1,9 @@
 import { defineConfig } from "vitest/config";
 
-// Pure-logic unit tests only (no React Native runtime): lib/**/*.test.ts, node environment.
+// Pure-logic unit tests only (no React Native runtime): node environment.
 export default defineConfig({
   test: {
-    include: ["lib/**/*.test.ts"],
+    include: ["lib/**/*.test.ts", "walkthroughs/**/*.test.ts", "components/**/*.test.ts"],
     environment: "node",
   },
 });

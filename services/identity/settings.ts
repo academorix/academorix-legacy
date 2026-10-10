@@ -1,3 +1,4 @@
+import { validateToursValue } from "@academorix/domain";
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import { checkAcademySecurityValues } from "@academorix/identity";
 import { defineSettings } from "@academorix/settings";
@@ -164,6 +165,34 @@ export default defineSettings("identity", {
         { id: "ru", i18n: "setting.option.locale.ru" },
       ],
     },
+    surfaces: ["console", "mobile"],
+  },
+  "tours.autoplay": {
+    type: "boolean",
+    default: true,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: { label: "setting.tours.autoplay", description: "setting.tours.autoplay.description" },
+    keywords: ["tour", "walkthrough", "tips"],
+    page: "appearance",
+    group: "tours",
+    order: 1,
+    surfaces: ["console", "mobile"],
+  },
+  // Spec 053: story ids, versions, outcomes and times only — no free text, no personal data.
+  "tours.seen": {
+    type: "json",
+    default: { v: 1, seen: {} },
+    validate: (v) => validateToursValue(v),
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: { label: "setting.tours.seen" },
+    page: "appearance",
+    group: "tours",
+    order: 2,
+    ui: { customPage: "tours" },
     surfaces: ["console", "mobile"],
   },
 });

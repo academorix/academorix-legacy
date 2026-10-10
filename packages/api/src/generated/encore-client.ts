@@ -9488,6 +9488,11 @@ export namespace identity {
             phone: string | null
             avatarUrl: string | null
             locale: "en" | "ar" | "ru"
+
+            /**
+             * false until the address is verified; the app offers a soft, skippable prompt.
+             */
+            emailVerified: boolean
         }
         memberships: {
             tenant: {

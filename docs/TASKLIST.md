@@ -213,14 +213,14 @@ Inspired by SportEasy's onboarding (story slides per feature, permission priming
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
-| 5.1 | **Spec 053 — walkthrough stories.** One content model (title, body, illustration, CTA, roles, module, locale en/ar/ru) defined once as data; native player on mobile (3–4 slides, progress bars, auto-advance ~5 s, hold to pause, swipe, Skip, last slide = real action) and a carousel dialog on the console | P1 | C | [ ] |
+| 5.1 | **Spec 053 — walkthrough stories.** One content model (title, body, illustration, CTA, roles, module, locale en/ar/ru) defined once as data; native player on mobile (3–4 slides, progress bars, auto-advance ~5 s, hold to pause, swipe, Skip, last slide = real action) and a carousel dialog on the console | P1 | C | [ ] (mobile player, model and catalogue done; console dialog open) |
 | 5.2 | Console: story on first visit of each main section, per role + module (hidden when the plan lacks the module); **info / replay icon next to every page title** opens it, then links to the page help drawer (3.9). Reuse the sign-in carousel (`components/auth` Carousel, `SLIDE_INTERVAL_MS`) | P1 | C | [ ] |
-| 5.3 | Mobile: story on first open of each main tab (Home, Schedule, Athletes, Messages, Me) per persona | P1 | C | [ ] |
-| 5.4 | "Seen" stored server-side per user (Member Config / preferences), not per device; Settings → "Replay tours" | P2 | C | [ ] |
-| 5.5 | Notification permission priming screen on mobile before the iOS / Android system prompt (one shot on iOS) | P1 | C | [ ] |
-| 5.6 | Story content for ~18 console sections and 5 mobile tabs per role (GLM drafts from the spec, owner reviews, ar/ru translated) | P2 | G → Y | [ ] |
+| 5.3 | Mobile: story on first open of each main tab (Home, Schedule, Athletes, Messages, Me) per persona | P1 | C | [x] |
+| 5.4 | "Seen" stored server-side per user (Member Config / preferences), not per device; Settings → "Replay tours" | P2 | C | [ ] (mobile done; console Preferences open) |
+| 5.5 | Notification permission priming screen on mobile before the iOS / Android system prompt (one shot on iOS) | P1 | C | [x] |
+| 5.6 | Story content for ~18 console sections and 5 mobile tabs per role (GLM drafts from the spec, owner reviews, ar/ru translated) | P2 | G → Y | [ ] (14 mobile stories done with en/ar/ru) |
 | 5.7 | **Spec 054 — mobile staff mode** (after §4): owner / admin / branch manager get today's overview, approvals, alerts, messages, athlete lookup, take payment, incidents; front desk gets check-in + pickup scanner, take payment, register athlete, today's sessions; finance / medical get alerts + approve expense / record clearance. Everything else = "Open in console" deep link to the same record. Console keeps all staff roles; families + athletes stay mobile-only | P1 | C | [ ] |
-| 5.8 | Mobile polish: soft "verify your email" screen with Skip (ties to 4.1), share-your-academy-link sheet (ties to `/join/:token`, 4.3), first-run checklist on mobile (spec 045 journeys) | P2 | C | [ ] |
+| 5.8 | Mobile polish: soft "verify your email" screen with Skip (ties to 4.1), share-your-academy-link sheet (ties to `/join/:token`, 4.3), first-run checklist on mobile (spec 045 journeys) | P2 | C | [x] |
 | 5.9 | Story analytics: catalogued PostHog events (story shown / completed / skipped / CTA tapped, no personal data) to see which tours help | P3 | C | [ ] |
 | 5.10 | "Explore with sample data" for a new academy (switchable demo teams/sessions, one click to clear) so the first look isn't empty | P2 | C | [ ] |
 | 5.11 | "What's new" sheet in console + app fed from the changelog, once per release | P3 | C | [ ] |

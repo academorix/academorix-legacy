@@ -1029,7 +1029,8 @@ function ReceiptSlot({
   );
 }
 
-const expenseFlow = (t: Translate) =>
+/** `payee` presets the payee (`staff:<staff id>` from a staff profile's "Record an expense"). */
+const expenseFlow = (t: Translate, payee: string | null = null) =>
   defineCreateFlow<ExpenseValues, FinanceSetup>({
     id: "finance.expense.submit",
     resource: "expenses",
@@ -1042,7 +1043,7 @@ const expenseFlow = (t: Translate) =>
     initialValues: () => ({
       branchScopeId: null,
       categoryId: null,
-      payee: null,
+      payee: payee && payeeFrom(payee) ? payee : null,
       description: "",
       incurredOn: today(),
       totalMinor: null,
@@ -1167,7 +1168,9 @@ const expenseFlow = (t: Translate) =>
 
 export function ExpenseCreateRoute() {
   const t = useT();
-  const flow = useMemo(() => expenseFlow(t), [t]);
+  const [params] = useSearchParams();
+  const payee = params.get("payee");
+  const flow = useMemo(() => expenseFlow(t, payee), [t, payee]);
   const setup = useFinanceSetup();
   const submit = useSubmitExpense();
   return (

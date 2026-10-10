@@ -24,6 +24,7 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { useBoard, useDraftPreview, useScheduleCommand } from "./data";
 import { ConflictList } from "./move-dialog";
 import { formatClockRange, formatDay } from "./time";
+import { teamDescription } from "../pickers";
 
 /*
  * "New session" — focus tier (/schedule/new, also opened by dragging on the Agenda or
@@ -307,6 +308,14 @@ export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>) {
               .map((tm) => ({
                 id: tm.id,
                 label: `${tm.name} · ${board.branches.find((b) => b.scopeId === tm.branchScopeId)?.name ?? ""} · ${t("console.ops.schedule.newFlow.athletes", { count: tm.rosterSize })}`,
+              })),
+            teams: board.teams
+              .filter((tm) => !v.branchScopeId || tm.branchScopeId === v.branchScopeId)
+              .map((tm) => ({
+                id: tm.id,
+                name: tm.name,
+                sportKey: tm.sportKey,
+                description: `${teamDescription(tm)} · ${board.branches.find((b) => b.scopeId === tm.branchScopeId)?.name ?? ""} · ${t("console.ops.schedule.newFlow.athletes", { count: tm.rosterSize })}`,
               })),
           },
         ],

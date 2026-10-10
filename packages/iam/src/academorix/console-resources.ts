@@ -75,6 +75,14 @@ export const CONSOLE_RESOURCE_POLICIES: Readonly<Record<string, Policy>> = {
   memberships: { module: "M7" },
   "membership-plans": { module: "M7" },
   staff: { module: "M8" },
+  // The staff file (Staff 360): HR documents + benefits (payroll), career entries (structure).
+  "staff-records": {
+    module: "M8",
+    read: "payroll.view",
+    readDeniedReason: "Owners, admins and finance only.",
+    actions: all("payroll.manage", ["create", "edit", "delete"]),
+  },
+  "staff-career": { module: "M8", actions: structure(["create", "edit", "delete"]) },
   leave: { module: "M8" },
   // agent-care — messages (M10) and medical (M11); both pages also gate themselves
   messages: {

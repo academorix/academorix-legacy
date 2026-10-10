@@ -202,6 +202,12 @@ export function WindowRoute() {
                 kind: "select",
                 required: true,
                 options: det.teams.map((t) => ({ id: t.team.id, label: t.team.name })),
+                teams: det.teams.map((t) => ({
+                  id: t.team.id,
+                  name: t.team.name,
+                  sportKey: t.team.sportKey,
+                  ageGroup: t.team.ageGroup,
+                })),
                 hidden: (v) => v.kind !== "team",
               },
               { name: "opensAt", label: "Opens", kind: "datetime", required: true },

@@ -92,3 +92,37 @@ export function ProgrammeTab({ sportKey, className }: { sportKey: SportKey; clas
     />
   );
 }
+
+/**
+ * A team's avatar: its initials on the sport's programme colour (teams carry no logo, so the
+ * mark is derived). Decorative; the team name always sits beside it.
+ */
+export function TeamAvatar({
+  name,
+  sportKey,
+  className,
+}: {
+  name: string;
+  sportKey: SportKey;
+  className?: string;
+}) {
+  const letters = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => [...w][0] ?? "")
+    .join("")
+    .toUpperCase();
+  return (
+    <span
+      aria-hidden
+      className={clsx(
+        "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold",
+        TAG[programmeOf(sportKey)],
+        className,
+      )}
+    >
+      {letters}
+    </span>
+  );
+}

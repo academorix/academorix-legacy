@@ -32,7 +32,8 @@ import {
   RouteOverlayForm,
 } from "../drawer";
 import { filterToggle, KpiStrip, MetricKpi } from "../analytics";
-import { FilterSelect, ALL } from "../filters";
+import { ALL } from "../filters";
+import { TeamFilterSelect } from "../pickers";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatShortDate, formatTimeRange } from "../format";
 import { PageShell, useUrlView, ViewSegment } from "../layout";
@@ -130,13 +131,14 @@ export function TrialsView() {
       }
       filterCount={Number(team !== ALL) + Number(stage !== ALL)}
       filters={
-        <FilterSelect
+        <TeamFilterSelect
           allLabel={t("console.enrollment.trials.allTeams")}
           label={t("console.enrollment.trials.team")}
-          options={(board?.teams ?? []).map((x) => ({
+          teams={(board?.teams ?? []).map((x) => ({
             id: x.id,
-            label: x.name,
-            description: x.branchName,
+            name: x.name,
+            sportKey: x.sportKey,
+            group: x.branchName,
           }))}
           value={team}
           onChange={setTeam}
@@ -793,6 +795,12 @@ const slotFlow = (t: Translate) =>
             kind: "select",
             required: true,
             options: d.teams.map((x) => ({ id: x.id, label: x.name })),
+            teams: d.teams.map((x) => ({
+              id: x.id,
+              name: x.name,
+              sportKey: x.sportKey,
+              group: x.branchName,
+            })),
           },
           {
             name: "startsAt",

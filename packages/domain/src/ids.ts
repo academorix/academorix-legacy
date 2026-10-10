@@ -156,6 +156,14 @@ export const ID_PREFIX = {
   payProfile: "ppf",
   /** Finance: a monthly pay run. */
   payRun: "prn",
+  /** Finance › staff file: an HR document (passport, visa, CV, contract …). */
+  staffDocument: "sdo",
+  /** Finance › staff file: one previous or current role (experience). */
+  staffExperience: "sxp",
+  /** Finance › staff file: a benefit (insurance, flights, annual leave …). */
+  staffBenefit: "sbf",
+  /** Finance › staff file: an achievement or milestone. */
+  staffAchievement: "sac",
   /** Notifications: a registered push device (Expo push token). */
   pushDevice: "pdv",
   /** Front desk (M9): one visitor-log entry (name redacted after retention). */

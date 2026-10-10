@@ -5,6 +5,15 @@
 export { CommandCenter, type CommandCenterProps } from "./command-center/command-center";
 export { OPEN_HELP_EVENT } from "./events";
 export { rememberRecent, readRecents } from "./command-center/recents";
+export {
+  commandManifest,
+  runCommand,
+  usePageCommands,
+  type Command,
+  type CommandGroup,
+  type CommandManifestEntry,
+  type CommandShortcut,
+} from "./command-center/registry";
 export { ShortcutsSheet } from "./command-center/shortcuts-sheet";
 export { LanguageMenu } from "./language-menu";
 export {

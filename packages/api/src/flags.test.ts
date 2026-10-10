@@ -21,10 +21,10 @@ describe("module flags", () => {
     expect(isStrictEnv("production")).toBe(true);
   });
 
-  it("shows everything in development and only the pilot set in staging / production", () => {
+  it("shows everything in development and staging, only the pilot set in production", () => {
     for (const k of MODULE_KEYS) {
       expect(moduleEnabled(k, "development")).toBe(true);
-      expect(moduleEnabled(k, "staging")).toBe(MODULE_FLAGS[k].pilot);
+      expect(moduleEnabled(k, "staging")).toBe(true);
       expect(moduleEnabled(k, "production")).toBe(MODULE_FLAGS[k].pilot);
     }
   });

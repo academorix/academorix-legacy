@@ -14,6 +14,7 @@ import {
 
 import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
+import { PageHelpProvider } from "@/components/dashboard/help";
 import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
@@ -114,14 +115,17 @@ export function ConsoleGate() {
         <AssistantProvider>
           {/* A new account's journey opens before the home screen (spec 045). */}
           <JourneyAutoOpen />
-          <ConsoleShell>
-            <Suspense fallback={<PageSkeleton />}>
-              {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
-              <RouteGate>
-                <Outlet />
-              </RouteGate>
-            </Suspense>
-          </ConsoleShell>
+          {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
+          <PageHelpProvider>
+            <ConsoleShell>
+              <Suspense fallback={<PageSkeleton />}>
+                {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
+                <RouteGate>
+                  <Outlet />
+                </RouteGate>
+              </Suspense>
+            </ConsoleShell>
+          </PageHelpProvider>
         </AssistantProvider>
       </ConsoleTenancy>
     </ConsoleRefine>

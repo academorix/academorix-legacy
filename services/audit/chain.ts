@@ -75,6 +75,16 @@ export async function appendAuditEvent(msg: AuditRecordedV1): Promise<AppendResu
       { filters: { scope: false } },
     );
     if (dup) return { id: dup.id, seq: dup.seq, duplicate: true };
+    // System events (virus scan, retention purges, roll-calls) carry no scope: they belong to the
+    // whole academy. scope_path is NOT NULL ltree, so file them under the academy's root — the
+    // first label of this tenant's existing paths. Without this they failed and retried forever.
+    if (!draft.scopePath) {
+      const [root] = await em.execute<{ root: string | null }[]>(
+        "SELECT subpath(scope_path, 0, 1)::text AS root FROM audit_events WHERE tenant_id = ? AND nlevel(scope_path) > 0 ORDER BY seq DESC LIMIT 1",
+        [tenantUuid],
+      );
+      draft.scopePath = root?.root ?? "academy";
+    }
     const prevSeq = Number(head!.seq);
     const sealed = sealEvent(draft, prevSeq > 0 ? { seq: prevSeq, hash: head!.hash } : null, {
       id: newPublicId("auditEvent"),

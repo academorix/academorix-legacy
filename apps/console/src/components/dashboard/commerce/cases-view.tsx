@@ -38,6 +38,7 @@ import {
   DrawerFacts,
   DrawerSection,
   OverlayForm,
+  RouteOverlayForm,
   OverlaySheet,
   ResourceDrawer,
   RouteDrawer,
@@ -535,6 +536,17 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
 
   const moves = c.nextStatuses.filter((s) => s !== "resolved");
 
+  const addNote = async () => {
+    if (body.trim().length < 2) return setNoteError("Write a note first.");
+    if (
+      await patch(
+        { caseId: c.id, note: { body: body.trim(), internal } },
+        internal ? "Internal note added" : "Reply sent",
+      )
+    )
+      setBody("");
+  };
+
   return (
     <>
       <ResourceDrawer
@@ -676,44 +688,43 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
           </DrawerSection>
           {manage.can && !closed ? (
             <DrawerSection title="Add a note">
-              <Bound
-                error={noteError}
-                field={{ name: "body", label: "Note", kind: "textarea" }}
-                value={body}
-                onChange={(v) => {
-                  setBody(typeof v === "string" ? v : "");
-                  setNoteError(undefined);
-                }}
-              />
-              <Bound
-                field={{
-                  name: "internal",
-                  label: "Internal (staff only)",
-                  kind: "switch",
-                  description: internal
-                    ? "The family won't see this note."
-                    : "The family sees this note and is notified.",
-                }}
-                value={internal}
-                onChange={(v) => setInternal(v === true)}
-              />
-              <PermButton
-                allowed={manage}
-                isPending={update.isPending && Boolean(update.variables?.note)}
-                size="sm"
-                onPress={async () => {
-                  if (body.trim().length < 2) return setNoteError("Write a note first.");
-                  if (
-                    await patch(
-                      { caseId: c.id, note: { body: body.trim(), internal } },
-                      internal ? "Internal note added" : "Reply sent",
-                    )
-                  )
-                    setBody("");
-                }}
+              {/* A typed note is unsaved work: closing or navigating away asks first. */}
+              <RouteOverlayForm
+                className="space-y-2"
+                id={`case-note-${c.id}`}
+                isDirty={body.trim() !== ""}
+                onSubmit={() => void addNote()}
               >
-                {internal ? "Add internal note" : "Send to family"}
-              </PermButton>
+                <Bound
+                  error={noteError}
+                  field={{ name: "body", label: "Note", kind: "textarea" }}
+                  value={body}
+                  onChange={(v) => {
+                    setBody(typeof v === "string" ? v : "");
+                    setNoteError(undefined);
+                  }}
+                />
+                <Bound
+                  field={{
+                    name: "internal",
+                    label: "Internal (staff only)",
+                    kind: "switch",
+                    description: internal
+                      ? "The family won't see this note."
+                      : "The family sees this note and is notified.",
+                  }}
+                  value={internal}
+                  onChange={(v) => setInternal(v === true)}
+                />
+                <PermButton
+                  allowed={manage}
+                  isPending={update.isPending && Boolean(update.variables?.note)}
+                  size="sm"
+                  onPress={addNote}
+                >
+                  {internal ? "Add internal note" : "Send to family"}
+                </PermButton>
+              </RouteOverlayForm>
             </DrawerSection>
           ) : null}
         </div>

@@ -24,7 +24,13 @@ import {
   type BulkAction,
   type ResourceColumn,
 } from "../crud";
-import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerFacts,
+  DrawerSection,
+  ResourceDrawer,
+  RouteDrawer,
+  RouteOverlayForm,
+} from "../drawer";
 import { plural } from "../labels";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
@@ -365,45 +371,53 @@ function DisputeDetail({ id }: { id: string | undefined }) {
           </DrawerSection>
           {manage.can && open ? (
             <DrawerSection title="Add evidence">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Bound
-                  error={errors.kind}
-                  field={{
-                    name: "kind",
-                    label: "Kind",
-                    kind: "select",
-                    required: true,
-                    options: EVIDENCE_KINDS.map((k) => ({
-                      id: k,
-                      label: `${EVIDENCE_LABEL[k]}${d.recommendedEvidence.includes(k) ? " (recommended)" : ""}`,
-                    })),
-                  }}
-                  value={kind}
-                  onChange={(v) => setKind(typeof v === "string" ? v : null)}
-                />
-                <Bound
-                  error={errors.name}
-                  field={{
-                    name: "name",
-                    label: "Document name",
-                    kind: "text",
-                    required: true,
-                    placeholder: "attendance-march.pdf",
-                    description: "File name only — uploads arrive with object storage.",
-                  }}
-                  value={name}
-                  onChange={(v) => setName(typeof v === "string" ? v : "")}
-                />
-              </div>
-              <PermButton
-                allowed={manage}
-                isPending={add.isPending}
-                size="sm"
-                onPress={() => void addEvidence()}
+              {/* Typed evidence is unsaved work: closing or navigating away asks first. */}
+              <RouteOverlayForm
+                className="space-y-2"
+                id={`dispute-evidence-${d.id}`}
+                isDirty={kind !== null || name.trim() !== ""}
+                onSubmit={() => void addEvidence()}
               >
-                <Plus aria-hidden className="size-4" />
-                Add evidence
-              </PermButton>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Bound
+                    error={errors.kind}
+                    field={{
+                      name: "kind",
+                      label: "Kind",
+                      kind: "select",
+                      required: true,
+                      options: EVIDENCE_KINDS.map((k) => ({
+                        id: k,
+                        label: `${EVIDENCE_LABEL[k]}${d.recommendedEvidence.includes(k) ? " (recommended)" : ""}`,
+                      })),
+                    }}
+                    value={kind}
+                    onChange={(v) => setKind(typeof v === "string" ? v : null)}
+                  />
+                  <Bound
+                    error={errors.name}
+                    field={{
+                      name: "name",
+                      label: "Document name",
+                      kind: "text",
+                      required: true,
+                      placeholder: "attendance-march.pdf",
+                      description: "File name only — uploads arrive with object storage.",
+                    }}
+                    value={name}
+                    onChange={(v) => setName(typeof v === "string" ? v : "")}
+                  />
+                </div>
+                <PermButton
+                  allowed={manage}
+                  isPending={add.isPending}
+                  size="sm"
+                  onPress={() => void addEvidence()}
+                >
+                  <Plus aria-hidden className="size-4" />
+                  Add evidence
+                </PermButton>
+              </RouteOverlayForm>
             </DrawerSection>
           ) : null}
         </div>

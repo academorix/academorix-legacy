@@ -23,6 +23,7 @@ import {
 
 import { rememberAcademies } from "./auth-branding";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
+import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
 
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
@@ -245,6 +246,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     // Onboarding drafts on this browser go with the session (spec 045, 2.6); the server runs stay.
     clearConsoleJourneys(me?.activeTenantId, me?.user.id);
+    // So do half-finished create-flow drafts (they can carry a child's name).
+    clearUserDrafts(browserDraftStorage(), me?.user.id);
     try {
       await identity.signOut();
     } finally {

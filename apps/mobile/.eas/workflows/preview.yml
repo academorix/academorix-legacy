@@ -4,18 +4,10 @@
 # the testers' devices registered (`eas device:create`) before their first install.
 name: Preview build
 
+# Manual only: automatic per-PR/per-push builds used up the EAS build credits (2026-10-04).
 on:
-  pull_request:
-    branches: ["main"]
-    paths:
-      - "apps/mobile/**"
-      - "packages/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "!**/*.md"
+  workflow_dispatch: {}
 
-# A new push to the same PR cancels the builds still running for the previous commit.
 concurrency:
   group: preview-${{ github.ref_name }}
   cancel_in_progress: true

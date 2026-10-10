@@ -12,6 +12,7 @@ import { Button } from "@heroui/react";
 
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
+import { fieldHelp } from "../help/registry";
 import { SportTag } from "../programme";
 import { defineCreateFlow, stepFields, type StepRenderProps } from "./types";
 
@@ -385,16 +386,49 @@ export const seasonFlow = defineCreateFlow<SeasonFlowValues, SeasonFlowData>({
           kind: "scope",
           required: true,
           allow: isOrganization,
+          help: fieldHelp("newSeason", "organization", {
+            page: "seasons",
+            tab: "faq",
+            item: "oneActive",
+          }),
         },
-        { name: "name", label: "Name", kind: "text", required: true, placeholder: "2027/28" },
-        { name: "startsOn", label: "Starts on", kind: "date", required: true },
-        { name: "endsOn", label: "Ends on", kind: "date", required: true },
+        {
+          name: "name",
+          label: "Name",
+          kind: "text",
+          required: true,
+          placeholder: "2027/28",
+          help: fieldHelp("newSeason", "name"),
+        },
+        {
+          name: "startsOn",
+          label: "Starts on",
+          kind: "date",
+          required: true,
+          help: fieldHelp("newSeason", "startsOn", {
+            page: "seasons",
+            tab: "howTo",
+            item: "create",
+          }),
+        },
+        {
+          name: "endsOn",
+          label: "Ends on",
+          kind: "date",
+          required: true,
+          help: fieldHelp("newSeason", "endsOn", { page: "seasons", tab: "faq", item: "undo" }),
+        },
         {
           name: "ageCutoff",
           label: "Age cut-off",
           kind: "date",
           required: true,
           description: "Age groups use age on this date (U10 = under 10).",
+          help: fieldHelp("newSeason", "ageCutoff", {
+            page: "seasons",
+            tab: "faq",
+            item: "cutoff",
+          }),
         },
       ],
       validate: (v): Record<string, string> =>
@@ -407,6 +441,7 @@ export const seasonFlow = defineCreateFlow<SeasonFlowValues, SeasonFlowData>({
       title: "Registration windows",
       description:
         "When registrations are accepted, and how many places each window has. Optional.",
+      help: fieldHelp("newSeason", "windows", { page: "seasons", tab: "faq", item: "noWindows" }),
       render: (p) => <WindowsStep {...p} />,
       validate: (v) => {
         const e: Record<string, string> = {};
@@ -438,6 +473,7 @@ export const seasonFlow = defineCreateFlow<SeasonFlowValues, SeasonFlowData>({
       id: "age-rules",
       title: "Age rules",
       description: "Which ages each group admits on the cut-off date. Optional.",
+      help: fieldHelp("newSeason", "ageRules", { page: "seasons", tab: "howTo", item: "rules" }),
       render: (p) => <RulesStep {...p} />,
       validate: (v) => {
         const e: Record<string, string> = {};

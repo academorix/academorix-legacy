@@ -25,12 +25,24 @@
  * motion, elevation) comes from the brand tokens unchanged.
  */
 :root {
-  /* Roboto / Roboto Condensed: the Cyrillic fallback (Barlow has none); Latin stays Barlow. */
-  --font-sans: "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  /* Roboto / Roboto Condensed: the Cyrillic fallback (Barlow has none); Latin stays Barlow.
+     The brand kit's Arabic faces (public/fonts/kit-arabic.css) follow Barlow, so an Arabic
+     name in an English screen renders in Tajawal / Changa / IBM Plex Sans Arabic, never the
+     OS fallback. */
+  --font-sans: "Barlow", "Tajawal", "Roboto", ui-sans-serif, system-ui, sans-serif;
   --font-display:
-    "Barlow Condensed", "Roboto Condensed", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
-  --font-endorse: "Geist", "Roboto", ui-sans-serif, system-ui, sans-serif;
+    "Barlow Condensed", "Roboto Condensed", "Changa", "Barlow", "Roboto", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-endorse: "Geist", "IBM Plex Sans Arabic", "Roboto", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace;
+}
+
+/* Arabic UI: the brand kit's Arabic stacks lead (packages/brand/tokens.css --font-arabic,
+   --font-arabic-display, --font-endorse-arabic), so Latin inside Arabic text matches too. */
+:root:lang(ar) {
+  --font-sans: "Tajawal", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Changa", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "IBM Plex Sans Arabic", "Geist", "Tajawal", ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme inline {
@@ -364,4 +376,64 @@ body {
   :root:not([data-density="comfortable"]) :is([data-slot="sheet-body"], [data-density-stack]) {
     row-gap: var(--density-stack);
   }
+}
+
+/* Console sidebar rhythm: taller rows and more space between them, so the nav breathes.
+   HeroUI Pro's defaults (2px row gap, 36px rows, 48px rail) read cramped next to the
+   console's 14px body text. */
+.sidebar__provider,
+.sidebar {
+  --sidebar-width: 264px;
+  --sidebar-width-collapsed: 60px;
+  --sidebar-menu-row-gap: calc(var(--spacing) * 1.5);
+}
+/* Doubled class: HeroUI Pro's own `.sidebar__menu { gap: 2px }` loads later and won otherwise. */
+.sidebar .sidebar__menu.sidebar__menu {
+  gap: var(--sidebar-menu-row-gap);
+}
+.sidebar__menu-item-content {
+  min-height: calc(var(--spacing) * 10);
+}
+
+/* Press feedback (every button): HeroUI v3's `isPending` only blocks presses, it draws nothing.
+   Any button rendered with `isPending` gets a spinner before its label, in the label's colour,
+   so a click that starts a request always shows it is working. Icon-only buttons swap the icon
+   for the spinner. */
+.button[data-pending] {
+  cursor: progress;
+}
+.button[data-pending]::before {
+  content: "";
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 9999px;
+  animation: button-pending-spin 0.7s linear infinite;
+}
+.button--icon-only[data-pending] > * {
+  display: none;
+}
+@keyframes button-pending-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button[data-pending]::before {
+    animation-duration: 2s;
+  }
+}
+
+/* Tables (secondary variant): the header is a rounded pill, but a hovered or selected body row
+   painted square corners under it, so the two edges never lined up. Round the first and last
+   cell of every body row with the header's radius so hover/selection matches it. */
+.table-root--secondary .table__body .table__row > .table__cell:first-child {
+  border-start-start-radius: min(32px, var(--radius-2xl));
+  border-end-start-radius: min(32px, var(--radius-2xl));
+}
+.table-root--secondary .table__body .table__row > .table__cell:last-child {
+  border-start-end-radius: min(32px, var(--radius-2xl));
+  border-end-end-radius: min(32px, var(--radius-2xl));
 }

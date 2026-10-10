@@ -10,7 +10,7 @@ import { Label, TextArea, TextField } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { useState } from "react";
 
-import { OverlaySheet, ResourceDrawer } from "../drawer";
+import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { EntityCombobox, EnumCombobox } from "../pickers";
 
 /*
@@ -32,6 +32,16 @@ export function RaiseConcernDrawer({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  return (
+    <OverlaySheet ariaLabel="Raise a concern" isOpen={isOpen} size="md" onOpenChange={onOpenChange}>
+      <RaiseConcernForm />
+    </OverlaySheet>
+  );
+}
+
+/** Lives inside the sheet's layer, so a half-written concern asks before it is discarded. */
+function RaiseConcernForm() {
+  const layer = useOverlayLayer();
   const athletes = useAdminAthletes();
   const raise = useRaiseConcern();
   const [athleteId, setAthleteId] = useState<string | null>(null);
@@ -39,6 +49,8 @@ export function RaiseConcernDrawer({
   const [severity, setSeverity] = useState<string | null>("medium");
   const [summary, setSummary] = useState("");
   const ready = Boolean(athleteId && category && severity && summary.trim().length >= 10);
+  const isDirty =
+    athleteId !== null || category !== null || severity !== "medium" || summary.trim() !== "";
 
   const submit = () => {
     if (!ready) return;
@@ -57,8 +69,9 @@ export function RaiseConcernDrawer({
           });
           setAthleteId(null);
           setCategory(null);
+          setSeverity("medium");
           setSummary("");
-          onOpenChange(false);
+          layer.forceClose();
         },
         onError: (e) =>
           notify.danger("Couldn't send the concern", {
@@ -69,54 +82,57 @@ export function RaiseConcernDrawer({
   };
 
   return (
-    <OverlaySheet ariaLabel="Raise a concern" isOpen={isOpen} size="md" onOpenChange={onOpenChange}>
-      <ResourceDrawer
-        primary={{
-          label: "Send to the DSL",
-          onPress: submit,
-          isDisabled: !ready,
-          isPending: raise.isPending,
-        }}
-        subtitle="Goes straight to the designated safeguarding lead."
-        title="Raise a concern"
+    <ResourceDrawer
+      primary={{
+        label: "Send to the DSL",
+        onPress: submit,
+        isDisabled: !ready,
+        isPending: raise.isPending,
+      }}
+      subtitle="Goes straight to the designated safeguarding lead."
+      title="Raise a concern"
+    >
+      <OverlayForm
+        className="space-y-4"
+        id="raise-concern-form"
+        isDirty={isDirty}
+        onSubmit={submit}
       >
-        <div className="space-y-4">
-          <EntityCombobox
-            isRequired
-            isLoading={athletes.isPending}
-            label="Athlete"
-            options={(athletes.data ?? []).map((a) => ({
-              id: a.athlete.id,
-              label: fullName(a.athlete),
-              description: a.teams.map((t) => t.name).join(", "),
-            }))}
-            placeholder="Search your athletes"
-            value={athleteId}
-            onChange={setAthleteId}
-          />
-          <EnumCombobox
-            isRequired
-            label="What is it about?"
-            options={Object.entries(CONCERN_CATEGORIES).map(([id, label]) => ({ id, label }))}
-            value={category}
-            onChange={setCategory}
-          />
-          <EnumCombobox
-            isRequired
-            label="How urgent?"
-            options={SEVERITIES}
-            value={severity}
-            onChange={setSeverity}
-          />
-          <TextField isRequired value={summary} onChange={setSummary}>
-            <Label>What happened</Label>
-            <TextArea placeholder="What you saw or were told, when, and who was there." rows={5} />
-          </TextField>
-          <p className="type-small text-muted">
-            If a child is in immediate danger, call the emergency services first.
-          </p>
-        </div>
-      </ResourceDrawer>
-    </OverlaySheet>
+        <EntityCombobox
+          isRequired
+          isLoading={athletes.isPending}
+          label="Athlete"
+          options={(athletes.data ?? []).map((a) => ({
+            id: a.athlete.id,
+            label: fullName(a.athlete),
+            description: a.teams.map((t) => t.name).join(", "),
+          }))}
+          placeholder="Search your athletes"
+          value={athleteId}
+          onChange={setAthleteId}
+        />
+        <EnumCombobox
+          isRequired
+          label="What is it about?"
+          options={Object.entries(CONCERN_CATEGORIES).map(([id, label]) => ({ id, label }))}
+          value={category}
+          onChange={setCategory}
+        />
+        <EnumCombobox
+          isRequired
+          label="How urgent?"
+          options={SEVERITIES}
+          value={severity}
+          onChange={setSeverity}
+        />
+        <TextField isRequired value={summary} onChange={setSummary}>
+          <Label>What happened</Label>
+          <TextArea placeholder="What you saw or were told, when, and who was there." rows={5} />
+        </TextField>
+        <p className="type-small text-muted">
+          If a child is in immediate danger, call the emergency services first.
+        </p>
+      </OverlayForm>
+    </ResourceDrawer>
   );
 }

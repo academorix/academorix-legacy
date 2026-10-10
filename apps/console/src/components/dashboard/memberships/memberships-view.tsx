@@ -16,7 +16,15 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "../crud";
-import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerFacts,
+  DrawerSection,
+  OverlayForm,
+  OverlaySheet,
+  ResourceDrawer,
+  RouteDrawer,
+  useOverlayLayer,
+} from "../drawer";
 import { formatDate } from "../format";
 import { moneyTotals } from "../labels";
 import { EnumCombobox } from "../pickers";
@@ -158,7 +166,7 @@ function MembershipDialogs({
         onOpenChange={close}
       >
         {pending?.kind === "plan" && board ? (
-          <ChangePlan board={board} row={pending.row} run={run} onDone={() => setPending(null)} />
+          <ChangePlan board={board} row={pending.row} run={run} />
         ) : null}
       </OverlaySheet>
     </>
@@ -169,14 +177,16 @@ function ChangePlan({
   board,
   row,
   run,
-  onDone,
 }: {
   board: MembershipsBoard;
   row: MembershipRow;
   run: (row: MembershipRow, change: MembershipChange, done: string) => Promise<MembershipRow>;
-  onDone: () => void;
 }) {
-  const [planId, setPlanId] = useState<string | null>(row.pendingPlan?.id ?? null);
+  const layer = useOverlayLayer();
+  const initialPlanId = row.pendingPlan?.id ?? null;
+  const [planId, setPlanId] = useState<string | null>(initialPlanId);
+  // A picked (not yet scheduled) plan: closing asks "Discard unsaved changes?" first.
+  const isDirty = planId !== initialPlanId;
   const [busy, setBusy] = useState(false);
   const options = board.plans
     .filter((p) => p.id !== row.plan.id)
@@ -193,7 +203,8 @@ function ChangePlan({
         onPress: () => {
           setBusy(true);
           run(row, { kind: "change_plan", planId: planId as Id<"plan"> }, "Plan change scheduled")
-            .then(onDone)
+            // Scheduled: close without the discard prompt.
+            .then(() => layer.forceClose())
             .catch((e: unknown) =>
               notify.danger("Couldn't change the plan", { description: errorMessage(e) }),
             )
@@ -203,14 +214,20 @@ function ChangePlan({
       subtitle={`${row.athlete.name} · now on ${row.plan.name}`}
       title="Change plan"
     >
-      <div className="space-y-4">
+      {/* Enter doesn't schedule the change: the primary button is the only submit. */}
+      <OverlayForm
+        className="space-y-4"
+        id="change-plan"
+        isDirty={isDirty}
+        onSubmit={() => undefined}
+      >
         <EnumCombobox label="New plan" options={options} value={planId} onChange={setPlanId} />
         <p className="type-small text-muted">
           The new plan starts with the next period
           {row.renewalOn ? ` (${formatDate(row.renewalOn)})` : ""}. Nothing is charged now — the
           next invoice uses the new price.
         </p>
-      </div>
+      </OverlayForm>
     </ResourceDrawer>
   );
 }

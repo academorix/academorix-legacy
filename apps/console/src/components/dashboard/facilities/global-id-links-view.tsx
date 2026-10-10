@@ -22,7 +22,14 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "../crud";
-import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
+import {
+  DrawerFacts,
+  DrawerSection,
+  OverlayForm,
+  OverlaySheet,
+  ResourceDrawer,
+  useOverlayLayer,
+} from "../drawer";
 import { formatDate } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
 import { notify } from "@/components/platform/notify";
@@ -251,12 +258,7 @@ export function GlobalIdLinksView() {
         size="md"
         onOpenChange={setRequesting}
       >
-        {requesting ? (
-          <RequestDrawer
-            remaining={q.data?.limit.remaining ?? 0}
-            onDone={() => setRequesting(false)}
-          />
-        ) : null}
+        {requesting ? <RequestDrawer remaining={q.data?.limit.remaining ?? 0} /> : null}
       </OverlaySheet>
       <OverlaySheet
         ariaLabel="Shared record"
@@ -312,15 +314,24 @@ function LookupLog({ data }: { data: ReturnType<typeof usePersonLinks>["data"] }
 
 // --- request -------------------------------------------------------------------------------------
 
-function RequestDrawer({ remaining, onDone }: { remaining: number; onDone: () => void }) {
+const EMPTY_REQUEST: PersonLinkRequestValues = {
+  personId: "",
+  dateOfBirth: "",
+  fields: ["name", "dateOfBirth", "sportHistory"],
+  purpose: "",
+};
+
+/** Order-insensitive for the field choice: re-ticking a box isn't an edit. */
+const requestKey = (v: PersonLinkRequestValues) =>
+  JSON.stringify({ ...v, fields: [...v.fields].sort() });
+
+function RequestDrawer({ remaining }: { remaining: number }) {
   const lookup = useLookupAcademorixId();
   const request = useRequestPersonLink();
-  const [values, setValues] = useState<PersonLinkRequestValues>({
-    personId: "",
-    dateOfBirth: "",
-    fields: ["name", "dateOfBirth", "sportHistory"],
-    purpose: "",
-  });
+  const layer = useOverlayLayer();
+  const [values, setValues] = useState<PersonLinkRequestValues>(EMPTY_REQUEST);
+  // Typed lookup details or a changed purpose / field choice: closing asks first.
+  const isDirty = requestKey(values) !== requestKey(EMPTY_REQUEST);
   const [touched, setTouched] = useState(false);
   const [found, setFound] = useState<boolean | null>(null);
   const errors = touched ? personLinkRequestForm.validate(values) : {};
@@ -344,7 +355,7 @@ function RequestDrawer({ remaining, onDone }: { remaining: number; onDone: () =>
     try {
       await request.mutateAsync({ ...values, fields: values.fields });
       notify.success("Request sent — the family decides in the app");
-      onDone();
+      layer.forceClose();
     } catch (e) {
       notify.danger("Couldn't send", { description: errorMessage(e) });
     }
@@ -377,7 +388,13 @@ function RequestDrawer({ remaining, onDone }: { remaining: number; onDone: () =>
       subtitle={`${remaining} lookup${remaining === 1 ? "" : "s"} left this hour`}
       title="Request an Academorix ID link"
     >
-      <div className="grid gap-5">
+      {/* Lookups are rate limited: Enter never checks or sends — the buttons do. */}
+      <OverlayForm
+        className="grid gap-5"
+        id="person-link-request"
+        isDirty={isDirty}
+        onSubmit={() => undefined}
+      >
         <DrawerSection title="1 · Find the person">
           <div className="grid gap-3 sm:grid-cols-2">{[idField!, dobField!].map(render)}</div>
           <div className="mt-3 flex items-center gap-3">
@@ -404,7 +421,7 @@ function RequestDrawer({ remaining, onDone }: { remaining: number; onDone: () =>
         <DrawerSection title="2 · What you'd like to see, and why">
           <div className="grid gap-3 sm:grid-cols-2">{rest.map(render)}</div>
         </DrawerSection>
-      </div>
+      </OverlayForm>
     </ResourceDrawer>
   );
 }

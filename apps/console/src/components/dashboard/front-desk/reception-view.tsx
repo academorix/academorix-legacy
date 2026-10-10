@@ -14,13 +14,13 @@ import type { Id, SessionPhase } from "@academorix/domain";
 import { formatMoney } from "@academorix/domain";
 import { CircleCheck, CreditCard, PersonPlus, ShieldExclamation, Ticket } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { Bound, errorText, NoAccess } from "../commerce/kit";
 import { ModuleChip } from "../crud";
-import { OverlaySheet, ResourceDrawer } from "../drawer";
+import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { PageShell } from "../layout";
 import { plural } from "../labels";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
@@ -440,9 +440,18 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
   const { session, row } = target;
   const [method, setMethod] = useState<Method>(row ? "person" : "code");
   const [code, setCode] = useState("");
-  const [person, setPerson] = useState<string>(row?.pickupList[0]?.authorisationId ?? "");
+  const [initialPerson] = useState<string>(row?.pickupList[0]?.authorisationId ?? "");
+  const [person, setPerson] = useState<string>(initialPerson);
   const [desc, setDesc] = useState("");
   const [result, setResult] = useState<VerifyPickupResult | null>(null);
+
+  // A typed code / description or a changed collector is unsaved: ×, Esc and backdrop ask
+  // "Discard unsaved changes?" first. Once verified (released or blocked) there is nothing to lose.
+  const dirty =
+    result === null && (code.trim() !== "" || desc.trim() !== "" || person !== initialPerson);
+  const { setDirty } = useOverlayLayer();
+  useEffect(() => setDirty(dirty), [dirty, setDirty]);
+  useEffect(() => () => setDirty(false), [setDirty]);
 
   const submit = async () => {
     try {

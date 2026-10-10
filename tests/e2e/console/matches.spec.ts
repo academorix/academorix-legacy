@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 
 import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/console-test";
-import { choose } from "../support/ui";
+import { choose, picker } from "../support/ui";
 
 /*
  * Schedule › Matches (/schedule/matches): every match event — competition fixtures and
@@ -68,18 +68,14 @@ test.describe("matches (owner)", () => {
     ).toBeVisible();
     await expect(grid(page).getByText("Friendly").first()).toBeVisible();
 
-    await choose(page, page.getByRole("button", { name: /^Show suggestions Type/ }), "Friendly");
+    await choose(page, picker(page, /Type$/), "Friendly");
     const friendlies = dataRows(page);
     await expect(friendlies.first()).toBeVisible();
     expect(await friendlies.count()).toBeLessThan(all);
     await expect(grid(page).getByRole("link", { name: /League|Cup|Gala/ })).toHaveCount(0);
 
-    await choose(
-      page,
-      page.getByRole("button", { name: /^Show suggestions Type/ }),
-      /^Competition and/,
-    );
-    await choose(page, page.getByRole("button", { name: /^Show suggestions Home\/away/ }), "Away");
+    await choose(page, picker(page, /Type$/), /^Competition and/);
+    await choose(page, picker(page, /Home\/away$/), "Away");
     const away = dataRows(page);
     await expect(away.first()).toBeVisible();
     for (const row of await away.all()) await expect(row).toContainText("Away");
@@ -116,9 +112,7 @@ test.describe("matches (owner)", () => {
     const flow = page.getByRole("dialog", { name: "New session" });
     await choose(page, flow.getByRole("button", { name: /Team\*$/ }), /^U10 Boys/);
     await flow.getByRole("button", { name: "Continue" }).click();
-    await expect(flow.getByRole("combobox", { name: /Session type/ })).toHaveValue(
-      "Match / fixture",
-    );
+    await expect(picker(flow, /Session type\*?$/)).toHaveAccessibleName(/^Match \/ fixture /);
   });
 
   for (const width of [1440, 375] as const)

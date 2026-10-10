@@ -99,6 +99,19 @@ export class RoomRelay<E> {
     }
   }
 
+  /**
+   * The room's sequence restarted below this instance's cursor (its key expired or was
+   * evicted): without this the cursor would wait for numbers the counter already passed.
+   * Pass the current head; a cursor ahead of `head + 1` moves back to it.
+   */
+  rewind(room: string, head: number): void {
+    const c = this.rooms.get(room);
+    if (!c || c.next <= head + 1) return;
+    c.next = Math.max(1, head + 1);
+    c.buffered.clear();
+    c.gapSince = null;
+  }
+
   watched(): string[] {
     return [...this.rooms.keys()];
   }

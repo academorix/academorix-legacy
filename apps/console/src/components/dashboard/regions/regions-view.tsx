@@ -24,8 +24,11 @@ import {
   useResource,
   type ResourceColumn,
 } from "../crud";
-import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import { DrawerSection, ResourceDrawer, RouteDrawer, RouteOverlayForm } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
+import { useOpenPageHelp } from "../help/page-help";
+import { fieldHelp } from "../help/registry";
+import { useI18n } from "@/lib/i18n";
 import { plural } from "../labels";
 import { EnumCombobox } from "../pickers";
 import { ToneChip } from "../tone-chip";
@@ -137,6 +140,7 @@ export function RegionsView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={data ? active.length : null}
+        help="regions"
         description={`Group branches into ${pluralLabel.toLowerCase()} — a level of your structure between the academy and its branches. Access, the scope switcher and reports can then cover a whole ${label.toLowerCase()}. Each branch keeps its own currency and tax.`}
         module="M1"
         primary={
@@ -235,6 +239,8 @@ function LevelOff({ board }: { board: RegionsBoard }) {
   const setLevels = useSetScopeLevels();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const openHelp = useOpenPageHelp();
+  const { t } = useI18n();
   const enable = async () => {
     const config = tenancy.data?.scopeConfig;
     const enabled = new Set<string>([...(config?.enabled ?? []), "region"]);
@@ -286,6 +292,15 @@ function LevelOff({ board }: { board: RegionsBoard }) {
         >
           Structure settings
         </Link>
+        {openHelp ? (
+          <Button
+            className="min-h-11 sm:min-h-9"
+            variant="ghost"
+            onPress={() => openHelp({ page: "regions", tab: "faq", item: "whatMoves" })}
+          >
+            {t.dynamic("help.page.regions.faq.whatMoves.q", "")}
+          </Button>
+        ) : null}
       </div>
     </Panel>
   );
@@ -322,13 +337,25 @@ const regionFlow = defineCreateFlow<RegionValues, RegionsBoard>({
       id: "details",
       title: "Details",
       fields: (d) => [
-        { name: "name", label: "Name", kind: "text", required: true, placeholder: "UAE" },
+        {
+          name: "name",
+          label: "Name",
+          kind: "text",
+          required: true,
+          placeholder: "UAE",
+          help: fieldHelp("newRegion", "name"),
+        },
         {
           name: "parentId",
           label: "Sits under",
           kind: "select",
           required: true,
           description: "The academy or organization the region belongs to.",
+          help: fieldHelp("newRegion", "parentId", {
+            page: "regions",
+            tab: "howTo",
+            item: "create",
+          }),
           options: d.parents.map((p) => ({ id: p.id, label: p.name })),
         },
       ],
@@ -377,6 +404,8 @@ export function RegionRoute() {
   const [adding, setAdding] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const manage = !!board.data?.canManage && row?.node.status !== "archived";
+  /** A typed rename or a picked branch not yet moved in: closing or leaving asks first. */
+  const isDirty = !!row && ((name !== null && name.trim() !== row.node.name) || adding !== null);
 
   const rename = async () => {
     if (!row || !name?.trim() || name.trim() === row.node.name) return;
@@ -436,7 +465,12 @@ export function RegionRoute() {
           subtitle={`in ${row.parentName}`}
           title={row.node.name}
         >
-          <div className="space-y-6">
+          <RouteOverlayForm
+            className="space-y-6"
+            id="region-edit"
+            isDirty={isDirty}
+            onSubmit={() => void rename()}
+          >
             {manage ? (
               <DrawerSection title="Name">
                 <div className="flex flex-wrap items-end gap-2">
@@ -524,7 +558,7 @@ export function RegionRoute() {
                 </p>
               </DrawerSection>
             ) : null}
-          </div>
+          </RouteOverlayForm>
         </ResourceDrawer>
       )}
       <ConfirmDialog
@@ -542,7 +576,8 @@ export function RegionRoute() {
           try {
             await archive.mutateAsync({ regionId: row.node.id });
             notify.success("Region archived");
-            void navigate("/regions");
+            // The region is gone: leave without the discard prompt.
+            void navigate("/regions", { state: { isSubmitSuccessful: true } });
           } catch (e) {
             notify.danger("Couldn't archive", { description: errorMessage(e) });
           }

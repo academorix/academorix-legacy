@@ -17,7 +17,7 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
 
-import { OverlaySheet } from "@/components/dashboard/drawer";
+import { OverlaySheet, useOverlayLayer } from "@/components/dashboard/drawer";
 import { RowsSkeleton } from "@/components/dashboard/ui";
 import { useI18n } from "@/lib/i18n";
 
@@ -77,7 +77,6 @@ function HelpPanel({
 }) {
   const { t } = useI18n();
   const [view, setView] = useState<View>("home");
-  const close = () => onOpenChange(false);
   const title =
     view === "contact"
       ? t("support.ticket.title")
@@ -87,6 +86,32 @@ function HelpPanel({
 
   return (
     <OverlaySheet ariaLabel={title} isOpen={isOpen} size="sm" onOpenChange={onOpenChange}>
+      <HelpPanelContent chat={chat} enabled={isOpen} title={title} view={view} onView={setView} />
+    </OverlaySheet>
+  );
+}
+
+/** Inside the sheet's layer: × and Back ask "Discard unsaved changes?" over a drafted form. */
+function HelpPanelContent({
+  view,
+  onView,
+  title,
+  enabled,
+  chat,
+}: {
+  view: View;
+  onView: (v: View) => void;
+  title: string;
+  enabled: boolean;
+  chat: IntercomIdentity | null;
+}) {
+  const { t } = useI18n();
+  const layer = useOverlayLayer();
+  /** After a send / a followed link: nothing left to lose, close without asking. */
+  const done = () => layer.forceClose();
+
+  return (
+    <>
       <Sheet.Header className="flex flex-row items-center gap-2 border-b border-separator pt-[max(1rem,env(safe-area-inset-top))] pb-3">
         {view !== "home" ? (
           <Button
@@ -95,7 +120,7 @@ function HelpPanel({
             className="-ms-1.5 size-11 shrink-0 sm:size-9"
             size="sm"
             variant="ghost"
-            onPress={() => setView("home")}
+            onPress={() => layer.guard(() => onView("home"))}
           >
             <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
           </Button>
@@ -114,21 +139,21 @@ function HelpPanel({
           className="-me-1.5 size-11 shrink-0 sm:size-9"
           size="sm"
           variant="ghost"
-          onPress={close}
+          onPress={() => layer.requestClose()}
         >
           <Xmark aria-hidden className="size-4" />
         </Button>
       </Sheet.Header>
       <Sheet.Body className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         {view === "contact" ? (
-          <ContactSupportForm onDone={close} />
+          <ContactSupportForm onDone={done} />
         ) : view === "grant" ? (
-          <GrantAccessForm onDone={close} />
+          <GrantAccessForm onDone={done} />
         ) : (
-          <HelpHome chat={chat} enabled={isOpen} onClose={close} onView={setView} />
+          <HelpHome chat={chat} enabled={enabled} onClose={done} onView={onView} />
         )}
       </Sheet.Body>
-    </OverlaySheet>
+    </>
   );
 }
 

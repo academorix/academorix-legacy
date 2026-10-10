@@ -354,6 +354,12 @@ const MarketingSettings = named(
 );
 
 const page = (title: string, el: ReactNode) => <RoutePage title={title}>{el}</RoutePage>;
+/** A page outside the shell (auth, onboarding): loads behind a spinner, not a table skeleton. */
+const fullPage = (title: string | undefined, el: ReactNode) => (
+  <RoutePage fullScreen title={title}>
+    {el}
+  </RoutePage>
+);
 
 /**
  * Old AI pages (/ai, /ai/:assistant) are gone — the assistant is a panel. Send the link back
@@ -380,22 +386,22 @@ const routes: RouteObject[] = [
     element: <AppRoot />,
     errorElement: <RouteError />,
     children: [
-      { path: "sign-in", element: page("Sign in", <SignIn />) },
+      { path: "sign-in", element: fullPage("Sign in", <SignIn />) },
       // Self-serve sign-up (public, like sign-in): account → verify → academy → the console.
-      { path: "sign-up", element: page("Create your academy", <SignUp />) },
+      { path: "sign-up", element: fullPage("Create your academy", <SignUp />) },
       // Password reset (public): request a link, then set a new password from the emailed
       // link (`?token=`). Account-exists / new-sign-in emails link to /forgot-password.
-      { path: "forgot-password", element: page("Forgot password", <ForgotPassword />) },
-      { path: "reset-password", element: page("Reset password", <ResetPassword />) },
+      { path: "forgot-password", element: fullPage("Forgot password", <ForgotPassword />) },
+      { path: "reset-password", element: fullPage("Reset password", <ResetPassword />) },
       // Spec 044 Requirement 9: where an expired session and a sign-out land (public).
-      { path: "session-expired", element: page("Session ended", <SessionExpired />) },
-      { path: "signed-out", element: page("Signed out", <SignedOut />) },
+      { path: "session-expired", element: fullPage("Session ended", <SessionExpired />) },
+      { path: "signed-out", element: fullPage("Signed out", <SignedOut />) },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
       {
         element: <OnboardingGate />,
         children: [
-          { path: "onboarding/personal", element: <RoutePage>{<PersonalJourney />}</RoutePage> },
-          { path: "onboarding/academy", element: <RoutePage>{<AcademyJourney />}</RoutePage> },
+          { path: "onboarding/personal", element: fullPage(undefined, <PersonalJourney />) },
+          { path: "onboarding/academy", element: fullPage(undefined, <AcademyJourney />) },
         ],
       },
       {

@@ -3,7 +3,7 @@
  * `getSiteSettings` and nothing else — every word the landing renders comes through here.
  *
  * Content comes from Sanity (project 8h1qe8ww, dataset production) via GROQ in
- * `lib/sanity/queries.ts`. The local snapshot (`./local.ts`, `./ar/*`) is a **build-time
+ * `lib/sanity/queries.ts`. The local snapshot (`./local.ts`, `./ar/*`, `./ru/*`) is a **build-time
  * fallback only**, used when:
  *
  * - Sanity is unreachable, disabled (`SANITY_DISABLED=1`) or erroring → local content;
@@ -14,8 +14,8 @@
  * In production every fallback logs one `[content] fallback` warning per key, so a site
  * silently serving the snapshot shows up in the logs.
  *
- * Locales: English is the base. Arabic resolves per document — the dataset's Arabic document,
- * else the Arabic draft built from the dictionaries in `./ar` (marked `translationPending` only
+ * Locales: English is the base. Arabic and Russian resolve per document — the dataset's document
+ * in the locale, else the draft built from the dictionaries in `./ar` / `./ru` (marked `translationPending` only
  * when a string is missing, and always for legal) — and every internal `href` is rewritten.
  *
  * Every read is tagged (`sanity`, `sanity:<type>`, `sanity:<type>:<slug>`) so the GROQ webhook
@@ -43,9 +43,11 @@ import type {
 } from "@/lib/sanity/sanity.types";
 
 import { localizeHrefs } from "@/lib/i18n/content";
-import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
+import { DEFAULT_LOCALE, stripLocale, type Locale } from "@/lib/i18n/locale";
 
-import { arabicDoc, arabicNavigation, arabicSiteSettings } from "./ar";
+import { AR } from "./ar";
+import { draftDoc, translate, type Dictionary } from "./ar/translate";
+import { RU } from "./ru";
 import { sortLibrary } from "./collections";
 import { LOCAL_LIBRARY } from "./library";
 import { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } from "./local";
@@ -132,14 +134,27 @@ async function getPageEn<T extends DocType>(type: T, slug: string): Promise<DocT
   return local;
 }
 
+/** The dictionary that drafts each non-English locale from the English snapshot (`./ar`, `./ru`). */
+const DICTIONARIES: Partial<Record<Locale, Dictionary>> = { ar: AR, ru: RU } satisfies Record<
+  Exclude<Locale, "en">,
+  Dictionary
+>;
+
+/** `value` translated into `locale` by its dictionary (English stays as it is). */
+function draft<T>(value: T, locale: Locale): T {
+  const dict = DICTIONARIES[locale];
+  return dict ? translate(value, dict).value : value;
+}
+
 /**
- * The Arabic draft of an English document, for when the dataset has no Arabic document for it
- * (yet). Only Arabic has drafts; any other locale gets the English document marked pending.
+ * The locale's draft of an English document, for when the dataset has no document in that
+ * locale for it (yet).
  */
 function fallbackTranslation<D extends AnyDoc>(en: D, locale: Locale): D {
-  if (locale !== "ar") return { ...en, translationPending: true };
-  fallback(`${en._type}:${en.slug}:${locale}`, "no Arabic document in the dataset");
-  return arabicDoc(en).value;
+  const dict = DICTIONARIES[locale];
+  if (!dict) return en;
+  fallback(`${en._type}:${en.slug}:${locale}`, "no document in the locale in the dataset");
+  return draftDoc(en, dict).value;
 }
 
 /** Every document of a type in `locale` (one per English document — every page exists in every locale). */
@@ -198,17 +213,11 @@ export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<Na
   const own = await fetchNav(locale);
   if (own)
     return withoutPaths(
-      localizeHrefs(
-        withDefaultCtas(toNavigation(own), arabicNavigation(LOCAL_NAVIGATION).value),
-        locale,
-      ),
+      localizeHrefs(withDefaultCtas(toNavigation(own), draft(LOCAL_NAVIGATION, locale)), locale),
       hidden,
     );
   fallback(`navigation:${locale}`, "no document in the locale");
-  return withoutPaths(
-    localizeHrefs(locale === "ar" ? arabicNavigation(base).value : base, locale),
-    hidden,
-  );
+  return withoutPaths(localizeHrefs(draft(base, locale), locale), hidden);
 }
 
 /** Header actions the dataset does not have yet (added to the model before an import) come from the snapshot. */
@@ -226,7 +235,7 @@ export function hiddenPaths(settings: Pick<SiteSettingsDoc, "careersVisible">): 
 
 /** True when `href` (in any locale) is one of `paths`. */
 export function isHiddenPath(href: string, paths: readonly string[]): boolean {
-  const path = href.replace(/^\/ar(?=\/|$)/, "").split(/[?#]/)[0] || "/";
+  const path = stripLocale(href.split(/[?#]/)[0] || "/");
   return paths.includes(path);
 }
 
@@ -267,8 +276,7 @@ export const getSiteSettings = cache(
       params: { language: locale },
       tags: ["sanity:siteSettings"],
     });
-    const local =
-      locale === "ar" ? arabicSiteSettings(LOCAL_SITE_SETTINGS).value : LOCAL_SITE_SETTINGS;
+    const local = draft(LOCAL_SITE_SETTINGS, locale);
     if (!res) {
       fallback(`siteSettings:${locale}`, "Sanity unavailable or no document");
       return localizeHrefs(local, locale);

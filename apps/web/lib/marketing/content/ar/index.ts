@@ -25,7 +25,14 @@ import * as safety from "./safety";
 import * as site from "./site";
 import * as solutions from "./solutions";
 import * as sports from "./sports";
-import { translate, type Dictionary, type TranslateResult } from "./translate";
+import {
+  conflicts,
+  draftDoc,
+  mergeParts,
+  translate,
+  type Dictionary,
+  type TranslateResult,
+} from "./translate";
 
 const PARTS = [
   site,
@@ -43,39 +50,16 @@ const PARTS = [
 ];
 
 /** The merged Arabic dictionary. A later part never silently overrides an earlier one (the seed checks). */
-export const AR: Dictionary = {
-  strings: Object.assign({}, ...PARTS.map((p) => p.STRINGS)) as Record<string, string>,
-  marks: Object.assign({}, ...PARTS.map((p) => p.MARKS)) as Record<string, string>,
-};
+export const AR: Dictionary = mergeParts(PARTS);
 
 /** Same English text translated differently by two dictionary parts (the seed fails on these). */
 export function conflictingEntries(): string[] {
-  const seen = new Map<string, string>();
-  const out: string[] = [];
-  for (const p of PARTS) {
-    for (const [en, ar] of Object.entries(p.STRINGS)) {
-      const prev = seen.get(en);
-      if (prev !== undefined && prev !== ar) out.push(en);
-      seen.set(en, ar);
-    }
-  }
-  return out;
+  return conflicts(PARTS);
 }
 
-/**
- * The Arabic draft of an English document. Legal documents stay marked `translationPending`
- * (English prevails) and out of the index; any other document is pending only when a string
- * had no translation (the English document changed after the dictionary was written).
- */
+/** The Arabic draft of an English document (see `draftDoc`). */
 export function arabicDoc<D extends AnyDoc>(en: D): TranslateResult<D> {
-  const { value, missing } = translate(en, AR);
-  const isLegal = en._type === "legal";
-  const doc: D = {
-    ...value,
-    translationPending: isLegal || missing.length > 0,
-    seo: isLegal ? { ...value.seo, noIndex: true } : value.seo,
-  };
-  return { value: doc, missing };
+  return draftDoc(en, AR);
 }
 
 export function arabicNavigation(en: NavigationDoc): TranslateResult<NavigationDoc> {

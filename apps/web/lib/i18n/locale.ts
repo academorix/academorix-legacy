@@ -6,7 +6,7 @@
  * Message catalogs, number/date formatting and RTL helpers belong to `@academorix/i18n`; this
  * file only owns the routing facts the landing needs.
  */
-export const LOCALES = ["en", "ar"] as const;
+export const LOCALES = ["en", "ar", "ru"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 
@@ -16,6 +16,7 @@ export const LOCALE_META: Record<
 > = {
   en: { dir: "ltr", label: "English", htmlLang: "en", ogLocale: "en_AE" },
   ar: { dir: "rtl", label: "العربية", htmlLang: "ar", ogLocale: "ar_AE" },
+  ru: { dir: "ltr", label: "Русский", htmlLang: "ru", ogLocale: "ru_RU" },
 };
 
 export function isLocale(value: string | undefined): value is Locale {

@@ -29,7 +29,7 @@ export const CURRENCY_FLAG: Record<PricingCurrency, "US" | "SA" | "AE"> = {
   AED: "AE",
 };
 
-const DEFAULT_BY_LOCALE: Record<Locale, PricingCurrency> = { en: "USD", ar: "AED" };
+const DEFAULT_BY_LOCALE: Record<Locale, PricingCurrency> = { en: "USD", ar: "AED", ru: "USD" };
 
 const COOKIE = "amx-currency";
 const MAX_AGE = 60 * 60 * 24 * 365;

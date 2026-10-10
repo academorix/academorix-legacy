@@ -13,16 +13,17 @@ import { POSTS } from "./posts";
 import { TEMPLATES } from "./templates";
 import { WEBINARS } from "./webinars";
 
-type Pairs<T> = readonly { en: T; ar: T }[];
+type Pairs<T> = readonly Record<Locale, T>[];
 
 const split = <T>(pairs: Pairs<T>): Record<Locale, readonly T[]> => ({
   en: pairs.map((p) => p.en),
   ar: pairs.map((p) => p.ar),
+  ru: pairs.map((p) => p.ru),
 });
 
 export const LOCAL_LIBRARY: { [K in LibraryType]: Record<Locale, readonly LibraryTypeMap[K][]> } = {
   post: split(POSTS),
-  caseStudy: { en: [], ar: [] },
+  caseStudy: { en: [], ar: [], ru: [] },
   template: split(TEMPLATES),
   webinar: split(WEBINARS),
   changelogEntry: split(CHANGELOG),

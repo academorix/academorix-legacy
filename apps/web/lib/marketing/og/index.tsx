@@ -43,7 +43,7 @@ export { OG_COLORS, OG_CONTENT_TYPE, OG_SIZE, type OgTint } from "./tokens";
  */
 
 /** The image's alt text: the brand, in the locale's script. */
-const BRAND_NAME: Record<Locale, string> = { en: SITE_NAME, ar: "أكاديموريكس" };
+const BRAND_NAME: Record<Locale, string> = { en: SITE_NAME, ar: "أكاديموريكس", ru: SITE_NAME };
 
 /** Drops a leading or trailing brand name from an SEO title — the card carries the wordmark. */
 function cardTitle(seoTitle: string): string {

@@ -121,7 +121,7 @@ export function organizationLd(settings: SiteSettingsDoc) {
  * Currency of the JSON-LD offers: the locale's default display currency (the footer picker's
  * default in `components/marketing/preferences/currency.ts` — USD on English pages, AED on /ar).
  */
-const LD_CURRENCY: Record<Locale, PricingCurrency> = { en: "USD", ar: "AED" };
+const LD_CURRENCY: Record<Locale, PricingCurrency> = { en: "USD", ar: "AED", ru: "USD" };
 
 /** Minor units → a schema.org decimal price: 2900 → "29", 50 → "0.50". */
 const ldPrice = (minor: number) => (minor / 100).toFixed(minor % 100 === 0 ? 0 : 2);

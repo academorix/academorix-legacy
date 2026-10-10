@@ -1,0 +1,90 @@
+# api-e2e — the generated API sweeps + scenarios (tests/e2e/api) against a real `encore run`.
+#
+#   pull_request → paths that can change the API surface
+#   manual run   → optionally restrict to some services / GETs only
+#
+# Needs no application secret: the demo password is generated per run, and sessions come from the
+# local-only POST /dev/sign-in. The vault step only supplies the HeroUI Pro licence token that
+# `pnpm install` needs (same as verify.yml). `encore run` needs Docker, which the runner has.
+# The job fails on a failing test; every finding is in the uploaded FINDINGS.md.
+name: api-e2e
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - services/**
+      - packages/**
+      - tests/e2e/api/**
+      - tools/scripts/api-*
+      - .github/workflows/api-e2e.yml
+  workflow_dispatch:
+    inputs:
+      services:
+        description: Comma-separated services to sweep (empty = all)
+        type: string
+        default: ""
+      writes:
+        description: Sweep write endpoints too
+        type: boolean
+        default: true
+
+concurrency:
+  group: api-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  id-token: write # OIDC → vault
+
+jobs:
+  api-e2e:
+    name: api e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CI: "1"
+      API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/vault-secrets
+        with:
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: staging
+      - uses: ./.github/actions/setup
+      - name: Install Encore CLI
+        run: |
+          curl -fsSL https://encore.dev/install.sh | bash
+          echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
+      - name: Inventory is current
+        run: node tools/scripts/api-inventory.mjs --check
+      - name: Unlink the app (a linked app fetches its secrets from Encore Cloud)
+        working-directory: services
+        run: sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
+      - name: Seed, sweep, report
+        env:
+          API_SWEEP_SERVICE: ${{ inputs.services }}
+          API_SWEEP_WRITES: ${{ inputs.writes == false && '0' || '1' }}
+        run: |
+          # A throw-away password for the demo accounts of this run's database; never stored.
+          ACADEMORIX_DEMO_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$ACADEMORIX_DEMO_PASSWORD"
+          export ACADEMORIX_DEMO_PASSWORD
+          tools/scripts/api-e2e.sh
+      - name: Findings in the job summary
+        if: always()
+        run: |
+          if [ -f tests/e2e/api/report/FINDINGS.md ]; then
+            head -c 60000 tests/e2e/api/report/FINDINGS.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-e2e-report
+          path: |
+            tests/e2e/api/report/FINDINGS.md
+            tests/e2e/api/report/findings.json
+            tests/e2e/test-results/results.json
+          if-no-files-found: warn
+          retention-days: 14

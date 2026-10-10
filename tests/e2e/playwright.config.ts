@@ -1,5 +1,6 @@
 import { defineConfig, devices, type Project } from "@playwright/test";
 
+import { API_URL } from "./api/support/env";
 import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
 
 /*
@@ -26,6 +27,11 @@ import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
  *                 (:3200) must already be up. URLs come from E2E_CONSOLE_URL / E2E_API_URL,
  *                 the demo password from ACADEMORIX_DEMO_PASSWORD. Run: `pnpm test:journeys`
  *                 (E2E_ONLY=journeys). See docs/TESTING.md.
+ *
+ * api            (api-setup + api) the HTTP API on its own — no browser, no servers started here:
+ *                 `encore run` (:4000, seeded) must already be up (tools/scripts/api-e2e.sh does
+ *                 that). Inventory sweeps + scenarios in tests/e2e/api; findings land in
+ *                 tests/e2e/api/report/FINDINGS.md. Run: `pnpm api:e2e` (E2E_ONLY=api).
  *
  * Ports 3100 / 3200 belong to the developers' dev servers — never used by the fixture projects.
  */
@@ -86,6 +92,25 @@ const journeyProjects: Project[] = [
   },
 ];
 
+/** The API projects exist only when asked for (E2E_ONLY=api), so `pnpm e2e` is unchanged. */
+const apiProjects: Project[] = [
+  {
+    name: "api-setup",
+    testDir: "./api",
+    testMatch: /harvest\.setup\.ts/,
+    use: { baseURL: API_URL },
+  },
+  {
+    name: "api",
+    testDir: "./api",
+    testIgnore: /harvest\.setup\.ts/,
+    dependencies: ["api-setup"],
+    timeout: 120_000,
+    retries: 0,
+    use: { baseURL: API_URL, trace: "off", screenshot: "off" },
+  },
+];
+
 export default defineConfig({
   testDir: ".",
   outputDir: "test-results",
@@ -95,17 +120,24 @@ export default defineConfig({
   workers: CI ? 2 : 4,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  reporter: CI
-    ? [
-        ["github"],
-        ["html", { open: "never" }],
-        ["json", { outputFile: "test-results/results.json" }],
-      ]
-    : [
-        ["list"],
-        ["html", { open: "never" }],
-        ["json", { outputFile: "test-results/results.json" }],
-      ],
+  reporter:
+    only === "api"
+      ? [
+          [CI ? "github" : "list"],
+          ["json", { outputFile: "test-results/results.json" }],
+          ["./api/support/findings-reporter.ts"],
+        ]
+      : CI
+        ? [
+            ["github"],
+            ["html", { open: "never" }],
+            ["json", { outputFile: "test-results/results.json" }],
+          ]
+        : [
+            ["list"],
+            ["html", { open: "never" }],
+            ["json", { outputFile: "test-results/results.json" }],
+          ],
   use: {
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
@@ -115,6 +147,7 @@ export default defineConfig({
     timezoneId: "Asia/Dubai",
   },
   projects: [
+    ...(only === "api" ? apiProjects : []),
     ...(only === "journeys" ? journeyProjects : []),
     {
       name: "console-setup",
@@ -206,7 +239,7 @@ export default defineConfig({
     },
   ],
   webServer:
-    only === "journeys"
+    only === "journeys" || only === "api"
       ? []
       : only === "console"
         ? [consoleServer]

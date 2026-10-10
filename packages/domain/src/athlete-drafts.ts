@@ -17,6 +17,7 @@ import {
   type DocumentDraft,
 } from "./athletes";
 import type { Id, IsoDate } from "./ids";
+import { formatDisplayId, parseDisplayId } from "./records";
 import type {
   CommunicationPrefs,
   ConsentKind,
@@ -292,6 +293,8 @@ export const IMPORT_COLUMNS = [
   "relationship",
   "team",
   "jersey",
+  /** The athlete's display id (ATH-000123) from an export: marks a row that already exists. */
+  "id",
 ] as const;
 export type ImportColumn = (typeof IMPORT_COLUMNS)[number];
 export const REQUIRED_IMPORT_COLUMNS: readonly ImportColumn[] = [
@@ -348,6 +351,8 @@ export interface ImportContext {
   })[];
   /** Athletes already in the academy (duplicate check on name + date of birth). */
   existing: readonly { firstName: string; lastName: string; dateOfBirth: IsoDate }[];
+  /** Display ids (ATH-000123) of this academy's athletes, for rows that carry an `id`. */
+  existingDisplayIds?: ReadonlySet<string>;
   today: IsoDate;
 }
 
@@ -370,6 +375,19 @@ function parseDate(s: string): IsoDate | null {
 
 const dupKey = (first: string, last: string, dob: string) =>
   `${first.trim().toLowerCase()}|${last.trim().toLowerCase()}|${dob}`;
+
+/** The athlete display ids (normalised, ATH-000123) an import file's `id` column carries. */
+export function importDisplayIds(text: string): string[] {
+  const parsed = parseCsv(text);
+  const col = parsed[0]?.cells.findIndex((h) => h.trim().toLowerCase() === "id") ?? -1;
+  if (col < 0) return [];
+  const out = new Set<string>();
+  for (const { cells } of parsed.slice(1)) {
+    const ref = parseDisplayId(cells[col] ?? "");
+    if (ref?.type === "athlete") out.add(formatDisplayId("athlete", ref.seq));
+  }
+  return [...out];
+}
 
 /**
  * Parses and validates a CSV of athletes into typed rows plus per-row errors —
@@ -419,6 +437,25 @@ export function validateAthleteImport(text: string, ctx: ImportContext): ImportR
     const get = (c: ImportColumn) => raw[c]?.trim() ?? "";
     const errors: FieldError[] = [];
     const warnings: FieldError[] = [];
+
+    // An exported file carries each athlete's display id: such a row is already in the academy.
+    const idCell = get("id");
+    if (idCell) {
+      const ref = parseDisplayId(idCell);
+      const display = ref?.type === "athlete" ? formatDisplayId("athlete", ref.seq) : null;
+      if (!display)
+        errors.push({ field: "id", message: `"${idCell}" isn't an athlete ID (ATH-000123)` });
+      else if (ctx.existingDisplayIds?.has(display))
+        errors.push({
+          field: "id",
+          message: `${display} is already in the academy — edit the athlete instead`,
+        });
+      else
+        errors.push({
+          field: "id",
+          message: `No athlete has the ID ${display} here — leave ID empty for a new athlete`,
+        });
+    }
 
     const firstName = get("first_name");
     const lastName = get("last_name");

@@ -1,5 +1,4 @@
 import type { ActivityComment, AuditEventView, FileRef } from "@academorix/api";
-import { isApiError } from "@academorix/api";
 import {
   useActivityMentionable,
   useAddActivityComment,
@@ -29,6 +28,7 @@ import {
 import { EmojiReactionButton } from "@heroui-pro/react/emoji-reaction-button";
 import { Timeline } from "@heroui-pro/react/timeline";
 import {
+  AlertDialog,
   Button,
   Chip,
   Dropdown,
@@ -45,6 +45,8 @@ import { actionLabel, changeSummary, roleLabel } from "@/components/dashboard/au
 import { EntityCombobox } from "@/components/dashboard/pickers";
 import { useI18n } from "@/lib/i18n";
 
+import { EmptyState } from "../empty-state";
+import { ErrorState } from "../error-state";
 import { FileDropzone } from "../files/file-dropzone";
 import { notify } from "../notify";
 
@@ -108,7 +110,9 @@ export function ActivityPanel({
     return m;
   }, [pages]);
   const entries = useMemo<Entry[]>(() => {
-    const comments = pages.flatMap((p) => p.comments);
+    // Pinned threads show once, in the Pinned block above the timeline.
+    const pinned = new Set(pages[0]?.pinned.map((c) => c.id));
+    const comments = pages.flatMap((p) => p.comments).filter((c) => !pinned.has(c.id));
     const out: Entry[] = comments.map((c) => ({ kind: "comment", at: c.createdAt, comment: c }));
     if (history && withHistory && h.data)
       for (const e of h.data.items)
@@ -124,14 +128,7 @@ export function ActivityPanel({
         <Skeleton className="h-12 w-full rounded-lg" />
       </div>
     );
-  if (q.isError)
-    return (
-      <p className="type-small text-muted" role="status">
-        {isApiError(q.error) && q.error.code === "permission_denied"
-          ? t("console.activity.denied")
-          : t("console.activity.failed")}
-      </p>
-    );
+  if (q.isError) return <ErrorState compact error={q.error} onRetry={() => void q.refetch()} />;
 
   return (
     <section aria-label={t("console.activity.title")} className="space-y-4">
@@ -152,7 +149,7 @@ export function ActivityPanel({
       <div className="flex items-center justify-between gap-2">
         <span className="type-small text-muted">
           {t("console.activity.count", {
-            count: entries.filter((e) => e.kind === "comment").length,
+            count: entries.filter((e) => e.kind === "comment").length + (first?.pinned.length ?? 0),
           })}
         </span>
         {history ? (
@@ -187,10 +184,10 @@ export function ActivityPanel({
                   <Timeline.Connector />
                 </Timeline.Rail>
                 <Timeline.Content>
-                  <button
-                    className="w-full rounded-md px-2 py-1 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
-                    type="button"
-                    onClick={() => setOpenEvent(e.event)}
+                  <Button
+                    className="h-auto w-full flex-col items-start gap-0 whitespace-normal px-2 py-1 text-start font-normal"
+                    variant="ghost"
+                    onPress={() => setOpenEvent(e.event)}
                   >
                     <span className="block text-sm font-medium">{actionLabel(e.event)}</span>
                     <span className="type-small block text-muted">
@@ -200,14 +197,19 @@ export function ActivityPanel({
                     <span className="type-small line-clamp-2 block">
                       {changeSummary(t, e.event)}
                     </span>
-                  </button>
+                  </Button>
                 </Timeline.Content>
               </Timeline.Item>
             ),
           )}
         </Timeline>
-      ) : (
-        <p className="type-small text-muted">{t("console.activity.empty")}</p>
+      ) : first?.pinned.length ? null : (
+        <EmptyState
+          className="py-6"
+          pictogram="message"
+          title={t("console.activity.empty")}
+          why={t("console.activity.emptyWhy")}
+        />
       )}
       {q.hasNextPage ? (
         <Button
@@ -249,12 +251,16 @@ function CommentView({
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [replying, setReplying] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const state = useSetActivityCommentState();
   const act = (action: "resolve" | "reopen" | "pin" | "unpin" | "delete") =>
     state.mutate(
       { id: c.id, action },
       {
-        onSuccess: () => notify.success(done[action]),
+        onSuccess: () => {
+          setConfirmDelete(false);
+          notify.success(done[action]);
+        },
         onError: (e) => notify.apiError(e),
       },
     );
@@ -307,6 +313,7 @@ function CommentView({
                 aria-label={t("console.activity.actions")}
                 onAction={(k) => {
                   if (k === "edit") setEditing(true);
+                  else if (k === "delete") setConfirmDelete(true);
                   else act(k as "resolve" | "reopen" | "pin" | "unpin" | "delete");
                 }}
               >
@@ -338,6 +345,27 @@ function CommentView({
           </Dropdown>
         ) : null}
       </header>
+      <AlertDialog.Backdrop isOpen={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialog.Container>
+          <AlertDialog.Dialog className="sm:max-w-[420px]">
+            <AlertDialog.Header>
+              <AlertDialog.Icon status="danger" />
+              <AlertDialog.Heading>{t("console.activity.deleteTitle")}</AlertDialog.Heading>
+            </AlertDialog.Header>
+            <AlertDialog.Body>
+              <p className="text-sm text-muted">{t("console.activity.deleteBody")}</p>
+            </AlertDialog.Body>
+            <AlertDialog.Footer>
+              <Button slot="close" variant="tertiary">
+                {t("console.records.cancel")}
+              </Button>
+              <Button isPending={state.isPending} variant="danger" onPress={() => act("delete")}>
+                {t("console.activity.delete")}
+              </Button>
+            </AlertDialog.Footer>
+          </AlertDialog.Dialog>
+        </AlertDialog.Container>
+      </AlertDialog.Backdrop>
       {c.deleted ? (
         <p className="type-small italic text-muted">{t("console.activity.deleted")}</p>
       ) : editing ? (

@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { activity } from "~encore/clients";
 
 import { authAs, grant, idem } from "../lib/testing";
-import { CommentRow, RecordQrRow, RecordRefRow } from "./entities";
+import { CommentRow, ReactionRow, RecordQrRow, RecordRefRow } from "./entities";
 import { getOrm } from "./orm";
 import { activityWorld, type ActivityWorld } from "./test-world";
 
@@ -30,6 +30,10 @@ beforeAll(async () => {
       { authData: A.owner },
     )
   ).id;
+  await activity.setReaction(
+    { id: commentId, idempotencyKey: idem(), emoji: "👍", on: true },
+    { authData: A.owner },
+  );
   const q = await activity.issueRecordQr(
     { idempotencyKey: idem(), publicId: team },
     { authData: A.owner },
@@ -106,16 +110,23 @@ describe("isolation", () => {
   it("RLS fails closed: without the tenant set, no rows", async () => {
     const orm = await getOrm();
     const conn = orm.em.fork().getConnection();
-    for (const table of ["activity_comments", "record_refs", "record_qr_tokens"]) {
+    for (const table of [
+      "activity_comments",
+      "activity_reactions",
+      "record_refs",
+      "record_qr_tokens",
+    ]) {
       const rows = await conn.execute<{ n: string }[]>(`SELECT count(*)::text AS n FROM ${table}`);
       expect(rows[0]!.n, table).toBe("0");
     }
     const mine = await withTenant(orm, { tenantID: A.tenantId }, async (em) => ({
       comments: await em.count(CommentRow, {}),
+      reactions: await em.count(ReactionRow, {}),
       refs: await em.count(RecordRefRow, {}),
       qr: await em.count(RecordQrRow, {}),
     }));
     expect(mine.comments).toBeGreaterThan(0);
+    expect(mine.reactions).toBeGreaterThan(0);
     expect(mine.refs).toBeGreaterThan(0);
     expect(mine.qr).toBeGreaterThan(0);
   });

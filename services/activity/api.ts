@@ -35,8 +35,10 @@ import { ensureRefs, recordOf } from "./records";
  *   PUT  /activity/comments/:id/reactions                  set one reaction on / off (idempotent)
  *   GET  /activity/mentionable                             who a comment can mention
  *
- * Readers: members with `console.workspace` (the academy workspace). A record is its type +
- * public id; this service never reads the record itself. Every write is audited with ids only —
+ * Readers: members with `console.workspace` granted at the academy root. A record is its type +
+ * public id; this service never reads the record itself, so it can't tell which branch a record
+ * sits in — a branch-limited grant would otherwise reach another branch's threads (bodies may
+ * name a child). Until the owners expose a per-record read check, Activity is root-only. Every write is audited with ids only —
  * a body never enters the audit log or a notification.
  */
 
@@ -74,9 +76,9 @@ export interface ActivityPageWire {
   canModerate: boolean;
 }
 
-const reader = (a: AuthData) => requirePermission(a, "console.workspace", null);
-const moderator = (a: AuthData) => can(a, "settings.tenant.edit", null);
 const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";
+const reader = (a: AuthData) => requirePermission(a, "console.workspace", rootOf(a));
+const moderator = (a: AuthData) => can(a, "settings.tenant.edit", rootOf(a));
 
 function entity(entityType: string, entityId: string): RecordType {
   if (!isRecordType(entityType)) throw APIError.invalidArgument("unknown record type");
@@ -427,8 +429,9 @@ export const setCommentState = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "setCommentState", key: req.idempotencyKey },
         async () => {
-          const { wire, saved, changed } = await inComment(a, req.id, async (em, row) => {
+          const { wire, saved, changed, hadFiles } = await inComment(a, req.id, async (em, row) => {
             if (row.deletedAt) throw APIError.failedPrecondition("This comment was deleted");
+            const withFiles = action === "delete" && row.attachments.length > 0;
             const now = new Date();
             let didChange = false;
             if (action === "delete") {
@@ -437,6 +440,7 @@ export const setCommentState = api(
               row.deletedAt = now;
               row.body = "";
               row.mentions = [];
+              row.attachments = [];
               row.pinnedAt = null;
               row.pinnedBy = null;
               didChange = true;
@@ -452,8 +456,16 @@ export const setCommentState = api(
               row.pinnedBy = action === "pin" ? (row.pinnedBy ?? a.displayName) : null;
             }
             await em.flush();
-            return { wire: (await wires(em, a, [row]))[0]!, saved: row, changed: didChange };
+            return {
+              wire: (await wires(em, a, [row]))[0]!,
+              saved: row,
+              changed: didChange,
+              hadFiles: withFiles,
+            };
           });
+          // A deleted comment's files go with it: no one can download them afterwards.
+          if (hadFiles)
+            await files.removeOwnedFiles({ ownerId: saved.id, purpose: "activity_attachment" });
           if (changed)
             await recordAudit(a, a.tenantID, {
               action: STATE_AUDIT[action],
@@ -480,25 +492,29 @@ export const setReaction = api(
       reader(a);
       if (!(ACTIVITY_REACTIONS as readonly string[]).includes(req.emoji))
         throw APIError.invalidArgument("unknown reaction");
-      // Setting a reaction on / off is idempotent by nature (one row per user × emoji).
+      // Setting a reaction on / off is idempotent by nature (one row per user × emoji); two
+      // concurrent toggles meet at the unique index, so each is a single conflict-safe statement.
       return inComment(a, req.id, async (em, row) => {
         if (row.deletedAt) throw APIError.failedPrecondition("This comment was deleted");
-        const existing = await em.findOne(ReactionRow, {
-          commentId: row.id,
-          userId: a.userID as never,
-          emoji: req.emoji,
-        });
-        if (req.on && !existing)
-          em.create(ReactionRow, {
-            id: randomUUID(),
-            tenantId: a.tenantID as never,
+        if (req.on)
+          await em.execute(
+            `INSERT INTO activity_reactions (id, tenant_id, comment_id, user_id, emoji, created_at)
+             VALUES (?, ?, ?, ?, ?, now())
+             ON CONFLICT (tenant_id, comment_id, user_id, emoji) DO NOTHING`,
+            [
+              randomUUID(),
+              fromPublicId("tenant", a.tenantID),
+              fromPublicId("activityComment", row.id),
+              fromPublicId("user", a.userID),
+              req.emoji,
+            ],
+          );
+        else
+          await em.nativeDelete(ReactionRow, {
             commentId: row.id,
             userId: a.userID as never,
             emoji: req.emoji,
-            createdAt: new Date(),
           });
-        if (!req.on && existing) em.remove(existing);
-        await em.flush();
         return (await wires(em, a, [row]))[0]!;
       });
     }),

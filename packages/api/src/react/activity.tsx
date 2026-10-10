@@ -20,13 +20,82 @@ export const activityKeys = {
   mentionable: ["activity", "mentionable"] as const,
 };
 
-/** The display id of a record (`ATH-000123`); `null` to wait for an id. */
+type RefLoader = (publicId: string) => Promise<RecordRef | null>;
+const loaders = new WeakMap<Pick<ActivityApi, "recordRefs">, RefLoader>();
+
+/**
+ * One `PUT /records/refs` per tick for every display id asked for in it (chunks of 100): a list
+ * page that renders a <DisplayId> per row makes one request, not one per row.
+ */
+export function recordRefLoader(api: Pick<ActivityApi, "recordRefs">): RefLoader {
+  const known = loaders.get(api);
+  if (known) return known;
+  type Waiter = { resolve: (r: RecordRef | null) => void; reject: (e: unknown) => void };
+  let pending = new Map<string, Waiter[]>();
+  const flush = async () => {
+    const batch = pending;
+    pending = new Map();
+    const ids = [...batch.keys()];
+    for (let i = 0; i < ids.length; i += 100) {
+      const chunk = ids.slice(i, i + 100);
+      try {
+        const refs = new Map((await api.recordRefs(chunk)).map((r) => [r.publicId, r]));
+        for (const id of chunk) for (const w of batch.get(id)!) w.resolve(refs.get(id) ?? null);
+      } catch (e) {
+        for (const id of chunk) for (const w of batch.get(id)!) w.reject(e);
+      }
+    }
+  };
+  const load: RefLoader = (publicId) =>
+    new Promise((resolve, reject) => {
+      if (!pending.size) setTimeout(() => void flush(), 0);
+      pending.set(publicId, [...(pending.get(publicId) ?? []), { resolve, reject }]);
+    });
+  loaders.set(api, load);
+  return load;
+}
+
+/** The display id of a record (`ATH-000123`); `null` to wait for an id. Batched per tick. */
 export const useRecordRef = (publicId: string | null | undefined) => {
   const api = useApi();
   return useQuery({
     queryKey: recordKeys.ref(publicId ?? ""),
-    queryFn: async () => (await api.recordRefs([publicId!]))[0] ?? null,
+    queryFn: () => recordRefLoader(api)(publicId!),
     enabled: Boolean(publicId),
+    staleTime: Infinity,
+    retry: false,
+  });
+};
+
+/**
+ * Display ids for many records at once (a CSV export): batched, and each one cached for the
+ * <DisplayId>s on screen. Resolves to publicId → display id.
+ */
+export const useLoadRecordRefs = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return async (publicIds: readonly string[]): Promise<Map<string, string>> => {
+    const load = recordRefLoader(api);
+    const refs = await Promise.all(
+      [...new Set(publicIds)].map((id) =>
+        qc.fetchQuery({
+          queryKey: recordKeys.ref(id),
+          queryFn: () => load(id),
+          staleTime: Infinity,
+        }),
+      ),
+    );
+    return new Map(refs.flatMap((r) => (r ? [[r.publicId, r.displayId] as const] : [])));
+  };
+};
+
+/** A display id typed into a list's search, resolved to its record; null input waits. */
+export const useRecordByDisplayId = (displayId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["records", "byDisplayId", displayId ?? ""] as const,
+    queryFn: () => api.resolveRecordRef(displayId!),
+    enabled: Boolean(displayId),
     staleTime: Infinity,
     retry: false,
   });

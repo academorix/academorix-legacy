@@ -5,7 +5,7 @@ import { Bell, PersonPlus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate } from "react-router";
 
 import {
   GatedButton,
@@ -17,6 +17,8 @@ import {
   type BulkAction,
   type ResourceColumn,
 } from "./crud";
+import { useOpenRecord } from "@/components/platform/records/use-open-record";
+
 import { SummariseChip, useAssistantContext } from "./assistant";
 import { useConsoleList, type TeamRecord } from "./refine";
 import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./format";
@@ -111,10 +113,8 @@ export function TeamsView() {
     list,
   });
   // `?open=<team id>` opens a team's drawer (record links, ⌘K, QR codes).
-  const [params] = useSearchParams();
-  const [openId, setOpenId] = useState<string | null>(() => params.get("open"));
+  const [, setOpenId, selected] = useOpenRecord(teams.rows, (r) => r.team.id);
   const navigate = useNavigate();
-  const selected = teams.rows?.find((r) => r.team.id === openId) ?? null;
 
   const rows = teams.rows ?? [];
   const sports = [...new Set(rows.map((r) => r.team.sportKey))];
@@ -229,6 +229,7 @@ export function TeamsView() {
             match: (r, v) => r.branchName === v,
           },
         ]}
+        displayId={(r) => r.team.id}
         getRowId={(r) => r.team.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={teams}

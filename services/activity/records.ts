@@ -132,6 +132,36 @@ export const resolveRecordRef = api(
     }),
 );
 
+/**
+ * Internal: which of these display ids exist in the caller's academy (lookup only, never
+ * assigns). An owner service checks the ids an import file carries (people, athlete import).
+ */
+export const lookupRecordRefs = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/records/refs/lookup" },
+  async (req: { displayIds: string[] }): Promise<{ refs: RecordRefWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (req.displayIds.length > 1000) throw APIError.invalidArgument("at most 1000 ids");
+      const parsed = req.displayIds.flatMap((d) => {
+        const p = parseDisplayId(d);
+        return p ? [p] : [];
+      });
+      if (!parsed.length) return { refs: [] };
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.find(RecordRefRow, {
+          $or: parsed.map((p) => ({ recordType: p.type, seq: p.seq })),
+        }),
+      );
+      return {
+        refs: rows.map((r) => ({
+          type: r.recordType,
+          publicId: r.publicId,
+          displayId: formatDisplayId(r.recordType as RecordType, r.seq),
+        })),
+      };
+    }),
+);
+
 // --- QR tokens -------------------------------------------------------------------------------------
 
 export interface RecordQrWire {

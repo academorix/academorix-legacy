@@ -37,7 +37,7 @@ interface ImportValues {
 
 const TEMPLATE = [
   IMPORT_COLUMNS.join(","),
-  "Omar,Haddad,2014-03-09,male,Rania,Haddad,rania.haddad@example.com,+971500000001,mother,U12 Boys,7",
+  "Omar,Haddad,2014-03-09,male,Rania,Haddad,rania.haddad@example.com,+971500000001,mother,U12 Boys,7,",
 ].join("\r\n");
 
 function UploadStep({ values, set, errors, showErrors }: StepRenderProps<ImportValues, null>) {
@@ -60,7 +60,7 @@ function UploadStep({ values, set, errors, showErrors }: StepRenderProps<ImportV
       <StepNote>
         {t("console.athletes.import.rowsNote", { max: MAX_IMPORT_ROWS })}{" "}
         <span className="type-data">{IMPORT_COLUMNS.join(", ")}</span>.{" "}
-        {t("console.athletes.import.formatNote")}
+        {t("console.athletes.import.formatNote")} {t("console.athletes.import.idNote")}
       </StepNote>
       <div className="flex flex-wrap items-center gap-2">
         <input

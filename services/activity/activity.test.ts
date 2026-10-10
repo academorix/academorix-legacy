@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { activity } from "~encore/clients";
 
-import { idem } from "../lib/testing";
+import { authAs, grant, idem } from "../lib/testing";
 import { verifyQrToken } from "./secrets";
 import { activityWorld, type ActivityWorld } from "./test-world";
 
@@ -36,6 +36,15 @@ describe("display ids", () => {
     await expect(
       activity.resolveRecordRef({ displayId: "ATH-000099" }, as(W.owner)),
     ).rejects.toMatchObject({ code: "not_found" });
+    // The internal lookup (import files) finds assigned ids only and never assigns one.
+    const found = await activity.lookupRecordRefs(
+      { displayIds: ["ATH-000002", "ath-1", "ATH-000777", "nope"] },
+      as(W.owner),
+    );
+    expect(found.refs.map((r) => r.displayId).sort()).toEqual(["ATH-000001", "ATH-000002"]);
+    expect(
+      (await activity.lookupRecordRefs({ displayIds: ["ATH-000003"] }, as(W.owner))).refs,
+    ).toEqual([]);
   });
 
   it("refuses ids that are not records", async () => {
@@ -202,7 +211,8 @@ describe("comments", () => {
     const c = await add(W.owner, "React to me");
     const set = (who: ActivityWorld["owner"], emoji: string, on: boolean) =>
       activity.setReaction({ id: c.id, idempotencyKey: idem(), emoji, on }, as(who));
-    await set(W.owner, "👍", true);
+    // Two concurrent toggles of the same reaction both succeed and leave one row.
+    await Promise.all([set(W.owner, "👍", true), set(W.owner, "👍", true)]);
     await set(W.owner, "👍", true);
     const r = await set(W.admin, "👍", true);
     expect(r.reactions).toEqual([{ emoji: "👍", count: 2, mine: true }]);
@@ -220,5 +230,17 @@ describe("comments", () => {
     await expect(activity.mentionable(as(W.coach))).rejects.toMatchObject({
       code: "permission_denied",
     });
+  });
+
+  it("a branch-limited admin can't reach Activity (records may sit in another branch)", async () => {
+    const branchAdmin = authAs({
+      tenantID: W.tenantId,
+      userID: newPublicId("user"),
+      grants: [grant("admin", `${W.rootPath}.branch_a`)],
+    });
+    await expect(
+      activity.recordActivity({ entityType: "athlete", entityId: athlete }, as(branchAdmin)),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(add(branchAdmin, "hi")).rejects.toMatchObject({ code: "permission_denied" });
   });
 });

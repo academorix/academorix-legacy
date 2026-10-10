@@ -2,7 +2,7 @@ import type { AdminStaffRow } from "@academorix/api";
 import { sport } from "@academorix/domain";
 import { Envelope, Handset } from "@gravity-ui/icons";
 import { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate } from "react-router";
 
 import {
   GatedButton,
@@ -17,6 +17,7 @@ import { useConsoleList, type StaffRecord } from "./refine";
 import { COACH_TITLES, STAFF_TITLE, initialsOf } from "./labels";
 import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
+import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/lib/i18n";
 import { StaffPhoto } from "./staff/staff-photo";
 import { InitialsAvatar } from "./ui";
@@ -131,9 +132,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
   });
   const navigate = useNavigate();
   // `?open=<staff id>` opens a staff member's drawer (record links, ⌘K, QR codes).
-  const [params] = useSearchParams();
-  const [openId, setOpenId] = useState<string | null>(() => params.get("open"));
-  const selected = staff.rows?.find((r) => r.staff.id === openId) ?? null;
+  const [, setOpenId, selected] = useOpenRecord(staff.rows, (r) => r.staff.id);
   const titles = [...new Set((staff.rows ?? []).map((r) => r.staff.title))];
   const sports = [...new Set((staff.rows ?? []).flatMap((r) => r.staff.sports))];
 
@@ -181,6 +180,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
             match: (r, v) => r.staff.sports.some((k) => k === v),
           },
         ]}
+        displayId={(r) => r.staff.id}
         getRowId={(r) => r.staff.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={staff}

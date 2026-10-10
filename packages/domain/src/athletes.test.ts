@@ -25,6 +25,7 @@ import {
   statusAfter,
   transferKind,
   validateAthleteDraft,
+  importDisplayIds,
   validateAthleteImport,
   validateCommunicationPrefs,
   validateDocumentDraft,
@@ -630,6 +631,23 @@ describe("CSV import", () => {
     expect(by(9).errors[0]!.message).toMatch(/full/);
     expect(r.valid).toBe(2);
     expect(r.invalid).toBe(6);
+  });
+  it("reads the ID column of an export: an existing athlete is refused, a new row leaves it empty", () => {
+    const csv = [
+      "ID,first_name,last_name,date_of_birth,gender",
+      "ath-12,Grown,One,1990-01-01,male",
+      "ATH-000099,Grown,Two,1990-01-01,male",
+      "TEM-000001,Grown,Three,1990-01-01,male",
+      ",Grown,Four,1990-01-01,male",
+    ].join("\n");
+    const r = validateAthleteImport(csv, { ...ctx, existingDisplayIds: new Set(["ATH-000012"]) });
+    expect(importDisplayIds(csv)).toEqual(["ATH-000012", "ATH-000099"]);
+    expect(r.ignoredColumns).toEqual([]);
+    expect(r.rows[0]!.errors[0]!.message).toMatch(/ATH-000012 is already in the academy/);
+    expect(r.rows[1]!.errors[0]!.message).toMatch(/No athlete has the ID ATH-000099/);
+    expect(r.rows[2]!.errors[0]!.message).toMatch(/isn't an athlete ID/);
+    expect(r.rows[3]!.row).not.toBeNull();
+    expect(r.valid).toBe(1);
   });
   it("refuses a file without the required columns, and minors without a guardian", () => {
     expect(validateAthleteImport("name,dob\nA,2017-01-01", ctx).fileErrors[0]).toMatch(

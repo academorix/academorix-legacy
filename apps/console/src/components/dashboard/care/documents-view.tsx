@@ -29,6 +29,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/lib/i18n";
 
 import { Bound, Facts, NoAccess, NotePrompt } from "../commerce/kit";
@@ -229,9 +230,7 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
   const reminders = useRunExpiryReminders();
   const [rejecting, setRejecting] = useState<QueueDocument | null>(null);
   // A document's display id + Activity (spec 056); `?open=<document id>` opens it from a link.
-  const [params] = useSearchParams();
-  const [openId, setOpenId] = useState<string | null>(() => params.get("open"));
-  const opened = rows.data?.find((d) => d.id === openId) ?? null;
+  const [, setOpenId, opened] = useOpenRecord(rows.data, (d) => d.id);
   const actions: RowAction<QueueDocument>[] = [
     {
       id: "verify",
@@ -328,6 +327,7 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
             match: (d, v) => v === ALL || d.state === v,
           },
         ]}
+        displayId={(d) => d.id}
         getRowId={(d) => d.id}
         resource={resource}
         rowActions={actions}

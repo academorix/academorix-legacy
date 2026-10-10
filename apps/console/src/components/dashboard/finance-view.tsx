@@ -2,9 +2,10 @@ import type { AdminInvoiceRow } from "@academorix/api";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
 import { Bell, CircleXmark, CreditCard } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate } from "react-router";
 import { useMemo, useState } from "react";
 
+import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useI18n } from "@/lib/i18n";
 
 import {
@@ -305,13 +306,11 @@ export function FinanceView() {
   const can = useInvoiceCan();
   const remind = useRemind();
   // `?open=<invoice id>` opens an invoice's drawer (record links, ⌘K, QR codes).
-  const [params] = useSearchParams();
-  const [openId, setOpenId] = useState<string | null>(() => params.get("open"));
   const [paying, setPaying] = useState<AdminInvoiceRow | null>(null);
   const [voiding, setVoiding] = useState<readonly AdminInvoiceRow[]>([]);
   const [status, setStatus] = useState<string>(ALL);
   const toggle = filterToggle(status, setStatus);
-  const selected = invoices.rows?.find((r) => r.id === openId) ?? null;
+  const [, setOpenId, selected] = useOpenRecord(invoices.rows, (r) => r.id);
 
   const summary = useMemo(() => {
     const all = invoices.rows ?? [];
@@ -413,6 +412,7 @@ export function FinanceView() {
             onChange: setStatus,
           },
         ]}
+        displayId={(r) => r.id}
         getRowId={(r) => r.id}
         initialSort={{ column: "due", direction: "descending" }}
         resource={invoices}

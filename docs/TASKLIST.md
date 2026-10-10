@@ -584,7 +584,7 @@ Owner: C unless noted. Everything ships working end to end — no stubs or "comi
 | X.31 | Team selectors with team avatar / logo, sport, age group (one TeamPicker) | P2 | C | [~] ux-wave-a `staff-coach` |
 | X.32 | History = HeroUI Pro Timeline everywhere | P1 | C | [~] ux-wave-a `people` |
 | X.33 | Collaboration capability: Activity (timeline + comments, mentions, replies, attachments, reactions, edit / delete / resolve / pin) on every relevant entity (D10) | P1 | C | [x] `services/activity` + `ActivityPanel` (athlete, team, session, document, invoice, order, staff, coach) |
-| X.34 | Global ID day one: display id per entity type, Copy ID everywhere, in URLs / search / ⌘K / audit / import-export / QR (signed token) (D8); Global ID link end to end | P0 | C | [~] display ids (`ATH-000123`, per tenant) + Copy ID on the 8 Activity records, `/r/<id>` URLs, ⌘K, revocable signed QR tokens done; list search, audit view, import / export columns and the Global ID link (S.5, blocked on L.36) open |
+| X.34 | Global ID day one: display id per entity type, Copy ID everywhere, in URLs / search / ⌘K / audit / import-export / QR (signed token) (D8); Global ID link end to end | P0 | C | [~] display ids (`ATH-000123`, per tenant) with Copy ID on record drawers **and list rows** (athletes, teams, staff / coaches, documents, invoices, orders, seasons — batched, one request per page), `/r/<id>` URLs, ⌘K, list search by display id (athletes server-side), audit log + event drawer, CSV export `ID` column and athlete import reading it back (existing ids refused), revocable signed QR tokens done; only the Global ID link (S.5) open — blocked on L.36 |
 
 ### 10C. Academy structure
 

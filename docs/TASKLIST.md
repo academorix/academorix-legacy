@@ -337,3 +337,132 @@ Route · permissions · loading/empty/error · responsive · a11y · theme + dar
 6. Brand override depth (043 Q1) · 7. Collaboration phasing (047 Q1) · 8. Marketing managed vs BYO (048)
 9. Max session lifetime, protected 2FA roles + grace (044) · 10. Founding offer expiry + referral reward
 11. Help-centre host · 12. Maps provider · 13. AI inference location / spend cap (when scheduled)
+
+---
+
+## 10. Console UX standard — owner review 2026-10-10 (spec 056)
+
+Source: `docs/specs/056-console-ux-standard/brief.md` (governing standard) + `decisions.md` (D1–D13).
+Owner: C unless noted. Everything ships working end to end — no stubs or "coming soon".
+
+### 10A. Platform shell and design system
+
+| # | Task | P | Owner | Status |
+|---|---|---|---|---|
+| X.1 | App shell on HeroUI Pro App Layout: collapsible + auto-collapse sidebar, persistent preference, obvious toggle, right contextual sidebar, stronger academy switcher + logo | P1 | C | [ ] |
+| X.2 | Header component: sidebar toggle, academy switcher, breadcrumb, ⌘K, **language switcher in the header**, account menu (account only) | P1 | C | [ ] |
+| X.3 | Preferences drawer: appearance, density (comfortable / compact / dense), sidebar mode, language, digits, date, time, timezone — global | P1 | C | [ ] |
+| X.4 | Mobile web: sheets for nav, filters, account, preferences, search, column customizer, multi-step flows | P1 | C | [ ] |
+| X.5 | Command center v2 (Raycast-like): entities, actions, recent, frequent, contextual commands per page, help, `Kbd` on every shortcut, AI-ready command registry | P1 | C | [ ] |
+| X.6 | Page layout standard: header (title, subtitle, actions) → KPI group → action bar (search, filters, view, bulk) → content, on every CRUD page | P1 | C | [ ] |
+| X.7 | KPI groups on every relevant CRUD (trends, warnings, capacity, utilisation…), composable | P1 | C | [ ] |
+| X.8 | Tables: one system — pagination 10/20/50/100 + page numbers + "Showing x–y of n", sort, filter, density, responsive | P1 | C | [ ] |
+| X.9 | Shared column customizer (show / hide, dnd-kit reorder, rename, reset) | P1 | C | [ ] |
+| X.10 | Actions: page / bulk / row separation; row menus with icons, danger separated | P1 | C | [ ] |
+| X.11 | Status semantics: status vs eligibility vs attention as separate token sets; brand sport colours authoritative | P1 | C | [ ] |
+| X.12 | Radius from brand tokens on every component; dark-mode surface hierarchy (background / surface / elevated / card / border / hover / selected) | P1 | C | [ ] |
+| X.13 | Toasts themed via HeroUI variants (contrast, close, icon, placement); warning looks like a warning | P2 | C | [ ] |
+| X.14 | Drawer primitive (header back/title/context/close · sub-header tabs/steps · content · footer) with `sm md lg xl full` widths only | P0 | C | [ ] |
+| X.15 | `DrawerStack`: layered sheets (scaled, shadowed, dimmed), Escape/backdrop closes top only, unsaved-changes prompt, Cancel returns to the drawer below | P0 | C | [ ] |
+| X.16 | Drawer-vs-page rule applied everywhere (D1) — season detail stays a page, contextual CRUD in drawers | P1 | C | [ ] |
+| X.17 | Import drawer stepper (Upload → Map → Validate → Confirm → Complete) used by every import | P1 | C | [ ] |
+| X.18 | Forms: ComboBox for every select with real option volume; grouped sections instead of toggle lists; toggle labels on the same line; info popovers | P0 | C | [ ] |
+| X.19 | Error messages: backend-authoritative, actionable, translated (en/ar/ru), mapped to fields; audit every message | P1 | C | [ ] |
+| X.20 | Performance pass: interaction latency, DOM size, re-renders, waterfalls, caching / invalidation, optimistic updates — no refresh ever needed | P0 | C | [ ] |
+| X.21 | Auth refinement: academy discovery layout, card hierarchy, back button consistency, magic link / Google / Apple / passkeys where available | P1 | C | [ ] |
+| X.22 | Help & support centre: FAQ, topics, tutorials, getting started, contact (phone / email / WhatsApp), contextual help, banners + illustrations; data-driven library (100–150 topics) managed in Studio | P2 | C → G content | [ ] |
+| X.23 | Dashboard Studio per role: widget library, add / remove / reorder / resize / configure, saved layouts | P1 | C | [ ] |
+| X.24 | Fix broken interactions found in review: non-working toggles (athlete), squad drag / sort, summary shifting | P0 | C | [ ] |
+
+### 10B. People 360
+
+| # | Task | P | Owner | Status |
+|---|---|---|---|---|
+| X.25 | People 360 shell shared by athlete / guardian / staff / coach (cover, avatar, name, status, •••, ID · role · org, tabs, footer) | P0 | C | [ ] |
+| X.26 | Athlete 360: wider, photo + cover, Global ID, team, age / category, guardians, documents, consents, enrollment, transfers (normal-width drawer), goals, billing with KPIs, attendance, performance, player card with photo, ••• with icons | P0 | C | [ ] |
+| X.27 | Guardians: relationship badges (Mother / Father / Primary / Emergency), stacked edit, wider grouped edit form, "All invoices" → Finance filtered by payer, better "Link a guardian", Cancel returns to the guardian drawer | P1 | C | [ ] |
+| X.28 | Documents: view (PDF), edit, replace (status becomes valid again), archive, delete where authorised, expiry, drop zone, metadata with info (type combobox, name, number, issued, expiry) | P0 | C | [ ] |
+| X.29 | Staff 360: documents, certificates, experience, CV, passport, visa, expiries, own expenses, payroll, salary, insurance, flights, annual benefits, compensation, timeline | P1 | C | [ ] |
+| X.30 | Coach 360: teams, matches, schedule, sessions, KPIs, performance, achievements, milestones, attendance, player outcomes, career timeline, certifications | P1 | C | [ ] |
+| X.31 | Team selectors with team avatar / logo, sport, age group (one TeamPicker) | P2 | C | [ ] |
+| X.32 | History = HeroUI Pro Timeline everywhere | P1 | C | [ ] |
+| X.33 | Collaboration capability: Activity (timeline + comments, mentions, replies, attachments, reactions, edit / delete / resolve / pin) on every relevant entity (D10) | P1 | C | [ ] |
+| X.34 | Global ID day one: display id per entity type, Copy ID everywhere, in URLs / search / ⌘K / audit / import-export / QR (signed token) (D8); Global ID link end to end | P0 | C | [ ] |
+
+### 10C. Academy structure
+
+| # | Task | P | Owner | Status |
+|---|---|---|---|---|
+| X.35 | Branch detail page: overview, map, opening hours, facilities, resources, teams, staff, capacity, maintenance, notes, activity | P1 | C | [ ] |
+| X.36 | Hierarchy tree with explicit node types (Academy → Branch → Facility → Sport → Team → Age group) | P1 | C | [ ] |
+| X.37 | Facilities: type, capacity, availability, opening hours with copy days / times, resources, maintenance, notes, status, history, icons; better edit view | P1 | C | [ ] |
+| X.38 | Regions: editable; name, country, branches, currency (searchable selectors) | P1 | C | [ ] |
+| X.39 | Seasons: lifecycle (upcoming / active / closed / archived) in subtitle + status; season page as a workspace | P2 | C | [ ] |
+| X.40 | Teams: unified drawer, table with KPIs, progress bars (capacity, attendance, registration, performance, season), coach, season | P1 | C | [ ] |
+| X.41 | Focus Mode for roster / attendance / sessions / match ops / live dashboards | P2 | C | [ ] |
+| X.42 | Real-time from backend events for attendance, roster, sessions, capacity, check-ins, trials, bookings | P1 | C | [ ] |
+| X.43 | Sessions / trials review end to end on the standard patterns | P1 | C | [ ] |
+| X.44 | 3D academy / facility view — deferred (D12), recorded | P3 | C | [ ] later |
+
+### 10D. Settings — revise every page
+
+| # | Task | P | Owner | Status |
+|---|---|---|---|---|
+| X.45 | Settings page standard: small hero banner + illustration, explanation, docs / video link, per-domain theme colour, info popovers, sticky Save · Discard bar | P1 | C | [ ] |
+| X.46 | Organization: invoicing entity refactor (who invoices whom), units & ID formats implemented | P1 | C | [ ] |
+| X.47 | Seasons & registration: system-wide season-registration settings only | P2 | C | [ ] |
+| X.48 | Notifications: categories, quiet hours, templates at scale (search / filter / paging) | P1 | C | [ ] |
+| X.49 | Safeguarding: explain DSL rota / ratios / pickup policy, paginated pickups, expiries, illustrations | P1 | C | [ ] |
+| X.50 | Locations vs facilities vs branches: one source, no duplication | P1 | C | [ ] |
+| X.51 | Calendar & sync: clear subscribe semantics, full calendar settings + integrations | P2 | C | [ ] |
+| X.52 | Language: translation management (override strings per academy), not only a picker | P2 | C | [ ] |
+| X.53 | Sports & terminology restructure with guidance | P2 | C | [ ] |
+| X.54 | Support & programme: toolbar toggle label alignment | P3 | C | [ ] |
+
+### 10E. Payments, commerce, finance, marketing
+
+| # | Task | P | Owner | Status |
+|---|---|---|---|---|
+| X.55 | Academorix Pay (Stripe Connect destination charges) + merchant wallet (derived ledger balance, payouts) (D6) | P0 | C + Y Stripe | [ ] |
+| X.56 | Payment methods as apps in the App directory; enabled ones appear in Payments; cards / methods shown properly | P1 | C | [ ] |
+| X.57 | Parent wallet settings + where wallet lives (Payments settings, Commerce views) | P1 | C | [ ] |
+| X.58 | Promotions engine: coupon codes + automatic discounts for sessions, memberships, programmes, products (D7) | P1 | C | [ ] |
+| X.59 | Referral programme: dashboard, rewards, mobile invite flow, landing-page join, under Marketing (D7) | P2 | C | [ ] |
+| X.60 | Order drawer wider with product image, variants, fulfilment; catalog / product management visible | P1 | C | [ ] |
+| X.61 | Payment plans labelled as instalments; clear active subscriptions | P2 | C | [ ] |
+| X.62 | Finance Overview first with extensive KPIs | P1 | C | [ ] |
+| X.63 | Invoice PDF in Arabic + English: view / print / download (D4) | P0 | C | [ ] |
+| X.64 | Finance navigation fixes: Payments link → payments (not orders), membership plan links | P1 | C | [ ] |
+| X.65 | Full payroll: staff + contractor / coach pay, benefits, payslips (D13) | P1 | C | [ ] |
+| X.66 | Expenses with drop zone (and every file field app-wide) | P1 | C | [ ] |
+
+### 10F. Forms, templates, website
+
+| # | Task | P | Owner | Status |
+|---|---|---|---|---|
+| X.67 | Form builder: versioned schema, dnd builder, conditional logic, renderer on web + native; used for registration, seasons, enrollment, applications, custom forms (D2) | P1 | C | [ ] |
+| X.68 | Document templates: Tiptap editor with variables, branding, versions, preview, publish, archive (D3, ADR) | P1 | C | [ ] |
+| X.69 | Tenant website app `apps/sites`: subdomain / custom-domain resolution, branding, menus, footer, sections, SEO / OG, images (D5) | P1 | C | [ ] |
+| X.70 | Tenant CMS: pages with WordPress-like templates (policy, terms, membership…); policies live here | P1 | C | [ ] |
+
+### 10G. Front Desk and wallet passes
+
+| # | Task | P | Owner | Status |
+|---|---|---|---|---|
+| X.71 | Front Desk POS view: check-in / out, booking, member search, QR scan, reservation lookup, cashier open / close, cash handling, payments, receipts, daily transactions | P0 | C | [ ] |
+| X.72 | Apple Wallet + Google Wallet passes for athletes and reservations, QR = signed revocable token (D9) | P2 | C + Y certs | [ ] |
+
+### 10H. Coach Studio
+
+| # | Task | P | Owner | Status |
+|---|---|---|---|---|
+| X.73 | Studio application mode: `CoachStudioShell` (header, grouped toolbar, viewport, right context panel, command menu, comments, status bar); app sidebar collapses; Normal / Focus / Presentation | P1 | C | [ ] |
+| X.74 | `StudioDocument` + operation layer (undo / redo, realtime, audit, conflicts, AI) on studio-sync (D11) | P0 | C | [ ] |
+| X.75 | Object-aware custom context menus (player, arrow, generic) | P1 | C | [ ] |
+| X.76 | Live cursors, anchored comments, mentions | P1 | C | [ ] |
+| X.77 | Drills as timeline of board states: per-step transformations, play / pause / prev / next, animated transitions | P1 | C | [ ] |
+| X.78 | Player replace / remove-from-board; squad DnD (dnd-kit) fixed; board manipulation layer separate | P0 | C | [ ] |
+| X.79 | Formation as first-class object with templates (4-3-3, 4-4-2, 4-2-3-1, custom) | P1 | C | [ ] |
+| X.80 | Tool set + contextual properties (select, move, draw, arrow, line, zone, text, player, ball, cone, marker, measure) | P1 | C | [ ] |
+| X.81 | Export PDF / PNG / SVG / share (MP4 / GIF later) | P2 | C | [ ] |
+| X.82 | Studio AI: command-driven agent producing reviewable operation proposals (Preview / Apply / Reject) | P2 | C | [ ] |

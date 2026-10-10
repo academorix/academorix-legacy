@@ -2,7 +2,7 @@ import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { useBlocker, type Location } from "react-router";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
-import { DISCARD_SPEC, useOverlayLayer } from "./layer";
+import { useDiscardSpec, useOverlayLayer } from "./layer";
 
 /*
  * Forms inside overlays (≈ Medusa's RouteModalForm).
@@ -78,6 +78,7 @@ export function RouteOverlayForm({
   /** Also ask when only the query string would change. */
   blockSearchParams?: boolean;
 }) {
+  const discardSpec = useDiscardSpec();
   const layer = useDirtyLayer(isDirty);
   const proceeding = useRef(false);
 
@@ -94,7 +95,7 @@ export function RouteOverlayForm({
       <Form {...rest} />
       <ConfirmDialog
         isOpen={blocker.state === "blocked"}
-        spec={DISCARD_SPEC}
+        spec={discardSpec}
         onConfirm={() => {
           proceeding.current = true;
           layer.setDirty(false);

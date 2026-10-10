@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import type { RoomView } from "@academorix/collaboration";
 import { Button } from "@heroui/react";
 import { PencilToSquare, ArrowRotateRight } from "@gravity-ui/icons";
@@ -48,6 +49,7 @@ export function NewerVersionNotice({
   noun: string;
   onReload: () => void;
 }) {
+  const t = useT();
   const c = view.lastChange;
   if (!c || c.version <= version) return null;
   return (
@@ -60,8 +62,8 @@ export function NewerVersionNotice({
         {noun}. Your unsaved changes stay until you reload.
       </p>
       <Button size="sm" variant="secondary" onPress={onReload}>
-        <ArrowRotateRight aria-hidden className="size-4" />
-        Reload
+        <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
+        {t("console.error.reload")}
       </Button>
     </div>
   );

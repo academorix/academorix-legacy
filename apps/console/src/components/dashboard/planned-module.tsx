@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { Card } from "@heroui/react";
 import { Fragment, useMemo } from "react";
 
@@ -18,6 +19,7 @@ const noop = () => undefined;
  * state — no fake rows. The primary action is gated until the module's API exists.
  */
 export function PlannedModulePage({ id }: { id: string }) {
+  const t = useT();
   const item = navItemById(id);
   const page = catalogFor(id);
   const resource = useResource<Row>({
@@ -42,13 +44,18 @@ export function PlannedModulePage({ id }: { id: string }) {
     return (
       <div className="space-y-6">
         <ResourcePageHeader
-          description={`${item.label} isn't built yet. It arrives with ${MODULES[item.module].name}.`}
+          description={t("console.plannedModule.notBuilt", {
+            item: item.label,
+            module: MODULES[item.module].name,
+          })}
           module={item.module}
           status="planned"
           title={item.label}
         />
-        <EmptyNote title={`Arrives in ${MODULES[item.module].label}`}>
-          Nothing is stored yet. Use the sidebar or ⌘K to find a live section.
+        <EmptyNote
+          title={t("console.plannedModule.arrivesIn", { wave: MODULES[item.module].label })}
+        >
+          {t("console.plannedModule.nothingIsStoredYetUse")}
         </EmptyNote>
       </div>
     );
@@ -68,7 +75,7 @@ export function PlannedModulePage({ id }: { id: string }) {
       <Card className="gap-0 p-0">
         <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-[inherit] bg-separator sm:grid-cols-3">
           <div className="bg-surface p-4">
-            <dt className="type-label text-muted">Module</dt>
+            <dt className="type-label text-muted">{t("console.plannedModule.module")}</dt>
             <dd className="mt-1 flex items-center gap-2 font-semibold">
               <Pictogram className="text-muted" name={item.pictogram} size={16} />
               <span>
@@ -77,18 +84,18 @@ export function PlannedModulePage({ id }: { id: string }) {
             </dd>
           </div>
           <div className="bg-surface p-4">
-            <dt className="type-label text-muted">Build wave</dt>
+            <dt className="type-label text-muted">{t("console.plannedModule.buildWave")}</dt>
             <dd className="mt-1 font-semibold">{wave}</dd>
           </div>
           <div className="bg-surface p-4">
-            <dt className="type-label text-muted">Blueprint</dt>
+            <dt className="type-label text-muted">{t("console.plannedModule.blueprint")}</dt>
             <dd className="mt-1 font-semibold tabular-nums">{page.section}</dd>
           </div>
         </dl>
         <div className="grid gap-6 border-t border-separator p-4 md:grid-cols-2">
           <section aria-labelledby={`${id}-records`} className="min-w-0">
             <h2 className="type-label mb-2 text-muted" id={`${id}-records`}>
-              Key records
+              {t("console.plannedModule.keyRecords")}
             </h2>
             <ul className="flex flex-wrap gap-1.5">
               {page.records.map((r) => (
@@ -103,7 +110,7 @@ export function PlannedModulePage({ id }: { id: string }) {
           </section>
           <section aria-labelledby={`${id}-states`} className="min-w-0">
             <h2 className="type-label mb-2 text-muted" id={`${id}-states`}>
-              States
+              {t("console.plannedModule.states")}
             </h2>
             {page.states?.length ? (
               <ul className="space-y-2">
@@ -113,7 +120,10 @@ export function PlannedModulePage({ id }: { id: string }) {
                     {s.flow.map((f, i) => (
                       <Fragment key={f}>
                         {i > 0 ? (
-                          <span aria-label="then" className="px-1 text-muted">
+                          <span
+                            aria-label={t("console.plannedModule.then")}
+                            className="px-1 text-muted"
+                          >
                             →
                           </span>
                         ) : null}
@@ -122,7 +132,8 @@ export function PlannedModulePage({ id }: { id: string }) {
                     ))}
                     {s.branches?.length ? (
                       <span className="type-small block text-muted">
-                        Also: <span className="font-mono text-xs">{s.branches.join(", ")}</span>
+                        {t("console.plannedModule.also")}{" "}
+                        <span className="font-mono text-xs">{s.branches.join(", ")}</span>
                       </span>
                     ) : null}
                   </li>
@@ -130,7 +141,7 @@ export function PlannedModulePage({ id }: { id: string }) {
               </ul>
             ) : (
               <p className="type-small text-muted">
-                No lifecycle — records are created and archived.
+                {t("console.plannedModule.noLifecycleRecordsAreCreated")}
               </p>
             )}
           </section>
@@ -142,8 +153,12 @@ export function PlannedModulePage({ id }: { id: string }) {
         columns={columns}
         csvFilename={id}
         empty={{
-          title: `Arrives in ${mod.label}`,
-          description: `${item.label} fills in when the ${mod.name} module ships (${wave}). Nothing is stored yet.`,
+          title: t("console.plannedModule.arrivesIn", { wave: mod.label }),
+          description: t("console.plannedModule.fillsIn", {
+            item: item.label,
+            module: mod.name,
+            wave,
+          }),
           pictogram: item.pictogram,
         }}
         getRowId={(r) => r.id}

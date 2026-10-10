@@ -15,7 +15,6 @@ import { ResourcePageHeader } from "../crud";
 import { FilterSelect, ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
-import { STAFF_TITLE } from "../labels";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { CredentialChip, useSafetyLabels, VerifiedBadge } from "./kit";
 
@@ -211,7 +210,7 @@ function Board({
           <span className="flex min-w-48 flex-col items-start gap-1">
             <span className="font-semibold">{r.name}</span>
             <span className="type-small text-muted">
-              {STAFF_TITLE[r.title as keyof typeof STAFF_TITLE] ?? r.title}
+              {t.dynamic(`console.labels.staffTitle.${r.title}`, r.title)}
               {r.teams.length ? ` · ${r.teams.join(", ")}` : ""}
             </span>
             {r.verified ? <VerifiedBadge /> : null}
@@ -317,7 +316,7 @@ const credentialFlow = (t: Translate, labels: ReturnType<typeof useSafetyLabels>
             required: true,
             options: d.board.rows.map((r) => ({
               id: r.staffId,
-              label: `${r.name} · ${STAFF_TITLE[r.title as keyof typeof STAFF_TITLE] ?? r.title}`,
+              label: `${r.name} · ${t.dynamic(`console.labels.staffTitle.${r.title}`, r.title)}`,
             })),
           },
           {

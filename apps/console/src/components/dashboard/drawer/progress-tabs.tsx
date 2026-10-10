@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { Check } from "@gravity-ui/icons";
 import { Stepper } from "@heroui-pro/react/stepper";
 import { useMediaQuery } from "../crud/use-media-query";
@@ -41,6 +42,7 @@ export function ProgressTabs({
   onSelect: (index: number) => void;
   label?: string;
 }) {
+  const t = useT();
   const reachable = (i: number) => steps.slice(0, i).every((s) => s.status === "completed");
   const phone = !useMediaQuery("(min-width: 640px)");
   if (phone) {
@@ -55,7 +57,7 @@ export function ProgressTabs({
           <span className="truncate text-muted">{steps[current]?.title}</span>
         </p>
         <div
-          aria-label={`${done} of ${steps.length} steps complete`}
+          aria-label={t("console.drawer.progress.stepsComplete", { done, total: steps.length })}
           aria-valuemax={steps.length}
           aria-valuemin={0}
           aria-valuenow={Math.max(done, current)}

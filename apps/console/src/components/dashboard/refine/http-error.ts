@@ -1,3 +1,4 @@
+import { uiText } from "@/components/platform/notify";
 import {
   isApiError,
   isNotAvailable,
@@ -38,11 +39,15 @@ export interface ConsoleHttpError extends HttpError {
 /** The sentence a failed write shows. */
 export function describeError(e: unknown): string {
   if (isApiError(e, "aborted"))
-    return "This record changed while you were working — reload and try again.";
-  if (isApiError(e, "permission_denied")) return "Your role can't make this change.";
+    return uiText(
+      "console.error.conflict.body",
+      "This record changed while you were working — reload and try again.",
+    );
+  if (isApiError(e, "permission_denied"))
+    return uiText("console.error.permission.body", "Your role can't make this change.");
   if (isApiError(e)) return e.message;
   if (isHttpError(e)) return e.message;
-  return "Something went wrong. Try again.";
+  return uiText("console.error.server.body", "Something went wrong. Try again.");
 }
 
 export function isHttpError(e: unknown): e is ConsoleHttpError {

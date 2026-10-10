@@ -1,3 +1,4 @@
+import { formatBps } from "@/components/dashboard/format";
 import type { AdminStructure, CapabilityKey, SettingsValues } from "@academorix/api";
 import { BUSINESS_TYPES, sport, type BusinessType } from "@academorix/domain";
 import type { ReactNode } from "react";
@@ -103,7 +104,7 @@ const many = (
   wide: true,
 });
 
-const pct = (bps: number) => `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
+const pct = formatBps;
 const AGE_GROUPS: [string, string][] = [
   "U6",
   "U8",

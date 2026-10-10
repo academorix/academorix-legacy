@@ -1,3 +1,4 @@
+import { useI18n, useT } from "@/lib/i18n";
 import type { GeoPoint } from "@academorix/domain";
 import { Map, useMap } from "@heroui-pro/react/map";
 import { clsx } from "clsx";
@@ -72,6 +73,8 @@ export function VenueMap({
   ariaLabel = "Map",
   className,
 }: VenueMapProps) {
+  const { dir } = useI18n();
+  const t = useT();
   const center = useMemo<[number, number]>(() => {
     if (!pins.length) return [55.27, 25.2];
     const lng = pins.reduce((a, p) => a + p.location.lng, 0) / pins.length;
@@ -125,13 +128,13 @@ export function VenueMap({
             </Map.Marker>
           );
         })}
-        <Map.Controls position="top-right">
+        <Map.Controls position={dir === "rtl" ? "top-left" : "top-right"}>
           <Map.ZoomControl />
         </Map.Controls>
       </Map>
       {pins.length === 0 ? (
         <p className="type-small absolute inset-x-0 top-4 mx-auto w-fit rounded-md bg-overlay px-3 py-1.5 text-muted shadow">
-          No locations to show yet.
+          {t("console.map.venueMap.noLocationsToShowYet")}
         </p>
       ) : null}
     </div>

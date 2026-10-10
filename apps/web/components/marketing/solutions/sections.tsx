@@ -309,7 +309,7 @@ async function SolutionIndex({ section, site }: SectionProps<SolutionIndexSectio
               <span aria-hidden>{section.exploreLabel}</span>
               <ArrowRight
                 aria-hidden
-                className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:-scale-x-100"
+                className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:-scale-x-100 rtl:group-hover:-translate-x-1"
               />
             </span>
             {/* The whole card is the link; a group focus ring keeps it visible for keyboards. */}

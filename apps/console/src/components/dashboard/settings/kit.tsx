@@ -11,7 +11,7 @@ import type { SettingsValues } from "@academorix/api";
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
-import { DISCARD_SPEC } from "../drawer";
+import { useDiscardSpec } from "../drawer";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -217,6 +217,7 @@ export function ContextualSaveBar({
   onDiscard: () => void;
   onSave: () => void;
 }) {
+  const discardSpec = useDiscardSpec();
   const t = useT();
   const proceeding = useRef(false);
   const blocker = useBlocker(
@@ -254,7 +255,7 @@ export function ContextualSaveBar({
         : null}
       <ConfirmDialog
         isOpen={blocker.state === "blocked"}
-        spec={DISCARD_SPEC}
+        spec={discardSpec}
         onConfirm={() => {
           proceeding.current = true;
           onDiscard();

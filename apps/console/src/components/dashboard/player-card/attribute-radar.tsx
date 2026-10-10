@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import type { PlayerCardView } from "@academorix/domain";
 import { RadarChart } from "@heroui-pro/react/radar-chart";
 
@@ -8,6 +9,7 @@ import { RadarChart } from "@heroui-pro/react/radar-chart";
  * the chart repeats every value, so the chart is never the only carrier of the numbers.
  */
 export function AttributeRadar({ card, height = 260 }: { card: PlayerCardView; height?: number }) {
+  const t = useT();
   const stats =
     card.layout === "rating" || card.layout === "ladder"
       ? card.stats
@@ -30,7 +32,11 @@ export function AttributeRadar({ card, height = 260 }: { card: PlayerCardView; h
 
   return (
     <div className="flex flex-col gap-2">
-      <RadarChart aria-label={`${card.sportName} attributes`} data={data} height={height}>
+      <RadarChart
+        aria-label={t("console.playerCard.attributesOf", { sport: card.sportName })}
+        data={data}
+        height={height}
+      >
         <RadarChart.Grid />
         <RadarChart.AngleAxis dataKey="attribute" />
         <RadarChart.RadiusAxis angle={90} axisLine={false} domain={[0, 99]} tick={false} />

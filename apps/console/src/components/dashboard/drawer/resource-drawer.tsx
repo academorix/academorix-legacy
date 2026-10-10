@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { Xmark } from "@gravity-ui/icons";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Button, Tooltip } from "@heroui/react";
@@ -52,10 +53,11 @@ function DisabledWithReason({
   variant: "primary" | DrawerAction["variant"];
   icon?: ReactNode;
 }) {
+  const t = useT();
   return (
     <Tooltip delay={200}>
       <Tooltip.Trigger
-        aria-label={`${typeof label === "string" ? label : "Action"} — ${reason}`}
+        aria-label={`${typeof label === "string" ? label : t("console.care.safety.accessLog.action")} — ${reason}`}
         className="inline-flex rounded-[var(--radius)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <Button isDisabled aria-hidden excludeFromTabOrder variant={variant}>
@@ -137,6 +139,7 @@ export function ResourceDrawer({
   /** Pinned under the header, above the scrolling body (progress tabs, a filter bar). */
   toolbar?: ReactNode;
 }) {
+  const t = useT();
   const layer = useOverlayLayer();
   const hasFooter = Boolean(primary || secondary?.length || footerStart || !hideCancel);
   return (
@@ -152,7 +155,7 @@ export function ResourceDrawer({
         ) : null}
         <Button
           isIconOnly
-          aria-label="Close"
+          aria-label={t("console.goals.close")}
           className="-me-1.5 shrink-0"
           size="sm"
           variant="ghost"

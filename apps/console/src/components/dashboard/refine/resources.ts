@@ -85,7 +85,7 @@ const hidden: ResourceProps[] = [
     create: `${D}/seasons/:seasonId/windows/new`,
     edit: `${D}/seasons/:seasonId/windows/:id`,
     meta: {
-      label: "Registration windows",
+      label: "Registration windows", // i18n-ignore: hidden resource, never shown
       module: "M1",
       status: "live",
       parent: "seasons",
@@ -96,7 +96,13 @@ const hidden: ResourceProps[] = [
     name: "age-rules",
     create: `${D}/seasons/:seasonId/age-rules/new`,
     edit: `${D}/seasons/:seasonId/age-rules/:id`,
-    meta: { label: "Age rules", module: "M1", status: "live", parent: "seasons", hide: true },
+    meta: {
+      label: "Age rules", // i18n-ignore: hidden resource, never shown
+      module: "M1",
+      status: "live",
+      parent: "seasons",
+      hide: true,
+    },
   },
 ];
 

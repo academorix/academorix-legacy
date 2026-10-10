@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { ArrowDownToLine, ChevronDown, Xmark } from "@gravity-ui/icons";
 import { Button, Description, Dropdown, Label } from "@heroui/react";
 import { ActionBar } from "@heroui-pro/react/action-bar";
@@ -34,6 +35,7 @@ export function BulkActionBar<T>({
   onSelectAll: () => void;
   onExport: () => void;
 }) {
+  const t = useT();
   const wide = useMediaQuery("(min-width: 640px)");
   const [confirm, setConfirm] = useState<{ spec: ConfirmSpec; run: () => unknown } | null>(null);
   const count = rows.length;
@@ -52,14 +54,14 @@ export function BulkActionBar<T>({
   return (
     <>
       <ActionBar
-        aria-label={`Bulk actions for ${count} selected ${count === 1 ? noun : plural}`}
+        aria-label={t("console.table.bulkActionsFor", { count, unit: count === 1 ? noun : plural })}
         className="mx-3 mb-[env(safe-area-inset-bottom)] max-w-[calc(100vw-1.5rem)]"
         isOpen={count > 0}
       >
         <ActionBar.Prefix>
           <Button
             isIconOnly
-            aria-label="Clear selection"
+            aria-label={t("console.crud.bulkActionBar.clearSelection")}
             size="sm"
             variant="ghost"
             onPress={onClear}
@@ -92,18 +94,18 @@ export function BulkActionBar<T>({
               ))}
               <Button size="sm" variant="secondary" onPress={onExport}>
                 <ArrowDownToLine aria-hidden className="size-4" />
-                Export
+                {t("console.crud.bulkActionBar.export")}
               </Button>
             </>
           ) : (
             <Dropdown>
               <Button size="sm" variant="secondary">
-                Actions
+                {t("console.table.actions")}
                 <ChevronDown aria-hidden className="size-4" />
               </Button>
               <Dropdown.Popover className="min-w-[240px]" placement="top end">
                 <Dropdown.Menu
-                  aria-label="Bulk actions"
+                  aria-label={t("console.crud.bulkActionBar.bulkActions")}
                   disabledKeys={actions.filter((a) => !a.onAction).map((a) => a.id)}
                   onAction={(key) => {
                     if (key === "__select-all") return onSelectAll();
@@ -118,9 +120,9 @@ export function BulkActionBar<T>({
                           <Dropdown.Item
                             key="__select-all"
                             id="__select-all"
-                            textValue={`Select all ${total}`}
+                            textValue={t("console.table.selectAllN", { total })}
                           >
-                            <Label>Select all {total}</Label>
+                            <Label>{t("console.table.selectAllN", { total })}</Label>
                           </Dropdown.Item>,
                         ]
                       : []),
@@ -139,8 +141,12 @@ export function BulkActionBar<T>({
                         </div>
                       </Dropdown.Item>
                     )),
-                    <Dropdown.Item key="__export" id="__export" textValue="Export CSV">
-                      <Label>Export CSV</Label>
+                    <Dropdown.Item
+                      key="__export"
+                      id="__export"
+                      textValue={t("console.table.exportCsv")}
+                    >
+                      <Label>{t("console.table.exportCsv")}</Label>
                     </Dropdown.Item>,
                   ]}
                 </Dropdown.Menu>

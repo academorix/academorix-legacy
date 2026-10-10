@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { AlertDialog, Button } from "@heroui/react";
 import { useState } from "react";
 
@@ -15,6 +16,7 @@ export function ConfirmDialog({
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void | Promise<unknown>;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const danger = spec?.tone !== "default";
   return (
@@ -30,7 +32,7 @@ export function ConfirmDialog({
           </AlertDialog.Body>
           <AlertDialog.Footer>
             <Button slot="close" variant="tertiary">
-              Cancel
+              {t("console.onb.banner.cancel")}
             </Button>
             <Button
               isPending={busy}

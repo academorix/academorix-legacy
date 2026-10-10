@@ -42,7 +42,7 @@ interface GoalFlowValues {
 /** Domain error key → the flow's field. */
 type ErrorField = "title" | "dueDate" | "attribute" | "metricKey" | "commitment" | "target";
 const FIELD_OF: Readonly<Record<string, ErrorField>> = {
-  title: "title",
+  title: "title", // i18n-ignore: field key
   dueDate: "dueDate",
   "target.attribute": "attribute",
   "target.metricKey": "metricKey",

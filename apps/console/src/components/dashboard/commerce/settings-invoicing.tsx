@@ -1,3 +1,4 @@
+import { formatBps } from "@/components/dashboard/format";
 import type { InvoicingEntityView, ZatcaProfile } from "@academorix/api";
 import {
   useAdminOrders,
@@ -34,7 +35,7 @@ import { Bound, fieldErrors, humanize, money, useCommerceToasts } from "./kit";
 
 const TITLE = "Invoicing & tax";
 const camel = (s: string) => s.replace(/_([a-z])/g, (_m, c: string) => c.toUpperCase());
-const pct = (bps: number) => `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
+const pct = formatBps;
 
 /** QR tag number → [catalog key suffix, English fallback]. */
 const TAG_NAME: Record<number, readonly [string, string]> = Object.fromEntries(

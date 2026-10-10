@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import {
   createContext,
   useCallback,
@@ -53,12 +54,19 @@ export function useOptionalOverlayLayer(): OverlayLayer | null {
   return useContext(LayerContext);
 }
 
-export const DISCARD_SPEC = {
-  title: "Discard unsaved changes?",
-  body: "You have changes that haven't been saved. Leaving now will lose them.",
-  confirmLabel: "Discard changes",
-  tone: "danger" as const,
-};
+/** The discard-changes prompt, worded in the UI language. */
+export function useDiscardSpec() {
+  const t = useT();
+  return useMemo(
+    () => ({
+      title: t("console.drawer.layer.discardUnsavedChanges"),
+      body: t("console.drawer.layer.discardBody"),
+      confirmLabel: t("console.drawer.layer.discardConfirm"),
+      tone: "danger" as const,
+    }),
+    [t],
+  );
+}
 
 /**
  * Shared layer state: the dirty flag and the discard prompt. `close` performs the real
@@ -79,6 +87,7 @@ export function useLayerController({
   placement: OverlayPlacement;
   close: () => void;
 }) {
+  const discardSpec = useDiscardSpec();
   const [isDirty, setDirtyState] = useState(false);
   const dirtyRef = useRef(false);
   /** Set once the layer is leaving (saved or discarded): stale dirty reports are ignored. */
@@ -133,7 +142,7 @@ export function useLayerController({
   const promptElement = (
     <ConfirmDialog
       isOpen={prompt}
-      spec={DISCARD_SPEC}
+      spec={discardSpec}
       onConfirm={() => {
         dirtyRef.current = false;
         setDirtyState(false);

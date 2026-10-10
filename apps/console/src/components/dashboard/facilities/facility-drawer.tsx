@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import type { FacilityView } from "@academorix/api";
 import {
   useAddFacilityBlock,
@@ -96,8 +97,13 @@ function DayChips({
   value: readonly DayOfWeek[];
   onChange: (v: DayOfWeek[]) => void;
 }) {
+  const t = useT();
   return (
-    <div aria-label="Days" className="flex flex-wrap gap-1.5" role="group">
+    <div
+      aria-label={t("console.facilities.facilityDrawer.days")}
+      className="flex flex-wrap gap-1.5"
+      role="group"
+    >
       {WEEKDAYS.map((d) => {
         const on = value.includes(d);
         return (
@@ -125,6 +131,7 @@ export function FacilityDrawer({
   /** Kept for the host; a successful save closes through the layer (no discard prompt). */
   onClose: () => void;
 }) {
+  const t = useT();
   const update = useUpdateFacility();
   const layer = useOverlayLayer();
   const r = f.resource;
@@ -217,7 +224,7 @@ export function FacilityDrawer({
         pricing: p,
         publicBooking: pub,
       });
-      notify.success(`${name} saved`);
+      notify.success(t("console.facilities.facilityDrawer.saved", { name }));
       layer.forceClose();
     } catch (e) {
       setProblem(errorMessage(e));
@@ -233,7 +240,11 @@ export function FacilityDrawer({
       }
       primary={
         canManage
-          ? { label: "Save", onPress: () => void save(), isPending: update.isPending }
+          ? {
+              label: t("console.athletes.rosters.save"),
+              onPress: () => void save(),
+              isPending: update.isPending,
+            }
           : undefined
       }
       subtitle={f.label}
@@ -254,20 +265,25 @@ export function FacilityDrawer({
           </p>
         ) : null}
 
-        <DrawerSection title="Details">
+        <DrawerSection title={t("console.goals.fact.description")}>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Text label="Name" value={name} onChange={setName} />
-            <Text label="Capacity (people)" type="number" value={capacity} onChange={setCapacity} />
+            <Text label={t("console.onb.staff.name")} value={name} onChange={setName} />
+            <Text
+              label={t("console.facilities.facilityDrawer.capacityPeople")}
+              type="number"
+              value={capacity}
+              onChange={setCapacity}
+            />
             <Text
               className="w-full sm:col-span-2"
-              label="Notes"
+              label={t("console.care.safety.safeguarding.notes")}
               value={notes}
               onChange={setNotes}
             />
           </div>
         </DrawerSection>
 
-        <DrawerSection title="Opening hours">
+        <DrawerSection title={t("console.facilities.facilityDrawer.openingHours")}>
           {!isRoot ? (
             <Toggle isDisabled={!canManage} isSelected={inheritHours} onChange={setInheritHours}>
               Same as {f.hoursFrom && f.hoursFrom !== r.id ? "the parent space" : "the venue"}
@@ -309,7 +325,9 @@ export function FacilityDrawer({
                       </TextField>
                     </>
                   ) : (
-                    <span className="type-small col-span-2 pb-2 text-muted">Closed</span>
+                    <span className="type-small col-span-2 pb-2 text-muted">
+                      {t("console.care.safety.emergency.closed")}
+                    </span>
                   )}
                   <Button
                     isDisabled={inheritHours || !canManage}
@@ -331,14 +349,14 @@ export function FacilityDrawer({
           </div>
         </DrawerSection>
 
-        <DrawerSection title="Hire pricing">
+        <DrawerSection title={t("console.facilities.facilityDrawer.hirePricing")}>
           {!isRoot ? (
             <Toggle
               isDisabled={!canManage}
               isSelected={inheritPricing}
               onChange={setInheritPricing}
             >
-              Same price as the parent space
+              {t("console.facilities.facilityDrawer.samePriceAsTheParent")}
             </Toggle>
           ) : null}
           {inheritPricing && f.pricing ? (
@@ -352,27 +370,37 @@ export function FacilityDrawer({
             <div className="mt-3 grid gap-3">
               <div className="grid gap-3 sm:grid-cols-2">
                 <Text
-                  label={`Per hour (${currency})`}
+                  label={t("console.facilities.facilityDrawer.perHour", { currency })}
                   type="number"
                   value={hourly}
                   onChange={setHourly}
                 />
                 <Toggle isDisabled={!canManage} isSelected={peakOn} onChange={setPeakOn}>
-                  Peak pricing
+                  {t("console.facilities.facilityDrawer.peakPricing")}
                 </Toggle>
               </div>
               {peakOn ? (
                 <div className="grid gap-3 rounded-md border border-separator p-3">
                   <Text
-                    label={`Peak per hour (${currency})`}
+                    label={t("console.facilities.facilityDrawer.peakPerHour", { currency })}
                     type="number"
                     value={peakRate}
                     onChange={setPeakRate}
                   />
                   <DayChips value={peakDays} onChange={setPeakDays} />
                   <div className="grid grid-cols-2 gap-3">
-                    <Text label="From" type="time" value={peakFrom} onChange={setPeakFrom} />
-                    <Text label="To" type="time" value={peakTo} onChange={setPeakTo} />
+                    <Text
+                      label={t("console.onb.notifications.quiet.start")}
+                      type="time"
+                      value={peakFrom}
+                      onChange={setPeakFrom}
+                    />
+                    <Text
+                      label={t("console.athletes.transfer.to")}
+                      type="time"
+                      value={peakTo}
+                      onChange={setPeakTo}
+                    />
                   </div>
                 </div>
               ) : null}
@@ -380,23 +408,23 @@ export function FacilityDrawer({
           )}
         </DrawerSection>
 
-        <DrawerSection title="Public booking in the app">
+        <DrawerSection title={t("console.facilities.facilityDrawer.publicBookingInTheApp")}>
           <Toggle
             isDisabled={!canManage}
             isSelected={pub.enabled}
             onChange={(enabled) => setPub((p) => ({ ...p, enabled }))}
           >
-            Families can book this space
+            {t("console.facilities.facilityDrawer.familiesCanBookThisSpace")}
           </Toggle>
           {pub.enabled ? (
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {(
                 [
-                  ["slotMinutes", "Slot (min)"],
-                  ["minMinutes", "Shortest (min)"],
-                  ["maxMinutes", "Longest (min)"],
-                  ["horizonDays", "Days ahead"],
-                  ["cancelHours", "Cancel cut-off (h)"],
+                  ["slotMinutes", t("console.facilities.facilityDrawer.slotMinutes")],
+                  ["minMinutes", t("console.facilities.facilityDrawer.minMinutes")],
+                  ["maxMinutes", t("console.facilities.facilityDrawer.maxMinutes")],
+                  ["horizonDays", t("console.facilities.facilityDrawer.horizonDays")],
+                  ["cancelHours", t("console.facilities.facilityDrawer.cancelHours")],
                 ] as const
               ).map(([k, label]) => (
                 <Text
@@ -431,6 +459,7 @@ function BlocksSection({
   canManage: boolean;
   onDirtyChange: (dirty: boolean) => void;
 }) {
+  const t = useT();
   const add = useAddFacilityBlock();
   const remove = useRemoveFacilityBlock();
   const tz = f.timeZone;
@@ -463,7 +492,7 @@ function BlocksSection({
 
   const check = async () => {
     setError(null);
-    if (!start || !end) return setError("Choose when it starts and ends");
+    if (!start || !end) return setError(t("console.facilities.facilityDrawer.chooseWhen"));
     try {
       const r = await add.mutateAsync({ ...input(), dryRun: true });
       setClashes({ bookings: r.clashingBookings.length, sessions: r.clashingSessions.length });
@@ -474,7 +503,11 @@ function BlocksSection({
   const commit = async () => {
     try {
       await add.mutateAsync({ ...input(), cancelClashingBookings: cancelBookings });
-      notify.success(`${kind === "maintenance" ? "Maintenance" : "Blackout"} added`);
+      notify.success(
+        kind === "maintenance"
+          ? t("console.facilities.facilityDrawer.maintenanceAdded")
+          : t("console.facilities.facilityDrawer.blackoutAdded"),
+      );
       setReason("");
       setStart("");
       setEnd("");
@@ -486,7 +519,7 @@ function BlocksSection({
   };
 
   return (
-    <DrawerSection title="Blackouts & maintenance">
+    <DrawerSection title={t("console.facilities.facilityDrawer.blackoutsMaintenance")}>
       {f.blocks.length ? (
         <ul className="grid gap-2">
           {f.blocks.map((b) => (
@@ -508,24 +541,28 @@ function BlocksSection({
                   variant="ghost"
                   onPress={() =>
                     void remove.mutateAsync({ blockId: b.id }).then(
-                      () => notify.success("Reopened"),
+                      () => notify.success(t("console.facilities.facilityDrawer.reopened")),
                       (e: unknown) =>
-                        notify.danger("Couldn't remove", { description: errorMessage(e) }),
+                        notify.danger(t("console.facilities.facilityDrawer.couldntRemove"), {
+                          description: errorMessage(e),
+                        }),
                     )
                   }
                 >
-                  Remove
+                  {t("console.development.pathways.remove")}
                 </Button>
               ) : null}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="type-small text-muted">Nothing planned.</p>
+        <p className="type-small text-muted">
+          {t("console.facilities.facilityDrawer.nothingPlanned")}
+        </p>
       )}
       {canManage ? (
         <div className="mt-3 grid gap-3 rounded-md border border-separator p-3">
-          <div className="flex gap-2" role="group" aria-label="Kind">
+          <div className="flex gap-2" role="group" aria-label={t("console.athletes.transfer.kind")}>
             {(["maintenance", "blackout"] as const).map((k) => (
               <Button
                 key={k}
@@ -534,20 +571,34 @@ function BlocksSection({
                 variant={kind === k ? "primary" : "secondary"}
                 onPress={() => setKind(k)}
               >
-                {k === "maintenance" ? "Maintenance window" : "Blackout dates"}
+                {k === "maintenance"
+                  ? t("console.facilities.facilityDrawer.maintenanceWindow")
+                  : t("console.facilities.facilityDrawer.blackoutDates")}
               </Button>
             ))}
           </div>
-          <Text label="Reason (staff and hirers see it)" value={reason} onChange={setReason} />
+          <Text
+            label={t("console.facilities.facilityDrawer.reasonStaffAndHirersSee")}
+            value={reason}
+            onChange={setReason}
+          />
           <div className="grid gap-3 sm:grid-cols-2">
             <Text
-              label={kind === "blackout" ? "First day" : "Starts"}
+              label={
+                kind === "blackout"
+                  ? t("console.facilities.facilityDrawer.firstDay")
+                  : t("console.facilities.facilityDrawer.starts")
+              }
               type={kind === "blackout" ? "date" : "datetime-local"}
               value={kind === "blackout" ? start.slice(0, 10) : start}
               onChange={setStart}
             />
             <Text
-              label={kind === "blackout" ? "Last day" : "Ends"}
+              label={
+                kind === "blackout"
+                  ? t("console.facilities.facilityDrawer.lastDay")
+                  : t("console.facilities.facilityDrawer.ends")
+              }
               type={kind === "blackout" ? "date" : "datetime-local"}
               value={kind === "blackout" ? end.slice(0, 10) : end}
               onChange={setEnd}
@@ -557,8 +608,15 @@ function BlocksSection({
             <div className="type-small grid gap-2">
               <p>
                 {clashes.bookings || clashes.sessions
-                  ? `Clashes with ${clashes.bookings} booking${clashes.bookings === 1 ? "" : "s"} and ${clashes.sessions} session${clashes.sessions === 1 ? "" : "s"}. Sessions stay — move them on the schedule.`
-                  : "No bookings or sessions clash."}
+                  ? t("console.facilities.facilityDrawer.clashes", {
+                      bookings: t("console.facilities.facilityDrawer.bookingCount", {
+                        count: clashes.bookings,
+                      }),
+                      sessions: t("console.facilities.facilityDrawer.sessionCount", {
+                        count: clashes.sessions,
+                      }),
+                    })
+                  : t("console.facilities.facilityDrawer.noClash")}
               </p>
               {clashes.bookings ? (
                 <Checkbox isSelected={cancelBookings} onChange={setCancelBookings}>
@@ -566,7 +624,7 @@ function BlocksSection({
                     <Checkbox.Control>
                       <Checkbox.Indicator />
                     </Checkbox.Control>
-                    <span>Cancel the clashing bookings (unpaid orders are voided)</span>
+                    <span>{t("console.facilities.facilityDrawer.cancelClashing")}</span>
                   </Checkbox.Content>
                 </Checkbox>
               ) : null}
@@ -584,7 +642,7 @@ function BlocksSection({
               isPending={add.isPending && !clashes}
               onPress={() => void check()}
             >
-              Check clashes
+              {t("console.facilities.facilityDrawer.checkClashes")}
             </Button>
             <Button
               isDisabled={!clashes || (clashes.bookings > 0 && !cancelBookings)}
@@ -592,7 +650,7 @@ function BlocksSection({
               size="sm"
               onPress={() => void commit()}
             >
-              Add
+              {t("console.care.safety.credentials.add")}
             </Button>
           </div>
         </div>
@@ -610,6 +668,7 @@ function SubdivideSection({
   facility: FacilityView;
   onDirtyChange: (dirty: boolean) => void;
 }) {
+  const t = useT();
   const split = useSubdivideFacility();
   const kind = SUBDIVISION_KIND[f.resource.kind as FacilityKind]!;
   const [count, setCount] = useState(2);
@@ -623,15 +682,15 @@ function SubdivideSection({
   useEffect(() => onDirtyChange(isDirty), [isDirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   return (
-    <DrawerSection title="Divide into parts">
+    <DrawerSection title={t("console.facilities.facilityDrawer.divideIntoParts")}>
       <p className="type-small mb-3 text-muted">
         {f.childIds.length
-          ? `Already has ${f.childIds.length} part${f.childIds.length === 1 ? "" : "s"}. New parts are added alongside.`
-          : "Booking the whole space blocks every part; parts can be booked side by side."}
+          ? t("console.facilities.facilityDrawer.alreadyHasParts", { count: f.childIds.length })
+          : t("console.facilities.facilityDrawer.wholeBlocksParts")}
       </p>
       <div className="grid gap-3 sm:grid-cols-[8rem_1fr]">
         <Text
-          label="Parts"
+          label={t("console.facilities.facilityDrawer.parts")}
           type="number"
           value={String(count)}
           onChange={(v) => {
@@ -640,7 +699,11 @@ function SubdivideSection({
             setNames(suggestSubdivisionNames(f.resource.kind as FacilityKind, n).join(", "));
           }}
         />
-        <Text label="Names (comma separated)" value={names} onChange={setNames} />
+        <Text
+          label={t("console.facilities.facilityDrawer.namesCommaSeparated")}
+          value={names}
+          onChange={setNames}
+        />
       </div>
       {error ? (
         <p className="type-small mt-2 text-danger" role="alert">
@@ -669,13 +732,18 @@ function SubdivideSection({
               (parts) => {
                 setError(null);
                 setBaseline({ count, names });
-                notify.success(`${f.resource.name} divided into ${parts.length}`);
+                notify.success(
+                  t("console.facilities.facilityDrawer.divided", {
+                    name: f.resource.name,
+                    count: parts.length,
+                  }),
+                );
               },
               (e: unknown) => setError(errorMessage(e)),
             )
         }
       >
-        Divide
+        {t("console.facilities.facilityDrawer.divide")}
       </Button>
     </DrawerSection>
   );

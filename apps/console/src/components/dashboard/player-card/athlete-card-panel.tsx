@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import type { AdminAthleteDetail } from "@academorix/api";
 import { buildPlayerCard, cardHistory, type AttributeValues } from "@academorix/domain";
 import { useMemo } from "react";
@@ -28,6 +29,7 @@ export function AthleteCardPanel({
   /** Values a coach already approved (e.g. accepted Footbar deltas). */
   suggested?: AttributeValues;
 }) {
+  const t = useT();
   const athlete = { firstName: detail.athlete.firstName, lastName: detail.athlete.lastName };
   const history = useMemo(
     () =>
@@ -59,7 +61,10 @@ export function AthleteCardPanel({
     });
 
   return (
-    <section aria-label={`${card.sportName} player card`} className="flex flex-col gap-6">
+    <section
+      aria-label={t("console.playerCard.cardOf", { sport: card.sportName })}
+      className="flex flex-col gap-6"
+    >
       {canAssess ? (
         <AssessmentEntry
           athlete={athlete}
@@ -76,13 +81,18 @@ export function AthleteCardPanel({
         </div>
       )}
       {history.length > 1 ? (
-        <ol aria-label="Card history" className="m-0 flex list-none flex-wrap gap-3 p-0 text-sm">
+        <ol
+          aria-label={t("mobile.playerCard.history")}
+          className="m-0 flex list-none flex-wrap gap-3 p-0 text-sm"
+        >
           {history.map((h) => (
             <li key={h.seasonId} className="rounded-md border border-border px-3 py-2">
               <div className="font-semibold">{h.seasonName}</div>
               <div className="text-muted">
                 {h.card.tierLabel ?? "—"}
-                {h.evolved ? ` · evolved from ${h.evolved.fromLabel}` : ""}
+                {h.evolved
+                  ? ` · ${t("console.playerCard.evolvedFrom", { from: h.evolved.fromLabel })}`
+                  : ""}
               </div>
             </li>
           ))}

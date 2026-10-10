@@ -4,8 +4,10 @@
  * console doesn't take a dependency on the provider adapter.
  */
 
+import { formatNumber } from "../datetime";
+
 const fmt = (n: number, digits: number) =>
-  n.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  formatNumber(n, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 export const mpsToKmh = (mps: number) => mps * 3.6;
 export const metersToKm = (m: number) => m / 1000;
@@ -37,4 +39,4 @@ export const formatPercent = (pct: number | null | undefined) =>
   pct === null || pct === undefined ? "—" : `${Math.round(pct)}%`;
 
 /** Whole number with grouping ("1,204"). */
-export const formatCount = (n: number) => n.toLocaleString("en");
+export const formatCount = (n: number) => formatNumber(n);

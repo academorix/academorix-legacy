@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { newIdempotencyKey, type AdminSeasonDetail } from "@academorix/api";
 import {
   defaultAgeRule,
@@ -33,11 +34,13 @@ import { fromLocalInput, toLocalInput } from "@/components/dashboard/structure-k
  */
 
 export function SeasonCreateRoute() {
+  const t = useT();
   const seasons = useSeasonList();
   const sports = useSportList();
   const create = useCreate<Season & { id: string }, HttpError>();
   const { open } = useNotification();
   const [key] = useState(newIdempotencyKey);
+  const flow = useMemo(() => seasonFlow(t), [t]);
 
   const data: SeasonFlowData | undefined =
     seasons.data && sports.data
@@ -51,7 +54,7 @@ export function SeasonCreateRoute() {
   return (
     <CreateFlow
       data={data}
-      flow={seasonFlow}
+      flow={flow}
       onSubmit={async (v) => {
         const quiet = { successNotification: false, errorNotification: false } as const;
         const { data: season } = await create.mutateAsync({
@@ -98,7 +101,7 @@ export function SeasonCreateRoute() {
             meta: { idempotencyKey: `${key}:rule:${r.key}` },
             ...quiet,
           });
-        open?.({ type: "success", message: `${season.name} created — it starts as upcoming` });
+        open?.({ type: "success", message: t("console.seasons.created", { name: season.name }) });
         return { to: `/seasons/${season.id}` };
       }}
     />
@@ -125,6 +128,7 @@ interface WindowValues {
 }
 
 export function WindowRoute() {
+  const t = useT();
   const { id, windowId } = useParams();
   const detail = useSeasonDetail(id);
   const sports = useSportList();
@@ -152,8 +156,10 @@ export function WindowRoute() {
         draft: false,
         tier: "drawer",
         module: "M1",
-        title: editing ? `Edit ${editing.name}` : "New registration window",
-        submitLabel: editing ? "Save window" : "Add window",
+        title: editing
+          ? t("console.seasons.editName", { name: editing.name })
+          : t("console.seasons.newWindow"),
+        submitLabel: editing ? t("console.seasons.saveWindow") : t("console.flows.m1.addWindow"),
         review: false,
         initialValues: ({ detail: det, editing: e, sports: sp }) => ({
           name: e?.name ?? "",
@@ -167,30 +173,32 @@ export function WindowRoute() {
         steps: [
           {
             id: "window",
-            title: "Window",
+            title: t("console.seasonDetail.window"),
             fields: ({ detail: det, sports: sp }) => [
               {
                 name: "name",
-                label: "Name",
+                label: t("console.onb.staff.name"),
                 kind: "text",
                 required: true,
-                placeholder: "Early bird",
+                placeholder: t("console.flows.m1.earlyBird"),
                 wide: true,
               },
               {
                 name: "kind",
-                label: "Admits into",
+                label: t("console.flows.m1.admitsInto"),
                 kind: "select",
                 required: true,
                 options: [
-                  { id: "season", label: "Whole season" },
-                  { id: "programme", label: "One sport" },
-                  ...(det.teams.length ? [{ id: "team", label: "One team" }] : []),
+                  { id: "season", label: t("console.flows.m1.wholeSeason") },
+                  { id: "programme", label: t("console.flows.m1.oneSport") },
+                  ...(det.teams.length
+                    ? [{ id: "team", label: t("console.seasons.oneTeam") }]
+                    : []),
                 ],
               },
               {
                 name: "sportKey",
-                label: "Sport",
+                label: t("console.athletes.list.sport"),
                 kind: "select",
                 required: true,
                 options: sp.map((k) => ({ id: k, label: sport(k).name })),
@@ -198,30 +206,40 @@ export function WindowRoute() {
               },
               {
                 name: "teamId",
-                label: "Team",
+                label: t("console.assistant.kind.team"),
                 kind: "select",
                 required: true,
-                options: det.teams.map((t) => ({ id: t.team.id, label: t.team.name })),
+                options: det.teams.map((x) => ({ id: x.team.id, label: x.team.name })),
                 hidden: (v) => v.kind !== "team",
               },
-              { name: "opensAt", label: "Opens", kind: "datetime", required: true },
-              { name: "closesAt", label: "Closes", kind: "datetime", required: true },
+              {
+                name: "opensAt",
+                label: t("console.flows.m1.opens"),
+                kind: "datetime",
+                required: true,
+              },
+              {
+                name: "closesAt",
+                label: t("console.flows.m1.closes"),
+                kind: "datetime",
+                required: true,
+              },
               {
                 name: "capacity",
-                label: "Places",
+                label: t("console.enrollment.trials.places"),
                 kind: "number",
                 min: 1,
-                description: "Empty = uncapped.",
+                description: t("console.seasons.emptyUncapped"),
               },
             ],
             validate: (v): Record<string, string> =>
               v.closesAt && v.opensAt && v.closesAt <= v.opensAt
-                ? { closesAt: "Must close after it opens." }
+                ? { closesAt: t("console.flows.m1.mustCloseAfterOpens") }
                 : {},
           },
         ],
       }),
-    [editing, windowId],
+    [editing, windowId, t],
   );
 
   const values = (v: WindowValues) => ({
@@ -243,13 +261,16 @@ export function WindowRoute() {
       flow={flow}
       subtitle={
         editing
-          ? `${editing.registered} registrations taken so far.`
+          ? t("console.seasons.registeredSoFar", { count: editing.registered })
           : d
-            ? `Registration for ${d.season.name}.`
+            ? t("console.seasons.registrationFor", { name: d.season.name })
             : undefined
       }
       onSubmit={async (v) => {
-        const notify = { type: "success" as const, message: `${v.name.trim()} saved` };
+        const notify = {
+          type: "success" as const,
+          message: t("console.seasons.saved", { name: v.name.trim() }),
+        };
         if (windowId)
           await update.mutateAsync({
             resource: "registration-windows",
@@ -288,6 +309,7 @@ interface RuleValues {
 }
 
 export function AgeRuleRoute() {
+  const t = useT();
   const { id, ruleId } = useParams();
   const detail = useSeasonDetail(id);
   const create = useCreate<AgeRule, HttpError>();
@@ -306,9 +328,11 @@ export function AgeRuleRoute() {
         draft: false,
         tier: "drawer",
         module: "M1",
-        title: editing ? `Edit ${editing.ageGroup}` : "New age rule",
-        description: "Ages are whole years on the cut-off date, inclusive.",
-        submitLabel: editing ? "Save rule" : "Add rule",
+        title: editing
+          ? t("console.seasons.editName", { name: editing.ageGroup })
+          : t("console.seasons.newAgeRule"),
+        description: t("console.seasons.agesAreWholeYearsOn"),
+        submitLabel: editing ? t("console.seasons.saveRule") : t("console.seasons.addRule"),
         review: false,
         initialValues: ({ detail: det, editing: e }) => ({
           ageGroup: e?.ageGroup ?? "",
@@ -319,22 +343,40 @@ export function AgeRuleRoute() {
         steps: [
           {
             id: "rule",
-            title: "Age rule",
+            title: t("console.seasons.ageRule"),
             fields: () => [
               {
                 name: "ageGroup",
-                label: "Age group",
+                label: t("console.athletes.register.ageGroup"),
                 kind: "text",
                 required: true,
                 placeholder: "U10",
               },
-              { name: "cutoff", label: "Cut-off", kind: "date", required: true },
-              { name: "minAge", label: "Youngest (optional)", kind: "number", min: 3, max: 60 },
-              { name: "maxAge", label: "Oldest", kind: "number", min: 3, max: 60, required: true },
+              {
+                name: "cutoff",
+                label: t("console.seasonDetail.cutOff"),
+                kind: "date",
+                required: true,
+              },
+              {
+                name: "minAge",
+                label: t("console.seasons.youngestOptional"),
+                kind: "number",
+                min: 3,
+                max: 60,
+              },
+              {
+                name: "maxAge",
+                label: t("console.ops.reports.chart.oldest"),
+                kind: "number",
+                min: 3,
+                max: 60,
+                required: true,
+              },
             ],
             validate: (v): Record<string, string> =>
               v.minAge !== null && v.maxAge !== null && v.minAge > v.maxAge
-                ? { maxAge: "Oldest must be at least the youngest." }
+                ? { maxAge: t("console.seasons.oldestAtLeastYoungest") }
                 : {},
             render: ({ values: v, set }) => {
               const suggestion = defaultAgeRule(v.ageGroup, v.cutoff);
@@ -349,14 +391,18 @@ export function AgeRuleRoute() {
                     set("maxAge", suggestion.maxAge);
                   }}
                 >
-                  Use the usual {suggestion.ageGroup} band ({suggestion.minAge}–{suggestion.maxAge})
+                  {t("console.seasons.useUsualBand", {
+                    group: suggestion.ageGroup,
+                    min: suggestion.minAge,
+                    max: suggestion.maxAge,
+                  })}
                 </Button>
               );
             },
           },
         ],
       }),
-    [editing, ruleId],
+    [editing, ruleId, t],
   );
 
   return (
@@ -372,7 +418,10 @@ export function AgeRuleRoute() {
           minAge: v.minAge,
           maxAge: v.maxAge ?? 0,
         };
-        const notify = { type: "success" as const, message: `${values.ageGroup} rule saved` };
+        const notify = {
+          type: "success" as const,
+          message: t("console.seasons.ruleSaved", { group: values.ageGroup }),
+        };
         if (ruleId)
           await update.mutateAsync({
             resource: "age-rules",

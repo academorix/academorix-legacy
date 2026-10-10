@@ -9,6 +9,8 @@ import { EnumCombobox } from "../pickers";
 import { ScopeField } from "../tenancy/scope-picker";
 import type { FieldValue, FormField, FormValues } from "./types";
 
+import { uiText } from "@/components/platform/notify";
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+?[0-9 ()-]{7,}$/;
 
@@ -17,16 +19,23 @@ const isEmpty = (v: FieldValue) => v === null || v === "" || (Array.isArray(v) &
 export function validateField<V extends FormValues>(f: FormField<V>, values: V): string | null {
   if (f.hidden?.(values)) return null;
   const v = values[f.name] ?? null;
-  if (f.required && f.kind !== "switch" && isEmpty(v)) return `Enter ${f.label.toLowerCase()}.`;
+  if (f.required && f.kind !== "switch" && isEmpty(v))
+    return uiText("console.form.enterField", `Enter ${f.label.toLowerCase()}.`, {
+      field: f.label.toLowerCase(),
+    });
   if (!isEmpty(v)) {
-    if (f.kind === "email" && !EMAIL.test(String(v))) return "Enter a valid email address.";
+    if (f.kind === "email" && !EMAIL.test(String(v)))
+      return uiText("console.form.validEmail", "Enter a valid email address.");
     if (f.kind === "phone" && !PHONE.test(String(v)))
-      return "Enter a phone number with country code.";
+      return uiText("console.form.validPhone", "Enter a phone number with country code.");
     if (f.kind === "number" && typeof v === "number") {
-      if (f.min !== undefined && v < f.min) return `Must be at least ${f.min}.`;
-      if (f.max !== undefined && v > f.max) return `Must be at most ${f.max}.`;
+      if (f.min !== undefined && v < f.min)
+        return uiText("console.form.atLeast", `Must be at least ${f.min}.`, { min: f.min });
+      if (f.max !== undefined && v > f.max)
+        return uiText("console.form.atMost", `Must be at most ${f.max}.`, { max: f.max });
     }
-    if (f.kind === "money" && typeof v === "number" && v < 0) return "Amount can't be negative.";
+    if (f.kind === "money" && typeof v === "number" && v < 0)
+      return uiText("console.form.notNegative", "Amount can't be negative.");
   }
   return f.validate?.(v, values) ?? null;
 }

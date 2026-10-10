@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { Pencil } from "@gravity-ui/icons";
 import { Button, Popover } from "@heroui/react";
 import { useCan } from "@refinedev/core";
@@ -31,6 +32,7 @@ export function InlineEdit({
   /** What the trigger shows (the current value). */
   children: ReactNode;
 }) {
+  const t = useT();
   const can = useCan({ resource, action: "edit" });
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<FieldValue>(value);
@@ -100,10 +102,10 @@ export function InlineEdit({
             />
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="tertiary" onPress={() => setOpen(false)}>
-                Cancel
+                {t("console.onb.banner.cancel")}
               </Button>
               <Button isPending={busy} size="sm" type="submit">
-                Save
+                {t("console.athletes.rosters.save")}
               </Button>
             </div>
           </form>

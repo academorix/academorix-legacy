@@ -137,7 +137,7 @@ export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => 
       <p className="type-small max-w-sm text-muted">{message}</p>
       {onRetry && !notYet ? (
         <Button size="sm" variant="secondary" onPress={onRetry}>
-          <ArrowRotateLeft aria-hidden className="size-4" />
+          <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
           {t("console.state.retry")}
         </Button>
       ) : null}

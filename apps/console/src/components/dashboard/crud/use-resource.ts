@@ -1,3 +1,4 @@
+import { uiText } from "@/components/platform/notify";
 import { isApiError } from "@academorix/api";
 import { toast } from "@heroui/react";
 import { useCallback, useMemo, useRef } from "react";
@@ -52,11 +53,15 @@ export interface Resource<T, V extends FormValues = FormValues> {
 export function errorMessage(e: unknown): string {
   if (isApiError(e)) {
     if (e.code === "aborted")
-      return "This record changed while you were working — reload and try again.";
-    if (e.code === "permission_denied") return "Your role can't do this.";
+      return uiText(
+        "console.error.conflict.body",
+        "This record changed while you were working — reload and try again.",
+      );
+    if (e.code === "permission_denied")
+      return uiText("console.error.permission.body", "Your role can't do this.");
     return e.message;
   }
-  return "Something went wrong. Try again.";
+  return uiText("console.error.server.body", "Something went wrong. Try again.");
 }
 
 /** Run a write with success / failure toasts. Resolves to whether it succeeded. */

@@ -102,6 +102,7 @@ export function ResourceTable<T extends object>({
   pageSize = 25,
   selectable = true,
 }: ResourceTableProps<T>) {
+  const t = useT();
   const desktop = useIsDesktopTable();
   const { query, rows } = resource;
 
@@ -199,11 +200,11 @@ export function ResourceTable<T extends object>({
       <EmptyState className="py-12">
         <EmptyState.Header>
           <EmptyState.Title>No {resource.plural} match</EmptyState.Title>
-          <EmptyState.Description>Try another search, or clear the filters.</EmptyState.Description>
+          <EmptyState.Description>{t("console.table.noMatchHint")}</EmptyState.Description>
         </EmptyState.Header>
         <EmptyState.Content>
           <Button size="sm" variant="secondary" onPress={clearAll}>
-            Clear filters
+            {t("console.table.clearFilters")}
           </Button>
         </EmptyState.Content>
       </EmptyState>
@@ -232,7 +233,7 @@ export function ResourceTable<T extends object>({
     if (hasRowMenu)
       grid.push({
         id: "__actions",
-        header: <span className="sr-only">Actions</span>,
+        header: <span className="sr-only">{t("console.table.actions")}</span>,
         width: 56,
         minWidth: 56,
         align: "end",
@@ -242,7 +243,7 @@ export function ResourceTable<T extends object>({
       });
     body = (
       <DataGrid<T>
-        aria-label={`${ariaLabel}${onView ? " — press a row for details" : ""}`}
+        aria-label={onView ? t("console.table.pressRow", { label: ariaLabel }) : ariaLabel}
         className={clsx(
           compact && "[&_td]:py-1.5 [&_th]:py-1.5",
           query.isFetching && "opacity-70 transition-opacity",
@@ -310,7 +311,7 @@ export function ResourceTable<T extends object>({
                 <Checkbox.Control>
                   <Checkbox.Indicator />
                 </Checkbox.Control>
-                <span className="text-sm">Select page</span>
+                <span className="text-sm">{t("console.table.selectPage")}</span>
               </Checkbox.Content>
             </Checkbox>
             <SortMenu columns={columns} sort={sort} onSort={setSort} />
@@ -359,7 +360,7 @@ export function ResourceTable<T extends object>({
       <div className="flex flex-wrap items-end gap-3 p-4" role="search">
         {search !== false ? (
           <SearchFilter
-            label="Search"
+            label={t("console.table.search")}
             placeholder={searchPlaceholder ?? `Search ${resource.plural}`}
             value={text}
             onChange={setText}
@@ -388,7 +389,9 @@ export function ResourceTable<T extends object>({
               <ColumnsMenu columns={columns} hidden={hidden} onChange={setHidden} />
               <Button
                 isIconOnly
-                aria-label={compact ? "Comfortable rows" : "Compact rows"}
+                aria-label={
+                  compact ? t("console.table.comfortableRows") : t("console.table.compactRows")
+                }
                 aria-pressed={compact}
                 size="sm"
                 variant="ghost"
@@ -409,7 +412,7 @@ export function ResourceTable<T extends object>({
             onPress={() => exportRows(view)}
           >
             <ArrowDownToLine aria-hidden className="size-4" />
-            Export CSV
+            {t("console.table.exportCsv")}
           </Button>
         </div>
       </div>
@@ -460,6 +463,7 @@ function Footer({
   pageSize: number;
   onPage: (p: number) => void;
 }) {
+  const t = useT();
   const from = total === 0 ? 0 : (current - 1) * pageSize + 1;
   const to = Math.min(current * pageSize, total);
   // Compact window: first, current ±1, last.
@@ -469,13 +473,15 @@ function Footer({
   return (
     <Pagination className="w-full flex-wrap justify-between gap-2" size="sm">
       <Pagination.Summary className="type-small text-muted tabular-nums">
-        {total === 0 ? "No records" : `${from}–${to} of ${total}`}
+        {total === 0
+          ? t("console.table.noRecords")
+          : t("console.table.rangeOfTotal", { from, to, total })}
       </Pagination.Summary>
       {pages > 1 ? (
         <Pagination.Content>
           <Pagination.Item>
             <Pagination.Previous
-              aria-label="Previous page"
+              aria-label={t("console.table.previousPage")}
               isDisabled={current === 1}
               onPress={() => onPage(current - 1)}
             >
@@ -491,7 +497,7 @@ function Footer({
               ) : null}
               <Pagination.Item>
                 <Pagination.Link
-                  aria-label={`Page ${n}`}
+                  aria-label={t("console.table.pageN", { n })}
                   isActive={n === current}
                   onPress={() => onPage(n)}
                 >
@@ -502,7 +508,7 @@ function Footer({
           ))}
           <Pagination.Item>
             <Pagination.Next
-              aria-label="Next page"
+              aria-label={t("console.table.nextPage")}
               isDisabled={current === pages}
               onPress={() => onPage(current + 1)}
             >
@@ -524,16 +530,22 @@ function ColumnsMenu<T>({
   hidden: Set<string>;
   onChange: (next: Set<string>) => void;
 }) {
+  const t = useT();
   const hideable = columns.filter((c) => !c.isPrimary && c.hideable !== false);
   if (hideable.length === 0) return null;
   return (
     <Dropdown>
-      <Button isIconOnly aria-label="Show or hide columns" size="sm" variant="ghost">
+      <Button
+        isIconOnly
+        aria-label={t("console.crud.resourceTable.showOrHideColumns")}
+        size="sm"
+        variant="ghost"
+      >
         <LayoutColumns3 aria-hidden className="size-4" />
       </Button>
       <Dropdown.Popover className="min-w-[220px]" placement="bottom end">
         <Dropdown.Menu
-          aria-label="Visible columns"
+          aria-label={t("console.crud.resourceTable.visibleColumns")}
           selectedKeys={new Set(hideable.filter((c) => !hidden.has(c.id)).map((c) => c.id))}
           selectionMode="multiple"
           onSelectionChange={(keys) => {
@@ -542,7 +554,7 @@ function ColumnsMenu<T>({
           }}
         >
           <Dropdown.Section>
-            <Header>Columns</Header>
+            <Header>{t("console.table.columns")}</Header>
             {hideable.map((c) => (
               <Dropdown.Item key={c.id} id={c.id} textValue={c.header}>
                 <Dropdown.ItemIndicator />
@@ -566,6 +578,7 @@ function SortMenu<T>({
   sort?: { column: string; direction: Direction };
   onSort: (s: { column: string; direction: Direction }) => void;
 }) {
+  const t = useT();
   const sortable = columns.filter((c) => c.sortable && c.value);
   if (!sortable.length) return null;
   const label = sortable.find((c) => c.id === sort?.column)?.header;
@@ -577,7 +590,7 @@ function SortMenu<T>({
       </Button>
       <Dropdown.Popover placement="bottom end">
         <Dropdown.Menu
-          aria-label="Sort by"
+          aria-label={t("console.settings.organization.sortBy")}
           onAction={(key) => {
             const id = String(key);
             onSort({
@@ -614,15 +627,21 @@ function RowMenu<T>({
   actions: readonly RowAction<T>[];
   onRun: (spec: ConfirmSpec | undefined, run: () => unknown) => void;
 }) {
+  const t = useT();
   const gated = actions.filter((a) => !a.onAction).map((a) => a.id);
   return (
     <Dropdown>
-      <Button isIconOnly aria-label={`Actions for ${title}`} size="sm" variant="ghost">
+      <Button
+        isIconOnly
+        aria-label={t("console.table.actionsFor", { title })}
+        size="sm"
+        variant="ghost"
+      >
         <Ellipsis aria-hidden className="size-4" />
       </Button>
       <Dropdown.Popover className="min-w-[220px]" placement="bottom end">
         <Dropdown.Menu
-          aria-label={`Actions for ${title}`}
+          aria-label={t("console.table.actionsFor", { title })}
           disabledKeys={gated}
           onAction={(key) => {
             const a = actions.find((x) => x.id === key);
@@ -674,6 +693,7 @@ function CardRow<T>({
   onView?: (row: T) => void;
   onRun: (spec: ConfirmSpec | undefined, run: () => unknown) => void;
 }) {
+  const t = useT();
   const render = (c: ResourceColumn<T>) => bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—"));
   const subtitle = columns.filter((c) => c.card === "subtitle");
   const status = columns.find((c) => c.card === "status");
@@ -702,7 +722,7 @@ function CardRow<T>({
     <li className={clsx("flex items-start gap-3 px-4 py-3", isSelected && "bg-surface-secondary")}>
       {selectable ? (
         <Checkbox
-          aria-label={`Select ${title}`}
+          aria-label={t("console.table.selectRow", { title })}
           variant="secondary"
           className="mt-0.5 min-h-6 min-w-6"
           isSelected={isSelected}

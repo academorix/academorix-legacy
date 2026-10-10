@@ -283,7 +283,7 @@ export function CommandCenter({
                   command(
                     "cmd:sidebar",
                     t("console.palette.cmd.sidebar"),
-                    <LayoutSideContentLeft aria-hidden className={icon} />,
+                    <LayoutSideContentLeft aria-hidden className={`${icon} rtl:-scale-x-100`} />,
                     <Shortcut>
                       <Kbd.Abbr keyValue="command" />
                       <Kbd.Content>B</Kbd.Content>

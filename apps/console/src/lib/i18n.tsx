@@ -8,6 +8,7 @@ import {
 import { createI18nHooks, I18nOverrides, I18nProvider } from "@academorix/i18n/react";
 import { useScopeLevels } from "@academorix/tenancy";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { setFormatLocale } from "@/components/dashboard/datetime";
 import { I18nProvider as AriaI18nProvider } from "react-aria-components";
 
 /*
@@ -100,6 +101,8 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
  */
 function AriaLocale({ children }: { children: ReactNode }) {
   const { formatLocale } = useI18n();
+  // The shared date/number formatters are module state: set before children render.
+  setFormatLocale(formatLocale);
   return <AriaI18nProvider locale={formatLocale}>{children}</AriaI18nProvider>;
 }
 

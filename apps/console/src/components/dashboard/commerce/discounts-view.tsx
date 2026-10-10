@@ -27,7 +27,7 @@ import {
   type ResourceColumn,
 } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
-import { formatDate } from "../format";
+import { formatDate, formatBps } from "../format";
 import { NoAccess, Pill, useCommerceCan, useCommerceLabels, useCommerceToasts } from "./kit";
 
 type Translate = ReturnType<typeof useT>;
@@ -40,7 +40,7 @@ type Labels = ReturnType<typeof useCommerceLabels>;
  * existing discount. Server field errors (ApiError.details) land on their fields.
  */
 
-const pct = (bps: number) => `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
+const pct = formatBps;
 const valueLabel = (d: Discount) =>
   d.kind === "percent"
     ? pct(d.value)

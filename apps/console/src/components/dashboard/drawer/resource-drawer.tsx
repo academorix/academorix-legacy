@@ -1,4 +1,4 @@
-import { Xmark } from "@gravity-ui/icons";
+import { ArrowLeft, Xmark } from "@gravity-ui/icons";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Button, Tooltip } from "@heroui/react";
 import { useCan } from "@refinedev/core";
@@ -118,6 +118,9 @@ export function ResourceDrawer({
   cancelLabel = "Cancel",
   bodyClassName,
   toolbar,
+  hero,
+  backLabel = "Back",
+  closeLabel = "Close",
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -136,9 +139,74 @@ export function ResourceDrawer({
   bodyClassName?: string;
   /** Pinned under the header, above the scrolling body (progress tabs, a filter bar). */
   toolbar?: ReactNode;
+  /**
+   * A People 360 header (cover, avatar, name — it renders the `Sheet.Heading` itself). Replaces
+   * the title block; Back and Close float over its corners.
+   */
+  hero?: ReactNode;
+  backLabel?: string;
+  closeLabel?: string;
 }) {
   const layer = useOverlayLayer();
   const hasFooter = Boolean(primary || secondary?.length || footerStart || !hideCancel);
+  if (hero)
+    return (
+      <>
+        <Sheet.Header className="relative block border-b border-separator p-0">
+          {hero}
+          <div className="absolute inset-x-2 top-[max(0.5rem,env(safe-area-inset-top))] flex items-center justify-between">
+            <Button
+              isIconOnly
+              aria-label={backLabel}
+              className="bg-background/70 backdrop-blur"
+              size="sm"
+              variant="ghost"
+              onPress={() => layer.requestClose()}
+            >
+              <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+            </Button>
+            <div className="flex items-center gap-1.5">
+              {headerActions}
+              <Button
+                isIconOnly
+                aria-label={closeLabel}
+                className="bg-background/70 backdrop-blur"
+                size="sm"
+                variant="ghost"
+                onPress={() => layer.requestClose()}
+              >
+                <Xmark aria-hidden className="size-4" />
+              </Button>
+            </div>
+          </div>
+        </Sheet.Header>
+        {toolbar ? (
+          <div className="shrink-0 border-b border-separator px-5 py-3">{toolbar}</div>
+        ) : null}
+        <Sheet.Body
+          className={clsx(
+            "min-h-0 flex-1 overflow-y-auto py-4 [scrollbar-gutter:stable]",
+            bodyClassName,
+          )}
+        >
+          {children}
+        </Sheet.Body>
+        {hasFooter ? (
+          <Sheet.Footer className="flex flex-wrap items-center gap-2 border-t border-separator pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="me-auto flex items-center gap-2">{footerStart}</div>
+            {!hideCancel ? (
+              <Button variant="tertiary" onPress={() => layer.requestClose()}>
+                {cancelLabel}
+              </Button>
+            ) : null}
+            {secondary?.map((a, i) => (
+              <ActionButton key={i} action={a} />
+            ))}
+            {primary ? <ActionButton primary action={primary} /> : null}
+          </Sheet.Footer>
+        ) : null}
+      </>
+    );
   return (
     <>
       <Sheet.Header className="flex flex-row items-start gap-3 border-b border-separator pb-3 pt-[max(1rem,env(safe-area-inset-top))]">

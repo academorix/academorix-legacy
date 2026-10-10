@@ -45,9 +45,12 @@ test("Related links point at console routes", () => {
 });
 
 test("Learn more targets name a real step or question", () => {
-  const sources = ["flows/m1.tsx", "regions/regions-view.tsx"].map((p) =>
-    readFileSync(new URL(`../src/components/dashboard/${p}`, import.meta.url), "utf8"),
-  );
+  const sources = [
+    "flows/m1.tsx",
+    "regions/regions-view.tsx",
+    "athletes/register-flow.tsx",
+    "athletes/profile-documents.tsx",
+  ].map((p) => readFileSync(new URL(`../src/components/dashboard/${p}`, import.meta.url), "utf8"));
   const targets = sources.join("\n").matchAll(/page: "(\w+)",\s*tab: "(\w+)",\s*item: "(\w+)"/g);
   let n = 0;
   for (const [, page, tab, item] of targets) {

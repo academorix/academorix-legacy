@@ -177,7 +177,7 @@ function buildTransferFlow(t: Translate<AcademorixMessageKey>) {
   return defineCreateFlow<TransferValues, TransferData>({
     id: "m2.transfer",
     resource: "transfers",
-    tier: "focus",
+    tier: "drawer",
     module: "M2",
     title: t("console.athletes.transfer.title"),
     submitLabel: t("console.athletes.enrollments.requestTransfer"),
@@ -368,6 +368,7 @@ export function TransferRoute() {
       data={data}
       draftScope={id}
       flow={flow}
+      size="md"
       subtitle={detail.data ? fullName(detail.data.athlete) : undefined}
       onSubmit={async (v) => {
         const t = await request.mutateAsync({

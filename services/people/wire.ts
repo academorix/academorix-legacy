@@ -87,6 +87,7 @@ export interface DocumentViewWire {
   uploadedBy: string;
   uploadedAt: string;
   fileId: string | null;
+  archivedAt: string | null;
   rejection?: { rejectedBy: string; rejectedAt: string; reason: string } | null;
   typeLabel: string;
   numberMasked: string | null;

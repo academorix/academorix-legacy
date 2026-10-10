@@ -410,6 +410,45 @@ describe("authorization per role", () => {
     expect(edited.verifiedAt).toBeNull();
   });
 
+  it("staff archive a document (out of eligibility, kept in the record) and delete it", async () => {
+    const r = await create();
+    const d = r.documents[0]!;
+    const g = W.guardianAuth(r.guardians[0]!.userId);
+    // Archiving is staff only.
+    expect(
+      await code(
+        people.archiveDocument(
+          { idempotencyKey: idem(), documentId: d.id, archived: true },
+          { authData: g },
+        ),
+      ),
+    ).toBe("permission_denied");
+    const arch = await people.archiveDocument(
+      { idempotencyKey: idem(), documentId: d.id, archived: true },
+      { authData: W.frontDesk },
+    );
+    expect(arch.archivedAt).not.toBeNull();
+    const kept = await people.getAthlete({ id: r.athlete.id }, { authData: W.owner });
+    expect(kept.documents.find((x) => x.id === d.id)?.archivedAt).not.toBeNull();
+    const back = await people.archiveDocument(
+      { idempotencyKey: idem(), documentId: d.id, archived: false },
+      { authData: W.frontDesk },
+    );
+    expect(back.archivedAt).toBeNull();
+    // Delete: gone for good; a stranger can't.
+    expect(
+      await code(
+        people.deleteDocument({ idempotencyKey: idem(), documentId: d.id }, { authData: W.coach }),
+      ),
+    ).not.toBe("ok");
+    await people.deleteDocument(
+      { idempotencyKey: idem(), documentId: d.id },
+      { authData: W.frontDesk },
+    );
+    const after = await people.getAthlete({ id: r.athlete.id }, { authData: W.owner });
+    expect(after.documents.some((x) => x.id === d.id)).toBe(false);
+  });
+
   it("coaches can read but not change consents; preferences are validated", async () => {
     const r = await create();
     expect(

@@ -11,15 +11,11 @@ import {
 } from "@academorix/api/react";
 import { isApiError } from "@academorix/api";
 import {
-  LEAD_SOURCE_LABELS,
   LEAD_SOURCES,
-  LEAD_STAGE_LABELS,
-  LOST_REASON_LABELS,
   LOST_REASONS,
   REGISTRY_SPORTS,
   sport,
   TRIAL_OUTCOME_LABELS,
-  TRIAL_STATUS_LABELS,
   validateLeadDraft,
   type Id,
   type LeadDraft,
@@ -36,6 +32,8 @@ import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 
+import { useI18n } from "@/lib/i18n";
+
 import { Bound } from "../commerce/kit";
 import { errorMessage, runWithToast } from "../crud";
 import {
@@ -48,7 +46,7 @@ import {
 } from "../drawer";
 import { formatDate } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { FollowUpChip, formatDateTime, StatusChip } from "./kit";
+import { FollowUpChip, formatDateTime, StatusChip, useEnrollmentLabels } from "./kit";
 
 /*
  * The lead drawer (/enrollment/leads/:id): who, where they came from, consent, the trial,
@@ -56,24 +54,21 @@ import { FollowUpChip, formatDateTime, StatusChip } from "./kit";
  * the activity log. Its one volt action logs an activity. /enrollment/leads/new adds a lead.
  */
 
-const ACTIVITY_KINDS = [
-  { id: "call", label: "Call" },
-  { id: "whatsapp", label: "WhatsApp" },
-  { id: "email", label: "Email" },
-  { id: "meeting", label: "Meeting / visit" },
-  { id: "note", label: "Note" },
-] as const;
+const ACTIVITY_KINDS = ["call", "whatsapp", "email", "meeting", "note"] as const;
 
 export function LeadDetailRoute() {
   const { id } = useParams();
+  const { t } = useI18n();
   return (
-    <RouteDrawer ariaLabel="Lead" size="lg">
+    <RouteDrawer ariaLabel={t("console.enrollment.leads.lead")} size="lg">
       <LeadDetail id={id as LeadId} />
     </RouteDrawer>
   );
 }
 
 function LeadDetail({ id }: { id: LeadId }) {
+  const { t } = useI18n();
+  const labels = useEnrollmentLabels();
   const q = useAdminLead(id);
   const log = useLogLeadActivity();
   const [kind, setKind] = useState<string>("call");
@@ -83,33 +78,52 @@ function LeadDetail({ id }: { id: LeadId }) {
 
   if (q.isPending)
     return (
-      <ResourceDrawer title="Lead">
-        <RowsSkeleton label="Loading the lead" />
+      <ResourceDrawer title={t("console.enrollment.leads.lead")}>
+        <RowsSkeleton label={t("console.enrollment.leads.loading")} />
       </ResourceDrawer>
     );
   if (q.isError)
     return (
-      <ResourceDrawer title="Lead">
+      <ResourceDrawer title={t("console.enrollment.leads.lead")}>
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </ResourceDrawer>
     );
   const { lead: l, activities, registration } = q.data;
   const formId = "lead-activity-form";
+  const kindLabels: Record<string, string> = {
+    call: t("console.enrollment.leads.activityKind.call"),
+    whatsapp: t("console.enrollment.leads.activityKind.whatsapp"),
+    email: t("console.enrollment.leads.activityKind.email"),
+    meeting: t("console.enrollment.leads.activityKind.meeting"),
+    note: t("console.enrollment.leads.activityKind.note"),
+    stage: t("console.enrollment.leads.activityKind.stage"),
+    system: t("console.enrollment.leads.activityKind.system"),
+  };
+  const activityKinds = ACTIVITY_KINDS.map((k) => ({ id: k, label: kindLabels[k]! }));
+  const kindLabel = (k: string) => kindLabels[k] ?? k.charAt(0).toUpperCase() + k.slice(1);
 
   return (
     <ResourceDrawer
       meta={
         <>
           <Chip size="sm" variant="soft">
-            <Chip.Label>{LEAD_STAGE_LABELS[l.stage]}</Chip.Label>
+            <Chip.Label>{labels.leadStage(l.stage)}</Chip.Label>
           </Chip>
           <FollowUpChip state={l.followUp} />
           {l.consent.marketing ? (
-            <StatusChip icon={CircleCheck} label="Marketing consent" tone="success" />
+            <StatusChip
+              icon={CircleCheck}
+              label={t("console.enrollment.leads.marketingConsent")}
+              tone="success"
+            />
           ) : (
             <StatusChip
               icon={CircleXmark}
-              label={l.consent.recordedAt ? "Opted out of marketing" : "No marketing consent"}
+              label={
+                l.consent.recordedAt
+                  ? t("console.enrollment.leads.optedOut")
+                  : t("console.enrollment.leads.noConsent")
+              }
               tone="default"
             />
           )}
@@ -118,44 +132,52 @@ function LeadDetail({ id }: { id: LeadId }) {
       primary={
         l.can.edit
           ? {
-              label: "Log activity",
+              label: t("console.enrollment.leads.logActivity"),
               form: formId,
               isPending: log.isPending,
               access: { resource: "leads", action: "edit" },
             }
           : undefined
       }
-      subtitle={`${LEAD_SOURCE_LABELS[l.source]}${l.sourceDetail ? ` · ${l.sourceDetail}` : ""} · added ${formatDate(l.createdAt.slice(0, 10))}`}
+      subtitle={`${labels.leadSource(l.source)}${l.sourceDetail ? ` · ${l.sourceDetail}` : ""} · ${t("console.enrollment.leads.added", { date: formatDate(l.createdAt.slice(0, 10)) })}`}
       title={`${l.contact.firstName} ${l.contact.lastName}`}
     >
       <div className="space-y-6">
         <DrawerFacts
           items={[
-            { label: "Email", value: l.contact.email ?? "—" },
-            { label: "Phone", value: l.contact.phone ?? "—" },
+            { label: t("console.enrollment.leads.email"), value: l.contact.email ?? "—" },
+            { label: t("console.enrollment.leads.phone"), value: l.contact.phone ?? "—" },
             {
-              label: "Child",
+              label: t("console.enrollment.leads.child"),
               value: l.child
-                ? `${l.child.firstName}${l.child.dateOfBirth ? ` · born ${formatDate(l.child.dateOfBirth)}` : ""}`
+                ? `${l.child.firstName}${l.child.dateOfBirth ? ` · ${t("console.enrollment.leads.born", { date: formatDate(l.child.dateOfBirth) })}` : ""}`
                 : "—",
             },
-            { label: "Programme", value: l.sportKey ? sport(l.sportKey).name : "—" },
-            { label: "Owner", value: l.ownerName ?? "Unassigned" },
             {
-              label: "Referred by",
+              label: t("console.enrollment.leads.programme"),
+              value: l.sportKey ? sport(l.sportKey).name : "—",
+            },
+            {
+              label: t("console.enrollment.leads.owner"),
+              value: l.ownerName ?? t("console.enrollment.leads.unassigned"),
+            },
+            {
+              label: t("console.enrollment.leads.referredBy"),
               value: l.referredByName ?? (l.source === "referral" ? (l.sourceDetail ?? "—") : "—"),
             },
             ...(registration
               ? [
                   {
-                    label: "Registration",
+                    label: t("console.enrollment.leads.registration"),
                     value: (
                       <Link
                         className="text-link underline"
                         to={`/enrollment/registrations/${registration.id}`}
                       >
-                        {registration.child.firstName}&apos;s request —{" "}
-                        {registration.status.replace("_", " ")}
+                        {t("console.enrollment.leads.registrationLink", {
+                          name: registration.child.firstName,
+                          status: labels.registrationStatus(registration.status),
+                        })}
                       </Link>
                     ),
                     wide: true,
@@ -168,7 +190,7 @@ function LeadDetail({ id }: { id: LeadId }) {
         <TrialSection lead={l} />
         <ConsentSection lead={l} />
         {l.can.edit ? (
-          <DrawerSection title="Log activity">
+          <DrawerSection title={t("console.enrollment.leads.logActivity")}>
             <RouteOverlayForm
               className="space-y-3"
               id={formId}
@@ -185,7 +207,7 @@ function LeadDetail({ id }: { id: LeadId }) {
                       body: body.trim(),
                       ...(followUp !== null ? { followUpOn: followUp || null } : {}),
                     }),
-                  "Activity logged",
+                  t("console.enrollment.leads.activityLogged"),
                 );
                 if (ok) {
                   setBody("");
@@ -198,9 +220,9 @@ function LeadDetail({ id }: { id: LeadId }) {
                 <Bound
                   field={{
                     name: "kind",
-                    label: "What happened",
+                    label: t("console.enrollment.leads.whatHappened"),
                     kind: "select",
-                    options: ACTIVITY_KINDS,
+                    options: activityKinds,
                   }}
                   value={kind}
                   onChange={(v) => setKind(typeof v === "string" ? v : "call")}
@@ -208,36 +230,42 @@ function LeadDetail({ id }: { id: LeadId }) {
                 <Bound
                   field={{
                     name: "followUpOn",
-                    label: "Next follow-up",
+                    label: t("console.enrollment.leads.nextFollowUp"),
                     kind: "date",
-                    description: "Leave empty to keep the current one",
+                    description: t("console.enrollment.leads.nextFollowUpHint"),
                   }}
                   value={followUp ?? l.followUpOn ?? ""}
                   onChange={(v) => setFollowUp(typeof v === "string" ? v : "")}
                 />
               </div>
               <Bound
-                error={shown && !body.trim() ? "Write what happened" : undefined}
-                field={{ name: "body", label: "Notes", kind: "textarea", required: true }}
+                error={
+                  shown && !body.trim()
+                    ? t("console.enrollment.leads.writeWhatHappened")
+                    : undefined
+                }
+                field={{
+                  name: "body",
+                  label: t("console.enrollment.leads.notes"),
+                  kind: "textarea",
+                  required: true,
+                }}
                 value={body}
                 onChange={(v) => setBody(typeof v === "string" ? v : "")}
               />
             </RouteOverlayForm>
           </DrawerSection>
         ) : null}
-        <DrawerSection title="Activity">
+        <DrawerSection title={t("console.enrollment.leads.activity")}>
           <ol className="space-y-3">
             {activities.map((a) => (
               <li key={a.id} className="border-s-2 border-separator ps-3">
                 <p className="type-small text-muted">
-                  {formatDateTime(a.at)} ·{" "}
-                  {a.kind === "stage"
-                    ? "Stage"
-                    : a.kind === "system"
-                      ? "System"
-                      : a.kind.charAt(0).toUpperCase() + a.kind.slice(1)}
+                  {formatDateTime(a.at)} · {kindLabel(a.kind)}
                   {a.byName ? ` · ${a.byName}` : ""}
-                  {a.purpose ? ` · ${a.purpose === "marketing" ? "Marketing" : "Service"}` : ""}
+                  {a.purpose
+                    ? ` · ${a.purpose === "marketing" ? t("console.enrollment.leads.purposeMarketing") : t("console.enrollment.leads.purposeService")}`
+                    : ""}
                 </p>
                 <p className="text-sm [overflow-wrap:anywhere]">{a.body}</p>
               </li>
@@ -250,28 +278,30 @@ function LeadDetail({ id }: { id: LeadId }) {
 }
 
 function StageSection({ lead: l }: { lead: LeadView }) {
+  const { t } = useI18n();
+  const labels = useEnrollmentLabels();
   const move = useMoveLead();
   const [to, setTo] = useState<string>("");
   const [reason, setReason] = useState<string>("");
   if (!l.can.edit || l.moves.length === 0)
     return (
-      <DrawerSection title="Stage">
+      <DrawerSection title={t("console.enrollment.leads.stage")}>
         <p className="text-sm">
-          {LEAD_STAGE_LABELS[l.stage]}
-          {l.stage === "won" ? " — this family registered." : ""}
+          {labels.leadStage(l.stage)}
+          {l.stage === "won" ? t("console.enrollment.leads.wonNote") : ""}
         </p>
       </DrawerSection>
     );
   return (
-    <DrawerSection title="Stage">
+    <DrawerSection title={t("console.enrollment.leads.stage")}>
       <div className="flex flex-wrap items-end gap-2">
         <div className="w-full sm:w-56">
           <Bound
             field={{
               name: "to",
-              label: "Move to",
+              label: t("console.enrollment.leads.moveTo"),
               kind: "select",
-              options: l.moves.map((s) => ({ id: s, label: LEAD_STAGE_LABELS[s] })),
+              options: l.moves.map((s) => ({ id: s, label: labels.leadStage(s) })),
             }}
             value={to || null}
             onChange={(v) => setTo(typeof v === "string" ? v : "")}
@@ -282,9 +312,9 @@ function StageSection({ lead: l }: { lead: LeadView }) {
             <Bound
               field={{
                 name: "reason",
-                label: "Why was it lost?",
+                label: t("console.enrollment.leads.whyLost"),
                 kind: "select",
-                options: LOST_REASONS.map((r) => ({ id: r, label: LOST_REASON_LABELS[r] })),
+                options: LOST_REASONS.map((r) => ({ id: r, label: labels.lostReason(r) })),
               }}
               value={reason || null}
               onChange={(v) => setReason(typeof v === "string" ? v : "")}
@@ -303,11 +333,11 @@ function StageSection({ lead: l }: { lead: LeadView }) {
                   to: to as LeadStage,
                   lostReason: to === "lost" ? (reason as LostReason) : undefined,
                 }),
-              `Moved to ${LEAD_STAGE_LABELS[to as LeadStage]}`,
+              t("console.enrollment.leads.movedTo", { stage: labels.leadStage(to as LeadStage) }),
             ).then((ok) => ok && setTo(""))
           }
         >
-          Move
+          {t("console.enrollment.leads.move")}
         </Button>
       </div>
     </DrawerSection>
@@ -315,13 +345,15 @@ function StageSection({ lead: l }: { lead: LeadView }) {
 }
 
 function TrialSection({ lead: l }: { lead: LeadView }) {
+  const { t } = useI18n();
+  const labels = useEnrollmentLabels();
   const sessions = useTrialSessions(l.can.edit);
   const book = useBookTrial();
   const record = useRecordTrial();
   const [sessionId, setSessionId] = useState<string>("");
   const [outcome, setOutcome] = useState<string>("recommend");
-  const t = l.trial && l.trial.status !== "cancelled" ? l.trial : null;
-  const started = t ? Date.parse(t.session.startsAt) <= Date.now() : false;
+  const trial = l.trial && l.trial.status !== "cancelled" ? l.trial : null;
+  const started = trial ? Date.parse(trial.session.startsAt) <= Date.now() : false;
   const bookable = (sessions.data ?? []).filter(
     (s) => !s.blocker && (!l.sportKey || s.sportKey === l.sportKey),
   );
@@ -329,36 +361,44 @@ function TrialSection({ lead: l }: { lead: LeadView }) {
     <DrawerSection
       action={
         <Link className="type-small text-link underline" to="/teams/trials">
-          Trials in Teams
+          {t("console.enrollment.leads.trialsInTeams")}
         </Link>
       }
-      title="Trial"
+      title={t("console.enrollment.leads.trial")}
     >
-      {t ? (
+      {trial ? (
         <DrawerFacts
           items={[
-            { label: "Session", value: t.session.title },
-            { label: "When", value: formatDateTime(t.session.startsAt) },
-            { label: "Where", value: t.session.venue },
+            { label: t("console.enrollment.leads.session"), value: trial.session.title },
             {
-              label: "Status",
-              value: `${TRIAL_STATUS_LABELS[t.status]}${t.outcome ? ` · ${TRIAL_OUTCOME_LABELS[t.outcome]}` : ""}`,
+              label: t("console.enrollment.leads.when"),
+              value: formatDateTime(trial.session.startsAt),
             },
-            ...(t.note ? [{ label: "Coach note", value: t.note, wide: true }] : []),
+            { label: t("console.enrollment.leads.where"), value: trial.session.venue },
+            {
+              label: t("console.enrollment.leads.status"),
+              value: `${labels.trialStatus(trial.status)}${trial.outcome ? ` · ${labels.trialOutcome(trial.outcome)}` : ""}`,
+            },
+            ...(trial.note
+              ? [{ label: t("console.enrollment.leads.coachNote"), value: trial.note, wide: true }]
+              : []),
           ]}
         />
       ) : (
-        <p className="type-small text-muted">No trial booked.</p>
+        <p className="type-small text-muted">{t("console.enrollment.leads.noTrial")}</p>
       )}
-      {l.can.edit && t && t.status === "booked" && started ? (
+      {l.can.edit && trial && trial.status === "booked" && started ? (
         <div className="flex flex-wrap items-end gap-2">
           <div className="w-full sm:w-56">
             <Bound
               field={{
                 name: "outcome",
-                label: "Outcome",
+                label: t("console.enrollment.leads.outcome"),
                 kind: "select",
-                options: Object.entries(TRIAL_OUTCOME_LABELS).map(([id, label]) => ({ id, label })),
+                options: (Object.keys(TRIAL_OUTCOME_LABELS) as TrialOutcome[]).map((id) => ({
+                  id,
+                  label: labels.trialOutcome(id),
+                })),
               }}
               value={outcome}
               onChange={(v) => setOutcome(typeof v === "string" ? v : "recommend")}
@@ -371,40 +411,50 @@ function TrialSection({ lead: l }: { lead: LeadView }) {
               void runWithToast(
                 () =>
                   record.mutateAsync({
-                    bookingId: t.id as TrialBookingId,
+                    bookingId: trial.id as TrialBookingId,
                     attended: true,
                     outcome: outcome as TrialOutcome,
                   }),
-                "Trial recorded as attended",
+                t("console.enrollment.leads.recordedAttended"),
               )
             }
           >
-            Attended
+            {t("console.enrollment.leads.attended")}
           </Button>
           <Button
             variant="ghost"
             onPress={() =>
               void runWithToast(
-                () => record.mutateAsync({ bookingId: t.id as TrialBookingId, attended: false }),
-                "Recorded as a no-show",
+                () =>
+                  record.mutateAsync({ bookingId: trial.id as TrialBookingId, attended: false }),
+                t("console.enrollment.leads.recordedNoShow"),
               )
             }
           >
-            Didn&apos;t attend
+            {t("console.enrollment.leads.didntAttend")}
           </Button>
         </div>
       ) : null}
-      {l.can.edit && l.stage !== "won" && l.stage !== "lost" && (!t || t.status !== "attended") ? (
+      {l.can.edit &&
+      l.stage !== "won" &&
+      l.stage !== "lost" &&
+      (!trial || trial.status !== "attended") ? (
         <div className="flex flex-wrap items-end gap-2">
           <div className="w-full sm:w-72">
             <Bound
               field={{
                 name: "session",
-                label: t ? "Rebook on" : "Book a trial session",
+                label: trial
+                  ? t("console.enrollment.leads.rebookOn")
+                  : t("console.enrollment.leads.bookTrialSession"),
                 kind: "select",
                 options: bookable.map((s) => ({
                   id: s.id,
-                  label: `${s.title} · ${formatDateTime(s.startsAt)} (${s.capacity - s.booked} left)`,
+                  label: t("console.enrollment.leads.sessionOption", {
+                    title: s.title,
+                    when: formatDateTime(s.startsAt),
+                    count: s.capacity - s.booked,
+                  }),
                 })),
               }}
               value={sessionId || null}
@@ -419,11 +469,11 @@ function TrialSection({ lead: l }: { lead: LeadView }) {
               void runWithToast(
                 () =>
                   book.mutateAsync({ leadId: l.id as LeadId, sessionId: sessionId as Id<"event"> }),
-                "Trial booked",
+                t("console.enrollment.leads.trialBooked"),
               ).then((ok) => ok && setSessionId(""))
             }
           >
-            Book trial
+            {t("console.enrollment.leads.bookTrial")}
           </Button>
         </div>
       ) : null}
@@ -432,15 +482,27 @@ function TrialSection({ lead: l }: { lead: LeadView }) {
 }
 
 function ConsentSection({ lead: l }: { lead: LeadView }) {
+  const { t } = useI18n();
   const update = useUpdateLead();
   if (!l.can.edit) return null;
+  const via = l.consent.via
+    ? ` (${t.dynamic(`console.enrollment.leads.consentVia.${l.consent.via}`, l.consent.via.replace("_", " "))})`
+    : "";
   return (
-    <DrawerSection title="Marketing consent">
+    <DrawerSection title={t("console.enrollment.leads.marketingConsent")}>
       <p className="type-small text-muted">
         {l.consent.recordedAt
-          ? `${l.consent.marketing ? "Given" : "Withdrawn"} ${formatDateTime(l.consent.recordedAt)}${l.consent.via ? ` (${l.consent.via.replace("_", " ")})` : ""}.`
-          : "Never asked."}{" "}
-        Record a change only when the family tells you — it&apos;s logged.
+          ? l.consent.marketing
+            ? t("console.enrollment.leads.consentGiven", {
+                date: formatDateTime(l.consent.recordedAt),
+                via,
+              })
+            : t("console.enrollment.leads.consentWithdrawn", {
+                date: formatDateTime(l.consent.recordedAt),
+                via,
+              })
+          : t("console.enrollment.leads.neverAsked")}{" "}
+        {t("console.enrollment.leads.consentHint")}
       </p>
       <Button
         isPending={update.isPending}
@@ -453,11 +515,15 @@ function ConsentSection({ lead: l }: { lead: LeadView }) {
                 leadId: l.id as LeadId,
                 patch: { marketingConsent: !l.consent.marketing },
               }),
-            l.consent.marketing ? "Consent withdrawal recorded" : "Marketing consent recorded",
+            l.consent.marketing
+              ? t("console.enrollment.leads.withdrawalRecorded")
+              : t("console.enrollment.leads.consentRecorded"),
           )
         }
       >
-        {l.consent.marketing ? "Record withdrawal" : "Record consent"}
+        {l.consent.marketing
+          ? t("console.enrollment.leads.recordWithdrawal")
+          : t("console.enrollment.leads.recordConsent")}
       </Button>
     </DrawerSection>
   );
@@ -466,8 +532,9 @@ function ConsentSection({ lead: l }: { lead: LeadView }) {
 // --- add a lead ------------------------------------------------------------------------------------
 
 export function LeadCreateRoute() {
+  const { t } = useI18n();
   return (
-    <RouteDrawer ariaLabel="Add lead" size="md">
+    <RouteDrawer ariaLabel={t("console.enrollment.leads.addLead")} size="md">
       <LeadCreate />
     </RouteDrawer>
   );
@@ -496,6 +563,8 @@ function initialValues(params: URLSearchParams): Values {
 }
 
 function LeadCreate() {
+  const { t } = useI18n();
+  const labels = useEnrollmentLabels();
   const create = useCreateLead();
   const book = useBookTrial();
   const overlay = useRouteOverlay();
@@ -535,17 +604,22 @@ function LeadCreate() {
   return (
     <ResourceDrawer
       primary={{
-        label: withTrial || sessionId ? "Add lead and book trial" : "Add lead",
+        label:
+          withTrial || sessionId
+            ? t("console.enrollment.leads.addLeadAndBook")
+            : t("console.enrollment.leads.addLead"),
         form: id,
         isPending: create.isPending || book.isPending,
         access: { resource: "leads", action: "create" },
       }}
       subtitle={
         withTrial
-          ? "Add the family and book their child's trial in one go."
-          : "An enquiry before there's a registration: a walk-in, a call, a referral."
+          ? t("console.enrollment.leads.createTrialSubtitle")
+          : t("console.enrollment.leads.createSubtitle")
       }
-      title={withTrial ? "Book a trial" : "Add lead"}
+      title={
+        withTrial ? t("console.enrollment.leads.bookATrial") : t("console.enrollment.leads.addLead")
+      }
     >
       <RouteOverlayForm
         className="grid grid-cols-1 gap-4 sm:grid-cols-2"
@@ -559,7 +633,7 @@ function LeadCreate() {
           if (local.length) return;
           try {
             if (withTrial && !sessionId) {
-              setErrors({ session: "Pick a trial session" });
+              setErrors({ session: t("console.enrollment.leads.pickSession") });
               return;
             }
             const lead = await create.mutateAsync(d);
@@ -571,7 +645,9 @@ function LeadCreate() {
                 });
               } catch (err) {
                 // The lead exists; say why the booking failed and let them rebook from its drawer.
-                setErrors({ "": `Lead added, but the trial wasn't booked: ${errorMessage(err)}` });
+                setErrors({
+                  "": t("console.enrollment.leads.addedNotBooked", { error: errorMessage(err) }),
+                });
                 overlay.handleSuccess(`/enrollment/leads/${lead.id}`);
                 return;
               }
@@ -586,25 +662,35 @@ function LeadCreate() {
       >
         <Bound
           error={errors["contact.firstName"]}
-          field={{ name: "firstName", label: "First name", kind: "text", required: true }}
+          field={{
+            name: "firstName",
+            label: t("console.enrollment.leads.firstName"),
+            kind: "text",
+            required: true,
+          }}
           value={v.firstName}
           onChange={set("firstName")}
         />
         <Bound
           error={errors["contact.lastName"]}
-          field={{ name: "lastName", label: "Last name", kind: "text", required: true }}
+          field={{
+            name: "lastName",
+            label: t("console.enrollment.leads.lastName"),
+            kind: "text",
+            required: true,
+          }}
           value={v.lastName}
           onChange={set("lastName")}
         />
         <Bound
           error={errors["contact.email"]}
-          field={{ name: "email", label: "Email", kind: "email" }}
+          field={{ name: "email", label: t("console.enrollment.leads.email"), kind: "email" }}
           value={v.email}
           onChange={set("email")}
         />
         <Bound
           error={errors["contact.phone"]}
-          field={{ name: "phone", label: "Phone", kind: "phone" }}
+          field={{ name: "phone", label: t("console.enrollment.leads.phone"), kind: "phone" }}
           value={v.phone}
           onChange={set("phone")}
         />
@@ -612,10 +698,10 @@ function LeadCreate() {
           error={errors.source}
           field={{
             name: "source",
-            label: "Where they came from",
+            label: t("console.enrollment.leads.source"),
             kind: "select",
             required: true,
-            options: LEAD_SOURCES.map((s) => ({ id: s, label: LEAD_SOURCE_LABELS[s] })),
+            options: LEAD_SOURCES.map((s) => ({ id: s, label: labels.leadSource(s) })),
           }}
           value={v.source}
           onChange={set("source")}
@@ -624,7 +710,10 @@ function LeadCreate() {
           error={errors.sourceDetail}
           field={{
             name: "sourceDetail",
-            label: v.source === "referral" ? "Referred by" : "Detail (campaign, event)",
+            label:
+              v.source === "referral"
+                ? t("console.enrollment.leads.referredBy")
+                : t("console.enrollment.leads.sourceDetail"),
             kind: "text",
             required: v.source === "referral",
           }}
@@ -633,19 +722,23 @@ function LeadCreate() {
         />
         <Bound
           error={errors["child.firstName"]}
-          field={{ name: "childFirstName", label: "Child's first name", kind: "text" }}
+          field={{
+            name: "childFirstName",
+            label: t("console.enrollment.leads.childFirstName"),
+            kind: "text",
+          }}
           value={v.childFirstName}
           onChange={set("childFirstName")}
         />
         <Bound
-          field={{ name: "childDob", label: "Child's date of birth", kind: "date" }}
+          field={{ name: "childDob", label: t("console.enrollment.leads.childDob"), kind: "date" }}
           value={v.childDob}
           onChange={set("childDob")}
         />
         <Bound
           field={{
             name: "sportKey",
-            label: "Programme",
+            label: t("console.enrollment.leads.programme"),
             kind: "select",
             options: REGISTRY_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
           }}
@@ -653,7 +746,11 @@ function LeadCreate() {
           onChange={set("sportKey")}
         />
         <Bound
-          field={{ name: "followUpOn", label: "Follow up on", kind: "date" }}
+          field={{
+            name: "followUpOn",
+            label: t("console.enrollment.leads.followUpOn"),
+            kind: "date",
+          }}
           value={v.followUpOn}
           onChange={set("followUpOn")}
         />
@@ -661,10 +758,9 @@ function LeadCreate() {
           <Bound
             field={{
               name: "marketingConsent",
-              label: "They agreed to marketing messages",
+              label: t("console.enrollment.leads.consentSwitch"),
               kind: "switch",
-              description:
-                "Only if they said yes. Without it they get replies to their enquiry, never campaigns.",
+              description: t("console.enrollment.leads.consentSwitchHint"),
             }}
             value={v.marketingConsent}
             onChange={set("marketingConsent")}
@@ -675,14 +771,20 @@ function LeadCreate() {
             error={errors.session}
             field={{
               name: "session",
-              label: withTrial ? "Trial session" : "Book a trial (optional)",
+              label: withTrial
+                ? t("console.enrollment.leads.trialSession")
+                : t("console.enrollment.leads.bookTrialOptional"),
               kind: "select",
               required: withTrial,
               options: (sessions.data ?? [])
                 .filter((x) => !x.blocker && (!v.sportKey || x.sportKey === v.sportKey))
                 .map((x) => ({
                   id: x.id,
-                  label: `${x.title} · ${formatDateTime(x.startsAt)} (${x.capacity - x.booked} left)`,
+                  label: t("console.enrollment.leads.sessionOption", {
+                    title: x.title,
+                    when: formatDateTime(x.startsAt),
+                    count: x.capacity - x.booked,
+                  }),
                 })),
             }}
             value={sessionId || null}
@@ -691,7 +793,7 @@ function LeadCreate() {
         </div>
         <div className="sm:col-span-2">
           <Bound
-            field={{ name: "note", label: "Note", kind: "textarea" }}
+            field={{ name: "note", label: t("console.enrollment.leads.note"), kind: "textarea" }}
             value={v.note}
             onChange={set("note")}
           />

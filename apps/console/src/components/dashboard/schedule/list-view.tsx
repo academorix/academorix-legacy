@@ -3,6 +3,8 @@ import { localDateOf } from "@academorix/domain";
 import { Card } from "@heroui/react";
 import { clsx } from "clsx";
 
+import { useT } from "@/lib/i18n";
+
 import { EmptyNote } from "../ui";
 import { colorOf, SessionMarks } from "./agenda-board";
 import { formatClockRange, formatDay } from "./time";
@@ -19,6 +21,7 @@ export function ListView({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  const t = useT();
   const tz = board.timeZone;
   const days = new Map<string, BoardSession[]>();
   for (const s of [...sessions].sort((a, b) => a.start.localeCompare(b.start))) {
@@ -30,11 +33,11 @@ export function ListView({
   if (days.size === 0)
     return (
       <Card className="p-0">
-        <EmptyNote illustration="empty-schedule" title="Nothing scheduled in this range" />
+        <EmptyNote illustration="empty-schedule" title={t("console.ops.schedule.emptyRange")} />
       </Card>
     );
   return (
-    <ol aria-label="Sessions by day" className="space-y-3">
+    <ol aria-label={t("console.ops.schedule.byDay")} className="space-y-3">
       {[...days].map(([day, items]) => (
         <li key={day}>
           <Card className="gap-0 p-0">
@@ -62,7 +65,9 @@ export function ListView({
                         <span className="truncate font-medium">{s.teamName}</span>
                         <SessionMarks session={s} />
                         {s.status === "cancelled" ? (
-                          <span className="text-xs text-danger">Cancelled</span>
+                          <span className="text-xs text-danger">
+                            {t("console.ops.schedule.cancelled")}
+                          </span>
                         ) : null}
                       </span>
                       <span className="type-data block text-sm text-muted">
@@ -88,7 +93,10 @@ export function ListView({
                     </span>
                     <span
                       className="type-data shrink-0 text-xs text-muted"
-                      aria-label={`${s.rsvp.confirmed} confirmed of ${s.rsvp.total}`}
+                      aria-label={t("console.ops.schedule.rsvpConfirmed", {
+                        confirmed: s.rsvp.confirmed,
+                        total: s.rsvp.total,
+                      })}
                     >
                       {s.rsvp.confirmed}/{s.rsvp.total}
                     </span>

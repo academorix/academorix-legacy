@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { Plus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
@@ -83,6 +84,7 @@ const COLUMNS: readonly ResourceColumn<SeasonRow>[] = [
 
 /** All seasons. "New season" is the stepped focus flow at /seasons/new (routes/seasons.tsx). */
 export function SeasonsView() {
+  const t = useT();
   const q = useSeasonList();
   const navigate = useNavigate();
   const data = q.data;
@@ -131,7 +133,7 @@ export function SeasonsView() {
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : !data ? (
           <div className="px-4 pb-4">
-            <RowsSkeleton label="Loading seasons" rows={5} />
+            <RowsSkeleton label={t("console.common.loading.seasons")} rows={5} />
           </div>
         ) : (
           <ResourceTable

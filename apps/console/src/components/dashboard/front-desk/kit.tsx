@@ -20,6 +20,7 @@ import {
 import { Chip } from "@heroui/react";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { useT } from "@/lib/i18n";
 
 /*
  * Front desk (M9) shared bits: the permission hook (iam over the console role — the server
@@ -32,19 +33,30 @@ export interface DeskAllowed {
   reason: string;
 }
 
+/** Catalog suffix of the "Your role can't …" reason per permission. */
 const VERB: Partial<Record<AcademorixPermission, string>> = {
-  "reception.use": "use the front desk",
-  "reception.checkin": "check athletes in",
-  "visitors.manage": "log visitors or sell day passes",
-  "approvals.view": "see the approvals inbox",
-  "orders.manage": "take payments",
-  "leads.manage": "register leads",
+  "reception.use": "receptionUse",
+  "reception.checkin": "receptionCheckin",
+  "visitors.manage": "visitorsManage",
+  "approvals.view": "approvalsView",
+  "orders.manage": "ordersManage",
+  "leads.manage": "leadsManage",
 };
 
 export function useDeskCan(permission: AcademorixPermission): DeskAllowed {
+  const t = useT();
   const { me } = useConsoleSession();
   const can = roleCan(me?.consoleRole ?? null, permission);
-  return { can, reason: can ? "" : `Your role can't ${VERB[permission] ?? "do this"}.` };
+  const verb = VERB[permission] ?? "other";
+  return {
+    can,
+    reason: can
+      ? ""
+      : t.dynamic(
+          `console.rest.frontDesk.cannot.${verb}`,
+          t("console.rest.frontDesk.cannot.other"),
+        ),
+  };
 }
 
 type Tone = "default" | "accent" | "success" | "warning" | "danger";
@@ -84,21 +96,22 @@ export function VisitorFlagPill({ flag }: { flag: VisitorFlag }) {
 }
 
 export function VisitorStatusPill({ v }: { v: Pick<VisitorView, "outAt" | "redactedAt"> }) {
+  const t = useT();
   if (v.redactedAt)
     return (
       <Chip size="sm" variant="soft">
-        <Chip.Label>Redacted</Chip.Label>
+        <Chip.Label>{t("console.rest.frontDesk.redacted")}</Chip.Label>
       </Chip>
     );
   return v.outAt ? (
     <Chip size="sm" variant="soft">
       <ArrowRightFromSquare aria-hidden className="size-3 rtl:-scale-x-100" />
-      <Chip.Label>Signed out</Chip.Label>
+      <Chip.Label>{t("console.rest.frontDesk.signedOut")}</Chip.Label>
     </Chip>
   ) : (
     <Chip color="success" size="sm" variant="soft">
       <CircleCheck aria-hidden className="size-3" />
-      <Chip.Label>On site</Chip.Label>
+      <Chip.Label>{t("console.rest.frontDesk.onSite")}</Chip.Label>
     </Chip>
   );
 }

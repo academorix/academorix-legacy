@@ -3,6 +3,7 @@ import { formatMoney } from "@academorix/domain";
 import { ArrowLeft, ClockArrowRotateLeft, TriangleExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useTrack } from "@academorix/analytics/react";
+import { useT } from "@/lib/i18n";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -72,7 +73,7 @@ export interface CreateFlowProps<V extends FlowValues, D> {
 
 // --- review formatting ---------------------------------------------------------------
 
-function display(f: FormField<FormValues>, v: FieldValue): ReactNode {
+function display(f: FormField<FormValues>, v: FieldValue, t: ReturnType<typeof useT>): ReactNode {
   if (v === null || v === "" || (Array.isArray(v) && v.length === 0)) return "—";
   switch (f.kind) {
     case "select":
@@ -84,7 +85,7 @@ function display(f: FormField<FormValues>, v: FieldValue): ReactNode {
     case "scope":
       return <ScopeNames ids={Array.isArray(v) ? v : [String(v)]} />;
     case "switch":
-      return v ? "Yes" : "No";
+      return v ? t("console.flow.yes") : t("console.flow.no");
     case "money":
       return (
         <span className="type-data">
@@ -104,11 +105,12 @@ function stepSummary<V extends FlowValues, D>(
   step: FlowStep<V, D>,
   values: V,
   data: D,
+  t: ReturnType<typeof useT>,
 ): SummaryRow[] {
   const rows: SummaryRow[] = [];
   for (const f of step.fields?.(data, values) ?? []) {
     if (f.hidden?.(values as FormValues)) continue;
-    rows.push({ label: f.label, value: display(f, (values[f.name] ?? null) as FieldValue) });
+    rows.push({ label: f.label, value: display(f, (values[f.name] ?? null) as FieldValue, t) });
   }
   rows.push(...(step.summarize?.(values, data) ?? []));
   return rows;
@@ -127,6 +129,7 @@ function FlowBody<V extends FlowValues, D>({
   subtitle,
   owner,
 }: CreateFlowProps<V, D> & { mode: FlowMode; data: D; owner: string | null }) {
+  const t = useT();
   const layer = useOverlayLayer();
   const routeOverlay = useOptionalRouteOverlay();
   const route = mode.kind === "route" ? routeOverlay : null;
@@ -138,9 +141,9 @@ function FlowBody<V extends FlowValues, D>({
 
   const steps = useMemo(() => {
     const all: FlowStep<V, D>[] = [...flow.steps];
-    if (flow.review) all.push({ id: "review", title: "Review" });
+    if (flow.review) all.push({ id: "review", title: t("console.flow.review") });
     return all;
-  }, [flow]);
+  }, [flow, t]);
 
   // Frozen at open: a background refetch must not move the "unchanged" baseline.
   const [initial] = useState(() => flow.initialValues(data));
@@ -213,8 +216,8 @@ function FlowBody<V extends FlowValues, D>({
     const keep = dirty || index > 0;
     pending.current = () =>
       writeDraft(storage, draftKey, keep ? { values, stepIndex: index, completed } : null);
-    const t = setTimeout(flush, 250);
-    return () => clearTimeout(t);
+    const timer = setTimeout(flush, 250);
+    return () => clearTimeout(timer);
   }, [draftKey, storage, values, dirty, index, status, flush]);
   useEffect(() => {
     if (!draftKey) return;
@@ -327,7 +330,7 @@ function FlowBody<V extends FlowValues, D>({
   const Form = mode.kind === "route" ? RouteOverlayForm : OverlayForm;
   const focus = flow.tier === "focus";
 
-  const primaryLabel = isLast ? flow.submitLabel : "Continue";
+  const primaryLabel = isLast ? flow.submitLabel : t("console.flow.continue");
   const primary = isLast
     ? onSubmit
       ? {
@@ -347,11 +350,11 @@ function FlowBody<V extends FlowValues, D>({
             {index > 0 ? (
               <Button variant="ghost" onPress={() => goTo(index - 1)}>
                 <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-                Back
+                {t("console.flow.back")}
               </Button>
             ) : null}
             <span className="type-small text-muted tabular-nums" aria-live="polite">
-              Step {index + 1} of {steps.length}
+              {t("console.flow.stepOf", { step: index + 1, total: steps.length })}
             </span>
           </>
         ) : null
@@ -365,7 +368,7 @@ function FlowBody<V extends FlowValues, D>({
           <div className={clsx(focus && "mx-auto max-w-3xl")}>
             <ProgressTabs
               current={index}
-              label={`${flow.title} progress`}
+              label={t("console.flow.progress", { title: flow.title })}
               steps={steps.map((s, i) => ({ id: s.id, title: s.title, status: status[i]! }))}
               onSelect={goTo}
             />
@@ -377,7 +380,7 @@ function FlowBody<V extends FlowValues, D>({
         {showRestored ? (
           <div className="type-small flex flex-wrap items-center gap-2 rounded-md bg-surface-secondary px-3 py-2">
             <ClockArrowRotateLeft aria-hidden className="size-3.5 text-muted" />
-            <span className="me-auto">Picked up where you left off.</span>
+            <span className="me-auto">{t("console.flow.pickedUp")}</span>
             <Button
               size="sm"
               variant="ghost"
@@ -391,7 +394,7 @@ function FlowBody<V extends FlowValues, D>({
                 setIndex(0);
               }}
             >
-              Start over
+              {t("console.flow.startOver")}
             </Button>
           </div>
         ) : null}
@@ -464,10 +467,11 @@ function FlowBody<V extends FlowValues, D>({
 }
 
 function FlowLoading({ title }: { title: string }) {
+  const t = useT();
   return (
     <ResourceDrawer hideCancel title={title}>
       <div aria-busy="true" className="space-y-4" role="status">
-        <span className="sr-only">Loading</span>
+        <span className="sr-only">{t("console.state.loading")}</span>
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="space-y-2">
             <div className="h-3 w-24 animate-pulse rounded-sm bg-surface-secondary" />
@@ -492,16 +496,17 @@ function Review<V extends FlowValues, D>({
   data: D;
   onEdit: (index: number) => void;
 }) {
+  const t = useT();
   return (
     <div className="space-y-5">
       {steps.map((s, i) => {
-        const rows = stepSummary(s, values, data);
+        const rows = stepSummary(s, values, data, t);
         return (
           <section key={s.id} aria-label={s.title} className="rounded-lg border border-separator">
             <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-2.5">
               <h3 className="font-semibold">{s.title}</h3>
               <Button size="sm" variant="ghost" onPress={() => onEdit(i)}>
-                Edit
+                {t("console.flow.edit")}
               </Button>
             </div>
             {rows.length ? (
@@ -514,13 +519,13 @@ function Review<V extends FlowValues, D>({
                 ))}
               </dl>
             ) : (
-              <p className="type-small px-4 py-3 text-muted">Nothing added.</p>
+              <p className="type-small px-4 py-3 text-muted">{t("console.flow.nothingAdded")}</p>
             )}
           </section>
         );
       })}
       <p className="type-small text-muted">
-        Nothing is saved until you press “{flow.submitLabel}”.
+        {t("console.flow.notSaved", { action: flow.submitLabel })}
       </p>
     </div>
   );

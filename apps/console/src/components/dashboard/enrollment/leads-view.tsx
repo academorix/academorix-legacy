@@ -7,11 +7,8 @@ import {
 } from "@academorix/api/react";
 import {
   checkLeadMove,
-  LEAD_SOURCE_LABELS,
   LEAD_SOURCES,
-  LEAD_STAGE_LABELS,
   LEAD_STAGES,
-  LOST_REASON_LABELS,
   LOST_REASONS,
   marketingAudience,
   sport,
@@ -35,10 +32,9 @@ import { errorMessage, runWithToast } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { ALL, FilterSelect } from "../filters";
 import { formatShortDate } from "../format";
-import { plural } from "../labels";
 import { PageShell, useUrlView, ViewSegment } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { FollowUpChip } from "./kit";
+import { FollowUpChip, useEnrollmentLabels } from "./kit";
 import { LeadsList } from "./leads-list";
 
 /*
@@ -82,6 +78,7 @@ export function LeadsView() {
   const navigate = useNavigate();
   const q = useAdminLeads();
   const t = useT();
+  const labels = useEnrollmentLabels();
   // Deep links (Reception quick actions): ?new=1&name=… opens "Add lead" pre-filled;
   // ?trial=1&name=… opens it with a trial session to book.
   const [params] = useSearchParams();
@@ -124,7 +121,7 @@ export function LeadsView() {
   const requestMove = (lead: LeadView, to: LeadStage) => {
     if (lead.stage === to) return false;
     if (!lead.can.edit) {
-      notify.danger("Your role can't move leads.");
+      notify.danger(t("console.enrollment.board.cantMove"));
       return false;
     }
     const why = checkLeadMove(lead, to, {
@@ -141,7 +138,10 @@ export function LeadsView() {
     }
     void runWithToast(
       () => move.mutateAsync({ leadId: lead.id as LeadId, to }),
-      `${lead.contact.firstName} moved to ${LEAD_STAGE_LABELS[to]}`,
+      t("console.enrollment.board.moved", {
+        name: lead.contact.firstName,
+        stage: labels.leadStage(to),
+      }),
     );
     return true;
   };
@@ -197,35 +197,35 @@ export function LeadsView() {
           {board?.can.message ? (
             <Button size="sm" variant="secondary" onPress={() => setMessaging(true)}>
               <Envelope aria-hidden className="size-4" />
-              Message
+              {t("console.enrollment.board.message")}
             </Button>
           ) : null}
           {board?.can.create ? (
             <Button size="sm" onPress={() => void navigate("new")}>
-              Add lead
+              {t("console.enrollment.board.addLead")}
             </Button>
           ) : null}
         </>
       }
       description={
         board
-          ? `${plural(board.leads.filter((l) => l.stage !== "won" && l.stage !== "lost").length, "open lead")}${board.followUpsDue ? ` · ${board.followUpsDue} follow-ups due` : ""}`
+          ? `${t("console.enrollment.board.openLeads", { count: open })}${board.followUpsDue ? ` · ${t("console.enrollment.board.followUpsDue", { count: board.followUpsDue })}` : ""}`
           : undefined
       }
       filterCount={filterCount}
       filters={
         <>
           <FilterSelect
-            allLabel="Every source"
-            label="Source"
-            options={LEAD_SOURCES.map((s) => ({ id: s, label: LEAD_SOURCE_LABELS[s] }))}
+            allLabel={t("console.enrollment.board.everySource")}
+            label={t("console.enrollment.board.source")}
+            options={LEAD_SOURCES.map((s) => ({ id: s, label: labels.leadSource(s) }))}
             value={source}
             onChange={setSource}
           />
           <FilterSelect
-            allLabel="All leads"
-            label="Follow-up"
-            options={[{ id: "due", label: "Due or overdue" }]}
+            allLabel={t("console.enrollment.board.allLeads")}
+            label={t("console.enrollment.board.followUp")}
+            options={[{ id: "due", label: t("console.enrollment.board.dueOrOverdue") }]}
             value={due}
             onChange={setDue}
           />
@@ -234,17 +234,17 @@ export function LeadsView() {
       search={{
         value: text,
         onChange: setText,
-        label: "Search leads",
-        placeholder: "Name, child, email or phone",
+        label: t("console.enrollment.board.search"),
+        placeholder: t("console.enrollment.board.searchPlaceholder"),
       }}
-      title="Leads"
+      title={t("console.enrollment.board.title")}
       variant={view === "list" ? "list" : "canvas"}
       views={
         <ViewSegment<LeadsLayout>
-          ariaLabel="Leads view"
+          ariaLabel={t("console.enrollment.board.viewLabel")}
           options={[
-            { id: "board", label: "Board" },
-            { id: "list", label: "List" },
+            { id: "board", label: t("console.enrollment.board.viewBoard") },
+            { id: "list", label: t("console.enrollment.board.viewList") },
           ]}
           value={view}
           onChange={setView}
@@ -263,7 +263,7 @@ export function LeadsView() {
           />
         </div>
       ) : q.isPending ? (
-        <RowsSkeleton label="Loading leads" />
+        <RowsSkeleton label={t("console.enrollment.board.loading")} />
       ) : q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : (
@@ -291,7 +291,7 @@ export function LeadsView() {
                 lostReason: reason,
                 note,
               }),
-            `${losing!.contact.firstName} marked as lost`,
+            t("console.enrollment.board.markedLost", { name: losing!.contact.firstName }),
           )
         }
       />
@@ -305,20 +305,29 @@ function Attribution({
 }: {
   sources: NonNullable<ReturnType<typeof useAdminLeads>["data"]>["sources"];
 }) {
+  const t = useT();
+  const labels = useEnrollmentLabels();
   const shown = sources.filter((s) => s.total > 0);
   return (
-    <section aria-label="Source attribution" className="flex shrink-0 gap-2 overflow-x-auto pb-1">
+    <section
+      aria-label={t("console.enrollment.board.attribution")}
+      className="flex shrink-0 gap-2 overflow-x-auto pb-1"
+    >
       {shown.map((s) => (
         <div key={s.source} className="min-w-36 rounded-md border border-separator px-3 py-2">
-          <p className="type-label text-muted">{LEAD_SOURCE_LABELS[s.source]}</p>
+          <p className="type-label text-muted">{labels.leadSource(s.source)}</p>
           <p className="mt-0.5 text-sm">
-            <span className="type-data font-semibold">{s.total}</span> leads ·{" "}
-            <span className="type-data font-semibold">{s.won}</span> won
+            <span className="type-data font-semibold">{s.total}</span>{" "}
+            {t("console.enrollment.board.leadsWord", { count: s.total })} ·{" "}
+            <span className="type-data font-semibold">{s.won}</span>{" "}
+            {t("console.enrollment.board.wonWord", { count: s.won })}
           </p>
           <p className="type-small text-muted">
             {s.conversion === null
-              ? "No closed leads yet"
-              : `${Math.round(s.conversion * 100)}% conversion`}
+              ? t("console.enrollment.board.noClosed")
+              : t("console.enrollment.board.conversion", {
+                  rate: Math.round(s.conversion * 100),
+                })}
           </p>
         </div>
       ))}
@@ -335,6 +344,7 @@ function LeadBoard({
   onMove: (lead: LeadView, to: LeadStage) => boolean;
   onOpen: (lead: LeadView) => void;
 }) {
+  const t = useT();
   const kanban = useKanban<LeadView>({
     initialItems: [...leads],
     getColumn: (l) => l.stage,
@@ -343,7 +353,11 @@ function LeadBoard({
       onMove(l, column as LeadStage) ? { ...l, stage: column as LeadStage } : l,
   });
   return (
-    <Kanban aria-label="Lead pipeline" className="min-h-0 flex-1" size="sm">
+    <Kanban
+      aria-label={t("console.enrollment.board.pipeline")}
+      className="min-h-0 flex-1"
+      size="sm"
+    >
       {LEAD_STAGES.map((stage) => (
         <StageColumn key={stage} kanban={kanban} stage={stage} onOpen={onOpen} />
       ))}
@@ -360,20 +374,24 @@ function StageColumn({
   stage: LeadStage;
   onOpen: (lead: LeadView) => void;
 }) {
+  const t = useT();
+  const labels = useEnrollmentLabels();
   const { items, dragAndDropHooks } = useKanbanColumn(kanban, stage);
   return (
     <Kanban.Column>
       <Kanban.ColumnHeader>
         <Kanban.ColumnIndicator className={STAGE_TONE[stage]} />
-        <Kanban.ColumnTitle>{LEAD_STAGE_LABELS[stage]}</Kanban.ColumnTitle>
+        <Kanban.ColumnTitle>{labels.leadStage(stage)}</Kanban.ColumnTitle>
         <Kanban.ColumnCount>{items.length}</Kanban.ColumnCount>
       </Kanban.ColumnHeader>
       <Kanban.ColumnBody>
         <Kanban.CardList
-          aria-label={`${LEAD_STAGE_LABELS[stage]} leads`}
+          aria-label={t("console.enrollment.board.columnLabel", { stage: labels.leadStage(stage) })}
           dragAndDropHooks={dragAndDropHooks}
           items={items}
-          renderEmptyState={() => <span className="type-small text-muted">No leads</span>}
+          renderEmptyState={() => (
+            <span className="type-small text-muted">{t("console.enrollment.board.noLeads")}</span>
+          )}
           onAction={(key) => {
             const l = items.find((x) => x.id === key);
             if (l) onOpen(l);
@@ -391,6 +409,8 @@ function StageColumn({
 }
 
 function LeadCard({ lead: l }: { lead: LeadView }) {
+  const t = useT();
+  const labels = useEnrollmentLabels();
   const childAge = age(l.child?.dateOfBirth ?? null);
   return (
     <div className="flex flex-col gap-1.5">
@@ -398,7 +418,9 @@ function LeadCard({ lead: l }: { lead: LeadView }) {
         <span className="font-medium">
           {l.contact.firstName} {l.contact.lastName}
         </span>
-        <Kanban.DragHandle aria-label={`Move ${l.contact.firstName}`} />
+        <Kanban.DragHandle
+          aria-label={t("console.enrollment.board.moveCard", { name: l.contact.firstName })}
+        />
       </div>
       {l.child ? (
         <span className="type-small text-muted">
@@ -412,28 +434,30 @@ function LeadCard({ lead: l }: { lead: LeadView }) {
       ) : null}
       <div className="flex flex-wrap items-center gap-1">
         <Chip size="sm" variant="soft">
-          <Chip.Label>{LEAD_SOURCE_LABELS[l.source]}</Chip.Label>
+          <Chip.Label>{labels.leadSource(l.source)}</Chip.Label>
         </Chip>
         {l.consent.marketing ? (
           <Chip color="success" size="sm" variant="soft">
             <CircleCheck aria-hidden className="size-3" />
-            <Chip.Label>Marketing OK</Chip.Label>
+            <Chip.Label>{t("console.enrollment.board.marketingOk")}</Chip.Label>
           </Chip>
         ) : null}
         <FollowUpChip state={l.followUp} />
       </div>
       {l.trial && l.trial.status !== "cancelled" ? (
         <span className="type-small text-muted">
-          Trial {formatShortDate(l.trial.session.startsAt.slice(0, 10))}
+          {t("console.enrollment.board.trialOn", {
+            date: formatShortDate(l.trial.session.startsAt.slice(0, 10)),
+          })}
           {l.trial.status === "no_show"
-            ? " · didn't attend"
+            ? ` · ${t("console.enrollment.board.didntAttend")}`
             : l.trial.status === "attended"
-              ? " · attended"
+              ? ` · ${t("console.enrollment.board.attended")}`
               : ""}
         </span>
       ) : null}
       {l.stage === "lost" && l.lostReason ? (
-        <span className="type-small text-muted">{LOST_REASON_LABELS[l.lostReason]}</span>
+        <span className="type-small text-muted">{labels.lostReason(l.lostReason)}</span>
       ) : null}
     </div>
   );
@@ -450,6 +474,8 @@ function LostPrompt({
   onClose: () => void;
   onConfirm: (reason: LostReason, note: string | undefined) => Promise<boolean>;
 }) {
+  const t = useT();
+  const labels = useEnrollmentLabels();
   const [reason, setReason] = useState<string>("");
   const [note, setNote] = useState("");
   const [shown, setShown] = useState(false);
@@ -457,15 +483,20 @@ function LostPrompt({
   const id = "lead-lost-form";
   return (
     <OverlaySheet
-      ariaLabel="Mark lead as lost"
+      ariaLabel={t("console.enrollment.board.markLostLabel")}
       isOpen={lead !== null}
       size="sm"
       onOpenChange={(v) => !v && onClose()}
     >
       {lead ? (
         <ResourceDrawer
-          primary={{ label: "Mark as lost", form: id, isPending: busy, variant: "danger" }}
-          subtitle="Lost leads leave the pipeline; reopen one to New any time."
+          primary={{
+            label: t("console.enrollment.board.markLost"),
+            form: id,
+            isPending: busy,
+            variant: "danger",
+          }}
+          subtitle={t("console.enrollment.board.markLostHint")}
           title={`${lead.contact.firstName} ${lead.contact.lastName}`}
         >
           <OverlayForm
@@ -489,19 +520,23 @@ function LostPrompt({
             }}
           >
             <Bound
-              error={shown && !reason ? "Choose why the lead was lost" : undefined}
+              error={shown && !reason ? t("console.enrollment.board.chooseReason") : undefined}
               field={{
                 name: "reason",
-                label: "Why was it lost?",
+                label: t("console.enrollment.board.whyLost"),
                 kind: "select",
                 required: true,
-                options: LOST_REASONS.map((r) => ({ id: r, label: LOST_REASON_LABELS[r] })),
+                options: LOST_REASONS.map((r) => ({ id: r, label: labels.lostReason(r) })),
               }}
               value={reason || null}
               onChange={(v) => setReason(typeof v === "string" ? v : "")}
             />
             <Bound
-              field={{ name: "note", label: "Note (optional)", kind: "textarea" }}
+              field={{
+                name: "note",
+                label: t("console.enrollment.board.noteOptional"),
+                kind: "textarea",
+              }}
               value={note}
               onChange={(v) => setNote(typeof v === "string" ? v : "")}
             />
@@ -523,6 +558,7 @@ function MessageLeads({
   onOpenChange: (v: boolean) => void;
   leads: readonly LeadView[];
 }) {
+  const t = useT();
   const send = useMessageLeads();
   const [purpose, setPurpose] = useState<ContactPurpose>("marketing");
   const [channel, setChannel] = useState<"email" | "whatsapp">("email");
@@ -532,17 +568,22 @@ function MessageLeads({
   const audience = marketingAudience(open, purpose, channel);
   const id = "message-leads-form";
   return (
-    <OverlaySheet ariaLabel="Message leads" isOpen={isOpen} size="md" onOpenChange={onOpenChange}>
+    <OverlaySheet
+      ariaLabel={t("console.enrollment.board.messageLeads")}
+      isOpen={isOpen}
+      size="md"
+      onOpenChange={onOpenChange}
+    >
       {isOpen ? (
         <ResourceDrawer
           primary={{
-            label: `Send to ${plural(audience.eligible.length, "lead")}`,
+            label: t("console.enrollment.board.sendTo", { count: audience.eligible.length }),
             form: id,
             isPending: send.isPending,
             isDisabled: audience.eligible.length === 0,
           }}
-          subtitle="Goes to the open leads on the board (search and filters apply)."
-          title="Message leads"
+          subtitle={t("console.enrollment.board.messageSubtitle")}
+          title={t("console.enrollment.board.messageLeads")}
         >
           <OverlayForm
             className="space-y-4"
@@ -560,7 +601,7 @@ function MessageLeads({
                   body: body.trim(),
                 });
                 notify.success(
-                  `Sent to ${plural(r.sent.length, "lead")}${r.skipped.length ? ` · ${r.skipped.length} skipped` : ""}`,
+                  `${t("console.enrollment.board.sentTo", { count: r.sent.length })}${r.skipped.length ? ` · ${t("console.enrollment.board.skippedCount", { count: r.skipped.length })}` : ""}`,
                 );
                 setBody("");
                 setShown(false);
@@ -575,13 +616,13 @@ function MessageLeads({
                 name: "purpose",
                 description:
                   purpose === "marketing"
-                    ? "Offers, camps and news — only leads who gave marketing consent receive it."
-                    : "A reply to what they asked about (trial times, how to register).",
-                label: "Kind of message",
+                    ? t("console.enrollment.board.marketingHint")
+                    : t("console.enrollment.board.serviceHint"),
+                label: t("console.enrollment.board.kind"),
                 kind: "select",
                 options: [
-                  { id: "marketing", label: "Marketing" },
-                  { id: "service", label: "Reply to their enquiry" },
+                  { id: "marketing", label: t("console.enrollment.board.kindMarketing") },
+                  { id: "service", label: t("console.enrollment.board.kindService") },
                 ],
               }}
               value={purpose}
@@ -590,26 +631,31 @@ function MessageLeads({
             <Bound
               field={{
                 name: "channel",
-                label: "Channel",
+                label: t("console.enrollment.board.channel"),
                 kind: "select",
                 options: [
-                  { id: "email", label: "Email" },
-                  { id: "whatsapp", label: "WhatsApp" },
+                  { id: "email", label: t("console.enrollment.board.channelEmail") },
+                  { id: "whatsapp", label: t("console.enrollment.board.channelWhatsapp") },
                 ],
               }}
               value={channel}
               onChange={(v) => setChannel(v === "whatsapp" ? "whatsapp" : "email")}
             />
             <Bound
-              error={shown && !body.trim() ? "Write a message" : undefined}
-              field={{ name: "body", label: "Message", kind: "textarea", required: true }}
+              error={shown && !body.trim() ? t("console.enrollment.board.writeMessage") : undefined}
+              field={{
+                name: "body",
+                label: t("console.enrollment.board.message"),
+                kind: "textarea",
+                required: true,
+              }}
               value={body}
               onChange={(v) => setBody(typeof v === "string" ? v : "")}
             />
             <div className="rounded-md bg-surface-secondary p-3 text-sm" role="status">
               <p>
-                <span className="type-data font-semibold">{audience.eligible.length}</span> will
-                receive it
+                <span className="type-data font-semibold">{audience.eligible.length}</span>{" "}
+                {t("console.enrollment.board.willReceive", { count: audience.eligible.length })}
                 {audience.skipped.length ? (
                   <>
                     {" · "}
@@ -618,7 +664,7 @@ function MessageLeads({
                       className="inline size-3.5 text-warning"
                     />{" "}
                     <span className="type-data font-semibold">{audience.skipped.length}</span>{" "}
-                    skipped
+                    {t("console.enrollment.board.skippedWord", { count: audience.skipped.length })}
                   </>
                 ) : null}
               </p>

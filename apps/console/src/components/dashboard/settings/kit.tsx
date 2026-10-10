@@ -32,9 +32,10 @@ export function SettingsPage({
   actions?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="mx-auto w-full max-w-[720px] space-y-5 px-4 py-6 sm:px-6">
-      <title>{`${title} · Settings · Academorix Console`}</title>
+      <title>{t("console.settings.kit.documentTitle", { title })}</title>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="type-h2">{title}</h1>
@@ -192,10 +193,11 @@ export function SettingsFields({
 }
 
 export function ReadOnlyNote({ children }: { children?: ReactNode }) {
+  const t = useT();
   return (
     <p className="type-small flex items-center gap-1.5 rounded-md bg-surface-secondary px-3 py-2 text-muted">
       <CircleInfo aria-hidden className="size-3.5 shrink-0" />
-      {children ?? "View only — owners and admins can change settings."}
+      {children ?? t("console.settings.kit.readOnly")}
     </p>
   );
 }
@@ -215,6 +217,7 @@ export function ContextualSaveBar({
   onDiscard: () => void;
   onSave: () => void;
 }) {
+  const t = useT();
   const proceeding = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -233,17 +236,17 @@ export function ContextualSaveBar({
       {dirty
         ? createPortal(
             <div
-              aria-label="Unsaved changes"
+              aria-label={t("console.settings.kit.unsavedChanges")}
               className="fixed inset-x-0 top-0 z-40 flex min-h-14 items-center gap-3 border-b border-separator bg-night px-4 pt-[env(safe-area-inset-top)] text-chalk shadow-lg sm:px-6"
               role="region"
             >
               <CircleInfo aria-hidden className="size-4 shrink-0" />
-              <p className="flex-1 font-medium">Unsaved changes</p>
+              <p className="flex-1 font-medium">{t("console.settings.kit.unsavedChanges")}</p>
               <Button className="text-chalk" size="sm" variant="ghost" onPress={onDiscard}>
-                Discard
+                {t("console.settings.kit.discard")}
               </Button>
               <Button isPending={saving} size="sm" onPress={onSave}>
-                Save
+                {t("console.settings.kit.save")}
               </Button>
             </div>,
             document.body,
@@ -280,6 +283,7 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
     queryOptions: { enabled: Boolean(key) },
     errorNotification: false,
   });
+  const t = useT();
   const update = useUpdate<{ id: string; values: SettingsValues }, HttpError>();
   const [draft, setDraft] = useState<SettingsValues>({});
 
@@ -304,7 +308,7 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
     set: (name: string, value: FieldValue) =>
       setDraft((d) => ({ ...d, [name]: value as SettingsValues[string] })),
     discard: () => setDraft({}),
-    save: async (message = "Settings saved") => {
+    save: async (message = t("console.settings.kit.saved")) => {
       if (!key) return;
       await update.mutateAsync({
         resource: "scope-settings",

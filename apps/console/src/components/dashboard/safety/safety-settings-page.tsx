@@ -22,12 +22,14 @@ import { useCan } from "@refinedev/core";
 import { useEffect, useMemo, useState } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
+import { useT } from "@/lib/i18n";
+
 import { runWithToast } from "../crud";
 import { Field } from "../crud/resource-form";
 import { formatTimeRange } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { ReadOnlyNote, SettingsCard, SettingsPage } from "../settings/kit";
-import { ToneChip, formatWhen } from "./kit";
+import { ToneChip, formatWhen, useSafetyLabels } from "./kit";
 
 /*
  * Settings → Safeguarding (/settings/safeguarding): supervision ratios (with a live
@@ -57,14 +59,19 @@ function CardActions({
   onReset: () => void;
   onSave: () => void;
 }) {
+  const t = useT();
   return (
     <div className="flex items-center justify-end gap-2 border-t border-separator px-4 py-3 sm:px-5">
-      {dirty ? <span className="type-small me-auto text-muted">Unsaved changes</span> : null}
+      {dirty ? (
+        <span className="type-small me-auto text-muted">
+          {t("console.care.safety.settings.unsavedChanges")}
+        </span>
+      ) : null}
       <Button isDisabled={!dirty || saving} size="sm" variant="tertiary" onPress={onReset}>
-        Discard
+        {t("console.care.safety.settings.discard")}
       </Button>
       <Button isDisabled={!dirty || disabled} isPending={saving} size="sm" onPress={onSave}>
-        Save
+        {t("console.care.safety.settings.save")}
       </Button>
     </div>
   );
@@ -84,12 +91,13 @@ function ErrorLine({ message }: { message: string | null }) {
 }
 
 export function SafeguardingSettingsPage() {
+  const t = useT();
   const q = useSafetySettings();
   const { canEdit, reason } = useCanEdit();
   return (
     <SettingsPage
-      description="Supervision ratios, how children are collected, and what athletes may do for themselves as they grow up."
-      title="Safeguarding"
+      description={t("console.care.safety.settings.description")}
+      title={t("console.care.safety.settings.title")}
     >
       {!canEdit ? <ReadOnlyNote>{reason ?? undefined}</ReadOnlyNote> : null}
       {q.isError ? (
@@ -98,15 +106,17 @@ export function SafeguardingSettingsPage() {
         </Card>
       ) : !q.data ? (
         <Card className="p-4">
-          <RowsSkeleton label="Loading safeguarding settings" rows={6} />
+          <RowsSkeleton label={t("console.care.safety.settings.loading")} rows={6} />
         </Card>
       ) : (
         <>
           <SettingsCard
-            helper="Only these people can read safeguarding cases, plus anyone they add to a case."
-            title="Designated Safeguarding Lead rota"
+            helper={t("console.care.safety.settings.rotaHelper")}
+            title={t("console.care.safety.settings.rotaTitle")}
           >
-            <p className="text-sm">{q.data.dslNames.join(", ") || "Nobody yet"}</p>
+            <p className="text-sm">
+              {q.data.dslNames.join(", ") || t("console.care.safety.settings.nobodyYet")}
+            </p>
           </SettingsCard>
           <RatioCard canEdit={canEdit} settings={q.data} />
           <PickupCard canEdit={canEdit} settings={q.data} />
@@ -121,6 +131,7 @@ export function SafeguardingSettingsPage() {
 // --- ratios -------------------------------------------------------------------------------
 
 function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: boolean }) {
+  const t = useT();
   const save = useSaveRatioRules();
   const [rules, setRules] = useState<RatioRule[]>(() => [...settings.ratioRules]);
   const [submitted, setSubmitted] = useState(false);
@@ -163,21 +174,25 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
   return (
     <Card className="gap-0 p-0">
       <div className="px-4 pt-4 pb-3 sm:px-5">
-        <h2 className="font-semibold">Supervision ratios</h2>
+        <h2 className="font-semibold">{t("console.care.safety.settings.ratiosTitle")}</h2>
         <p className="type-small mt-0.5 text-muted">
-          At most this many athletes per member of staff, by age. The youngest athlete&apos;s rule
-          applies. A session below ratio can&apos;t be started.
+          {t("console.care.safety.settings.ratiosHelp")}
         </p>
       </div>
       <fieldset className="space-y-3 px-4 pb-4 sm:px-5" disabled={!canEdit}>
-        <legend className="sr-only">Ratio rules</legend>
+        <legend className="sr-only">{t("console.care.safety.settings.ratioRules")}</legend>
         {rules.map((r, i) => (
           <div
             key={r.id || i}
             className="grid grid-cols-2 items-end gap-3 rounded-lg border border-separator p-3 sm:grid-cols-[1.4fr_1fr_1fr_1fr_auto]"
           >
             <Field
-              field={{ kind: "text", name: "label", label: "Label", required: true }}
+              field={{
+                kind: "text",
+                name: "label",
+                label: t("console.care.safety.settings.label"),
+                required: true,
+              }}
               value={r.label}
               onBlur={noop}
               onChange={(v) => setRule(i, { label: typeof v === "string" ? v : "" })}
@@ -186,10 +201,11 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
               field={{
                 kind: "number",
                 name: "underAge",
-                label: "Under age",
+                label: t("console.care.safety.settings.underAge"),
                 min: 3,
                 max: 21,
-                description: r.underAge === null ? "Open — oldest group" : undefined,
+                description:
+                  r.underAge === null ? t("console.care.safety.settings.openOldest") : undefined,
               }}
               value={r.underAge}
               onBlur={noop}
@@ -199,7 +215,7 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
               field={{
                 kind: "number",
                 name: "athletesPerStaff",
-                label: "Athletes / staff",
+                label: t("console.care.safety.settings.athletesPerStaff"),
                 min: 1,
                 max: 40,
               }}
@@ -208,14 +224,22 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
               onChange={(v) => setRule(i, { athletesPerStaff: num(v) ?? 0 })}
             />
             <Field
-              field={{ kind: "number", name: "minStaff", label: "Min staff", min: 1, max: 5 }}
+              field={{
+                kind: "number",
+                name: "minStaff",
+                label: t("console.care.safety.settings.minStaff"),
+                min: 1,
+                max: 5,
+              }}
               value={r.minStaff}
               onBlur={noop}
               onChange={(v) => setRule(i, { minStaff: num(v) ?? 0 })}
             />
             <Button
               isIconOnly
-              aria-label={`Remove ${r.label || "rule"}`}
+              aria-label={t("console.care.safety.settings.remove", {
+                name: r.label || t("console.care.safety.settings.rule"),
+              })}
               isDisabled={rules.length <= 1}
               variant="ghost"
               onPress={() => setRules((rs) => rs.filter((_, j) => j !== i))}
@@ -241,17 +265,20 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
           }
         >
           <Plus aria-hidden className="size-4" />
-          Add rule
+          {t("console.care.safety.settings.addRule")}
         </Button>
         {submitted || dirty ? <ErrorLine message={error} /> : null}
       </fieldset>
 
       <div className="border-t border-separator px-4 py-3 sm:px-5">
         <h3 className="type-label text-muted">
-          Upcoming sessions{dirty ? " — preview with your edits" : ""}
+          {t("console.care.safety.settings.upcomingSessions")}
+          {dirty ? ` — ${t("console.care.safety.settings.previewWithEdits")}` : ""}
         </h3>
         {preview.length === 0 ? (
-          <p className="type-small mt-2 text-muted">No sessions coming up.</p>
+          <p className="type-small mt-2 text-muted">
+            {t("console.care.safety.settings.noSessions")}
+          </p>
         ) : (
           <ul aria-live="polite" className="mt-2 divide-y divide-separator">
             {preview.map(({ session: s, check }) => (
@@ -262,18 +289,30 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
                   </span>
                   <span className="type-small block text-muted">
                     {formatWhen(s.startsAt).split(" · ")[0]} {formatTimeRange(s.startsAt, s.endsAt)}{" "}
-                    · {check.staffCount} staff, {check.athleteCount} athletes
-                    {check.rule ? ` · ${check.rule.label || "rule"} ${check.ratioLabel}` : ""}
+                    ·{" "}
+                    {t("console.care.safety.settings.staffAthletes", {
+                      staff: check.staffCount,
+                      athletes: check.athleteCount,
+                    })}
+                    {check.rule
+                      ? ` · ${check.rule.label || t("console.care.safety.settings.rule")} ${check.ratioLabel}`
+                      : ""}
                   </span>
                 </span>
                 {check.athleteCount === 0 ? (
-                  <span className="type-small text-muted">No athletes yet</span>
+                  <span className="type-small text-muted">
+                    {t("console.care.safety.settings.noAthletesYet")}
+                  </span>
                 ) : check.ok ? (
-                  <ToneChip icon={CircleCheck} label="In ratio" tone="success" />
+                  <ToneChip
+                    icon={CircleCheck}
+                    label={t("console.care.safety.settings.inRatio")}
+                    tone="success"
+                  />
                 ) : (
                   <ToneChip
                     icon={CircleXmark}
-                    label={`Short by ${check.shortBy} — can't start`}
+                    label={t("console.care.safety.settings.shortBy", { count: check.shortBy })}
                     tone="danger"
                   />
                 )}
@@ -298,7 +337,7 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
               save.mutateAsync({
                 rules: rules.map((r) => ({ ...r, label: r.label.trim() })),
               }),
-            "Ratio rules saved",
+            t("console.care.safety.settings.ratiosSaved"),
           );
         }}
       />
@@ -311,6 +350,7 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
 const DSL = "__dsl";
 
 function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: boolean }) {
+  const t = useT();
   const save = useSavePickupPolicy();
   const baseline = JSON.stringify(settings.pickupPolicy);
   const [policy, setPolicy] = useState(settings.pickupPolicy);
@@ -320,25 +360,25 @@ function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: 
     !Number.isInteger(policy.codeTtlMinutes) ||
     policy.codeTtlMinutes < 15 ||
     policy.codeTtlMinutes > 24 * 60
-      ? "A code lives between 15 minutes and 24 hours (1440 minutes)"
+      ? t("console.care.safety.settings.ttlError")
       : null;
 
   return (
     <Card className="gap-0 p-0">
       <div className="px-4 pt-4 pb-3 sm:px-5">
-        <h2 className="font-semibold">Pickup policy</h2>
+        <h2 className="font-semibold">{t("console.care.safety.settings.pickupTitle")}</h2>
         <p className="type-small mt-0.5 text-muted">
-          Who may collect a child, and who is alerted when a pickup is blocked.
+          {t("console.care.safety.settings.pickupHelp")}
         </p>
       </div>
       <fieldset className="space-y-4 px-4 pb-4 sm:px-5" disabled={!canEdit}>
-        <legend className="sr-only">Pickup policy</legend>
+        <legend className="sr-only">{t("console.care.safety.settings.pickupTitle")}</legend>
         <Field
           field={{
             kind: "switch",
             name: "requireCodeForNonGuardians",
-            label: "Require a pickup code for anyone who isn't a guardian",
-            description: "Being on the pickup list isn't enough — they must show a live code.",
+            label: t("console.care.safety.settings.requireCode"),
+            description: t("console.care.safety.settings.requireCodeHint"),
           }}
           value={policy.requireCodeForNonGuardians}
           onBlur={noop}
@@ -350,10 +390,10 @@ function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: 
             field={{
               kind: "number",
               name: "codeTtlMinutes",
-              label: "Code lifetime (minutes)",
+              label: t("console.care.safety.settings.codeLifetime"),
               min: 15,
               max: 1440,
-              description: "How long a guardian-issued code stays valid.",
+              description: t("console.care.safety.settings.codeLifetimeHint"),
             }}
             value={policy.codeTtlMinutes}
             onBlur={noop}
@@ -363,10 +403,10 @@ function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: 
             field={{
               kind: "select",
               name: "alertUserId",
-              label: "Pickup lead",
-              description: "Alerted, with the guardians, when a pickup is blocked.",
+              label: t("console.care.safety.settings.pickupLead"),
+              description: t("console.care.safety.settings.pickupLeadHint"),
               options: [
-                { id: DSL, label: "The DSL rota" },
+                { id: DSL, label: t("console.care.safety.settings.dslRota") },
                 ...settings.leadOptions.map((o) => ({ id: o.userId, label: o.name })),
               ],
             }}
@@ -386,19 +426,27 @@ function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: 
         disabled={!canEdit || Boolean(ttlError)}
         saving={save.isPending}
         onReset={() => setPolicy(JSON.parse(baseline) as SafetySettings["pickupPolicy"])}
-        onSave={() => void runWithToast(() => save.mutateAsync({ policy }), "Pickup policy saved")}
+        onSave={() =>
+          void runWithToast(
+            () => save.mutateAsync({ policy }),
+            t("console.care.safety.settings.pickupSaved"),
+          )
+        }
       />
     </Card>
   );
 }
 
-const METHOD_LABEL: Record<string, string> = {
-  code: "Pickup code",
-  list: "Pickup list",
-  unknown: "Not on the list",
-};
-
 function PickupLogCard() {
+  const t = useT();
+  const methodLabel = (m: string) =>
+    m === "code"
+      ? t("console.care.safety.settings.methodCode")
+      : m === "list"
+        ? t("console.care.safety.settings.methodList")
+        : m === "unknown"
+          ? t("console.care.safety.settings.methodUnknown")
+          : m;
   const q = useAdminPickupEvents();
   const events = q.data ?? [];
   const blocked = events.filter((e) => e.outcome === "blocked").length;
@@ -407,7 +455,7 @@ function PickupLogCard() {
     () => [
       {
         id: "athlete",
-        header: "Athlete",
+        header: t("console.care.safety.settings.athlete"),
         cell: (e) => (
           <>
             <span className="font-semibold">{e.athleteName}</span>
@@ -419,46 +467,52 @@ function PickupLogCard() {
       },
       {
         id: "outcome",
-        header: "Outcome",
+        header: t("console.care.safety.settings.outcome"),
         cell: (e) =>
           e.outcome === "blocked" ? (
             <span className="flex flex-col items-start gap-1">
-              <ToneChip icon={TriangleExclamation} label="Blocked" tone="danger" />
+              <ToneChip
+                icon={TriangleExclamation}
+                label={t("console.care.safety.settings.blocked")}
+                tone="danger"
+              />
               <span className="type-small text-danger">{e.reason}</span>
             </span>
           ) : (
             <span className="flex flex-col items-start gap-1">
-              <ToneChip icon={CircleCheck} label="Released" tone="success" />
+              <ToneChip
+                icon={CircleCheck}
+                label={t("console.care.safety.settings.released")}
+                tone="success"
+              />
               <span className="type-small text-muted">{e.reason}</span>
             </span>
           ),
       },
       {
         id: "collector",
-        header: "Collector",
+        header: t("console.care.safety.settings.collector"),
         cell: (e) => (
           <>
             {e.collectorName}
-            <span className="type-small block text-muted">
-              {METHOD_LABEL[e.method] ?? e.method}
-            </span>
+            <span className="type-small block text-muted">{methodLabel(e.method)}</span>
           </>
         ),
       },
       {
         id: "when",
-        header: "When",
+        header: t("console.care.safety.settings.when"),
         cell: (e) => (
           <time className="type-data text-sm whitespace-nowrap">{formatWhen(e.at)}</time>
         ),
       },
       {
         id: "verifiedBy",
-        header: "Verified by",
+        header: t("console.care.safety.settings.verifiedBy"),
         cell: (e) => <span className="text-sm">{e.verifiedByName}</span>,
       },
     ],
-    [],
+    [t],
   );
 
   return (
@@ -466,22 +520,24 @@ function PickupLogCard() {
       flush
       helper={
         q.data
-          ? `${events.length} recent pickups${blocked ? ` · ${blocked} blocked` : ""}. Blocked attempts alert the pickup lead and the guardians.`
-          : "Recent collections verified by coaches."
+          ? `${t("console.care.safety.settings.recentPickupsCount", { count: events.length })}${blocked ? ` · ${t("console.care.safety.settings.blockedCount", { count: blocked })}` : ""}. ${t("console.care.safety.settings.blockedAlert")}`
+          : t("console.care.safety.settings.recentPickupsHelp")
       }
-      title="Recent pickups"
+      title={t("console.care.safety.settings.recentPickups")}
     >
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : q.isPending ? (
         <div className="p-4">
-          <RowsSkeleton label="Loading pickups" rows={4} />
+          <RowsSkeleton label={t("console.care.safety.settings.loadingPickups")} rows={4} />
         </div>
       ) : events.length === 0 ? (
-        <p className="type-small px-5 py-4 text-muted">No pickups recorded yet.</p>
+        <p className="type-small px-5 py-4 text-muted">
+          {t("console.care.safety.settings.noPickups")}
+        </p>
       ) : (
         <SummaryTable
-          caption="Recent pickups"
+          caption={t("console.care.safety.settings.recentPickups")}
           columns={columns}
           rows={events}
           getRowId={(e) => e.id}
@@ -497,6 +553,8 @@ function PickupLogCard() {
 const LEVELS = Object.keys(AUTONOMY_LABELS) as AutonomyLevel[];
 
 function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit: boolean }) {
+  const t = useT();
+  const labels = useSafetyLabels();
   const save = useSaveAutonomyPolicy();
   const policies = settings.autonomy.length ? settings.autonomy : [DEFAULT_AUTONOMY_POLICY];
   const [region, setRegion] = useState(policies[0]!.region);
@@ -511,15 +569,15 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
   const setBand = (i: number, patch: Partial<AutonomyPolicy["bands"][number]>) =>
     setDraft((d) => ({ ...d, bands: d.bands.map((b, j) => (j === i ? { ...b, ...patch } : b)) }));
 
-  const regionLabel = (r: string) => (r === "default" ? "Default (all regions)" : r);
+  const regionLabel = (r: string) =>
+    r === "default" ? t("console.care.safety.settings.defaultRegion") : r;
 
   return (
     <Card className="gap-0 p-0">
       <div className="px-4 pt-4 pb-3 sm:px-5">
-        <h2 className="font-semibold">Graduated autonomy</h2>
+        <h2 className="font-semibold">{t("console.care.safety.settings.autonomyTitle")}</h2>
         <p className="type-small mt-0.5 text-muted">
-          What athletes may do for themselves, by age. The age of digital consent differs between
-          jurisdictions, so each region can have its own bands.
+          {t("console.care.safety.settings.autonomyHelp")}
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3 px-4 pb-3 sm:px-5">
@@ -528,12 +586,19 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
             field={{
               kind: "select",
               name: "region",
-              label: "Region",
+              label: t("console.care.safety.settings.region"),
               options: [
                 ...policies.map((p) => ({ id: p.region, label: regionLabel(p.region) })),
                 ...(policies.some((p) => p.region === region)
                   ? []
-                  : [{ id: region, label: `${regionLabel(region)} (new)` }]),
+                  : [
+                      {
+                        id: region,
+                        label: t("console.care.safety.settings.regionNew", {
+                          region: regionLabel(region),
+                        }),
+                      },
+                    ]),
               ],
             }}
             value={region}
@@ -548,8 +613,8 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
                 field={{
                   kind: "text",
                   name: "newRegion",
-                  label: "Add region",
-                  placeholder: "e.g. SA",
+                  label: t("console.care.safety.settings.addRegion"),
+                  placeholder: t("console.care.safety.settings.addRegionPlaceholder"),
                 }}
                 value={newRegion}
                 onBlur={noop}
@@ -570,13 +635,15 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
               }}
             >
               <Plus aria-hidden className="size-4" />
-              Add
+              {t("console.care.safety.settings.add")}
             </Button>
           </div>
         ) : null}
       </div>
       <fieldset className="space-y-3 px-4 pb-4 sm:px-5" disabled={!canEdit}>
-        <legend className="sr-only">Autonomy bands for {regionLabel(region)}</legend>
+        <legend className="sr-only">
+          {t("console.care.safety.settings.bandsFor", { region: regionLabel(region) })}
+        </legend>
         {draft.bands.map((b, i) => (
           <div
             key={i}
@@ -586,7 +653,7 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
               field={{
                 kind: "number",
                 name: "fromAge",
-                label: "From age",
+                label: t("console.care.safety.settings.fromAge"),
                 min: 0,
                 max: 18,
               }}
@@ -599,9 +666,9 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
                 field={{
                   kind: "select",
                   name: "level",
-                  label: "Level",
-                  description: AUTONOMY_LABELS[b.level].description,
-                  options: LEVELS.map((l) => ({ id: l, label: AUTONOMY_LABELS[l].label })),
+                  label: t("console.care.safety.settings.level"),
+                  description: labels.autonomyDescription(b.level),
+                  options: LEVELS.map((l) => ({ id: l, label: labels.autonomy(l) })),
                 }}
                 value={b.level}
                 onBlur={noop}
@@ -610,7 +677,7 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
             </div>
             <Button
               isIconOnly
-              aria-label={`Remove band from age ${b.fromAge}`}
+              aria-label={t("console.care.safety.settings.removeBand", { age: b.fromAge })}
               className="col-start-2 row-start-1 sm:col-start-auto sm:row-start-auto"
               isDisabled={draft.bands.length <= 1}
               variant="ghost"
@@ -642,7 +709,7 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
           }
         >
           <Plus aria-hidden className="size-4" />
-          Add band
+          {t("console.care.safety.settings.addBand")}
         </Button>
         {dirty ? <ErrorLine message={error} /> : null}
       </fieldset>
@@ -657,7 +724,7 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
         onSave={() =>
           void runWithToast(
             () => save.mutateAsync({ policy: { ...draft, region } }),
-            `Autonomy for ${regionLabel(region)} saved`,
+            t("console.care.safety.settings.autonomySaved", { region: regionLabel(region) }),
           )
         }
       />

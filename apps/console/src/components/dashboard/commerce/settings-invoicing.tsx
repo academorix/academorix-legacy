@@ -10,6 +10,8 @@ import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import { Chip, toast } from "@heroui/react";
 import { useMemo, useState } from "react";
 
+import { useLabel, useT } from "@/lib/i18n";
+
 import type { FieldValue } from "../crud/types";
 import {
   ContextualSaveBar,
@@ -19,7 +21,7 @@ import {
   SettingsPage,
 } from "../settings/kit";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { Bound, errorText, fieldErrors, humanize, money } from "./kit";
+import { Bound, fieldErrors, humanize, money, useCommerceToasts } from "./kit";
 
 /*
  * Settings → Invoicing & tax (/settings/invoicing): the business entities that issue
@@ -31,21 +33,24 @@ import { Bound, errorText, fieldErrors, humanize, money } from "./kit";
  */
 
 const TITLE = "Invoicing & tax";
+const camel = (s: string) => s.replace(/_([a-z])/g, (_m, c: string) => c.toUpperCase());
 const pct = (bps: number) => `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
 
-const TAG_NAME: Record<number, string> = Object.fromEntries(
+/** QR tag number → [catalog key suffix, English fallback]. */
+const TAG_NAME: Record<number, readonly [string, string]> = Object.fromEntries(
   Object.entries(ZATCA_QR_TAGS).map(([k, v]) => [
     v,
-    humanize(k.replace(/([A-Z])/g, "_$1").toLowerCase()),
+    [k, humanize(k.replace(/([A-Z])/g, "_$1").toLowerCase())] as const,
   ]),
 );
 
 function Warn({ items, label }: { items: readonly string[]; label: string }) {
+  const t = useT();
   if (!items.length)
     return (
       <p className="type-small flex items-center gap-1.5 text-success">
         <CircleCheck aria-hidden className="size-3.5" />
-        {label}: complete
+        {t("console.commerce.settings.invoicing.warn.complete", { label })}
       </p>
     );
   return (
@@ -55,7 +60,7 @@ function Warn({ items, label }: { items: readonly string[]; label: string }) {
     >
       <p className="flex items-center gap-1.5 font-semibold">
         <TriangleExclamation aria-hidden className="size-3.5" />
-        {label}: missing
+        {t("console.commerce.settings.invoicing.warn.missing", { label })}
       </p>
       <ul className="mt-1 list-disc ps-5">
         {items.map((m) => (
@@ -67,6 +72,7 @@ function Warn({ items, label }: { items: readonly string[]; label: string }) {
 }
 
 function EntityRow({ e }: { e: InvoicingEntityView }) {
+  const t = useT();
   return (
     <li className="space-y-2 border-t border-separator px-4 py-3 first:border-t-0 sm:px-5">
       <div className="flex flex-wrap items-center gap-2">
@@ -78,11 +84,19 @@ function EntityRow({ e }: { e: InvoicingEntityView }) {
         </Chip>
         {e.regime.eInvoicing ? (
           <Chip color="accent" size="sm" variant="soft">
-            <Chip.Label>{e.regime.eInvoicing === "zatca" ? "ZATCA" : "UAE e-invoicing"}</Chip.Label>
+            <Chip.Label>
+              {e.regime.eInvoicing === "zatca"
+                ? "ZATCA"
+                : t("console.commerce.settings.invoicing.uaeEInvoicing")}
+            </Chip.Label>
           </Chip>
         ) : null}
         <span className="type-small ms-auto text-muted">
-          {e.entity.country} · {humanize(e.entity.status)}
+          {e.entity.country} ·{" "}
+          {t.dynamic(
+            `console.commerce.settings.invoicing.entityStatus.${camel(e.entity.status)}`,
+            humanize(e.entity.status),
+          )}
         </span>
       </div>
       <dl className="type-small grid grid-cols-2 gap-x-6 gap-y-1">
@@ -91,11 +105,11 @@ function EntityRow({ e }: { e: InvoicingEntityView }) {
           <dd className="type-data">{e.vatNumberMasked || "—"}</dd>
         </div>
         <div>
-          <dt className="text-muted">Commercial registration</dt>
+          <dt className="text-muted">{t("console.commerce.settings.invoicing.cr")}</dt>
           <dd className="type-data">{e.crNumberMasked || "—"}</dd>
         </div>
       </dl>
-      <Warn items={e.missing} label="Tax details" />
+      <Warn items={e.missing} label={t("console.commerce.settings.invoicing.taxDetails")} />
     </li>
   );
 }
@@ -161,6 +175,8 @@ const ONBOARDING: Record<ZatcaProfile["onboarding"], string> = {
 };
 
 function ZatcaCard({ entity, editable }: { entity: InvoicingEntityView; editable: boolean }) {
+  const t = useT();
+  const { errorText } = useCommerceToasts();
   const update = useUpdateZatcaProfile();
   const base = entity.zatca ?? blankProfile(entity.entity.id);
   const baseline = useMemo(() => toForm(base), [base]);
@@ -172,11 +188,13 @@ function ZatcaCard({ entity, editable }: { entity: InvoicingEntityView; editable
   const localErrors = () => {
     const e: Record<string, string> = {};
     if (!/^[A-Z0-9]{2,6}$/.test(String(values.invoicePrefix ?? "").toUpperCase()))
-      e.invoicePrefix = "2–6 capital letters or digits.";
+      e.invoicePrefix = t("console.commerce.settings.invoicing.error.prefix");
     if (typeof values.nextIcv !== "number" || values.nextIcv < base.nextIcv)
-      e.nextIcv = `The counter only goes up (currently ${base.nextIcv}).`;
-    if (!/^\d{4}$/.test(String(values.buildingNumber ?? ""))) e.buildingNumber = "4 digits.";
-    if (!/^\d{5}$/.test(String(values.postalCode ?? ""))) e.postalCode = "5 digits.";
+      e.nextIcv = t("console.commerce.settings.invoicing.error.icv", { current: base.nextIcv });
+    if (!/^\d{4}$/.test(String(values.buildingNumber ?? "")))
+      e.buildingNumber = t("console.commerce.settings.invoicing.error.digits", { count: 4 });
+    if (!/^\d{5}$/.test(String(values.postalCode ?? "")))
+      e.postalCode = t("console.commerce.settings.invoicing.error.digits", { count: 5 });
     return e;
   };
 
@@ -187,61 +205,115 @@ function ZatcaCard({ entity, editable }: { entity: InvoicingEntityView; editable
     try {
       await update.mutateAsync({ profile: fromForm(base, values) });
       setDraft({});
-      toast.success("ZATCA profile saved");
+      toast.success(t("console.commerce.settings.invoicing.toast.saved"));
     } catch (err) {
       const fe = fieldErrors(err);
       const mapped: Record<string, string> = {};
       for (const [k, m] of Object.entries(fe)) mapped[k.replace(/^address\./, "")] = m;
       setErrors(mapped);
-      toast.danger("Couldn't save", { description: errorText(err) });
+      toast.danger(t("console.commerce.settings.invoicing.toast.couldntSave"), {
+        description: errorText(err),
+      });
     }
   };
 
   return (
     <SettingsCard
-      helper={`${entity.entity.legalName} — FATOORA Phase 2. The signing certificate lives in the vault, never here.`}
-      title="ZATCA e-invoicing"
+      helper={t("console.commerce.settings.invoicing.zatca.helper", {
+        entity: entity.entity.legalName,
+      })}
+      title={t("console.commerce.settings.invoicing.zatca.title")}
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="type-label text-muted">Onboarding</span>
+          <span className="type-label text-muted">
+            {t("console.commerce.settings.invoicing.zatca.onboarding")}
+          </span>
           <Chip
             color={base.onboarding === "production_csid" ? "success" : "default"}
             size="sm"
             variant="soft"
           >
-            <Chip.Label>{ONBOARDING[base.onboarding]}</Chip.Label>
+            <Chip.Label>
+              {t.dynamic(
+                `console.commerce.settings.invoicing.onboarding.${camel(base.onboarding)}`,
+                ONBOARDING[base.onboarding],
+              )}
+            </Chip.Label>
           </Chip>
         </div>
-        <Warn items={entity.zatcaMissing} label="ZATCA readiness" />
+        <Warn
+          items={entity.zatcaMissing}
+          label={t("console.commerce.settings.invoicing.zatca.readiness")}
+        />
         <SettingsFields
           disabled={!editable}
           errors={errors}
           fields={[
-            { name: "enabled", label: "Issue ZATCA e-invoices", kind: "switch", wide: true },
+            {
+              name: "enabled",
+              label: t("console.commerce.settings.invoicing.field.enabled"),
+              kind: "switch",
+              wide: true,
+            },
             {
               name: "defaultKind",
-              label: "Default invoice type",
+              label: t("console.commerce.settings.invoicing.field.defaultKind"),
               kind: "select",
               options: [
-                { id: "simplified", label: "Simplified (B2C, reported within 24 h)" },
-                { id: "standard", label: "Standard (B2B, cleared before issue)" },
+                {
+                  id: "simplified",
+                  label: t("console.commerce.settings.invoicing.field.simplified"),
+                },
+                { id: "standard", label: t("console.commerce.settings.invoicing.field.standard") },
               ],
             },
-            { name: "invoicePrefix", label: "Invoice prefix", kind: "text", placeholder: "INV" },
+            {
+              name: "invoicePrefix",
+              label: t("console.commerce.settings.invoicing.field.prefix"),
+              kind: "text",
+              placeholder: t("console.commerce.settings.invoicing.field.prefixPlaceholder"),
+            },
             {
               name: "nextIcv",
-              label: "Next invoice counter (ICV)",
+              label: t("console.commerce.settings.invoicing.field.icv"),
               kind: "number",
               min: base.nextIcv,
-              description: "Strictly increasing per device — it can't go down.",
+              description: t("console.commerce.settings.invoicing.field.icvHint"),
             },
-            { name: "street", label: "Street", kind: "text", wide: true },
-            { name: "buildingNumber", label: "Building number", kind: "text", placeholder: "1234" },
-            { name: "additionalNumber", label: "Additional number", kind: "text" },
-            { name: "district", label: "District", kind: "text" },
-            { name: "city", label: "City", kind: "text" },
-            { name: "postalCode", label: "Postal code", kind: "text", placeholder: "12345" },
+            {
+              name: "street",
+              label: t("console.commerce.settings.invoicing.field.street"),
+              kind: "text",
+              wide: true,
+            },
+            {
+              name: "buildingNumber",
+              label: t("console.commerce.settings.invoicing.field.buildingNumber"),
+              kind: "text",
+              placeholder: "1234",
+            },
+            {
+              name: "additionalNumber",
+              label: t("console.commerce.settings.invoicing.field.additionalNumber"),
+              kind: "text",
+            },
+            {
+              name: "district",
+              label: t("console.commerce.settings.invoicing.field.district"),
+              kind: "text",
+            },
+            {
+              name: "city",
+              label: t("console.commerce.settings.invoicing.field.city"),
+              kind: "text",
+            },
+            {
+              name: "postalCode",
+              label: t("console.commerce.settings.invoicing.field.postalCode"),
+              kind: "text",
+              placeholder: "12345",
+            },
           ]}
           values={values as never}
           onChange={(n, v) => {
@@ -250,7 +322,7 @@ function ZatcaCard({ entity, editable }: { entity: InvoicingEntityView; editable
           }}
         />
         <p className="type-small text-muted">
-          Country: Saudi Arabia (SA) — a Saudi national address is required.
+          {t("console.commerce.settings.invoicing.zatca.country")}
         </p>
       </div>
       <ContextualSaveBar
@@ -269,6 +341,7 @@ function ZatcaCard({ entity, editable }: { entity: InvoicingEntityView; editable
 // --- ZATCA preview ----------------------------------------------------------------------------------
 
 function ZatcaPreviewCard() {
+  const t = useT();
   const orders = useAdminOrders();
   const sar = (orders.data ?? []).filter((o) => o.total.currency === "SAR" && o.invoiceNumber);
   const [orderId, setOrderId] = useState<string | null>(null);
@@ -285,16 +358,18 @@ function ZatcaPreviewCard() {
 
   return (
     <SettingsCard
-      helper="What the tax invoice for a Saudi order would carry, and its QR decoded."
-      title="ZATCA preview"
+      helper={t("console.commerce.settings.invoicing.preview.helper")}
+      title={t("console.commerce.settings.invoicing.preview.title")}
     >
       <div className="space-y-4">
         <Bound
           field={{
             name: "order",
-            label: "SAR order",
+            label: t("console.commerce.settings.invoicing.preview.order"),
             kind: "select",
-            placeholder: sar.length ? "Choose an order" : "No invoiced SAR orders yet",
+            placeholder: sar.length
+              ? t("console.commerce.settings.invoicing.preview.choose")
+              : t("console.commerce.settings.invoicing.preview.none"),
             options: sar.map((o) => ({
               id: o.id,
               label: `${o.number} · ${o.payer.name} · ${money(o.total)}`,
@@ -305,28 +380,50 @@ function ZatcaPreviewCard() {
         />
         {preview.isError ? <ErrorNote error={preview.error} /> : null}
         {orderId && !preview.data && !preview.isError ? (
-          <RowsSkeleton label="Building preview" rows={3} />
+          <RowsSkeleton
+            label={t("console.commerce.settings.invoicing.preview.building")}
+            rows={3}
+          />
         ) : null}
         {preview.data ? (
           <>
             {preview.data.ready ? (
               <p className="type-small flex items-center gap-1.5 text-success">
-                <CircleCheck aria-hidden className="size-3.5" /> Ready to report
+                <CircleCheck aria-hidden className="size-3.5" />{" "}
+                {t("console.commerce.settings.invoicing.preview.ready")}
               </p>
             ) : (
-              <Warn items={preview.data.missing} label="Before this can be reported" />
+              <Warn
+                items={preview.data.missing}
+                label={t("console.commerce.settings.invoicing.preview.before")}
+              />
             )}
             {d ? (
               <>
                 <dl className="type-small grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
                   {[
-                    ["Number", d.number],
-                    ["Type", `${humanize(d.kind)} · ${d.typeCode}`],
-                    ["Issued", `${d.issueDate} ${d.issueTime}`],
+                    [t("console.commerce.settings.invoicing.preview.number"), d.number],
+                    [
+                      t("console.commerce.settings.invoicing.preview.type"),
+                      `${t.dynamic(`console.commerce.settings.invoicing.kind.${camel(d.kind)}`, humanize(d.kind))} · ${d.typeCode}`,
+                    ],
+                    [
+                      t("console.commerce.settings.invoicing.preview.issued"),
+                      `${d.issueDate} ${d.issueTime}`,
+                    ],
                     ["ICV", String(d.icv)],
-                    ["Net", `${d.totals.net} ${d.currency}`],
-                    ["VAT", `${d.totals.vat} ${d.currency}`],
-                    ["Total", `${d.totals.total} ${d.currency}`],
+                    [
+                      t("console.commerce.settings.invoicing.preview.net"),
+                      `${d.totals.net} ${d.currency}`,
+                    ],
+                    [
+                      t("console.commerce.settings.invoicing.preview.vat"),
+                      `${d.totals.vat} ${d.currency}`,
+                    ],
+                    [
+                      t("console.commerce.settings.invoicing.preview.total"),
+                      `${d.totals.total} ${d.currency}`,
+                    ],
                     ["UUID", d.uuid],
                   ].map(([k, v]) => (
                     <div key={k} className="min-w-0">
@@ -337,20 +434,22 @@ function ZatcaPreviewCard() {
                 </dl>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <caption className="type-label pb-1 text-start text-muted">Lines</caption>
+                    <caption className="type-label pb-1 text-start text-muted">
+                      {t("console.commerce.settings.invoicing.preview.lines")}
+                    </caption>
                     <thead>
                       <tr className="type-label text-muted">
                         <th className="py-1 text-start font-semibold" scope="col">
-                          Item
+                          {t("console.commerce.settings.invoicing.preview.item")}
                         </th>
                         <th className="py-1 text-end font-semibold" scope="col">
-                          Net
+                          {t("console.commerce.settings.invoicing.preview.net")}
                         </th>
                         <th className="py-1 text-end font-semibold" scope="col">
-                          VAT
+                          {t("console.commerce.settings.invoicing.preview.vat")}
                         </th>
                         <th className="py-1 text-end font-semibold" scope="col">
-                          Cat.
+                          {t("console.commerce.settings.invoicing.preview.category")}
                         </th>
                       </tr>
                     </thead>
@@ -373,18 +472,18 @@ function ZatcaPreviewCard() {
                 {qr ? (
                   <table className="w-full text-sm">
                     <caption className="type-label pb-1 text-start text-muted">
-                      QR code (TLV, decoded)
+                      {t("console.commerce.settings.invoicing.preview.qr")}
                     </caption>
                     <thead>
                       <tr className="type-label text-muted">
                         <th className="py-1 text-start font-semibold" scope="col">
-                          Tag
+                          {t("console.commerce.settings.invoicing.preview.tag")}
                         </th>
                         <th className="py-1 text-start font-semibold" scope="col">
-                          Field
+                          {t("console.commerce.settings.invoicing.preview.field")}
                         </th>
                         <th className="py-1 text-start font-semibold" scope="col">
-                          Value
+                          {t("console.commerce.settings.invoicing.preview.value")}
                         </th>
                       </tr>
                     </thead>
@@ -392,7 +491,14 @@ function ZatcaPreviewCard() {
                       {qr.map(([tag, value]) => (
                         <tr key={tag} className="border-t border-separator">
                           <td className="type-data py-1">{tag}</td>
-                          <td className="py-1">{TAG_NAME[tag] ?? `Tag ${tag}`}</td>
+                          <td className="py-1">
+                            {TAG_NAME[tag]
+                              ? t.dynamic(
+                                  `console.commerce.settings.invoicing.qrTag.${TAG_NAME[tag][0]}`,
+                                  TAG_NAME[tag][1],
+                                )
+                              : t("console.commerce.settings.invoicing.preview.tagN", { tag })}
+                          </td>
                           <td className="type-data py-1 [overflow-wrap:anywhere]">{value}</td>
                         </tr>
                       ))}
@@ -411,17 +517,19 @@ function ZatcaPreviewCard() {
 // --- page -------------------------------------------------------------------------------------
 
 export function InvoicingSettingsPage() {
+  const t = useT();
+  const title = useLabel()("settings.item", "invoicing", TITLE);
   const q = useInvoicingSettings();
   if (q.isError)
     return (
-      <SettingsPage title={TITLE}>
+      <SettingsPage title={title}>
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </SettingsPage>
     );
   if (!q.data)
     return (
-      <SettingsPage title={TITLE}>
-        <RowsSkeleton label="Loading invoicing settings" rows={6} />
+      <SettingsPage title={title}>
+        <RowsSkeleton label={t("console.commerce.settings.invoicing.loading")} rows={6} />
       </SettingsPage>
     );
   const s = q.data;
@@ -429,17 +537,14 @@ export function InvoicingSettingsPage() {
   const saudi = s.entities.filter((e) => e.regime.eInvoicing === "zatca");
 
   return (
-    <SettingsPage
-      description="Who issues your tax invoices, at what VAT, and e-invoicing."
-      title={TITLE}
-    >
+    <SettingsPage description={t("console.commerce.settings.invoicing.description")} title={title}>
       {!s.can.edit ? (
-        <ReadOnlyNote>View only — owners and admins can change tax settings.</ReadOnlyNote>
+        <ReadOnlyNote>{t("console.commerce.settings.invoicing.readOnly")}</ReadOnlyNote>
       ) : null}
       <SettingsCard
         flush
-        helper="Legal entities that issue invoices. Add or edit them in Settings → Organization."
-        title="Invoicing entities"
+        helper={t("console.commerce.settings.invoicing.entities.helper")}
+        title={t("console.commerce.settings.invoicing.entities.title")}
       >
         <ul>
           {s.entities.map((e) => (
@@ -449,22 +554,24 @@ export function InvoicingSettingsPage() {
       </SettingsCard>
       <SettingsCard
         flush
-        helper="A branch without its own entity invoices through its parent's."
-        title="Who invoices where"
+        helper={t("console.commerce.settings.invoicing.where.helper")}
+        title={t("console.commerce.settings.invoicing.where.title")}
       >
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <caption className="sr-only">Scope to invoicing entity</caption>
+            <caption className="sr-only">
+              {t("console.commerce.settings.invoicing.where.caption")}
+            </caption>
             <thead>
               <tr className="type-label text-muted">
                 <th className="px-4 py-2 text-start font-semibold sm:px-5" scope="col">
-                  Organization / branch
+                  {t("console.commerce.settings.invoicing.where.scope")}
                 </th>
                 <th className="px-4 py-2 text-start font-semibold" scope="col">
-                  Invoicing entity
+                  {t("console.commerce.settings.invoicing.where.entity")}
                 </th>
                 <th className="px-4 py-2 text-start font-semibold sm:pe-5" scope="col">
-                  VAT
+                  {t("console.commerce.settings.invoicing.where.vat")}
                 </th>
               </tr>
             </thead>
@@ -475,16 +582,26 @@ export function InvoicingSettingsPage() {
                   <tr key={sc.scopeId} className="border-t border-separator">
                     <th className="px-4 py-2 text-start font-normal sm:px-5" scope="row">
                       <span style={{ paddingInlineStart: `${sc.depth * 16}px` }}>{sc.name}</span>
-                      <span className="type-small ms-2 text-muted">{humanize(sc.kind)}</span>
+                      <span className="type-small ms-2 text-muted">
+                        {t.dynamic(`scope.${sc.kind}.one`, humanize(sc.kind))}
+                      </span>
                     </th>
                     <td className="px-4 py-2">
-                      {ent ? ent.entity.legalName : <span className="text-warning">None</span>}
+                      {ent ? (
+                        ent.entity.legalName
+                      ) : (
+                        <span className="text-warning">
+                          {t("console.commerce.settings.invoicing.where.none")}
+                        </span>
+                      )}
                       <span className="type-small block text-muted">
                         {sc.entityId
                           ? sc.inheritedFrom
-                            ? `Inherited from ${sc.inheritedFrom}`
-                            : "Own entity"
-                          : "No VAT is charged"}
+                            ? t("console.commerce.settings.invoicing.where.inherited", {
+                                from: sc.inheritedFrom,
+                              })
+                            : t("console.commerce.settings.invoicing.where.own")
+                          : t("console.commerce.settings.invoicing.where.noVat")}
                       </span>
                     </td>
                     <td className="px-4 py-2 sm:pe-5">
@@ -497,12 +614,21 @@ export function InvoicingSettingsPage() {
           </table>
         </div>
       </SettingsCard>
-      <SettingsCard helper="Set per academy in Settings → General." title="Numbering">
+      <SettingsCard
+        helper={t("console.commerce.settings.invoicing.numbering.helper")}
+        title={t("console.commerce.settings.invoicing.numbering.title")}
+      >
         <dl className="type-small grid grid-cols-3 gap-4">
           {[
-            ["Invoices", s.numbering.invoicePrefix],
-            ["Credit notes", s.numbering.creditNotePrefix],
-            ["Orders", s.numbering.orderPrefix],
+            [
+              t("console.commerce.settings.invoicing.numbering.invoices"),
+              s.numbering.invoicePrefix,
+            ],
+            [
+              t("console.commerce.settings.invoicing.numbering.creditNotes"),
+              s.numbering.creditNotePrefix,
+            ],
+            [t("console.commerce.settings.invoicing.numbering.orders"), s.numbering.orderPrefix],
           ].map(([k, v]) => (
             <div key={k}>
               <dt className="text-muted">{k}</dt>
@@ -520,8 +646,8 @@ export function InvoicingSettingsPage() {
         </>
       ) : (
         <SettingsCard
-          helper="Add a Saudi business entity to set up ZATCA (FATOORA) e-invoicing."
-          title="ZATCA e-invoicing"
+          helper={t("console.commerce.settings.invoicing.zatca.noEntity")}
+          title={t("console.commerce.settings.invoicing.zatca.title")}
         />
       )}
     </SettingsPage>

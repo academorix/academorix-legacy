@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform/notify";
 import type {
   ArrivalRow,
   ReceptionSession,
@@ -22,10 +23,9 @@ import { Bound, errorText, NoAccess } from "../commerce/kit";
 import { ModuleChip } from "../crud";
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { PageShell } from "../layout";
-import { plural } from "../labels";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { ArrivalPill, timeOf, useDeskCan } from "./kit";
-import { notify } from "@/components/platform/notify";
+import { useT } from "@/lib/i18n";
 
 /*
  * /front-desk — Reception. Today's board: every session's arrivals on guardian safety's
@@ -36,14 +36,8 @@ import { notify } from "@/components/platform/notify";
  */
 
 const PHASE_ORDER: readonly SessionPhase[] = ["arriving", "live", "upcoming", "finished"];
-const PHASE_LABEL: Record<SessionPhase, string> = {
-  arriving: "Arriving now",
-  live: "In session",
-  upcoming: "Later today",
-  finished: "Finished",
-};
-
 export function ReceptionView() {
+  const t = useT();
   const allowed = useDeskCan("reception.use");
   const navigate = useNavigate();
   const board = useReceptionBoard(undefined, allowed.can);
@@ -55,7 +49,7 @@ export function ReceptionView() {
 
   if (!allowed.can)
     return (
-      <PageShell title="Reception" variant="list">
+      <PageShell title={t("console.rest.reception.title")} variant="list">
         <NoAccess what="the front desk" />
       </PageShell>
     );
@@ -75,56 +69,56 @@ export function ReceptionView() {
               onPress={() => void navigate("/front-desk/visitors/day-pass")}
             >
               <Ticket aria-hidden className="size-4" />
-              Sell day pass
+              {t("console.rest.reception.sellDayPass")}
             </Button>
           ) : null}
           {b?.can.visitors ? (
             <Button variant="primary" onPress={() => void navigate("/front-desk/visitors/new")}>
               <PersonPlus aria-hidden className="size-4" />
-              Log visitor
+              {t("console.rest.reception.logVisitor")}
             </Button>
           ) : null}
         </>
       }
       description={
         b
-          ? `${new Date(`${b.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} · ${plural(sessions.length, "session")}`
-          : "Today's arrivals, pickups and walk-ins"
+          ? `${new Date(`${b.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} · ${t("console.rest.reception.sessions", { count: sessions.length })}`
+          : t("console.rest.reception.description")
       }
       search={{
         value: q,
         onChange: setQ,
-        label: "Find a walk-in",
-        placeholder: "Athlete, guardian, child or last 4 digits of a phone",
+        label: t("console.rest.reception.findWalkIn"),
+        placeholder: t("console.rest.reception.findWalkInPlaceholder"),
       }}
-      title="Reception"
+      title={t("console.rest.reception.title")}
       variant="list"
     >
       <div className="space-y-6">
         {b ? (
-          <KpiStrip label="Today at a glance">
-            <MetricKpi label="Expected" value={b.totals.expected} />
-            <MetricKpi label="On site" value={b.totals.here} />
-            <MetricKpi label="Picked up" value={b.totals.pickedUp} />
+          <KpiStrip label={t("console.rest.reception.glance")}>
+            <MetricKpi label={t("console.rest.reception.expected")} value={b.totals.expected} />
+            <MetricKpi label={t("console.rest.frontDesk.onSite")} value={b.totals.here} />
+            <MetricKpi label={t("console.rest.reception.pickedUp")} value={b.totals.pickedUp} />
             <MetricKpi
               detail={
                 b.visitorAlerts
-                  ? `${plural(b.visitorAlerts, "visitor")} near minors without an escort`
+                  ? t("console.rest.reception.visitorAlerts", { count: b.visitorAlerts })
                   : undefined
               }
               href="/front-desk/visitors"
-              label="Visitors on site"
+              label={t("console.rest.reception.visitorsOnSite")}
               tone={b.visitorAlerts ? "danger" : undefined}
               value={b.visitorsOnSite}
             />
             <MetricKpi
               href={b.can.approvals ? "/front-desk/approvals" : undefined}
-              label="Approvals waiting"
+              label={t("console.rest.reception.approvalsWaiting")}
               value={b.can.approvals ? b.approvalsWaiting : null}
             />
           </KpiStrip>
         ) : (
-          <KpiStripSkeleton count={5} label="Today at a glance" />
+          <KpiStripSkeleton count={5} label={t("console.rest.reception.glance")} />
         )}
 
         {q.trim().length >= 2 ? (
@@ -139,11 +133,13 @@ export function ReceptionView() {
         {board.isError ? (
           <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
         ) : null}
-        {!b && board.isPending ? <RowsSkeleton label="Loading today's sessions" /> : null}
+        {!b && board.isPending ? (
+          <RowsSkeleton label={t("console.rest.reception.loadingSessions")} />
+        ) : null}
         {b && sessions.length === 0 ? (
-          <Panel title="Sessions">
-            <EmptyNote illustration="empty-schedule" title="No sessions today">
-              Walk-ins, visitors and day passes still work.
+          <Panel title={t("console.rest.reception.sessionsTitle")}>
+            <EmptyNote illustration="empty-schedule" title={t("console.rest.reception.noSessions")}>
+              {t("console.rest.reception.noSessionsHint")}
             </EmptyNote>
           </Panel>
         ) : null}
@@ -154,7 +150,7 @@ export function ReceptionView() {
           return (
             <section key={phase} aria-labelledby={`phase-${phase}`} className="space-y-3">
               <h2 className="type-label text-muted" id={`phase-${phase}`}>
-                {PHASE_LABEL[phase]}
+                {t(`console.rest.reception.phase.${phase}`)}
               </h2>
               <div className="grid gap-4 xl:grid-cols-2">
                 {list.map((s) => (
@@ -170,7 +166,7 @@ export function ReceptionView() {
         })}
         {cancelled.length ? (
           <p className="type-small text-muted">
-            Cancelled today:{" "}
+            {t("console.rest.reception.cancelledToday")}{" "}
             {cancelled.map((s) => `${s.title} (${timeOf(s.startsAt)})`).join(" · ")}
           </p>
         ) : null}
@@ -189,15 +185,21 @@ function SessionCard({
   s: ReceptionSession;
   onPickup: (row: ArrivalRow | null) => void;
 }) {
+  const t = useT();
   const checkIn = useDeskCheckIn();
   const mark = async (ids: readonly string[], stage: "arrived" | "checked_in") => {
     try {
       await checkIn.mutateAsync({ eventId: s.eventId, athleteIds: ids as Id<"athlete">[], stage });
-      notify.success(stage === "arrived" ? "Marked arrived" : "Checked in", {
-        description: `${plural(ids.length, "athlete")} · ${s.title}`,
-      });
+      notify.success(
+        stage === "arrived"
+          ? t("console.rest.reception.markedArrived")
+          : t("console.rest.reception.checkedIn"),
+        {
+          description: `${t("console.rest.reception.athletes", { count: ids.length })} · ${s.title}`,
+        },
+      );
     } catch (e) {
-      notify.danger("Couldn't check in", { description: errorText(e) });
+      notify.danger(t("console.rest.reception.checkInFailed"), { description: errorText(e) });
     }
   };
   const waiting = s.arrivals.filter((a) => a.state === "arrived");
@@ -219,7 +221,9 @@ function SessionCard({
             }
           >
             <CircleCheck aria-hidden className="size-4" />
-            {waiting.length ? `Check in ${waiting.length} arrived` : "Check in all"}
+            {waiting.length
+              ? t("console.rest.reception.checkInArrived", { count: waiting.length })
+              : t("console.rest.reception.checkInAll")}
           </Button>
         ) : null
       }
@@ -227,10 +231,17 @@ function SessionCard({
       title={`${s.title} · ${s.teamName}`}
     >
       <p className="type-small mb-2 text-muted tabular-nums">
-        {s.counts.here} here · {s.counts.expected} expected · {s.counts.notComing} not coming ·{" "}
-        {s.counts.pickedUp} picked up
+        {t("console.rest.reception.counts", {
+          here: s.counts.here,
+          expected: s.counts.expected,
+          notComing: s.counts.notComing,
+          pickedUp: s.counts.pickedUp,
+        })}
       </p>
-      <ul className="divide-y divide-separator" aria-label={`Arrivals for ${s.title}`}>
+      <ul
+        className="divide-y divide-separator"
+        aria-label={t("console.rest.reception.arrivalsFor", { title: s.title })}
+      >
         {s.arrivals.map((a) => (
           <li key={a.athleteId} className="flex flex-wrap items-center gap-2 py-2">
             <span className="min-w-0 flex-1 font-medium">
@@ -238,7 +249,7 @@ function SessionCard({
               {a.hasMedicalAlert ? (
                 <span className="type-small ms-2 text-warning">
                   <ShieldExclamation aria-hidden className="me-0.5 inline size-3" />
-                  Medical alert
+                  {t("console.rest.reception.medicalAlert")}
                 </span>
               ) : null}
               {a.pickedUpBy ? (
@@ -252,7 +263,7 @@ function SessionCard({
                 variant="tertiary"
                 onPress={() => void mark([a.athleteId], "arrived")}
               >
-                Arrived
+                {t("console.rest.reception.arrived")}
               </Button>
             ) : null}
             {s.canCheckIn && (a.state === "expected" || a.state === "arrived") ? (
@@ -261,12 +272,12 @@ function SessionCard({
                 variant="secondary"
                 onPress={() => void mark([a.athleteId], "checked_in")}
               >
-                Check in
+                {t("console.rest.reception.checkIn")}
               </Button>
             ) : null}
             {s.canCheckIn && ["arrived", "checked_in", "in_session", "done"].includes(a.state) ? (
               <Button size="sm" variant="tertiary" onPress={() => onPickup(a)}>
-                Pickup
+                {t("console.rest.reception.pickup")}
               </Button>
             ) : null}
           </li>
@@ -275,7 +286,7 @@ function SessionCard({
       {s.canCheckIn ? (
         <div className="mt-3">
           <Button size="sm" variant="ghost" onPress={() => onPickup(null)}>
-            Verify a pickup code
+            {t("console.rest.reception.verifyCode")}
           </Button>
         </div>
       ) : null}
@@ -296,6 +307,7 @@ function WalkIns({
   canCheckIn: boolean;
   canPay: boolean;
 }) {
+  const t = useT();
   const navigate = useNavigate();
   const found = useWalkInLookup(q);
   const checkIn = useDeskCheckIn();
@@ -308,9 +320,11 @@ function WalkIns({
         athleteIds: [m.id as Id<"athlete">],
         stage: "checked_in",
       });
-      notify.success(`${m.name.split(" ")[0]} checked in`, { description: m.todaySession.title });
+      notify.success(t("console.rest.reception.personCheckedIn", { name: m.name.split(" ")[0] }), {
+        description: m.todaySession.title,
+      });
     } catch (e) {
-      notify.danger("Couldn't check in", { description: errorText(e) });
+      notify.danger(t("console.rest.reception.checkInFailed"), { description: errorText(e) });
     }
   };
   const canCheckInFor = (m: WalkInMatch) =>
@@ -320,14 +334,14 @@ function WalkIns({
 
   return (
     <Panel
-      description="Athletes and guardians on the books"
-      title={`Walk-in lookup · "${q.trim()}"`}
+      description={t("console.rest.reception.lookupDescription")}
+      title={t("console.rest.reception.lookupTitle", { q: q.trim() })}
     >
       {found.isPending && !found.data ? <RowsSkeleton rows={3} /> : null}
       {found.isError ? <ErrorNote error={found.error} /> : null}
       {found.data && found.data.length === 0 ? (
-        <EmptyNote title="Nobody matches">
-          New here? Register them as a lead, or log them as a visitor.
+        <EmptyNote title={t("console.rest.reception.nobody")}>
+          {t("console.rest.reception.nobodyHint")}
         </EmptyNote>
       ) : null}
       <ul className="divide-y divide-separator">
@@ -337,14 +351,20 @@ function WalkIns({
               <p className="font-medium">
                 {m.name}{" "}
                 <Chip size="sm" variant="soft">
-                  <Chip.Label>{m.kind === "athlete" ? "Athlete" : "Guardian"}</Chip.Label>
+                  <Chip.Label>
+                    {m.kind === "athlete"
+                      ? t("console.rest.reception.athlete")
+                      : t("console.rest.reception.guardian")}
+                  </Chip.Label>
                 </Chip>
               </p>
               <p className="type-small text-muted">
                 {m.detail}
-                {m.todaySession ? ` · today: ${m.todaySession.title}` : ""}
+                {m.todaySession
+                  ? ` · ${t("console.rest.reception.today", { title: m.todaySession.title })}`
+                  : ""}
                 {m.amountDue
-                  ? ` · ${plural(m.openInvoices, "open invoice")} (${formatMoney(m.amountDue)})`
+                  ? ` · ${t("console.rest.reception.openInvoices", { count: m.openInvoices })} (${formatMoney(m.amountDue)})`
                   : ""}
               </p>
             </div>
@@ -352,7 +372,7 @@ function WalkIns({
             {canCheckInFor(m) &&
             (m.todaySession?.state === "expected" || m.todaySession?.state === "arrived") ? (
               <Button size="sm" variant="secondary" onPress={() => void doCheckIn(m)}>
-                Check in
+                {t("console.rest.reception.checkIn")}
               </Button>
             ) : null}
             {m.kind === "athlete" ? (
@@ -361,7 +381,7 @@ function WalkIns({
                 variant="tertiary"
                 onPress={() => void navigate(`/athletes/${m.id}`)}
               >
-                Profile
+                {t("console.rest.reception.profile")}
               </Button>
             ) : null}
             {canPay && m.payerUserId ? (
@@ -371,7 +391,7 @@ function WalkIns({
                 onPress={() => void navigate(`/orders/new?payer=${m.payerUserId}`)}
               >
                 <CreditCard aria-hidden className="size-4" />
-                Take payment
+                {t("console.rest.reception.takePayment")}
               </Button>
             ) : null}
           </li>
@@ -387,7 +407,7 @@ function WalkIns({
           }
         >
           <PersonPlus aria-hidden className="size-4" />
-          Register lead
+          {t("console.rest.reception.registerLead")}
         </Button>
         <Button
           isDisabled={!leads.can}
@@ -397,7 +417,7 @@ function WalkIns({
             void navigate(`/enrollment/leads?trial=1&name=${encodeURIComponent(q.trim())}`)
           }
         >
-          Book trial
+          {t("console.rest.reception.bookTrial")}
         </Button>
         {!leads.can ? (
           <span className="type-small self-center text-muted">{leads.reason}</span>
@@ -418,9 +438,10 @@ function PickupSheet({
   target: { session: ReceptionSession; row: ArrivalRow | null } | null;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <OverlaySheet
-      ariaLabel="Verify pickup"
+      ariaLabel={t("console.rest.reception.verifyPickup")}
       isOpen={target !== null}
       size="sm"
       onOpenChange={(o) => !o && onClose()}
@@ -436,6 +457,7 @@ function PickupSheet({
 }
 
 function PickupBody({ target }: { target: { session: ReceptionSession; row: ArrivalRow | null } }) {
+  const t = useT();
   const verify = useDeskVerifyPickup();
   const { session, row } = target;
   const [method, setMethod] = useState<Method>(row ? "person" : "code");
@@ -468,13 +490,20 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
       });
       setResult(r);
       if (r.outcome === "released")
-        notify.success(`${r.athleteName ?? "Athlete"} released`, { description: r.reason });
+        notify.success(
+          t("console.rest.reception.released", {
+            name: r.athleteName ?? t("console.rest.reception.athlete"),
+          }),
+          { description: r.reason },
+        );
       else
-        notify.danger("Pickup blocked", {
-          description: r.alerted ? `${r.reason} — the lead was alerted` : r.reason,
+        notify.danger(t("console.rest.reception.pickupBlocked"), {
+          description: r.alerted
+            ? t("console.rest.reception.leadAlerted", { reason: r.reason })
+            : r.reason,
         });
     } catch (e) {
-      notify.danger("Couldn't verify", { description: errorText(e) });
+      notify.danger(t("console.rest.reception.verifyFailed"), { description: errorText(e) });
     }
   };
 
@@ -484,7 +513,7 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
         result
           ? undefined
           : {
-              label: "Verify",
+              label: t("console.rest.reception.verify"),
               onPress: () => void submit(),
               isPending: verify.isPending,
               isDisabled:
@@ -493,13 +522,15 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
                 (method === "unknown" && !desc.trim()),
             }
       }
-      subtitle={`${session.title} · ${row ? row.name : "any athlete in this session"}`}
-      title="Pickup at the desk"
+      subtitle={`${session.title} · ${row ? row.name : t("console.rest.reception.anyAthlete")}`}
+      title={t("console.rest.reception.pickupTitle")}
     >
       {result ? (
         <div className="space-y-2" role="status">
           <p className="type-h3">
-            {result.outcome === "released" ? "Released" : "Blocked — keep the child with staff"}
+            {result.outcome === "released"
+              ? t("console.rest.reception.resultReleased")
+              : t("console.rest.reception.resultBlocked")}
           </p>
           <p className="type-small text-muted">{result.reason}</p>
           {result.collector ? (
@@ -510,17 +541,21 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
         </div>
       ) : (
         <div className="space-y-4">
-          <div aria-label="How are they collecting?" className="flex flex-wrap gap-2" role="group">
+          <div
+            aria-label={t("console.rest.reception.howCollecting")}
+            className="flex flex-wrap gap-2"
+            role="group"
+          >
             {(
               [
-                ["code", "Pickup code"],
-                ...(row ? ([["person", "From the list"]] as const) : []),
-                ["unknown", "Not on the list"],
+                ["code", t("console.rest.reception.pickupCode")],
+                ...(row ? ([["person", t("console.rest.reception.fromList")]] as const) : []),
+                ["unknown", t("console.rest.reception.notOnList")],
               ] as const
             ).map(([m, label]) => (
               <Button
                 key={m}
-                aria-label={method === m ? `${label}, selected` : label}
+                aria-label={method === m ? t("console.rest.reception.selected", { label }) : label}
                 size="sm"
                 variant={method === m ? "secondary" : "ghost"}
                 onPress={() => setMethod(m)}
@@ -533,10 +568,10 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
             <Bound
               field={{
                 name: "code",
-                label: "Pickup code",
+                label: t("console.rest.reception.pickupCode"),
                 kind: "text",
                 required: true,
-                description: "The 6-digit code the collector shows",
+                description: t("console.rest.reception.pickupCodeHint"),
               }}
               value={code}
               onChange={(v) => setCode(String(v ?? ""))}
@@ -546,14 +581,14 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
             <Bound
               field={{
                 name: "person",
-                label: "Collector",
+                label: t("console.rest.reception.collector"),
                 kind: "select",
                 required: true,
                 options: row.pickupList.map((p) => ({
                   id: p.authorisationId,
-                  label: `${p.name} · ${p.isGuardian ? "guardian" : p.relationship.replace(/_/g, " ")}`,
+                  label: `${p.name} · ${p.isGuardian ? t("console.rest.reception.guardianLower") : p.relationship.replace(/_/g, " ")}`,
                 })),
-                description: "Check their photo ID against the name",
+                description: t("console.rest.reception.collectorHint"),
               }}
               value={person}
               onChange={(v) => setPerson(String(v ?? ""))}
@@ -563,10 +598,10 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
             <Bound
               field={{
                 name: "desc",
-                label: "Describe the person",
+                label: t("console.rest.reception.describe"),
                 kind: "textarea",
                 required: true,
-                description: "Nobody is released: the pickup lead and the guardians are alerted.",
+                description: t("console.rest.reception.describeHint"),
               }}
               value={desc}
               onChange={(v) => setDesc(String(v ?? ""))}

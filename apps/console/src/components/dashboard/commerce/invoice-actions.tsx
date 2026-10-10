@@ -9,16 +9,17 @@ import {
 import type { Id, InvoiceStatus, ManualPaymentMethod } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
 import { toast } from "@heroui/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { useT } from "@/lib/i18n";
 
 import { useConsoleList, type InvoiceRecord } from "../refine";
 
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ReasonDialog } from "../reason-dialog";
-import { Bound, bulkToast, fieldErrors, money, toastError } from "./kit";
+import { Bound, fieldErrors, money, useCommerceToasts } from "./kit";
 
 /*
  * Finance › Invoices writes: issue a one-off invoice, record a bank-transfer / cash payment
@@ -64,70 +65,90 @@ interface InvoiceData {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-const invoiceFlow = defineCreateFlow<InvoiceValues, InvoiceData>({
-  id: "commerce.invoice.issue",
-  resource: "invoices",
-  tier: "drawer",
-  module: "M6",
-  title: "New invoice",
-  description:
-    "A one-off charge for a family. It is posted to the ledger and the payer is notified; tax is added from the branch's region.",
-  submitLabel: "Issue invoice",
-  review: true,
-  draft: false,
-  initialValues: () => ({
-    athleteId: null,
-    description: "",
-    amountMinor: null,
-    dueOn: null,
-    notes: "",
-    idempotencyKey: newIdempotencyKey(),
-  }),
-  steps: [
-    {
-      id: "invoice",
-      title: "Invoice",
-      fields: (d) => [
-        {
-          name: "athleteId",
-          label: "Athlete",
-          kind: "select",
-          required: true,
-          wide: true,
-          options: d.athletes.map((a) => ({ id: a.id, label: a.name })),
-          description: "Billed to the athlete's payer.",
-        },
-        {
-          name: "description",
-          label: "Line description",
-          kind: "text",
-          required: true,
-          wide: true,
-          placeholder: "Private session pack × 10",
-        },
-        {
-          name: "amountMinor",
-          label: "Amount (before tax)",
-          kind: "money",
-          currency: d.currency,
-          required: true,
-        },
-        { name: "dueOn", label: "Due on", kind: "date", required: true },
-        { name: "notes", label: "Notes for the payer", kind: "textarea", wide: true },
-      ],
-      validate: (v) => {
-        const e: Record<string, string> = {};
-        if (v.amountMinor !== null && v.amountMinor <= 0)
-          e.amountMinor = "Enter a positive amount.";
-        if (v.dueOn && v.dueOn < today()) e.dueOn = "The due date is in the past.";
-        if (v.description.trim().length < 3) e.description = "Describe what it is for.";
-        return e;
-      },
-    },
-  ],
-});
+function useInvoiceFlow() {
+  const t = useT();
+  return useMemo(
+    () =>
+      defineCreateFlow<InvoiceValues, InvoiceData>({
+        id: "commerce.invoice.issue",
+        resource: "invoices",
+        tier: "drawer",
+        module: "M6",
+        title: t("console.commerce.invoices.new"),
+        description: t("console.commerce.invoices.flow.description"),
+        submitLabel: t("console.commerce.invoices.flow.submit"),
+        review: true,
+        draft: false,
+        initialValues: () => ({
+          athleteId: null,
+          description: "",
+          amountMinor: null,
+          dueOn: null,
+          notes: "",
+          idempotencyKey: newIdempotencyKey(),
+        }),
+        steps: [
+          {
+            id: "invoice",
+            title: t("console.commerce.invoices.flow.step"),
+            fields: (d) => [
+              {
+                name: "athleteId",
+                label: t("console.commerce.invoices.field.athlete"),
+                kind: "select",
+                required: true,
+                wide: true,
+                options: d.athletes.map((a) => ({ id: a.id, label: a.name })),
+                description: t("console.commerce.invoices.field.athleteHint"),
+              },
+              {
+                name: "description",
+                label: t("console.commerce.invoices.field.description"),
+                kind: "text",
+                required: true,
+                wide: true,
+                placeholder: t("console.commerce.invoices.field.descriptionPlaceholder"),
+              },
+              {
+                name: "amountMinor",
+                label: t("console.commerce.invoices.field.amount"),
+                kind: "money",
+                currency: d.currency,
+                required: true,
+              },
+              {
+                name: "dueOn",
+                label: t("console.commerce.invoices.field.dueOn"),
+                kind: "date",
+                required: true,
+              },
+              {
+                name: "notes",
+                label: t("console.commerce.invoices.field.notes"),
+                kind: "textarea",
+                wide: true,
+              },
+            ],
+            validate: (v) => {
+              const e: Record<string, string> = {};
+              if (v.amountMinor !== null && v.amountMinor <= 0)
+                e.amountMinor = t("console.commerce.invoices.error.positiveAmount");
+              if (v.dueOn && v.dueOn < today())
+                e.dueOn = t("console.commerce.invoices.error.dueInPast");
+              if (v.description.trim().length < 3)
+                e.description = t("console.commerce.invoices.error.description");
+              return e;
+            },
+          },
+        ],
+      }),
+    [t],
+  );
+}
 
 export function InvoiceCreateRoute() {
+  const t = useT();
+  const invoiceFlow = useInvoiceFlow();
   const athletes = useAdminAthletes();
   const issue = useIssueInvoice();
   const invoices = useInvoicesCurrency();
@@ -154,7 +175,7 @@ export function InvoiceCreateRoute() {
           dueOn: v.dueOn ?? today(),
           notes: v.notes.trim() || null,
         });
-        toast.success(`Invoice ${row.number} issued`, {
+        toast.success(t("console.commerce.invoices.toast.issued", { number: row.number }), {
           description: `${row.athleteName} · ${money(row.total)}`,
         });
         return { to: "/finance" };
@@ -171,10 +192,7 @@ function useInvoicesCurrency(): string {
 
 // --- Record payment -----------------------------------------------------------------------------
 
-const METHODS: readonly { id: ManualPaymentMethod; label: string }[] = [
-  { id: "transfer", label: "Bank transfer" },
-  { id: "cash", label: "Cash" },
-];
+const METHODS: readonly ManualPaymentMethod[] = ["transfer", "cash"];
 
 export function RecordPaymentSheet({
   invoice,
@@ -185,9 +203,10 @@ export function RecordPaymentSheet({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   return (
     <OverlaySheet
-      ariaLabel="Record payment"
+      ariaLabel={t("console.commerce.invoices.record.action")}
       isOpen={isOpen && invoice !== null}
       size="sm"
       onOpenChange={onOpenChange}
@@ -199,6 +218,8 @@ export function RecordPaymentSheet({
 
 function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
   const layer = useOverlayLayer();
+  const t = useT();
+  const { toastError } = useCommerceToasts();
   const record = useRecordInvoicePayment();
   const [method, setMethod] = useState<ManualPaymentMethod>("transfer");
   const [amount, setAmount] = useState<number | null>(invoice.amountDue.amountMinor);
@@ -211,11 +232,13 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
 
   const submit = async () => {
     const e: Record<string, string> = {};
-    if (!amount || amount <= 0) e.amountMinor = "Enter the amount received.";
+    if (!amount || amount <= 0) e.amountMinor = t("console.commerce.invoices.record.error.amount");
     else if (amount > invoice.amountDue.amountMinor)
-      e.amountMinor = `More than the ${money(invoice.amountDue)} due.`;
+      e.amountMinor = t("console.commerce.invoices.record.error.tooMuch", {
+        due: money(invoice.amountDue),
+      });
     if (method === "transfer" && reference.trim().length < 3)
-      e.reference = "Enter the transfer reference from the bank statement.";
+      e.reference = t("console.commerce.invoices.record.error.reference");
     setErrors(e);
     if (Object.keys(e).length) return;
     try {
@@ -226,28 +249,33 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
         amountMinor: amount ?? 0,
         reference: reference.trim(),
       });
-      toast.success(`Payment recorded on ${invoice.number}`, {
+      toast.success(t("console.commerce.invoices.record.toast", { number: invoice.number }), {
         description: `${money({ amountMinor: amount ?? 0, currency: invoice.amountDue.currency })} · ${
-          method === "cash" ? "cash" : "bank transfer"
+          method === "cash"
+            ? t("console.commerce.invoices.record.cashLower")
+            : t("console.commerce.invoices.record.transferLower")
         }`,
       });
       // Saved: close without the discard prompt.
       layer.forceClose();
     } catch (err) {
       setErrors(fieldErrors(err));
-      toastError(err, "Couldn't record the payment");
+      toastError(err, t("console.commerce.invoices.record.error.failed"));
     }
   };
 
   return (
     <ResourceDrawer
       primary={{
-        label: "Record payment",
+        label: t("console.commerce.invoices.record.action"),
         isPending: record.isPending,
         onPress: () => void submit(),
       }}
-      subtitle={`${invoice.payerName} · ${money(invoice.amountDue)} due`}
-      title={`Record payment · ${invoice.number}`}
+      subtitle={t("console.commerce.invoices.record.subtitle", {
+        payer: invoice.payerName,
+        due: money(invoice.amountDue),
+      })}
+      title={t("console.commerce.invoices.record.title", { number: invoice.number })}
     >
       <OverlayForm
         className="space-y-4"
@@ -255,18 +283,21 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
         isDirty={isDirty}
         onSubmit={() => void submit()}
       >
-        <p className="type-small text-muted">
-          For money received outside the app. The payment is posted to the ledger and the invoice
-          updates; it is audited.
-        </p>
+        <p className="type-small text-muted">{t("console.commerce.invoices.record.intro")}</p>
         <Bound
           error={errors.method}
           field={{
             name: "method",
-            label: "Received by",
+            label: t("console.commerce.invoices.record.receivedBy"),
             kind: "select",
             required: true,
-            options: METHODS,
+            options: METHODS.map((m) => ({
+              id: m,
+              label:
+                m === "cash"
+                  ? t("console.commerce.invoices.record.cash")
+                  : t("console.commerce.invoices.record.transfer"),
+            })),
           }}
           value={method}
           onChange={(v) => setMethod((v as ManualPaymentMethod) ?? "transfer")}
@@ -275,7 +306,7 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
           error={errors.amountMinor}
           field={{
             name: "amountMinor",
-            label: "Amount received",
+            label: t("console.commerce.invoices.record.amountReceived"),
             kind: "money",
             currency: invoice.amountDue.currency,
             required: true,
@@ -287,7 +318,10 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
           error={errors.reference}
           field={{
             name: "reference",
-            label: method === "cash" ? "Receipt number (optional)" : "Transfer reference",
+            label:
+              method === "cash"
+                ? t("console.commerce.invoices.record.receiptNumber")
+                : t("console.commerce.invoices.record.transferReference"),
             kind: "text",
             required: method === "transfer",
           }}
@@ -310,15 +344,25 @@ export function VoidInvoicesDialog({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
+  const { bulkToast } = useCommerceToasts();
   const voidInvoices = useVoidInvoices();
   const [key, setKey] = useState(newIdempotencyKey);
   const one = invoices.length === 1 ? invoices[0]! : null;
   return (
     <ReasonDialog
-      body="A voided invoice stays on the ledger with a reversing entry and can't be reopened. Paid invoices need a refund instead; they are reported back."
-      confirmLabel={one ? "Void invoice" : `Void ${invoices.length} invoices`}
+      body={t("console.commerce.invoices.void.body")}
+      confirmLabel={
+        one
+          ? t("console.commerce.invoices.void.confirmOne")
+          : t("console.commerce.invoices.void.confirmMany", { count: invoices.length })
+      }
       isOpen={isOpen}
-      title={one ? `Void invoice ${one.number}?` : `Void ${invoices.length} invoices?`}
+      title={
+        one
+          ? t("console.commerce.invoices.void.titleOne", { number: one.number })
+          : t("console.commerce.invoices.void.titleMany", { count: invoices.length })
+      }
       onConfirm={async (reason) => {
         const r = await voidInvoices.mutateAsync({
           idempotencyKey: key,
@@ -335,6 +379,8 @@ export function VoidInvoicesDialog({
 
 /** Send reminders (once a day per invoice; the server reports the ones it skipped). */
 export function useRemind() {
+  const t = useT();
+  const { bulkToast, toastError } = useCommerceToasts();
   const remind = useRemindInvoices();
   return async (rows: readonly AdminInvoiceRow[]) => {
     try {
@@ -345,7 +391,7 @@ export function useRemind() {
         "reminded",
       );
     } catch (e) {
-      toastError(e, "Couldn't send reminders");
+      toastError(e, t("console.commerce.invoices.remind.failed"));
     }
   };
 }

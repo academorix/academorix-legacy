@@ -47,6 +47,7 @@ import { PageShell, PageTabs, ViewSegment } from "../layout";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "../development/kit";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
+import { useT } from "@/lib/i18n";
 
 /*
  * Competition
@@ -62,17 +63,24 @@ import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 const whenLabel = (iso: string) => `${formatDate(iso.slice(0, 10))} · ${formatTime(iso)}`;
 
 function OutcomeChip({ f }: { f: Pick<FixtureView, "outcome" | "status"> }) {
+  const t = useT();
   if (f.status === "postponed")
     return (
       <Chip color="warning" size="sm" variant="soft">
-        <Chip.Label>Postponed</Chip.Label>
+        <Chip.Label>{t("console.rest.competition.postponed")}</Chip.Label>
       </Chip>
     );
   if (!f.outcome) return null;
   const tone = f.outcome === "win" ? "success" : f.outcome === "loss" ? "danger" : "default";
   return (
     <Chip color={tone} size="sm" variant="soft">
-      <Chip.Label>{f.outcome === "win" ? "W" : f.outcome === "loss" ? "L" : "D"}</Chip.Label>
+      <Chip.Label>
+        {f.outcome === "win"
+          ? t("console.rest.competition.outcome.win")
+          : f.outcome === "loss"
+            ? t("console.rest.competition.outcome.loss")
+            : t("console.rest.competition.outcome.draw")}
+      </Chip.Label>
     </Chip>
   );
 }
@@ -84,6 +92,7 @@ function Side({ name, ours }: { name: string; ours: boolean }) {
 // --- competitions list ---------------------------------------------------------------------------
 
 export function CompetitionsView() {
+  const t = useT();
   const q = useCompetitions();
   const navigate = useNavigate();
   const rows = q.data ?? [];
@@ -100,7 +109,7 @@ export function CompetitionsView() {
   const columns: readonly ResourceColumn<(typeof rows)[number]>[] = [
     {
       id: "name",
-      header: "Competition",
+      header: t("console.rest.competition.col.competition"),
       isPrimary: true,
       minWidth: 200,
       value: (c) => c.name,
@@ -115,36 +124,39 @@ export function CompetitionsView() {
     },
     {
       id: "format",
-      header: "Format",
+      header: t("console.rest.competition.col.format"),
       value: (c) => COMPETITION_FORMAT_LABEL[c.format],
     },
     {
       id: "teams",
-      header: "Our teams",
+      header: t("console.rest.competition.col.ourTeams"),
       value: (c) => c.ourTeams.map((t) => t.name).join(", "),
     },
     {
       id: "played",
-      header: "Played",
+      header: t("console.rest.competition.col.played"),
       align: "end",
       value: (c) => `${c.played} / ${c.fixtures}`,
     },
     {
       id: "position",
-      header: "Position",
+      header: t("console.rest.competition.col.position"),
       align: "end",
       value: (c) => c.ourPosition ?? "—",
     },
     {
       id: "next",
-      header: "Next",
+      header: t("console.rest.competition.col.next"),
       minWidth: 180,
       value: (c) => (c.nextFixture ? whenLabel(c.nextFixture.startsAt) : null),
       cell: (c) =>
         c.nextFixture ? (
           <span className="type-small">
             {c.nextFixture.away
-              ? `${c.nextFixture.home.name} v ${c.nextFixture.away.name}`
+              ? t("console.rest.competition.versus", {
+                  home: c.nextFixture.home.name,
+                  away: c.nextFixture.away.name,
+                })
               : c.nextFixture.roundLabel}
             <span className="block text-muted">{whenLabel(c.nextFixture.startsAt)}</span>
           </span>
@@ -159,29 +171,29 @@ export function CompetitionsView() {
       actions={
         <Button onPress={() => void navigate("new")}>
           <Plus aria-hidden className="size-4" />
-          New competition
+          {t("console.rest.competition.new")}
         </Button>
       }
-      description="Leagues, cups, galas and tournaments your teams play in. Fixtures sync to the schedule as match events."
-      title="Competitions"
+      description={t("console.rest.competition.listDescription")}
+      title={t("console.rest.competition.title")}
       variant="list"
     >
       <div className="space-y-5">
-        <KpiStrip label="Competitions figures">
+        <KpiStrip label={t("console.rest.competition.figures")}>
           <MetricKpi
-            label="Active"
+            label={t("console.rest.competition.kpi.active")}
             value={figure(rows.filter((c) => c.status === "active").length)}
           />
           <MetricKpi
-            label="Fixtures played"
+            label={t("console.rest.competition.kpi.played")}
             value={figure(rows.reduce((n, c) => n + c.played, 0))}
           />
           <MetricKpi
-            label="Still to play"
+            label={t("console.rest.competition.kpi.toPlay")}
             value={figure(rows.reduce((n, c) => n + c.fixtures - c.played, 0))}
           />
           <MetricKpi
-            label="Best table position"
+            label={t("console.rest.competition.kpi.bestPosition")}
             value={figure(
               rows
                 .map((c) => c.ourPosition)
@@ -193,17 +205,17 @@ export function CompetitionsView() {
         {q.isError ? (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : q.isPending ? (
-          <RowsSkeleton label="Loading competitions" rows={4} />
+          <RowsSkeleton label={t("console.rest.competition.loadingList")} rows={4} />
         ) : rows.length === 0 ? (
           <Card>
-            <EmptyNote title="No competitions yet" />
+            <EmptyNote title={t("console.rest.competition.empty")} />
           </Card>
         ) : (
           <ResourceTable
-            ariaLabel="Competitions"
+            ariaLabel={t("console.rest.competition.title")}
             columns={columns}
             csvFilename="competitions"
-            empty={{ title: "No competitions yet" }}
+            empty={{ title: t("console.rest.competition.empty") }}
             getRowId={(c) => c.id}
             onView={(c) => void navigate(c.id)}
             resource={list}
@@ -218,17 +230,24 @@ export function CompetitionsView() {
 // --- competition drawer --------------------------------------------------------------------------
 
 export function CompetitionDetailRoute() {
+  const t = useT();
   const { competitionId } = useParams();
   const q = useCompetition(competitionId as Id<"competition">);
   return (
-    <RouteDrawer ariaLabel="Competition" size="xl">
+    <RouteDrawer ariaLabel={t("console.rest.competition.col.competition")} size="xl">
       {q.isError ? (
-        <ResourceDrawer cancelLabel="Close" title="Competition">
+        <ResourceDrawer
+          cancelLabel={t("console.rest.common.close")}
+          title={t("console.rest.competition.col.competition")}
+        >
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         </ResourceDrawer>
       ) : q.isPending ? (
-        <ResourceDrawer cancelLabel="Close" title="Competition">
-          <RowsSkeleton label="Loading competition" rows={8} />
+        <ResourceDrawer
+          cancelLabel={t("console.rest.common.close")}
+          title={t("console.rest.competition.col.competition")}
+        >
+          <RowsSkeleton label={t("console.rest.competition.loadingOne")} rows={8} />
         </ResourceDrawer>
       ) : (
         <CompetitionDetailBody d={q.data} />
@@ -238,11 +257,12 @@ export function CompetitionDetailRoute() {
 }
 
 function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
+  const t = useT();
   const c = d.competition;
   const [tab, setTab] = useState<string>(d.standings ? "table" : "rounds");
   return (
     <ResourceDrawer
-      cancelLabel="Close"
+      cancelLabel={t("console.rest.common.close")}
       meta={
         <>
           <Chip size="sm" variant="soft">
@@ -253,17 +273,26 @@ function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
           </Chip>
         </>
       }
-      subtitle={`${c.organiser} · ${c.ageGroup} · from ${formatDate(c.startsOn)}`}
+      subtitle={`${c.organiser} · ${c.ageGroup} · ${t("console.rest.competition.from", { date: formatDate(c.startsOn) })}`}
       title={c.name}
     >
       <PageTabs
-        ariaLabel="Competition views"
+        ariaLabel={t("console.rest.competition.views")}
         value={tab}
         onChange={(k) => setTab(String(k))}
         tabs={[
-          { id: "table", label: "Table" },
-          { id: "rounds", label: <>{c.format === "cup" ? "Bracket" : "Rounds"}</> },
-          { id: "entries", label: "Entries" },
+          { id: "table", label: t("console.rest.competition.tab.table") },
+          {
+            id: "rounds",
+            label: (
+              <>
+                {c.format === "cup"
+                  ? t("console.rest.competition.tab.bracket")
+                  : t("console.rest.competition.tab.rounds")}
+              </>
+            ),
+          },
+          { id: "entries", label: t("console.rest.competition.tab.entries") },
         ]}
       >
         {d.standings ? (
@@ -282,7 +311,7 @@ function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
                 <Side name={e.name} ours={e.ours} />
                 {e.ours ? (
                   <Chip color="accent" size="sm" variant="soft">
-                    <Chip.Label>Our team</Chip.Label>
+                    <Chip.Label>{t("console.rest.competition.ourTeam")}</Chip.Label>
                   </Chip>
                 ) : null}
               </li>
@@ -295,6 +324,7 @@ function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
 }
 
 function FixtureLine({ f }: { f: FixtureView }) {
+  const t = useT();
   return (
     <Link
       className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-surface-secondary"
@@ -303,16 +333,22 @@ function FixtureLine({ f }: { f: FixtureView }) {
       <span className="type-small w-36 shrink-0 text-muted">{whenLabel(f.startsAt)}</span>
       {f.away ? (
         <span className="min-w-0 flex-1">
-          <Side name={f.home.name} ours={f.home.ours} /> <span className="text-muted">v</span>{" "}
+          <Side name={f.home.name} ours={f.home.ours} />{" "}
+          <span className="text-muted">{t("console.rest.competition.v")}</span>{" "}
           <Side name={f.away.name} ours={f.away.ours} />
         </span>
       ) : (
         <span className="min-w-0 flex-1">
-          {f.format === "gala" ? `${f.roundLabel} · ${f.venue}` : `${f.home.name} (bye)`}
+          {f.format === "gala"
+            ? `${f.roundLabel} · ${f.venue}`
+            : t("console.rest.competition.withBye", { team: f.home.name })}
         </span>
       )}
       <span className="font-semibold tabular-nums">
-        {f.scoreLabel ?? (f.status === "completed" && f.format === "gala" ? "Results in" : "")}
+        {f.scoreLabel ??
+          (f.status === "completed" && f.format === "gala"
+            ? t("console.rest.competition.resultsIn")
+            : "")}
       </span>
       <OutcomeChip f={f} />
     </Link>
@@ -337,11 +373,12 @@ function Rounds({ d }: { d: CompetitionDetail }) {
 }
 
 function Bracket({ d }: { d: CompetitionDetail }) {
+  const t = useT();
   return (
     <div className="space-y-3">
       {d.rules.decider ? (
         <p className="type-small text-muted">
-          Level ties are decided by {d.rules.decider.toLowerCase()}.
+          {t("console.rest.competition.decidedBy", { decider: d.rules.decider.toLowerCase() })}
         </p>
       ) : null}
       <div className="flex gap-4 overflow-x-auto pb-2">
@@ -363,12 +400,14 @@ function Bracket({ d }: { d: CompetitionDetail }) {
                       </p>
                     ) : (
                       <p key={i} className="type-small text-muted">
-                        Bye
+                        {t("console.rest.competition.bye")}
                       </p>
                     ),
                   )}
                   <p className="type-small text-muted">
-                    {f.status === "completed" ? (f.scoreLabel ?? "Through") : whenLabel(f.startsAt)}
+                    {f.status === "completed"
+                      ? (f.scoreLabel ?? t("console.rest.competition.through"))
+                      : whenLabel(f.startsAt)}
                   </p>
                 </Card>
               </Link>
@@ -376,10 +415,10 @@ function Bracket({ d }: { d: CompetitionDetail }) {
           </section>
         ))}
         {d.rounds.length < Math.log2(Math.max(2, d.entries.length)) ? (
-          <section aria-label="Later rounds" className="w-64 shrink-0">
-            <h3 className="type-label text-muted">Next rounds</h3>
+          <section aria-label={t("console.rest.competition.laterRounds")} className="w-64 shrink-0">
+            <h3 className="type-label text-muted">{t("console.rest.competition.nextRounds")}</h3>
             <p className="type-small mt-2 text-muted">
-              Drawn from the winners once every tie is decided.
+              {t("console.rest.competition.nextRoundsHint")}
             </p>
           </section>
         ) : null}
@@ -389,6 +428,7 @@ function Bracket({ d }: { d: CompetitionDetail }) {
 }
 
 function StandingsTable({ d }: { d: CompetitionDetail }) {
+  const t = useT();
   const cfg = sport(d.competition.sportKey).competition;
   const rows = d.standings ?? [];
   const gala = d.competition.format === "gala";
@@ -407,24 +447,24 @@ function StandingsTable({ d }: { d: CompetitionDetail }) {
         },
         {
           id: "team",
-          header: "Team",
+          header: t("console.rest.competition.col.team"),
           cell: (r: StandingRowView) => <Side name={r.name} ours={r.ours} />,
         },
         {
           id: "swims",
-          header: "Swims",
+          header: t("console.rest.competition.col.swims"),
           align: "end" as const,
           cell: (r: StandingRowView) => r.played,
         },
         {
           id: "wins",
-          header: "Wins",
+          header: t("console.rest.competition.col.wins"),
           align: "end" as const,
           cell: (r: StandingRowView) => r.firstPlaces,
         },
         {
           id: "pts",
-          header: "Points",
+          header: t("console.rest.competition.col.points"),
           align: "end" as const,
           cell: (r: StandingRowView) => <span className="font-semibold">{r.points}</span>,
         },
@@ -442,22 +482,37 @@ function StandingsTable({ d }: { d: CompetitionDetail }) {
         },
         {
           id: "team",
-          header: "Team",
+          header: t("console.rest.competition.col.team"),
           cell: (r: StandingRowView) => <Side name={r.name} ours={r.ours} />,
         },
-        { id: "p", header: "P", align: "end" as const, cell: (r: StandingRowView) => r.played },
-        { id: "w", header: "W", align: "end" as const, cell: (r: StandingRowView) => r.won },
+        {
+          id: "p",
+          header: t("console.rest.competition.col.p"),
+          align: "end" as const,
+          cell: (r: StandingRowView) => r.played,
+        },
+        {
+          id: "w",
+          header: t("console.rest.competition.outcome.win"),
+          align: "end" as const,
+          cell: (r: StandingRowView) => r.won,
+        },
         ...(cfg.points.draw !== null
           ? [
               {
                 id: "d" as const,
-                header: "D",
+                header: t("console.rest.competition.outcome.draw"),
                 align: "end" as const,
                 cell: (r: StandingRowView) => r.drawn,
               },
             ]
           : []),
-        { id: "l", header: "L", align: "end" as const, cell: (r: StandingRowView) => r.lost },
+        {
+          id: "l",
+          header: t("console.rest.competition.outcome.loss"),
+          align: "end" as const,
+          cell: (r: StandingRowView) => r.lost,
+        },
         {
           id: "for",
           header: cfg.forLabel,
@@ -478,15 +533,18 @@ function StandingsTable({ d }: { d: CompetitionDetail }) {
         },
         {
           id: "pts",
-          header: "Pts",
+          header: t("console.rest.competition.col.pts"),
           align: "end" as const,
           cell: (r: StandingRowView) => <span className="font-semibold">{r.points}</span>,
         },
         {
           id: "form",
-          header: "Form",
+          header: t("console.rest.competition.col.form"),
           cell: (r: StandingRowView) => (
-            <span className="flex gap-0.5" aria-label={`Form ${r.form.join(" ")}`}>
+            <span
+              className="flex gap-0.5"
+              aria-label={t("console.rest.competition.formOf", { form: r.form.join(" ") })}
+            >
               {r.form.map((f, i) => (
                 <span
                   key={i}
@@ -512,10 +570,12 @@ function StandingsTable({ d }: { d: CompetitionDetail }) {
     <div className="space-y-3">
       <p className="type-small text-muted">
         {d.rules.points}
-        {d.rules.tieBreakers.length ? ` · ties: ${d.rules.tieBreakers.join(", then ")}` : ""}
+        {d.rules.tieBreakers.length
+          ? ` · ${t("console.rest.competition.ties", { rules: d.rules.tieBreakers.join(t("console.rest.competition.thenSeparator")) })}`
+          : ""}
       </p>
       <SummaryTable
-        caption={`${d.competition.name} table`}
+        caption={t("console.rest.competition.tableOf", { name: d.competition.name })}
         rows={rows}
         getRowId={(r) => r.entryId}
         columns={columns}
@@ -527,6 +587,7 @@ function StandingsTable({ d }: { d: CompetitionDetail }) {
 // --- standings page ------------------------------------------------------------------------------
 
 export function StandingsView() {
+  const t = useT();
   const list = useCompetitions();
   const [params, setParams] = useSearchParams();
   const id = (params.get("competition") ??
@@ -536,8 +597,8 @@ export function StandingsView() {
   const d = useCompetition(id);
   return (
     <PageShell
-      description="Tables apply each sport's points rule — football 3-1-0, basketball 2-for-a-win-1-for-a-loss, tennis on wins, galas on placing points — then its tie-breakers."
-      title="Standings"
+      description={t("console.rest.competition.standingsDescription")}
+      title={t("console.rest.competition.standings")}
       variant="list"
     >
       <div className="space-y-5">
@@ -546,7 +607,7 @@ export function StandingsView() {
         ) : (
           <PickSelect
             className="w-full sm:w-80"
-            label="Competition"
+            label={t("console.rest.competition.col.competition")}
             options={(list.data ?? []).map((c) => ({
               id: c.id,
               label: `${c.name} · ${COMPETITION_FORMAT_LABEL[c.format]}`,
@@ -558,7 +619,7 @@ export function StandingsView() {
         {d.isError ? (
           <ErrorNote error={d.error} onRetry={() => void d.refetch()} />
         ) : !id || d.isPending ? (
-          <RowsSkeleton label="Loading table" rows={6} />
+          <RowsSkeleton label={t("console.rest.competition.loadingTable")} rows={6} />
         ) : d.data.standings ? (
           <StandingsTable d={d.data} />
         ) : (
@@ -572,6 +633,7 @@ export function StandingsView() {
 // --- fixtures page -------------------------------------------------------------------------------
 
 export function FixturesView() {
+  const t = useT();
   const [competition, setCompetition] = useState(ALL);
   const [team, setTeam] = useState(ALL);
   const [when, setWhen] = useState<"upcoming" | "results">("upcoming");
@@ -596,14 +658,15 @@ export function FixturesView() {
   const columns: readonly ResourceColumn<(typeof rows)[number]>[] = [
     {
       id: "fixture",
-      header: "Fixture",
+      header: t("console.rest.competition.fixture"),
       isPrimary: true,
       minWidth: 180,
       value: (f) => (f.away ? `${f.home.name} v ${f.away.name}` : f.roundLabel),
       cell: (f) =>
         f.away ? (
           <>
-            <Side name={f.home.name} ours={f.home.ours} /> <span className="text-muted">v</span>{" "}
+            <Side name={f.home.name} ours={f.home.ours} />{" "}
+            <span className="text-muted">{t("console.rest.competition.v")}</span>{" "}
             <Side name={f.away.name} ours={f.away.ours} />
           </>
         ) : (
@@ -612,7 +675,7 @@ export function FixturesView() {
     },
     {
       id: "competition",
-      header: "Competition",
+      header: t("console.rest.competition.col.competition"),
       minWidth: 160,
       value: (f) => f.competitionName,
       cell: (f) => (
@@ -624,21 +687,21 @@ export function FixturesView() {
     },
     {
       id: "when",
-      header: "When",
+      header: t("console.rest.competition.col.when"),
       minWidth: 140,
       value: (f) => f.startsAt,
       cell: (f) => whenLabel(f.startsAt),
     },
     {
       id: "venue",
-      header: "Venue",
+      header: t("console.rest.competition.col.venue"),
       minWidth: 120,
       value: (f) => f.venue,
       cell: (f) => <span className="type-small">{f.venue}</span>,
     },
     {
       id: "result",
-      header: "Result",
+      header: t("console.rest.competition.col.result"),
       minWidth: 140,
       value: (f) => f.scoreLabel ?? "",
       cell: (f) => (
@@ -649,7 +712,7 @@ export function FixturesView() {
           <OutcomeChip f={f} />
           {f.status === "scheduled" && f.canEnterResult && Date.parse(f.startsAt) < Date.now() ? (
             <Chip color="warning" size="sm" variant="soft">
-              <Chip.Label>Result due</Chip.Label>
+              <Chip.Label>{t("console.rest.competition.resultDue")}</Chip.Label>
             </Chip>
           ) : null}
         </span>
@@ -660,15 +723,15 @@ export function FixturesView() {
   const filters = (
     <>
       <FilterSelect
-        allLabel="All competitions"
-        label="Competition"
+        allLabel={t("console.rest.competition.allCompetitions")}
+        label={t("console.rest.competition.col.competition")}
         options={(list.data ?? []).map((c) => ({ id: c.id, label: c.name }))}
         value={competition}
         onChange={setCompetition}
       />
       <FilterSelect
-        allLabel="All teams"
-        label="Team"
+        allLabel={t("console.rest.competition.allTeams")}
+        label={t("console.rest.competition.col.team")}
         options={(teams.data ?? []).map((r) => ({ id: r.team.id, label: r.team.name }))}
         value={team}
         onChange={setTeam}
@@ -678,18 +741,18 @@ export function FixturesView() {
 
   return (
     <PageShell
-      description="Every fixture and result. Coaches enter scores and scorers (or gala times) — the schedule's match event and the table update with them."
+      description={t("console.rest.competition.fixturesDescription")}
       filterCount={(competition !== ALL ? 1 : 0) + (team !== ALL ? 1 : 0)}
       filters={filters}
-      title="Fixtures"
+      title={t("console.rest.competition.fixtures")}
       variant="list"
     >
       <div className="space-y-4">
         <ViewSegment
-          ariaLabel="Fixtures"
+          ariaLabel={t("console.rest.competition.fixtures")}
           options={[
-            { id: "upcoming", label: "Upcoming" },
-            { id: "results", label: "Results" },
+            { id: "upcoming", label: t("console.rest.competition.upcoming") },
+            { id: "results", label: t("console.rest.competition.results") },
           ]}
           value={when}
           onChange={setWhen}
@@ -697,21 +760,32 @@ export function FixturesView() {
         {q.isError ? (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : q.isPending ? (
-          <RowsSkeleton label="Loading fixtures" rows={8} />
+          <RowsSkeleton label={t("console.rest.competition.loadingFixtures")} rows={8} />
         ) : rows.length === 0 ? (
           <Card>
-            <EmptyNote title={when === "upcoming" ? "No fixtures to come" : "No results yet"} />
+            <EmptyNote
+              title={
+                when === "upcoming"
+                  ? t("console.rest.competition.noUpcoming")
+                  : t("console.rest.competition.noResults")
+              }
+            />
           </Card>
         ) : (
           <ResourceTable
-            ariaLabel="Fixtures"
+            ariaLabel={t("console.rest.competition.fixtures")}
             columns={columns}
             csvFilename="fixtures"
-            empty={{ title: when === "upcoming" ? "No fixtures to come" : "No results yet" }}
+            empty={{
+              title:
+                when === "upcoming"
+                  ? t("console.rest.competition.noUpcoming")
+                  : t("console.rest.competition.noResults"),
+            }}
             getRowId={(f) => f.id}
             onView={(f) => void navigate(f.id)}
             resource={resource}
-            searchPlaceholder="Fixture, competition or venue"
+            searchPlaceholder={t("console.rest.competition.search")}
             selectable={false}
           />
         )}
@@ -723,17 +797,24 @@ export function FixturesView() {
 // --- fixture drawer + result entry ---------------------------------------------------------------
 
 export function FixtureDetailRoute() {
+  const t = useT();
   const { fixtureId } = useParams();
   const q = useFixture(fixtureId as Id<"fixture">);
   return (
-    <RouteDrawer ariaLabel="Fixture" size="lg">
+    <RouteDrawer ariaLabel={t("console.rest.competition.fixture")} size="lg">
       {q.isError ? (
-        <ResourceDrawer cancelLabel="Close" title="Fixture">
+        <ResourceDrawer
+          cancelLabel={t("console.rest.common.close")}
+          title={t("console.rest.competition.fixture")}
+        >
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         </ResourceDrawer>
       ) : q.isPending ? (
-        <ResourceDrawer cancelLabel="Close" title="Fixture">
-          <RowsSkeleton label="Loading fixture" rows={6} />
+        <ResourceDrawer
+          cancelLabel={t("console.rest.common.close")}
+          title={t("console.rest.competition.fixture")}
+        >
+          <RowsSkeleton label={t("console.rest.competition.loadingFixture")} rows={6} />
         </ResourceDrawer>
       ) : (
         <FixtureBody key={`${q.data.id}:${q.data.version}`} f={q.data} />
@@ -745,6 +826,7 @@ export function FixtureDetailRoute() {
 const num = (s: string) => (s.trim() === "" ? NaN : Number(s));
 
 function FixtureBody({ f }: { f: FixtureDetail }) {
+  const t = useT();
   const enter = useEnterFixtureResult();
   const studio = useSessionStudio(f.eventId);
   const gala = f.format === "gala";
@@ -811,15 +893,20 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
           if (!raw.trim()) continue;
           const [eventKey, athleteId] = k.split(":") as [string, string];
           const r = f.roster.find((x) => x.athleteId === athleteId);
-          const t = raw.trim().toUpperCase() === "DQ" ? null : parseTime(raw);
-          if (t === undefined)
-            throw new Error(`Couldn't read ${raw} for ${r?.name ?? "a swimmer"}`);
+          const time = raw.trim().toUpperCase() === "DQ" ? null : parseTime(raw);
+          if (time === undefined)
+            throw new Error(
+              t("console.rest.competition.error.time", {
+                raw,
+                name: r?.name ?? t("console.rest.competition.aSwimmer"),
+              }),
+            );
           ours.push({
             eventKey,
             entryId: ourEntry!,
             athleteId: athleteId as Id<"athlete">,
             swimmerName: r?.name ?? "",
-            timeS: t,
+            timeS: time,
           });
         }
         galaSwims = [...others, ...ours];
@@ -848,19 +935,19 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
           .map(([athleteId, v]) => ({ athleteId: athleteId as Id<"athlete">, count: Number(v) })),
       });
       setSaved(snapshot);
-      toast.success("Result saved", {
+      toast.success(t("console.rest.competition.saved"), {
         description: out.personalBests.length
-          ? `${out.personalBests.length} personal best${out.personalBests.length === 1 ? "" : "s"} — card suggestions queued for review`
-          : "The schedule and the table are updated.",
+          ? t("console.rest.competition.savedPbs", { count: out.personalBests.length })
+          : t("console.rest.competition.savedHint"),
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't save the result");
+      setError(e instanceof Error ? e.message : t("console.rest.competition.error.save"));
     }
   };
 
   return (
     <ResourceDrawer
-      cancelLabel="Close"
+      cancelLabel={t("console.rest.common.close")}
       meta={
         <>
           <Chip size="sm" variant="soft">
@@ -872,7 +959,10 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
       primary={
         f.canEnterResult
           ? {
-              label: f.status === "completed" ? "Update result" : "Save result",
+              label:
+                f.status === "completed"
+                  ? t("console.rest.competition.updateResult")
+                  : t("console.rest.competition.saveResult"),
               onPress: () => void save(),
               isPending: enter.isPending,
               isDisabled: !canEnter,
@@ -881,7 +971,11 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
           : undefined
       }
       subtitle={`${f.competitionName} · ${whenLabel(f.startsAt)}`}
-      title={f.away ? `${f.home.name} v ${f.away.name}` : `${f.competitionName} — ${f.roundLabel}`}
+      title={
+        f.away
+          ? t("console.rest.competition.versus", { home: f.home.name, away: f.away.name })
+          : `${f.competitionName} — ${f.roundLabel}`
+      }
     >
       {/* Enter doesn't save: the primary button is the only submit. */}
       <RouteOverlayForm
@@ -892,42 +986,48 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
       >
         <DrawerFacts
           items={[
-            { label: "Venue", value: f.venue },
+            { label: t("console.rest.competition.col.venue"), value: f.venue },
             {
-              label: "Result",
-              value: f.scoreLabel ?? (f.status === "completed" ? "Recorded" : "To play"),
+              label: t("console.rest.competition.col.result"),
+              value:
+                f.scoreLabel ??
+                (f.status === "completed"
+                  ? t("console.rest.competition.recorded")
+                  : t("console.rest.competition.toPlay")),
             },
             {
-              label: "Schedule",
+              label: t("console.rest.competition.schedule"),
               value: f.eventId ? (
                 <Link
                   className="inline-flex items-center gap-1 text-accent hover:underline"
                   to="/schedule?view=list"
                 >
-                  On the schedule{" "}
+                  {t("console.rest.competition.onSchedule")}{" "}
                   <ArrowUpRightFromSquare aria-hidden className="size-3 rtl:-scale-x-100" />
                 </Link>
               ) : (
-                "Not ours — not on the schedule"
+                t("console.rest.competition.notOnSchedule")
               ),
             },
             {
-              label: "Lineup",
+              label: t("console.rest.competition.lineup"),
               value: f.lineupId ? (
                 <Link
                   className="inline-flex items-center gap-1 text-accent hover:underline"
                   to={`/studio/lineups/${f.lineupId}`}
                 >
-                  Open in Coach Studio{" "}
+                  {t("console.rest.competition.openInStudio")}{" "}
                   <ArrowUpRightFromSquare aria-hidden className="size-3 rtl:-scale-x-100" />
                 </Link>
               ) : studio.data?.attachable.lineups.length ? (
                 <span className="type-small">
-                  {studio.data.attachable.lineups.length} lineup(s) to attach in Coach Studio
+                  {t("console.rest.competition.lineupsToAttach", {
+                    count: studio.data.attachable.lineups.length,
+                  })}
                 </span>
               ) : f.eventId ? (
                 <Link className="text-accent hover:underline" to="/studio">
-                  Build one in Coach Studio
+                  {t("console.rest.competition.buildInStudio")}
                 </Link>
               ) : (
                 "—"
@@ -936,23 +1036,26 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
           ]}
         />
         {!started && f.canEnterResult ? (
-          <p className="type-small text-muted">
-            Results can be entered once the fixture has started.
-          </p>
+          <p className="type-small text-muted">{t("console.rest.competition.notStarted")}</p>
         ) : null}
         {f.canEnterResult || f.status === "completed" ? (
           gala ? (
             <GalaEntry disabled={!canEnter} f={f} swims={swims} onChange={setSwims} />
           ) : sets ? (
-            <DrawerSection title="Sets">
+            <DrawerSection title={t("console.rest.competition.sets")}>
               <div className="space-y-2">
                 {setRows.map((r, i) => (
                   <div key={i} className="flex items-center gap-2">
-                    <span className="type-small w-12 text-muted">Set {i + 1}</span>
+                    <span className="type-small w-12 text-muted">
+                      {t("console.rest.competition.setN", { n: i + 1 })}
+                    </span>
                     {[0, 1].map((j) => (
                       <TextField
                         key={j}
-                        aria-label={`Set ${i + 1} ${j === 0 ? f.home.name : f.away?.name}`}
+                        aria-label={t("console.rest.competition.setScore", {
+                          n: i + 1,
+                          team: (j === 0 ? f.home.name : f.away?.name) ?? "",
+                        })}
                         isDisabled={!canEnter}
                         value={r[j] ?? ""}
                         onChange={(v) =>
@@ -972,12 +1075,12 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
             </DrawerSection>
           ) : (
             <>
-              <DrawerSection title="Score">
+              <DrawerSection title={t("console.rest.competition.score")}>
                 <div className="flex flex-wrap items-end gap-3">
                   <TextField isDisabled={!canEnter} value={home} onChange={setHome}>
                     <span className="type-label">{f.home.name}</span>
                     <Input
-                      aria-label={`${f.home.name} score`}
+                      aria-label={t("console.rest.competition.teamScore", { team: f.home.name })}
                       className="w-20 tabular-nums"
                       inputMode="numeric"
                     />
@@ -986,7 +1089,9 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
                   <TextField isDisabled={!canEnter} value={away} onChange={setAway}>
                     <span className="type-label">{f.away?.name}</span>
                     <Input
-                      aria-label={`${f.away?.name} score`}
+                      aria-label={t("console.rest.competition.teamScore", {
+                        team: f.away?.name ?? "",
+                      })}
                       className="w-20 tabular-nums"
                       inputMode="numeric"
                     />
@@ -995,7 +1100,7 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
                 {level && f.decider ? (
                   <div className="mt-3 flex flex-wrap items-end gap-3">
                     <span className="type-small w-full text-muted">
-                      {f.decider} — a level tie needs a winner
+                      {t("console.rest.competition.deciderHint", { decider: f.decider })}
                     </span>
                     <TextField isDisabled={!canEnter} value={dHome} onChange={setDHome}>
                       <Input
@@ -1016,7 +1121,11 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
                 ) : null}
               </DrawerSection>
               {f.scorerLabel && f.roster.length ? (
-                <DrawerSection title={`Scorers (${f.scorerLabel.toLowerCase()})`}>
+                <DrawerSection
+                  title={t("console.rest.competition.scorers", {
+                    label: f.scorerLabel.toLowerCase(),
+                  })}
+                >
                   <div className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
                     {f.roster.map((r) => (
                       <label
@@ -1110,6 +1219,7 @@ function GalaEntry({
   onChange: (v: Record<string, string>) => void;
   disabled: boolean;
 }) {
+  const t = useT();
   return (
     <div className="space-y-5">
       {f.galaEvents.map((ev) => {
@@ -1128,7 +1238,7 @@ function GalaEntry({
                     <span className="w-8 text-end text-muted tabular-nums">{p.points}</span>
                     {p.pb ? (
                       <Chip color="success" size="sm" variant="soft">
-                        <Chip.Label>PB</Chip.Label>
+                        <Chip.Label>{t("console.rest.competition.pb")}</Chip.Label>
                       </Chip>
                     ) : null}
                   </li>
@@ -1143,12 +1253,18 @@ function GalaEntry({
                 >
                   <span className="truncate">{r.name}</span>
                   <TextField
-                    aria-label={`${r.name} ${ev.label} time`}
+                    aria-label={t("console.rest.competition.swimTime", {
+                      name: r.name,
+                      event: ev.label,
+                    })}
                     isDisabled={disabled}
                     value={swims[`${ev.key}:${r.athleteId}`] ?? ""}
                     onChange={(v) => onChange({ ...swims, [`${ev.key}:${r.athleteId}`]: v })}
                   >
-                    <Input className="w-24 tabular-nums" placeholder="m:ss.hh" />
+                    <Input
+                      className="w-24 tabular-nums"
+                      placeholder={t("console.rest.competition.timePlaceholder")}
+                    />
                   </TextField>
                 </label>
               ))}
@@ -1188,164 +1304,196 @@ const clubsOf = (v: CompetitionValues) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-const competitionFlow = defineCreateFlow<CompetitionValues, CompetitionData>({
-  id: "competition.create",
-  resource: "competition-admin",
-  tier: "focus",
-  module: "M11",
-  title: "New competition",
-  description:
-    "A league, cup, gala or tournament. Fixtures are generated; ours go on the schedule as match events.",
-  submitLabel: "Create competition",
-  review: true,
-  initialValues: () => ({
-    name: "",
-    sportKey: "football",
-    format: "league",
-    ageGroup: "",
-    organiser: "",
-    ourTeams: [],
-    otherClubs: "",
-    firstFixtureAt: null,
-    intervalDays: 7,
-    durationMin: 90,
-    venue: "",
-    doubleRoundRobin: false,
-    galaEvents: ["50_free", "50_back", "50_breast", "50_fly"],
-  }),
-  steps: [
-    {
-      id: "details",
-      title: "Details",
-      fields: (_d, v) => [
-        {
-          kind: "text",
-          name: "name",
-          label: "Name",
-          required: true,
-          placeholder: "Dubai Junior League U10",
-        },
-        {
-          kind: "select",
-          name: "sportKey",
-          label: "Sport",
-          required: true,
-          options: REGISTRY_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
-        },
-        {
-          kind: "select",
-          name: "format",
-          label: "Format",
-          required: true,
-          options: sport(v.sportKey ?? "generic").competition.formats.map((f) => ({
-            id: f,
-            label: COMPETITION_FORMAT_LABEL[f],
-          })),
-        },
-        { kind: "text", name: "ageGroup", label: "Age group", placeholder: "U10" },
-        {
-          kind: "text",
-          name: "organiser",
-          label: "Organiser",
-          placeholder: "Leave empty if it's us",
-        },
-      ],
-      validate: (v): Record<string, string> =>
-        v.sportKey &&
-        v.format &&
-        !(sport(v.sportKey).competition.formats as readonly string[]).includes(v.format)
-          ? { format: `${sport(v.sportKey).name} doesn't play a ${v.format}` }
-          : {},
-    },
-    {
-      id: "teams",
-      title: "Teams",
-      fields: (d, v) => [
-        {
-          kind: "multiselect",
-          name: "ourTeams",
-          label: "Our teams",
-          required: true,
-          options: d.teams
-            .filter((t) => t.sportKey === v.sportKey)
-            .map((t) => ({ id: t.id, label: `${t.name} · ${t.ageGroup}` })),
-        },
-        {
-          kind: "textarea",
-          name: "otherClubs",
-          label: "Other clubs (one per line)",
-          description: "Seeded in this order after ours for a cup.",
-        },
-      ],
-      validate: (v): Record<string, string> => {
-        const clubs = clubsOf(v);
-        if (v.ourTeams.length === 0) return { ourTeams: "Enter at least one of your teams" };
-        if (v.format !== "gala" && v.ourTeams.length + clubs.length < 2)
-          return { otherClubs: "Add at least one other club" };
-        if (new Set(clubs.map((c) => c.toLowerCase())).size !== clubs.length)
-          return { otherClubs: "Each club only once" };
-        return {};
-      },
-      summarize: (v, d) => [
-        {
-          label: "Our teams",
-          value: v.ourTeams.map((id) => d.teams.find((t) => t.id === id)?.name ?? id).join(", "),
-        },
-        { label: "Other clubs", value: clubsOf(v).join(", ") || "—" },
-      ],
-    },
-    {
-      id: "schedule",
-      title: "Schedule",
-      fields: (_d, v) => [
-        { kind: "datetime", name: "firstFixtureAt", label: "First fixture", required: true },
-        {
-          kind: "number",
-          name: "intervalDays",
-          label: "Days between rounds",
-          min: 1,
-          max: 60,
-          required: true,
-        },
-        {
-          kind: "number",
-          name: "durationMin",
-          label: "Fixture length (minutes)",
-          min: 20,
-          max: 600,
-          required: true,
-        },
-        {
-          kind: "text",
-          name: "venue",
-          label: "Our home venue",
-          placeholder: "Downtown Sports Park · Pitch 1",
-        },
-        ...(v.format === "league"
-          ? [
+function useCompetitionFlow() {
+  const t = useT();
+  return useMemo(
+    () =>
+      defineCreateFlow<CompetitionValues, CompetitionData>({
+        id: "competition.create",
+        resource: "competition-admin",
+        tier: "focus",
+        module: "M11",
+        title: t("console.rest.competition.new"),
+        description: t("console.rest.competition.flowDescription"),
+        submitLabel: t("console.rest.competition.create"),
+        review: true,
+        initialValues: () => ({
+          name: "",
+          sportKey: "football",
+          format: "league",
+          ageGroup: "",
+          organiser: "",
+          ourTeams: [],
+          otherClubs: "",
+          firstFixtureAt: null,
+          intervalDays: 7,
+          durationMin: 90,
+          venue: "",
+          doubleRoundRobin: false,
+          galaEvents: ["50_free", "50_back", "50_breast", "50_fly"],
+        }),
+        steps: [
+          {
+            id: "details",
+            title: t("console.rest.competition.step.details"),
+            fields: (_d, v) => [
               {
-                kind: "switch" as const,
-                name: "doubleRoundRobin",
-                label: "Home and away (play each other twice)",
+                kind: "text",
+                name: "name",
+                label: t("console.rest.competition.field.name"),
+                required: true,
+                placeholder: t("console.rest.competition.field.namePlaceholder"),
               },
-            ]
-          : []),
-        ...(v.format === "gala"
-          ? [
               {
-                kind: "multiselect" as const,
-                name: "galaEvents",
-                label: "Events on the programme",
-                options: Object.entries(GALA_EVENTS).map(([k, e]) => ({ id: k, label: e.label })),
+                kind: "select",
+                name: "sportKey",
+                label: t("console.rest.competition.field.sport"),
+                required: true,
+                options: REGISTRY_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
               },
-            ]
-          : []),
-      ],
-    },
-  ],
-});
+              {
+                kind: "select",
+                name: "format",
+                label: t("console.rest.competition.col.format"),
+                required: true,
+                options: sport(v.sportKey ?? "generic").competition.formats.map((f) => ({
+                  id: f,
+                  label: COMPETITION_FORMAT_LABEL[f],
+                })),
+              },
+              {
+                kind: "text",
+                name: "ageGroup",
+                label: t("console.rest.competition.field.ageGroup"),
+                placeholder: "U10",
+              },
+              {
+                kind: "text",
+                name: "organiser",
+                label: t("console.rest.competition.field.organiser"),
+                placeholder: t("console.rest.competition.field.organiserPlaceholder"),
+              },
+            ],
+            validate: (v): Record<string, string> =>
+              v.sportKey &&
+              v.format &&
+              !(sport(v.sportKey).competition.formats as readonly string[]).includes(v.format)
+                ? {
+                    format: t("console.rest.competition.error.format", {
+                      sport: sport(v.sportKey).name,
+                      format: v.format,
+                    }),
+                  }
+                : {},
+          },
+          {
+            id: "teams",
+            title: t("console.rest.competition.step.teams"),
+            fields: (d, v) => [
+              {
+                kind: "multiselect",
+                name: "ourTeams",
+                label: t("console.rest.competition.col.ourTeams"),
+                required: true,
+                options: d.teams
+                  .filter((team) => team.sportKey === v.sportKey)
+                  .map((team) => ({ id: team.id, label: `${team.name} · ${team.ageGroup}` })),
+              },
+              {
+                kind: "textarea",
+                name: "otherClubs",
+                label: t("console.rest.competition.field.otherClubs"),
+                description: t("console.rest.competition.field.otherClubsHint"),
+              },
+            ],
+            validate: (v): Record<string, string> => {
+              const clubs = clubsOf(v);
+              if (v.ourTeams.length === 0)
+                return { ourTeams: t("console.rest.competition.error.ourTeams") };
+              if (v.format !== "gala" && v.ourTeams.length + clubs.length < 2)
+                return { otherClubs: t("console.rest.competition.error.otherClubs") };
+              if (new Set(clubs.map((c) => c.toLowerCase())).size !== clubs.length)
+                return { otherClubs: t("console.rest.competition.error.clubOnce") };
+              return {};
+            },
+            summarize: (v, d) => [
+              {
+                label: t("console.rest.competition.col.ourTeams"),
+                value: v.ourTeams
+                  .map((id) => d.teams.find((team) => team.id === id)?.name ?? id)
+                  .join(", "),
+              },
+              {
+                label: t("console.rest.competition.otherClubs"),
+                value: clubsOf(v).join(", ") || "—",
+              },
+            ],
+          },
+          {
+            id: "schedule",
+            title: t("console.rest.competition.schedule"),
+            fields: (_d, v) => [
+              {
+                kind: "datetime",
+                name: "firstFixtureAt",
+                label: t("console.rest.competition.field.firstFixture"),
+                required: true,
+              },
+              {
+                kind: "number",
+                name: "intervalDays",
+                label: t("console.rest.competition.field.interval"),
+                min: 1,
+                max: 60,
+                required: true,
+              },
+              {
+                kind: "number",
+                name: "durationMin",
+                label: t("console.rest.competition.field.duration"),
+                min: 20,
+                max: 600,
+                required: true,
+              },
+              {
+                kind: "text",
+                name: "venue",
+                label: t("console.rest.competition.field.venue"),
+                placeholder: t("console.rest.competition.field.venuePlaceholder"),
+              },
+              ...(v.format === "league"
+                ? [
+                    {
+                      kind: "switch" as const,
+                      name: "doubleRoundRobin",
+                      label: t("console.rest.competition.field.homeAway"),
+                    },
+                  ]
+                : []),
+              ...(v.format === "gala"
+                ? [
+                    {
+                      kind: "multiselect" as const,
+                      name: "galaEvents",
+                      label: t("console.rest.competition.field.galaEvents"),
+                      options: Object.entries(GALA_EVENTS).map(([k, e]) => ({
+                        id: k,
+                        label: e.label,
+                      })),
+                    },
+                  ]
+                : []),
+            ],
+          },
+        ],
+      }),
+    [t],
+  );
+}
 
 export function CompetitionCreateRoute() {
+  const t = useT();
+  const competitionFlow = useCompetitionFlow();
   const teams = useAdminTeams();
   const create = useCreateCompetition();
   const data = useMemo(
@@ -1375,14 +1523,15 @@ export function CompetitionCreateRoute() {
           format: v.format as CompetitionFormat,
           sportKey: v.sportKey as SportKey,
           ageGroup:
-            v.ageGroup.trim() || (data!.teams.find((t) => t.id === v.ourTeams[0])?.ageGroup ?? ""),
+            v.ageGroup.trim() ||
+            (data!.teams.find((team) => team.id === v.ourTeams[0])?.ageGroup ?? ""),
           organiser: v.organiser,
           startsOn: first.slice(0, 10),
           endsOn: null,
           doubleRoundRobin: v.doubleRoundRobin,
           entries: [
             ...v.ourTeams.map((id) => ({
-              name: data!.teams.find((t) => t.id === id)?.name ?? id,
+              name: data!.teams.find((team) => team.id === id)?.name ?? id,
               teamId: id as Id<"team">,
             })),
             ...clubsOf(v).map((name) => ({ name, teamId: null })),
@@ -1393,8 +1542,10 @@ export function CompetitionCreateRoute() {
           durationMin: v.durationMin ?? 90,
           venue: v.venue,
         });
-        toast.success(`${d.competition.name} created`, {
-          description: `${d.competition.fixtures} fixtures · ours are on the schedule`,
+        toast.success(t("console.rest.competition.created", { name: d.competition.name }), {
+          description: t("console.rest.competition.createdHint", {
+            count: d.competition.fixtures,
+          }),
         });
         return { to: `/competition/${d.competition.id}` };
       }}

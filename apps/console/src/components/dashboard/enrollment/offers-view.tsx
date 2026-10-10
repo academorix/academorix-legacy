@@ -1,19 +1,13 @@
-import type { OfferView } from "@academorix/api";
+import { type OfferView } from "@academorix/api";
 import {
   useAdminOffers,
   useExtendOffer,
   useRespondOffer,
   useWithdrawOffer,
 } from "@academorix/api/react";
-import {
-  formatMoney,
-  OFFER_STATUS_LABELS,
-  type OfferId,
-  type OfferStatus,
-} from "@academorix/domain";
-
-import { useState } from "react";
-
+import { formatMoney, type OfferId, type OfferStatus } from "@academorix/domain";
+import { useState, useMemo } from "react";
+import { useI18n } from "@/lib/i18n";
 import { NotePrompt } from "../commerce/kit";
 import { notify } from "@/components/platform/notify";
 import {
@@ -25,8 +19,7 @@ import {
   type RowAction,
 } from "../crud";
 import { ALL } from "../filters";
-import { Countdown, formatDateTime, OfferChip } from "./kit";
-
+import { Countdown, formatDateTime, OfferChip, useEnrollmentLabels } from "./kit";
 /*
  * /enrollment/offers — every place offer: open ones first, soonest deadline first, with a
  * live countdown (refetched each minute; the server expires them). Accepted offers show
@@ -36,97 +29,126 @@ import { Countdown, formatDateTime, OfferChip } from "./kit";
 
 const STATES: readonly OfferStatus[] = ["sent", "accepted", "declined", "expired", "withdrawn"];
 
-const COLUMNS: readonly ResourceColumn<OfferView>[] = [
-  {
-    id: "child",
-    header: "Child",
-    isPrimary: true,
-    sortable: true,
-    value: (o) => o.childName,
-    cell: (o) => (
-      <span>
-        <span className="font-medium">{o.childName}</span>
-        <span className="type-small block text-muted">{o.guardianName}</span>
-      </span>
-    ),
-  },
-  { id: "team", header: "Team", sortable: true, card: "subtitle", value: (o) => o.teamName },
-  {
-    id: "state",
-    header: "Status",
-    sortable: true,
-    card: "status",
-    value: (o) => OFFER_STATUS_LABELS[o.state],
-    cell: (o) => <OfferChip state={o.state} />,
-  },
-  {
-    id: "deadline",
-    header: "Time left",
-    sortable: true,
-    card: "field",
-    value: (o) => (o.state === "sent" ? o.expiresAt : ""),
-    cell: (o) => <Countdown offer={o} />,
-  },
-  {
-    id: "expiresAt",
-    header: "Deadline",
-    sortable: true,
-    value: (o) => o.expiresAt,
-    cell: (o) => <span className="type-data whitespace-nowrap">{formatDateTime(o.expiresAt)}</span>,
-  },
-  {
-    id: "payment",
-    header: "Payment link",
-    card: "field",
-    value: (o) => o.payLink?.number ?? "",
-    cell: (o) =>
-      o.payLink ? (
-        <span className="whitespace-nowrap">
-          <span className="type-data">{o.payLink.number}</span>
-          <span className="type-small block text-muted">
-            {formatMoney(o.payLink.amountDue)} ·{" "}
-            {o.payLink.status === "paid" ? "Paid" : "Awaiting payment"}
+function useColumns(): readonly ResourceColumn<OfferView>[] {
+  const { t } = useI18n();
+  const labels = useEnrollmentLabels();
+  return useMemo(
+    () => [
+      {
+        id: "child",
+        header: t("console.enrollment.offers.child"),
+        isPrimary: true,
+        sortable: true,
+        value: (o) => o.childName,
+        cell: (o) => (
+          <span>
+            <span className="font-medium">{o.childName}</span>
+            <span className="type-small block text-muted">{o.guardianName}</span>
           </span>
-        </span>
-      ) : o.plan ? (
-        <span className="type-small text-muted">
-          {o.plan.name} · {formatMoney(o.plan.price)}
-        </span>
-      ) : (
-        <span className="text-muted">—</span>
-      ),
-  },
-  {
-    id: "origin",
-    header: "Sent",
-    value: (o) => `${o.origin === "auto" ? "Auto" : "Manual"} ${o.sentAt}`,
-    cell: (o) => (
-      <span className="whitespace-nowrap">
-        {formatDateTime(o.sentAt)}
-        <span className="type-small block text-muted">
-          {o.origin === "auto" ? "Auto-offer" : "Sent by staff"}
-        </span>
-      </span>
-    ),
-  },
-  { id: "reason", header: "Note", defaultHidden: true, value: (o) => o.reason ?? "" },
-];
-
-/** Row actions apply to every row; the server's `can` decides per offer. */
-function onlyOpen(
-  o: OfferView,
-  allowed: boolean,
-  run: () => void | Promise<unknown>,
-): void | Promise<unknown> {
-  if (allowed) return run();
-  notify.danger(
-    o.state === "sent"
-      ? "Your role can't change offers."
-      : `This offer is ${OFFER_STATUS_LABELS[o.state].toLowerCase()}.`,
+        ),
+      },
+      {
+        id: "team",
+        header: t("console.enrollment.offers.team"),
+        sortable: true,
+        card: "subtitle",
+        value: (o) => o.teamName,
+      },
+      {
+        id: "state",
+        header: t("console.enrollment.offers.status"),
+        sortable: true,
+        card: "status",
+        value: (o) => labels.offerStatus(o.state),
+        cell: (o) => <OfferChip state={o.state} />,
+      },
+      {
+        id: "deadline",
+        header: t("console.enrollment.offers.timeLeft"),
+        sortable: true,
+        card: "field",
+        value: (o) => (o.state === "sent" ? o.expiresAt : ""),
+        cell: (o) => <Countdown offer={o} />,
+      },
+      {
+        id: "expiresAt",
+        header: t("console.enrollment.offers.deadline"),
+        sortable: true,
+        value: (o) => o.expiresAt,
+        cell: (o) => (
+          <span className="type-data whitespace-nowrap">{formatDateTime(o.expiresAt)}</span>
+        ),
+      },
+      {
+        id: "payment",
+        header: t("console.enrollment.offers.paymentLink"),
+        card: "field",
+        value: (o) => o.payLink?.number ?? "",
+        cell: (o) =>
+          o.payLink ? (
+            <span className="whitespace-nowrap">
+              <span className="type-data">{o.payLink.number}</span>
+              <span className="type-small block text-muted">
+                {formatMoney(o.payLink.amountDue)} ·{" "}
+                {o.payLink.status === "paid"
+                  ? t("console.enrollment.offers.paid")
+                  : t("console.enrollment.offers.awaitingPayment")}
+              </span>
+            </span>
+          ) : o.plan ? (
+            <span className="type-small text-muted">
+              {o.plan.name} · {formatMoney(o.plan.price)}
+            </span>
+          ) : (
+            <span className="text-muted">—</span>
+          ),
+      },
+      {
+        id: "origin",
+        header: t("console.enrollment.offers.sent"),
+        value: (o) =>
+          `${o.origin === "auto" ? t("console.enrollment.offers.auto") : t("console.enrollment.offers.manual")} ${o.sentAt}`,
+        cell: (o) => (
+          <span className="whitespace-nowrap">
+            {formatDateTime(o.sentAt)}
+            <span className="type-small block text-muted">
+              {o.origin === "auto"
+                ? t("console.enrollment.offers.autoOffer")
+                : t("console.enrollment.offers.sentByStaff")}
+            </span>
+          </span>
+        ),
+      },
+      {
+        id: "reason",
+        header: t("console.enrollment.offers.note"),
+        defaultHidden: true,
+        value: (o) => o.reason ?? "",
+      },
+    ],
+    [t, labels],
   );
 }
 
 export function OffersView() {
+  const { t, locale } = useI18n();
+  const labels = useEnrollmentLabels();
+  const columns = useColumns();
+  /** Row actions apply to every row; the server's `can` decides per offer. */
+  const onlyOpen = (
+    o: OfferView,
+    allowed: boolean,
+    run: () => void | Promise<unknown>,
+  ): void | Promise<unknown> => {
+    if (allowed) return run();
+    notify.danger(
+      o.state === "sent"
+        ? t("console.enrollment.offers.cantChange")
+        : t("console.enrollment.offers.offerIs", {
+            status: labels.offerStatus(o.state).toLocaleLowerCase(locale),
+          }),
+    );
+  };
   const list = useAdminOffers();
   const offers = useResource<OfferView>({ noun: "offer", plural: "offers", module: "M4", list });
   const withdraw = useWithdrawOffer();
@@ -139,7 +161,7 @@ export function OffersView() {
   const rowActions: RowAction<OfferView>[] = [
     {
       id: "accept",
-      label: "Record acceptance",
+      label: t("console.enrollment.offers.recordAcceptance"),
       onAction: (o) =>
         onlyOpen(o, o.can.respondOnBehalf, () =>
           runWithToast(
@@ -149,24 +171,28 @@ export function OffersView() {
                 accept: true,
                 reason: "Accepted by phone",
               }),
-            `${o.childName} placed on ${o.teamName} — first invoice issued`,
+            t("console.enrollment.offers.placed", { child: o.childName, team: o.teamName }),
           ),
         ),
       confirm: (o) => ({
-        title: "Record that the family accepted?",
-        body: `${o.childName} joins ${o.teamName} and ${o.guardianName} gets the first invoice to pay.`,
-        confirmLabel: "Record acceptance",
+        title: t("console.enrollment.offers.acceptTitle"),
+        body: t("console.enrollment.offers.acceptBody", {
+          child: o.childName,
+          team: o.teamName,
+          guardian: o.guardianName,
+        }),
+        confirmLabel: t("console.enrollment.offers.recordAcceptance"),
         tone: "default",
       }),
     },
     {
       id: "decline",
-      label: "Record decline",
+      label: t("console.enrollment.offers.recordDecline"),
       onAction: (o) => onlyOpen(o, o.can.respondOnBehalf, () => setDeclining(o)),
     },
     {
       id: "extend",
-      label: "Extend by 2 days",
+      label: t("console.enrollment.offers.extend"),
       onAction: (o) =>
         onlyOpen(o, o.can.extend, () =>
           runWithToast(
@@ -175,13 +201,13 @@ export function OffersView() {
                 offerId: o.id as OfferId,
                 expiresAt: new Date(Date.parse(o.expiresAt) + 2 * 86_400_000).toISOString(),
               }),
-            "Deadline extended",
+            t("console.enrollment.offers.extended"),
           ),
         ),
     },
     {
       id: "withdraw",
-      label: "Withdraw",
+      label: t("console.enrollment.offers.withdraw"),
       tone: "danger",
       onAction: (o) => onlyOpen(o, o.can.withdraw, () => setWithdrawing(o)),
     },
@@ -196,34 +222,35 @@ export function OffersView() {
         count={offers.rows?.length}
         description={
           <>
-            Places offered from the waitlists. A family has until the deadline to accept; an
-            unanswered offer expires and the place goes to the next child in line.{" "}
+            {t("console.enrollment.offers.description")}{" "}
             {open.length
-              ? `${open.length} open${urgent ? `, ${urgent} on the last day` : ""}.`
-              : "No open offers."}
+              ? urgent
+                ? t("console.enrollment.offers.openUrgent", { count: open.length, urgent })
+                : t("console.enrollment.offers.openCount", { count: open.length })
+              : t("console.enrollment.offers.noOpen")}
           </>
         }
         module="M4"
         status="live"
-        title="Offers"
+        title={t("console.enrollment.offers.title")}
       />
       <ResourceTable
-        ariaLabel="Offers"
-        columns={COLUMNS}
+        ariaLabel={t("console.enrollment.offers.title")}
+        columns={columns}
         csvFilename="offers"
         empty={{
-          title: "No offers yet",
-          description: "Offers appear when a waitlisted child is offered a place.",
+          title: t("console.enrollment.offers.empty"),
+          description: t("console.enrollment.offers.emptyHint"),
           pictogram: "next",
         }}
         filters={[
           {
             id: "state",
-            label: "Status",
-            allLabel: "All offers",
+            label: t("console.enrollment.offers.status"),
+            allLabel: t("console.enrollment.offers.all"),
             options: STATES.map((s) => ({
               id: s,
-              label: s === "sent" ? "Open" : OFFER_STATUS_LABELS[s],
+              label: s === "sent" ? t("console.enrollment.offers.open") : labels.offerStatus(s),
             })),
             value: state,
             onChange: setState,
@@ -237,31 +264,35 @@ export function OffersView() {
         }}
         resource={offers}
         rowActions={rowActions}
-        searchPlaceholder="Child, guardian or team"
+        searchPlaceholder={t("console.enrollment.offers.searchPlaceholder")}
         selectable={false}
       />
       <NotePrompt
         required
-        confirmLabel="Withdraw offer"
-        description="The place goes to the next child on the waitlist."
+        confirmLabel={t("console.enrollment.offers.withdrawOffer")}
+        description={t("console.enrollment.offers.withdrawHint")}
         isOpen={withdrawing !== null}
-        label="Why is it withdrawn?"
-        title={`Withdraw ${withdrawing?.childName ?? ""}'s offer`}
+        label={t("console.enrollment.offers.withdrawReason")}
+        title={t("console.enrollment.offers.withdrawTitle", {
+          child: withdrawing?.childName ?? "",
+        })}
         tone="danger"
         onOpenChange={(v) => !v && setWithdrawing(null)}
         onSubmit={(reason) =>
           runWithToast(
             () => withdraw.mutateAsync({ offerId: withdrawing!.id as OfferId, reason }),
-            "Offer withdrawn",
+            t("console.enrollment.offers.withdrawn"),
           )
         }
       />
       <NotePrompt
-        confirmLabel="Record decline"
-        description="Recorded on the family's behalf. The place is offered to the next child in line."
+        confirmLabel={t("console.enrollment.offers.recordDecline")}
+        description={t("console.enrollment.offers.declineHint")}
         isOpen={declining !== null}
-        label="Reason (optional)"
-        title={`${declining?.guardianName ?? "The family"} declined`}
+        label={t("console.enrollment.offers.reasonOptional")}
+        title={t("console.enrollment.offers.declinedTitle", {
+          guardian: declining?.guardianName ?? t("console.enrollment.offers.theFamily"),
+        })}
         onOpenChange={(v) => !v && setDeclining(null)}
         onSubmit={(reason) =>
           runWithToast(
@@ -271,7 +302,7 @@ export function OffersView() {
                 accept: false,
                 reason: reason || undefined,
               }),
-            "Decline recorded",
+            t("console.enrollment.offers.declineRecorded"),
           )
         }
       />

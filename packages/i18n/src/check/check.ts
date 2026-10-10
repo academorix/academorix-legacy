@@ -120,9 +120,27 @@ const TEXT_PROPS = [
   "textValue",
   "alt",
   "description",
+  "ariaLabel",
+  "caption",
+  "subtitle",
+  "helper",
+  "searchPlaceholder",
+  "allLabel",
 ];
 /** Object keys holding UI text in config objects (screen options, menu items). */
-const TEXT_KEYS = ["title", "headerTitle", "tabBarLabel", "label", "placeholder", "description"];
+const TEXT_KEYS = [
+  "title",
+  "headerTitle",
+  "tabBarLabel",
+  "label",
+  "placeholder",
+  "description",
+  "header",
+  "ariaLabel",
+  "caption",
+  "subtitle",
+  "helper",
+];
 
 /** Letters outside `${…}` interpolations — `${first} ${last}` alone is not copy. */
 const hasWords = (s: string) => /\p{L}{2,}/u.test(s.replace(/\$\{[^}]*\}/g, ""));
@@ -131,6 +149,12 @@ export interface ScanOptions {
   /** Literal strings that are allowed (brand names, units). */
   allow?: readonly string[];
 }
+
+/** A catalog key held in a lookup table (`status: "console.x.y.z"`) is not UI text. */
+const MESSAGE_KEY = /^[a-z][\w]*(?:\.[\w-]+){2,}$/;
+/** `>` of a TS generic (`as Id<"team">`) can open a fake JSX text; real copy never reads like this. */
+const TS_FRAGMENT =
+  /\bas\s+[A-Z]\w*$|^[|,\]]|^\[|\w\.\w+\s+as\b|"\s*:|\?\s*"|\|\s*Id\b|Exclude$|^\d+\s*:\s*\w+\./;
 
 /**
  * Finds user-facing strings written straight into a React/React Native source file.
@@ -146,7 +170,7 @@ export function findHardcodedStrings(source: string, opts?: ScanOptions): Hardco
   const ignored = (line: number) => lines[line - 1]?.includes("i18n-ignore") ?? false;
   const push = (index: number, text: string, kind: HardcodedString["kind"]) => {
     const t = text.replace(/\s+/g, " ").trim();
-    if (!t || !hasWords(t) || allow.has(t)) return;
+    if (!t || !hasWords(t) || allow.has(t) || MESSAGE_KEY.test(t) || TS_FRAGMENT.test(t)) return;
     const line = lineAt(index);
     if (!ignored(line)) found.push({ line, text: t, kind });
   };

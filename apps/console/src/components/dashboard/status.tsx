@@ -7,6 +7,9 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
+import { useCallback } from "react";
+
+import { useT } from "@/lib/i18n";
 
 type Tone = "default" | "accent" | "success" | "warning" | "danger";
 type Icon = typeof CircleInfo;
@@ -21,36 +24,126 @@ function StatusChip({ tone, icon: I, label }: { tone: Tone; icon: Icon; label: s
   );
 }
 
-const MEMBERSHIP: Record<MembershipStatus, { tone: Tone; icon: Icon; label: string }> = {
-  active: { tone: "success", icon: CircleCheck, label: "Active" },
-  trialing: { tone: "accent", icon: CircleInfo, label: "Trial" },
-  past_due: { tone: "danger", icon: CircleExclamation, label: "Past due" },
-  paused: { tone: "warning", icon: Clock, label: "Paused" },
-  cancelled: { tone: "default", icon: CircleInfo, label: "Cancelled" },
-};
+/*
+ * Each status carries its catalog key and its English word. The English word is the fallback
+ * and what `MEMBERSHIP_LABEL` / `INVOICE_LABEL` return for exports; on screen use the chips or
+ * `useMembershipLabel()` / `useInvoiceLabel()`, which read the catalog.
+ */
+type StatusInfo<K extends string> = { tone: Tone; icon: Icon; key: K; label: string };
 
+const MEMBERSHIP = {
+  active: {
+    tone: "success",
+    icon: CircleCheck,
+    key: "console.settings.status.membership.active",
+    label: "Active", // i18n-ignore: English fallback
+  },
+  trialing: {
+    tone: "accent",
+    icon: CircleInfo,
+    key: "console.settings.status.membership.trialing",
+    label: "Trial", // i18n-ignore: English fallback
+  },
+  past_due: {
+    tone: "danger",
+    icon: CircleExclamation,
+    key: "console.settings.status.membership.pastDue",
+    label: "Past due", // i18n-ignore: English fallback
+  },
+  paused: {
+    tone: "warning",
+    icon: Clock,
+    key: "console.settings.status.membership.paused",
+    label: "Paused", // i18n-ignore: English fallback
+  },
+  cancelled: {
+    tone: "default",
+    icon: CircleInfo,
+    key: "console.settings.status.membership.cancelled",
+    label: "Cancelled", // i18n-ignore: English fallback
+  },
+} as const satisfies Record<MembershipStatus, StatusInfo<string>>;
+
+/** English, for exports. On screen use `useMembershipLabel()`. */
 export const MEMBERSHIP_LABEL = (s: MembershipStatus) => MEMBERSHIP[s].label;
 
-export function MembershipChip({ status }: { status: MembershipStatus | null }) {
-  if (!status) return <StatusChip tone="default" icon={CircleInfo} label="No plan" />;
-  return <StatusChip {...MEMBERSHIP[status]} />;
+/** The membership status word in the reader's language. */
+export function useMembershipLabel() {
+  const t = useT();
+  return useCallback((s: MembershipStatus) => t(MEMBERSHIP[s].key), [t]);
 }
 
-const INVOICE: Record<InvoiceStatus, { tone: Tone; icon: Icon; label: string }> = {
-  draft: { tone: "default", icon: CircleInfo, label: "Draft" },
-  issued: { tone: "default", icon: Clock, label: "Due" },
-  partially_paid: { tone: "warning", icon: Clock, label: "Part paid" },
-  paid: { tone: "success", icon: CircleCheck, label: "Paid" },
-  overdue: { tone: "danger", icon: TriangleExclamation, label: "Overdue" },
-  void: { tone: "default", icon: CircleInfo, label: "Void" },
-};
+export function MembershipChip({ status }: { status: MembershipStatus | null }) {
+  const t = useT();
+  if (!status)
+    return (
+      <StatusChip tone="default" icon={CircleInfo} label={t("console.settings.status.noPlan")} />
+    );
+  const s = MEMBERSHIP[status];
+  return <StatusChip tone={s.tone} icon={s.icon} label={t(s.key)} />;
+}
 
+const INVOICE = {
+  draft: {
+    tone: "default",
+    icon: CircleInfo,
+    key: "console.settings.status.invoice.draft",
+    label: "Draft", // i18n-ignore: English fallback
+  },
+  issued: {
+    tone: "default",
+    icon: Clock,
+    key: "console.settings.status.invoice.issued",
+    label: "Due", // i18n-ignore: English fallback
+  },
+  partially_paid: {
+    tone: "warning",
+    icon: Clock,
+    key: "console.settings.status.invoice.partiallyPaid",
+    label: "Part paid", // i18n-ignore: English fallback
+  },
+  paid: {
+    tone: "success",
+    icon: CircleCheck,
+    key: "console.settings.status.invoice.paid",
+    label: "Paid", // i18n-ignore: English fallback
+  },
+  overdue: {
+    tone: "danger",
+    icon: TriangleExclamation,
+    key: "console.settings.status.invoice.overdue",
+    label: "Overdue", // i18n-ignore: English fallback
+  },
+  void: {
+    tone: "default",
+    icon: CircleInfo,
+    key: "console.settings.status.invoice.void",
+    label: "Void", // i18n-ignore: English fallback
+  },
+} as const satisfies Record<InvoiceStatus, StatusInfo<string>>;
+
+/** English, for exports. On screen use `useInvoiceLabel()`. */
 export const INVOICE_LABEL = (s: InvoiceStatus) => INVOICE[s].label;
 
+/** The invoice status word in the reader's language. */
+export function useInvoiceLabel() {
+  const t = useT();
+  return useCallback((s: InvoiceStatus) => t(INVOICE[s].key), [t]);
+}
+
 export function InvoiceChip({ status }: { status: InvoiceStatus }) {
-  return <StatusChip {...INVOICE[status]} />;
+  const t = useT();
+  const s = INVOICE[status];
+  return <StatusChip tone={s.tone} icon={s.icon} label={t(s.key)} />;
 }
 
 export function CancelledChip() {
-  return <StatusChip tone="danger" icon={CircleExclamation} label="Cancelled" />;
+  const t = useT();
+  return (
+    <StatusChip
+      tone="danger"
+      icon={CircleExclamation}
+      label={t("console.settings.status.eventCancelled")}
+    />
+  );
 }

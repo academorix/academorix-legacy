@@ -31,9 +31,9 @@ import {
   type PayRunId,
 } from "@academorix/domain";
 import { Button, Chip } from "@heroui/react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-
+import { useT } from "@/lib/i18n";
 import { ModuleChip, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import {
   DrawerFacts,
@@ -50,22 +50,20 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   Bound,
   formatDateTime,
-  humanize,
   money,
   MoneyText,
   NoAccess,
-  toastError,
+  useCommerceToasts,
 } from "../commerce/kit";
 import {
   downloadText,
-  monthLabel,
+  payRunStatusLabel,
   PayRunStatusPill,
-  PAY_RUN_STATUS,
   percentBps,
   recentMonths,
   useFinanceCan,
+  useMonthLabel,
 } from "./kit";
-
 /*
  * /finance/payroll — coaches and staff. Pay runs: a draft is computed from each pay
  * profile (salary, per-session from delivered sessions in the schedule + registers,
@@ -80,17 +78,23 @@ import {
 
 const BASE = "/finance/payroll";
 const MODEL_LABEL = {
-  salary: "Salary",
-  per_session: "Per session",
-  commission: "Commission",
+  salary: "console.finance.payroll.model.salary",
+  per_session: "console.finance.payroll.model.perSession",
+  commission: "console.finance.payroll.model.commission",
 } as const;
+
+type Translate = ReturnType<typeof useT>;
+type MonthLabel = ReturnType<typeof useMonthLabel>;
 
 // --- runs -----------------------------------------------------------------------------------------
 
-const RUN_COLUMNS: readonly ResourceColumn<PayRunSummary>[] = [
+const runColumns = (
+  t: Translate,
+  monthLabel: MonthLabel,
+): readonly ResourceColumn<PayRunSummary>[] => [
   {
     id: "period",
-    header: "Pay run",
+    header: t("console.finance.payroll.col.payRun"),
     isPrimary: true,
     sortable: true,
     value: (r) => r.period.start,
@@ -103,29 +107,34 @@ const RUN_COLUMNS: readonly ResourceColumn<PayRunSummary>[] = [
   },
   {
     id: "status",
-    header: "Status",
+    header: t("console.finance.payroll.col.status"),
     card: "status",
-    value: (r) => PAY_RUN_STATUS[r.status].label,
+    value: (r) => payRunStatusLabel(t, r.status),
     cell: (r) => <PayRunStatusPill status={r.status} />,
   },
-  { id: "headcount", header: "People", align: "end", value: (r) => r.headcount },
+  {
+    id: "headcount",
+    header: t("console.finance.payroll.col.people"),
+    align: "end",
+    value: (r) => r.headcount,
+  },
   {
     id: "gross",
-    header: "Gross",
+    header: t("console.finance.payroll.col.gross"),
     align: "end",
     value: (r) => r.gross.amountMinor,
     cell: (r) => <MoneyText value={r.gross} />,
   },
   {
     id: "deductions",
-    header: "Deductions",
+    header: t("console.finance.payroll.col.deductions"),
     align: "end",
     value: (r) => r.deductions.amountMinor,
     cell: (r) => <MoneyText dashZero value={r.deductions} />,
   },
   {
     id: "net",
-    header: "Net pay",
+    header: t("console.finance.payroll.col.netPay"),
     align: "end",
     card: "field",
     sortable: true,
@@ -134,13 +143,13 @@ const RUN_COLUMNS: readonly ResourceColumn<PayRunSummary>[] = [
   },
   {
     id: "people",
-    header: "Prepared / approved",
+    header: t("console.finance.payroll.col.preparedApproved"),
     card: "subtitle",
     value: (r) => `${r.preparedByName} / ${r.approvedByName ?? "—"}`,
   },
   {
     id: "warnings",
-    header: "Warnings",
+    header: t("console.finance.payroll.col.warnings"),
     value: (r) => r.warnings,
     cell: (r) =>
       r.warnings ? (
@@ -154,6 +163,9 @@ const RUN_COLUMNS: readonly ResourceColumn<PayRunSummary>[] = [
 ];
 
 function RunsTab() {
+  const t = useT();
+  const monthLabel = useMonthLabel();
+  const RUN_COLUMNS = useMemo(() => runColumns(t, monthLabel), [t, monthLabel]);
   const navigate = useNavigate();
   const list = usePayRuns();
   const resource = useResource<PayRunSummary>({
@@ -164,27 +176,31 @@ function RunsTab() {
   });
   return (
     <ResourceTable
-      ariaLabel="Pay runs"
+      ariaLabel={t("console.finance.payroll.runs.title")}
       columns={RUN_COLUMNS}
       csvFilename="pay-runs"
-      empty={{ title: "No pay runs yet", illustration: "payment" }}
+      empty={{ title: t("console.finance.payroll.runs.empty"), illustration: "payment" }}
       getRowId={(r) => r.id}
       initialSort={{ column: "period", direction: "descending" }}
       resource={resource}
       rowActions={[
-        { id: "open", label: "Open", onAction: (r) => void navigate(`${BASE}/runs/${r.id}`) },
+        {
+          id: "open",
+          label: t("console.finance.payroll.runs.open"),
+          onAction: (r) => void navigate(`${BASE}/runs/${r.id}`),
+        },
       ]}
-      searchPlaceholder="Run number or month"
+      searchPlaceholder={t("console.finance.payroll.runs.search")}
     />
   );
 }
 
 // --- profiles -----------------------------------------------------------------------------------
 
-const PROFILE_COLUMNS: readonly ResourceColumn<PayProfileView>[] = [
+const profileColumns = (t: Translate): readonly ResourceColumn<PayProfileView>[] => [
   {
     id: "staff",
-    header: "Person",
+    header: t("console.finance.payroll.profiles.col.person"),
     isPrimary: true,
     sortable: true,
     value: (p) => p.staff.name,
@@ -195,16 +211,21 @@ const PROFILE_COLUMNS: readonly ResourceColumn<PayProfileView>[] = [
       </span>
     ),
   },
-  { id: "branch", header: "Cost centre", card: "subtitle", value: (p) => p.branch.name },
+  {
+    id: "branch",
+    header: t("console.finance.payroll.profiles.col.costCentre"),
+    card: "subtitle",
+    value: (p) => p.branch.name,
+  },
   {
     id: "models",
-    header: "Pay model",
-    value: (p) => p.models.map((m) => MODEL_LABEL[m]).join(", "),
+    header: t("console.finance.payroll.profiles.col.payModel"),
+    value: (p) => p.models.map((m) => t(MODEL_LABEL[m])).join(", "),
     cell: (p) => (
       <span className="flex flex-wrap gap-1">
         {p.models.map((m) => (
           <Chip key={m} size="sm" variant="soft">
-            <Chip.Label>{MODEL_LABEL[m]}</Chip.Label>
+            <Chip.Label>{t(MODEL_LABEL[m])}</Chip.Label>
           </Chip>
         ))}
       </span>
@@ -212,14 +233,14 @@ const PROFILE_COLUMNS: readonly ResourceColumn<PayProfileView>[] = [
   },
   {
     id: "salary",
-    header: "Salary / month",
+    header: t("console.finance.payroll.profiles.col.salary"),
     align: "end",
     value: (p) => p.salaryMonthly.amountMinor,
     cell: (p) => <MoneyText dashZero value={p.salaryMonthly} />,
   },
   {
     id: "rate",
-    header: "Session / match",
+    header: t("console.finance.payroll.profiles.col.rate"),
     align: "end",
     value: (p) => p.perSession.amountMinor,
     cell: (p) =>
@@ -233,14 +254,14 @@ const PROFILE_COLUMNS: readonly ResourceColumn<PayProfileView>[] = [
   },
   {
     id: "commission",
-    header: "Commission",
+    header: t("console.finance.payroll.profiles.col.commission"),
     align: "end",
     value: (p) => p.commissionBps,
     cell: (p) => (p.commissionBps ? percentBps(p.commissionBps) : "—"),
   },
   {
     id: "bank",
-    header: "Bank (masked)",
+    header: t("console.finance.payroll.profiles.col.bank"),
     value: (p) => p.bank?.ibanMasked ?? "",
     cell: (p) =>
       p.bank ? (
@@ -250,26 +271,28 @@ const PROFILE_COLUMNS: readonly ResourceColumn<PayProfileView>[] = [
         </span>
       ) : (
         <Chip color="warning" size="sm" variant="soft">
-          <Chip.Label>Missing</Chip.Label>
+          <Chip.Label>{t("console.finance.payroll.profiles.missing")}</Chip.Label>
         </Chip>
       ),
   },
   {
     id: "wps",
-    header: "WPS person id",
+    header: t("console.finance.payroll.profiles.col.wps"),
     value: (p) => p.wpsPersonIdMasked ?? "",
     cell: (p) =>
       p.wpsPersonIdMasked ? (
         <span className="type-data">{p.wpsPersonIdMasked}</span>
       ) : (
         <Chip color="warning" size="sm" variant="soft">
-          <Chip.Label>Missing</Chip.Label>
+          <Chip.Label>{t("console.finance.payroll.profiles.missing")}</Chip.Label>
         </Chip>
       ),
   },
 ];
 
 function ProfilesTab() {
+  const t = useT();
+  const PROFILE_COLUMNS = useMemo(() => profileColumns(t), [t]);
   const navigate = useNavigate();
   const list = usePayProfiles();
   const manage = useFinanceCan("payroll.manage");
@@ -281,10 +304,10 @@ function ProfilesTab() {
   });
   return (
     <ResourceTable
-      ariaLabel="Pay profiles"
+      ariaLabel={t("console.finance.payroll.profiles.title")}
       columns={PROFILE_COLUMNS}
       csvFilename="pay-profiles"
-      empty={{ title: "No pay profiles", pictogram: "payment" }}
+      empty={{ title: t("console.finance.payroll.profiles.empty"), pictogram: "payment" }}
       getRowId={(p) => p.id}
       resource={resource}
       rowActions={
@@ -292,18 +315,19 @@ function ProfilesTab() {
           ? [
               {
                 id: "edit",
-                label: "Edit",
+                label: t("console.finance.payroll.profiles.edit"),
                 onAction: (p) => void navigate(`${BASE}/profiles/${p.id}`),
               },
             ]
           : []
       }
-      searchPlaceholder="Name, branch or title"
+      searchPlaceholder={t("console.finance.payroll.profiles.search")}
     />
   );
 }
 
 export function PayrollView() {
+  const t = useT();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const view = useFinanceCan("payroll.view");
@@ -312,8 +336,8 @@ export function PayrollView() {
   const tab = params.get("tab") ?? "runs";
   if (!view.can)
     return (
-      <PageShell title="Payroll" variant="list">
-        <NoAccess what="payroll" />
+      <PageShell title={t("console.finance.payroll.title")} variant="list">
+        <NoAccess what={t("console.finance.payroll.noAccessWhat")} />
       </PageShell>
     );
   return (
@@ -323,26 +347,26 @@ export function PayrollView() {
           <ModuleChip module="M11" status="live" />
           {tab === "profiles" && manage.can ? (
             <Button variant="primary" onPress={() => void navigate(`${BASE}/profiles/new`)}>
-              Add pay profile
+              {t("console.finance.payroll.addProfile")}
             </Button>
           ) : prepare.can ? (
             <Button variant="primary" onPress={() => void navigate(`${BASE}/new`)}>
-              Prepare pay run
+              {t("console.finance.payroll.prepareRun")}
             </Button>
           ) : null}
         </>
       }
-      description="Salary, per-session pay from delivered sessions, and commission on private sessions. Finance prepares, an owner or admin approves, then the bank / WPS file is exported."
-      title="Payroll"
+      description={t("console.finance.payroll.description")}
+      title={t("console.finance.payroll.title")}
       variant="list"
     >
       <PageTabs
-        ariaLabel="Payroll views"
+        ariaLabel={t("console.finance.payroll.views")}
         value={tab}
         onChange={(k) => setParams(k === "runs" ? {} : { tab: String(k) }, { replace: true })}
         tabs={[
-          { id: "runs", label: "Pay runs" },
-          { id: "profiles", label: "Pay profiles" },
+          { id: "runs", label: t("console.finance.payroll.runs.title") },
+          { id: "profiles", label: t("console.finance.payroll.profiles.title") },
         ]}
       >
         <PageTabs.Panel className="pt-4" id="runs">
@@ -365,6 +389,7 @@ function PayslipCard({
   slip: PayslipView;
   onRemoveAdjustment?: (id: PayAdjustmentId) => void;
 }) {
+  const t = useT();
   const m = (n: number) => formatMoney({ amountMinor: n, currency: slip.currency });
   return (
     <details className="rounded-md border border-separator">
@@ -373,14 +398,16 @@ function PayslipCard({
           <span className="font-semibold">{slip.staff.name}</span>
           <span className="type-small block text-muted">
             {slip.staff.title} · {slip.branch.name}
-            {slip.bank ? ` · ${slip.bank.ibanMasked}` : " · no bank details"}
+            {slip.bank
+              ? ` · ${slip.bank.ibanMasked}`
+              : ` · ${t("console.finance.payroll.slip.noBank")}`}
           </span>
         </span>
         <span className="flex items-center gap-2">
           {slip.warnings.length ? (
             <Chip color="warning" size="sm" variant="soft">
               <Chip.Label>
-                {slip.warnings.length} warning{slip.warnings.length === 1 ? "" : "s"}
+                {t("console.finance.payroll.slip.warnings", { count: slip.warnings.length })}
               </Chip.Label>
             </Chip>
           ) : null}
@@ -389,20 +416,22 @@ function PayslipCard({
       </summary>
       <div className="space-y-3 border-t border-separator px-3 py-3">
         <table className="w-full text-sm">
-          <caption className="sr-only">Payslip lines for {slip.staff.name}</caption>
+          <caption className="sr-only">
+            {t("console.finance.payroll.slip.caption", { name: slip.staff.name })}
+          </caption>
           <thead>
             <tr className="text-xs text-muted">
               <th className="py-1 text-start font-semibold" scope="col">
-                Line
+                {t("console.finance.payroll.slip.line")}
               </th>
               <th className="py-1 text-end font-semibold" scope="col">
-                Qty
+                {t("console.finance.payroll.slip.qty")}
               </th>
               <th className="py-1 text-end font-semibold" scope="col">
-                Rate
+                {t("console.finance.payroll.slip.rate")}
               </th>
               <th className="py-1 text-end font-semibold" scope="col">
-                Amount
+                {t("console.finance.payroll.slip.amount")}
               </th>
             </tr>
           </thead>
@@ -423,7 +452,7 @@ function PayslipCard({
           <tfoot className="type-data">
             <tr className="border-t border-separator">
               <th className="py-1 text-start" scope="row">
-                Gross
+                {t("console.finance.payroll.slip.gross")}
               </th>
               <td colSpan={3} className="py-1 text-end">
                 {money(slip.gross)}
@@ -431,7 +460,7 @@ function PayslipCard({
             </tr>
             <tr>
               <th className="py-1 text-start" scope="row">
-                Deductions
+                {t("console.finance.payroll.slip.deductions")}
               </th>
               <td colSpan={3} className="py-1 text-end">
                 {money(slip.deductions)}
@@ -439,7 +468,7 @@ function PayslipCard({
             </tr>
             <tr>
               <th className="py-1 text-start" scope="row">
-                Net pay
+                {t("console.finance.payroll.slip.netPay")}
               </th>
               <td colSpan={3} className="py-1 text-end font-semibold">
                 {money(slip.net)}
@@ -448,7 +477,10 @@ function PayslipCard({
           </tfoot>
         </table>
         <p className="type-small text-muted">
-          WPS fixed {money(slip.fixed)} · variable {money(slip.variable)}
+          {t("console.finance.payroll.slip.wpsSplit", {
+            fixed: money(slip.fixed),
+            variable: money(slip.variable),
+          })}
         </p>
         {slip.warnings.length ? (
           <ul
@@ -465,10 +497,10 @@ function PayslipCard({
             {slip.adjustments.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-2 text-sm">
                 <span>
-                  {humanize(a.kind)} · {a.label} · {money(a.amount)}
+                  {t(ADJ_LABEL[a.kind])} · {a.label} · {money(a.amount)}
                 </span>
                 <Button size="sm" variant="ghost" onPress={() => onRemoveAdjustment(a.id)}>
-                  Remove
+                  {t("console.finance.payroll.slip.remove")}
                 </Button>
               </li>
             ))}
@@ -487,16 +519,20 @@ interface PrepareValues extends Record<string, unknown> {
 }
 
 function PreviewStep({ month }: { month: string }) {
+  const t = useT();
   const q = usePayrollPreview(month);
   if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  if (!q.data) return <RowsSkeleton label="Calculating payslips" rows={4} />;
+  if (!q.data)
+    return <RowsSkeleton label={t("console.finance.payroll.prepare.calculating")} rows={4} />;
   const total = q.data.reduce((s, x) => s + x.net.amountMinor, 0);
   const currency = q.data[0]?.currency ?? "AED";
   return (
     <div className="space-y-2">
       <p className="type-small text-muted">
-        {q.data.length} people · net {formatMoney({ amountMinor: total, currency })}. Sessions
-        without a submitted register aren&apos;t paid until it&apos;s in.
+        {t("console.finance.payroll.prepare.previewSummary", {
+          count: q.data.length,
+          net: formatMoney({ amountMinor: total, currency }),
+        })}
       </p>
       {q.data.map((s) => (
         <PayslipCard key={s.staff.id} slip={s} />
@@ -505,51 +541,57 @@ function PreviewStep({ month }: { month: string }) {
   );
 }
 
-const prepareFlow = defineCreateFlow<PrepareValues, { months: readonly string[] }>({
-  id: "finance.payroll.prepare",
-  resource: "payroll",
-  tier: "drawer",
-  module: "M11",
-  title: "Prepare pay run",
-  description:
-    "Calculated from pay profiles, delivered sessions and private-session sales. Nothing is posted until an owner or admin approves.",
-  submitLabel: "Prepare draft run",
-  review: true,
-  draft: false,
-  initialValues: (d) => ({ month: d.months[0]!, idempotencyKey: newIdempotencyKey() }),
-  steps: [
-    {
-      id: "month",
-      title: "Pay month",
-      fields: (d) => [
-        {
-          name: "month",
-          label: "Month",
-          kind: "select",
-          required: true,
-          options: d.months.map((m) => ({ id: m, label: monthLabel(m) })),
-        },
-      ],
-    },
-    {
-      id: "preview",
-      title: "Payslip preview",
-      render: ({ values }) => <PreviewStep month={values.month} />,
-    },
-  ],
-});
+const prepareFlow = (t: Translate, monthLabel: MonthLabel) =>
+  defineCreateFlow<PrepareValues, { months: readonly string[] }>({
+    id: "finance.payroll.prepare",
+    resource: "payroll",
+    tier: "drawer",
+    module: "M11",
+    title: t("console.finance.payroll.prepareRun"),
+    description: t("console.finance.payroll.prepare.description"),
+    submitLabel: t("console.finance.payroll.prepare.submit"),
+    review: true,
+    draft: false,
+    initialValues: (d) => ({ month: d.months[0]!, idempotencyKey: newIdempotencyKey() }),
+    steps: [
+      {
+        id: "month",
+        title: t("console.finance.payroll.prepare.stepMonth"),
+        fields: (d) => [
+          {
+            name: "month",
+            label: t("console.finance.payroll.prepare.month"),
+            kind: "select",
+            required: true,
+            options: d.months.map((m) => ({ id: m, label: monthLabel(m) })),
+          },
+        ],
+      },
+      {
+        id: "preview",
+        title: t("console.finance.payroll.prepare.stepPreview"),
+        render: ({ values }) => <PreviewStep month={values.month} />,
+      },
+    ],
+  });
 
 export function PrepareRunRoute() {
+  const t = useT();
+  const monthLabel = useMonthLabel();
+  const flow = useMemo(() => prepareFlow(t, monthLabel), [t, monthLabel]);
   const prepare = usePreparePayRun();
   return (
     <CreateFlow
       data={{ months: recentMonths(3) }}
-      flow={prepareFlow}
+      flow={flow}
       size="lg"
       onSubmit={async (v) => {
         const run = await prepare.mutateAsync({ month: v.month, idempotencyKey: v.idempotencyKey });
-        notify.success(`${run.number} prepared`, {
-          description: `${run.headcount} people · net ${money(run.net)}`,
+        notify.success(t("console.finance.payroll.toast.prepared", { number: run.number }), {
+          description: t("console.finance.payroll.toast.preparedDetail", {
+            count: run.headcount,
+            net: money(run.net),
+          }),
         });
         return { to: `${BASE}/runs/${run.id}` };
       }}
@@ -560,22 +602,23 @@ export function PrepareRunRoute() {
 // --- run detail -----------------------------------------------------------------------------------
 
 export function PayRunRoute() {
+  const t = useT();
   const { id } = useParams();
   return (
-    <RouteDrawer ariaLabel="Pay run" size="xl">
+    <RouteDrawer ariaLabel={t("console.finance.payroll.run.title")} size="xl">
       <PayRunDetail id={id as PayRunId | undefined} />
     </RouteDrawer>
   );
 }
 
-const ADJ_LABEL: Record<PayAdjustmentKind, string> = {
-  bonus: "Bonus",
-  overtime: "Overtime",
-  allowance: "One-off allowance",
-  deduction: "Deduction",
-  advance_recovery: "Advance recovery",
-  unpaid_leave: "Unpaid leave",
-};
+const ADJ_LABEL = {
+  bonus: "console.finance.payroll.adj.bonus",
+  overtime: "console.finance.payroll.adj.overtime",
+  allowance: "console.finance.payroll.adj.allowance",
+  deduction: "console.finance.payroll.adj.deduction",
+  advance_recovery: "console.finance.payroll.adj.advanceRecovery",
+  unpaid_leave: "console.finance.payroll.adj.unpaidLeave",
+} as const satisfies Record<PayAdjustmentKind, string>;
 
 interface AdjustmentValues {
   staffId: string | null;
@@ -592,6 +635,8 @@ const EMPTY_ADJUSTMENT: AdjustmentValues = {
 };
 
 function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup | undefined }) {
+  const t = useT();
+  const { toastError } = useCommerceToasts();
   const add = useAddPayAdjustment();
   const [v, setV] = useState<AdjustmentValues>(EMPTY_ADJUSTMENT);
   // Clean = the empty form, or the form as it was reset after an adjustment was added.
@@ -606,10 +651,11 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
   const currency = setup?.currency ?? run.net.currency;
   const submit = async () => {
     const e: Record<string, string> = {};
-    if (!v.staffId) e.staffId = "Pick a person.";
-    if (!v.kind) e.kind = "Pick a kind.";
-    if (v.label.trim().length < 3) e.label = "At least 3 characters.";
-    if (!v.amountMinor || v.amountMinor <= 0) e.amountMinor = "A positive amount.";
+    if (!v.staffId) e.staffId = t("console.finance.payroll.adjForm.pickPerson");
+    if (!v.kind) e.kind = t("console.finance.payroll.adjForm.pickKind");
+    if (v.label.trim().length < 3) e.label = t("console.finance.payroll.error.min3");
+    if (!v.amountMinor || v.amountMinor <= 0)
+      e.amountMinor = t("console.finance.payroll.adjForm.positive");
     setErrors(e);
     if (Object.keys(e).length) return;
     try {
@@ -621,7 +667,7 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
         label: v.label.trim(),
         amountMinor: v.amountMinor!,
       });
-      notify.success("Adjustment added");
+      notify.success(t("console.finance.payroll.toast.adjustmentAdded"));
       const next = { staffId: v.staffId, kind: "bonus", label: "", amountMinor: null };
       setV(next);
       setBaseline(next);
@@ -641,7 +687,7 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
         error={errors.staffId}
         field={{
           name: "staffId",
-          label: "Person",
+          label: t("console.finance.payroll.adjForm.person"),
           kind: "select",
           required: true,
           options: run.payslips.map((s) => ({ id: s.staff.id, label: s.staff.name })),
@@ -653,29 +699,40 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
         error={errors.kind}
         field={{
           name: "kind",
-          label: "Kind",
+          label: t("console.finance.payroll.adjForm.kind"),
           kind: "select",
           required: true,
-          options: PAY_ADJUSTMENT_KINDS.map((k) => ({ id: k, label: ADJ_LABEL[k] })),
+          options: PAY_ADJUSTMENT_KINDS.map((k) => ({ id: k, label: t(ADJ_LABEL[k]) })),
         }}
         value={v.kind}
         onChange={(x) => setV({ ...v, kind: x as string | null })}
       />
       <Bound
         error={errors.label}
-        field={{ name: "label", label: "Description", kind: "text", required: true }}
+        field={{
+          name: "label",
+          label: t("console.finance.payroll.adjForm.description"),
+          kind: "text",
+          required: true,
+        }}
         value={v.label}
         onChange={(x) => setV({ ...v, label: String(x ?? "") })}
       />
       <Bound
         error={errors.amountMinor}
-        field={{ name: "amountMinor", label: "Amount", kind: "money", currency, required: true }}
+        field={{
+          name: "amountMinor",
+          label: t("console.finance.payroll.adjForm.amount"),
+          kind: "money",
+          currency,
+          required: true,
+        }}
         value={v.amountMinor}
         onChange={(x) => setV({ ...v, amountMinor: (x as number | null) ?? null })}
       />
       <div className="sm:col-span-2">
         <Button isPending={add.isPending} variant="secondary" onPress={() => void submit()}>
-          Add adjustment
+          {t("console.finance.payroll.adjForm.submit")}
         </Button>
       </div>
     </RouteOverlayForm>
@@ -683,6 +740,9 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
 }
 
 function PayRunDetail({ id }: { id: PayRunId | undefined }) {
+  const t = useT();
+  const monthLabel = useMonthLabel();
+  const { toastError } = useCommerceToasts();
   const q = usePayRun(id);
   const setup = useFinanceSetup();
   const approve = useApprovePayRun();
@@ -692,15 +752,21 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
   const remove = useRemovePayAdjustment();
   if (q.isError)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Pay run">
+      <ResourceDrawer
+        cancelLabel={t("console.finance.payroll.run.close")}
+        title={t("console.finance.payroll.run.title")}
+      >
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </ResourceDrawer>
     );
   const r = q.data;
   if (!r)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Pay run">
-        <RowsSkeleton label="Loading pay run" rows={6} />
+      <ResourceDrawer
+        cancelLabel={t("console.finance.payroll.run.close")}
+        title={t("console.finance.payroll.run.title")}
+      >
+        <RowsSkeleton label={t("console.finance.payroll.run.loading")} rows={6} />
       </ResourceDrawer>
     );
 
@@ -708,11 +774,16 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
     try {
       const f = await exportRun.mutateAsync({ runId: r.id, format });
       downloadText(f.filename, f.content, f.contentType);
-      notify.success(format === "wps_sif" ? "WPS file downloaded" : "Bank file downloaded", {
-        description: `${f.filename} — upload it to the bank portal, then mark the run paid.`,
-      });
+      notify.success(
+        format === "wps_sif"
+          ? t("console.finance.payroll.toast.wpsDownloaded")
+          : t("console.finance.payroll.toast.bankDownloaded"),
+        {
+          description: t("console.finance.payroll.toast.downloadedHint", { filename: f.filename }),
+        },
+      );
     } catch (e) {
-      toastError(e, "Couldn't export");
+      toastError(e, t("console.finance.payroll.toast.exportFailed"));
     }
   };
   const act = async (fn: () => Promise<unknown>, ok: string) => {
@@ -727,31 +798,31 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
   const primary =
     r.status === "draft"
       ? {
-          label: "Approve run",
+          label: t("console.finance.payroll.run.approve"),
           isPending: approve.isPending,
           isDisabled: !r.can.approve,
           onPress: () =>
             void act(
               () => approve.mutateAsync({ runId: r.id }),
-              `${r.number} approved — accrual posted`,
+              t("console.finance.payroll.toast.approved", { number: r.number }),
             ),
         }
       : r.status === "approved"
         ? r.can.export
           ? {
-              label: "Download bank CSV",
+              label: t("console.finance.payroll.run.downloadBankCsv"),
               isPending: exportRun.isPending,
               onPress: () => void download("bank_csv"),
             }
           : undefined
         : r.status === "exported" && r.can.markPaid
           ? {
-              label: "Mark paid",
+              label: t("console.finance.payroll.run.markPaid"),
               isPending: markPaid.isPending,
               onPress: () =>
                 void act(
                   () => markPaid.mutateAsync({ runId: r.id }),
-                  `${r.number} paid — payment posted`,
+                  t("console.finance.payroll.toast.paid", { number: r.number }),
                 ),
             }
           : undefined;
@@ -760,7 +831,7 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
     ...(r.status === "draft" && r.can.edit
       ? [
           {
-            label: "Recalculate",
+            label: t("console.finance.payroll.run.recalculate"),
             onPress: () =>
               void act(
                 () =>
@@ -768,7 +839,7 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
                     month: r.period.start.slice(0, 7),
                     idempotencyKey: newIdempotencyKey(),
                   }),
-                "Recalculated from the latest sessions",
+                t("console.finance.payroll.toast.recalculated"),
               ),
           },
         ]
@@ -776,10 +847,15 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
     ...((r.status === "approved" || r.status === "exported") && r.can.export
       ? [
           ...(r.status === "exported"
-            ? [{ label: "Bank CSV", onPress: () => void download("bank_csv") }]
+            ? [
+                {
+                  label: t("console.finance.payroll.run.bankCsv"),
+                  onPress: () => void download("bank_csv"),
+                },
+              ]
             : []),
           {
-            label: "WPS SIF",
+            label: t("console.finance.payroll.run.wpsSif"),
             isDisabled: r.wpsProblems.length > 0,
             onPress: () => void download("wps_sif"),
           },
@@ -789,12 +865,17 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
 
   return (
     <ResourceDrawer
-      cancelLabel="Close"
+      cancelLabel={t("console.finance.payroll.run.close")}
       meta={<PayRunStatusPill status={r.status} />}
       primary={primary}
       secondary={secondary}
-      subtitle={`${r.number} · ${r.headcount} people`}
-      title={`Payroll · ${monthLabel(r.period.start.slice(0, 7))}`}
+      subtitle={t("console.finance.payroll.run.subtitle", {
+        number: r.number,
+        count: r.headcount,
+      })}
+      title={t("console.finance.payroll.run.heading", {
+        month: monthLabel(r.period.start.slice(0, 7)),
+      })}
     >
       <div className="space-y-6">
         {r.status === "draft" && r.can.blocker ? (
@@ -810,37 +891,46 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
             className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
             role="note"
           >
-            <p className="font-semibold">WPS file not ready</p>
+            <p className="font-semibold">{t("console.finance.payroll.run.wpsNotReady")}</p>
             <ul className="list-disc ps-5">
               {r.wpsProblems.map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
-            <p>Fix it in Pay profiles; the bank CSV works meanwhile.</p>
+            <p>{t("console.finance.payroll.run.wpsFix")}</p>
           </div>
         ) : null}
         <DrawerFacts
           items={[
             {
-              label: "Period",
+              label: t("console.finance.payroll.run.period"),
               value: `${formatDate(r.period.start)} – ${formatDate(r.period.end)}`,
             },
-            { label: "Gross", value: money(r.gross) },
-            { label: "Deductions", value: money(r.deductions) },
-            { label: "Net pay", value: <strong>{money(r.net)}</strong> },
-            { label: "Prepared", value: `${r.preparedByName} · ${formatDateTime(r.preparedAt)}` },
+            { label: t("console.finance.payroll.run.gross"), value: money(r.gross) },
+            { label: t("console.finance.payroll.run.deductions"), value: money(r.deductions) },
             {
-              label: "Approved",
+              label: t("console.finance.payroll.run.netPay"),
+              value: <strong>{money(r.net)}</strong>,
+            },
+            {
+              label: t("console.finance.payroll.run.prepared"),
+              value: `${r.preparedByName} · ${formatDateTime(r.preparedAt)}`,
+            },
+            {
+              label: t("console.finance.payroll.run.approved"),
               value: r.approvedAt ? `${r.approvedByName} · ${formatDateTime(r.approvedAt)}` : "—",
             },
             {
-              label: "Exported",
+              label: t("console.finance.payroll.run.exported"),
               value: r.exportedAt ? `${r.exportedByName} · ${formatDateTime(r.exportedAt)}` : "—",
             },
-            { label: "Paid", value: r.paidAt ? formatDateTime(r.paidAt) : "—" },
+            {
+              label: t("console.finance.payroll.run.paid"),
+              value: r.paidAt ? formatDateTime(r.paidAt) : "—",
+            },
           ]}
         />
-        <DrawerSection title="Payslips">
+        <DrawerSection title={t("console.finance.payroll.run.payslips")}>
           <div className="space-y-2">
             {r.payslips.map((s) => (
               <PayslipCard
@@ -851,7 +941,7 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
                     ? (adjustmentId) =>
                         void act(
                           () => remove.mutateAsync({ runId: r.id, adjustmentId }),
-                          "Adjustment removed",
+                          t("console.finance.payroll.toast.adjustmentRemoved"),
                         )
                     : undefined
                 }
@@ -860,7 +950,7 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
           </div>
         </DrawerSection>
         {r.can.edit ? (
-          <DrawerSection title="Adjustments & deductions">
+          <DrawerSection title={t("console.finance.payroll.run.adjustments")}>
             <AdjustmentForm run={r} setup={setup.data} />
           </DrawerSection>
         ) : null}
@@ -899,17 +989,20 @@ interface ProfileData {
 const allowance = (list: readonly Allowance[], label: string) =>
   list.find((a) => a.label === label)?.monthlyMinor ?? null;
 
-function profileFlow(edit: boolean) {
+function profileFlow(t: Translate, edit: boolean) {
   return defineCreateFlow<ProfileValues, ProfileData>({
     id: edit ? "finance.payroll.profile.edit" : "finance.payroll.profile.create",
     resource: "payroll",
     tier: "drawer",
     module: "M11",
     action: edit ? "edit" : "create",
-    title: edit ? "Edit pay profile" : "Add pay profile",
-    description:
-      "Bank details are personal data: they're stored for payroll and only ever shown masked.",
-    submitLabel: edit ? "Save profile" : "Add profile",
+    title: edit
+      ? t("console.finance.payroll.profileFlow.editTitle")
+      : t("console.finance.payroll.addProfile"),
+    description: t("console.finance.payroll.profileFlow.description"),
+    submitLabel: edit
+      ? t("console.finance.payroll.profileFlow.save")
+      : t("console.finance.payroll.profileFlow.add"),
     review: true,
     draft: false,
     initialValues: ({ profile: p }) => ({
@@ -934,78 +1027,82 @@ function profileFlow(edit: boolean) {
     steps: [
       {
         id: "who",
-        title: "Person",
+        title: t("console.finance.payroll.profileFlow.stepPerson"),
         fields: ({ setup }) => [
           {
             name: "staffId",
-            label: "Staff member",
+            label: t("console.finance.payroll.field.staff"),
             kind: "select",
             required: true,
             options: setup.staff.map((s) => ({ id: s.id, label: s.name })),
           },
           {
             name: "branchScopeId",
-            label: "Cost centre",
+            label: t("console.finance.payroll.field.costCentre"),
             kind: "select",
             required: true,
             options: setup.branches.map((b) => ({ id: b.id, label: b.name })),
           },
-          { name: "startsOn", label: "Employed from", kind: "date", required: true },
+          {
+            name: "startsOn",
+            label: t("console.finance.payroll.field.employedFrom"),
+            kind: "date",
+            required: true,
+          },
           {
             name: "endsOn",
-            label: "Employed until",
+            label: t("console.finance.payroll.field.employedUntil"),
             kind: "date",
-            description: "Optional. Pay is pro-rated by calendar days.",
+            description: t("console.finance.payroll.field.employedUntilHelp"),
           },
         ],
       },
       {
         id: "pay",
-        title: "Pay",
-        description:
-          "Any mix: a salary, a rate per delivered session / match, commission on private sessions.",
+        title: t("console.finance.payroll.profileFlow.stepPay"),
+        description: t("console.finance.payroll.profileFlow.payDescription"),
         fields: ({ setup }) => [
           {
             name: "salaryMinor",
-            label: "Salary per month",
+            label: t("console.finance.payroll.field.salary"),
             kind: "money",
             currency: setup.currency,
           },
           {
             name: "housingMinor",
-            label: "Housing allowance / month",
+            label: t("console.finance.payroll.field.housing"),
             kind: "money",
             currency: setup.currency,
           },
           {
             name: "transportMinor",
-            label: "Transport allowance / month",
+            label: t("console.finance.payroll.field.transport"),
             kind: "money",
             currency: setup.currency,
           },
           {
             name: "perSessionMinor",
-            label: "Per delivered session",
+            label: t("console.finance.payroll.field.perSession"),
             kind: "money",
             currency: setup.currency,
           },
           {
             name: "perMatchMinor",
-            label: "Per match",
+            label: t("console.finance.payroll.field.perMatch"),
             kind: "money",
             currency: setup.currency,
-            description: "Empty = the session rate.",
+            description: t("console.finance.payroll.field.perMatchHelp"),
           },
           {
             name: "assistantPct",
-            label: "Assistant rate (% of the rate)",
+            label: t("console.finance.payroll.field.assistantRate"),
             kind: "number",
             min: 0,
             max: 100,
           },
           {
             name: "commissionPct",
-            label: "Commission on private sessions (%)",
+            label: t("console.finance.payroll.field.commission"),
             kind: "number",
             min: 0,
             max: 100,
@@ -1017,56 +1114,62 @@ function profileFlow(edit: boolean) {
           (v.perMatchMinor ?? 0) > 0 ||
           (v.commissionPct ?? 0) > 0
             ? {}
-            : { salaryMinor: "Set a salary, a session rate or a commission." },
+            : { salaryMinor: t("console.finance.payroll.error.noPay") },
       },
       {
         id: "bank",
-        title: "Bank & WPS",
+        title: t("console.finance.payroll.profileFlow.stepBank"),
         fields: ({ profile }) => [
-          { name: "bankName", label: "Bank", kind: "text" },
-          { name: "accountName", label: "Account holder", kind: "text" },
+          { name: "bankName", label: t("console.finance.payroll.field.bank"), kind: "text" },
+          {
+            name: "accountName",
+            label: t("console.finance.payroll.field.accountHolder"),
+            kind: "text",
+          },
           {
             name: "iban",
-            label: "IBAN",
+            label: t("console.finance.payroll.field.iban"),
             kind: "text",
             wide: true,
             placeholder: profile?.bank ? profile.bank.ibanMasked : "AE07 0331 2345 6789 0123 456",
-            description: profile?.bank ? "Leave empty to keep the stored IBAN." : undefined,
+            description: profile?.bank ? t("console.finance.payroll.field.ibanKeep") : undefined,
           },
           {
             name: "routingCode",
-            label: "WPS routing code",
+            label: t("console.finance.payroll.field.routingCode"),
             kind: "text",
-            description: "9 digits (the bank's agent id).",
+            description: t("console.finance.payroll.field.routingCodeHelp"),
           },
           {
             name: "wpsPersonId",
-            label: "MOL personal number",
+            label: t("console.finance.payroll.field.molNumber"),
             kind: "text",
-            placeholder: profile?.wpsPersonIdMasked ?? "14 digits",
+            placeholder: profile?.wpsPersonIdMasked ?? t("console.finance.payroll.error.digits14"),
             description: profile?.wpsPersonIdMasked
-              ? "Leave empty to keep the stored number."
-              : "14 digits, for the WPS file.",
+              ? t("console.finance.payroll.field.molKeep")
+              : t("console.finance.payroll.field.molHelp"),
           },
         ],
         validate: (v, { profile }) => {
           const e: Record<string, string> = {};
           const iban = v.iban.replace(/\s+/g, "");
           if (iban && !/^[A-Za-z]{2}\d{2}[A-Za-z0-9]{10,30}$/.test(iban))
-            e.iban = "That doesn't look like an IBAN.";
-          if (!profile?.bank && (v.bankName || v.accountName) && !iban) e.iban = "Enter the IBAN.";
-          if (v.routingCode && !/^\d{9}$/.test(v.routingCode)) e.routingCode = "9 digits.";
-          if (v.wpsPersonId && !/^\d{14}$/.test(v.wpsPersonId)) e.wpsPersonId = "14 digits.";
+            e.iban = t("console.finance.payroll.error.iban");
+          if (!profile?.bank && (v.bankName || v.accountName) && !iban)
+            e.iban = t("console.finance.payroll.error.ibanRequired");
+          if (v.routingCode && !/^\d{9}$/.test(v.routingCode))
+            e.routingCode = t("console.finance.payroll.error.digits9");
+          if (v.wpsPersonId && !/^\d{14}$/.test(v.wpsPersonId))
+            e.wpsPersonId = t("console.finance.payroll.error.digits14Sentence");
           return e;
         },
       },
     ],
   });
 }
-const createProfileFlow = profileFlow(false);
-const editProfileFlow = profileFlow(true);
-
 function ProfileRoute({ edit }: { edit: boolean }) {
+  const t = useT();
+  const flow = useMemo(() => profileFlow(t, edit), [t, edit]);
   const { id } = useParams();
   const setup = useFinanceSetup();
   const profiles = usePayProfiles();
@@ -1076,13 +1179,13 @@ function ProfileRoute({ edit }: { edit: boolean }) {
   return (
     <CreateFlow
       data={ready ? { setup: setup.data!, profile } : undefined}
-      flow={edit ? editProfileFlow : createProfileFlow}
+      flow={flow}
       subtitle={profile?.staff.name}
       onSubmit={async (v) => {
         const iban = v.iban.replace(/\s+/g, "").toUpperCase();
         const allowances: Allowance[] = [
-          { label: "Housing", monthlyMinor: v.housingMinor ?? 0 },
-          { label: "Transport", monthlyMinor: v.transportMinor ?? 0 },
+          { label: "Housing", monthlyMinor: v.housingMinor ?? 0 }, // i18n-ignore: stored label
+          { label: "Transport", monthlyMinor: v.transportMinor ?? 0 }, // i18n-ignore: stored label
           ...(profile?.allowances.filter((a) => a.label !== "Housing" && a.label !== "Transport") ??
             []),
         ].filter((a) => a.monthlyMinor > 0);
@@ -1112,11 +1215,16 @@ function ProfileRoute({ edit }: { edit: boolean }) {
             : {}),
           ...(v.wpsPersonId.trim() ? { wpsPersonId: v.wpsPersonId.trim() } : {}),
         });
-        notify.success(edit ? "Pay profile saved" : "Pay profile added", {
-          description: saved.bank
-            ? `${saved.staff.name} · ${saved.bank.ibanMasked}`
-            : saved.staff.name,
-        });
+        notify.success(
+          edit
+            ? t("console.finance.payroll.toast.profileSaved")
+            : t("console.finance.payroll.toast.profileAdded"),
+          {
+            description: saved.bank
+              ? `${saved.staff.name} · ${saved.bank.ibanMasked}`
+              : saved.staff.name,
+          },
+        );
         return { to: `${BASE}?tab=profiles` };
       }}
     />

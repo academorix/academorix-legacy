@@ -14,7 +14,10 @@ import {
   Clock,
   TriangleExclamation,
 } from "@gravity-ui/icons";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Chip } from "@heroui/react";
+
+import { useT } from "@/lib/i18n";
 
 /*
  * Athlete status vocabulary for the console: every state is an icon + a word (colour is
@@ -26,22 +29,23 @@ type Icon = typeof CircleInfo;
 interface Look {
   tone: Tone;
   icon: Icon;
-  label: string;
+  label: AcademorixMessageKey;
 }
 
 function StatusChip({ tone, icon: I, label }: Look) {
+  const t = useT();
   return (
     <Chip color={tone} size="sm" variant="soft">
       <I aria-hidden className="size-3" />
-      <Chip.Label>{label}</Chip.Label>
+      <Chip.Label>{t(label)}</Chip.Label>
     </Chip>
   );
 }
 
 export const ATHLETE_STATUS: Readonly<Record<AthleteStatus, Look>> = {
-  active: { tone: "success", icon: CircleCheck, label: "Active" },
-  suspended: { tone: "warning", icon: CirclePause, label: "Suspended" },
-  archived: { tone: "default", icon: Archive, label: "Archived" },
+  active: { tone: "success", icon: CircleCheck, label: "console.athletes.status.active" },
+  suspended: { tone: "warning", icon: CirclePause, label: "console.athletes.status.suspended" },
+  archived: { tone: "default", icon: Archive, label: "console.athletes.status.archived" },
 };
 
 export function AthleteStatusChip({ status }: { status: AthleteStatus }) {
@@ -49,24 +53,40 @@ export function AthleteStatusChip({ status }: { status: AthleteStatus }) {
 }
 
 export const ELIGIBILITY: Readonly<Record<EligibilityStatus, Look>> = {
-  eligible: { tone: "success", icon: CircleCheck, label: "Eligible" },
-  action_needed: { tone: "warning", icon: TriangleExclamation, label: "Action needed" },
-  ineligible: { tone: "danger", icon: CircleExclamation, label: "Ineligible" },
+  eligible: { tone: "success", icon: CircleCheck, label: "console.athletes.eligibility.eligible" },
+  action_needed: {
+    tone: "warning",
+    icon: TriangleExclamation,
+    label: "console.athletes.eligibility.actionNeeded",
+  },
+  ineligible: {
+    tone: "danger",
+    icon: CircleExclamation,
+    label: "console.athletes.eligibility.ineligible",
+  },
 };
 
-export const eligibilityLabel = (s: EligibilityStatus | null) =>
-  s ? ELIGIBILITY[s].label : "Not placed";
+/** The catalog key for an eligibility state (or "not placed"); translate with `t()`. */
+export const eligibilityLabel = (s: EligibilityStatus | null): AcademorixMessageKey =>
+  s ? ELIGIBILITY[s].label : "console.athletes.eligibility.notPlaced";
 
 export function EligibilityBadge({ status }: { status: EligibilityStatus | null }) {
-  if (!status) return <StatusChip icon={CircleInfo} label="Not placed" tone="default" />;
+  if (!status)
+    return (
+      <StatusChip icon={CircleInfo} label="console.athletes.eligibility.notPlaced" tone="default" />
+    );
   return <StatusChip {...ELIGIBILITY[status]} />;
 }
 
 const DOCUMENT: Readonly<Record<DocumentStatus | "missing", Look>> = {
-  valid: { tone: "success", icon: CircleCheck, label: "Valid" },
-  expiring: { tone: "warning", icon: Clock, label: "Expiring" },
-  expired: { tone: "danger", icon: TriangleExclamation, label: "Expired" },
-  missing: { tone: "danger", icon: CircleExclamation, label: "Missing" },
+  valid: { tone: "success", icon: CircleCheck, label: "console.athletes.document.valid" },
+  expiring: { tone: "warning", icon: Clock, label: "console.athletes.document.expiring" },
+  expired: {
+    tone: "danger",
+    icon: TriangleExclamation,
+    label: "console.athletes.document.expired",
+  },
+  missing: { tone: "danger", icon: CircleExclamation, label: "console.athletes.document.missing" },
 };
 
 export function DocumentStatusChip({ status }: { status: DocumentStatus | "missing" }) {
@@ -74,11 +94,27 @@ export function DocumentStatusChip({ status }: { status: DocumentStatus | "missi
 }
 
 const TRANSFER: Readonly<Record<TransferStatus, Look>> = {
-  requested: { tone: "warning", icon: Clock, label: "Awaiting approval" },
-  approved: { tone: "accent", icon: CircleCheck, label: "Approved" },
-  rejected: { tone: "danger", icon: CircleExclamation, label: "Rejected" },
-  completed: { tone: "success", icon: CircleCheck, label: "Completed" },
-  cancelled: { tone: "default", icon: CircleInfo, label: "Cancelled" },
+  requested: { tone: "warning", icon: Clock, label: "console.athletes.transfer.status.requested" },
+  approved: {
+    tone: "accent",
+    icon: CircleCheck,
+    label: "console.athletes.transfer.status.approved",
+  },
+  rejected: {
+    tone: "danger",
+    icon: CircleExclamation,
+    label: "console.athletes.transfer.status.rejected",
+  },
+  completed: {
+    tone: "success",
+    icon: CircleCheck,
+    label: "console.athletes.transfer.status.completed",
+  },
+  cancelled: {
+    tone: "default",
+    icon: CircleInfo,
+    label: "console.athletes.transfer.status.cancelled",
+  },
 };
 
 export function TransferStatusChip({ status }: { status: TransferStatus }) {
@@ -86,9 +122,9 @@ export function TransferStatusChip({ status }: { status: TransferStatus }) {
 }
 
 const CHECK: Readonly<Record<CheckState, Look>> = {
-  pass: { tone: "success", icon: CircleCheck, label: "Pass" },
-  warn: { tone: "warning", icon: TriangleExclamation, label: "Check" },
-  fail: { tone: "danger", icon: CircleExclamation, label: "Fails" },
+  pass: { tone: "success", icon: CircleCheck, label: "console.athletes.check.pass" },
+  warn: { tone: "warning", icon: TriangleExclamation, label: "console.athletes.check.warn" },
+  fail: { tone: "danger", icon: CircleExclamation, label: "console.athletes.check.fail" },
 };
 
 /** One eligibility check line: icon + word + the check's own label and detail. */
@@ -101,6 +137,7 @@ export function CheckLine({
   label: string;
   detail: string;
 }) {
+  const t = useT();
   const { icon: I, tone, label: word } = CHECK[state];
   const color =
     tone === "success" ? "text-success" : tone === "warning" ? "text-warning" : "text-danger";
@@ -109,7 +146,7 @@ export function CheckLine({
       <I aria-hidden className={`mt-0.5 size-4 shrink-0 ${color}`} />
       <div className="min-w-0">
         <p className="text-sm font-medium">
-          {label} <span className={`type-small ${color}`}>· {word}</span>
+          {label} <span className={`type-small ${color}`}>· {t(word)}</span>
         </p>
         <p className="type-small text-muted">{detail}</p>
       </div>

@@ -28,10 +28,10 @@ import {
   type VendorId,
 } from "@academorix/domain";
 import { CircleCheck, CircleXmark, CreditCard, Paperclip } from "@gravity-ui/icons";
-import { Button, Chip, Tabs, Tooltip } from "@heroui/react";
-import { useState } from "react";
+import { Button, Chip, Tooltip } from "@heroui/react";
+import { useState, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-
+import { useT } from "@/lib/i18n";
 import {
   ModuleChip,
   ResourceTable,
@@ -45,7 +45,7 @@ import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../draw
 import { ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
-import { moneyTotals, plural } from "../labels";
+import { moneyTotals } from "../labels";
 import { PageShell, PageTabs } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
@@ -54,11 +54,9 @@ import {
   MoneyText,
   NoAccess,
   NotePrompt,
-  runBulk,
-  toastError,
+  useCommerceToasts,
 } from "../commerce/kit";
-import { ExpenseStatusPill, EXPENSE_STATUS, percentBps, useFinanceCan } from "./kit";
-
+import { expenseStatusLabel, ExpenseStatusPill, percentBps, useFinanceCan } from "./kit";
 /*
  * /finance/expenses — the money-out side. Tabs: Expenses (approval queue first; bulk
  * approve / reject / pay), Recurring (templates that raise an expense each period), and
@@ -73,51 +71,70 @@ import { ExpenseStatusPill, EXPENSE_STATUS, percentBps, useFinanceCan } from "./
 
 const BASE = "/finance/expenses";
 
+type Translate = ReturnType<typeof useT>;
+
+const CLOSE = (t: Translate) => t("console.finance.expenses.detail.close");
+
+const CADENCE_KEY = {
+  monthly: "console.finance.expenses.cadence.monthly",
+  quarterly: "console.finance.expenses.cadence.quarterly",
+  yearly: "console.finance.expenses.cadence.yearly",
+} as const satisfies Record<RecurrenceCadence, string>;
+
 const payeeFrom = (key: string): ExpensePayee | null => {
   const [kind, id] = key.split(":");
   if (kind === "vendor" && id) return { kind: "vendor", vendorId: id as VendorId };
   if (kind === "staff" && id) return { kind: "staff", staffId: id as Id<"staff"> };
   return null;
 };
-const payeeOptions = (s: FinanceSetup) => [
+const payeeOptions = (t: Translate, s: FinanceSetup) => [
   ...s.vendors
     .filter((v) => !v.archived)
-    .map((v) => ({ id: `vendor:${v.id}`, label: `Vendor · ${v.name}` })),
-  ...s.staff.map((p) => ({ id: `staff:${p.id}`, label: `Reimburse · ${p.name}` })),
+    .map((v) => ({
+      id: `vendor:${v.id}`,
+      label: t("console.finance.expenses.payee.vendorOption", { name: v.name }),
+    })),
+  ...s.staff.map((p) => ({
+    id: `staff:${p.id}`,
+    label: t("console.finance.expenses.payee.reimburseOption", { name: p.name }),
+  })),
 ];
 
 // --- the table ------------------------------------------------------------------------------------
 
 function DecisionCell({ e }: { e: ExpenseView }) {
+  const t = useT();
   if (e.status !== "submitted")
     return <span className="type-small text-muted">{e.decidedByName ?? "—"}</span>;
   if (e.can.decide)
     return (
       <Chip color="accent" size="sm" variant="soft">
-        <Chip.Label>You can decide</Chip.Label>
+        <Chip.Label>{t("console.finance.expenses.decision.youCan")}</Chip.Label>
       </Chip>
     );
   return (
     <Tooltip delay={150}>
       <Tooltip.Trigger
-        aria-label={`Can't decide — ${e.can.blocker ?? "not allowed"}`}
+        aria-label={t("console.finance.expenses.decision.cantAria", {
+          reason: e.can.blocker ?? t("console.finance.expenses.decision.notAllowed"),
+        })}
         className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Chip size="sm" variant="soft">
-          <Chip.Label>Someone else decides</Chip.Label>
+          <Chip.Label>{t("console.finance.expenses.decision.someoneElse")}</Chip.Label>
         </Chip>
       </Tooltip.Trigger>
       <Tooltip.Content placement="top">
-        {e.can.blocker ?? "You can't decide this expense."}
+        {e.can.blocker ?? t("console.finance.expenses.decision.cantDecide")}
       </Tooltip.Content>
     </Tooltip>
   );
 }
 
-const COLUMNS: readonly ResourceColumn<ExpenseView>[] = [
+const expenseColumns = (t: Translate): readonly ResourceColumn<ExpenseView>[] => [
   {
     id: "number",
-    header: "Expense",
+    header: t("console.finance.expenses.col.expense"),
     isPrimary: true,
     sortable: true,
     value: (e) => `${e.incurredOn} ${e.number}`,
@@ -128,25 +145,42 @@ const COLUMNS: readonly ResourceColumn<ExpenseView>[] = [
       </span>
     ),
   },
-  { id: "description", header: "Description", card: "subtitle", value: (e) => e.description },
-  { id: "branch", header: "Cost centre", sortable: true, value: (e) => e.branch.name },
-  { id: "category", header: "Category", sortable: true, value: (e) => e.category.name },
+  {
+    id: "description",
+    header: t("console.finance.expenses.col.description"),
+    card: "subtitle",
+    value: (e) => e.description,
+  },
+  {
+    id: "branch",
+    header: t("console.finance.expenses.col.costCentre"),
+    sortable: true,
+    value: (e) => e.branch.name,
+  },
+  {
+    id: "category",
+    header: t("console.finance.expenses.col.category"),
+    sortable: true,
+    value: (e) => e.category.name,
+  },
   {
     id: "payee",
-    header: "Payee",
+    header: t("console.finance.expenses.col.payee"),
     value: (e) => e.payee.name,
     cell: (e) => (
       <span>
         {e.payee.name}
         <span className="type-small block text-muted">
-          {e.payee.kind === "staff" ? "Reimbursement" : "Vendor bill"}
+          {e.payee.kind === "staff"
+            ? t("console.finance.expenses.payee.reimbursement")
+            : t("console.finance.expenses.payee.vendorBill")}
         </span>
       </span>
     ),
   },
   {
     id: "total",
-    header: "Total",
+    header: t("console.finance.expenses.col.total"),
     align: "end",
     sortable: true,
     card: "field",
@@ -155,7 +189,7 @@ const COLUMNS: readonly ResourceColumn<ExpenseView>[] = [
       <span className="inline-flex items-center justify-end gap-1.5">
         {e.overThreshold ? (
           <Chip color="warning" size="sm" variant="soft">
-            <Chip.Label>Over threshold</Chip.Label>
+            <Chip.Label>{t("console.finance.expenses.overThreshold")}</Chip.Label>
           </Chip>
         ) : null}
         <MoneyText value={e.total} />
@@ -164,7 +198,7 @@ const COLUMNS: readonly ResourceColumn<ExpenseView>[] = [
   },
   {
     id: "vat",
-    header: "VAT",
+    header: t("console.finance.expenses.col.vat"),
     align: "end",
     value: (e) => e.vat.amountMinor,
     cell: (e) => (
@@ -172,7 +206,9 @@ const COLUMNS: readonly ResourceColumn<ExpenseView>[] = [
         <MoneyText dashZero value={e.vat} />
         {e.vat.amountMinor ? (
           <span className="type-small text-muted">
-            {e.vatReclaimable ? "Reclaimable" : "Not reclaimable"}
+            {e.vatReclaimable
+              ? t("console.finance.expenses.vat.reclaimable")
+              : t("console.finance.expenses.vat.notReclaimable")}
           </span>
         ) : null}
       </span>
@@ -180,42 +216,45 @@ const COLUMNS: readonly ResourceColumn<ExpenseView>[] = [
   },
   {
     id: "receipt",
-    header: "Receipt",
+    header: t("console.finance.expenses.col.receipt"),
     value: (e) => e.receipt?.name ?? "",
     cell: (e) =>
       e.receipt ? (
         <span className="inline-flex items-center gap-1 text-sm" title={e.receipt.name}>
           <Paperclip aria-hidden className="size-3.5" />
-          <span className="sr-only">Receipt attached: </span>
+          <span className="sr-only">{t("console.finance.expenses.receiptAttachedSr")} </span>
           <span className="max-w-32 truncate">{e.receipt.name}</span>
         </span>
       ) : (
-        <span className="text-muted">None</span>
+        <span className="text-muted">{t("console.finance.expenses.none")}</span>
       ),
   },
   {
     id: "status",
-    header: "Status",
+    header: t("console.finance.expenses.col.status"),
     sortable: true,
     card: "status",
-    value: (e) => EXPENSE_STATUS[e.status].label,
+    value: (e) => expenseStatusLabel(t, e.status),
     cell: (e) => <ExpenseStatusPill status={e.status} />,
   },
   {
     id: "decision",
-    header: "Decision",
+    header: t("console.finance.expenses.col.decision"),
     value: (e) => e.can.blocker ?? e.decidedByName ?? "",
     cell: (e) => <DecisionCell e={e} />,
   },
   {
     id: "submittedBy",
-    header: "Submitted by",
+    header: t("console.finance.expenses.col.submittedBy"),
     defaultHidden: true,
     value: (e) => e.submittedByName,
   },
 ];
 
 function ExpensesTab({ setup }: { setup: FinanceSetup }) {
+  const t = useT();
+  const { runBulk } = useCommerceToasts();
+  const COLUMNS = useMemo(() => expenseColumns(t), [t]);
   const navigate = useNavigate();
   const list = useExpenses();
   const decide = useDecideExpenses();
@@ -247,19 +286,23 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
       ? [
           {
             id: "approve",
-            label: "Approve",
+            label: t("console.finance.expenses.action.approve"),
             icon: <CircleCheck aria-hidden className="size-4" />,
             onAction: (rows: readonly ExpenseView[]) => decideRows(only("submitted")(rows)),
             confirm: (rows: readonly ExpenseView[]) => ({
-              title: `Approve ${plural(only("submitted")(rows).length, "expense")}?`,
-              body: `${moneyTotals(only("submitted")(rows).map((r) => r.total))} is posted to the ledger as payable. Expenses you submitted, your own reimbursements and anything over your limit are skipped.`,
-              confirmLabel: "Approve",
+              title: t("console.finance.expenses.bulk.approveTitle", {
+                count: only("submitted")(rows).length,
+              }),
+              body: t("console.finance.expenses.bulk.approveBody", {
+                total: moneyTotals(only("submitted")(rows).map((r) => r.total)),
+              }),
+              confirmLabel: t("console.finance.expenses.action.approve"),
               tone: "default" as const,
             }),
           },
           {
             id: "reject",
-            label: "Reject",
+            label: t("console.finance.expenses.action.reject"),
             tone: "danger" as const,
             icon: <CircleXmark aria-hidden className="size-4" />,
             onAction: (rows: readonly ExpenseView[]) => setRejecting(only("submitted")(rows)),
@@ -270,13 +313,17 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
       ? [
           {
             id: "pay",
-            label: "Mark paid",
+            label: t("console.finance.expenses.action.markPaid"),
             icon: <CreditCard aria-hidden className="size-4" />,
             onAction: (rows: readonly ExpenseView[]) => payRows(only("approved")(rows)),
             confirm: (rows: readonly ExpenseView[]) => ({
-              title: `Pay ${plural(only("approved")(rows).length, "expense")}?`,
-              body: `${moneyTotals(only("approved")(rows).map((r) => r.total))} leaves the bank account: vendors are paid, staff reimbursed.`,
-              confirmLabel: "Mark paid",
+              title: t("console.finance.expenses.bulk.payTitle", {
+                count: only("approved")(rows).length,
+              }),
+              body: t("console.finance.expenses.bulk.payBody", {
+                total: moneyTotals(only("approved")(rows).map((r) => r.total)),
+              }),
+              confirmLabel: t("console.finance.expenses.action.markPaid"),
               tone: "default" as const,
             }),
           },
@@ -285,20 +332,27 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
   ];
 
   const rowActions: RowAction<ExpenseView>[] = [
-    { id: "open", label: "Open", onAction: (r) => void navigate(`${BASE}/${r.id}`) },
+    {
+      id: "open",
+      label: t("console.finance.expenses.action.open"),
+      onAction: (r) => void navigate(`${BASE}/${r.id}`),
+    },
     ...(approve.can
       ? [
           {
             id: "approve",
-            label: "Approve",
+            label: t("console.finance.expenses.action.approve"),
             onAction: (r: ExpenseView) => {
               if (r.can.decide) void decideRows([r]);
-              else notify.warning(r.can.blocker ?? "You can't decide this expense");
+              else
+                notify.warning(
+                  r.can.blocker ?? t("console.finance.expenses.decision.cantDecideToast"),
+                );
             },
           },
           {
             id: "reject",
-            label: "Reject",
+            label: t("console.finance.expenses.action.reject"),
             tone: "danger" as const,
             onAction: (r: ExpenseView) => setRejecting([r]),
           },
@@ -308,10 +362,10 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
       ? [
           {
             id: "pay",
-            label: "Mark paid",
+            label: t("console.finance.expenses.action.markPaid"),
             onAction: (r: ExpenseView) => {
               if (r.can.pay) void payRows([r]);
-              else notify.warning("Only approved expenses can be paid");
+              else notify.warning(t("console.finance.expenses.onlyApprovedPaid"));
             },
           },
         ]
@@ -322,24 +376,24 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
   return (
     <>
       <ResourceTable
-        ariaLabel="Expenses"
+        ariaLabel={t("console.finance.expenses.title")}
         bulkActions={bulkActions}
         columns={COLUMNS}
         csvFilename="expenses"
-        empty={{ title: "No expenses", pictogram: "invoice" }}
+        empty={{ title: t("console.finance.expenses.empty"), pictogram: "invoice" }}
         filters={[
           {
             id: "status",
-            label: "Status",
-            allLabel: "All expenses",
+            label: t("console.finance.expenses.filter.status"),
+            allLabel: t("console.finance.expenses.filter.allExpenses"),
             options: statuses.map((s) => ({
               id: s,
               label:
                 s === "submitted"
-                  ? "Approval queue"
+                  ? t("console.finance.expenses.filter.approvalQueue")
                   : s === "approved"
-                    ? "Awaiting payment"
-                    : EXPENSE_STATUS[s].label,
+                    ? t("console.finance.expenses.filter.awaitingPayment")
+                    : expenseStatusLabel(t, s),
             })),
             value: status,
             onChange: setStatus,
@@ -347,8 +401,8 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
           },
           {
             id: "branch",
-            label: "Cost centre",
-            allLabel: "All branches",
+            label: t("console.finance.expenses.filter.costCentre"),
+            allLabel: t("console.finance.expenses.filter.allBranches"),
             options: setup.branches.map((b) => ({ id: b.id, label: b.name })),
             value: branch,
             onChange: setBranch,
@@ -359,19 +413,19 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
         initialSort={{ column: "number", direction: "descending" }}
         resource={resource}
         rowActions={rowActions}
-        searchPlaceholder="Number, description, payee or category"
+        searchPlaceholder={t("console.finance.expenses.search")}
       />
       <NotePrompt
         required
         confirmLabel={
           rejecting && rejecting.length > 1
-            ? `Reject ${plural(rejecting.length, "expense")}`
-            : "Reject expense"
+            ? t("console.finance.expenses.reject.confirmMany", { count: rejecting.length })
+            : t("console.finance.expenses.reject.title")
         }
-        description="The submitter sees this note. Nothing is posted to the ledger."
+        description={t("console.finance.expenses.reject.descriptionBulk")}
         isOpen={rejecting !== null}
-        label="Why is it rejected?"
-        title="Reject expense"
+        label={t("console.finance.expenses.reject.label")}
+        title={t("console.finance.expenses.reject.title")}
         tone="danger"
         onOpenChange={(open) => !open && setRejecting(null)}
         onSubmit={(note) =>
@@ -392,20 +446,33 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
 
 // --- recurring + vendors ---------------------------------------------------------------------------
 
-const RECURRING_COLUMNS: readonly ResourceColumn<RecurringExpenseView>[] = [
+const recurringColumns = (t: Translate): readonly ResourceColumn<RecurringExpenseView>[] => [
   {
     id: "description",
-    header: "Recurring expense",
+    header: t("console.finance.expenses.recurring.col.expense"),
     isPrimary: true,
     sortable: true,
     value: (r) => r.description,
   },
-  { id: "payee", header: "Payee", card: "subtitle", value: (r) => r.payee.name },
-  { id: "branch", header: "Cost centre", value: (r) => r.branch.name },
-  { id: "category", header: "Category", value: (r) => r.category.name },
+  {
+    id: "payee",
+    header: t("console.finance.expenses.col.payee"),
+    card: "subtitle",
+    value: (r) => r.payee.name,
+  },
+  {
+    id: "branch",
+    header: t("console.finance.expenses.col.costCentre"),
+    value: (r) => r.branch.name,
+  },
+  {
+    id: "category",
+    header: t("console.finance.expenses.col.category"),
+    value: (r) => r.category.name,
+  },
   {
     id: "total",
-    header: "Each",
+    header: t("console.finance.expenses.recurring.col.each"),
     align: "end",
     card: "field",
     value: (r) => r.total.amountMinor,
@@ -413,12 +480,12 @@ const RECURRING_COLUMNS: readonly ResourceColumn<RecurringExpenseView>[] = [
   },
   {
     id: "cadence",
-    header: "Every",
-    value: (r) => ({ monthly: "Month", quarterly: "Quarter", yearly: "Year" })[r.cadence],
+    header: t("console.finance.expenses.recurring.col.every"),
+    value: (r) => t(CADENCE_KEY[r.cadence]),
   },
   {
     id: "next",
-    header: "Next",
+    header: t("console.finance.expenses.recurring.col.next"),
     sortable: true,
     value: (r) => r.nextOn ?? "",
     cell: (r) =>
@@ -426,16 +493,24 @@ const RECURRING_COLUMNS: readonly ResourceColumn<RecurringExpenseView>[] = [
         r.nextOn ? (
           formatDate(r.nextOn)
         ) : (
-          "Ended"
+          t("console.finance.expenses.recurring.ended")
         )
       ) : (
-        <span className="text-muted">Paused</span>
+        <span className="text-muted">{t("console.finance.expenses.recurring.paused")}</span>
       ),
   },
-  { id: "generated", header: "Raised", align: "end", value: (r) => r.generated },
+  {
+    id: "generated",
+    header: t("console.finance.expenses.recurring.col.raised"),
+    align: "end",
+    value: (r) => r.generated,
+  },
 ];
 
 function RecurringTab() {
+  const t = useT();
+  const { toastError } = useCommerceToasts();
+  const RECURRING_COLUMNS = useMemo(() => recurringColumns(t), [t]);
   const list = useRecurringExpenses();
   const save = useSaveRecurringExpense();
   const manage = useFinanceCan("expenses.manage");
@@ -464,44 +539,63 @@ function RecurringTab() {
         endsOn: r.endsOn,
         active: !r.active,
       });
-      notify.success(r.active ? "Paused" : "Resumed", { description: r.description });
+      notify.success(
+        r.active
+          ? t("console.finance.expenses.recurring.toastPaused")
+          : t("console.finance.expenses.recurring.toastResumed"),
+        { description: r.description },
+      );
     } catch (e) {
       toastError(e);
     }
   };
   return (
     <ResourceTable
-      ariaLabel="Recurring expenses"
+      ariaLabel={t("console.finance.expenses.recurring.title")}
       columns={RECURRING_COLUMNS}
       csvFilename="recurring-expenses"
-      empty={{ title: "No recurring expenses", pictogram: "invoice" }}
+      empty={{ title: t("console.finance.expenses.recurring.empty"), pictogram: "invoice" }}
       getRowId={(r) => r.id}
       resource={resource}
       rowActions={
-        manage.can ? [{ id: "toggle", label: "Pause / resume", onAction: (r) => toggle(r) }] : []
+        manage.can
+          ? [
+              {
+                id: "toggle",
+                label: t("console.finance.expenses.recurring.toggle"),
+                onAction: (r) => toggle(r),
+              },
+            ]
+          : []
       }
-      searchPlaceholder="Description or payee"
+      searchPlaceholder={t("console.finance.expenses.recurring.search")}
     />
   );
 }
 
-const VENDOR_COLUMNS: readonly ResourceColumn<VendorView>[] = [
-  { id: "name", header: "Vendor", isPrimary: true, sortable: true, value: (v) => v.name },
+const vendorColumns = (t: Translate): readonly ResourceColumn<VendorView>[] => [
+  {
+    id: "name",
+    header: t("console.finance.expenses.vendors.col.vendor"),
+    isPrimary: true,
+    sortable: true,
+    value: (v) => v.name,
+  },
   {
     id: "trn",
-    header: "TRN / VAT no.",
+    header: t("console.finance.expenses.vendors.col.trn"),
     card: "subtitle",
     value: (v) => v.taxNumber ?? "",
     cell: (v) =>
       v.taxNumber ? (
         <span className="type-data">{v.taxNumber}</span>
       ) : (
-        <span className="text-muted">Not VAT-registered</span>
+        <span className="text-muted">{t("console.finance.expenses.vendors.notVatRegistered")}</span>
       ),
   },
   {
     id: "owed",
-    header: "Owed",
+    header: t("console.finance.expenses.vendors.col.owed"),
     align: "end",
     sortable: true,
     card: "field",
@@ -511,6 +605,8 @@ const VENDOR_COLUMNS: readonly ResourceColumn<VendorView>[] = [
 ];
 
 function VendorsTab({ setup }: { setup: FinanceSetup }) {
+  const t = useT();
+  const VENDOR_COLUMNS = useMemo(() => vendorColumns(t), [t]);
   const resource = useResource<VendorView>({
     noun: "vendor",
     plural: "vendors",
@@ -526,17 +622,17 @@ function VendorsTab({ setup }: { setup: FinanceSetup }) {
   return (
     <div className="space-y-6">
       <ResourceTable
-        ariaLabel="Vendors"
+        ariaLabel={t("console.finance.expenses.vendors.title")}
         columns={VENDOR_COLUMNS}
         csvFilename="vendors"
-        empty={{ title: "No vendors", pictogram: "invoice" }}
+        empty={{ title: t("console.finance.expenses.vendors.empty"), pictogram: "invoice" }}
         getRowId={(v) => v.id}
         resource={resource}
-        searchPlaceholder="Vendor or TRN"
+        searchPlaceholder={t("console.finance.expenses.vendors.search")}
       />
       <section aria-labelledby="exp-cats">
         <h2 className="type-h3 mb-2" id="exp-cats">
-          Categories
+          {t("console.finance.expenses.vendors.categories")}
         </h2>
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {setup.categories.map((c) => (
@@ -551,7 +647,9 @@ function VendorsTab({ setup }: { setup: FinanceSetup }) {
                 </span>
               </span>
               <span className="type-small text-muted">
-                {c.vatReclaimable ? "VAT reclaimable" : "No VAT reclaim"}
+                {c.vatReclaimable
+                  ? t("console.finance.expenses.vendors.vatReclaimable")
+                  : t("console.finance.expenses.vendors.noVatReclaim")}
               </span>
             </li>
           ))}
@@ -564,6 +662,7 @@ function VendorsTab({ setup }: { setup: FinanceSetup }) {
 // --- the page ---------------------------------------------------------------------------------------
 
 export function ExpensesView() {
+  const t = useT();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const setup = useFinanceSetup();
@@ -575,18 +674,18 @@ export function ExpensesView() {
 
   if (!view.can && !submit.can)
     return (
-      <PageShell title="Expenses" variant="list">
-        <NoAccess what="expenses" />
+      <PageShell title={t("console.finance.expenses.title")} variant="list">
+        <NoAccess what={t("console.finance.expenses.noAccessWhat")} />
       </PageShell>
     );
 
   const primary =
     tab === "recurring" && manage.can
-      ? { label: "New recurring expense", to: `${BASE}/recurring/new` }
+      ? { label: t("console.finance.expenses.newRecurring"), to: `${BASE}/recurring/new` }
       : tab === "vendors" && manage.can
-        ? { label: "Add vendor", to: `${BASE}/vendors/new` }
+        ? { label: t("console.finance.expenses.addVendor"), to: `${BASE}/vendors/new` }
         : submit.can
-          ? { label: tab === "expenses" ? "New expense" : "New expense", to: `${BASE}/new` }
+          ? { label: t("console.finance.expenses.newExpense"), to: `${BASE}/new` }
           : null;
 
   return (
@@ -596,7 +695,7 @@ export function ExpensesView() {
           <ModuleChip module="M11" status="live" />
           {tab === "vendors" && manage.can ? (
             <Button variant="secondary" onPress={() => void navigate(`${BASE}/categories/new`)}>
-              Add category
+              {t("console.finance.expenses.addCategory")}
             </Button>
           ) : null}
           {primary ? (
@@ -608,27 +707,36 @@ export function ExpensesView() {
       }
       description={
         s
-          ? `Bills and reimbursements, per branch. Over ${formatMoney({ amountMinor: s.policy.approvalThresholdMinor, currency: s.currency })} an owner or admin approves; a receipt is required over ${formatMoney({ amountMinor: s.policy.receiptRequiredOverMinor, currency: s.currency })}.`
-          : "Bills and reimbursements, per branch."
+          ? t("console.finance.expenses.descriptionPolicy", {
+              threshold: formatMoney({
+                amountMinor: s.policy.approvalThresholdMinor,
+                currency: s.currency,
+              }),
+              receipt: formatMoney({
+                amountMinor: s.policy.receiptRequiredOverMinor,
+                currency: s.currency,
+              }),
+            })
+          : t("console.finance.expenses.description")
       }
-      title="Expenses"
+      title={t("console.finance.expenses.title")}
       variant="list"
     >
       {setup.isError ? (
         <ErrorNote error={setup.error} onRetry={() => void setup.refetch()} />
       ) : !s ? (
-        <RowsSkeleton label="Loading expenses" rows={8} />
+        <RowsSkeleton label={t("console.finance.expenses.loading")} rows={8} />
       ) : !view.can ? (
         <ExpensesTab setup={s} />
       ) : (
         <PageTabs
-          ariaLabel="Expense views"
+          ariaLabel={t("console.finance.expenses.views")}
           value={tab}
           onChange={(k) => setParams(k === "expenses" ? {} : { tab: String(k) }, { replace: true })}
           tabs={[
-            { id: "expenses", label: "Expenses" },
-            { id: "recurring", label: "Recurring" },
-            { id: "vendors", label: "Vendors & categories" },
+            { id: "expenses", label: t("console.finance.expenses.tab.expenses") },
+            { id: "recurring", label: t("console.finance.expenses.tab.recurring") },
+            { id: "vendors", label: t("console.finance.expenses.tab.vendors") },
           ]}
         >
           <PageTabs.Panel className="pt-4" id="expenses">
@@ -649,36 +757,39 @@ export function ExpensesView() {
 // --- detail ------------------------------------------------------------------------------------------
 
 export function ExpenseDetailRoute() {
+  const t = useT();
   const { id } = useParams();
   return (
-    <RouteDrawer ariaLabel="Expense" size="md">
+    <RouteDrawer ariaLabel={t("console.finance.expenses.detail.title")} size="md">
       <ExpenseDetail id={id} />
     </RouteDrawer>
   );
 }
 
 function ExpenseDetail({ id }: { id: string | undefined }) {
+  const t = useT();
+  const { runBulk } = useCommerceToasts();
   const q = useExpenses();
   const decide = useDecideExpenses();
   const pay = usePayExpenses();
   const [rejecting, setRejecting] = useState(false);
   if (q.isError)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Expense">
+      <ResourceDrawer cancelLabel={CLOSE(t)} title={t("console.finance.expenses.detail.title")}>
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </ResourceDrawer>
     );
   if (!q.data)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Expense">
-        <RowsSkeleton label="Loading expense" rows={6} />
+      <ResourceDrawer cancelLabel={CLOSE(t)} title={t("console.finance.expenses.detail.title")}>
+        <RowsSkeleton label={t("console.finance.expenses.detail.loading")} rows={6} />
       </ResourceDrawer>
     );
   const e = q.data.find((x) => x.id === id);
   if (!e)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Expense">
-        <p className="text-muted">This expense doesn&apos;t exist or you can&apos;t see it.</p>
+      <ResourceDrawer cancelLabel={CLOSE(t)} title={t("console.finance.expenses.detail.title")}>
+        <p className="text-muted">{t("console.finance.expenses.detail.notFound")}</p>
       </ResourceDrawer>
     );
   const approveIt = async () => {
@@ -691,14 +802,21 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
   return (
     <>
       <ResourceDrawer
-        cancelLabel="Close"
+        cancelLabel={CLOSE(t)}
         meta={<ExpenseStatusPill status={e.status} />}
         primary={
           e.status === "submitted" && e.can.decide
-            ? { label: "Approve", isPending: decide.isPending, onPress: () => void approveIt() }
+            ? {
+                label: t("console.finance.expenses.action.approve"),
+                isPending: decide.isPending,
+                onPress: () => void approveIt(),
+              }
             : e.status === "approved" && e.can.pay
               ? {
-                  label: e.payee.kind === "staff" ? "Mark reimbursed" : "Mark paid",
+                  label:
+                    e.payee.kind === "staff"
+                      ? t("console.finance.expenses.action.markReimbursed")
+                      : t("console.finance.expenses.action.markPaid"),
                   isPending: pay.isPending,
                   onPress: () =>
                     void runBulk(
@@ -710,7 +828,13 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
         }
         secondary={
           e.status === "submitted" && e.can.decide
-            ? [{ label: "Reject", variant: "danger-soft", onPress: () => setRejecting(true) }]
+            ? [
+                {
+                  label: t("console.finance.expenses.action.reject"),
+                  variant: "danger-soft",
+                  onPress: () => setRejecting(true),
+                },
+              ]
             : undefined
         }
         subtitle={`${e.payee.name} · ${e.branch.name}`}
@@ -727,21 +851,41 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
           ) : null}
           <DrawerFacts
             items={[
-              { label: "Description", value: e.description, wide: true },
-              { label: "Incurred", value: formatDate(e.incurredOn) },
-              { label: "Category", value: e.category.name },
-              { label: "Cost centre", value: e.branch.name },
               {
-                label: "Payee",
-                value: `${e.payee.name} (${e.payee.kind === "staff" ? "reimbursement" : "vendor"})`,
+                label: t("console.finance.expenses.detail.description"),
+                value: e.description,
+                wide: true,
               },
-              { label: "Net", value: money(e.net) },
-              { label: `VAT ${percentBps(e.vatRateBps)}`, value: money(e.vat) },
-              { label: "Total", value: <strong>{money(e.total)}</strong> },
-              { label: "VAT reclaim", value: e.vatReclaimReason },
+              {
+                label: t("console.finance.expenses.detail.incurred"),
+                value: formatDate(e.incurredOn),
+              },
+              { label: t("console.finance.expenses.detail.category"), value: e.category.name },
+              { label: t("console.finance.expenses.detail.costCentre"), value: e.branch.name },
+              {
+                label: t("console.finance.expenses.detail.payee"),
+                value: t(
+                  e.payee.kind === "staff"
+                    ? "console.finance.expenses.detail.payeeStaff"
+                    : "console.finance.expenses.detail.payeeVendor",
+                  { name: e.payee.name },
+                ),
+              },
+              { label: t("console.finance.expenses.detail.net"), value: money(e.net) },
+              {
+                label: t("console.finance.expenses.detail.vatRate", {
+                  rate: percentBps(e.vatRateBps),
+                }),
+                value: money(e.vat),
+              },
+              {
+                label: t("console.finance.expenses.detail.total"),
+                value: <strong>{money(e.total)}</strong>,
+              },
+              { label: t("console.finance.expenses.detail.vatReclaim"), value: e.vatReclaimReason },
             ]}
           />
-          <DrawerSection title="Receipt">
+          <DrawerSection title={t("console.finance.expenses.detail.receipt")}>
             {e.receipt ? (
               <p className="inline-flex items-center gap-1.5">
                 <Paperclip aria-hidden className="size-4" />
@@ -749,23 +893,41 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
                 <span className="type-small text-muted">({e.receipt.fileId})</span>
               </p>
             ) : (
-              <p className="text-muted">No receipt attached.</p>
+              <p className="text-muted">{t("console.finance.expenses.detail.noReceipt")}</p>
             )}
           </DrawerSection>
-          <DrawerSection title="History">
+          <DrawerSection title={t("console.finance.expenses.detail.history")}>
             <DrawerFacts
               items={[
                 {
-                  label: "Submitted",
+                  label: t("console.finance.expenses.detail.submitted"),
                   value: `${e.submittedByName} · ${formatDateTime(e.submittedAt)}`,
                 },
                 {
-                  label: "Decided",
+                  label: t("console.finance.expenses.detail.decided"),
                   value: e.decidedAt ? `${e.decidedByName} · ${formatDateTime(e.decidedAt)}` : "—",
                 },
-                { label: "Paid", value: e.paidAt ? formatDateTime(e.paidAt) : "—" },
-                ...(e.decisionNote ? [{ label: "Note", value: e.decisionNote, wide: true }] : []),
-                ...(e.recurringId ? [{ label: "Raised by", value: "A recurring expense" }] : []),
+                {
+                  label: t("console.finance.expenses.detail.paid"),
+                  value: e.paidAt ? formatDateTime(e.paidAt) : "—",
+                },
+                ...(e.decisionNote
+                  ? [
+                      {
+                        label: t("console.finance.expenses.detail.note"),
+                        value: e.decisionNote,
+                        wide: true,
+                      },
+                    ]
+                  : []),
+                ...(e.recurringId
+                  ? [
+                      {
+                        label: t("console.finance.expenses.detail.raisedBy"),
+                        value: t("console.finance.expenses.detail.raisedByRecurring"),
+                      },
+                    ]
+                  : []),
               ]}
             />
           </DrawerSection>
@@ -773,11 +935,11 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
       </ResourceDrawer>
       <NotePrompt
         required
-        confirmLabel="Reject expense"
-        description="The submitter sees this note."
+        confirmLabel={t("console.finance.expenses.reject.title")}
+        description={t("console.finance.expenses.reject.description")}
         isOpen={rejecting}
-        label="Why is it rejected?"
-        title="Reject expense"
+        label={t("console.finance.expenses.reject.label")}
+        title={t("console.finance.expenses.reject.title")}
         tone="danger"
         onOpenChange={setRejecting}
         onSubmit={(note) =>
@@ -818,10 +980,11 @@ function ReceiptSlot({
   onChange: (f: FileRef | null) => void;
   error?: string;
 }) {
+  const t = useT();
   return (
     <div className="space-y-1.5" data-field="receipt">
       <label className="type-label block" htmlFor="expense-receipt">
-        Receipt or tax invoice
+        {t("console.finance.expenses.receipt.label")}
       </label>
       <input
         accept="application/pdf,image/*"
@@ -846,129 +1009,159 @@ function ReceiptSlot({
       />
       <p className="type-small text-muted" id="expense-receipt-help">
         {value
-          ? `Attached: ${value.name}`
-          : "PDF or photo. VAT is only reclaimable with the supplier's tax invoice."}
+          ? t("console.finance.expenses.receipt.attached", { name: value.name })
+          : t("console.finance.expenses.receipt.help")}
       </p>
       {error ? <p className="type-small text-danger">{error}</p> : null}
     </div>
   );
 }
 
-const expenseFlow = defineCreateFlow<ExpenseValues, FinanceSetup>({
-  id: "finance.expense.submit",
-  resource: "expenses",
-  tier: "drawer",
-  module: "M11",
-  title: "New expense",
-  description: "A vendor bill or a staff reimbursement. It waits for someone else to approve it.",
-  submitLabel: "Submit expense",
-  review: true,
-  initialValues: () => ({
-    branchScopeId: null,
-    categoryId: null,
-    payee: null,
-    description: "",
-    incurredOn: today(),
-    totalMinor: null,
-    vatRate: "ae",
-    receipt: null,
-    idempotencyKey: newIdempotencyKey(),
-  }),
-  steps: [
-    {
-      id: "what",
-      title: "Expense",
-      fields: (s) => [
-        {
-          name: "branchScopeId",
-          label: "Cost centre (branch)",
-          kind: "select",
-          required: true,
-          options: s.branches.map((b) => ({ id: b.id, label: b.name })),
+const expenseFlow = (t: Translate) =>
+  defineCreateFlow<ExpenseValues, FinanceSetup>({
+    id: "finance.expense.submit",
+    resource: "expenses",
+    tier: "drawer",
+    module: "M11",
+    title: t("console.finance.expenses.flow.title"),
+    description: t("console.finance.expenses.flow.description"),
+    submitLabel: t("console.finance.expenses.flow.submit"),
+    review: true,
+    initialValues: () => ({
+      branchScopeId: null,
+      categoryId: null,
+      payee: null,
+      description: "",
+      incurredOn: today(),
+      totalMinor: null,
+      vatRate: "ae",
+      receipt: null,
+      idempotencyKey: newIdempotencyKey(),
+    }),
+    steps: [
+      {
+        id: "what",
+        title: t("console.finance.expenses.flow.stepExpense"),
+        fields: (s) => [
+          {
+            name: "branchScopeId",
+            label: t("console.finance.expenses.field.costCentreBranch"),
+            kind: "select",
+            required: true,
+            options: s.branches.map((b) => ({ id: b.id, label: b.name })),
+          },
+          {
+            name: "categoryId",
+            label: t("console.finance.expenses.field.category"),
+            kind: "select",
+            required: true,
+            options: s.categories.map((c) => ({ id: c.id, label: c.name })),
+          },
+          {
+            name: "payee",
+            label: t("console.finance.expenses.field.payee"),
+            kind: "select",
+            required: true,
+            wide: true,
+            description: t("console.finance.expenses.field.payeeHelp"),
+            options: payeeOptions(t, s),
+          },
+          {
+            name: "description",
+            label: t("console.finance.expenses.field.description"),
+            kind: "text",
+            required: true,
+            wide: true,
+          },
+          {
+            name: "incurredOn",
+            label: t("console.finance.expenses.field.incurredOn"),
+            kind: "date",
+            required: true,
+          },
+        ],
+        validate: (v) => {
+          const e: Record<string, string> = {};
+          if (v.description.trim().length < 3)
+            e.description = t("console.finance.expenses.error.min3");
+          if (v.incurredOn && v.incurredOn > today())
+            e.incurredOn = t("console.finance.expenses.error.future");
+          return e;
         },
-        {
-          name: "categoryId",
-          label: "Category",
-          kind: "select",
-          required: true,
-          options: s.categories.map((c) => ({ id: c.id, label: c.name })),
-        },
-        {
-          name: "payee",
-          label: "Payee",
-          kind: "select",
-          required: true,
-          wide: true,
-          description: "A vendor you owe, or a staff member who paid out of pocket.",
-          options: payeeOptions(s),
-        },
-        { name: "description", label: "Description", kind: "text", required: true, wide: true },
-        { name: "incurredOn", label: "Date incurred", kind: "date", required: true },
-      ],
-      validate: (v) => {
-        const e: Record<string, string> = {};
-        if (v.description.trim().length < 3) e.description = "At least 3 characters.";
-        if (v.incurredOn && v.incurredOn > today()) e.incurredOn = "Can't be in the future.";
-        return e;
       },
-    },
-    {
-      id: "amount",
-      title: "Amount & receipt",
-      fields: (s) => [
-        {
-          name: "totalMinor",
-          label: "Total incl. VAT",
-          kind: "money",
-          currency: s.currency,
-          required: true,
+      {
+        id: "amount",
+        title: t("console.finance.expenses.flow.stepAmount"),
+        fields: (s) => [
+          {
+            name: "totalMinor",
+            label: t("console.finance.expenses.field.totalInclVat"),
+            kind: "money",
+            currency: s.currency,
+            required: true,
+          },
+          {
+            name: "vatRate",
+            label: t("console.finance.expenses.field.vat"),
+            kind: "select",
+            required: true,
+            options: s.vatRates.map((r) => ({ id: r.id, label: r.label })),
+          },
+        ],
+        render: ({ values, set, errors, showErrors }) => (
+          <ReceiptSlot
+            error={showErrors ? errors.receipt : undefined}
+            value={values.receipt}
+            onChange={(f) => set("receipt", f)}
+          />
+        ),
+        validate: (v, s) => {
+          const e: Record<string, string> = {};
+          if (v.totalMinor !== null && v.totalMinor <= 0)
+            e.totalMinor = t("console.finance.expenses.error.positive");
+          if ((v.totalMinor ?? 0) > s.policy.receiptRequiredOverMinor && !v.receipt)
+            e.receipt = t("console.finance.expenses.error.receiptRequired", {
+              amount: formatMoney({
+                amountMinor: s.policy.receiptRequiredOverMinor,
+                currency: s.currency,
+              }),
+            });
+          return e;
         },
-        {
-          name: "vatRate",
-          label: "VAT",
-          kind: "select",
-          required: true,
-          options: s.vatRates.map((r) => ({ id: r.id, label: r.label })),
+        summarize: (v, s) => {
+          if (v.totalMinor === null) return [];
+          const { netMinor, vatMinor } = expenseVat(v.totalMinor, rateOf(s, v.vatRate));
+          const m = (n: number) => formatMoney({ amountMinor: n, currency: s.currency });
+          return [
+            { label: t("console.finance.expenses.summary.net"), value: m(netMinor) },
+            { label: t("console.finance.expenses.summary.vat"), value: m(vatMinor) },
+            {
+              label: t("console.finance.expenses.summary.receipt"),
+              value: v.receipt?.name ?? t("console.finance.expenses.none"),
+            },
+            ...(v.totalMinor > s.policy.approvalThresholdMinor
+              ? [
+                  {
+                    label: t("console.finance.expenses.summary.approval"),
+                    value: t("console.finance.expenses.summary.overThreshold"),
+                  },
+                ]
+              : []),
+          ];
         },
-      ],
-      render: ({ values, set, errors, showErrors }) => (
-        <ReceiptSlot
-          error={showErrors ? errors.receipt : undefined}
-          value={values.receipt}
-          onChange={(f) => set("receipt", f)}
-        />
-      ),
-      validate: (v, s) => {
-        const e: Record<string, string> = {};
-        if (v.totalMinor !== null && v.totalMinor <= 0) e.totalMinor = "Enter a positive amount.";
-        if ((v.totalMinor ?? 0) > s.policy.receiptRequiredOverMinor && !v.receipt)
-          e.receipt = `A receipt is required over ${formatMoney({ amountMinor: s.policy.receiptRequiredOverMinor, currency: s.currency })}.`;
-        return e;
       },
-      summarize: (v, s) => {
-        if (v.totalMinor === null) return [];
-        const { netMinor, vatMinor } = expenseVat(v.totalMinor, rateOf(s, v.vatRate));
-        const m = (n: number) => formatMoney({ amountMinor: n, currency: s.currency });
-        return [
-          { label: "Net", value: m(netMinor) },
-          { label: "VAT", value: m(vatMinor) },
-          { label: "Receipt", value: v.receipt?.name ?? "None" },
-          ...(v.totalMinor > s.policy.approvalThresholdMinor
-            ? [{ label: "Approval", value: "Over the threshold — an owner or admin approves" }]
-            : []),
-        ];
-      },
-    },
-  ],
-});
+    ],
+  });
 
 export function ExpenseCreateRoute() {
+  const t = useT();
+  const flow = useMemo(() => expenseFlow(t), [t]);
   const setup = useFinanceSetup();
   const submit = useSubmitExpense();
   return (
     <CreateFlow
       data={setup.data}
-      flow={expenseFlow}
+      flow={flow}
       onSubmit={async (v) => {
         const s = setup.data!;
         const e = await submit.mutateAsync({
@@ -982,9 +1175,12 @@ export function ExpenseCreateRoute() {
           vatRateBps: rateOf(s, v.vatRate),
           receipt: v.receipt,
         });
-        notify.success(`${e.number} submitted`, {
+        notify.success(t("console.finance.expenses.toast.submitted", { number: e.number }), {
           description: e.vat.amountMinor
-            ? `VAT ${money(e.vat)} — ${e.vatReclaimReason.toLowerCase()}`
+            ? t("console.finance.expenses.toast.submittedVat", {
+                vat: money(e.vat),
+                reason: e.vatReclaimReason.toLowerCase(),
+              })
             : e.description,
         });
         return { to: BASE };
@@ -1008,107 +1204,122 @@ interface RecurringValues extends Record<string, unknown> {
   idempotencyKey: string;
 }
 
-const recurringFlow = defineCreateFlow<RecurringValues, FinanceSetup>({
-  id: "finance.expense.recurring",
-  resource: "expenses",
-  tier: "drawer",
-  module: "M11",
-  title: "New recurring expense",
-  description:
-    "Rent, hire and subscriptions: an expense is raised each period and still goes through approval.",
-  submitLabel: "Create",
-  review: true,
-  initialValues: () => ({
-    branchScopeId: null,
-    categoryId: null,
-    payee: null,
-    description: "",
-    totalMinor: null,
-    vatRate: "ae",
-    cadence: "monthly",
-    startsOn: today(),
-    endsOn: null,
-    idempotencyKey: newIdempotencyKey(),
-  }),
-  steps: [
-    {
-      id: "details",
-      title: "Details",
-      fields: (s) => [
-        { name: "description", label: "Description", kind: "text", required: true, wide: true },
-        {
-          name: "payee",
-          label: "Payee",
-          kind: "select",
-          required: true,
-          wide: true,
-          options: payeeOptions(s),
+const recurringFlow = (t: Translate) =>
+  defineCreateFlow<RecurringValues, FinanceSetup>({
+    id: "finance.expense.recurring",
+    resource: "expenses",
+    tier: "drawer",
+    module: "M11",
+    title: t("console.finance.expenses.recurringFlow.title"),
+    description: t("console.finance.expenses.recurringFlow.description"),
+    submitLabel: t("console.finance.expenses.recurringFlow.submit"),
+    review: true,
+    initialValues: () => ({
+      branchScopeId: null,
+      categoryId: null,
+      payee: null,
+      description: "",
+      totalMinor: null,
+      vatRate: "ae",
+      cadence: "monthly",
+      startsOn: today(),
+      endsOn: null,
+      idempotencyKey: newIdempotencyKey(),
+    }),
+    steps: [
+      {
+        id: "details",
+        title: t("console.finance.expenses.recurringFlow.stepDetails"),
+        fields: (s) => [
+          {
+            name: "description",
+            label: t("console.finance.expenses.field.description"),
+            kind: "text",
+            required: true,
+            wide: true,
+          },
+          {
+            name: "payee",
+            label: t("console.finance.expenses.field.payee"),
+            kind: "select",
+            required: true,
+            wide: true,
+            options: payeeOptions(t, s),
+          },
+          {
+            name: "branchScopeId",
+            label: t("console.finance.expenses.field.costCentre"),
+            kind: "select",
+            required: true,
+            options: s.branches.map((b) => ({ id: b.id, label: b.name })),
+          },
+          {
+            name: "categoryId",
+            label: t("console.finance.expenses.field.category"),
+            kind: "select",
+            required: true,
+            options: s.categories.map((c) => ({ id: c.id, label: c.name })),
+          },
+          {
+            name: "totalMinor",
+            label: t("console.finance.expenses.field.eachTime"),
+            kind: "money",
+            currency: s.currency,
+            required: true,
+          },
+          {
+            name: "vatRate",
+            label: t("console.finance.expenses.field.vat"),
+            kind: "select",
+            required: true,
+            options: s.vatRates.map((r) => ({ id: r.id, label: r.label })),
+          },
+          {
+            name: "cadence",
+            label: t("console.finance.expenses.field.every"),
+            kind: "select",
+            required: true,
+            options: (["monthly", "quarterly", "yearly"] as const).map((id) => ({
+              id,
+              label: t(CADENCE_KEY[id]),
+            })),
+          },
+          {
+            name: "startsOn",
+            label: t("console.finance.expenses.field.firstOn"),
+            kind: "date",
+            required: true,
+          },
+          {
+            name: "endsOn",
+            label: t("console.finance.expenses.field.endsOn"),
+            kind: "date",
+            description: t("console.finance.expenses.field.endsOnHelp"),
+          },
+        ],
+        validate: (v) => {
+          const e: Record<string, string> = {};
+          if (v.description.trim().length < 3)
+            e.description = t("console.finance.expenses.error.min3");
+          if (v.totalMinor !== null && v.totalMinor <= 0)
+            e.totalMinor = t("console.finance.expenses.error.positive");
+          if (v.endsOn && v.startsOn && v.endsOn < v.startsOn)
+            e.endsOn = t("console.finance.expenses.error.endsBeforeStart");
+          return e;
         },
-        {
-          name: "branchScopeId",
-          label: "Cost centre",
-          kind: "select",
-          required: true,
-          options: s.branches.map((b) => ({ id: b.id, label: b.name })),
-        },
-        {
-          name: "categoryId",
-          label: "Category",
-          kind: "select",
-          required: true,
-          options: s.categories.map((c) => ({ id: c.id, label: c.name })),
-        },
-        {
-          name: "totalMinor",
-          label: "Each time, incl. VAT",
-          kind: "money",
-          currency: s.currency,
-          required: true,
-        },
-        {
-          name: "vatRate",
-          label: "VAT",
-          kind: "select",
-          required: true,
-          options: s.vatRates.map((r) => ({ id: r.id, label: r.label })),
-        },
-        {
-          name: "cadence",
-          label: "Every",
-          kind: "select",
-          required: true,
-          options: [
-            { id: "monthly", label: "Month" },
-            { id: "quarterly", label: "Quarter" },
-            { id: "yearly", label: "Year" },
-          ],
-        },
-        { name: "startsOn", label: "First on", kind: "date", required: true },
-        {
-          name: "endsOn",
-          label: "Ends on",
-          kind: "date",
-          description: "Optional — leave empty to keep going.",
-        },
-      ],
-      validate: (v) => {
-        const e: Record<string, string> = {};
-        if (v.description.trim().length < 3) e.description = "At least 3 characters.";
-        if (v.totalMinor !== null && v.totalMinor <= 0) e.totalMinor = "Enter a positive amount.";
-        if (v.endsOn && v.startsOn && v.endsOn < v.startsOn) e.endsOn = "Ends before it starts.";
-        return e;
       },
-    },
-  ],
-});
+    ],
+  });
 
 export function RecurringCreateRoute() {
+  const t = useT();
+  const flow = useMemo(() => recurringFlow(t), [t]);
   const setup = useFinanceSetup();
   const save = useSaveRecurringExpense();
   return (
     <CreateFlow
       data={setup.data}
-      flow={recurringFlow}
+      flow={flow}
       onSubmit={async (v) => {
         const r = await save.mutateAsync({
           idempotencyKey: v.idempotencyKey,
@@ -1122,8 +1333,10 @@ export function RecurringCreateRoute() {
           startsOn: v.startsOn!,
           endsOn: v.endsOn || null,
         });
-        notify.success("Recurring expense created", {
-          description: r.nextOn ? `Next on ${formatDate(r.nextOn)}` : r.description,
+        notify.success(t("console.finance.expenses.toast.recurringCreated"), {
+          description: r.nextOn
+            ? t("console.finance.expenses.toast.nextOn", { date: formatDate(r.nextOn) })
+            : r.description,
         });
         return { to: `${BASE}?tab=recurring` };
       }}
@@ -1140,59 +1353,67 @@ interface VendorValues extends Record<string, unknown> {
   idempotencyKey: string;
 }
 
-const vendorFlow = defineCreateFlow<VendorValues, FinanceSetup>({
-  id: "finance.vendor.create",
-  resource: "expenses",
-  tier: "drawer",
-  module: "M11",
-  title: "Add vendor",
-  submitLabel: "Add vendor",
-  review: false,
-  draft: false,
-  initialValues: () => ({
-    name: "",
-    taxNumber: "",
-    defaultCategoryId: null,
-    idempotencyKey: newIdempotencyKey(),
-  }),
-  steps: [
-    {
-      id: "vendor",
-      title: "Vendor",
-      fields: (s) => [
-        { name: "name", label: "Name", kind: "text", required: true, wide: true },
-        {
-          name: "taxNumber",
-          label: "TRN / VAT number",
-          kind: "text",
-          description:
-            "15 digits. Leave empty if the supplier isn't VAT-registered — its VAT can't be reclaimed.",
+const vendorFlow = (t: Translate) =>
+  defineCreateFlow<VendorValues, FinanceSetup>({
+    id: "finance.vendor.create",
+    resource: "expenses",
+    tier: "drawer",
+    module: "M11",
+    title: t("console.finance.expenses.addVendor"),
+    submitLabel: t("console.finance.expenses.addVendor"),
+    review: false,
+    draft: false,
+    initialValues: () => ({
+      name: "",
+      taxNumber: "",
+      defaultCategoryId: null,
+      idempotencyKey: newIdempotencyKey(),
+    }),
+    steps: [
+      {
+        id: "vendor",
+        title: t("console.finance.expenses.vendorFlow.step"),
+        fields: (s) => [
+          {
+            name: "name",
+            label: t("console.finance.expenses.field.name"),
+            kind: "text",
+            required: true,
+            wide: true,
+          },
+          {
+            name: "taxNumber",
+            label: t("console.finance.expenses.field.trn"),
+            kind: "text",
+            description: t("console.finance.expenses.field.trnHelp"),
+          },
+          {
+            name: "defaultCategoryId",
+            label: t("console.finance.expenses.field.usualCategory"),
+            kind: "select",
+            options: s.categories.map((c) => ({ id: c.id, label: c.name })),
+          },
+        ],
+        validate: (v) => {
+          const e: Record<string, string> = {};
+          if (v.name.trim().length < 2) e.name = t("console.finance.expenses.error.min2");
+          const trn = v.taxNumber.replace(/\s+/g, "");
+          if (trn && !/^\d{15}$/.test(trn)) e.taxNumber = t("console.finance.expenses.error.trn");
+          return e;
         },
-        {
-          name: "defaultCategoryId",
-          label: "Usual category",
-          kind: "select",
-          options: s.categories.map((c) => ({ id: c.id, label: c.name })),
-        },
-      ],
-      validate: (v) => {
-        const e: Record<string, string> = {};
-        if (v.name.trim().length < 2) e.name = "At least 2 characters.";
-        const trn = v.taxNumber.replace(/\s+/g, "");
-        if (trn && !/^\d{15}$/.test(trn)) e.taxNumber = "15 digits.";
-        return e;
       },
-    },
-  ],
-});
+    ],
+  });
 
 export function VendorCreateRoute() {
+  const t = useT();
+  const flow = useMemo(() => vendorFlow(t), [t]);
   const setup = useFinanceSetup();
   const save = useSaveVendor();
   return (
     <CreateFlow
       data={setup.data}
-      flow={vendorFlow}
+      flow={flow}
       onSubmit={async (v) => {
         const r = await save.mutateAsync({
           idempotencyKey: v.idempotencyKey,
@@ -1200,7 +1421,7 @@ export function VendorCreateRoute() {
           taxNumber: v.taxNumber.replace(/\s+/g, "") || null,
           defaultCategoryId: (v.defaultCategoryId as ExpenseCategoryId | null) ?? null,
         });
-        notify.success("Vendor added", { description: r.name });
+        notify.success(t("console.finance.expenses.toast.vendorAdded"), { description: r.name });
         return { to: `${BASE}?tab=vendors` };
       }}
     />
@@ -1214,50 +1435,63 @@ interface CategoryValues extends Record<string, unknown> {
   idempotencyKey: string;
 }
 
-const categoryFlow = defineCreateFlow<CategoryValues, FinanceSetup>({
-  id: "finance.category.create",
-  resource: "expenses",
-  tier: "drawer",
-  module: "M11",
-  title: "Add expense category",
-  submitLabel: "Add category",
-  review: false,
-  draft: false,
-  initialValues: () => ({
-    name: "",
-    code: "",
-    vatReclaimable: true,
-    idempotencyKey: newIdempotencyKey(),
-  }),
-  steps: [
-    {
-      id: "category",
-      title: "Category",
-      fields: () => [
-        { name: "name", label: "Name", kind: "text", required: true },
-        {
-          name: "code",
-          label: "Ledger code",
-          kind: "text",
-          required: true,
-          description:
-            "Lowercase and _, e.g. pool_chemicals. Postings go to expense:<code>; it can't change later.",
-        },
-        { name: "vatReclaimable", label: "Input VAT is reclaimable", kind: "switch" },
-      ],
-      validate: (v): Record<string, string> =>
-        /^[a-z][a-z_]{1,39}$/.test(v.code.trim()) ? {} : { code: "Lowercase letters and _ only." },
-    },
-  ],
-});
+const categoryFlow = (t: Translate) =>
+  defineCreateFlow<CategoryValues, FinanceSetup>({
+    id: "finance.category.create",
+    resource: "expenses",
+    tier: "drawer",
+    module: "M11",
+    title: t("console.finance.expenses.categoryFlow.title"),
+    submitLabel: t("console.finance.expenses.addCategory"),
+    review: false,
+    draft: false,
+    initialValues: () => ({
+      name: "",
+      code: "",
+      vatReclaimable: true,
+      idempotencyKey: newIdempotencyKey(),
+    }),
+    steps: [
+      {
+        id: "category",
+        title: t("console.finance.expenses.categoryFlow.step"),
+        fields: () => [
+          {
+            name: "name",
+            label: t("console.finance.expenses.field.name"),
+            kind: "text",
+            required: true,
+          },
+          {
+            name: "code",
+            label: t("console.finance.expenses.field.ledgerCode"),
+            kind: "text",
+            required: true,
+            description: t("console.finance.expenses.field.ledgerCodeHelp"),
+          },
+          {
+            name: "vatReclaimable",
+            label: t("console.finance.expenses.field.vatReclaimable"),
+            kind: "switch",
+          },
+        ],
+        validate: (v): Record<string, string> =>
+          /^[a-z][a-z_]{1,39}$/.test(v.code.trim())
+            ? {}
+            : { code: t("console.finance.expenses.error.code") },
+      },
+    ],
+  });
 
 export function CategoryCreateRoute() {
+  const t = useT();
+  const flow = useMemo(() => categoryFlow(t), [t]);
   const setup = useFinanceSetup();
   const save = useSaveExpenseCategory();
   return (
     <CreateFlow
       data={setup.data}
-      flow={categoryFlow}
+      flow={flow}
       onSubmit={async (v) => {
         const c = await save.mutateAsync({
           idempotencyKey: v.idempotencyKey,
@@ -1265,7 +1499,7 @@ export function CategoryCreateRoute() {
           code: v.code.trim(),
           vatReclaimable: v.vatReclaimable,
         });
-        notify.success("Category added", { description: c.name });
+        notify.success(t("console.finance.expenses.toast.categoryAdded"), { description: c.name });
         return { to: `${BASE}?tab=vendors` };
       }}
     />

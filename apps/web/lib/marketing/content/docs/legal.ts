@@ -1,5 +1,6 @@
 /**
- * `legal` documents: terms of service, privacy policy, data processing agreement, cookie policy.
+ * `legal` documents: terms of service, privacy policy, data processing agreement, cookie policy,
+ * and how to delete an account (the Play / App Store account-deletion page).
  *
  * DRAFTS FOR COUNSEL REVIEW (2026-09-29). Every page opens with the "Pending legal review —
  * English prevails" notice and stays noindex until the owner confirms a lawyer has approved the
@@ -944,4 +945,80 @@ const COOKIES = legal({
   ],
 });
 
-export const LEGAL: LegalDoc[] = [TERMS, PRIVACY, DPA, COOKIES];
+/* -------------------------------------------------------- delete account */
+
+/** Facts from `services/identity/account-deletion.ts` and `account-erase-job.ts`; retention from PRIVACY. */
+const DELETE_ACCOUNT = legal({
+  slug: "delete-account",
+  title: "Delete your account",
+  summary:
+    "How to delete your Academorix account, in the app or by email, what we delete and what is kept.",
+  shortVersion: [
+    "In the app: Me → Settings → Delete account.",
+    `Without the app: write to ${CONTACT_EMAIL} from the email address on your account.`,
+    "Sign-in stops at once. We erase your account data 30 days later.",
+    "Records an academy keeps, such as invoices, attendance and safeguarding records, stay with the academy.",
+  ],
+  clauses: [
+    {
+      anchor: "in-the-app",
+      heading: "Delete your account in the app",
+      body: [
+        "Sign in to the Academorix app, then:",
+        [
+          "open Me, then Settings;",
+          "tap Delete account;",
+          "type DELETE to confirm, then tap Delete account.",
+        ],
+        "You are signed out on every device straight away and can no longer sign in. Asking again changes nothing.",
+      ],
+    },
+    {
+      anchor: "without-the-app",
+      heading: "Ask us without the app",
+      body: [
+        `If you can't use the app, write to ${CONTACT_EMAIL} from the email address on your account and ask us to delete it. We may ask you to confirm your identity. We then delete the account in the same way as the app does.`,
+      ],
+    },
+    {
+      anchor: "what-is-deleted",
+      heading: "What we delete",
+      body: [
+        "When you ask, we end all your sessions and refuse new sign-ins. 30 days later we erase your account data:",
+        [
+          "your name is replaced with “Deleted user” and your email address with an address that cannot receive mail;",
+          "your profile photo is removed;",
+          "your password, social sign-in links, passkeys and two-step verification are deleted.",
+        ],
+      ],
+    },
+    {
+      anchor: "what-is-kept",
+      heading: "What is kept, and for how long",
+      body: [
+        "Some records are not part of your account and are kept after it is deleted, linked only to “Deleted user”:",
+        [
+          "records an academy keeps about you or your child, such as attendance, payments, messages, and medical and safeguarding records: the academy controls these and they are kept as the academy instructs. Ask the academy about them;",
+          "invoices, billing and tax records: for as long as tax and accounting laws require, currently up to seven years in the UAE;",
+          "security logs: up to 12 months. Audit-log entries: for the retention period set for each kind of record;",
+          "consent records: for as long as we need to show the consent was given.",
+        ],
+        "Backups are overwritten on their normal cycle and are protected until then. Our privacy policy explains these periods in full.",
+      ],
+    },
+    {
+      anchor: "children",
+      heading: "Children's accounts",
+      body: [
+        "An account an academy manages for a child is deleted by the child's guardian or by the academy. Ask the academy first. If you write to us instead, we will pass your request to the academy and help it respond.",
+      ],
+    },
+    {
+      anchor: "contact",
+      heading: "Contact",
+      body: [`Questions: ${CONTACT_EMAIL}. ${ADDRESS}`],
+    },
+  ],
+});
+
+export const LEGAL: LegalDoc[] = [TERMS, PRIVACY, DPA, COOKIES, DELETE_ACCOUNT];

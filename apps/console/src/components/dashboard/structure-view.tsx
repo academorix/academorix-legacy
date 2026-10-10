@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import type { AdminStructure, StructureBranch, StructureOrganization } from "@academorix/api";
 import { sport } from "@academorix/domain";
 import { ChevronDown, MapPin, Plus } from "@gravity-ui/icons";
@@ -27,6 +28,7 @@ const bps = (n: number) => `${(n / 100).toLocaleString("en", { maximumFractionDi
  * are child routes rendered over this page (routes/structure.tsx).
  */
 export function StructureView() {
+  const tr = useT();
   const q = useStructure();
   const navigate = useNavigate();
   const data = q.data;
@@ -97,7 +99,7 @@ export function StructureView() {
           </Panel>
         ) : !data ? (
           <Panel title="Structure">
-            <RowsSkeleton label="Loading structure" rows={8} />
+            <RowsSkeleton label={tr("console.common.loading.structure")} rows={8} />
           </Panel>
         ) : showMap ? (
           <div className="h-[min(70vh,640px)] overflow-hidden rounded-xl border border-separator">

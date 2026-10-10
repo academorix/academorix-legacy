@@ -1,3 +1,4 @@
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useCallback, useState } from "react";
 
 import { ALL } from "../filters";
@@ -30,39 +31,52 @@ export const NO_FILTERS: AthleteFilters = {
 export interface SavedView {
   id: string;
   name: string;
+  /** Built-ins: the catalog key for `name` (translate with `t()`; `name` is the English fallback). */
+  nameKey?: AcademorixMessageKey;
   filters: AthleteFilters;
   builtIn?: boolean;
 }
 
 export const BUILT_IN_VIEWS: readonly SavedView[] = [
-  { id: "current", name: "Current athletes", filters: NO_FILTERS, builtIn: true },
+  {
+    id: "current",
+    name: "Current athletes",
+    nameKey: "console.athletes.list.currentAthletes",
+    filters: NO_FILTERS,
+    builtIn: true,
+  },
   {
     id: "action",
     name: "Needs action",
+    nameKey: "console.athletes.views.needsAction",
     filters: { ...NO_FILTERS, eligibility: "action_needed" },
     builtIn: true,
   },
   {
     id: "ineligible",
     name: "Ineligible",
+    nameKey: "console.athletes.eligibility.ineligible",
     filters: { ...NO_FILTERS, eligibility: "ineligible" },
     builtIn: true,
   },
   {
     id: "documents",
     name: "Document alerts",
+    nameKey: "console.athletes.views.documentAlerts",
     filters: { ...NO_FILTERS, documentAlert: "any" },
     builtIn: true,
   },
   {
     id: "suspended",
     name: "Suspended",
+    nameKey: "console.athletes.status.suspended",
     filters: { ...NO_FILTERS, status: "suspended" },
     builtIn: true,
   },
   {
     id: "archived",
     name: "Archived",
+    nameKey: "console.athletes.status.archived",
     filters: { ...NO_FILTERS, status: "archived" },
     builtIn: true,
   },

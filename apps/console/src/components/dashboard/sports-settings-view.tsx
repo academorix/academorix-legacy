@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import type { AdminSportRow } from "@academorix/api";
 import { usePlayerCardSettings, useSavePlayerCardSettings } from "@academorix/api/react";
 import {
@@ -48,6 +49,7 @@ const CAPABILITY_LABEL: Record<string, string> = {
 };
 
 export function SportsSettingsView() {
+  const t = useT();
   const q = useSportList();
   const navigate = useNavigate();
   const data = q.data;
@@ -84,7 +86,7 @@ export function SportsSettingsView() {
       ) : !data ? (
         <div
           aria-busy="true"
-          aria-label="Loading sports"
+          aria-label={t("console.common.loading.sports")}
           className="grid gap-4 lg:grid-cols-2"
           role="status"
         >

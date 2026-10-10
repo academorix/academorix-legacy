@@ -13,6 +13,9 @@ import { useQueries } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
+import type { Translate } from "@academorix/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+
 import { useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
 
@@ -33,7 +36,6 @@ import {
 } from "../drawer";
 import { ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
-import { plural } from "../labels";
 import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import {
   MarketingConsentCard,
@@ -53,14 +55,16 @@ import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from ".
  * through the notification center — families never see each other).
  */
 
-const RELATIONSHIPS: readonly { id: Relationship; label: string }[] = [
-  { id: "mother", label: "Mother" },
-  { id: "father", label: "Father" },
-  { id: "grandparent", label: "Grandparent" },
-  { id: "guardian", label: "Legal guardian" },
-  { id: "other_relative", label: "Other relative" },
-  { id: "carer", label: "Carer" },
-  { id: "other", label: "Other" },
+type T = Translate<AcademorixMessageKey>;
+
+const RELATIONSHIPS: readonly { id: Relationship; label: AcademorixMessageKey }[] = [
+  { id: "mother", label: "console.athletes.relationship.mother" },
+  { id: "father", label: "console.athletes.relationship.father" },
+  { id: "grandparent", label: "console.athletes.relationship.grandparent" },
+  { id: "guardian", label: "console.athletes.relationship.guardian" },
+  { id: "other_relative", label: "console.athletes.relationship.otherRelative" },
+  { id: "carer", label: "console.athletes.relationship.carer" },
+  { id: "other", label: "console.athletes.relationship.other" },
 ];
 
 const money = (m: Household["balance"]) => (m && m.amountMinor > 0 ? formatMoney(m) : "—");
@@ -93,6 +97,7 @@ function toQuery(f: Filters): Omit<AdminHouseholdQuery, "cursor" | "limit"> {
 }
 
 export function FamiliesView() {
+  const t = useT();
   const navigate = useNavigate();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const setFilter = (k: keyof Filters) => (v: string) => setFilters((f) => ({ ...f, [k]: v }));
@@ -104,8 +109,8 @@ export function FamiliesView() {
   const [messaging, setMessaging] = useState<readonly Household[] | null>(null);
 
   const resource = useResource<Household>({
-    noun: "household",
-    plural: "households",
+    noun: t("console.athletes.families.noun"),
+    plural: t("console.athletes.families.nounPlural"),
     module: "M2",
     list,
   });
@@ -123,7 +128,7 @@ export function FamiliesView() {
     () => [
       {
         id: "household",
-        header: "Household",
+        header: t("console.athletes.families.household"),
         isPrimary: true,
         value: (h) => h.name,
         sortable: true,
@@ -133,7 +138,7 @@ export function FamiliesView() {
             <span className="min-w-0">
               <span className="block truncate font-semibold">{h.name}</span>
               <span className="type-small block truncate text-muted">
-                {h.branches.join(", ") || "No branch"}
+                {h.branches.join(", ") || t("console.athletes.families.noBranch")}
               </span>
             </span>
           </span>
@@ -141,19 +146,19 @@ export function FamiliesView() {
       },
       {
         id: "guardians",
-        header: "Guardians",
+        header: t("console.athletes.profile.tab.guardians"),
         card: "subtitle",
         value: (h) => h.guardians.map((g) => g.name).join(", "),
       },
       {
         id: "children",
-        header: "Children",
+        header: t("console.athletes.families.children"),
         card: "field",
         value: (h) => h.children.map((c) => c.firstName).join(", "),
       },
       {
         id: "payer",
-        header: "Payer",
+        header: t("console.athletes.families.payer"),
         card: "field",
         value: (h) =>
           payers(h)
@@ -162,7 +167,7 @@ export function FamiliesView() {
       },
       {
         id: "balance",
-        header: "Balance",
+        header: t("console.athletes.profile.billing.balance"),
         align: "end",
         sortable: true,
         card: "field",
@@ -179,13 +184,13 @@ export function FamiliesView() {
       },
       {
         id: "contact",
-        header: "Contact preference",
+        header: t("console.athletes.families.contactPreference"),
         card: "field",
-        value: (h) => contactLabel(h.contactPreference) ?? "—",
+        value: (h) => contactLabel(t, h.contactPreference) ?? "—",
       },
       {
         id: "consents",
-        header: "Consents",
+        header: t("console.athletes.profile.tab.consents"),
         card: "status",
         value: (h) => h.consents.status,
         cell: (h) => {
@@ -199,14 +204,16 @@ export function FamiliesView() {
               variant="soft"
             >
               <Chip.Label className="whitespace-nowrap">
-                {c.status === "complete" ? "All given" : `${c.total - c.granted} missing`}
+                {c.status === "complete"
+                  ? t("console.athletes.families.allGiven")
+                  : t("console.athletes.families.nMissing", { count: c.total - c.granted })}
               </Chip.Label>
             </Chip>
           );
         },
       },
     ],
-    [],
+    [t],
   );
 
   const owing = households.filter((h) => (h.balance?.amountMinor ?? 0) > 0).length;
@@ -217,33 +224,37 @@ export function FamiliesView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={all.data ? households.length : null}
-        description="Every household: its guardians, children, who pays, what's owed, how they like to be contacted and whether consents are in. Message families privately — one thread per household."
+        description={t("console.athletes.families.description")}
         module="M2"
-        primary={{ label: "Link a guardian", module: "M2", onPress: () => void navigate("link") }}
+        primary={{
+          label: t("console.athletes.families.link"),
+          module: "M2",
+          onPress: () => void navigate("link"),
+        }}
         status="live"
-        title="Families & guardians"
+        title={t("console.athletes.families.title")}
       />
       {all.isError ? (
         <ErrorNote error={all.error} onRetry={all.refetch} />
       ) : all.isPending ? (
-        <KpiStripSkeleton count={4} label="Household figures" />
+        <KpiStripSkeleton count={4} label={t("console.athletes.families.figures")} />
       ) : (
-        <KpiStrip label="Household figures">
+        <KpiStrip label={t("console.athletes.families.figures")}>
           <MetricKpi
-            label="Households"
+            label={t("console.athletes.families.households")}
             value={households.length}
             onPress={() => setFilters(NO_FILTERS)}
             isActive={filters.balance === ALL && filters.consents === ALL}
           />
-          <MetricKpi label="Guardians" value={guardianCount} />
+          <MetricKpi label={t("console.athletes.profile.tab.guardians")} value={guardianCount} />
           <MetricKpi
-            label="With a balance"
+            label={t("console.athletes.families.withBalance")}
             tone={owing ? "warning" : undefined}
             value={owing}
             {...filterToggle(filters.balance, setFilter("balance"))("owing")}
           />
           <MetricKpi
-            label="Consents missing"
+            label={t("console.athletes.families.consentsMissing")}
             tone={missingConsents ? "warning" : undefined}
             value={missingConsents}
             {...filterToggle(filters.consents, setFilter("consents"))("missing")}
@@ -251,11 +262,11 @@ export function FamiliesView() {
         </KpiStrip>
       )}
       <ResourceTable<Household>
-        ariaLabel="Households"
+        ariaLabel={t("console.athletes.families.households")}
         bulkActions={[
           {
             id: "message",
-            label: "Message",
+            label: t("console.athletes.families.message"),
             icon: <Envelope aria-hidden className="size-4" />,
             onAction: (rows) => setMessaging(rows),
           },
@@ -263,18 +274,18 @@ export function FamiliesView() {
         columns={columns}
         csvFilename="households"
         empty={{
-          title: "No families yet",
-          description: "Households appear as athletes are registered with their guardians.",
+          title: t("console.athletes.families.emptyTitle"),
+          description: t("console.athletes.families.emptyBody"),
           pictogram: "guardian",
         }}
         filters={[
           {
             id: "balance",
-            label: "Balance",
-            allLabel: "Any balance",
+            label: t("console.athletes.profile.billing.balance"),
+            allLabel: t("console.athletes.families.anyBalance"),
             options: [
-              { id: "owing", label: "Owes money" },
-              { id: "clear", label: "Nothing owed" },
+              { id: "owing", label: t("console.athletes.families.owesMoney") },
+              { id: "clear", label: t("console.athletes.families.nothingOwed") },
             ],
             // "Owes money" is the server's `owing`; "Nothing owed" narrows here.
             value: filters.balance,
@@ -283,13 +294,13 @@ export function FamiliesView() {
           },
           {
             id: "consents",
-            label: "Consents",
-            allLabel: "Any consents",
+            label: t("console.athletes.profile.tab.consents"),
+            allLabel: t("console.athletes.families.anyConsents"),
             options: [
-              { id: "missing", label: "Any missing" },
-              { id: "complete", label: "All given" },
-              { id: "partial", label: "Some missing" },
-              { id: "none", label: "None given" },
+              { id: "missing", label: t("console.athletes.families.anyMissing") },
+              { id: "complete", label: t("console.athletes.families.allGiven") },
+              { id: "partial", label: t("console.athletes.families.someMissing") },
+              { id: "none", label: t("console.athletes.families.noneGiven") },
             ],
             // "Some missing" / "None given" ask the server for `missingConsents`.
             value: filters.consents,
@@ -301,8 +312,8 @@ export function FamiliesView() {
             ? [
                 {
                   id: "branch",
-                  label: "Branch",
-                  allLabel: "All branches",
+                  label: t("console.athletes.register.branch"),
+                  allLabel: t("console.athletes.list.allBranches"),
                   options: branches,
                   value: filters.branch,
                   onChange: setFilter("branch"),
@@ -315,12 +326,12 @@ export function FamiliesView() {
         rowActions={[
           {
             id: "message",
-            label: "Message household",
+            label: t("console.athletes.families.messageHousehold"),
             onAction: (h) => setMessaging([h]),
           },
         ]}
         search={searchText}
-        searchPlaceholder="Guardian, child, email or phone"
+        searchPlaceholder={t("console.athletes.families.searchPlaceholder")}
         onView={(h) => void navigate(h.id)}
       />
       <MessageHouseholds households={messaging} onClose={() => setMessaging(null)} />
@@ -358,49 +369,57 @@ export function HouseholdRoute() {
     .sort((a, b) => (a.link?.order ?? 99) - (b.link?.order ?? 99));
 
   return (
-    <RouteDrawer ariaLabel={h?.name ?? "Household"} size="lg">
+    <RouteDrawer ariaLabel={h?.name ?? t("console.athletes.families.household")} size="lg">
       {households.isError ? (
-        <ResourceDrawer hideCancel title="Household">
+        <ResourceDrawer hideCancel title={t("console.athletes.families.household")}>
           <ErrorNote error={households.error} onRetry={households.refetch} />
         </ResourceDrawer>
       ) : !h ? (
         <ResourceDrawer
           hideCancel
-          title={households.isPending ? "Loading…" : "Household not found"}
+          title={
+            households.isPending
+              ? t("console.athletes.families.loading")
+              : t("console.athletes.families.notFound")
+          }
         >
           {households.isPending ? (
-            <RowsSkeleton label="Loading household" rows={4} />
+            <RowsSkeleton label={t("console.athletes.families.loadingHousehold")} rows={4} />
           ) : (
-            <p className="type-small text-muted">
-              This household isn&apos;t in your scope any more.
-            </p>
+            <p className="type-small text-muted">{t("console.athletes.families.outOfScope")}</p>
           )}
         </ResourceDrawer>
       ) : (
         <ResourceDrawer
-          cancelLabel="Close"
+          cancelLabel={t("console.athletes.common.close")}
           meta={
             <>
               <Chip size="sm" variant="soft">
-                <Chip.Label>{plural(h.children.length, "child", "children")}</Chip.Label>
+                <Chip.Label>
+                  {t("console.athletes.families.childrenCount", { count: h.children.length })}
+                </Chip.Label>
               </Chip>
               <Chip size="sm" variant="soft">
-                <Chip.Label>{plural(h.guardians.length, "guardian")}</Chip.Label>
+                <Chip.Label>
+                  {t("console.athletes.families.guardiansCount", { count: h.guardians.length })}
+                </Chip.Label>
               </Chip>
               {h.balance?.amountMinor ? (
                 <Chip color="danger" size="sm" variant="soft">
-                  <Chip.Label>Owes {money(h.balance)}</Chip.Label>
+                  <Chip.Label>
+                    {t("console.athletes.families.owes", { amount: money(h.balance) })}
+                  </Chip.Label>
                 </Chip>
               ) : null}
             </>
           }
           primary={{
-            label: "Message household",
+            label: t("console.athletes.families.messageHousehold"),
             onPress: () => setMessaging([h]),
           }}
           secondary={[
             {
-              label: "Link a guardian",
+              label: t("console.athletes.families.link"),
               icon: <LinkIcon aria-hidden className="size-4" />,
               onPress: () => void navigate(`/families/link?household=${h.id}`),
             },
@@ -429,10 +448,10 @@ export function HouseholdRoute() {
                   to={`/families/link?household=${h.id}`}
                 >
                   <LinkIcon aria-hidden className="size-3.5" />
-                  Link a guardian
+                  {t("console.athletes.families.link")}
                 </Link>
               }
-              title="Guardians · contact order"
+              title={t("console.athletes.families.guardiansOrder")}
             >
               <ol className="divide-y divide-separator rounded-md border border-separator">
                 {ordered.map(({ g, link }, i) => (
@@ -445,12 +464,12 @@ export function HouseholdRoute() {
                         <span className="font-semibold">{g.name}</span>
                         {g.isPrimary ? (
                           <Chip size="sm" variant="soft">
-                            <Chip.Label>Primary</Chip.Label>
+                            <Chip.Label>{t("console.athletes.guardian.primary")}</Chip.Label>
                           </Chip>
                         ) : null}
                         {g.isPayer ? (
                           <Chip color="accent" size="sm" variant="soft">
-                            <Chip.Label>Payer</Chip.Label>
+                            <Chip.Label>{t("console.athletes.families.payer")}</Chip.Label>
                           </Chip>
                         ) : null}
                       </span>
@@ -459,13 +478,24 @@ export function HouseholdRoute() {
                       </span>
                       <span className="type-small block text-muted">
                         {g.relationships
-                          .map(
-                            (r) =>
-                              `${RELATIONSHIPS.find((x) => x.id === r.relationship)?.label ?? r.relationship} of ${h.children.find((c) => c.athleteId === r.athleteId)?.firstName ?? "—"}`,
-                          )
+                          .map((r) => {
+                            const rel = RELATIONSHIPS.find((x) => x.id === r.relationship);
+                            return t("console.athletes.families.relationshipOf", {
+                              relationship: rel ? t(rel.label) : r.relationship,
+                              child:
+                                h.children.find((c) => c.athleteId === r.athleteId)?.firstName ??
+                                "—",
+                            });
+                          })
                           .join(" · ")}
-                        {` · prefers ${(link?.communication ?? g.communication).channels.map((c) => CHANNEL_LABEL[c]).join(", ")}`}
-                        {link && !link.canPickUp ? " · can't collect" : ""}
+                        {` · ${t("console.athletes.families.prefers", {
+                          channels: (link?.communication ?? g.communication).channels
+                            .map((c) => t(CHANNEL_LABEL[c]))
+                            .join(", "),
+                        })}`}
+                        {link && !link.canPickUp
+                          ? ` · ${t("console.athletes.families.cantCollect")}`
+                          : ""}
                       </span>
                       {link?.custodyNote ? (
                         <span className="type-small mt-1 block rounded-sm bg-warning-soft px-2 py-1 text-warning-soft-foreground">
@@ -489,7 +519,7 @@ export function HouseholdRoute() {
               </DrawerSection>
             ) : null}
 
-            <DrawerSection title="Children">
+            <DrawerSection title={t("console.athletes.families.children")}>
               <ul className="divide-y divide-separator rounded-md border border-separator">
                 {h.children.map((c) => {
                   const missing = Object.values(c.consents).filter((given) => !given).length;
@@ -500,14 +530,16 @@ export function HouseholdRoute() {
                           {c.name}
                         </Link>
                         <span className="type-small block text-muted">
-                          {c.age} · {c.teams || "No team"}
+                          {c.age} · {c.teams || t("console.athletes.families.noTeam")}
                         </span>
                       </span>
                       <Chip color={missing ? "warning" : "success"} size="sm" variant="soft">
                         <Chip.Label>
                           {missing
-                            ? `${missing} consent${missing === 1 ? "" : "s"} missing`
-                            : "Consents in"}
+                            ? t("console.athletes.families.consentsMissingCount", {
+                                count: missing,
+                              })
+                            : t("console.athletes.families.consentsIn")}
                         </Chip.Label>
                       </Chip>
                     </li>
@@ -519,10 +551,10 @@ export function HouseholdRoute() {
             <DrawerSection
               action={
                 <Link className="text-sm font-medium text-link" to="/finance">
-                  All invoices
+                  {t("console.athletes.families.allInvoices")}
                 </Link>
               }
-              title="Invoices"
+              title={t("console.athletes.profile.billing.invoices")}
             >
               <ul className="divide-y divide-separator rounded-md border border-separator">
                 {h.children.map((c) => (
@@ -538,19 +570,23 @@ export function HouseholdRoute() {
                           : "text-muted"
                       }
                     >
-                      {c.balance?.amountMinor ? `${money(c.balance)} owed` : "Nothing owed"}
+                      {c.balance?.amountMinor
+                        ? t("console.athletes.families.owed", { amount: money(c.balance) })
+                        : t("console.athletes.families.nothingOwed")}
                     </span>
                   </li>
                 ))}
                 <li className="flex items-center justify-between gap-3 bg-surface-secondary p-3 text-sm font-semibold">
                   <span>
-                    Household
+                    {t("console.athletes.families.household")}
                     {payers(h).length ? (
                       <span className="type-small ms-1 font-normal text-muted">
-                        · paid by{" "}
-                        {payers(h)
-                          .map((p) => p.name)
-                          .join(", ")}
+                        ·{" "}
+                        {t("console.athletes.families.paidBy", {
+                          names: payers(h)
+                            .map((p) => p.name)
+                            .join(", "),
+                        })}
                       </span>
                     ) : null}
                   </span>
@@ -559,12 +595,10 @@ export function HouseholdRoute() {
               </ul>
             </DrawerSection>
 
-            <DrawerSection title="Messages">
-              <p className="type-small text-muted">
-                Conversations with this family live in Messages — one private thread per household.
-              </p>
+            <DrawerSection title={t("console.athletes.families.messages")}>
+              <p className="type-small text-muted">{t("console.athletes.families.messagesHint")}</p>
               <Link className="text-sm font-medium text-link" to="/messages">
-                Open Messages
+                {t("console.athletes.families.openMessages")}
               </Link>
             </DrawerSection>
           </div>
@@ -589,9 +623,10 @@ function MessageHouseholds({
   households: readonly Household[] | null;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <OverlaySheet
-      ariaLabel="Message households"
+      ariaLabel={t("console.athletes.families.messageHouseholds")}
       isOpen={households !== null}
       size="md"
       onOpenChange={(o) => !o && onClose()}
@@ -602,6 +637,7 @@ function MessageHouseholds({
 }
 
 function MessageBody({ households }: { households: readonly Household[] }) {
+  const t = useT();
   const start = useStartThread();
   const layer = useOverlayLayer();
   const [subject, setSubject] = useState("");
@@ -631,11 +667,11 @@ function MessageBody({ households }: { households: readonly Household[] }) {
     }
     setBusy(false);
     if (ok)
-      notify.success(`Sent to ${plural(ok, "household")}`, {
-        description: "One private thread each.",
+      notify.success(t("console.athletes.families.sentTo", { count: ok }), {
+        description: t("console.athletes.families.oneThreadEach"),
       });
     if (failed.length)
-      notify.danger(`${plural(failed.length, "household")} not sent`, {
+      notify.danger(t("console.athletes.families.notSent", { count: failed.length }), {
         description: failed.join("\n"),
       });
     // All sent: close without the discard prompt.
@@ -646,13 +682,19 @@ function MessageBody({ households }: { households: readonly Household[] }) {
     <ResourceDrawer
       primary={
         {
-          label: busy ? "Sending…" : `Send to ${plural(households.length, "household")}`,
+          label: busy
+            ? t("console.athletes.families.sending")
+            : t("console.athletes.families.sendTo", { count: households.length }),
           onPress: () => void send(),
           isDisabled: busy || !subject.trim() || !body.trim(),
         } as never
       }
-      subtitle={`${plural(recipients, "guardian")} · one private thread per household`}
-      title={households.length === 1 ? `Message ${households[0]!.name}` : "Message households"}
+      subtitle={t("console.athletes.families.recipients", { count: recipients })}
+      title={
+        households.length === 1
+          ? t("console.athletes.families.messageName", { name: households[0]!.name })
+          : t("console.athletes.families.messageHouseholds")
+      }
     >
       {/* Sending is the footer button only — Enter in the subject never sends. */}
       <OverlayForm
@@ -662,17 +704,14 @@ function MessageBody({ households }: { households: readonly Household[] }) {
         onSubmit={() => undefined}
       >
         <TextField isRequired value={subject} onChange={setSubject}>
-          <Label>Subject</Label>
-          <Input maxLength={120} placeholder="Kit collection this Saturday" />
+          <Label>{t("console.athletes.families.subject")}</Label>
+          <Input maxLength={120} placeholder={t("console.athletes.families.subjectPlaceholder")} />
         </TextField>
         <TextField isRequired value={body} onChange={setBody}>
-          <Label>Message</Label>
+          <Label>{t("console.athletes.families.messageLabel")}</Label>
           <TextArea maxLength={2000} rows={6} />
         </TextField>
-        <p className="type-small text-muted">
-          Delivered in the app and by each guardian&apos;s preferred channels, respecting their
-          quiet hours. Families never see each other.
-        </p>
+        <p className="type-small text-muted">{t("console.athletes.families.deliveryNote")}</p>
       </OverlayForm>
     </ResourceDrawer>
   );
@@ -699,114 +738,137 @@ interface LinkData {
   household: Household | null;
 }
 
-const linkFlow = defineCreateFlow<LinkValues, LinkData>({
-  id: "families.guardian.link",
-  resource: "athletes",
-  tier: "drawer",
-  module: "M2",
-  title: "Link a guardian",
-  description: "Add someone who already has an account, or invite a new guardian by email.",
-  submitLabel: "Link guardian",
-  review: false,
-  draft: false,
-  initialValues: (d) => ({
-    athleteId: d.household?.children.length === 1 ? d.household.children[0]!.athleteId : null,
-    existing: true,
-    guardianUserId: null,
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    relationship: null,
-    isPrimary: false,
-    canPickUp: true,
-    idempotencyKey: newIdempotencyKey(),
-  }),
-  steps: [
-    {
-      id: "guardian",
-      title: "Guardian",
-      fields: (d) => {
-        const kids = d.household ? [d.household] : d.households;
-        const children = kids.flatMap((h) =>
-          h.children.map((c) => ({ id: c.athleteId, label: c.name, group: h.name })),
-        );
-        const guardians = [
-          ...new Map(
-            d.households.flatMap((h) =>
-              h.guardians.map(
-                (g) => [g.userId, { id: g.userId, label: g.name, group: h.name }] as const,
+const makeLinkFlow = (t: T) =>
+  defineCreateFlow<LinkValues, LinkData>({
+    id: "families.guardian.link",
+    resource: "athletes",
+    tier: "drawer",
+    module: "M2",
+    title: t("console.athletes.families.link"),
+    description: t("console.athletes.families.linkHint"),
+    submitLabel: t("console.athletes.guardians.link"),
+    review: false,
+    draft: false,
+    initialValues: (d) => ({
+      athleteId: d.household?.children.length === 1 ? d.household.children[0]!.athleteId : null,
+      existing: true,
+      guardianUserId: null,
+      firstName: "",
+      lastName: "",
+      email: "",
+      phone: "",
+      relationship: null,
+      isPrimary: false,
+      canPickUp: true,
+      idempotencyKey: newIdempotencyKey(),
+    }),
+    steps: [
+      {
+        id: "guardian",
+        title: t("console.athletes.guardian.title"),
+        fields: (d) => {
+          const kids = d.household ? [d.household] : d.households;
+          const children = kids.flatMap((h) =>
+            h.children.map((c) => ({ id: c.athleteId, label: c.name, group: h.name })),
+          );
+          const guardians = [
+            ...new Map(
+              d.households.flatMap((h) =>
+                h.guardians.map(
+                  (g) => [g.userId, { id: g.userId, label: g.name, group: h.name }] as const,
+                ),
               ),
-            ),
-          ).values(),
-        ];
-        return [
-          { name: "athleteId", label: "Child", kind: "select", required: true, options: children },
-          {
-            name: "existing",
-            label: "They already have an account here",
-            kind: "switch",
-            description:
-              "Pick an existing guardian (a sibling's guardian, say) instead of inviting someone new.",
-          },
-          {
-            name: "guardianUserId",
-            label: "Guardian",
-            kind: "select",
-            required: true,
-            options: guardians,
-            hidden: (v) => !v.existing,
-          },
-          {
-            name: "firstName",
-            label: "First name",
-            kind: "text",
-            required: true,
-            hidden: (v) => Boolean(v.existing),
-          },
-          {
-            name: "lastName",
-            label: "Last name",
-            kind: "text",
-            required: true,
-            hidden: (v) => Boolean(v.existing),
-          },
-          {
-            name: "email",
-            label: "Email",
-            kind: "email",
-            required: true,
-            hidden: (v) => Boolean(v.existing),
-          },
-          { name: "phone", label: "Phone", kind: "phone", hidden: (v) => Boolean(v.existing) },
-          {
-            name: "relationship",
-            label: "Relationship",
-            kind: "select",
-            required: true,
-            options: RELATIONSHIPS,
-          },
-          { name: "isPrimary", label: "Primary guardian (called first)", kind: "switch" },
-          { name: "canPickUp", label: "May collect the child from sessions", kind: "switch" },
-        ];
+            ).values(),
+          ];
+          return [
+            {
+              name: "athleteId",
+              label: t("console.athletes.families.child"),
+              kind: "select",
+              required: true,
+              options: children,
+            },
+            {
+              name: "existing",
+              label: t("console.athletes.families.hasAccount"),
+              kind: "switch",
+              description: t("console.athletes.families.hasAccountHint"),
+            },
+            {
+              name: "guardianUserId",
+              label: t("console.athletes.guardian.title"),
+              kind: "select",
+              required: true,
+              options: guardians,
+              hidden: (v) => !v.existing,
+            },
+            {
+              name: "firstName",
+              label: t("console.athletes.field.firstName"),
+              kind: "text",
+              required: true,
+              hidden: (v) => Boolean(v.existing),
+            },
+            {
+              name: "lastName",
+              label: t("console.athletes.field.lastName"),
+              kind: "text",
+              required: true,
+              hidden: (v) => Boolean(v.existing),
+            },
+            {
+              name: "email",
+              label: t("console.athletes.guardian.email"),
+              kind: "email",
+              required: true,
+              hidden: (v) => Boolean(v.existing),
+            },
+            {
+              name: "phone",
+              label: t("console.athletes.guardian.phone"),
+              kind: "phone",
+              hidden: (v) => Boolean(v.existing),
+            },
+            {
+              name: "relationship",
+              label: t("console.athletes.guardian.relationship"),
+              kind: "select",
+              required: true,
+              options: RELATIONSHIPS.map((r) => ({ id: r.id, label: t(r.label) })),
+            },
+            {
+              name: "isPrimary",
+              label: t("console.athletes.families.isPrimary"),
+              kind: "switch",
+            },
+            {
+              name: "canPickUp",
+              label: t("console.athletes.families.canPickUp"),
+              kind: "switch",
+            },
+          ];
+        },
+        validate: (v): Record<string, string> => {
+          const e: Record<string, string> = {};
+          if (!v.athleteId) e.athleteId = t("console.athletes.families.err.child");
+          if (!v.relationship) e.relationship = t("console.athletes.families.err.relationship");
+          if (v.existing && !v.guardianUserId)
+            e.guardianUserId = t("console.athletes.families.err.guardian");
+          if (!v.existing) {
+            if (!v.firstName.trim()) e.firstName = t("console.athletes.families.err.firstName");
+            if (!v.lastName.trim()) e.lastName = t("console.athletes.families.err.lastName");
+            if (!/^\S+@\S+\.\S+$/.test(v.email.trim()))
+              e.email = t("console.athletes.families.err.email");
+          }
+          return e;
+        },
       },
-      validate: (v): Record<string, string> => {
-        const e: Record<string, string> = {};
-        if (!v.athleteId) e.athleteId = "Choose the child.";
-        if (!v.relationship) e.relationship = "Choose the relationship.";
-        if (v.existing && !v.guardianUserId) e.guardianUserId = "Choose the guardian.";
-        if (!v.existing) {
-          if (!v.firstName.trim()) e.firstName = "Enter a first name.";
-          if (!v.lastName.trim()) e.lastName = "Enter a last name.";
-          if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) e.email = "Enter a valid email.";
-        }
-        return e;
-      },
-    },
-  ],
-});
+    ],
+  });
 
 export function LinkGuardianRoute() {
+  const t = useT();
+  const linkFlow = useMemo(() => makeLinkFlow(t), [t]);
   const households = useAllHouseholds();
   const [params] = useSearchParams();
   const upsert = useUpsertGuardianLink();
@@ -838,7 +900,7 @@ export function LinkGuardianRoute() {
           isPrimary: v.isPrimary,
           canPickUp: v.canPickUp,
         });
-        notify.success("Guardian linked", {
+        notify.success(t("console.athletes.guardians.linked"), {
           description: `${r.user.firstName} ${r.user.lastName}`,
         });
         return { to: householdId ? `/families/${householdId}` : "/families" };

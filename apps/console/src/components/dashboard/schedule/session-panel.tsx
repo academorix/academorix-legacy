@@ -2,6 +2,8 @@ import type { BoardSession, ScheduleBoard } from "@academorix/api";
 import { Xmark } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 
+import { useT } from "@/lib/i18n";
+
 import { colorOf } from "./agenda-board";
 import { ConflictList } from "./move-dialog";
 import { formatClockRange, formatDay } from "./time";
@@ -18,13 +20,18 @@ export function SessionPanel({
   onClose: () => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const tz = board.timeZone;
   const coaches = session.coachStaffIds
     .map((id) => board.coaches.find((c) => c.staffId === id)?.name)
     .filter(Boolean)
     .join(", ");
   return (
-    <Card aria-label={`${session.teamName} session`} className="gap-3 p-4" role="region">
+    <Card
+      aria-label={t("console.ops.schedule.sessionOf", { team: session.teamName })}
+      className="gap-3 p-4"
+      role="region"
+    >
       <div className="flex items-start gap-3">
         <span
           aria-hidden
@@ -35,45 +42,52 @@ export function SessionPanel({
           <h2 className="type-h3 truncate">{session.teamName}</h2>
           <p className="text-sm text-muted">{session.title}</p>
         </div>
-        <Button isIconOnly aria-label="Close" size="sm" variant="ghost" onPress={onClose}>
+        <Button
+          isIconOnly
+          aria-label={t("console.ops.schedule.panel.close")}
+          size="sm"
+          variant="ghost"
+          onPress={onClose}
+        >
           <Xmark aria-hidden className="size-4" />
         </Button>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-        <dt className="text-muted">When</dt>
+        <dt className="text-muted">{t("console.ops.schedule.panel.when")}</dt>
         <dd className="type-data">
           {formatDay(session.start, tz)} {formatClockRange(session.start, session.end, tz)}
         </dd>
-        <dt className="text-muted">Where</dt>
+        <dt className="text-muted">{t("console.ops.schedule.panel.where")}</dt>
         <dd>{session.venue}</dd>
-        <dt className="text-muted">Coaches</dt>
-        <dd>{coaches || "None assigned"}</dd>
-        <dt className="text-muted">Repeats</dt>
+        <dt className="text-muted">{t("console.ops.schedule.panel.coaches")}</dt>
+        <dd>{coaches || t("console.ops.schedule.panel.noCoaches")}</dd>
+        <dt className="text-muted">{t("console.ops.schedule.panel.repeats")}</dt>
         <dd>
           {session.series
-            ? `${session.series.description}${session.series.isException ? " (this one changed)" : ""}`
-            : "One-off"}
+            ? `${session.series.description}${session.series.isException ? ` ${t("console.ops.schedule.panel.changedOne")}` : ""}`
+            : t("console.ops.schedule.panel.oneOff")}
         </dd>
-        <dt className="text-muted">RSVPs</dt>
+        <dt className="text-muted">{t("console.ops.schedule.panel.rsvps")}</dt>
         <dd className="type-data">
-          {session.rsvp.confirmed} going · {session.rsvp.declined} not · {session.rsvp.pending}{" "}
-          waiting
+          {t("console.ops.schedule.panel.rsvpCounts", {
+            going: session.rsvp.confirmed,
+            declined: session.rsvp.declined,
+            pending: session.rsvp.pending,
+          })}
         </dd>
         {session.status === "cancelled" ? (
           <>
-            <dt className="text-muted">Status</dt>
-            <dd className="text-danger">Cancelled</dd>
+            <dt className="text-muted">{t("console.ops.schedule.panel.status")}</dt>
+            <dd className="text-danger">{t("console.ops.schedule.cancelled")}</dd>
           </>
         ) : null}
       </dl>
       <ConflictList conflicts={session.conflicts} />
       {session.canEdit ? (
         <div className="flex flex-wrap gap-2">
-          <p className="type-small w-full text-muted">
-            Drag the session to move it, or its bottom edge to change the length.
-          </p>
+          <p className="type-small w-full text-muted">{t("console.ops.schedule.panel.dragHint")}</p>
           <Button size="sm" variant="danger-soft" onPress={onCancel}>
-            Cancel session…
+            {t("console.ops.schedule.panel.cancel")}
           </Button>
         </div>
       ) : null}

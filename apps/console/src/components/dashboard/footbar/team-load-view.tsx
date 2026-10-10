@@ -5,6 +5,8 @@ import { WEARABLE_PROVIDERS, type Id } from "@academorix/domain";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import { useT } from "@/lib/i18n";
+
 import { formatShortDate } from "../format";
 import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { WeeklyMiniBars } from "./charts";
@@ -24,12 +26,13 @@ const PROVIDER = WEARABLE_PROVIDERS.footbar;
 const WEEK_OPTIONS = [4, 6, 8] as const;
 
 export function TeamLoadView() {
+  const t = useT();
   const teams = useAdminTeams();
   const options = useMemo(
     () =>
       (teams.data ?? [])
-        .filter((t) => t.team.status === "active" && PROVIDER.sports.includes(t.team.sportKey))
-        .map((t) => ({ id: t.team.id, label: t.team.name, branch: t.branchName })),
+        .filter((x) => x.team.status === "active" && PROVIDER.sports.includes(x.team.sportKey))
+        .map((x) => ({ id: x.team.id, label: x.team.name, branch: x.branchName })),
     [teams.data],
   );
   const [teamId, setTeamId] = useState<Id<"team"> | null>(null);
@@ -43,8 +46,10 @@ export function TeamLoadView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description={`Load from ${PROVIDER.label} trackers per player. Only connected players have data.`}
-        title="Team load"
+        description={t("console.development.footbar.teamLoad.description", {
+          provider: PROVIDER.label,
+        })}
+        title={t("console.development.footbar.teamLoad.title")}
       />
       <div className="flex flex-wrap items-end gap-4">
         <EntityCombobox
@@ -52,18 +57,22 @@ export function TeamLoadView() {
           clearable={false}
           isDisabled={!options.length}
           isLoading={teams.isPending}
-          label="Team"
+          label={t("console.development.footbar.teamLoad.team")}
           options={options.map((o) => ({ id: o.id, label: o.label, group: o.branch }))}
-          placeholder={teams.isPending ? "Loading teams…" : "Pick a team"}
+          placeholder={
+            teams.isPending
+              ? t("console.development.footbar.teamLoad.loadingTeams")
+              : t("console.development.footbar.teamLoad.pickTeam")
+          }
           value={teamId}
           onChange={(k) => setTeamId((k as Id<"team"> | null) ?? null)}
         />
         <div className="flex flex-col gap-1">
           <span className="type-label text-muted" id="team-load-weeks">
-            Weeks
+            {t("console.development.footbar.teamLoad.weeks")}
           </span>
           <ViewSegment
-            ariaLabel="Weeks"
+            ariaLabel={t("console.development.footbar.teamLoad.weeks")}
             options={WEEK_OPTIONS.map((w) => ({ id: String(w), label: w }))}
             value={String(weeks)}
             onChange={(k) => setWeeks(Number(k))}
@@ -72,24 +81,25 @@ export function TeamLoadView() {
       </div>
 
       {teams.isError ? (
-        <Panel title="Team load">
+        <Panel title={t("console.development.footbar.teamLoad.title")}>
           <ErrorNote error={teams.error} onRetry={() => void teams.refetch()} />
         </Panel>
       ) : teams.data && !options.length ? (
-        <Panel title="Team load">
-          <EmptyNote title="No teams for Footbar">
-            {PROVIDER.label} is available to{" "}
-            {PROVIDER.sports.length === 1 ? "one sport" : `${PROVIDER.sports.length} sports`} —
-            there are no active teams in {PROVIDER.sports.length === 1 ? "it" : "them"} yet.
+        <Panel title={t("console.development.footbar.teamLoad.title")}>
+          <EmptyNote title={t("console.development.footbar.teamLoad.noTeams")}>
+            {t("console.development.footbar.teamLoad.noTeamsBody", {
+              provider: PROVIDER.label,
+              count: PROVIDER.sports.length,
+            })}
           </EmptyNote>
         </Panel>
       ) : report.isError ? (
-        <Panel title="Team load">
+        <Panel title={t("console.development.footbar.teamLoad.title")}>
           <ErrorNote error={report.error} onRetry={() => void report.refetch()} />
         </Panel>
       ) : !report.data ? (
-        <Panel title="Team load">
-          <RowsSkeleton label="Loading team load" rows={8} />
+        <Panel title={t("console.development.footbar.teamLoad.title")}>
+          <RowsSkeleton label={t("console.development.footbar.teamLoad.loading")} rows={8} />
         </Panel>
       ) : (
         <LoadTable report={report.data} />
@@ -109,48 +119,58 @@ function LoadTable({ report: r }: { report: TeamLoadReport }) {
       ),
     [r.rows],
   );
+  const t = useT();
   const first = r.weekStarts[0];
   return (
     <Panel
       bodyClassName="px-0 pb-0"
       description={
         <span className="tabular-nums">
-          {r.connectedCount} of {r.rosterCount} players connected · last {r.weeks} weeks
-          {first ? ` (from ${formatShortDate(first)})` : ""}
+          {t("console.development.footbar.teamLoad.summary", {
+            connected: r.connectedCount,
+            roster: r.rosterCount,
+            weeks: r.weeks,
+          })}
+          {first
+            ? t("console.development.footbar.teamLoad.fromDate", { date: formatShortDate(first) })
+            : ""}
         </span>
       }
       title={r.teamName}
     >
       {rows.length === 0 ? (
-        <EmptyNote title="No players on this roster" />
+        <EmptyNote title={t("console.development.footbar.teamLoad.noPlayers")} />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <caption className="sr-only">
-              Footbar load for {r.teamName}, last {r.weeks} weeks
+              {t("console.development.footbar.teamLoad.caption", {
+                team: r.teamName,
+                weeks: r.weeks,
+              })}
             </caption>
             <thead>
               <tr className="type-label border-t border-separator text-muted">
                 <th className="px-4 py-2 text-start font-semibold" scope="col">
-                  Player
+                  {t("console.development.footbar.teamLoad.colPlayer")}
                 </th>
                 <th className="px-2 py-2 text-end font-semibold" scope="col">
-                  Sessions
+                  {t("console.development.footbar.teamLoad.colSessions")}
                 </th>
                 <th className="px-2 py-2 text-end font-semibold" scope="col">
-                  Distance
+                  {t("console.development.footbar.teamLoad.colDistance")}
                 </th>
                 <th className="px-2 py-2 text-end font-semibold" scope="col">
                   HSR+
                 </th>
                 <th className="px-2 py-2 text-end font-semibold" scope="col">
-                  Sprints
+                  {t("console.development.footbar.teamLoad.colSprints")}
                 </th>
                 <th className="px-2 py-2 text-end font-semibold" scope="col">
-                  Max speed
+                  {t("console.development.footbar.teamLoad.colMaxSpeed")}
                 </th>
                 <th className="px-4 py-2 text-start font-semibold" scope="col">
-                  Weekly distance
+                  {t("console.development.footbar.teamLoad.colWeekly")}
                 </th>
               </tr>
             </thead>

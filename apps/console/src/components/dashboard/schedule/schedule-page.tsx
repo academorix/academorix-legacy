@@ -12,6 +12,8 @@ import {
 import { useCallback, useMemo, useRef, useState, type SetStateAction } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { useI18n } from "@/lib/i18n";
+
 import { useMediaQuery } from "../crud/use-media-query";
 import { ALL, FilterSelect } from "../filters";
 import { DateNav, PageShell, ViewSwitcher, type ViewOption } from "../layout";
@@ -51,21 +53,25 @@ const START_HOUR = 6;
 const END_HOUR = 22;
 const SLOT = 30;
 
-const VIEW_LABEL: Record<View, string> = {
-  day: "Day",
-  week: "Week",
-  month: "Month",
-  resources: "Resources",
-  list: "List",
-  map: "Map",
-};
+const VIEW_LABEL = {
+  day: "console.ops.schedule.view.day",
+  week: "console.ops.schedule.view.week",
+  month: "console.ops.schedule.view.month",
+  resources: "console.ops.schedule.view.resources",
+  list: "console.ops.schedule.view.list",
+  map: "console.ops.schedule.view.map",
+} as const satisfies Record<View, string>;
 
 const WIDE_VIEWS = ["day", "week", "month", "resources", "list", "map"] as const;
 const NARROW_VIEWS = ["day", "resources", "list", "map"] as const;
-const viewOptions = (views: readonly View[]): ViewOption<View>[] =>
-  views.map((v) => ({ id: v, label: VIEW_LABEL[v], ...(v === "map" ? { icon: MapPin } : {}) }));
+const viewOptions = (
+  views: readonly View[],
+  t: ReturnType<typeof useI18n>["t"],
+): ViewOption<View>[] =>
+  views.map((v) => ({ id: v, label: t(VIEW_LABEL[v]), ...(v === "map" ? { icon: MapPin } : {}) }));
 
 export function SchedulePage() {
+  const { t, formatLocale } = useI18n();
   const navigate = useNavigate();
   const narrow = !useMediaQuery("(min-width: 900px)");
   // `?view=resources|map|…` deep-links a view (Facilities & resources → the resource view).
@@ -262,21 +268,27 @@ export function SchedulePage() {
           : d.add({ weeks: dir }),
     );
   const heading = useMemo(() => {
-    const f = new Intl.DateTimeFormat(undefined, {
+    const f = new Intl.DateTimeFormat(formatLocale, {
       month: "long",
       year: "numeric",
       ...(view === "day" || view === "resources" ? { weekday: "long", day: "numeric" } : {}),
     });
     return f.format(date.toDate(getLocalTimeZone()));
-  }, [date, view]);
+  }, [date, view, formatLocale]);
 
   const teamOptions = (data?.teams ?? [])
-    .filter((t) => branch === ALL || t.branchScopeId === branch)
-    .map((t) => ({ id: t.id, label: t.name }));
+    .filter((tm) => branch === ALL || tm.branchScopeId === branch)
+    .map((tm) => ({ id: tm.id, label: tm.name }));
   const coachOptions = (data?.coaches ?? []).map((c) => ({ id: c.staffId, label: c.name }));
   const venueOptions = (data?.resources ?? [])
     .filter((r) => r.kind !== "coach" && (branch === ALL || r.branchScopeId === branch))
-    .map((r) => ({ id: r.id, label: r.kind === "venue" ? r.name : `${r.name} (${r.kind})` }));
+    .map((r) => ({
+      id: r.id,
+      label:
+        r.kind === "venue"
+          ? r.name
+          : `${r.name} (${t.dynamic(`console.ops.schedule.resource.kind.${r.kind}`, r.kind)})`,
+    }));
   const selectedSession = selected ? byId.get(selected) : undefined;
   const closeSession = useCallback(() => setSelected(null), []);
   const sessions = data?.sessions ?? [];
@@ -299,9 +311,9 @@ export function SchedulePage() {
   const filters = (
     <>
       <FilterSelect
-        allLabel="All branches"
+        allLabel={t("console.ops.schedule.filter.allBranches")}
         className="w-full"
-        label="Branch"
+        label={t("console.ops.schedule.filter.branch")}
         options={data?.branches.map((b) => ({ id: b.scopeId, label: b.name })) ?? []}
         value={branch}
         onChange={(v) => {
@@ -311,25 +323,25 @@ export function SchedulePage() {
         }}
       />
       <FilterSelect
-        allLabel="All teams"
+        allLabel={t("console.ops.schedule.filter.allTeams")}
         className="w-full"
-        label="Team"
+        label={t("console.ops.schedule.filter.team")}
         options={teamOptions}
         value={team}
         onChange={setTeam}
       />
       <FilterSelect
-        allLabel="All coaches"
+        allLabel={t("console.ops.schedule.filter.allCoaches")}
         className="w-full"
-        label="Coach"
+        label={t("console.ops.schedule.filter.coach")}
         options={coachOptions}
         value={coach}
         onChange={setCoach}
       />
       <FilterSelect
-        allLabel="All venues"
+        allLabel={t("console.ops.schedule.filter.allVenues")}
         className="w-full"
-        label="Venue"
+        label={t("console.ops.schedule.filter.venue")}
         options={venueOptions}
         value={venue}
         onChange={setVenue}
@@ -339,7 +351,7 @@ export function SchedulePage() {
           <Switch.Thumb />
         </Switch.Control>
         <Switch.Content>
-          <Label className="text-sm">Coach availability</Label>
+          <Label className="text-sm">{t("console.ops.schedule.filter.coachAvailability")}</Label>
         </Switch.Content>
       </Switch>
     </>
@@ -351,7 +363,7 @@ export function SchedulePage() {
         <>
           <Button
             isIconOnly
-            aria-label="Subscribe to calendar"
+            aria-label={t("console.ops.schedule.subscribe")}
             size="sm"
             variant="ghost"
             onPress={() => setSubscribeOpen(true)}
@@ -360,7 +372,8 @@ export function SchedulePage() {
           </Button>
           {data?.canManage ? (
             <Button size="sm" onPress={() => void navigate("new")}>
-              <Plus aria-hidden className="size-4" /> {narrow ? "New" : "New session"}
+              <Plus aria-hidden className="size-4" />{" "}
+              {narrow ? t("console.ops.schedule.new") : t("console.ops.schedule.newSession")}
             </Button>
           ) : null}
         </>
@@ -376,11 +389,14 @@ export function SchedulePage() {
       description={
         data ? (
           <span className="type-data">
-            {sessions.length} session{sessions.length === 1 ? "" : "s"}
+            {t("console.ops.schedule.sessionCount", { count: sessions.length })}
             {conflicted ? (
-              <span className="text-danger"> · {conflicted} with conflicts</span>
+              <span className="text-danger">
+                {" "}
+                · {t("console.ops.schedule.withConflicts", { count: conflicted })}
+              </span>
             ) : null}{" "}
-            · times in {data.timeZone.replace("_", " ")}
+            · {t("console.ops.schedule.timesIn", { timeZone: data.timeZone.replace("_", " ") })}
           </span>
         ) : undefined
       }
@@ -389,11 +405,11 @@ export function SchedulePage() {
       filters={filters}
       pageId="schedule"
       variant="canvas"
-      title="Schedule"
+      title={t("console.ops.schedule.title")}
       views={
         <ViewSwitcher
-          ariaLabel="Schedule view"
-          options={viewOptions(narrow ? NARROW_VIEWS : WIDE_VIEWS)}
+          ariaLabel={t("console.ops.schedule.viewLabel")}
+          options={viewOptions(narrow ? NARROW_VIEWS : WIDE_VIEWS, t)}
           value={view}
           onChange={setView}
         />
@@ -405,7 +421,7 @@ export function SchedulePage() {
         </div>
       ) : !data ? (
         <div className="p-4">
-          <RowsSkeleton label="Loading the schedule" rows={8} />
+          <RowsSkeleton label={t("console.ops.schedule.loading")} rows={8} />
         </div>
       ) : (
         <div className="flex h-full min-h-0">
@@ -469,16 +485,12 @@ export function SchedulePage() {
               )}
             </div>
             {view === "map" ? null : !data.canManage ? (
-              <p className="type-small shrink-0 text-muted">
-                View only — owners, admins and branch managers change the schedule.
-              </p>
+              <p className="type-small shrink-0 text-muted">{t("console.ops.schedule.viewOnly")}</p>
             ) : view !== "list" ? (
               <p className="type-small hidden shrink-0 text-muted sm:block">
-                Drag to move, drag the bottom edge to resize
                 {view === "resources"
-                  ? ", drag across lanes to re-book, double-click a lane to add"
-                  : ", drag on an empty slot to add"}
-                . Red means it can't go there.
+                  ? t("console.ops.schedule.dragHintResources")
+                  : t("console.ops.schedule.dragHintGrid")}
               </p>
             ) : null}
           </div>

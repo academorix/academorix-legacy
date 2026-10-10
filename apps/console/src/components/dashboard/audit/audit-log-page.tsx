@@ -12,6 +12,8 @@ import { ArrowsRotateRight } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 
+import { useI18n } from "@/lib/i18n";
+
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ALL } from "../filters";
 import { ErrorNote } from "../ui";
@@ -34,18 +36,14 @@ import {
  * badge re-verifies the whole hash chain.
  */
 
-const DATE_RANGES = [
-  { id: "1", label: "Last 24 hours" },
-  { id: "7", label: "Last 7 days" },
-  { id: "30", label: "Last 30 days" },
-  { id: "90", label: "Last 90 days" },
-  { id: "365", label: "Last 12 months" },
-] as const;
+const DATE_RANGE_IDS = ["1", "7", "30", "90", "365"] as const;
 
-const COLUMNS: readonly ResourceColumn<AuditEventView>[] = [
+type Translate = ReturnType<typeof useI18n>["t"];
+
+const columns = (t: Translate): readonly ResourceColumn<AuditEventView>[] => [
   {
     id: "at",
-    header: "When",
+    header: t("console.finance.audit.col.when"),
     sortable: true,
     card: "subtitle",
     value: (e) => e.occurredAt,
@@ -57,7 +55,7 @@ const COLUMNS: readonly ResourceColumn<AuditEventView>[] = [
   },
   {
     id: "actor",
-    header: "Who",
+    header: t("console.finance.audit.col.who"),
     sortable: true,
     minWidth: 170,
     card: "field",
@@ -65,13 +63,13 @@ const COLUMNS: readonly ResourceColumn<AuditEventView>[] = [
     cell: (e) => (
       <span>
         <span className="block font-semibold">{e.actor.name}</span>
-        <span className="type-small block text-muted">{roleLabel(e.actor.role)}</span>
+        <span className="type-small block text-muted">{roleLabel(t, e.actor.role)}</span>
       </span>
     ),
   },
   {
     id: "action",
-    header: "What",
+    header: t("console.finance.audit.col.what"),
     isPrimary: true,
     sortable: true,
     minWidth: 180,
@@ -79,7 +77,7 @@ const COLUMNS: readonly ResourceColumn<AuditEventView>[] = [
   },
   {
     id: "target",
-    header: "Record",
+    header: t("console.finance.audit.col.record"),
     sortable: true,
     minWidth: 200,
     card: "field",
@@ -87,25 +85,31 @@ const COLUMNS: readonly ResourceColumn<AuditEventView>[] = [
   },
   {
     id: "changes",
-    header: "Changes",
+    header: t("console.finance.audit.col.changes"),
     minWidth: 240,
-    value: (e) => changeSummary(e),
+    value: (e) => changeSummary(t, e),
     cell: (e) => (
       <span className="flex flex-wrap items-center gap-1.5">
-        <span className="type-small line-clamp-2">{changeSummary(e)}</span>
+        <span className="type-small line-clamp-2">{changeSummary(t, e)}</span>
         <RedactedChip e={e} />
       </span>
     ),
   },
   {
     id: "scope",
-    header: "Scope",
+    header: t("console.finance.audit.col.scope"),
     defaultHidden: true,
     value: (e) => e.scopePath,
   },
 ];
 
 export function AuditLogSettingsPage() {
+  const { t } = useI18n();
+  const COLUMNS = useMemo(() => columns(t), [t]);
+  const DATE_RANGES = useMemo(
+    () => DATE_RANGE_IDS.map((id) => ({ id, label: t(`console.finance.audit.range.${id}`) })),
+    [t],
+  );
   const [actor, setActor] = useState(ALL);
   const [area, setArea] = useState(ALL);
   const [action, setAction] = useState(ALL);
@@ -158,14 +162,12 @@ export function AuditLogSettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1100px] space-y-5 px-4 py-6 sm:px-6">
-      <title>Audit log · Settings · Academorix Console</title>
+      <title>{t("console.finance.audit.documentTitle")}</title>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="type-h2">Audit log</h1>
+          <h1 className="type-h2">{t("console.finance.audit.title")}</h1>
           <p className="type-small mt-1 max-w-[62ch] text-muted">
-            Every change to people&apos;s data, money, structure, safety and settings — who, what,
-            when and why — plus every read of a child&apos;s sensitive records. Personal and
-            special-category values stay hidden unless your role may reveal them.
+            {t("console.finance.audit.intro")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -177,7 +179,7 @@ export function AuditLogSettingsPage() {
             onPress={() => verify.mutate()}
           >
             <ArrowsRotateRight aria-hidden className="size-4" />
-            Verify
+            {t("console.finance.audit.verify")}
           </Button>
         </div>
       </header>
@@ -186,23 +188,23 @@ export function AuditLogSettingsPage() {
         <ErrorNote error={pages.error} onRetry={() => void pages.refetch()} />
       ) : (
         <ResourceTable
-          ariaLabel="Audit log"
+          ariaLabel={t("console.finance.audit.title")}
           columns={COLUMNS}
           csvFilename="audit-log"
-          empty={{ title: "Nothing recorded yet" }}
+          empty={{ title: t("console.finance.audit.empty") }}
           filters={[
             {
               id: "actor",
-              label: "Who",
-              allLabel: "Everyone",
+              label: t("console.finance.audit.filter.who"),
+              allLabel: t("console.finance.audit.filter.everyone"),
               options: (first?.actors ?? []).map((a) => ({ id: a.userId, label: a.name })),
               value: actor,
               onChange: setActor,
             },
             {
               id: "area",
-              label: "Area",
-              allLabel: "All areas",
+              label: t("console.finance.audit.filter.area"),
+              allLabel: t("console.finance.audit.filter.allAreas"),
               options: Object.entries(AUDIT_MODULE_LABELS).map(([id, label]) => ({ id, label })),
               value: area,
               onChange: (v) => {
@@ -212,16 +214,16 @@ export function AuditLogSettingsPage() {
             },
             {
               id: "action",
-              label: "Action",
-              allLabel: "All actions",
+              label: t("console.finance.audit.filter.action"),
+              allLabel: t("console.finance.audit.filter.allActions"),
               options: actionOptions,
               value: action,
               onChange: setAction,
             },
             {
               id: "target",
-              label: "Record",
-              allLabel: "All records",
+              label: t("console.finance.audit.filter.record"),
+              allLabel: t("console.finance.audit.filter.allRecords"),
               options: Object.entries(AUDIT_TARGET_LABELS)
                 .map(([id, label]) => ({ id, label }))
                 .sort((a, b) => a.label.localeCompare(b.label)),
@@ -230,16 +232,16 @@ export function AuditLogSettingsPage() {
             },
             {
               id: "date",
-              label: "Date",
-              allLabel: "Any time",
+              label: t("console.finance.audit.filter.date"),
+              allLabel: t("console.finance.audit.filter.anyTime"),
               options: DATE_RANGES,
               value: range,
               onChange: setRange,
             },
             {
               id: "scope",
-              label: "Scope",
-              allLabel: "Whole academy",
+              label: t("console.finance.audit.filter.scope"),
+              allLabel: t("console.finance.audit.filter.wholeAcademy"),
               options: (first?.scopes ?? []).map((s) => ({ id: s.path, label: s.label })),
               value: scope,
               onChange: setScope,
@@ -249,7 +251,7 @@ export function AuditLogSettingsPage() {
           initialSort={{ column: "at", direction: "descending" }}
           pageSize={25}
           resource={log}
-          searchPlaceholder="Name, record or action"
+          searchPlaceholder={t("console.finance.audit.search")}
           onView={setOpen}
         />
       )}
@@ -261,7 +263,7 @@ export function AuditLogSettingsPage() {
             variant="secondary"
             onPress={() => void pages.fetchNextPage()}
           >
-            Load older events
+            {t("console.finance.audit.loadOlder")}
           </Button>
         </div>
       ) : null}

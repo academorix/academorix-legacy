@@ -11,6 +11,8 @@ import { Button, Checkbox, Input, Label, Popover, TextField } from "@heroui/reac
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { useT } from "@/lib/i18n";
+
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip, runWithToast } from "../crud";
 import { PageShell } from "../layout";
@@ -24,6 +26,7 @@ import {
   ReportFilterFields,
   filterCount,
   useReportsCan,
+  useReportText,
 } from "./kit";
 import { ArrearsPayers, ReportChart } from "./report-charts";
 
@@ -34,6 +37,8 @@ import { ArrearsPayers, ReportChart } from "./report-charts";
  */
 
 export function ReportView() {
+  const t = useT();
+  const text = useReportText();
   const { key: raw } = useParams();
   const key = (raw && isReportKey(raw) ? raw : null) as ReportKey | null;
   const can = useReportsCan();
@@ -55,21 +60,21 @@ export function ReportView() {
 
   if (!def)
     return (
-      <PageShell title="Report" variant="list">
-        <EmptyNote title="No such report">
+      <PageShell title={t("console.ops.reports.view.report")} variant="list">
+        <EmptyNote title={t("console.ops.reports.view.noSuch")}>
           <Link className="text-link" to="/reports">
-            Back to Reports &amp; exports
+            {t("console.ops.reports.view.back")}
           </Link>
         </EmptyNote>
       </PageShell>
     );
   if (!allowed)
     return (
-      <PageShell title={def.title} variant="list">
-        <EmptyNote title="Your role can't see this report">
+      <PageShell title={text.title(def.key, def.title)} variant="list">
+        <EmptyNote title={t("console.ops.reports.view.noAccess")}>
           {def.financeSensitive
-            ? "Finance reports are for owners, admins and finance."
-            : "Ask an owner or admin."}
+            ? t("console.ops.reports.view.financeOnly")
+            : t("console.ops.reports.view.askOwner")}
         </EmptyNote>
       </PageShell>
     );
@@ -96,7 +101,7 @@ export function ReportView() {
               }
             >
               <Clock aria-hidden className="size-4" />
-              Schedule
+              {t("console.ops.reports.view.schedule")}
             </Button>
           ) : null}
           <ExportButtons
@@ -105,10 +110,10 @@ export function ReportView() {
           />
         </div>
       }
-      description={def.description}
+      description={text.description(def.key, def.description)}
       eyebrow={
         <Link className="type-small text-link underline-offset-4 hover:underline" to="/reports">
-          Reports &amp; exports
+          {t("console.ops.reports.home.title")}
         </Link>
       }
       filterCount={filterCount(filters)}
@@ -120,7 +125,7 @@ export function ReportView() {
           onChange={setFilters}
         />
       }
-      title={savedReport ? savedReport.name : def.title}
+      title={savedReport ? savedReport.name : text.title(def.key, def.title)}
       variant="list"
     >
       <PrintStyles />
@@ -139,9 +144,7 @@ export function ReportView() {
               onChange={(period) => setFilters({ ...filters, period })}
             />
           ) : (
-            <p className="type-small text-muted">
-              Overdue as of today — ageing ignores the period.
-            </p>
+            <p className="type-small text-muted">{t("console.ops.reports.view.arrearsToday")}</p>
           )}
           {r ? <p className="type-small text-muted">{r.scopeLabel}</p> : null}
         </div>
@@ -149,10 +152,10 @@ export function ReportView() {
         {q.isError ? (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : !r ? (
-          <RowsSkeleton label="Running the report" rows={8} />
+          <RowsSkeleton label={t("console.ops.reports.view.running")} rows={8} />
         ) : (
           <>
-            <KpiStrip label="Key figures">
+            <KpiStrip label={t("console.ops.reports.view.keyFigures")}>
               {r.highlights.map((h) => (
                 <MetricKpi
                   key={h.label}
@@ -167,7 +170,7 @@ export function ReportView() {
               <ReportChart currency={currency} data={r.data} />
               <details className="mt-4 text-sm" open={r.data.key === "enrollment_funnel"}>
                 <summary className="type-small cursor-pointer text-muted select-none print:hidden">
-                  Show as table
+                  {t("console.ops.reports.showAsTable")}
                 </summary>
                 <div className="mt-2">
                   <ReportDataTable caption={r.title} table={r.table} />
@@ -181,29 +184,36 @@ export function ReportView() {
                     className="type-small text-link underline-offset-4 hover:underline print:hidden"
                     to="/finance"
                   >
-                    Chase from Finance
+                    {t("console.ops.reports.view.chase")}
                   </Link>
                 }
-                title="Who owes what"
+                title={t("console.ops.reports.view.whoOwes")}
               >
                 {r.data.payers.length ? (
                   <ArrearsPayers data={r.data} />
                 ) : (
-                  <EmptyNote illustration="pennant-win" title="Nothing overdue" />
+                  <EmptyNote
+                    illustration="pennant-win"
+                    title={t("console.ops.reports.view.nothingOverdue")}
+                  />
                 )}
               </Panel>
             ) : null}
             {r.data.key === "enrollment_funnel" && r.data.bySource.length ? (
-              <Panel title="By source">
+              <Panel title={t("console.ops.reports.view.bySource")}>
                 <ReportDataTable
-                  caption="Leads by source"
+                  caption={t("console.ops.reports.view.leadsBySource")}
                   table={{
                     currency: null,
                     columns: [
-                      { key: "s", label: "Source", kind: "text" },
-                      { key: "l", label: "Leads", kind: "number" },
-                      { key: "w", label: "Enrolled", kind: "number" },
-                      { key: "c", label: "Conversion", kind: "percent" },
+                      { key: "s", label: t("console.ops.reports.view.source"), kind: "text" },
+                      { key: "l", label: t("console.ops.reports.view.leads"), kind: "number" },
+                      { key: "w", label: t("console.ops.reports.view.enrolled"), kind: "number" },
+                      {
+                        key: "c",
+                        label: t("console.ops.reports.view.conversion"),
+                        kind: "percent",
+                      },
                     ],
                     rows: r.data.bySource.map((s) => [
                       s.source.replace(/_/g, " "),
@@ -233,6 +243,7 @@ function SaveButton({
   groupBy?: string;
   savedName?: string;
 }) {
+  const t = useT();
   const save = useSaveReport();
   const [name, setName] = useState(savedName ?? "");
   const [shared, setShared] = useState(true);
@@ -242,11 +253,11 @@ function SaveButton({
       <Popover.Trigger>
         <Button size="sm" variant="secondary">
           <Bookmark aria-hidden className="size-4" />
-          Save
+          {t("console.ops.reports.view.save")}
         </Button>
       </Popover.Trigger>
       <Popover.Content className="w-80" placement="bottom end">
-        <Popover.Dialog aria-label="Save report">
+        <Popover.Dialog aria-label={t("console.ops.reports.view.saveReport")}>
           <form
             className="grid gap-3 p-1"
             onSubmit={(e) => {
@@ -260,24 +271,24 @@ function SaveButton({
                     groupBy: groupBy as never,
                     shared,
                   }),
-                "Report saved",
+                t("console.ops.reports.view.saved"),
               ).then((ok) => ok && setOpen(false));
             }}
           >
             <TextField isRequired value={name} onChange={setName}>
-              <Label>Name</Label>
-              <Input placeholder="e.g. Monday attendance" />
+              <Label>{t("console.ops.reports.view.name")}</Label>
+              <Input placeholder={t("console.ops.reports.view.namePlaceholder")} />
             </TextField>
             <Checkbox isSelected={shared} onChange={setShared}>
               <Checkbox.Content>
                 <Checkbox.Control>
                   <Checkbox.Indicator />
                 </Checkbox.Control>
-                <span className="text-sm">Share with everyone who can open it</span>
+                <span className="text-sm">{t("console.ops.reports.view.share")}</span>
               </Checkbox.Content>
             </Checkbox>
             <Button isDisabled={!name.trim()} isPending={save.isPending} type="submit">
-              Save report
+              {t("console.ops.reports.view.saveReport")}
             </Button>
           </form>
         </Popover.Dialog>

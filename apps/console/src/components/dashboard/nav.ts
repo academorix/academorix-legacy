@@ -73,7 +73,7 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "link",
     id: "overview",
-    label: "Overview",
+    label: "Overview", // i18n-ignore: English fallback, catalog key by id
     href: "/",
     pictogram: "report",
     module: "M11",
@@ -83,12 +83,12 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "academy",
-    label: "Academy",
+    label: "Academy", // i18n-ignore: English fallback, catalog key by id
     pictogram: "venue",
     items: [
       {
         id: "structure",
-        label: "Organizations & branches",
+        label: "Organizations & branches", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/structure`,
         pictogram: "venue",
         module: "M1",
@@ -97,7 +97,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "regions",
-        label: "Regions",
+        label: "Regions", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/regions`,
         pictogram: "venue",
         module: "M1",
@@ -106,7 +106,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "seasons",
-        label: "Seasons",
+        label: "Seasons", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/seasons`,
         pictogram: "schedule",
         module: "M1",
@@ -115,7 +115,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "sports",
-        label: "Sports & terminology",
+        label: "Sports & terminology", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/settings/sports`,
         pictogram: "sport-other",
         module: "M1",
@@ -124,7 +124,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "facilities",
-        label: "Facilities & resources",
+        label: "Facilities & resources", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/facilities`,
         pictogram: "venue",
         module: "M11",
@@ -146,12 +146,12 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "people",
-    label: "People",
+    label: "People", // i18n-ignore: English fallback, catalog key by id
     pictogram: "athlete",
     items: [
       {
         id: "athletes",
-        label: "Athletes",
+        label: "Athletes", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/athletes`,
         pictogram: "athlete",
         module: "M2",
@@ -160,7 +160,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "families",
-        label: "Families & guardians",
+        label: "Families & guardians", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/families`,
         pictogram: "guardian",
         module: "M2",
@@ -169,7 +169,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "staff",
-        label: "Staff",
+        label: "Staff", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/staff`,
         pictogram: "coach",
         module: "M8",
@@ -178,7 +178,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "coaches",
-        label: "Coaches",
+        label: "Coaches", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/coaches`,
         pictogram: "coach",
         module: "M3",
@@ -187,7 +187,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "global-ids",
-        label: "Global ID links",
+        label: "Global ID links", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/people/links`,
         pictogram: "athlete",
         module: "M2",
@@ -196,7 +196,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "documents",
-        label: "Documents & forms",
+        label: "Documents & forms", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/documents`,
         pictogram: "report",
         module: "M2",
@@ -219,12 +219,12 @@ export const NAV: readonly NavEntry[] = [
     // Must differ from the "teams" item id: the sidebar tree keys on id, and a
     // group sharing a key with its own child makes React Aria loop forever.
     id: "teams-group",
-    label: "Teams",
+    label: "Teams", // i18n-ignore: English fallback, catalog key by id
     pictogram: "programme-team",
     items: [
       {
         id: "teams",
-        label: "Teams",
+        label: "Teams", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/teams`,
         pictogram: "programme-team",
         module: "M3",
@@ -233,7 +233,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "rosters",
-        label: "Rosters",
+        label: "Rosters", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/teams/rosters`,
         pictogram: "athlete",
         module: "M3",
@@ -242,7 +242,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "trials",
-        label: "Trials",
+        label: "Trials", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/teams/trials`,
         pictogram: "next",
         module: "M3",
@@ -254,12 +254,12 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "enrollment",
-    label: "Enrollment",
+    label: "Enrollment", // i18n-ignore: English fallback, catalog key by id
     pictogram: "next",
     items: [
       {
         id: "registrations",
-        label: "Registrations",
+        label: "Registrations", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/enrollment/registrations`,
         pictogram: "exam",
         module: "M4",
@@ -268,7 +268,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "waitlist",
-        label: "Waitlist",
+        label: "Waitlist", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/enrollment/waitlist`,
         pictogram: "schedule",
         module: "M4",
@@ -277,7 +277,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "offers",
-        label: "Offers",
+        label: "Offers", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/enrollment/offers`,
         pictogram: "next",
         module: "M4",
@@ -286,7 +286,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "leads",
-        label: "Leads (CRM)",
+        label: "Leads (CRM)", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/enrollment/leads`,
         pictogram: "message",
         module: "M4",
@@ -298,12 +298,12 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "schedule",
-    label: "Schedule",
+    label: "Schedule", // i18n-ignore: English fallback, catalog key by id
     pictogram: "schedule",
     items: [
       {
         id: "calendar",
-        label: "Calendar",
+        label: "Calendar", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/schedule`,
         pictogram: "schedule",
         module: "M5",
@@ -312,7 +312,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "training",
-        label: "Training",
+        label: "Training", // i18n-ignore: English fallback, catalog key by id
         // The schedule's list view (training sessions are schedule events).
         href: `${D}/schedule?view=list`,
         pictogram: "session",
@@ -322,7 +322,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "matches",
-        label: "Matches",
+        label: "Matches", // i18n-ignore: English fallback, catalog key by id
         // Every match event (competition fixtures + friendlies); Competition › Fixtures stays
         // the competition page.
         href: `${D}/schedule/matches`,
@@ -333,7 +333,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "private-sessions",
-        label: "Private sessions",
+        label: "Private sessions", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/schedule/private-sessions`,
         pictogram: "coach",
         module: "M11",
@@ -342,7 +342,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "bookings",
-        label: "Facility bookings",
+        label: "Facility bookings", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/schedule/bookings`,
         pictogram: "venue",
         module: "M11",
@@ -354,12 +354,12 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "attendance",
-    label: "Attendance",
+    label: "Attendance", // i18n-ignore: English fallback, catalog key by id
     pictogram: "attendance",
     items: [
       {
         id: "registers",
-        label: "Registers",
+        label: "Registers", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/attendance/registers`,
         pictogram: "attendance",
         module: "M5",
@@ -368,7 +368,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "check-in",
-        label: "Check-in & credentials",
+        label: "Check-in & credentials", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/health/credentials?view=board`,
         pictogram: "attendance",
         module: "M5",
@@ -377,7 +377,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "attendance-analytics",
-        label: "Analytics",
+        label: "Analytics", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/attendance/analytics`,
         pictogram: "report",
         module: "M5",
@@ -389,12 +389,12 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "coach-studio",
-    label: "Coach Studio",
+    label: "Coach Studio", // i18n-ignore: English fallback, catalog key by id
     pictogram: "session",
     items: [
       {
         id: "studio",
-        label: "Boards, plans & lineups",
+        label: "Boards, plans & lineups", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/studio`,
         pictogram: "session",
         module: "M11",
@@ -415,12 +415,12 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "development",
-    label: "Development",
+    label: "Development", // i18n-ignore: English fallback, catalog key by id
     pictogram: "class",
     items: [
       {
         id: "progress",
-        label: "Progress & skill cards",
+        label: "Progress & skill cards", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/athletes?tab=card`,
         pictogram: "report",
         module: "M11",
@@ -429,7 +429,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "assessments",
-        label: "Assessments",
+        label: "Assessments", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/athletes?tab=assessment`,
         pictogram: "exam",
         module: "M11",
@@ -438,7 +438,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "performance",
-        label: "Performance tests",
+        label: "Performance tests", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/development/performance`,
         pictogram: "sport-athletics",
         module: "M11",
@@ -447,7 +447,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "team-load",
-        label: "Team load (Footbar)",
+        label: "Team load (Footbar)", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/development/team-load`,
         pictogram: "report",
         module: "M11",
@@ -456,7 +456,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "footbar-suggestions",
-        label: "Footbar suggestions",
+        label: "Footbar suggestions", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/development/suggestions`,
         pictogram: "exam",
         module: "M11",
@@ -465,7 +465,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "pathways",
-        label: "Pathways & scouting",
+        label: "Pathways & scouting", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/development/pathways`,
         pictogram: "next",
         module: "M11",
@@ -474,7 +474,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "goals",
-        label: "Goals",
+        label: "Goals", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/development/goals`,
         pictogram: "exam",
         module: "M11",
@@ -483,7 +483,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "drills",
-        label: "Drills & curriculum",
+        label: "Drills & curriculum", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/studio/drills`,
         pictogram: "class",
         module: "M11",
@@ -492,7 +492,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "awards",
-        label: "Awards & certificates",
+        label: "Awards & certificates", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/development/awards`,
         pictogram: "programme-elite",
         module: "M11",
@@ -504,12 +504,12 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "health",
-    label: "Health & safeguarding",
+    label: "Health & safeguarding", // i18n-ignore: English fallback, catalog key by id
     pictogram: "guardian",
     items: [
       {
         id: "medical",
-        label: "Medical & clearances",
+        label: "Medical & clearances", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/health/medical`,
         pictogram: "exam",
         module: "M11",
@@ -525,7 +525,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "injuries",
-        label: "Incidents & injuries",
+        label: "Incidents & injuries", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/health/incidents`,
         pictogram: "exam",
         module: "M11",
@@ -541,7 +541,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "incidents",
-        label: "Safeguarding cases",
+        label: "Safeguarding cases", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/health/safeguarding`,
         pictogram: "guardian",
         module: "M11",
@@ -550,7 +550,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "background-checks",
-        label: "Staff credentials",
+        label: "Staff credentials", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/health/credentials`,
         pictogram: "coach",
         module: "M11",
@@ -559,7 +559,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "consents",
-        label: "Consents",
+        label: "Consents", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/health/consents`,
         pictogram: "guardian",
         module: "M2",
@@ -568,7 +568,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "access-log",
-        label: "Access log",
+        label: "Access log", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/health/access-log`,
         pictogram: "report",
         module: "M11",
@@ -577,7 +577,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "emergency",
-        label: "Emergency alerts",
+        label: "Emergency alerts", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/health/emergency`,
         pictogram: "message",
         module: "M11",
@@ -586,7 +586,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "safety-settings",
-        label: "Ratios & pickup",
+        label: "Ratios & pickup", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/settings/safeguarding`,
         pictogram: "attendance",
         module: "M11",
@@ -598,12 +598,12 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "competition",
-    label: "Competition",
+    label: "Competition", // i18n-ignore: English fallback, catalog key by id
     pictogram: "programme-elite",
     items: [
       {
         id: "competitions",
-        label: "Competitions",
+        label: "Competitions", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/competition`,
         pictogram: "programme-elite",
         module: "M11",
@@ -612,7 +612,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "fixtures",
-        label: "Fixtures",
+        label: "Fixtures", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/competition/fixtures`,
         pictogram: "schedule",
         module: "M11",
@@ -621,7 +621,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "standings",
-        label: "Standings",
+        label: "Standings", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/competition/standings`,
         pictogram: "report",
         module: "M11",
@@ -633,12 +633,12 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "finance",
-    label: "Finance",
+    label: "Finance", // i18n-ignore: English fallback, catalog key by id
     pictogram: "payment",
     items: [
       {
         id: "invoices",
-        label: "Invoices",
+        label: "Invoices", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/finance`,
         pictogram: "invoice",
         module: "M6",
@@ -647,7 +647,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "payments",
-        label: "Payments",
+        label: "Payments", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/orders?tab=payments`,
         pictogram: "payment",
         module: "M6",
@@ -656,7 +656,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "memberships",
-        label: "Memberships",
+        label: "Memberships", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/finance/memberships`,
         pictogram: "athlete",
         module: "M7",
@@ -665,7 +665,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "plans",
-        label: "Membership plans",
+        label: "Membership plans", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/settings/memberships`,
         pictogram: "invoice",
         module: "M7",
@@ -674,7 +674,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "expenses",
-        label: "Expenses",
+        label: "Expenses", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/finance/expenses`,
         pictogram: "invoice",
         module: "M11",
@@ -683,7 +683,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "payroll",
-        label: "Payroll",
+        label: "Payroll", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/finance/payroll`,
         pictogram: "payment",
         module: "M11",
@@ -692,7 +692,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "finance-overview",
-        label: "Finance overview",
+        label: "Finance overview", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/finance/overview`,
         pictogram: "report",
         module: "M11",
@@ -704,12 +704,12 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "commerce",
-    label: "Commerce",
+    label: "Commerce", // i18n-ignore: English fallback, catalog key by id
     pictogram: "invoice",
     items: [
       {
         id: "orders",
-        label: "Orders",
+        label: "Orders", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/orders`,
         pictogram: "invoice",
         module: "M6",
@@ -718,7 +718,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "commerce-refunds",
-        label: "Refunds",
+        label: "Refunds", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/refunds`,
         pictogram: "payment",
         module: "M6",
@@ -727,7 +727,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "returns",
-        label: "Returns",
+        label: "Returns", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/returns`,
         pictogram: "invoice",
         module: "M6",
@@ -736,7 +736,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "disputes",
-        label: "Disputes",
+        label: "Disputes", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/disputes`,
         pictogram: "payment",
         module: "M6",
@@ -745,7 +745,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "cases",
-        label: "Resolution cases",
+        label: "Resolution cases", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/cases`,
         pictogram: "message",
         module: "M6",
@@ -754,7 +754,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "wallets",
-        label: "Wallets",
+        label: "Wallets", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/wallets`,
         pictogram: "payment",
         module: "M6",
@@ -763,7 +763,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "discounts",
-        label: "Discounts & promo codes",
+        label: "Discounts & promo codes", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/discounts`,
         pictogram: "invoice",
         module: "M7",
@@ -772,7 +772,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "payment-plans",
-        label: "Payment plans",
+        label: "Payment plans", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/payment-plans`,
         pictogram: "schedule",
         module: "M7",
@@ -784,12 +784,12 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "front-desk",
-    label: "Front desk",
+    label: "Front desk", // i18n-ignore: English fallback, catalog key by id
     pictogram: "venue",
     items: [
       {
         id: "reception",
-        label: "Reception",
+        label: "Reception", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/front-desk`,
         pictogram: "venue",
         module: "M9",
@@ -798,7 +798,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "visitors",
-        label: "Visitors & day passes",
+        label: "Visitors & day passes", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/front-desk/visitors`,
         pictogram: "guardian",
         module: "M9",
@@ -807,7 +807,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "approvals",
-        label: "Approvals",
+        label: "Approvals", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/front-desk/approvals`,
         pictogram: "attendance",
         module: "M9",
@@ -829,12 +829,12 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "communication",
-    label: "Communication",
+    label: "Communication", // i18n-ignore: English fallback, catalog key by id
     pictogram: "message",
     items: [
       {
         id: "announcements",
-        label: "Announcements",
+        label: "Announcements", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/announcements`,
         pictogram: "message",
         module: "M10",
@@ -843,7 +843,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "messages",
-        label: "Messages",
+        label: "Messages", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/messages`,
         pictogram: "message",
         module: "M10",
@@ -852,7 +852,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "templates",
-        label: "Notification settings",
+        label: "Notification settings", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/settings/notifications`,
         pictogram: "message",
         module: "M10",
@@ -861,7 +861,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "delivery-log",
-        label: "Delivery log",
+        label: "Delivery log", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/notifications/log`,
         pictogram: "message",
         module: "M10",
@@ -875,12 +875,12 @@ export const NAV: readonly NavEntry[] = [
     // Only `marketing.view` opens /marketing — the group hides when no item is allowed (1.4).
     kind: "group",
     id: "marketing",
-    label: "Marketing",
+    label: "Marketing", // i18n-ignore: English fallback, catalog key by id
     pictogram: "message",
     items: [
       {
         id: "marketing-campaigns",
-        label: "Campaigns",
+        label: "Campaigns", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/marketing/campaigns`,
         pictogram: "message",
         module: "M10",
@@ -889,7 +889,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "marketing-automations",
-        label: "Automations",
+        label: "Automations", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/marketing/automations`,
         pictogram: "schedule",
         module: "M10",
@@ -898,7 +898,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "marketing-audiences",
-        label: "Audiences",
+        label: "Audiences", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/marketing/audiences`,
         pictogram: "guardian",
         module: "M10",
@@ -907,7 +907,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "marketing-templates",
-        label: "Templates",
+        label: "Templates", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/marketing/templates`,
         pictogram: "class",
         module: "M10",
@@ -916,7 +916,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "marketing-reports",
-        label: "Reports",
+        label: "Reports", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/marketing/reports`,
         pictogram: "report",
         module: "M10",
@@ -925,7 +925,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "marketing-settings",
-        label: "Settings",
+        label: "Settings", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/marketing/settings`,
         pictogram: "exam",
         module: "M10",
@@ -937,7 +937,7 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "link",
     id: "reports",
-    label: "Reports & exports",
+    label: "Reports & exports", // i18n-ignore: English fallback, catalog key by id
     href: `${D}/reports`,
     pictogram: "report",
     module: "M11",
@@ -961,7 +961,7 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "link",
     id: "settings",
-    label: "Settings",
+    label: "Settings", // i18n-ignore: English fallback, catalog key by id
     href: `${D}/settings`,
     pictogram: "exam",
     module: "M1",

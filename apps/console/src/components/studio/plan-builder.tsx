@@ -60,6 +60,7 @@ import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { SearchFilter } from "@/components/dashboard/filters";
 import { notify } from "@/components/platform/notify";
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
+import { useT } from "@/lib/i18n";
 
 import {
   fieldClass,
@@ -68,12 +69,14 @@ import {
   SessionAttach,
   TextArea,
   TextInput,
+  toastError,
 } from "./studio-kit";
 
 export function PlanBuilderRoute() {
+  const t = useT();
   const { id } = useParams();
   const q = useStudioPlan(id as Id<"sessionPlan">);
-  if (q.isLoading) return <RowsSkeleton label="Loading plan" rows={8} />;
+  if (q.isLoading) return <RowsSkeleton label={t("console.studio.plan.loading")} rows={8} />;
   if (q.error || !q.data) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
   return <PlanBuilder key={q.data.id} plan={q.data} />;
 }
@@ -91,6 +94,7 @@ const phaseForCategory = (c: StudioDrillView["category"]): PlanPhase =>
 type DragData = { type: "drill"; drill: StudioDrillView } | { type: "block"; block: PlanBlock };
 
 function DrillTile({ drill, disabled }: { drill: StudioDrillView; disabled: boolean }) {
+  const t = useT();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `drill:${drill.id}`,
     data: { type: "drill", drill } satisfies DragData,
@@ -99,7 +103,10 @@ function DrillTile({ drill, disabled }: { drill: StudioDrillView; disabled: bool
   return (
     <li
       ref={setNodeRef}
-      aria-label={`${drill.title}, ${drill.durationMin} minutes. Drag into the plan.`}
+      aria-label={t("console.studio.plan.drillTileLabel", {
+        title: drill.title,
+        minutes: drill.durationMin,
+      })}
       className={clsx(
         "rounded-lg border border-border bg-surface p-2",
         !disabled && "cursor-grab active:cursor-grabbing",
@@ -112,7 +119,9 @@ function DrillTile({ drill, disabled }: { drill: StudioDrillView; disabled: bool
       <p className="type-small text-muted">
         {DRILL_CATEGORY_LABEL[drill.category]} · {drill.durationMin} min ·{" "}
         {INTENSITY_LABEL[drill.intensity as IntensityLevel]}
-        {drill.source !== "own" ? ` · ${drill.source === "academy" ? "Academy" : "Template"}` : ""}
+        {drill.source !== "own"
+          ? ` · ${drill.source === "academy" ? t("console.studio.plan.sourceAcademy") : t("console.studio.plan.sourceTemplate")}`
+          : ""}
       </p>
     </li>
   );
@@ -135,6 +144,7 @@ function BlockRow({
   onRemove: () => void;
   flagged: boolean;
 }) {
+  const t = useT();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: block.id,
     data: { type: "block", block } satisfies DragData,
@@ -156,7 +166,7 @@ function BlockRow({
       />
       {!readOnly ? (
         <button
-          aria-label={`Reorder ${block.title}`}
+          aria-label={t("console.studio.plan.reorder", { title: block.title })}
           className="cursor-grab self-start p-1 text-muted"
           type="button"
           {...attributes}
@@ -173,7 +183,7 @@ function BlockRow({
           <SelectInput
             className="w-32"
             disabled={readOnly}
-            label="Phase"
+            label={t("console.studio.plan.phase")}
             options={PLAN_PHASES.map((p) => ({ id: p, label: PLAN_PHASE_LABEL[p] }))}
             value={block.phase}
             onChange={(phase) => onChange({ ...block, phase })}
@@ -181,13 +191,13 @@ function BlockRow({
           <TextInput
             className="min-w-48 flex-1"
             disabled={readOnly}
-            label="Block"
+            label={t("console.studio.plan.block")}
             maxLength={80}
             value={block.title}
             onChange={(title) => onChange({ ...block, title })}
           />
           <label className="flex w-24 flex-col gap-1">
-            <span className="type-label text-muted">Minutes</span>
+            <span className="type-label text-muted">{t("console.studio.plan.minutes")}</span>
             <input
               className={`tabular-nums ${fieldClass}`}
               disabled={readOnly}
@@ -205,7 +215,7 @@ function BlockRow({
           <SelectInput
             className="w-36"
             disabled={readOnly}
-            label="Intensity"
+            label={t("console.studio.plan.intensity")}
             options={([1, 2, 3, 4, 5] as const).map((i) => ({
               id: String(i) as `${IntensityLevel}`,
               label: `${i} · ${INTENSITY_LABEL[i]}`,
@@ -216,7 +226,7 @@ function BlockRow({
           {!readOnly ? (
             <Button
               isIconOnly
-              aria-label={`Remove ${block.title}`}
+              aria-label={t("console.studio.plan.remove", { title: block.title })}
               size="sm"
               variant="ghost"
               onPress={onRemove}
@@ -228,23 +238,24 @@ function BlockRow({
         <div className="flex flex-wrap items-center gap-2">
           {drill ? (
             <span className="type-small text-muted">
-              Drill: <span className="font-semibold text-foreground">{drill.title}</span>
+              {t("console.studio.plan.drillPrefix")}{" "}
+              <span className="font-semibold text-foreground">{drill.title}</span>
               {drill.boardId ? (
                 <>
                   {" · "}
                   <Link className="text-link underline" to={`/studio/boards/${drill.boardId}`}>
-                    Open diagram
+                    {t("console.studio.plan.openDiagram")}
                   </Link>
                 </>
               ) : null}
             </span>
           ) : null}
           <input
-            aria-label={`Notes for ${block.title}`}
+            aria-label={t("console.studio.plan.notesFor", { title: block.title })}
             className="min-w-48 flex-1 rounded-field bg-transparent px-1.5 py-0.5 text-sm text-field-foreground outline-none transition-colors placeholder:text-field-placeholder hover:bg-field focus:bg-field focus-visible:ring-2 focus-visible:ring-focus"
             disabled={readOnly}
             maxLength={500}
-            placeholder="Coaching notes…"
+            placeholder={t("console.studio.plan.notesPlaceholder")}
             value={block.notes ?? ""}
             onChange={(e) => onChange({ ...block, notes: e.target.value || null })}
           />
@@ -255,11 +266,12 @@ function BlockRow({
 }
 
 function PlanList({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const { setNodeRef, isOver } = useDroppable({ id: "plan-list" });
   return (
     <ol
       ref={setNodeRef}
-      aria-label="Session blocks"
+      aria-label={t("console.studio.plan.blocks")}
       className={clsx(
         "min-h-24 space-y-2 rounded-xl p-1 transition-colors",
         isOver && "bg-accent/10",
@@ -271,6 +283,7 @@ function PlanList({ children }: { children: React.ReactNode }) {
 }
 
 function PlanBuilder({ plan }: { plan: StudioPlanView }) {
+  const t = useT();
   const readOnly = !plan.canEdit;
   const navigate = useNavigate();
   const [title, setTitle] = useState(plan.title);
@@ -292,7 +305,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
     (d) =>
       !q ||
       d.title.toLowerCase().includes(q.toLowerCase()) ||
-      d.tags.some((t) => t.includes(q.toLowerCase())),
+      d.tags.some((tag) => tag.includes(q.toLowerCase())),
   );
 
   const baseline = JSON.stringify([plan.title, plan.teamId, plan.objectives, plan.blocks]);
@@ -350,13 +363,13 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
         onSuccess: (p) => {
           setVersion(p.version);
           setSavedAs(JSON.stringify([title, teamId, objectives, blocks]));
-          notify.success("Plan saved");
+          notify.success(t("console.studio.plan.saved"));
         },
-        onError: (err) => notify.apiError(err),
+        onError: (err) => toastError(t("console.studio.plan.saveFailed"), err),
       },
     );
 
-  const sameSportTeams = (teams.data ?? []).filter((t) => t.sportKey === plan.sportKey);
+  const sameSportTeams = (teams.data ?? []).filter((tm) => tm.sportKey === plan.sportKey);
   const errors = advice.filter((a) => a.level === "error");
 
   return (
@@ -368,10 +381,10 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
       onDragStart={onDragStart}
     >
       <div className="space-y-4">
-        <title>{`${title} · Session plan`}</title>
+        <title>{t("console.studio.plan.documentTitle", { title })}</title>
         <header className="flex flex-wrap items-center gap-2">
           <Link
-            aria-label="Back to Coach Studio"
+            aria-label={t("console.studio.common.back")}
             className="rounded-md p-1 text-muted hover:bg-surface-secondary"
             to="/studio"
           >
@@ -381,7 +394,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
             hideLabel
             className="w-80 max-w-full"
             disabled={readOnly}
-            label="Plan title"
+            label={t("console.studio.plan.titleLabel")}
             maxLength={80}
             value={title}
             onChange={setTitle}
@@ -394,12 +407,12 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
             className={clsx("type-small", dirty ? "text-warning" : "text-muted")}
           >
             {readOnly
-              ? "Read-only"
+              ? t("console.studio.common.readOnly")
               : save.isPending
-                ? "Saving…"
+                ? t("console.studio.common.saving")
                 : dirty
-                  ? "Unsaved changes"
-                  : "All changes saved"}
+                  ? t("console.studio.common.unsaved")
+                  : t("console.studio.common.allSaved")}
           </span>
           <div className="ms-auto flex gap-1.5">
             {!readOnly ? (
@@ -421,14 +434,14 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                     )
                   }
                 >
-                  Archive
+                  {t("console.studio.common.archive")}
                 </Button>
                 <Button
                   isDisabled={!dirty || save.isPending || errors.length > 0}
                   size="sm"
                   onPress={doSave}
                 >
-                  <FloppyDisk aria-hidden className="size-4" /> Save
+                  <FloppyDisk aria-hidden className="size-4" /> {t("console.studio.common.save")}
                 </Button>
               </>
             ) : null}
@@ -445,14 +458,14 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                   </span>
                   {plan.session ? (
                     <span className="type-small ms-2 text-muted">
-                      of a {plan.session.minutes} min session
+                      {t("console.studio.plan.ofSession", { minutes: plan.session.minutes })}
                     </span>
                   ) : null}
                 </p>
                 <p className="type-small text-muted">
-                  Load{" "}
+                  {t("console.studio.plan.load")}{" "}
                   <span className="font-semibold text-foreground tabular-nums">{totals.load}</span>{" "}
-                  · avg intensity{" "}
+                  · {t("console.studio.plan.avgIntensity")}{" "}
                   <span className="font-semibold text-foreground tabular-nums">
                     {totals.avgIntensity}
                   </span>{" "}
@@ -467,12 +480,12 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                     variant="secondary"
                     onPress={() => setBlocks(fitToSession(blocks, plan.session!.minutes))}
                   >
-                    Fit to {plan.session.minutes} min
+                    {t("console.studio.plan.fitTo", { minutes: plan.session.minutes })}
                   </Button>
                 ) : null}
               </div>
               <div
-                aria-label="Minutes by phase"
+                aria-label={t("console.studio.plan.minutesByPhase")}
                 className="flex h-3 overflow-hidden rounded-full bg-surface-secondary"
                 role="img"
               >
@@ -484,7 +497,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                       style={{
                         width: `${(totals.byPhase[p] / Math.max(1, totals.minutes)) * 100}%`,
                       }}
-                      title={`${PLAN_PHASE_LABEL[p]} ${totals.byPhase[p]} min`}
+                      title={`${PLAN_PHASE_LABEL[p]} ${t("console.studio.plan.minutesShort", { minutes: totals.byPhase[p] })}`}
                     />
                   ) : null,
                 )}
@@ -494,12 +507,14 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                   <li key={p} className="type-small flex items-center gap-1.5">
                     <span aria-hidden className={clsx("size-2.5 rounded-sm", PHASE_TONE[p])} />
                     {PLAN_PHASE_LABEL[p]}{" "}
-                    <span className="font-semibold tabular-nums">{totals.byPhase[p]} min</span>
+                    <span className="font-semibold tabular-nums">
+                      {t("console.studio.plan.minutesShort", { minutes: totals.byPhase[p] })}
+                    </span>
                   </li>
                 ))}
               </ul>
               {advice.length ? (
-                <ul aria-label="Plan checks" className="space-y-1">
+                <ul aria-label={t("console.studio.plan.checks")} className="space-y-1">
                   {advice.map((a, i) => (
                     <li
                       key={i}
@@ -536,7 +551,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                 ))}
                 {!blocks.length ? (
                   <li className="type-small rounded-xl border border-dashed border-border p-6 text-center text-muted">
-                    Drag drills here, or add a block.
+                    {t("console.studio.plan.empty")}
                   </li>
                 ) : null}
               </PlanList>
@@ -571,7 +586,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
             ) : null}
             <TextArea
               disabled={readOnly}
-              label="Objectives"
+              label={t("console.studio.plan.objectives")}
               maxLength={500}
               value={objectives}
               onChange={setObjectives}
@@ -579,14 +594,14 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
           </div>
 
           <aside className="min-w-0 space-y-4">
-            <Panel title="Attach to session">
+            <Panel title={t("console.studio.plan.attachTitle")}>
               <div className="space-y-3">
                 <SelectInput
                   disabled={readOnly || !!plan.session}
-                  label="Team"
+                  label={t("console.studio.plan.team")}
                   options={[
-                    { id: "", label: "No team" },
-                    ...sameSportTeams.map((t) => ({ id: t.id as string, label: t.name })),
+                    { id: "", label: t("console.studio.plan.noTeam") },
+                    ...sameSportTeams.map((tm) => ({ id: tm.id as string, label: tm.name })),
                   ]}
                   value={teamId ?? ""}
                   onChange={(v) => setTeamId(v ? (v as Id<"team">) : null)}
@@ -599,15 +614,20 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                   teamId={plan.teamId}
                 />
                 {dirty && !readOnly ? (
-                  <p className="type-small text-muted">Save the plan before attaching it.</p>
+                  <p className="type-small text-muted">
+                    {t("console.studio.plan.saveBeforeAttach")}
+                  </p>
                 ) : null}
               </div>
             </Panel>
-            <Panel description="Drag a drill into the plan." title="Drills">
+            <Panel
+              description={t("console.studio.plan.drillsHint")}
+              title={t("console.studio.plan.drills")}
+            >
               <div className="space-y-2">
                 <SearchFilter
-                  label="Search drills"
-                  placeholder="Search drills"
+                  label={t("console.studio.plan.searchDrills")}
+                  placeholder={t("console.studio.plan.searchDrills")}
                   value={q}
                   onChange={setQ}
                 />
@@ -615,7 +635,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                   <RowsSkeleton rows={4} />
                 ) : (
                   <ul
-                    aria-label="Drill library"
+                    aria-label={t("console.studio.kit.drillLibrary")}
                     className="max-h-[50vh] space-y-1.5 overflow-y-auto"
                   >
                     {visibleDrills.map((d) => (
@@ -624,7 +644,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                   </ul>
                 )}
                 <Link className="type-small text-link underline" to="/studio/drills">
-                  Open the drill library
+                  {t("console.studio.plan.openLibrary")}
                 </Link>
               </div>
             </Panel>

@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import type { RegionBranch, RegionRow, RegionsBoard } from "@academorix/api";
 import {
   useAdminRegions,
@@ -393,6 +394,7 @@ export function RegionCreateRoute() {
 // --- detail -----------------------------------------------------------------------------------
 
 export function RegionRoute() {
+  const t = useT();
   const { regionId } = useParams();
   const navigate = useNavigate();
   const board = useAdminRegions();
@@ -438,8 +440,13 @@ export function RegionRoute() {
           <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
         </ResourceDrawer>
       ) : !row ? (
-        <ResourceDrawer hideCancel title={board.isPending ? "Loading…" : "Region not found"}>
-          {board.isPending ? <RowsSkeleton label="Loading region" rows={4} /> : null}
+        <ResourceDrawer
+          hideCancel
+          title={board.isPending ? t("console.common.loading.ellipsis") : "Region not found"}
+        >
+          {board.isPending ? (
+            <RowsSkeleton label={t("console.common.loading.region")} rows={4} />
+          ) : null}
         </ResourceDrawer>
       ) : (
         <ResourceDrawer

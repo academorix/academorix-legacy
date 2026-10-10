@@ -22,6 +22,7 @@ import { ConsoleShell } from "@/components/dashboard/shell";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
+import { useT } from "@/lib/i18n";
 import { CONFIG_ERROR } from "@/lib/config";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { useLiveModulesVersion } from "@/lib/remote-config";
@@ -79,16 +80,22 @@ function ConfiguredRoot() {
   );
 }
 
-function FullScreenSpinner({ label }: { label: string }) {
+function FullScreenSpinner({ label }: { label?: string }) {
+  const t = useT();
   return (
-    <div aria-busy="true" className="grid min-h-dvh place-items-center bg-background" role="status">
-      <Spinner aria-label={label} />
+    <div
+      aria-busy="true"
+      className="loading-delayed grid min-h-dvh place-items-center bg-background"
+      role="status"
+    >
+      <Spinner aria-label={label ?? t("console.state.loading")} />
     </div>
   );
 }
 
 /** Every route except /sign-in requires a console session. */
 export function ConsoleGate() {
+  const t = useT();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { status, me, ended } = useConsoleSession();
@@ -105,7 +112,7 @@ export function ConsoleGate() {
     else void navigate(`/sign-in?next=${next}`, { replace: true });
   }, [status, ended, pathname, search, navigate]);
 
-  if (status !== "ready") return <FullScreenSpinner label="Loading the console" />;
+  if (status !== "ready") return <FullScreenSpinner label={t("console.common.loading.console")} />;
   return (
     <ConsoleRefine>
       <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
@@ -144,9 +151,9 @@ export function OnboardingGate() {
     if (status === "signed_out")
       void navigate(`/sign-in?next=${encodeURIComponent(pathname + search)}`, { replace: true });
   }, [status, pathname, search, navigate]);
-  if (status !== "ready") return <FullScreenSpinner label="Loading" />;
+  if (status !== "ready") return <FullScreenSpinner />;
   return (
-    <Suspense fallback={<FullScreenSpinner label="Loading" />}>
+    <Suspense fallback={<FullScreenSpinner />}>
       <Outlet />
     </Suspense>
   );
@@ -154,19 +161,33 @@ export function OnboardingGate() {
 
 export function PageSkeleton() {
   return (
-    <div className="space-y-6">
+    <div className="loading-delayed space-y-6">
       <div className="h-9 w-56 animate-pulse rounded-md bg-surface-secondary" />
-      <RowsSkeleton label="Loading" rows={8} />
+      <RowsSkeleton rows={8} />
     </div>
   );
 }
 
-/** A lazily loaded page: document title, its own suspense boundary, and the overlay outlet. */
-export function RoutePage({ title, children }: { title?: string; children: ReactNode }) {
+/**
+ * A lazily loaded page: document title, its own suspense boundary, and the overlay outlet.
+ * `fullScreen` pages (auth, onboarding) have no shell, so they load behind a centred spinner,
+ * not the shell's table skeleton.
+ */
+export function RoutePage({
+  title,
+  fullScreen = false,
+  children,
+}: {
+  title?: string;
+  fullScreen?: boolean;
+  children: ReactNode;
+}) {
   return (
     <>
       {title ? <title>{`${title} · Academorix Console`}</title> : null}
-      <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+      <Suspense fallback={fullScreen ? <FullScreenSpinner /> : <PageSkeleton />}>
+        {children}
+      </Suspense>
       {/* Child routes (drawers, focus sheets) render over the page. */}
       <Suspense fallback={null}>
         <Outlet />

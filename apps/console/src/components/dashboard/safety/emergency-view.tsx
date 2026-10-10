@@ -1,4 +1,4 @@
-import type { EmergencyBroadcastView, EmergencyCandidate } from "@academorix/api";
+import { type EmergencyBroadcastView, type EmergencyCandidate } from "@academorix/api";
 import {
   useCloseEmergencyBroadcast,
   useEmergencyBroadcast,
@@ -24,13 +24,14 @@ import { Card } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-
-import { ConfirmDialog, ResourcePageHeader } from "../crud";
+import { ConfirmDialog, ResourcePageHeader, errorMessage } from "../crud";
+import { useT } from "@/lib/i18n";
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatTimeRange } from "../format";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
-import { ProgressMeter, ToneChip, formatWhen } from "./kit";
+import { ProgressMeter, ToneChip, formatWhen, useSafetyLabels } from "./kit";
+type Translate = ReturnType<typeof useT>;
 
 /*
  * Emergency broadcasts:
@@ -43,6 +44,7 @@ import { ProgressMeter, ToneChip, formatWhen } from "./kit";
 const MESSAGE_MAX = 500;
 
 function RollCallSummary({ b }: { b: EmergencyBroadcastView }) {
+  const t = useT();
   const r = b.rollCall;
   return (
     <div className="space-y-1.5">
@@ -50,26 +52,30 @@ function RollCallSummary({ b }: { b: EmergencyBroadcastView }) {
         <span className="type-data font-semibold">
           {r.acknowledged} / {r.total}
         </span>
-        <span className="text-muted">acknowledged</span>
+        <span className="text-muted">{t("console.care.safety.emergency.acknowledged")}</span>
         {r.needHelp ? (
           <span className="inline-flex items-center gap-1 font-semibold text-danger">
             <TriangleExclamation aria-hidden className="size-3.5" />
-            {r.needHelp} need help
+            {t("console.care.safety.emergency.needHelpCount", { count: r.needHelp })}
           </span>
         ) : null}
       </p>
       <ProgressMeter
-        label={`${b.title} roll-call`}
+        label={t("console.care.safety.emergency.rollCallOf", { title: b.title })}
         tone={r.acknowledged === r.total ? "success" : "mark"}
         total={r.total}
         value={r.acknowledged}
-        valueText={`${r.acknowledged} of ${r.total} acknowledged`}
+        valueText={t("console.care.safety.emergency.acknowledgedOf", {
+          acknowledged: r.acknowledged,
+          total: r.total,
+        })}
       />
     </div>
   );
 }
 
 export function EmergencyView() {
+  const t = useT();
   const q = useEmergencyBroadcasts();
   const navigate = useNavigate();
   const open = (q.data ?? []).filter((b) => !b.closedAt);
@@ -79,11 +85,15 @@ export function EmergencyView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={q.data?.length}
-        description="Weather, lightning, facility or security alerts to everyone at the affected sessions. Every recipient confirms they're safe — or that they need help."
+        description={t("console.care.safety.emergency.description")}
         module="M11"
-        primary={{ label: "New alert", onPress: () => void navigate("new"), module: "M11" }}
+        primary={{
+          label: t("console.care.safety.emergency.newAlert"),
+          onPress: () => void navigate("new"),
+          module: "M11",
+        }}
         status="live"
-        title="Emergency alerts"
+        title={t("console.care.safety.emergency.title")}
       />
       {q.isError ? (
         <Card>
@@ -91,20 +101,22 @@ export function EmergencyView() {
         </Card>
       ) : q.isPending ? (
         <Card className="p-4">
-          <RowsSkeleton label="Loading alerts" rows={4} />
+          <RowsSkeleton label={t("console.care.safety.emergency.loadingAlerts")} rows={4} />
         </Card>
       ) : q.data.length === 0 ? (
         <Card>
-          <EmptyNote title="No alerts sent">
-            Send one when weather or a facility problem affects today&apos;s sessions.
+          <EmptyNote title={t("console.care.safety.emergency.noAlerts")}>
+            {t("console.care.safety.emergency.noAlertsHint")}
           </EmptyNote>
         </Card>
       ) : (
         <>
-          <section aria-label="Open alerts" className="space-y-3">
-            <h2 className="type-h3">Open</h2>
+          <section aria-label={t("console.care.safety.emergency.openAlerts")} className="space-y-3">
+            <h2 className="type-h3">{t("console.care.safety.emergency.open")}</h2>
             {open.length === 0 ? (
-              <p className="type-small text-muted">No open alerts.</p>
+              <p className="type-small text-muted">
+                {t("console.care.safety.emergency.noOpenAlerts")}
+              </p>
             ) : (
               <ul className="space-y-3">
                 {open.map((b) => (
@@ -114,8 +126,11 @@ export function EmergencyView() {
             )}
           </section>
           {past.length ? (
-            <section aria-label="Past alerts" className="space-y-3">
-              <h2 className="type-h3">Past</h2>
+            <section
+              aria-label={t("console.care.safety.emergency.pastAlerts")}
+              className="space-y-3"
+            >
+              <h2 className="type-h3">{t("console.care.safety.emergency.past")}</h2>
               <ul className="space-y-3">
                 {past.map((b) => (
                   <BroadcastCard key={b.id} b={b} />
@@ -130,10 +145,15 @@ export function EmergencyView() {
 }
 
 function BroadcastCard({ b }: { b: EmergencyBroadcastView }) {
+  const t = useT();
+  const labels = useSafetyLabels();
   return (
     <li>
       <Link
-        aria-label={`${b.title} — ${b.rollCall.acknowledged} of ${b.rollCall.total} acknowledged${b.closedAt ? ", closed" : ""}`}
+        aria-label={`${b.title} — ${t("console.care.safety.emergency.acknowledgedOf", {
+          acknowledged: b.rollCall.acknowledged,
+          total: b.rollCall.total,
+        })}${b.closedAt ? `, ${t("console.care.safety.emergency.closedLower")}` : ""}`}
         className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         to={b.id}
       >
@@ -144,14 +164,19 @@ function BroadcastCard({ b }: { b: EmergencyBroadcastView }) {
                 <span className="type-h3">{b.title}</span>
                 <ToneChip
                   icon={b.closedAt ? CircleCheck : Megaphone}
-                  label={b.closedAt ? "Closed" : "Open"}
+                  label={
+                    b.closedAt
+                      ? t("console.care.safety.emergency.closed")
+                      : t("console.care.safety.emergency.open")
+                  }
                   tone={b.closedAt ? "default" : "danger"}
                 />
-                <span className="type-small text-muted">{EMERGENCY_KIND_LABELS[b.kind]}</span>
+                <span className="type-small text-muted">{labels.emergencyKind(b.kind)}</span>
               </p>
               <p className="type-small mt-0.5 text-muted">
-                Sent by {b.sentByName} · {formatWhen(b.sentAt)} · {b.sessions.length}{" "}
-                {b.sessions.length === 1 ? "session" : "sessions"}
+                {t("console.care.safety.emergency.sentBy", { name: b.sentByName })} ·{" "}
+                {formatWhen(b.sentAt)} ·{" "}
+                {t("console.care.safety.emergency.sessionCount", { count: b.sessions.length })}
               </p>
             </div>
             <ChevronRight
@@ -176,121 +201,143 @@ type BroadcastValues = {
   cancelSessions: boolean;
 };
 
-const sessionLabel = (c: EmergencyCandidate) =>
-  `${c.session.title} · ${c.session.teamName} · ${formatWhen(c.session.startsAt).split(" · ")[0]} ${formatTimeRange(c.session.startsAt, c.session.endsAt)} — ${c.recipients} ${c.recipients === 1 ? "recipient" : "recipients"}`;
+const sessionLabel = (t: Translate, c: EmergencyCandidate) =>
+  `${c.session.title} · ${c.session.teamName} · ${formatWhen(c.session.startsAt).split(" · ")[0]} ${formatTimeRange(c.session.startsAt, c.session.endsAt)} — ${t("console.care.safety.emergency.recipientCount", { count: c.recipients })}`;
 
 const recipientsOf = (ids: readonly string[], data: readonly EmergencyCandidate[]) =>
   data.filter((c) => ids.includes(c.session.id)).reduce((n, c) => n + c.recipients, 0);
 
-const broadcastFlow = defineCreateFlow<BroadcastValues, readonly EmergencyCandidate[]>({
-  id: "safety.emergency-broadcast",
-  resource: "emergency-broadcasts",
-  tier: "focus",
-  module: "M11",
-  title: "New emergency alert",
-  description:
-    "Goes out as a push to guardians and staff at the chosen sessions; each must acknowledge.",
-  submitLabel: "Send alert",
-  review: true,
-  draft: false,
-  initialValues: () => ({
-    kind: "weather",
-    title: "",
-    message: "",
-    eventIds: [],
-    cancelSessions: false,
-  }),
-  steps: [
-    {
-      id: "alert",
-      title: "Alert",
-      description: "Say what's happening and what families should do.",
-      fields: (_d, v) => [
-        {
-          kind: "select",
-          name: "kind",
-          label: "Kind",
-          required: true,
-          options: Object.entries(EMERGENCY_KIND_LABELS).map(([id, label]) => ({ id, label })),
-        },
-        {
-          kind: "text",
-          name: "title",
-          label: "Title",
-          required: true,
-          placeholder: "e.g. Lightning — all outdoor sessions stopped",
-          validate: (x) =>
-            typeof x === "string" && x.trim().length < 4 ? "Give the alert a short title" : null,
-        },
-        {
-          kind: "textarea",
-          name: "message",
-          label: "Message",
-          required: true,
-          description: `${v.message.length} / ${MESSAGE_MAX} characters — it goes out as a push.`,
-          validate: (x) => {
-            const s = typeof x === "string" ? x : "";
-            if (s.trim().length < 10) return "Say what's happening and what families should do";
-            if (s.length > MESSAGE_MAX) return `Keep it under ${MESSAGE_MAX} characters`;
-            return null;
+const broadcastFlow = (t: Translate, labels: ReturnType<typeof useSafetyLabels>) =>
+  defineCreateFlow<BroadcastValues, readonly EmergencyCandidate[]>({
+    id: "safety.emergency-broadcast",
+    resource: "emergency-broadcasts",
+    tier: "focus",
+    module: "M11",
+    title: t("console.care.safety.emergency.flowTitle"),
+    description: t("console.care.safety.emergency.flowDescription"),
+    submitLabel: t("console.care.safety.emergency.sendAlert"),
+    review: true,
+    draft: false,
+    initialValues: () => ({
+      kind: "weather",
+      title: "",
+      message: "",
+      eventIds: [],
+      cancelSessions: false,
+    }),
+    steps: [
+      {
+        id: "alert",
+        title: t("console.care.safety.emergency.stepAlert"),
+        description: t("console.care.safety.emergency.stepAlertDescription"),
+        fields: (_d, v) => [
+          {
+            kind: "select",
+            name: "kind",
+            label: t("console.care.safety.emergency.kind"),
+            required: true,
+            options: (Object.keys(EMERGENCY_KIND_LABELS) as EmergencyKind[]).map((id) => ({
+              id,
+              label: labels.emergencyKind(id),
+            })),
           },
-        },
-      ],
-    },
-    {
-      id: "sessions",
-      title: "Sessions",
-      description: "Everyone at these sessions — guardians and staff — receives the alert.",
-      fields: (d) => [
-        {
-          kind: "multiselect",
-          name: "eventIds",
-          label: "Affected sessions",
-          required: true,
-          options: d.map((c) => ({ id: c.session.id, label: sessionLabel(c) })),
-        },
-        {
-          kind: "switch",
-          name: "cancelSessions",
-          label: "Also cancel these sessions",
-          description: "The alert title is recorded as the cancellation reason.",
-        },
-      ],
-      render: ({ values, data }) =>
-        data.length === 0 ? (
-          <p className="type-small text-muted">No sessions in the next two days.</p>
-        ) : (
-          <p aria-live="polite" className="type-small rounded-md bg-surface-secondary px-3 py-2">
-            Up to <strong className="type-data">{recipientsOf(values.eventIds, data)}</strong>{" "}
-            recipients across {values.eventIds.length}{" "}
-            {values.eventIds.length === 1 ? "session" : "sessions"}.
-          </p>
-        ),
-      validate: (v, d) => {
-        const why = validateBroadcast({
-          title: v.title,
-          message: v.message,
-          recipientCount: recipientsOf(v.eventIds, d),
-        });
-        return why ? { eventIds: why } : ({} as Record<string, string>);
+          {
+            kind: "text",
+            name: "title",
+            label: t("console.care.safety.emergency.titleField"),
+            required: true,
+            placeholder: t("console.care.safety.emergency.titlePlaceholder"),
+            validate: (x) =>
+              typeof x === "string" && x.trim().length < 4
+                ? t("console.care.safety.emergency.titleError")
+                : null,
+          },
+          {
+            kind: "textarea",
+            name: "message",
+            label: t("console.care.safety.emergency.message"),
+            required: true,
+            description: t("console.care.safety.emergency.messageCounter", {
+              length: v.message.length,
+              max: MESSAGE_MAX,
+            }),
+            validate: (x) => {
+              const s = typeof x === "string" ? x : "";
+              if (s.trim().length < 10)
+                return t("console.care.safety.emergency.stepAlertDescriptionError");
+              if (s.length > MESSAGE_MAX)
+                return t("console.care.safety.emergency.messageTooLong", { max: MESSAGE_MAX });
+              return null;
+            },
+          },
+        ],
       },
-      summarize: (v, d) => [
-        {
-          label: "Recipients",
-          value: <span className="type-data">Up to {recipientsOf(v.eventIds, d)}</span>,
+      {
+        id: "sessions",
+        title: t("console.care.safety.emergency.stepSessions"),
+        description: t("console.care.safety.emergency.stepSessionsDescription"),
+        fields: (d) => [
+          {
+            kind: "multiselect",
+            name: "eventIds",
+            label: t("console.care.safety.emergency.affectedSessions"),
+            required: true,
+            options: d.map((c) => ({ id: c.session.id, label: sessionLabel(t, c) })),
+          },
+          {
+            kind: "switch",
+            name: "cancelSessions",
+            label: t("console.care.safety.emergency.alsoCancel"),
+            description: t("console.care.safety.emergency.alsoCancelHint"),
+          },
+        ],
+        render: ({ values, data }) =>
+          data.length === 0 ? (
+            <p className="type-small text-muted">{t("console.care.safety.emergency.noSessions")}</p>
+          ) : (
+            <p aria-live="polite" className="type-small rounded-md bg-surface-secondary px-3 py-2">
+              {t("console.care.safety.emergency.upTo")}{" "}
+              <strong className="type-data">{recipientsOf(values.eventIds, data)}</strong>{" "}
+              {t("console.care.safety.emergency.recipientsAcross", {
+                count: recipientsOf(values.eventIds, data),
+                sessions: values.eventIds.length,
+              })}
+            </p>
+          ),
+        validate: (v, d) => {
+          const why = validateBroadcast({
+            title: v.title,
+            message: v.message,
+            recipientCount: recipientsOf(v.eventIds, d),
+          });
+          return why ? { eventIds: why } : ({} as Record<string, string>);
         },
-      ],
-    },
-  ],
-});
+        summarize: (v, d) => [
+          {
+            label: t("console.care.safety.emergency.recipients"),
+            value: (
+              <span className="type-data">
+                {t("console.care.safety.emergency.upToCount", {
+                  count: recipientsOf(v.eventIds, d),
+                })}
+              </span>
+            ),
+          },
+        ],
+      },
+    ],
+  });
 
 export function EmergencyCreateRoute() {
+  const t = useT();
+  const labels = useSafetyLabels();
+  const flow = useMemo(() => broadcastFlow(t, labels), [t, labels]);
   const candidates = useEmergencyCandidates();
   const send = useSendEmergencyBroadcast();
   return (
     <CreateFlow
       data={candidates.data}
-      flow={broadcastFlow}
+      flow={flow}
       onSubmit={async (v) => {
         const b = await send.mutateAsync({
           kind: v.kind as EmergencyKind,
@@ -299,8 +346,8 @@ export function EmergencyCreateRoute() {
           eventIds: v.eventIds as Id<"event">[],
           cancelSessions: v.cancelSessions,
         });
-        notify.success("Alert sent", {
-          description: `${b.rollCall.total} recipients${v.cancelSessions ? " · sessions cancelled" : ""}`,
+        notify.success(t("console.care.safety.emergency.alertSent"), {
+          description: `${t("console.care.safety.emergency.recipientCount", { count: b.rollCall.total })}${v.cancelSessions ? ` · ${t("console.care.safety.emergency.sessionsCancelled")}` : ""}`,
         });
         return { to: `/health/emergency/${b.id}` };
       }}
@@ -311,9 +358,10 @@ export function EmergencyCreateRoute() {
 // --- roll-call --------------------------------------------------------------------------
 
 export function EmergencyRollCallRoute() {
+  const t = useT();
   const { broadcastId } = useParams();
   return (
-    <RouteDrawer ariaLabel="Roll-call" size="lg">
+    <RouteDrawer ariaLabel={t("console.care.safety.emergency.rollCall")} size="lg">
       <RollCall id={broadcastId ?? null} />
     </RouteDrawer>
   );
@@ -328,6 +376,7 @@ function RecipientList({
   empty: string;
   label: string;
 }) {
+  const t = useT();
   if (items.length === 0) return <p className="type-small text-muted">{empty}</p>;
   return (
     <ul aria-label={label} className="divide-y divide-separator rounded-lg border border-separator">
@@ -340,12 +389,15 @@ function RecipientList({
           </span>
           {r.ack ? (
             <span className="type-small text-muted">
-              {r.ack.status === "need_help" ? "Needs help" : "Safe"} · {formatWhen(r.ack.at)}
+              {r.ack.status === "need_help"
+                ? t("console.care.safety.emergency.needsHelp")
+                : t("console.care.safety.emergency.safe")}{" "}
+              · {formatWhen(r.ack.at)}
             </span>
           ) : (
             <span className="type-small inline-flex items-center gap-1 text-muted">
               <Clock aria-hidden className="size-3.5" />
-              Waiting
+              {t("console.care.safety.emergency.waiting")}
             </span>
           )}
         </li>
@@ -355,6 +407,8 @@ function RecipientList({
 }
 
 function RollCall({ id }: { id: string | null }) {
+  const t = useT();
+  const labels = useSafetyLabels();
   const q = useEmergencyBroadcast(id);
   const close = useCloseEmergencyBroadcast();
   const [confirm, setConfirm] = useState(false);
@@ -370,63 +424,95 @@ function RollCall({ id }: { id: string | null }) {
 
   if (q.isError)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Roll-call">
+      <ResourceDrawer
+        cancelLabel={t("console.care.safety.emergency.close")}
+        title={t("console.care.safety.emergency.rollCall")}
+      >
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </ResourceDrawer>
     );
   const b = q.data;
   if (!b)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Roll-call">
-        <RowsSkeleton label="Loading roll-call" rows={6} />
+      <ResourceDrawer
+        cancelLabel={t("console.care.safety.emergency.close")}
+        title={t("console.care.safety.emergency.rollCall")}
+      >
+        <RowsSkeleton label={t("console.care.safety.emergency.loadingRollCall")} rows={6} />
       </ResourceDrawer>
     );
 
   return (
     <>
       <ResourceDrawer
-        cancelLabel="Close"
+        cancelLabel={t("console.care.safety.emergency.close")}
         meta={
           <>
             <ToneChip
               icon={b.closedAt ? CircleCheck : Megaphone}
-              label={b.closedAt ? `Closed ${formatWhen(b.closedAt)}` : "Open · updating live"}
+              label={
+                b.closedAt
+                  ? t("console.care.safety.emergency.closedAt", { when: formatWhen(b.closedAt) })
+                  : t("console.care.safety.emergency.openLive")
+              }
               tone={b.closedAt ? "default" : "danger"}
             />
-            <span className="type-small text-muted">{EMERGENCY_KIND_LABELS[b.kind]}</span>
+            <span className="type-small text-muted">{labels.emergencyKind(b.kind)}</span>
           </>
         }
         primary={
           b.closedAt
             ? undefined
             : {
-                label: "Close alert",
+                label: t("console.care.safety.emergency.closeAlert"),
                 onPress: () => setConfirm(true),
                 access: { resource: "emergency-broadcasts", action: "edit" },
               }
         }
-        subtitle={`Sent by ${b.sentByName} · ${formatWhen(b.sentAt)}`}
+        subtitle={`${t("console.care.safety.emergency.sentBy", { name: b.sentByName })} · ${formatWhen(b.sentAt)}`}
         title={b.title}
       >
         <div className="space-y-6">
           <p className="max-w-prose text-sm whitespace-pre-line">{b.message}</p>
           <RollCallSummary b={b} />
-          <DrawerSection title={`Need help (${groups.help.length})`}>
+          <DrawerSection
+            title={`${t("console.care.safety.emergency.needHelp")} (${groups.help.length})`}
+          >
             {groups.help.length ? (
               <div className="rounded-lg border border-danger/50 bg-danger-soft/40 p-1">
-                <RecipientList empty="" items={groups.help} label="Need help" />
+                <RecipientList
+                  empty=""
+                  items={groups.help}
+                  label={t("console.care.safety.emergency.needHelp")}
+                />
               </div>
             ) : (
-              <p className="type-small text-muted">Nobody has asked for help.</p>
+              <p className="type-small text-muted">
+                {t("console.care.safety.emergency.nobodyHelp")}
+              </p>
             )}
           </DrawerSection>
-          <DrawerSection title={`Waiting (${groups.pending.length})`}>
-            <RecipientList empty="Everyone has answered." items={groups.pending} label="Waiting" />
+          <DrawerSection
+            title={`${t("console.care.safety.emergency.waiting")} (${groups.pending.length})`}
+          >
+            <RecipientList
+              empty={t("console.care.safety.emergency.everyoneAnswered")}
+              items={groups.pending}
+              label={t("console.care.safety.emergency.waiting")}
+            />
           </DrawerSection>
-          <DrawerSection title={`Safe (${groups.safe.length})`}>
-            <RecipientList empty="No one yet." items={groups.safe} label="Safe" />
+          <DrawerSection
+            title={`${t("console.care.safety.emergency.safe")} (${groups.safe.length})`}
+          >
+            <RecipientList
+              empty={t("console.care.safety.emergency.noOneYet")}
+              items={groups.safe}
+              label={t("console.care.safety.emergency.safe")}
+            />
           </DrawerSection>
-          <DrawerSection title={`Sessions (${b.sessions.length})`}>
+          <DrawerSection
+            title={`${t("console.care.safety.emergency.stepSessions")} (${b.sessions.length})`}
+          >
             <ul className="space-y-1 text-sm">
               {b.sessions.map((s) => (
                 <li key={s.id}>
@@ -443,17 +529,21 @@ function RollCall({ id }: { id: string | null }) {
       <ConfirmDialog
         isOpen={confirm}
         spec={{
-          title: "Close this alert?",
-          body: `${b.rollCall.total - b.rollCall.acknowledged} people haven't answered yet. Closing stops new acknowledgements; the roll-call is kept.`,
-          confirmLabel: "Close alert",
+          title: t("console.care.safety.emergency.closeTitle"),
+          body: t("console.care.safety.emergency.closeBody", {
+            count: b.rollCall.total - b.rollCall.acknowledged,
+          }),
+          confirmLabel: t("console.care.safety.emergency.closeAlert"),
           tone: "default",
         }}
         onConfirm={async () => {
           try {
             await close.mutateAsync({ id: b.id });
-            notify.success("Alert closed");
+            notify.success(t("console.care.safety.emergency.alertClosed"));
           } catch (e) {
-            notify.apiError(e);
+            notify.danger(t("console.care.safety.emergency.closeFailed"), {
+              description: errorMessage(e),
+            });
           }
         }}
         onOpenChange={setConfirm}

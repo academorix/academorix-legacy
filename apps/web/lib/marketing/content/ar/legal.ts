@@ -1,5 +1,6 @@
 /**
- * Arabic (legal): the four legal drafts (terms, privacy, DPA, cookies), 2026-09-29. A faithful
+ * Arabic (legal): the four legal drafts (terms, privacy, DPA, cookies), 2026-09-29, and the
+ * delete-account page. A faithful
  * translation of the English drafts for counsel review; the English version prevails, and every
  * Arabic legal page shows the "Pending legal review" notice (`arabicDoc` keeps legal documents
  * `translationPending`). The seed (`pnpm --filter @academorix/studio seed`) checks every entry is
@@ -715,6 +716,51 @@ export const STRINGS: Record<string, string> = {
     "سنحدّث هذه السياسة عند تغيّر ملفات تعريف الارتباط التي نستخدمها، وسنعرض تاريخ أحدث إصدار في أعلى الصفحة.",
   "Questions: legal@academorix.com. Figentra Technologies FZ-LLC, VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
     "للاستفسارات: legal@academorix.com. Figentra Technologies FZ-LLC، VUNE3340، مبنى كومباس – الحليلة، منطقة الحليلة الصناعية - المنطقة الحرة، رأس الخيمة، الإمارات العربية المتحدة.",
+  // delete-account
+  "Delete your account": "حذف حسابك",
+  "How to delete your Academorix account, in the app or by email, what we delete and what is kept.":
+    "كيف تحذف حسابك في Academorix، من التطبيق أو عبر البريد الإلكتروني، وما الذي نحذفه وما الذي يُحتفظ به.",
+  "In the app: Me → Settings → Delete account.": "من التطبيق: حسابي ← الإعدادات ← حذف الحساب.",
+  "Without the app: write to legal@academorix.com from the email address on your account.":
+    "دون التطبيق: راسلنا على legal@academorix.com من عنوان البريد الإلكتروني المسجّل في حسابك.",
+  "Sign-in stops at once. We erase your account data 30 days later.":
+    "يتوقف تسجيل الدخول فوراً، ونمحو بيانات حسابك بعد 30 يوماً.",
+  "Records an academy keeps, such as invoices, attendance and safeguarding records, stay with the academy.":
+    "تبقى السجلات التي تحتفظ بها الأكاديمية، مثل الفواتير والحضور وسجلات حماية الأطفال، لدى الأكاديمية.",
+  "1. Delete your account in the app": "1. حذف حسابك من التطبيق",
+  "Sign in to the Academorix app, then:": "سجّل الدخول إلى تطبيق Academorix، ثم:",
+  "open Me, then Settings;": "افتح حسابي، ثم الإعدادات؛",
+  "tap Delete account;": "اضغط على حذف الحساب؛",
+  "type DELETE to confirm, then tap Delete account.":
+    "اكتب DELETE للتأكيد، ثم اضغط على حذف الحساب.",
+  "You are signed out on every device straight away and can no longer sign in. Asking again changes nothing.":
+    "يُسجَّل خروجك من جميع الأجهزة فوراً، ولا يعود بإمكانك تسجيل الدخول. ولا يغيّر تكرار الطلب شيئاً.",
+  "2. Ask us without the app": "2. اطلب منا الحذف دون التطبيق",
+  "If you can't use the app, write to legal@academorix.com from the email address on your account and ask us to delete it. We may ask you to confirm your identity. We then delete the account in the same way as the app does.":
+    "إذا تعذّر عليك استخدام التطبيق، راسلنا على legal@academorix.com من عنوان البريد الإلكتروني المسجّل في حسابك واطلب حذفه. وقد نطلب منك تأكيد هويتك. ثم نحذف الحساب بالطريقة نفسها التي يحذفه بها التطبيق.",
+  "3. What we delete": "3. ما الذي نحذفه",
+  "When you ask, we end all your sessions and refuse new sign-ins. 30 days later we erase your account data:":
+    "عند طلبك، ننهي جميع جلساتك ونرفض أي تسجيل دخول جديد. وبعد 30 يوماً نمحو بيانات حسابك:",
+  "your name is replaced with “Deleted user” and your email address with an address that cannot receive mail;":
+    "يُستبدل اسمك بعبارة “Deleted user” (مستخدم محذوف)، ويُستبدل عنوان بريدك الإلكتروني بعنوان لا يستقبل الرسائل؛",
+  "your profile photo is removed;": "تُزال صورة ملفك الشخصي؛",
+  "your password, social sign-in links, passkeys and two-step verification are deleted.":
+    "تُحذف كلمة المرور وروابط تسجيل الدخول عبر الحسابات الأخرى ومفاتيح المرور والتحقق بخطوتين.",
+  "4. What is kept, and for how long": "4. ما الذي يُحتفظ به، ولأي مدة",
+  "Some records are not part of your account and are kept after it is deleted, linked only to “Deleted user”:":
+    "بعض السجلات ليست جزءاً من حسابك، ويُحتفظ بها بعد حذفه مرتبطةً فقط بـ“Deleted user” (مستخدم محذوف):",
+  "records an academy keeps about you or your child, such as attendance, payments, messages, and medical and safeguarding records: the academy controls these and they are kept as the academy instructs. Ask the academy about them;":
+    "السجلات التي تحتفظ بها الأكاديمية عنك أو عن طفلك، مثل الحضور والمدفوعات والرسائل والسجلات الطبية وسجلات حماية الأطفال: تتحكم فيها الأكاديمية ويُحتفظ بها وفق تعليماتها. استفسر عنها لدى الأكاديمية؛",
+  "invoices, billing and tax records: for as long as tax and accounting laws require, currently up to seven years in the UAE;":
+    "الفواتير وسجلات الفوترة والضرائب: طوال المدة التي تفرضها قوانين الضرائب والمحاسبة، وهي حالياً تصل إلى سبع سنوات في الإمارات؛",
+  "consent records: for as long as we need to show the consent was given.":
+    "سجلات الموافقة: طوال المدة التي نحتاج فيها إلى إثبات أن الموافقة قد أُعطيت.",
+  "Backups are overwritten on their normal cycle and are protected until then. Our privacy policy explains these periods in full.":
+    "يُكتب فوق النسخ الاحتياطية وفق دورتها المعتادة، وتبقى محمية حتى ذلك الحين. وتشرح سياسة الخصوصية هذه المدد بالتفصيل.",
+  "5. Children's accounts": "5. حسابات الأطفال",
+  "An account an academy manages for a child is deleted by the child's guardian or by the academy. Ask the academy first. If you write to us instead, we will pass your request to the academy and help it respond.":
+    "يحذف الحسابَ الذي تديره الأكاديمية لطفلٍ وليُّ أمر الطفل أو الأكاديمية. تواصل مع الأكاديمية أولاً. وإذا راسلتنا بدلاً من ذلك، فسننقل طلبك إلى الأكاديمية ونساعدها على الرد عليه.",
+  "6. Contact": "6. التواصل",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

@@ -1,10 +1,12 @@
 import type { RefundView } from "@academorix/api";
 import { useAdminOrders, useAdminRefunds, useDecideRefunds } from "@academorix/api/react";
-import { REFUND_REASONS, type RefundId, type RefundStatus } from "@academorix/domain";
+import type { RefundId, RefundStatus } from "@academorix/domain";
 import { CircleCheck, CircleXmark, TriangleExclamation } from "@gravity-ui/icons";
 import { Chip, Tooltip } from "@heroui/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import {
   ResourcePageHeader,
@@ -16,15 +18,15 @@ import {
 } from "../crud";
 import { ALL } from "../filters";
 import { formatDate } from "../format";
-import { moneyTotals, plural } from "../labels";
+import { moneyTotals } from "../labels";
 import {
   MoneyText,
   NoAccess,
   NotePrompt,
-  REFUND_STATUS,
   RefundStatusPill,
-  runBulk,
   useCommerceCan,
+  useCommerceLabels,
+  useCommerceToasts,
 } from "./kit";
 import { IssueRefundFlow } from "./refund-flow";
 
@@ -35,128 +37,164 @@ import { IssueRefundFlow } from "./refund-flow";
  * as a tooltip. `/refunds/new` is the issue-refund drawer (order picker → review).
  */
 
-const reasonLabel = (code: string) => REFUND_REASONS.find((r) => r.code === code)?.label ?? code;
 const STATUSES: readonly RefundStatus[] = ["pending_approval", "processed", "rejected"];
 
 function DecisionCell({ r }: { r: RefundView }) {
+  const t = useT();
   if (r.status !== "pending_approval")
     return <span className="type-small text-muted">{r.decidedByName ?? "—"}</span>;
   if (r.can.decide)
     return (
       <Chip color="accent" size="sm" variant="soft">
-        <Chip.Label>You can decide</Chip.Label>
+        <Chip.Label>{t("console.commerce.refunds.decision.canDecide")}</Chip.Label>
       </Chip>
     );
   return (
     <Tooltip delay={150}>
       <Tooltip.Trigger
-        aria-label={`Can't decide — ${r.can.blocker ?? "not allowed"}`}
+        aria-label={t("console.commerce.refunds.decision.cantDecide", {
+          reason: r.can.blocker ?? t("console.commerce.refunds.decision.notAllowed"),
+        })}
         className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Chip size="sm" variant="soft">
           <TriangleExclamation aria-hidden className="size-3" />
-          <Chip.Label>Blocked</Chip.Label>
+          <Chip.Label>{t("console.commerce.refunds.decision.blocked")}</Chip.Label>
         </Chip>
       </Tooltip.Trigger>
       <Tooltip.Content placement="top">
-        {r.can.blocker ?? "You can't decide this refund."}
+        {r.can.blocker ?? t("console.commerce.refunds.decision.cantDecideThis")}
       </Tooltip.Content>
     </Tooltip>
   );
 }
 
-const COLUMNS: readonly ResourceColumn<RefundView>[] = [
-  {
-    id: "requested",
-    header: "Requested",
-    isPrimary: true,
-    sortable: true,
-    value: (r) => r.requestedAt,
-    cell: (r) => (
-      <span className="type-data font-semibold whitespace-nowrap">
-        {formatDate(r.requestedAt.slice(0, 10))}
-      </span>
-    ),
-  },
-  { id: "payer", header: "Payer", sortable: true, card: "subtitle", value: (r) => r.payer.name },
-  {
-    id: "order",
-    header: "Order / invoice",
-    value: (r) => r.orderNumber ?? r.invoiceNumber ?? "",
-    cell: (r) => <span className="type-data">{r.orderNumber ?? r.invoiceNumber ?? "—"}</span>,
-  },
-  {
-    id: "amount",
-    header: "Amount",
-    align: "end",
-    sortable: true,
-    card: "field",
-    value: (r) => r.amount.amountMinor,
-    cell: (r) => (
-      <span className="inline-flex items-center justify-end gap-1.5">
-        {r.overThreshold ? (
-          <Chip color="warning" size="sm" variant="soft">
-            <Chip.Label>Over threshold</Chip.Label>
-          </Chip>
-        ) : null}
-        <MoneyText value={r.amount} />
-      </span>
-    ),
-  },
-  {
-    id: "destination",
-    header: "To",
-    value: (r) => (r.destination === "wallet" ? "Wallet" : "Card"),
-  },
-  { id: "reason", header: "Reason", value: (r) => reasonLabel(r.reason) },
-  {
-    id: "requestedBy",
-    header: "Requested by",
-    card: "field",
-    value: (r) => `${r.requestedByName} (${r.requestedBy})`,
-    cell: (r) => (
-      <span>
-        {r.requestedByName}
-        <span className="type-small block text-muted">
-          {r.requestedBy === "family" ? "Family" : "Staff"}
-        </span>
-      </span>
-    ),
-  },
-  {
-    id: "status",
-    header: "Status",
-    sortable: true,
-    card: "status",
-    value: (r) => REFUND_STATUS[r.status].label,
-    cell: (r) => <RefundStatusPill status={r.status} />,
-  },
-  {
-    id: "decision",
-    header: "Decision",
-    value: (r) => r.can.blocker ?? r.decidedByName ?? "",
-    cell: (r) => <DecisionCell r={r} />,
-  },
-  {
-    id: "creditNote",
-    header: "Credit note",
-    value: (r) => r.creditNote?.number ?? "",
-    cell: (r) =>
-      r.creditNote ? (
-        <span
-          className="type-data"
-          title={`Net ${r.creditNote.net.amountMinor} · VAT ${r.creditNote.tax.amountMinor}`}
-        >
-          {r.creditNote.number}
-        </span>
-      ) : (
-        <span className="text-muted">—</span>
-      ),
-  },
-  { id: "note", header: "Note", defaultHidden: true, value: (r) => r.decisionNote ?? r.note },
-];
+function useRefundColumns() {
+  const t = useT();
+  const L = useCommerceLabels();
+  return useMemo<readonly ResourceColumn<RefundView>[]>(
+    () => [
+      {
+        id: "requested",
+        header: t("console.commerce.refunds.col.requested"),
+        isPrimary: true,
+        sortable: true,
+        value: (r) => r.requestedAt,
+        cell: (r) => (
+          <span className="type-data font-semibold whitespace-nowrap">
+            {formatDate(r.requestedAt.slice(0, 10))}
+          </span>
+        ),
+      },
+      {
+        id: "payer",
+        header: t("console.commerce.refunds.col.payer"),
+        sortable: true,
+        card: "subtitle",
+        value: (r) => r.payer.name,
+      },
+      {
+        id: "order",
+        header: t("console.commerce.refunds.col.order"),
+        value: (r) => r.orderNumber ?? r.invoiceNumber ?? "",
+        cell: (r) => <span className="type-data">{r.orderNumber ?? r.invoiceNumber ?? "—"}</span>,
+      },
+      {
+        id: "amount",
+        header: t("console.commerce.refunds.col.amount"),
+        align: "end",
+        sortable: true,
+        card: "field",
+        value: (r) => r.amount.amountMinor,
+        cell: (r) => (
+          <span className="inline-flex items-center justify-end gap-1.5">
+            {r.overThreshold ? (
+              <Chip color="warning" size="sm" variant="soft">
+                <Chip.Label>{t("console.commerce.refunds.overThreshold")}</Chip.Label>
+              </Chip>
+            ) : null}
+            <MoneyText value={r.amount} />
+          </span>
+        ),
+      },
+      {
+        id: "destination",
+        header: t("console.commerce.refunds.col.to"),
+        value: (r) =>
+          r.destination === "wallet"
+            ? t("console.commerce.refunds.wallet")
+            : t("console.commerce.refunds.card"),
+      },
+      {
+        id: "reason",
+        header: t("console.commerce.refunds.col.reason"),
+        value: (r) => L.refundReason(r.reason),
+      },
+      {
+        id: "requestedBy",
+        header: t("console.commerce.refunds.col.requestedBy"),
+        card: "field",
+        value: (r) => `${r.requestedByName} (${r.requestedBy})`,
+        cell: (r) => (
+          <span>
+            {r.requestedByName}
+            <span className="type-small block text-muted">
+              {r.requestedBy === "family"
+                ? t("console.commerce.refunds.family")
+                : t("console.commerce.refunds.staff")}
+            </span>
+          </span>
+        ),
+      },
+      {
+        id: "status",
+        header: t("console.commerce.refunds.col.status"),
+        sortable: true,
+        card: "status",
+        value: (r) => L.refundStatus(r.status),
+        cell: (r) => <RefundStatusPill status={r.status} />,
+      },
+      {
+        id: "decision",
+        header: t("console.commerce.refunds.col.decision"),
+        value: (r) => r.can.blocker ?? r.decidedByName ?? "",
+        cell: (r) => <DecisionCell r={r} />,
+      },
+      {
+        id: "creditNote",
+        header: t("console.commerce.refunds.col.creditNote"),
+        value: (r) => r.creditNote?.number ?? "",
+        cell: (r) =>
+          r.creditNote ? (
+            <span
+              className="type-data"
+              title={t("console.commerce.refunds.creditNoteTitle", {
+                net: r.creditNote.net.amountMinor,
+                tax: r.creditNote.tax.amountMinor,
+              })}
+            >
+              {r.creditNote.number}
+            </span>
+          ) : (
+            <span className="text-muted">—</span>
+          ),
+      },
+      {
+        id: "note",
+        header: t("console.commerce.refunds.col.note"),
+        defaultHidden: true,
+        value: (r) => r.decisionNote ?? r.note,
+      },
+    ],
+    [t, L],
+  );
+}
 
 export function RefundsView() {
+  const t = useT();
+  const L = useCommerceLabels();
+  const { runBulk } = useCommerceToasts();
+  const columns = useRefundColumns();
   const navigate = useNavigate();
   const request = useCommerceCan("refunds.request");
   const approve = useCommerceCan("invoices.refund");
@@ -184,19 +222,21 @@ export function RefundsView() {
     ? [
         {
           id: "approve",
-          label: "Approve",
+          label: t("console.commerce.refunds.approve"),
           icon: <CircleCheck aria-hidden className="size-4" />,
           onAction: (rows) => approveRows(pending(rows)),
           confirm: (rows) => ({
-            title: `Approve ${plural(pending(rows).length, "refund")}?`,
-            body: `${moneyTotals(pending(rows).map((r) => r.amount))} goes back to the families. Refunds you requested yourself are skipped — someone else must approve them.`,
-            confirmLabel: "Approve",
+            title: t("console.commerce.refunds.approveMany.title", { count: pending(rows).length }),
+            body: t("console.commerce.refunds.approveMany.body", {
+              amount: moneyTotals(pending(rows).map((r) => r.amount)),
+            }),
+            confirmLabel: t("console.commerce.refunds.approve"),
             tone: "default",
           }),
         },
         {
           id: "decline",
-          label: "Decline",
+          label: t("console.commerce.refunds.decline"),
           tone: "danger",
           icon: <CircleXmark aria-hidden className="size-4" />,
           onAction: (rows) => setDeclining(pending(rows)),
@@ -209,27 +249,35 @@ export function RefundsView() {
       ? [
           {
             id: "approve",
-            label: "Approve",
+            label: t("console.commerce.refunds.approve"),
             onAction: (r: RefundView) =>
               r.can.decide
                 ? approveRows([r])
                 : runBulk(
                     async () => ({
                       ok: [],
-                      failed: [{ id: r.id, message: r.can.blocker ?? "Not allowed" }],
+                      failed: [
+                        {
+                          id: r.id,
+                          message: r.can.blocker ?? t("console.commerce.refunds.notAllowed"),
+                        },
+                      ],
                     }),
                     "approved",
                   ),
             confirm: (r: RefundView) => ({
-              title: `Approve this refund?`,
-              body: `${r.payer.name} gets their money back to their ${r.destination}.`,
-              confirmLabel: "Approve",
+              title: t("console.commerce.refunds.approveOne.title"),
+              body:
+                r.destination === "wallet"
+                  ? t("console.commerce.refunds.approveOne.bodyWallet", { payer: r.payer.name })
+                  : t("console.commerce.refunds.approveOne.bodyCard", { payer: r.payer.name }),
+              confirmLabel: t("console.commerce.refunds.approve"),
               tone: "default" as const,
             }),
           },
           {
             id: "decline",
-            label: "Decline",
+            label: t("console.commerce.refunds.decline"),
             tone: "danger" as const,
             onAction: (r: RefundView) => setDeclining([r]),
           },
@@ -237,7 +285,7 @@ export function RefundsView() {
       : []),
     {
       id: "order",
-      label: "Open order",
+      label: t("console.commerce.refunds.openOrder"),
       onAction: (r) => {
         if (r.orderId) void navigate(`/orders/${r.orderId}`);
       },
@@ -247,8 +295,8 @@ export function RefundsView() {
   if (!request.can)
     return (
       <div className="space-y-6">
-        <ResourcePageHeader module="M6" status="live" title="Refunds" />
-        <NoAccess what="refunds" />
+        <ResourcePageHeader module="M6" status="live" title={t("console.commerce.refunds.title")} />
+        <NoAccess what={t("console.commerce.refunds.noAccessWhat")} />
       </div>
     );
 
@@ -260,33 +308,42 @@ export function RefundsView() {
         count={refunds.rows?.length}
         description={
           <>
-            Refunds to cards and wallets. Family requests and staff refunds over the approval
-            threshold wait here for a second person.{" "}
+            {t("console.commerce.refunds.description")}{" "}
             {queue.length
-              ? `${plural(queue.length, "refund")} (${moneyTotals(queue.map((r) => r.amount))}) waiting.`
-              : "Nothing waiting."}
-            {!approve.can ? " Your role can request refunds but not approve them." : ""}
+              ? t("console.commerce.refunds.waiting", {
+                  count: queue.length,
+                  amount: moneyTotals(queue.map((r) => r.amount)),
+                })
+              : t("console.commerce.refunds.nothingWaiting")}
+            {!approve.can ? ` ${t("console.commerce.refunds.requestOnly")}` : ""}
           </>
         }
         module="M6"
-        primary={{ label: "Issue refund", module: "M6", onPress: () => void navigate("new") }}
+        primary={{
+          label: t("console.commerce.refunds.issue"),
+          module: "M6",
+          onPress: () => void navigate("new"),
+        }}
         status="live"
-        title="Refunds"
+        title={t("console.commerce.refunds.title")}
       />
       <ResourceTable
-        ariaLabel="Refunds"
+        ariaLabel={t("console.commerce.refunds.title")}
         bulkActions={bulkActions}
-        columns={COLUMNS}
+        columns={columns}
         csvFilename="refunds"
-        empty={{ title: "No refunds yet", illustration: "payment" }}
+        empty={{ title: t("console.commerce.refunds.empty"), illustration: "payment" }}
         filters={[
           {
             id: "status",
-            label: "Status",
-            allLabel: "All refunds",
+            label: t("console.commerce.refunds.col.status"),
+            allLabel: t("console.commerce.refunds.filter.all"),
             options: STATUSES.map((s) => ({
               id: s,
-              label: s === "pending_approval" ? "Approval queue" : REFUND_STATUS[s].label,
+              label:
+                s === "pending_approval"
+                  ? t("console.commerce.refunds.filter.queue")
+                  : L.refundStatus(s),
             })),
             value: status,
             onChange: setStatus,
@@ -300,15 +357,19 @@ export function RefundsView() {
         }}
         resource={refunds}
         rowActions={rowActions}
-        searchPlaceholder="Payer, order, invoice or reason"
+        searchPlaceholder={t("console.commerce.refunds.search")}
       />
       <NotePrompt
         required
-        confirmLabel={`Decline ${declining && declining.length > 1 ? plural(declining.length, "refund") : "refund"}`}
-        description="The family sees this note. Declined refunds free up the amount again."
+        confirmLabel={
+          declining && declining.length > 1
+            ? t("console.commerce.refunds.declinePrompt.confirmMany", { count: declining.length })
+            : t("console.commerce.refunds.declinePrompt.confirmOne")
+        }
+        description={t("console.commerce.refunds.declinePrompt.description")}
         isOpen={declining !== null}
-        label="Why is it declined?"
-        title="Decline refund"
+        label={t("console.commerce.refunds.declinePrompt.label")}
+        title={t("console.commerce.refunds.declinePrompt.title")}
         tone="danger"
         onOpenChange={(open) => !open && setDeclining(null)}
         onSubmit={(note) =>

@@ -4,8 +4,10 @@ import type { DeskPaymentMethod } from "@academorix/domain";
 import { toast } from "@heroui/react";
 import { useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
-import { Bound, fieldErrors, money, toastError } from "./kit";
+import { Bound, fieldErrors, money, useCommerceToasts } from "./kit";
 
 /*
  * "Take payment" at reception: settle an invoiced order's whole amount due by cash or
@@ -14,10 +16,7 @@ import { Bound, fieldErrors, money, toastError } from "./kit";
  * and audits it (`payments.record_desk`: owner, admin, branch manager, front desk).
  */
 
-const METHODS: readonly { id: DeskPaymentMethod; label: string }[] = [
-  { id: "card_terminal", label: "Card terminal" },
-  { id: "cash", label: "Cash" },
-];
+const METHODS: readonly DeskPaymentMethod[] = ["card_terminal", "cash"];
 
 export function TakePaymentSheet({
   order,
@@ -28,8 +27,14 @@ export function TakePaymentSheet({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   return (
-    <OverlaySheet ariaLabel="Take payment" isOpen={isOpen} size="sm" onOpenChange={onOpenChange}>
+    <OverlaySheet
+      ariaLabel={t("console.commerce.takePayment.title")}
+      isOpen={isOpen}
+      size="sm"
+      onOpenChange={onOpenChange}
+    >
       {isOpen ? <TakePaymentBody order={order} /> : null}
     </OverlaySheet>
   );
@@ -37,6 +42,8 @@ export function TakePaymentSheet({
 
 function TakePaymentBody({ order }: { order: OrderView }) {
   const layer = useOverlayLayer();
+  const t = useT();
+  const { toastError } = useCommerceToasts();
   const pay = useRecordDeskPayment();
   const [method, setMethod] = useState<DeskPaymentMethod>("card_terminal");
   const [reference, setReference] = useState("");
@@ -49,7 +56,7 @@ function TakePaymentBody({ order }: { order: OrderView }) {
   const submit = async () => {
     const e: Record<string, string> = {};
     if (method === "card_terminal" && reference.trim().length < 4)
-      e.reference = "Enter the approval code from the terminal slip.";
+      e.reference = t("console.commerce.takePayment.error.reference");
     setErrors(e);
     if (Object.keys(e).length) return;
     try {
@@ -59,25 +66,32 @@ function TakePaymentBody({ order }: { order: OrderView }) {
         method,
         reference: reference.trim(),
       });
-      toast.success(`Paid at reception — ${money(due)}`, {
-        description: `${order.number} · ${method === "cash" ? "cash" : "card terminal"}`,
+      toast.success(t("console.commerce.takePayment.toast", { amount: money(due) }), {
+        description: `${order.number} · ${
+          method === "cash"
+            ? t("console.commerce.takePayment.cashLower")
+            : t("console.commerce.takePayment.terminalLower")
+        }`,
       });
       layer.forceClose();
     } catch (err) {
       setErrors(fieldErrors(err));
-      toastError(err, "Couldn't record the payment");
+      toastError(err, t("console.commerce.takePayment.error.failed"));
     }
   };
 
   return (
     <ResourceDrawer
       primary={{
-        label: `Record ${money(due)}`,
+        label: t("console.commerce.takePayment.record", { amount: money(due) }),
         isPending: pay.isPending,
         onPress: () => void submit(),
       }}
-      subtitle={`${order.payer.name} · invoice ${order.invoice?.number ?? "—"}`}
-      title="Take payment"
+      subtitle={t("console.commerce.takePayment.subtitle", {
+        payer: order.payer.name,
+        invoice: order.invoice?.number ?? "—",
+      })}
+      title={t("console.commerce.takePayment.title")}
     >
       {/* Enter doesn't record a payment: the primary button is the only submit. */}
       <OverlayForm
@@ -86,18 +100,21 @@ function TakePaymentBody({ order }: { order: OrderView }) {
         isDirty={isDirty}
         onSubmit={() => undefined}
       >
-        <p className="type-small text-muted">
-          The whole amount due is settled. Hand over the receipt; the payment shows on the invoice
-          and in the ledger.
-        </p>
+        <p className="type-small text-muted">{t("console.commerce.takePayment.intro")}</p>
         <Bound
           error={errors.method}
           field={{
             name: "method",
-            label: "Paid by",
+            label: t("console.commerce.takePayment.paidBy"),
             kind: "select",
             required: true,
-            options: METHODS,
+            options: METHODS.map((m) => ({
+              id: m,
+              label:
+                m === "cash"
+                  ? t("console.commerce.takePayment.cash")
+                  : t("console.commerce.takePayment.terminal"),
+            })),
           }}
           value={method}
           onChange={(v) => setMethod((v as DeskPaymentMethod) ?? "card_terminal")}
@@ -106,7 +123,10 @@ function TakePaymentBody({ order }: { order: OrderView }) {
           error={errors.reference}
           field={{
             name: "reference",
-            label: method === "cash" ? "Receipt number (optional)" : "Terminal approval code",
+            label:
+              method === "cash"
+                ? t("console.commerce.takePayment.receiptNumber")
+                : t("console.commerce.takePayment.approvalCode"),
             kind: "text",
             required: method === "card_terminal",
           }}

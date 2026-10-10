@@ -8,7 +8,7 @@ import {
 import { CircleCheck, CircleXmark, TriangleExclamation } from "@gravity-ui/icons";
 import { Chip, Tooltip } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { NoAccess, NotePrompt, runBulk } from "../commerce/kit";
@@ -21,7 +21,7 @@ import {
   type RowAction,
 } from "../crud";
 import { ALL } from "../filters";
-import { plural } from "../labels";
+import { useT } from "@/lib/i18n";
 import { ApprovalKindChip, useDeskCan } from "./kit";
 
 /*
@@ -33,38 +33,65 @@ import { ApprovalKindChip, useDeskCan } from "./kit";
  * approve refunds") and bulk actions skip it with the reason.
  */
 
-const age = (iso: string) => {
+const age = (iso: string, t: ReturnType<typeof useT>) => {
   const h = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 3_600_000));
-  return h < 24 ? `${h}h` : `${Math.round(h / 24)}d`;
+  return h < 24
+    ? t("console.rest.approvals.ageHours", { n: h })
+    : t("console.rest.approvals.ageDays", { n: Math.round(h / 24) });
 };
 
 function DecisionCell({ a }: { a: Approval }) {
+  const t = useT();
   if (a.can.decide)
     return (
       <Chip color="accent" size="sm" variant="soft">
-        <Chip.Label>You can decide</Chip.Label>
+        <Chip.Label>{t("console.rest.approvals.youCanDecide")}</Chip.Label>
       </Chip>
     );
   return (
     <Tooltip delay={150}>
       <Tooltip.Trigger
-        aria-label={`Can't decide — ${a.can.blocker ?? "not allowed"}`}
+        aria-label={t("console.rest.approvals.cantDecide", {
+          reason: a.can.blocker ?? t("console.rest.approvals.notAllowed"),
+        })}
         className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Chip size="sm" variant="soft">
           <TriangleExclamation aria-hidden className="size-3" />
-          <Chip.Label>Someone else</Chip.Label>
+          <Chip.Label>{t("console.rest.approvals.someoneElse")}</Chip.Label>
         </Chip>
       </Tooltip.Trigger>
-      <Tooltip.Content placement="top">{a.can.blocker ?? "You can't decide this."}</Tooltip.Content>
+      <Tooltip.Content placement="top">
+        {a.can.blocker ?? t("console.rest.approvals.youCantDecide")}
+      </Tooltip.Content>
     </Tooltip>
   );
 }
 
-const COLUMNS: readonly ResourceColumn<Approval>[] = [
+function PriorityCell({ a }: { a: Approval }) {
+  const t = useT();
+  return (
+    <span className="flex flex-wrap gap-1">
+      {a.priority === "high" ? (
+        <Chip color="warning" size="sm" variant="soft">
+          <TriangleExclamation aria-hidden className="size-3" />
+          <Chip.Label>{t("console.rest.approvals.high")}</Chip.Label>
+        </Chip>
+      ) : null}
+      {a.overdue ? (
+        <Chip color="danger" size="sm" variant="soft">
+          <Chip.Label>{t("console.rest.approvals.overdue")}</Chip.Label>
+        </Chip>
+      ) : null}
+      {a.priority !== "high" && !a.overdue ? <span className="text-muted">—</span> : null}
+    </span>
+  );
+}
+
+const columnsOf = (t: ReturnType<typeof useT>): readonly ResourceColumn<Approval>[] => [
   {
     id: "title",
-    header: "Request",
+    header: t("console.rest.approvals.col.request"),
     isPrimary: true,
     value: (a) => a.title,
     cell: (a) => (
@@ -76,7 +103,7 @@ const COLUMNS: readonly ResourceColumn<Approval>[] = [
   },
   {
     id: "kind",
-    header: "Type",
+    header: t("console.rest.approvals.col.type"),
     sortable: true,
     card: "subtitle",
     value: (a) => APPROVAL_KINDS[a.kind].label,
@@ -84,51 +111,43 @@ const COLUMNS: readonly ResourceColumn<Approval>[] = [
   },
   {
     id: "priority",
-    header: "Priority",
+    header: t("console.rest.approvals.col.priority"),
     sortable: true,
     card: "status",
     value: (a) => (a.priority === "high" ? 0 : 1) + (a.overdue ? 0 : 0.5),
-    cell: (a) => (
-      <span className="flex flex-wrap gap-1">
-        {a.priority === "high" ? (
-          <Chip color="warning" size="sm" variant="soft">
-            <TriangleExclamation aria-hidden className="size-3" />
-            <Chip.Label>High</Chip.Label>
-          </Chip>
-        ) : null}
-        {a.overdue ? (
-          <Chip color="danger" size="sm" variant="soft">
-            <Chip.Label>Overdue</Chip.Label>
-          </Chip>
-        ) : null}
-        {a.priority !== "high" && !a.overdue ? <span className="text-muted">—</span> : null}
-      </span>
-    ),
+    cell: (a) => <PriorityCell a={a} />,
   },
   {
     id: "amount",
-    header: "Amount",
+    header: t("console.rest.approvals.col.amount"),
     align: "end",
     value: (a) => a.amount?.amountMinor ?? null,
     cell: (a) => <span className="type-data">{a.amount ? formatMoney(a.amount) : "—"}</span>,
   },
-  { id: "requestedBy", header: "Requested by", card: "field", value: (a) => a.requestedByName },
+  {
+    id: "requestedBy",
+    header: t("console.rest.approvals.col.requestedBy"),
+    card: "field",
+    value: (a) => a.requestedByName,
+  },
   {
     id: "waiting",
-    header: "Waiting",
+    header: t("console.rest.approvals.col.waiting"),
     sortable: true,
     value: (a) => a.requestedAt,
-    cell: (a) => <span className="type-data">{age(a.requestedAt)}</span>,
+    cell: (a) => <span className="type-data">{age(a.requestedAt, t)}</span>,
   },
   {
     id: "decision",
-    header: "Decision",
+    header: t("console.rest.approvals.col.decision"),
     value: (a) => a.can.blocker ?? "",
     cell: (a) => <DecisionCell a={a} />,
   },
 ];
 
 export function ApprovalsView() {
+  const t = useT();
+  const COLUMNS = useMemo(() => columnsOf(t), [t]);
   const navigate = useNavigate();
   const api = useApi();
   const allowed = useDeskCan("approvals.view");
@@ -156,7 +175,7 @@ export function ApprovalsView() {
   if (!allowed.can)
     return (
       <div className="space-y-6">
-        <ResourcePageHeader module="M9" status="live" title="Approvals" />
+        <ResourcePageHeader module="M9" status="live" title={t("console.rest.approvals.title")} />
         <NoAccess what="the approvals inbox" />
       </div>
     );
@@ -171,23 +190,23 @@ export function ApprovalsView() {
   const bulkActions: BulkAction<Approval>[] = [
     {
       id: "approve",
-      label: "Approve",
+      label: t("console.rest.approvals.approve"),
       icon: <CircleCheck aria-hidden className="size-4" />,
       onAction: (rows) => approveRows(rows),
       confirm: (rows) => ({
-        title: `Approve ${plural(decidable(rows).length, "request")}?`,
-        body: `Each is carried out by its own module. ${
+        title: t("console.rest.approvals.approveMany", { count: decidable(rows).length }),
+        body: `${t("console.rest.approvals.approveManyBody")} ${
           rows.length - decidable(rows).length
-            ? `${plural(rows.length - decidable(rows).length, "request")} your role can't decide will be skipped with the reason.`
+            ? t("console.rest.approvals.skipped", { count: rows.length - decidable(rows).length })
             : ""
         }`,
-        confirmLabel: "Approve",
+        confirmLabel: t("console.rest.approvals.approve"),
         tone: "default",
       }),
     },
     {
       id: "decline",
-      label: "Decline",
+      label: t("console.rest.approvals.decline"),
       tone: "danger",
       icon: <CircleXmark aria-hidden className="size-4" />,
       onAction: (rows) => setDeclining(rows),
@@ -197,22 +216,26 @@ export function ApprovalsView() {
   const rowActions: RowAction<Approval>[] = [
     {
       id: "approve",
-      label: "Approve",
+      label: t("console.rest.approvals.approve"),
       onAction: (a) => approveRows([a]),
       confirm: (a) => ({
-        title: "Approve this request?",
+        title: t("console.rest.approvals.approveOne"),
         body: `${a.title} — ${a.summary}`,
-        confirmLabel: "Approve",
+        confirmLabel: t("console.rest.approvals.approve"),
         tone: "default" as const,
       }),
     },
     {
       id: "decline",
-      label: "Decline",
+      label: t("console.rest.approvals.decline"),
       tone: "danger" as const,
       onAction: (a) => setDeclining([a]),
     },
-    { id: "open", label: "Open record", onAction: (a) => void navigate(a.href) },
+    {
+      id: "open",
+      label: t("console.rest.approvals.openRecord"),
+      onAction: (a) => void navigate(a.href),
+    },
   ];
 
   const c = inbox.data?.counts;
@@ -224,35 +247,40 @@ export function ApprovalsView() {
         count={c?.total}
         description={
           <>
-            Everything waiting for a decision, across modules. Approve or decline here, or open the
-            record in its module.{" "}
+            {t("console.rest.approvals.description")}{" "}
             {c
-              ? `${plural(c.total, "request")} · ${c.overdue} overdue · ${c.decidable} you can decide.`
+              ? t("console.rest.approvals.counts", {
+                  count: c.total,
+                  overdue: c.overdue,
+                  decidable: c.decidable,
+                })
               : ""}
             {hidden.length
-              ? ` Not shown for your role: ${hidden.map((k) => APPROVAL_KINDS[k].plural.toLowerCase()).join(", ")}.`
+              ? ` ${t("console.rest.approvals.hiddenKinds", {
+                  kinds: hidden.map((k) => APPROVAL_KINDS[k].plural.toLowerCase()).join(", "),
+                })}`
               : ""}
           </>
         }
         module="M9"
         status="live"
-        title="Approvals"
+        title={t("console.rest.approvals.title")}
       />
       <ResourceTable
-        ariaLabel="Approvals"
+        ariaLabel={t("console.rest.approvals.title")}
         bulkActions={bulkActions}
         columns={COLUMNS}
         csvFilename="approvals"
         empty={{
-          title: "Nothing waiting",
-          description: "You're all caught up.",
+          title: t("console.rest.approvals.emptyTitle"),
+          description: t("console.rest.approvals.emptyBody"),
           pictogram: "attendance",
         }}
         filters={[
           {
             id: "kind",
-            label: "Type",
-            allLabel: "All types",
+            label: t("console.rest.approvals.col.type"),
+            allLabel: t("console.rest.approvals.allTypes"),
             options: APPROVAL_KIND_ORDER.map((k) => ({
               id: k,
               label: `${APPROVAL_KINDS[k].plural}${c ? ` (${c.byKind[k]})` : ""}`,
@@ -265,16 +293,16 @@ export function ApprovalsView() {
         getRowId={(a) => a.id}
         rowActions={rowActions}
         resource={approvals}
-        searchPlaceholder="Athlete, family, requester or reason"
+        searchPlaceholder={t("console.rest.approvals.search")}
         onView={(a) => void navigate(a.href)}
       />
       <NotePrompt
         required={declining?.some((a) => a.noteRequiredToReject) ?? true}
-        confirmLabel={`Decline ${declining && declining.length > 1 ? plural(declining.length, "request") : "request"}`}
-        description="The requester (and the family, for refunds and transfers) sees this note."
+        confirmLabel={t("console.rest.approvals.declineConfirm", { count: declining?.length ?? 1 })}
+        description={t("console.rest.approvals.declineHint")}
         isOpen={declining !== null}
-        label="Why is it declined?"
-        title="Decline"
+        label={t("console.rest.approvals.declineWhy")}
+        title={t("console.rest.approvals.decline")}
         tone="danger"
         onOpenChange={(open) => !open && setDeclining(null)}
         onSubmit={(note) =>

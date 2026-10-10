@@ -6,7 +6,6 @@ import {
   useUpdateSafeguardingCase,
 } from "@academorix/api/react";
 import {
-  CONCERN_CATEGORIES,
   SEVERITY_ORDER,
   TRIAGE_SLA_HOURS,
   checkSafeguardingTransition,
@@ -15,9 +14,11 @@ import {
 } from "@academorix/domain";
 import { Clock, PersonPlus, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
-import { notify } from "@/components/platform/notify";
+import { errorSentence, notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
@@ -31,7 +32,6 @@ import {
 } from "../drawer";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
-  CASE_STATUS_LABEL,
   CaseStatusChip,
   RestrictedBanner,
   RestrictedState,
@@ -40,8 +40,12 @@ import {
   ToneChip,
   formatWhen,
   isDenied,
+  useSafetyLabels,
 } from "./kit";
 import { ViewSegment } from "../layout";
+
+type Translate = ReturnType<typeof useT>;
+type Labels = ReturnType<typeof useSafetyLabels>;
 
 /*
  * Safeguarding (DSL workspace):
@@ -53,21 +57,28 @@ import { ViewSegment } from "../layout";
  */
 
 function TriageCell({ row }: { row: SafeguardingCaseRow }) {
+  const t = useT();
   if (row.status === "closed") return <span className="text-muted">—</span>;
   if (row.overdue)
-    return <ToneChip icon={TriangleExclamation} label="Triage overdue" tone="danger" />;
+    return (
+      <ToneChip
+        icon={TriangleExclamation}
+        label={t("console.care.safety.safeguarding.triageOverdue")}
+        tone="danger"
+      />
+    );
   return (
     <span className="type-small inline-flex items-center gap-1 text-muted">
       <Clock aria-hidden className="size-3.5" />
-      Due {formatWhen(row.triageDueAt)}
+      {t("console.care.safety.safeguarding.dueAt", { when: formatWhen(row.triageDueAt) })}
     </span>
   );
 }
 
-const COLUMNS: readonly ResourceColumn<SafeguardingCaseRow>[] = [
+const columns = (t: Translate, labels: Labels): readonly ResourceColumn<SafeguardingCaseRow>[] => [
   {
     id: "case",
-    header: "Case",
+    header: t("console.care.safety.safeguarding.case"),
     isPrimary: true,
     minWidth: 200,
     value: (r) => `${r.reference} ${r.athleteName}`,
@@ -80,7 +91,7 @@ const COLUMNS: readonly ResourceColumn<SafeguardingCaseRow>[] = [
   },
   {
     id: "severity",
-    header: "Severity",
+    header: t("console.care.safety.safeguarding.severity"),
     sortable: true,
     card: "status",
     value: (r) => SEVERITY_ORDER[r.severity],
@@ -88,40 +99,45 @@ const COLUMNS: readonly ResourceColumn<SafeguardingCaseRow>[] = [
   },
   {
     id: "category",
-    header: "Category",
+    header: t("console.care.safety.safeguarding.category"),
     card: "subtitle",
-    value: (r) => CONCERN_CATEGORIES[r.category],
+    value: (r) => labels.concernCategory(r.category),
   },
   {
     id: "status",
-    header: "Status",
+    header: t("console.care.safety.safeguarding.status"),
     sortable: true,
-    value: (r) => CASE_STATUS_LABEL[r.status],
+    value: (r) => labels.caseStatus(r.status),
     cell: (r) => <CaseStatusChip status={r.status} />,
   },
   {
     id: "triage",
-    header: "Triage",
+    header: t("console.care.safety.safeguarding.triage"),
     card: "field",
-    value: (r) => (r.overdue ? "Overdue" : r.triageDueAt),
+    value: (r) => (r.overdue ? t("console.care.safety.safeguarding.overdue") : r.triageDueAt),
     cell: (r) => <TriageCell row={r} />,
   },
   {
     id: "assignee",
-    header: "Assigned to",
+    header: t("console.care.safety.safeguarding.assignedTo"),
     card: "field",
     value: (r) => r.assignedToName ?? "",
-    cell: (r) => r.assignedToName ?? <span className="text-muted">Unassigned</span>,
+    cell: (r) =>
+      r.assignedToName ?? (
+        <span className="text-muted">{t("console.care.safety.safeguarding.unassigned")}</span>
+      ),
   },
   {
     id: "raised",
-    header: "Raised",
+    header: t("console.care.safety.safeguarding.raised"),
     sortable: true,
     value: (r) => r.raisedAt,
     cell: (r) => (
       <span className="text-sm">
         {formatWhen(r.raisedAt)}
-        <span className="type-small block text-muted">by {r.raisedByName}</span>
+        <span className="type-small block text-muted">
+          {t("console.care.safety.safeguarding.byName", { name: r.raisedByName })}
+        </span>
       </span>
     ),
   },
@@ -131,11 +147,16 @@ function CasesTable({
   rows,
   query,
   label,
+  closed = false,
 }: {
   rows: readonly SafeguardingCaseRow[];
   query: ReturnType<typeof useSafeguardingCases>;
   label: string;
+  closed?: boolean;
 }) {
+  const t = useT();
+  const labels = useSafetyLabels();
+  const cols = useMemo(() => columns(t, labels), [t, labels]);
   const navigate = useNavigate();
   const resource = useResource<SafeguardingCaseRow>({
     noun: "case",
@@ -146,30 +167,35 @@ function CasesTable({
   return (
     <ResourceTable
       ariaLabel={label}
-      columns={COLUMNS}
+      columns={cols}
       csvFilename="safeguarding-cases"
-      empty={{ title: label === "Open cases" ? "No open cases" : "No closed cases" }}
+      empty={{
+        title: closed
+          ? t("console.care.safety.safeguarding.noClosedCases")
+          : t("console.care.safety.safeguarding.noOpenCases"),
+      }}
       filters={[
         {
           id: "severity",
-          label: "Severity",
-          allLabel: "All severities",
+          label: t("console.care.safety.safeguarding.severity"),
+          allLabel: t("console.care.safety.safeguarding.allSeverities"),
           options: (Object.keys(SEVERITY_LABEL) as (keyof typeof SEVERITY_LABEL)[]).map((s) => ({
             id: s,
-            label: SEVERITY_LABEL[s],
+            label: labels.severity(s),
           })),
           match: (r, v) => r.severity === v,
         },
       ]}
       getRowId={(r) => r.id}
       resource={resource}
-      searchPlaceholder="Athlete or reference"
+      searchPlaceholder={t("console.care.safety.safeguarding.searchPlaceholder")}
       onView={(r) => void navigate(r.id)}
     />
   );
 }
 
 export function SafeguardingView() {
+  const t = useT();
   const q = useSafeguardingCases();
   const [tab, setTab] = useState<"queue" | "closed">("queue");
 
@@ -177,19 +203,19 @@ export function SafeguardingView() {
     <ResourcePageHeader
       count={q.data?.queue.length}
       description={
-        q.data ? (
-          <>
-            Designated Safeguarding Lead rota: {q.data.dslNames.join(", ")}. Triage SLA — immediate
-            risk {TRIAGE_SLA_HOURS.immediate_risk}h, high {TRIAGE_SLA_HOURS.high}h, medium{" "}
-            {TRIAGE_SLA_HOURS.medium}h, low {TRIAGE_SLA_HOURS.low}h.
-          </>
-        ) : (
-          "Concerns raised by staff, routed to the Designated Safeguarding Lead."
-        )
+        q.data
+          ? t("console.care.safety.safeguarding.descriptionRota", {
+              names: q.data.dslNames.join(", "),
+              immediate: TRIAGE_SLA_HOURS.immediate_risk,
+              high: TRIAGE_SLA_HOURS.high,
+              medium: TRIAGE_SLA_HOURS.medium,
+              low: TRIAGE_SLA_HOURS.low,
+            })
+          : t("console.care.safety.safeguarding.description")
       }
       module="M11"
       status="live"
-      title="Safeguarding"
+      title={t("console.care.safety.safeguarding.title")}
     />
   );
 
@@ -218,42 +244,54 @@ export function SafeguardingView() {
         </Card>
       ) : (
         <>
-          <KpiStrip label="Safeguarding totals">
-            <MetricKpi label="Open cases" value={q.data ? queue.length : undefined} />
+          <KpiStrip label={t("console.care.safety.safeguarding.totals")}>
             <MetricKpi
-              detail={q.data ? (overdue ? "Past the triage SLA" : "All within SLA") : undefined}
-              label="Triage overdue"
+              label={t("console.care.safety.safeguarding.openCases")}
+              value={q.data ? queue.length : undefined}
+            />
+            <MetricKpi
+              detail={
+                q.data
+                  ? overdue
+                    ? t("console.care.safety.safeguarding.pastSla")
+                    : t("console.care.safety.safeguarding.withinSla")
+                  : undefined
+              }
+              label={t("console.care.safety.safeguarding.triageOverdue")}
               tone={overdue ? "danger" : undefined}
               value={q.data ? overdue : undefined}
             />
-            <MetricKpi label="High or immediate risk" value={q.data ? urgent : undefined} />
+            <MetricKpi
+              label={t("console.care.safety.safeguarding.highOrImmediate")}
+              value={q.data ? urgent : undefined}
+            />
           </KpiStrip>
           <ViewSegment
-            ariaLabel="Safeguarding cases"
+            ariaLabel={t("console.care.safety.safeguarding.cases")}
             options={[
               {
                 id: "queue",
                 label: (
                   <>
-                    Queue{" "}
+                    {t("console.care.safety.safeguarding.queue")}{" "}
                     <span className="ms-1 tabular-nums text-muted">
                       {q.data?.queue.length ?? ""}
                     </span>
                   </>
                 ),
-                textValue: `Queue ${q.data?.queue.length ?? ""}`,
+                textValue: `${t("console.care.safety.safeguarding.queue")} ${q.data?.queue.length ?? ""}`,
               },
               {
                 id: "closed",
                 label: (
                   <>
-                    Closed{" "}
+                    {t("console.care.safety.safeguarding.closed")}{" "}
                     <span className="ms-1 tabular-nums text-muted">
                       {q.data?.closed.length ?? ""}
                     </span>
                   </>
                 ),
-                textValue: `Closed ${q.data?.closed.length ?? ""}`,
+                textValue: `${t("console.care.safety.safeguarding.closed")} ${q.data?.closed.length ?? ""}`,
               },
             ]}
             value={tab}
@@ -261,9 +299,18 @@ export function SafeguardingView() {
           />
           <div className="pt-4">
             {tab === "queue" ? (
-              <CasesTable label="Open cases" query={q} rows={queue} />
+              <CasesTable
+                label={t("console.care.safety.safeguarding.openCases")}
+                query={q}
+                rows={queue}
+              />
             ) : (
-              <CasesTable label="Closed cases" query={q} rows={q.data?.closed ?? []} />
+              <CasesTable
+                closed
+                label={t("console.care.safety.safeguarding.closedCases")}
+                query={q}
+                rows={q.data?.closed ?? []}
+              />
             )}
           </div>
         </>
@@ -275,9 +322,10 @@ export function SafeguardingView() {
 // --- case drawer --------------------------------------------------------------------------
 
 export function SafeguardingCaseRoute() {
+  const t = useT();
   const { caseId } = useParams();
   return (
-    <RouteDrawer ariaLabel="Safeguarding case" size="lg">
+    <RouteDrawer ariaLabel={t("console.care.safety.safeguarding.caseTitle")} size="lg">
       <CaseDetail id={caseId ?? null} />
     </RouteDrawer>
   );
@@ -286,6 +334,8 @@ export function SafeguardingCaseRoute() {
 const KEEP = "keep";
 
 function CaseDetail({ id }: { id: string | null }) {
+  const t = useT();
+  const labels = useSafetyLabels();
   const q = useSafeguardingCase(id);
   const settings = useSafetySettings();
   const update = useUpdateSafeguardingCase();
@@ -300,7 +350,10 @@ function CaseDetail({ id }: { id: string | null }) {
 
   if (q.isError)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Safeguarding case">
+      <ResourceDrawer
+        cancelLabel={t("console.care.safety.safeguarding.close")}
+        title={t("console.care.safety.safeguarding.caseTitle")}
+      >
         {isDenied(q.error) ? (
           <div className="space-y-4">
             <RestrictedBanner />
@@ -313,8 +366,11 @@ function CaseDetail({ id }: { id: string | null }) {
     );
   if (!c)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Safeguarding case">
-        <RowsSkeleton label="Loading case" rows={6} />
+      <ResourceDrawer
+        cancelLabel={t("console.care.safety.safeguarding.close")}
+        title={t("console.care.safety.safeguarding.caseTitle")}
+      >
+        <RowsSkeleton label={t("console.care.safety.safeguarding.loading")} rows={6} />
       </ResourceDrawer>
     );
 
@@ -323,7 +379,7 @@ function CaseDetail({ id }: { id: string | null }) {
   const noteError = target
     ? checkSafeguardingTransition(c.status, target, note)
     : !note.trim() && !assignChanged
-      ? "Add a note"
+      ? t("console.care.safety.safeguarding.addNoteError")
       : null;
   // Unsaved edits: a changed status, assignee, typed note, or a picked (not yet added) reader.
   const isDirty = target !== null || assignChanged || note.trim() !== "" || Boolean(reader);
@@ -339,13 +395,19 @@ function CaseDetail({ id }: { id: string | null }) {
         ...(target ? { status: target } : {}),
         ...(assignChanged ? { assignTo: assignee as Id<"user"> } : {}),
       });
-      notify.success(target ? `Case moved to ${CASE_STATUS_LABEL[target]}` : "Note added");
+      notify.success(
+        target
+          ? t("console.care.safety.safeguarding.caseMoved", { status: labels.caseStatus(target) })
+          : t("console.care.safety.safeguarding.noteAdded"),
+      );
       setNote("");
       setStatus(KEEP);
       setAssignee(null);
       setSubmitted(false);
     } catch (e) {
-      notify.apiError(e);
+      notify.danger(t("console.care.safety.safeguarding.updateFailed"), {
+        description: errorSentence(e),
+      });
     }
   };
 
@@ -358,34 +420,42 @@ function CaseDetail({ id }: { id: string | null }) {
         note: `Added ${p.name} as a reader.`,
         addReader: p.userId,
       });
-      notify.success(`${p.name} can now read this case`);
+      notify.success(t("console.care.safety.safeguarding.readerAdded", { name: p.name }));
       setReader(null);
     } catch (e) {
-      notify.apiError(e);
+      notify.danger(t("console.care.safety.safeguarding.addReaderFailed"), {
+        description: errorSentence(e),
+      });
     }
   };
 
   const formId = "safeguarding-case-update";
   return (
     <ResourceDrawer
-      cancelLabel="Close"
+      cancelLabel={t("console.care.safety.safeguarding.close")}
       meta={
         <>
           <SeverityChip severity={c.severity} />
           <CaseStatusChip status={c.status} />
           {c.overdue && c.status !== "closed" ? (
-            <ToneChip icon={TriangleExclamation} label="Triage overdue" tone="danger" />
+            <ToneChip
+              icon={TriangleExclamation}
+              label={t("console.care.safety.safeguarding.triageOverdue")}
+              tone="danger"
+            />
           ) : null}
         </>
       }
       primary={{
-        label: target ? `Move to ${CASE_STATUS_LABEL[target]}` : "Add note",
+        label: target
+          ? t("console.care.safety.safeguarding.moveTo", { status: labels.caseStatus(target) })
+          : t("console.care.safety.safeguarding.addNote"),
         form: formId,
         isPending: update.isPending,
       }}
       subtitle={
         <>
-          <span className="font-mono">{c.reference}</span> · {CONCERN_CATEGORIES[c.category]}
+          <span className="font-mono">{c.reference}</span> · {labels.concernCategory(c.category)}
         </>
       }
       title={c.athleteName}
@@ -394,25 +464,28 @@ function CaseDetail({ id }: { id: string | null }) {
         <RestrictedBanner />
         <DrawerFacts
           items={[
-            { label: "Raised by", value: c.raisedByName },
-            { label: "Raised", value: formatWhen(c.raisedAt) },
-            { label: "Assigned to", value: c.assignedToName ?? "Unassigned" },
+            { label: t("console.care.safety.safeguarding.raisedBy"), value: c.raisedByName },
+            { label: t("console.care.safety.safeguarding.raised"), value: formatWhen(c.raisedAt) },
             {
-              label: "Triage due",
+              label: t("console.care.safety.safeguarding.assignedTo"),
+              value: c.assignedToName ?? t("console.care.safety.safeguarding.unassigned"),
+            },
+            {
+              label: t("console.care.safety.safeguarding.triageDue"),
               value: c.status === "closed" ? "—" : formatWhen(c.triageDueAt),
             },
           ]}
         />
-        <DrawerSection title="Summary">
+        <DrawerSection title={t("console.care.safety.safeguarding.summary")}>
           <p className="max-w-prose text-sm whitespace-pre-line">{c.summary}</p>
         </DrawerSection>
 
-        <DrawerSection title={`Notes (${c.notes.length})`}>
+        <DrawerSection title={`${t("console.care.safety.safeguarding.notes")} (${c.notes.length})`}>
           {c.notes.length === 0 ? (
-            <p className="type-small text-muted">No notes yet.</p>
+            <p className="type-small text-muted">{t("console.care.safety.safeguarding.noNotes")}</p>
           ) : (
             <ol
-              aria-label="Case notes, oldest first"
+              aria-label={t("console.care.safety.safeguarding.notesList")}
               className="space-y-3 border-s border-separator ps-4"
             >
               {c.notes.map((n, i) => (
@@ -426,8 +499,8 @@ function CaseDetail({ id }: { id: string | null }) {
                     {n.status ? (
                       <>
                         {" "}
-                        · moved to{" "}
-                        <strong className="font-semibold">{CASE_STATUS_LABEL[n.status]}</strong>
+                        · {t("console.care.safety.safeguarding.movedTo")}{" "}
+                        <strong className="font-semibold">{labels.caseStatus(n.status)}</strong>
                       </>
                     ) : null}
                   </p>
@@ -437,11 +510,11 @@ function CaseDetail({ id }: { id: string | null }) {
             </ol>
           )}
           <p className="type-small text-muted">
-            Notes are append-only — they can't be edited or deleted.
+            {t("console.care.safety.safeguarding.appendOnly")}
           </p>
         </DrawerSection>
 
-        <DrawerSection title="Record an update">
+        <DrawerSection title={t("console.care.safety.safeguarding.recordUpdate")}>
           <RouteOverlayForm
             className="space-y-4"
             id={formId}
@@ -453,12 +526,19 @@ function CaseDetail({ id }: { id: string | null }) {
                 field={{
                   kind: "select",
                   name: "status",
-                  label: "Status",
+                  label: t("console.care.safety.safeguarding.status"),
                   options: [
-                    { id: KEEP, label: `Keep as ${CASE_STATUS_LABEL[c.status]}` },
+                    {
+                      id: KEEP,
+                      label: t("console.care.safety.safeguarding.keepAs", {
+                        status: labels.caseStatus(c.status),
+                      }),
+                    },
                     ...c.allowedTransitions.map((s) => ({
                       id: s,
-                      label: `Move to ${CASE_STATUS_LABEL[s]}`,
+                      label: t("console.care.safety.safeguarding.moveTo", {
+                        status: labels.caseStatus(s),
+                      }),
                     })),
                   ],
                 }}
@@ -470,8 +550,8 @@ function CaseDetail({ id }: { id: string | null }) {
                 field={{
                   kind: "select",
                   name: "assignee",
-                  label: "Assign to",
-                  placeholder: c.assignedToName ?? "Unassigned",
+                  label: t("console.care.safety.safeguarding.assignTo"),
+                  placeholder: c.assignedToName ?? t("console.care.safety.safeguarding.unassigned"),
                   options: people.map((p) => ({ id: p.userId, label: p.name })),
                 }}
                 value={assignee}
@@ -484,14 +564,14 @@ function CaseDetail({ id }: { id: string | null }) {
               field={{
                 kind: "textarea",
                 name: "note",
-                label: "Note",
+                label: t("console.care.safety.safeguarding.note"),
                 required: Boolean(target),
                 description:
                   target === "closed"
-                    ? "Record the outcome (at least 10 characters)."
+                    ? t("console.care.safety.safeguarding.noteHintClosed")
                     : target === "referred"
-                      ? "Record who it was referred to (at least 10 characters)."
-                      : "What happened, what you decided and why.",
+                      ? t("console.care.safety.safeguarding.noteHintReferred")
+                      : t("console.care.safety.safeguarding.noteHint"),
               }}
               value={note}
               onBlur={() => undefined}
@@ -500,9 +580,11 @@ function CaseDetail({ id }: { id: string | null }) {
           </RouteOverlayForm>
         </DrawerSection>
 
-        <DrawerSection title={`Readers (${c.readers.length})`}>
+        <DrawerSection
+          title={`${t("console.care.safety.safeguarding.readers")} (${c.readers.length})`}
+        >
           <p className="type-small text-muted">
-            The DSL rota can always read this case. People added here can read it too.
+            {t("console.care.safety.safeguarding.readersHint")}
           </p>
           {c.readers.length ? (
             <ul className="flex flex-wrap gap-1.5">
@@ -513,7 +595,9 @@ function CaseDetail({ id }: { id: string | null }) {
               ))}
             </ul>
           ) : (
-            <p className="type-small text-muted">No additional readers.</p>
+            <p className="type-small text-muted">
+              {t("console.care.safety.safeguarding.noReaders")}
+            </p>
           )}
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-56 flex-1">
@@ -521,8 +605,8 @@ function CaseDetail({ id }: { id: string | null }) {
                 field={{
                   kind: "select",
                   name: "reader",
-                  label: "Add a reader",
-                  placeholder: "Choose a person…",
+                  label: t("console.care.safety.safeguarding.addAReader"),
+                  placeholder: t("console.care.safety.safeguarding.choosePerson"),
                   options: readerOptions.map((p) => ({ id: p.userId, label: p.name })),
                 }}
                 value={reader}
@@ -537,7 +621,7 @@ function CaseDetail({ id }: { id: string | null }) {
               onPress={() => void addReader()}
             >
               <PersonPlus aria-hidden className="size-4" />
-              Add reader
+              {t("console.care.safety.safeguarding.addReader")}
             </Button>
           </div>
         </DrawerSection>

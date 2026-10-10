@@ -8,7 +8,6 @@ import {
   useSaveAwardTemplate,
 } from "@academorix/api/react";
 import {
-  AWARD_KIND_LABEL,
   awardPeriodOf,
   CERTIFICATE_PLACEHOLDERS,
   REGISTRY_SPORTS,
@@ -19,11 +18,14 @@ import {
   type Id,
 } from "@academorix/domain";
 import { awardIssueForm, type AwardIssueValues } from "@academorix/forms/schemas";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Lock, Medal, Plus } from "@gravity-ui/icons";
 import { Button, Card, Chip, TextArea, TextField, toast } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourceColumn, ResourceTable, useResource } from "../crud";
@@ -57,10 +59,26 @@ const ACCENT: Record<CertificateAccent, string> = {
   navy: "from-[#1f3a5f]/25 border-[#1f3a5f]",
 };
 
+const KIND_LABEL: Record<AwardKind, AcademorixMessageKey> = {
+  player_of_month: "console.development.awards.kind.playerOfMonth",
+  belt_grading: "console.development.awards.kind.beltGrading",
+  swim_level: "console.development.awards.kind.swimLevel",
+  milestone: "console.development.awards.kind.milestone",
+  custom: "console.development.awards.kind.custom",
+};
+
+const ACCENT_LABEL: Record<CertificateAccent, AcademorixMessageKey> = {
+  gold: "console.development.awards.accent.gold",
+  silver: "console.development.awards.accent.silver",
+  bronze: "console.development.awards.accent.bronze",
+  navy: "console.development.awards.accent.navy",
+};
+
 export function CertificatePreview({ c }: { c: CertificateView }) {
+  const t = useT();
   return (
     <figure
-      aria-label={`Certificate: ${c.title}`}
+      aria-label={t("console.development.awards.certificateAria", { title: c.title })}
       className={clsx(
         "relative overflow-hidden rounded-lg border-2 bg-gradient-to-b to-transparent p-6 text-center",
         ACCENT[c.accent],
@@ -79,6 +97,7 @@ export function CertificatePreview({ c }: { c: CertificateView }) {
 }
 
 export function AwardsView() {
+  const tr = useT();
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "templates" ? "templates" : "issued";
   const navigate = useNavigate();
@@ -96,24 +115,28 @@ export function AwardsView() {
         tab === "templates" ? (
           <Button onPress={() => void navigate("templates/new")}>
             <Plus aria-hidden className="size-4" />
-            New template
+            {tr("console.development.awards.newTemplate")}
           </Button>
         ) : (
           <Button onPress={() => void navigate("issue")}>
             <Plus aria-hidden className="size-4" />
-            Issue award
+            {tr("console.development.awards.issueAward")}
           </Button>
         )
       }
-      description="Player of the month, belt gradings, swim levels and milestones — issued to athletes, kept on their profile, shareable as a certificate."
-      search={tab === "issued" ? { value: q, onChange: setQ, label: "Search awards" } : undefined}
-      title="Awards & certificates"
+      description={tr("console.development.awards.description")}
+      search={
+        tab === "issued"
+          ? { value: q, onChange: setQ, label: tr("console.development.awards.search") }
+          : undefined
+      }
+      title={tr("console.development.awards.title")}
       variant="list"
     >
       <div className="space-y-5">
-        <KpiStrip label="Awards & certificates figures">
+        <KpiStrip label={tr("console.development.awards.figures")}>
           <MetricKpi
-            label="Awards issued"
+            label={tr("console.development.awards.kpiIssued")}
             value={
               awards.data
                 ? awards.data.filter((a) => !a.revokedAt).length
@@ -123,7 +146,7 @@ export function AwardsView() {
             }
           />
           <MetricKpi
-            label="Templates"
+            label={tr("console.development.awards.kpiTemplates")}
             value={
               templates.data
                 ? templates.data.filter((t) => t.active).length
@@ -133,7 +156,7 @@ export function AwardsView() {
             }
           />
           <MetricKpi
-            label="This month"
+            label={tr("console.development.awards.kpiThisMonth")}
             value={
               awards.data
                 ? awards.data.filter(
@@ -145,8 +168,8 @@ export function AwardsView() {
             }
           />
           <MetricKpi
-            detail="Minors without photo consent"
-            label="Not shareable"
+            detail={tr("console.development.awards.kpiNotShareableDetail")}
+            label={tr("console.development.awards.kpiNotShareable")}
             value={
               awards.data
                 ? awards.data.filter((a) => !a.share.allowed && !a.revokedAt).length
@@ -157,24 +180,24 @@ export function AwardsView() {
           />
         </KpiStrip>
         <PageTabs
-          ariaLabel="Awards views"
+          ariaLabel={tr("console.development.awards.views")}
           value={tab}
           onChange={(k) =>
             setParams(k === "templates" ? { tab: "templates" } : {}, { replace: true })
           }
           tabs={[
-            { id: "issued", label: "Issued" },
-            { id: "templates", label: "Templates" },
+            { id: "issued", label: tr("console.development.awards.tabIssued") },
+            { id: "templates", label: tr("console.development.awards.tabTemplates") },
           ]}
         >
           <PageTabs.Panel className="pt-4" id="issued">
             {awards.isError ? (
               <ErrorNote error={awards.error} onRetry={() => void awards.refetch()} />
             ) : awards.isPending ? (
-              <RowsSkeleton label="Loading awards" rows={6} />
+              <RowsSkeleton label={tr("console.development.awards.loadingAwards")} rows={6} />
             ) : rows.length === 0 ? (
               <Card>
-                <EmptyNote title="No awards yet" />
+                <EmptyNote title={tr("console.development.awards.empty")} />
               </Card>
             ) : (
               <IssuedTable rows={rows} />
@@ -184,7 +207,7 @@ export function AwardsView() {
             {templates.isError ? (
               <ErrorNote error={templates.error} />
             ) : templates.isPending ? (
-              <RowsSkeleton label="Loading templates" rows={4} />
+              <RowsSkeleton label={tr("console.development.awards.loadingTemplates")} rows={4} />
             ) : (
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {templates.data.map((t) => (
@@ -192,18 +215,26 @@ export function AwardsView() {
                     <p className="flex items-center gap-2 font-semibold">
                       {t.name}
                       <Chip size="sm" variant="soft">
-                        <Chip.Label>{AWARD_KIND_LABEL[t.kind]}</Chip.Label>
+                        <Chip.Label>{tr(KIND_LABEL[t.kind])}</Chip.Label>
                       </Chip>
                     </p>
                     <p className="type-small text-muted">{t.description}</p>
                     <p className="type-small">
-                      {t.sportKey ? sport(t.sportKey).name : "Any sport"}
+                      {t.sportKey
+                        ? sport(t.sportKey).name
+                        : tr("console.development.awards.anySport")}
                       {t.levels.length
-                        ? ` · ${t.levels.length} levels (${t.levels[0]} → ${t.levels[t.levels.length - 1]})`
+                        ? tr("console.development.awards.levelsRange", {
+                            count: t.levels.length,
+                            first: t.levels[0],
+                            last: t.levels[t.levels.length - 1],
+                          })
                         : ""}
-                      {t.oncePerPeriod ? " · once per period" : ""}
+                      {t.oncePerPeriod ? tr("console.development.awards.oncePerPeriodSuffix") : ""}
                     </p>
-                    <p className="type-small text-muted tabular-nums">{t.issuedCount} issued</p>
+                    <p className="type-small text-muted tabular-nums">
+                      {tr("console.development.awards.issuedCount", { count: t.issuedCount })}
+                    </p>
                   </Card>
                 ))}
               </div>
@@ -215,64 +246,85 @@ export function AwardsView() {
   );
 }
 
-const COLUMNS: readonly ResourceColumn<AwardView>[] = [
-  {
-    id: "athlete",
-    header: "Athlete",
-    isPrimary: true,
-    minWidth: 180,
-    value: (r) => r.athleteName,
-    cell: (r) => (
-      <span className={clsx("font-semibold", r.revokedAt && "line-through")}>{r.athleteName}</span>
-    ),
-  },
-  {
-    id: "award",
-    header: "Award",
-    value: (r) => `${r.templateName}${r.level ? ` · ${r.level}` : ""}`,
-    cell: (r) => (
-      <span>
-        {r.templateName}
-        {r.level ? ` · ${r.level}` : ""}
-        {r.period ? <span className="type-small block text-muted">{r.period}</span> : null}
-      </span>
-    ),
-  },
-  {
-    id: "issued",
-    header: "Issued",
-    sortable: true,
-    value: (r) => r.issuedAt,
-    cell: (r) => <span className="whitespace-nowrap">{formatDate(r.issuedAt.slice(0, 10))}</span>,
-  },
-  {
-    id: "issuedBy",
-    header: "By",
-    value: (r) => r.issuedByName,
-  },
-  {
-    id: "sharing",
-    header: "Sharing",
-    value: (r) => (r.revokedAt ? "Revoked" : r.share.allowed ? "Shareable" : "Needs consent"),
-    cell: (r) =>
-      r.revokedAt ? (
-        <Chip color="danger" size="sm" variant="soft">
-          <Chip.Label>Revoked</Chip.Label>
-        </Chip>
-      ) : r.share.allowed ? (
-        <Chip color="success" size="sm" variant="soft">
-          <Chip.Label>{r.share.minor ? "First name only" : "Shareable"}</Chip.Label>
-        </Chip>
-      ) : (
-        <Chip color="warning" size="sm" variant="soft">
-          <Lock aria-hidden className="size-3" />
-          <Chip.Label>Needs consent</Chip.Label>
-        </Chip>
-      ),
-  },
-];
+function useAwardColumns(): readonly ResourceColumn<AwardView>[] {
+  const t = useT();
+  return useMemo(
+    () => [
+      {
+        id: "athlete",
+        header: t("console.development.awards.colAthlete"),
+        isPrimary: true,
+        minWidth: 180,
+        value: (r) => r.athleteName,
+        cell: (r) => (
+          <span className={clsx("font-semibold", r.revokedAt && "line-through")}>
+            {r.athleteName}
+          </span>
+        ),
+      },
+      {
+        id: "award",
+        header: t("console.development.awards.colAward"),
+        value: (r) => `${r.templateName}${r.level ? ` · ${r.level}` : ""}`,
+        cell: (r) => (
+          <span>
+            {r.templateName}
+            {r.level ? ` · ${r.level}` : ""}
+            {r.period ? <span className="type-small block text-muted">{r.period}</span> : null}
+          </span>
+        ),
+      },
+      {
+        id: "issued",
+        header: t("console.development.awards.colIssued"),
+        sortable: true,
+        value: (r) => r.issuedAt,
+        cell: (r) => (
+          <span className="whitespace-nowrap">{formatDate(r.issuedAt.slice(0, 10))}</span>
+        ),
+      },
+      {
+        id: "issuedBy",
+        header: t("console.development.awards.colBy"),
+        value: (r) => r.issuedByName,
+      },
+      {
+        id: "sharing",
+        header: t("console.development.awards.colSharing"),
+        value: (r) =>
+          r.revokedAt
+            ? t("console.development.awards.revoked")
+            : r.share.allowed
+              ? t("console.development.awards.shareable")
+              : t("console.development.awards.needsConsent"),
+        cell: (r) =>
+          r.revokedAt ? (
+            <Chip color="danger" size="sm" variant="soft">
+              <Chip.Label>{t("console.development.awards.revoked")}</Chip.Label>
+            </Chip>
+          ) : r.share.allowed ? (
+            <Chip color="success" size="sm" variant="soft">
+              <Chip.Label>
+                {r.share.minor
+                  ? t("console.development.awards.firstNameOnly")
+                  : t("console.development.awards.shareable")}
+              </Chip.Label>
+            </Chip>
+          ) : (
+            <Chip color="warning" size="sm" variant="soft">
+              <Lock aria-hidden className="size-3" />
+              <Chip.Label>{t("console.development.awards.needsConsent")}</Chip.Label>
+            </Chip>
+          ),
+      },
+    ],
+    [t],
+  );
+}
 
 function IssuedTable({ rows }: { rows: readonly AwardView[] }) {
+  const t = useT();
+  const columns = useAwardColumns();
   const navigate = useNavigate();
   const list = {
     data: rows,
@@ -291,8 +343,8 @@ function IssuedTable({ rows }: { rows: readonly AwardView[] }) {
 
   return (
     <ResourceTable
-      ariaLabel="Issued awards"
-      columns={COLUMNS}
+      ariaLabel={t("console.development.awards.issuedAwards")}
+      columns={columns}
       csvFilename="awards"
       getRowId={(r) => r.id}
       resource={resource}
@@ -305,6 +357,7 @@ function IssuedTable({ rows }: { rows: readonly AwardView[] }) {
 // --- certificate drawer -------------------------------------------------------------------------
 
 export function AwardDetailRoute() {
+  const t = useT();
   const { awardId } = useParams();
   const q = useAwards();
   const revoke = useRevokeAward();
@@ -312,27 +365,33 @@ export function AwardDetailRoute() {
   const [revoking, setRevoking] = useState(false);
   const a = q.data?.find((x) => x.id === awardId);
   return (
-    <RouteDrawer ariaLabel="Award" size="lg">
+    <RouteDrawer ariaLabel={t("console.development.awards.award")} size="lg">
       {q.isError ? (
-        <ResourceDrawer cancelLabel="Close" title="Award">
+        <ResourceDrawer
+          cancelLabel={t("console.development.awards.close")}
+          title={t("console.development.awards.award")}
+        >
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         </ResourceDrawer>
       ) : !a ? (
-        <ResourceDrawer cancelLabel="Close" title="Award">
+        <ResourceDrawer
+          cancelLabel={t("console.development.awards.close")}
+          title={t("console.development.awards.award")}
+        >
           {q.isPending ? (
-            <RowsSkeleton label="Loading award" rows={5} />
+            <RowsSkeleton label={t("console.development.awards.loadingAward")} rows={5} />
           ) : (
-            <EmptyNote title="Award not found" />
+            <EmptyNote title={t("console.development.awards.notFound")} />
           )}
         </ResourceDrawer>
       ) : (
         <ResourceDrawer
-          cancelLabel="Close"
+          cancelLabel={t("console.development.awards.close")}
           primary={
             a.can.revoke
               ? revoking
                 ? {
-                    label: "Revoke award",
+                    label: t("console.development.awards.revokeAward"),
                     variant: "danger",
                     isDisabled: !reason.trim(),
                     isPending: revoke.isPending,
@@ -340,14 +399,22 @@ export function AwardDetailRoute() {
                       void revoke
                         .mutateAsync({ awardId: a.id, reason })
                         .then(() => {
-                          toast.success("Award revoked");
+                          toast.success(t("console.development.awards.revokedToast"));
                           setRevoking(false);
                         })
                         .catch((e: unknown) =>
-                          toast.danger(e instanceof Error ? e.message : "Couldn't revoke"),
+                          toast.danger(
+                            e instanceof Error
+                              ? e.message
+                              : t("console.development.awards.revokeFailed"),
+                          ),
                         ),
                   }
-                : { label: "Revoke…", variant: "danger-soft", onPress: () => setRevoking(true) }
+                : {
+                    label: t("console.development.awards.revoke"),
+                    variant: "danger-soft",
+                    onPress: () => setRevoking(true),
+                  }
               : undefined
           }
           subtitle={`${a.templateName}${a.level ? ` · ${a.level}` : ""}`}
@@ -364,34 +431,39 @@ export function AwardDetailRoute() {
             <DrawerFacts
               items={[
                 {
-                  label: "Issued",
-                  value: `${formatDate(a.issuedAt.slice(0, 10))} by ${a.issuedByName}`,
+                  label: t("console.development.awards.colIssued"),
+                  value: t("console.development.awards.issuedOnBy", {
+                    date: formatDate(a.issuedAt.slice(0, 10)),
+                    name: a.issuedByName,
+                  }),
                 },
-                { label: "Team", value: a.teamName ?? "—" },
+                { label: t("console.development.awards.team"), value: a.teamName ?? "—" },
                 {
-                  label: "Sharing",
+                  label: t("console.development.awards.colSharing"),
                   value: a.share.allowed
                     ? a.share.minor
-                      ? "Allowed — first name only"
-                      : "Allowed"
-                    : (a.share.reason ?? "Not allowed"),
+                      ? t("console.development.awards.allowedFirstName")
+                      : t("console.development.awards.allowed")
+                    : (a.share.reason ?? t("console.development.awards.notAllowed")),
                 },
                 {
-                  label: "Status",
-                  value: a.revokedAt ? `Revoked — ${a.revokedReason}` : "Live on the profile",
+                  label: t("console.development.awards.status"),
+                  value: a.revokedAt
+                    ? t("console.development.awards.revokedReason", { reason: a.revokedReason })
+                    : t("console.development.awards.live"),
                 },
               ]}
             />
             {a.reason ? (
-              <DrawerSection title="Why">
+              <DrawerSection title={t("console.development.awards.why")}>
                 <p className="text-sm">{a.reason}</p>
               </DrawerSection>
             ) : null}
             {revoking ? (
               <TextField value={reason} onChange={setReason}>
                 <TextArea
-                  aria-label="Reason for revoking"
-                  placeholder="Why is this award being revoked?"
+                  aria-label={t("console.development.awards.revokeReasonLabel")}
+                  placeholder={t("console.development.awards.revokeReasonPlaceholder")}
                 />
               </TextField>
             ) : null}
@@ -416,53 +488,64 @@ interface IssueData {
   preset: string | null;
 }
 
-const issueFlow = defineCreateFlow<AwardIssueValues, IssueData>({
-  id: "development.award-issue",
-  resource: "awards",
-  tier: "drawer",
-  module: "M11",
-  title: "Issue award",
-  description: "The award appears on the athlete's profile and in the family app.",
-  submitLabel: "Issue award",
-  review: false,
-  draft: false,
-  initialValues: (d) => ({
-    templateId: d.templates[0]?.id ?? "",
-    athleteId: d.preset ?? "",
-    level: "",
-    period: d.period,
-    reason: "",
-  }),
-  steps: [
-    {
-      id: "award",
-      title: "Award",
-      fields: (d, v) =>
-        awardIssueForm
-          .fieldsFor({
-            templates: d.templates,
-            athletes: d.athletes,
-            selectedTemplateId: v.templateId,
-          })
-          .filter((f) => !f.hidden?.(v)) as unknown as readonly FormField<FormValues>[],
-      validate: (v, d) => {
-        const errors: Record<string, string> = {
-          ...awardIssueForm.validate(v, {
-            templates: d.templates,
-            athletes: d.athletes,
-            selectedTemplateId: v.templateId,
-          }),
-        };
-        const t = d.templates.find((x) => x.id === v.templateId);
-        if (t?.levels.length && !v.level) errors.level = "Choose a level";
-        if (t?.oncePerPeriod && !v.period.trim()) errors.period = "Say which period";
-        return errors;
-      },
-    },
-  ],
-});
+function useIssueFlow() {
+  const tr = useT();
+  return useMemo(
+    () =>
+      defineCreateFlow<AwardIssueValues, IssueData>({
+        id: "development.award-issue",
+        resource: "awards",
+        tier: "drawer",
+        module: "M11",
+        title: tr("console.development.awards.issueAward"),
+        description: tr("console.development.awards.issueDescription"),
+        submitLabel: tr("console.development.awards.issueAward"),
+        review: false,
+        draft: false,
+        initialValues: (d) => ({
+          templateId: d.templates[0]?.id ?? "",
+          athleteId: d.preset ?? "",
+          level: "",
+          period: d.period,
+          reason: "",
+        }),
+        steps: [
+          {
+            id: "award",
+            title: tr("console.development.awards.award"),
+            fields: (d, v) =>
+              awardIssueForm
+                .fieldsFor({
+                  templates: d.templates,
+                  athletes: d.athletes,
+                  selectedTemplateId: v.templateId,
+                })
+                .filter((f) => !f.hidden?.(v)) as unknown as readonly FormField<FormValues>[],
+            validate: (v, d) => {
+              const errors: Record<string, string> = {
+                ...awardIssueForm.validate(v, {
+                  templates: d.templates,
+                  athletes: d.athletes,
+                  selectedTemplateId: v.templateId,
+                }),
+              };
+              const t = d.templates.find((x) => x.id === v.templateId);
+              if (t?.levels.length && !v.level)
+                errors.level = tr("console.development.awards.chooseLevel");
+              if (t?.oncePerPeriod && !v.period.trim())
+                errors.period = tr("console.development.awards.sayPeriod");
+              return errors;
+            },
+          },
+        ],
+      }),
+    [tr],
+  );
+}
 
 export function IssueAwardRoute() {
+  const tr = useT();
+  const issueFlow = useIssueFlow();
   const templates = useAwardTemplates();
   const athletes = useAdminAthletes();
   const issue = useIssueAward();
@@ -492,7 +575,12 @@ export function IssueAwardRoute() {
           period: t?.oncePerPeriod ? v.period : null,
           reason: v.reason || null,
         });
-        toast.success(`${a.templateName} issued to ${a.athleteName}`);
+        toast.success(
+          tr("console.development.awards.issuedToast", {
+            award: a.templateName,
+            name: a.athleteName,
+          }),
+        );
         return { to: `/development/awards/${a.id}` };
       }}
     />
@@ -513,86 +601,111 @@ type TemplateValues = {
   accent: string | null;
 };
 
-const templateFlow = defineCreateFlow<TemplateValues, null>({
-  id: "development.award-template",
-  resource: "awards",
-  tier: "drawer",
-  module: "M11",
-  title: "New award template",
-  submitLabel: "Save template",
-  review: false,
-  draft: false,
-  initialValues: () => ({
-    kind: "custom",
-    name: "",
-    description: "",
-    sportKey: "any",
-    levels: "",
-    oncePerPeriod: false,
-    title: "{award}",
-    body: "Awarded to {name} at {academy} on {date}.",
-    accent: "gold",
-  }),
-  steps: [
-    {
-      id: "template",
-      title: "Template",
-      fields: () => [
-        {
-          kind: "select",
-          name: "kind",
-          label: "Kind",
-          required: true,
-          options: (Object.keys(AWARD_KIND_LABEL) as AwardKind[]).map((k) => ({
-            id: k,
-            label: AWARD_KIND_LABEL[k],
-          })),
-        },
-        { kind: "text", name: "name", label: "Name", required: true },
-        { kind: "textarea", name: "description", label: "Description" },
-        {
-          kind: "select",
-          name: "sportKey",
-          label: "Sport",
-          options: [
-            { id: "any", label: "Any sport" },
-            ...REGISTRY_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
-          ],
-        },
-        {
-          kind: "textarea",
-          name: "levels",
-          label: "Levels (one per line, lowest first)",
-          description: "Leave empty for an award without levels.",
-        },
-        {
-          kind: "switch",
-          name: "oncePerPeriod",
-          label: "Once per athlete per period (e.g. monthly)",
-        },
-        { kind: "text", name: "title", label: "Certificate title", required: true },
-        {
-          kind: "textarea",
-          name: "body",
-          label: "Certificate text",
-          required: true,
-          description: `Placeholders: ${CERTIFICATE_PLACEHOLDERS.map((p) => `{${p}}`).join(" ")}`,
-        },
-        {
-          kind: "select",
-          name: "accent",
-          label: "Accent",
-          options: (["gold", "silver", "bronze", "navy"] as const).map((a) => ({
-            id: a,
-            label: a[0]!.toUpperCase() + a.slice(1),
-          })),
-        },
-      ],
-    },
-  ],
-});
+function useTemplateFlow() {
+  const tr = useT();
+  return useMemo(
+    () =>
+      defineCreateFlow<TemplateValues, null>({
+        id: "development.award-template",
+        resource: "awards",
+        tier: "drawer",
+        module: "M11",
+        title: tr("console.development.awards.newTemplateTitle"),
+        submitLabel: tr("console.development.awards.saveTemplate"),
+        review: false,
+        draft: false,
+        initialValues: () => ({
+          kind: "custom",
+          name: "",
+          description: "",
+          sportKey: "any",
+          levels: "",
+          oncePerPeriod: false,
+          title: "{award}",
+          body: tr("console.development.awards.defaultBody"),
+          accent: "gold",
+        }),
+        steps: [
+          {
+            id: "template",
+            title: tr("console.development.awards.template"),
+            fields: () => [
+              {
+                kind: "select",
+                name: "kind",
+                label: tr("console.development.awards.kind"),
+                required: true,
+                options: (Object.keys(KIND_LABEL) as AwardKind[]).map((k) => ({
+                  id: k,
+                  label: tr(KIND_LABEL[k]),
+                })),
+              },
+              {
+                kind: "text",
+                name: "name",
+                label: tr("console.development.awards.name"),
+                required: true,
+              },
+              {
+                kind: "textarea",
+                name: "description",
+                label: tr("console.development.awards.descriptionField"),
+              },
+              {
+                kind: "select",
+                name: "sportKey",
+                label: tr("console.development.awards.sport"),
+                options: [
+                  { id: "any", label: tr("console.development.awards.anySport") },
+                  ...REGISTRY_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
+                ],
+              },
+              {
+                kind: "textarea",
+                name: "levels",
+                label: tr("console.development.awards.levels"),
+                description: tr("console.development.awards.levelsHint"),
+              },
+              {
+                kind: "switch",
+                name: "oncePerPeriod",
+                label: tr("console.development.awards.oncePerPeriod"),
+              },
+              {
+                kind: "text",
+                name: "title",
+                label: tr("console.development.awards.certTitle"),
+                required: true,
+              },
+              {
+                kind: "textarea",
+                name: "body",
+                label: tr("console.development.awards.certText"),
+                required: true,
+                description: tr("console.development.awards.placeholders", {
+                  list: CERTIFICATE_PLACEHOLDERS.map((p) => `{${p}}`).join(" "),
+                }),
+              },
+              {
+                kind: "select",
+                name: "accent",
+                label: tr("console.development.awards.accent"),
+                options: (["gold", "silver", "bronze", "navy"] as const).map((a) => ({
+                  id: a,
+                  label: tr(ACCENT_LABEL[a]),
+                })),
+              },
+            ],
+          },
+        ],
+      }),
+    [tr],
+  );
+}
 
 export function AwardTemplateCreateRoute() {
+  const tr = useT();
+  const templateFlow = useTemplateFlow();
   const save = useSaveAwardTemplate();
   return (
     <CreateFlow
@@ -615,7 +728,7 @@ export function AwardTemplateCreateRoute() {
             accent: (v.accent ?? "gold") as CertificateAccent,
           },
         });
-        toast.success(`${t.name} saved`);
+        toast.success(tr("console.development.awards.savedToast", { name: t.name }));
         return { to: "/development/awards?tab=templates" };
       }}
     />

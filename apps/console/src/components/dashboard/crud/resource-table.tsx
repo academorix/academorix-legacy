@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { ArrowDownToLine, Ellipsis, LayoutColumns3, LayoutRows3, Bars } from "@gravity-ui/icons";
 import {
   Button,
@@ -736,8 +737,14 @@ function CardRow<T>({
 }
 
 function LoadingRows({ desktop }: { desktop: boolean }) {
+  const t = useT();
   return (
-    <div aria-busy="true" aria-label="Loading" className="space-y-3 px-4 pb-4" role="status">
+    <div
+      aria-busy="true"
+      aria-label={t("console.state.loading")}
+      className="space-y-3 px-4 pb-4"
+      role="status"
+    >
       {Array.from({ length: desktop ? 8 : 5 }, (_, i) => (
         <div key={i} className="flex items-center gap-3">
           <Skeleton className="size-5 shrink-0 rounded-sm" />

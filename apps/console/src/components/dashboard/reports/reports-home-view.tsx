@@ -14,6 +14,8 @@ import { Button, Card, Chip } from "@heroui/react";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { useI18n, useT } from "@/lib/i18n";
+
 import { Bound } from "../commerce/kit";
 import { ModuleChip, runWithToast } from "../crud";
 import {
@@ -26,7 +28,7 @@ import {
 import { formatDate } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
-import { useReportsCan } from "./kit";
+import { useReportsCan, useReportText } from "./kit";
 
 /*
  * /reports — the catalog (finance reports locked for roles without `reports.finance`),
@@ -37,6 +39,8 @@ import { useReportsCan } from "./kit";
 type Tab = "reports" | "saved" | "schedules";
 
 export function ReportsHomeView() {
+  const t = useT();
+  const text = useReportText();
   const can = useReportsCan();
   const [params, setParams] = useSearchParams();
   const tab = (params.get("tab") as Tab | null) ?? "reports";
@@ -44,25 +48,27 @@ export function ReportsHomeView() {
 
   if (!can.view)
     return (
-      <PageShell title="Reports & exports" variant="list">
-        <EmptyNote title="Your role can't see reports">Ask an owner or admin.</EmptyNote>
+      <PageShell title={t("console.ops.reports.home.title")} variant="list">
+        <EmptyNote title={t("console.ops.reports.home.noAccess")}>
+          {t("console.ops.reports.view.askOwner")}
+        </EmptyNote>
       </PageShell>
     );
 
   return (
     <PageShell
       actions={<ModuleChip module="M11" status="live" />}
-      description="Every figure is worked out from the live records — registers, the ledger, enrolments and leads — when you open it."
-      title="Reports & exports"
+      description={t("console.ops.reports.home.description")}
+      title={t("console.ops.reports.home.title")}
       variant="list"
     >
       <div className="space-y-6">
         <ViewSwitcher
-          ariaLabel="Reports"
+          ariaLabel={t("console.ops.reports.home.tabs")}
           options={[
-            { id: "reports", label: "Reports" },
-            { id: "saved", label: "Saved" },
-            { id: "schedules", label: "Schedules" },
+            { id: "reports", label: t("console.ops.reports.home.tabs") },
+            { id: "saved", label: t("console.ops.reports.home.tabSaved") },
+            { id: "schedules", label: t("console.ops.reports.home.tabSchedules") },
           ]}
           value={tab}
           onChange={(v) => {
@@ -79,9 +85,9 @@ export function ReportsHomeView() {
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <li>
                 <ReportCard
-                  description="Rate, trend, streaks, lateness, no-shows, RSVP vs actual and the drop-out risk list."
+                  description={t("console.ops.reports.home.attendanceDescription")}
                   href="/attendance/analytics"
-                  title="Attendance analytics"
+                  title={t("console.ops.reports.chart.attendanceLink")}
                 />
               </li>
               {catalog.data.reports
@@ -89,19 +95,19 @@ export function ReportsHomeView() {
                 .map((r) => (
                   <li key={r.key}>
                     <ReportCard
-                      description={r.description}
+                      description={text.description(r.key, r.description)}
                       href={r.available ? `/reports/${r.key}` : null}
                       locked={r.reason}
-                      title={r.title}
+                      title={text.title(r.key, r.title)}
                     />
                   </li>
                 ))}
               <li>
                 <ReportCard
-                  description="Revenue recognised, refunds, expenses and payroll per branch — from the ledger."
+                  description={t("console.ops.reports.home.pnlDescription")}
                   href={can.finance ? "/finance/overview" : null}
-                  locked={can.finance ? null : "Finance reports are for owners, admins and finance"}
-                  title="Profit & loss"
+                  locked={can.finance ? null : t("console.ops.reports.home.financeLocked")}
+                  title={t("console.ops.reports.home.pnlTitle")}
                 />
               </li>
             </ul>
@@ -157,18 +163,19 @@ function ReportCard({
 }
 
 function SavedList() {
+  const t = useT();
   const q = useSavedReports();
   const remove = useRemoveSavedReport();
   if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data) return <RowsSkeleton rows={4} />;
   if (q.data.length === 0)
     return (
-      <EmptyNote title="No saved reports yet">
-        Open a report, set the filters and press Save.
+      <EmptyNote title={t("console.ops.reports.home.noSaved")}>
+        {t("console.ops.reports.home.noSavedHint")}
       </EmptyNote>
     );
   return (
-    <Panel bodyClassName="px-0 pb-0" title="Saved reports">
+    <Panel bodyClassName="px-0 pb-0" title={t("console.ops.reports.home.savedReports")}>
       <ul className="divide-y divide-separator">
         {q.data.map((s) => (
           <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -184,9 +191,20 @@ function SavedList() {
                 {s.name}
               </Link>
               <p className="type-small text-muted">
-                {s.mine ? "Yours" : `By ${s.ownerName}`} · {s.shared ? "Shared" : "Only you"} ·
-                saved {formatDate(s.createdAt.slice(0, 10))}
-                {s.schedules ? ` · ${s.schedules} schedule${s.schedules === 1 ? "" : "s"}` : ""}
+                {s.mine
+                  ? t("console.ops.reports.home.yours")
+                  : t("console.ops.reports.home.by", { name: s.ownerName })}{" "}
+                ·{" "}
+                {s.shared
+                  ? t("console.ops.reports.home.shared")
+                  : t("console.ops.reports.home.onlyYou")}{" "}
+                ·{" "}
+                {t("console.ops.reports.home.savedOn", {
+                  date: formatDate(s.createdAt.slice(0, 10)),
+                })}
+                {s.schedules
+                  ? ` · ${t("console.ops.reports.home.scheduleCount", { count: s.schedules })}`
+                  : ""}
               </p>
             </div>
             <div className="flex gap-2">
@@ -195,7 +213,7 @@ function SavedList() {
                 to={`/reports/schedules/new?saved=${s.id}`}
               >
                 <Clock aria-hidden className="size-3.5" />
-                Schedule
+                {t("console.ops.reports.view.schedule")}
               </Link>
               {s.mine ? (
                 <Button
@@ -204,11 +222,11 @@ function SavedList() {
                   onPress={() =>
                     void runWithToast(
                       () => remove.mutateAsync({ id: s.id }),
-                      "Saved report removed",
+                      t("console.ops.reports.home.removed"),
                     )
                   }
                 >
-                  Remove
+                  {t("console.ops.reports.home.remove")}
                 </Button>
               ) : null}
             </div>
@@ -220,6 +238,7 @@ function SavedList() {
 }
 
 function ScheduleList({ canSchedule }: { canSchedule: boolean }) {
+  const t = useT();
   const q = useReportSchedules();
   const navigate = useNavigate();
   if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
@@ -229,16 +248,16 @@ function ScheduleList({ canSchedule }: { canSchedule: boolean }) {
       action={
         canSchedule ? (
           <Button size="sm" onPress={() => void navigate("/reports/schedules/new")}>
-            New schedule
+            {t("console.ops.reports.home.newSchedule")}
           </Button>
         ) : undefined
       }
       bodyClassName="px-0 pb-0"
-      description="Email delivery waits on the Resend adapter — schedules are saved and previewable, nothing is sent yet."
-      title="Scheduled email reports"
+      description={t("console.ops.reports.home.schedulesDescription")}
+      title={t("console.ops.reports.home.schedulesTitle")}
     >
       {q.data.length === 0 ? (
-        <EmptyNote title="No schedules yet" />
+        <EmptyNote title={t("console.ops.reports.home.noSchedules")} />
       ) : (
         <ul className="divide-y divide-separator">
           {q.data.map((s) => (
@@ -251,6 +270,7 @@ function ScheduleList({ canSchedule }: { canSchedule: boolean }) {
 }
 
 function ScheduleRow({ s }: { s: ReportScheduleView }) {
+  const { t, format } = useI18n();
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div className="min-w-0">
@@ -261,16 +281,17 @@ function ScheduleRow({ s }: { s: ReportScheduleView }) {
           {s.reportName}
         </Link>
         <p className="type-small text-muted">
-          {s.summary} · to {s.recipients.map((r) => r.name).join(", ")}
-          {s.attachCsv ? " · CSV attached" : ""}
+          {s.summary} ·{" "}
+          {t("console.ops.reports.home.to", { names: s.recipients.map((r) => r.name).join(", ") })}
+          {s.attachCsv ? ` · ${t("console.ops.reports.home.csvAttached")}` : ""}
         </p>
         {s.lastOutcome ? <p className="type-small text-warning">{s.lastOutcome}</p> : null}
       </div>
       <Chip color={s.active ? "success" : "default"} size="sm" variant="soft">
         <Chip.Label>
           {s.active && s.nextRunAt
-            ? `Next ${new Date(s.nextRunAt).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })}`
-            : "Paused"}
+            ? t("console.ops.reports.home.next", { time: format.dateTime(s.nextRunAt) })
+            : t("console.ops.reports.home.paused")}
         </Chip.Label>
       </Chip>
     </li>
@@ -279,18 +300,28 @@ function ScheduleRow({ s }: { s: ReportScheduleView }) {
 
 // --- schedule drawer ------------------------------------------------------------------------
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** Weekday names (0 = Sunday) in the UI language; 1 Jan 2023 was a Sunday. */
+const weekdayNames = (locale: string) => {
+  const f = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" });
+  return Array.from({ length: 7 }, (_, i) => f.format(new Date(Date.UTC(2023, 0, 1 + i))));
+};
 
 export function ScheduleRoute() {
+  const t = useT();
   const { id } = useParams();
   return (
-    <RouteDrawer ariaLabel="Report schedule" prev="/reports?tab=schedules" size="lg">
+    <RouteDrawer
+      ariaLabel={t("console.ops.reports.home.scheduleLabel")}
+      prev="/reports?tab=schedules"
+      size="lg"
+    >
       <ScheduleDrawer id={id && id !== "new" ? (id as ReportScheduleId) : null} />
     </RouteDrawer>
   );
 }
 
 function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
+  const { t, formatLocale } = useI18n();
   const can = useReportsCan();
   const [params] = useSearchParams();
   const saved = useSavedReports();
@@ -327,27 +358,27 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
 
   if (!can.export)
     return (
-      <ResourceDrawer title="Schedule a report">
-        <EmptyNote title="Your role can't schedule reports" />
+      <ResourceDrawer title={t("console.ops.reports.home.scheduleTitle")}>
+        <EmptyNote title={t("console.ops.reports.home.noScheduleAccess")} />
       </ResourceDrawer>
     );
   if (saved.isPending || schedules.isPending)
     return (
-      <ResourceDrawer title="Schedule a report">
+      <ResourceDrawer title={t("console.ops.reports.home.scheduleTitle")}>
         <RowsSkeleton />
       </ResourceDrawer>
     );
   if (id && !existing)
     return (
-      <ResourceDrawer title="Schedule">
-        <EmptyNote title="Schedule not found" />
+      <ResourceDrawer title={t("console.ops.reports.view.schedule")}>
+        <EmptyNote title={t("console.ops.reports.home.scheduleNotFound")} />
       </ResourceDrawer>
     );
   if (!saved.data?.length)
     return (
-      <ResourceDrawer title="Schedule a report">
-        <EmptyNote title="Save a report first">
-          A schedule sends a saved report — open one, set its filters and press Save.
+      <ResourceDrawer title={t("console.ops.reports.home.scheduleTitle")}>
+        <EmptyNote title={t("console.ops.reports.home.saveFirst")}>
+          {t("console.ops.reports.home.saveFirstHint")}
         </EmptyNote>
       </ResourceDrawer>
     );
@@ -356,12 +387,14 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
   return (
     <ResourceDrawer
       primary={{
-        label: existing ? "Save schedule" : "Create schedule",
+        label: existing
+          ? t("console.ops.reports.home.saveSchedule")
+          : t("console.ops.reports.home.createSchedule"),
         form: formId,
         isPending: save.isPending,
       }}
-      subtitle="Sent from the academy's time zone. Email delivery waits on the Resend adapter."
-      title={existing ? existing.reportName : "Schedule a report"}
+      subtitle={t("console.ops.reports.home.scheduleSubtitle")}
+      title={existing ? existing.reportName : t("console.ops.reports.home.scheduleTitle")}
     >
       <RouteOverlayForm
         className="space-y-6"
@@ -381,18 +414,20 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
                 attachCsv: d.attachCsv,
                 active: d.active,
               }),
-            existing ? "Schedule saved" : "Schedule created",
+            existing
+              ? t("console.ops.reports.home.scheduleSaved")
+              : t("console.ops.reports.home.scheduleCreated"),
           ).then((ok) => {
             if (ok) layer.forceClose();
           });
         }}
       >
-        <DrawerSection title="What and when">
+        <DrawerSection title={t("console.ops.reports.home.whatWhen")}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Bound
               field={{
                 name: "saved",
-                label: "Saved report",
+                label: t("console.ops.reports.home.savedReport"),
                 kind: "select",
                 options: saved.data.map((s) => ({ id: s.id, label: s.name })),
               }}
@@ -402,11 +437,11 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
             <Bound
               field={{
                 name: "cadence",
-                label: "How often",
+                label: t("console.ops.reports.home.howOften"),
                 kind: "select",
                 options: [
-                  { id: "weekly", label: "Weekly" },
-                  { id: "monthly", label: "Monthly" },
+                  { id: "weekly", label: t("console.ops.reports.home.weekly") },
+                  { id: "monthly", label: t("console.ops.reports.home.monthly") },
                 ],
               }}
               value={d.cadence}
@@ -416,9 +451,9 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
               <Bound
                 field={{
                   name: "weekday",
-                  label: "Day",
+                  label: t("console.ops.reports.home.day"),
                   kind: "select",
-                  options: WEEKDAYS.map((w, i) => ({ id: String(i), label: w })),
+                  options: weekdayNames(formatLocale).map((w, i) => ({ id: String(i), label: w })),
                 }}
                 value={String(d.weekday)}
                 onChange={(v) => set({ weekday: Number(v) })}
@@ -427,7 +462,7 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
               <Bound
                 field={{
                   name: "dom",
-                  label: "Day of the month (1–28)",
+                  label: t("console.ops.reports.home.dayOfMonth"),
                   kind: "number",
                   min: 1,
                   max: 28,
@@ -439,7 +474,7 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
             <Bound
               field={{
                 name: "hour",
-                label: "Hour",
+                label: t("console.ops.reports.home.hour"),
                 kind: "select",
                 options: Array.from({ length: 24 }, (_, h) => ({
                   id: String(h),
@@ -451,11 +486,11 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
             />
           </div>
         </DrawerSection>
-        <DrawerSection title="Who gets it">
+        <DrawerSection title={t("console.ops.reports.home.whoGets")}>
           <Bound
             field={{
               name: "recipients",
-              label: "Recipients",
+              label: t("console.ops.reports.home.recipients"),
               kind: "multiselect",
               options: (recipients.data ?? []).map((r) => ({
                 id: r.userId,
@@ -466,24 +501,31 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
             onChange={(v) => set({ recipientUserIds: v as string[] })}
           />
           <p className="type-small mt-2 text-muted">
-            Only people whose role can open the report can receive it; finance reports go to owners,
-            admins and finance only.
+            {t("console.ops.reports.home.recipientsHint")}
           </p>
           <div className="mt-3 grid gap-2">
             <Bound
-              field={{ name: "csv", label: "Attach the table as CSV", kind: "switch" }}
+              field={{
+                name: "csv",
+                label: t("console.ops.reports.home.attachCsv"),
+                kind: "switch",
+              }}
               value={d.attachCsv}
               onChange={(v) => set({ attachCsv: Boolean(v) })}
             />
             <Bound
-              field={{ name: "active", label: "Active", kind: "switch" }}
+              field={{
+                name: "active",
+                label: t("console.ops.reports.home.active"),
+                kind: "switch",
+              }}
               value={d.active}
               onChange={(v) => set({ active: Boolean(v) })}
             />
           </div>
         </DrawerSection>
         {existing ? (
-          <DrawerSection title="Preview of the next email">
+          <DrawerSection title={t("console.ops.reports.home.previewTitle")}>
             {preview.isError ? (
               <ErrorNote error={preview.error} />
             ) : !preview.data ? (
@@ -504,11 +546,17 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
                   ))}
                 </ul>
                 <p className="type-small text-muted">
-                  {preview.data.preview.rows.length} of {preview.data.totalRows} rows shown ·{" "}
+                  {t("console.ops.reports.home.rowsShown", {
+                    shown: preview.data.preview.rows.length,
+                    total: preview.data.totalRows,
+                  })}{" "}
+                  ·{" "}
                   {preview.data.csv
-                    ? `CSV attached (${preview.data.csv.filename})`
-                    : "no attachment"}{" "}
-                  · not sent — waiting on the email provider
+                    ? t("console.ops.reports.home.csvAttachedFile", {
+                        filename: preview.data.csv.filename,
+                      })
+                    : t("console.ops.reports.home.noAttachment")}{" "}
+                  · {t("console.ops.reports.home.notSent")}
                 </p>
               </div>
             )}

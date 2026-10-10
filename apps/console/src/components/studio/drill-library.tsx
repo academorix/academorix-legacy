@@ -32,15 +32,17 @@ import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ALL, FilterSelect, SearchFilter } from "@/components/dashboard/filters";
 import { notify } from "@/components/platform/notify";
 import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
+import { useT } from "@/lib/i18n";
 
-import { NumberInput, SelectInput, StudioNav, TextArea, TextInput } from "./studio-kit";
+import { NumberInput, SelectInput, StudioNav, TextArea, TextInput, toastError } from "./studio-kit";
 import { SurfaceSvg } from "./surface-svg";
 
-const SOURCE_LABEL: Record<DrillSource, string> = {
-  own: "Mine",
-  academy: "Academy",
-  template: "Template",
-};
+/** Catalog key per drill source. */
+const SOURCE_LABEL = {
+  own: "console.studio.drills.source.own",
+  academy: "console.studio.drills.source.academy",
+  template: "console.studio.drills.source.template",
+} as const satisfies Record<DrillSource, string>;
 
 type Form = {
   id?: Id<"drill">;
@@ -81,14 +83,21 @@ const list = (s: string, sep: RegExp) =>
     .filter(Boolean);
 
 function DiagramPreview({ boardId, title }: { boardId: Id<"board">; title: string }) {
+  const t = useT();
   const q = useStudioBoard(boardId);
   if (!q.data)
     return <div className="aspect-[3/2] animate-pulse rounded-lg bg-surface-secondary" />;
   return q.data.content.mode === "field" ? (
-    <SurfaceSvg className="rounded-lg" content={q.data.content} label={`Diagram: ${title}`} />
+    <SurfaceSvg
+      className="rounded-lg"
+      content={q.data.content}
+      label={t("console.studio.drills.diagramLabel", { title })}
+    />
   ) : (
     <p className="type-small text-muted">
-      A {q.data.content.mode === "sets" ? "set" : "technique sequence"} diagram.
+      {q.data.content.mode === "sets"
+        ? t("console.studio.drills.setDiagram")
+        : t("console.studio.drills.techniqueDiagram")}
     </p>
   );
 }
@@ -106,6 +115,7 @@ function DrillEditor({
   onCancel: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
+  const t = useT();
   const [f, setF] = useState(form);
   const dirty = JSON.stringify(f) !== JSON.stringify(form);
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
@@ -137,11 +147,13 @@ function DrillEditor({
       { ...v.draft, id: f.id, version: f.version, sportKey: f.sportKey },
       {
         onSuccess: () => {
-          notify.success(f.id ? "Drill saved" : "Drill added to your library");
+          notify.success(
+            f.id ? t("console.studio.drills.saved") : t("console.studio.drills.added"),
+          );
           onDirtyChange(false);
           onClose();
         },
-        onError: (e) => notify.apiError(e),
+        onError: (e) => toastError(t("console.studio.drills.saveFailed"), e),
       },
     );
   };
@@ -159,17 +171,22 @@ function DrillEditor({
         submit();
       }}
     >
-      <TextInput label="Title" maxLength={80} value={f.title} onChange={(v) => set("title", v)} />
+      <TextInput
+        label={t("console.studio.drills.title")}
+        maxLength={80}
+        value={f.title}
+        onChange={(v) => set("title", v)}
+      />
       {err("title")}
       <div className="grid grid-cols-2 gap-2">
         <SelectInput
-          label="Category"
+          label={t("console.studio.drills.category")}
           options={DRILL_CATEGORIES.map((c) => ({ id: c, label: DRILL_CATEGORY_LABEL[c] }))}
           value={f.category}
           onChange={(v) => set("category", v)}
         />
         <SelectInput
-          label="Intensity"
+          label={t("console.studio.drills.intensity")}
           options={([1, 2, 3, 4, 5] as const).map((i) => ({
             id: String(i),
             label: `${i} · ${INTENSITY_LABEL[i]}`,
@@ -178,7 +195,7 @@ function DrillEditor({
           onChange={(v) => set("intensity", Number(v))}
         />
         <NumberInput
-          label="Minutes"
+          label={t("console.studio.drills.minutes")}
           max={120}
           min={1}
           value={f.durationMin}
@@ -186,14 +203,14 @@ function DrillEditor({
         />
         <div />
         <NumberInput
-          label="Min players"
+          label={t("console.studio.drills.minPlayers")}
           max={60}
           min={1}
           value={f.minPlayers}
           onChange={(v) => set("minPlayers", Math.round(v))}
         />
         <NumberInput
-          label="Max players"
+          label={t("console.studio.drills.maxPlayers")}
           max={60}
           min={1}
           value={f.maxPlayers ?? Number.NaN}
@@ -203,30 +220,34 @@ function DrillEditor({
       {err("durationMin")}
       {err("maxPlayers")}
       <TextArea
-        label="Objective"
+        label={t("console.studio.drills.objective")}
         maxLength={300}
         rows={2}
         value={f.objective}
         onChange={(v) => set("objective", v)}
       />
       <TextInput
-        label="Equipment (comma-separated)"
+        label={t("console.studio.drills.equipmentInput")}
         value={f.equipment}
         onChange={(v) => set("equipment", v)}
       />
       <TextArea
-        label="Coaching points (one per line)"
+        label={t("console.studio.drills.coachingPointsInput")}
         rows={3}
         value={f.coachingPoints}
         onChange={(v) => set("coachingPoints", v)}
       />
-      <TextInput label="Tags (comma-separated)" value={f.tags} onChange={(v) => set("tags", v)} />
+      <TextInput
+        label={t("console.studio.drills.tagsInput")}
+        value={f.tags}
+        onChange={(v) => set("tags", v)}
+      />
       <div className="flex gap-2">
         <Button isDisabled={save.isPending} size="sm" type="submit">
-          {f.id ? "Save drill" : "Add drill"}
+          {f.id ? t("console.studio.drills.saveDrill") : t("console.studio.drills.addDrill")}
         </Button>
         <Button size="sm" variant="tertiary" onPress={onCancel}>
-          Cancel
+          {t("console.studio.drills.cancel")}
         </Button>
       </div>
     </form>
@@ -235,10 +256,11 @@ function DrillEditor({
 
 /** Route: /studio/drills — own + academy + template drills. */
 export function DrillLibraryRoute() {
+  const t = useT();
   const navigate = useNavigate();
   const teams = useStudioTeams();
   const sports = useMemo(
-    () => [...new Set((teams.data ?? []).map((t) => t.sportKey))],
+    () => [...new Set((teams.data ?? []).map((tm) => tm.sportKey))],
     [teams.data],
   );
   const [q, setQ] = useState("");
@@ -275,7 +297,7 @@ export function DrillLibraryRoute() {
       },
       {
         onSuccess: (b) => void navigate(`/studio/boards/${b.id}`),
-        onError: (e) => notify.apiError(e),
+        onError: (e) => toastError(t("console.studio.drills.diagramFailed"), e),
       },
     );
   };
@@ -297,42 +319,42 @@ export function DrillLibraryRoute() {
 
   return (
     <div className="space-y-5">
-      <title>Drill library · Coach Studio</title>
+      <title>{t("console.studio.drills.documentTitle")}</title>
       <PageHeader
         actions={
           <Button size="sm" onPress={() => leave.guard(newDrill)}>
-            <Plus aria-hidden className="size-4" /> New drill
+            <Plus aria-hidden className="size-4" /> {t("console.studio.drills.newDrill")}
           </Button>
         }
-        description="Your drills, the academy's shared drills and built-in templates. Copy a template to make it yours."
-        title="Drill library"
+        description={t("console.studio.drills.description")}
+        title={t("console.studio.kit.drillLibrary")}
       />
       <StudioNav />
       <div className="flex flex-wrap items-end gap-3">
         <SearchFilter
-          label="Search"
-          placeholder="Search drills, tags, coaching points"
+          label={t("console.studio.drills.search")}
+          placeholder={t("console.studio.drills.searchPlaceholder")}
           value={q}
           onChange={setQ}
         />
         <FilterSelect
-          allLabel="All sports"
-          label="Sport"
+          allLabel={t("console.studio.drills.allSports")}
+          label={t("console.studio.drills.sport")}
           options={sports.map((s) => ({ id: s, label: sport(s).name }))}
           value={sportKey}
           onChange={setSportKey}
         />
         <FilterSelect
-          allLabel="All categories"
-          label="Category"
+          allLabel={t("console.studio.drills.allCategories")}
+          label={t("console.studio.drills.category")}
           options={DRILL_CATEGORIES.map((c) => ({ id: c, label: DRILL_CATEGORY_LABEL[c] }))}
           value={category}
           onChange={setCategory}
         />
         <FilterSelect
-          allLabel="All sources"
-          label="Source"
-          options={DRILL_SOURCES.map((s) => ({ id: s, label: SOURCE_LABEL[s] }))}
+          allLabel={t("console.studio.drills.allSources")}
+          label={t("console.studio.drills.source")}
+          options={DRILL_SOURCES.map((s) => ({ id: s, label: t(SOURCE_LABEL[s]) }))}
           value={source}
           onChange={setSource}
         />
@@ -344,9 +366,14 @@ export function DrillLibraryRoute() {
           ) : drills.error ? (
             <ErrorNote error={drills.error} onRetry={() => void drills.refetch()} />
           ) : !drills.data?.length ? (
-            <EmptyNote title="No drills match">Clear a filter, or add your own drill.</EmptyNote>
+            <EmptyNote title={t("console.studio.drills.noMatch")}>
+              {t("console.studio.drills.noMatchBody")}
+            </EmptyNote>
           ) : (
-            <ul aria-label="Drills" className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+            <ul
+              aria-label={t("console.studio.plan.drills")}
+              className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3"
+            >
               {drills.data.map((d) => (
                 <li key={d.id}>
                   <button
@@ -374,16 +401,25 @@ export function DrillLibraryRoute() {
                         size="sm"
                         variant="soft"
                       >
-                        <Chip.Label>{SOURCE_LABEL[d.source]}</Chip.Label>
+                        <Chip.Label>{t(SOURCE_LABEL[d.source])}</Chip.Label>
                       </Chip>
-                      {d.boardId ? <span className="type-small text-muted">· Diagram</span> : null}
+                      {d.boardId ? (
+                        <span className="type-small text-muted">
+                          · {t("console.studio.drills.diagram")}
+                        </span>
+                      ) : null}
                     </span>
                     <span className="font-semibold">{d.title}</span>
                     <span className="type-small line-clamp-2 text-muted">{d.objective || "—"}</span>
                     <span className="type-small mt-auto text-muted tabular-nums">
                       {sport(d.sportKey).name} · {d.durationMin} min ·{" "}
-                      {INTENSITY_LABEL[d.intensity as IntensityLevel]} · {d.minPlayers}
-                      {d.maxPlayers ? `–${d.maxPlayers}` : "+"} players
+                      {INTENSITY_LABEL[d.intensity as IntensityLevel]} ·{" "}
+                      {d.maxPlayers
+                        ? t("console.studio.drills.playersRange", {
+                            min: d.minPlayers,
+                            max: d.maxPlayers,
+                          })
+                        : t("console.studio.drills.playersMin", { min: d.minPlayers })}
                     </span>
                   </button>
                 </li>
@@ -391,13 +427,17 @@ export function DrillLibraryRoute() {
             </ul>
           )}
         </div>
-        <aside aria-label="Drill detail" className="min-w-0">
+        <aside aria-label={t("console.studio.drills.detail")} className="min-w-0">
           {editing ? (
             <Card className="gap-3 p-4">
-              <h2 className="type-h3">{editing.id ? "Edit drill" : "New drill"}</h2>
+              <h2 className="type-h3">
+                {editing.id
+                  ? t("console.studio.drills.editDrill")
+                  : t("console.studio.drills.newDrill")}
+              </h2>
               {!editing.id ? (
                 <SelectInput
-                  label="Sport"
+                  label={t("console.studio.drills.sport")}
                   options={(sports.length ? sports : (["football"] as SportKey[])).map((s) => ({
                     id: s,
                     label: sport(s).name,
@@ -421,7 +461,9 @@ export function DrillLibraryRoute() {
               <p className="text-sm">{open.objective}</p>
               {open.coachingPoints.length ? (
                 <div>
-                  <p className="type-label text-muted">Coaching points</p>
+                  <p className="type-label text-muted">
+                    {t("console.studio.drills.coachingPoints")}
+                  </p>
                   <ul className="list-disc ps-5 text-sm">
                     {open.coachingPoints.map((c) => (
                       <li key={c}>{c}</li>
@@ -430,16 +472,20 @@ export function DrillLibraryRoute() {
                 </div>
               ) : null}
               {open.equipment.length ? (
-                <p className="type-small text-muted">Equipment: {open.equipment.join(", ")}</p>
+                <p className="type-small text-muted">
+                  {t("console.studio.drills.equipmentList", { list: open.equipment.join(", ") })}
+                </p>
               ) : null}
               {open.tags.length ? (
-                <p className="type-small text-muted">Tags: {open.tags.join(", ")}</p>
+                <p className="type-small text-muted">
+                  {t("console.studio.drills.tagsList", { list: open.tags.join(", ") })}
+                </p>
               ) : null}
               <div className="flex flex-wrap gap-2">
                 {open.canEdit ? (
                   <>
                     <Button size="sm" variant="secondary" onPress={() => setEditing(toForm(open))}>
-                      <Pencil aria-hidden className="size-4" /> Edit
+                      <Pencil aria-hidden className="size-4" /> {t("console.studio.drills.edit")}
                     </Button>
                     {open.boardId ? (
                       <Button
@@ -447,7 +493,7 @@ export function DrillLibraryRoute() {
                         variant="secondary"
                         onPress={() => void navigate(`/studio/boards/${open.boardId}`)}
                       >
-                        Edit diagram
+                        {t("console.studio.drills.editDiagram")}
                       </Button>
                     ) : (
                       <Button
@@ -456,7 +502,7 @@ export function DrillLibraryRoute() {
                         variant="secondary"
                         onPress={() => drawDiagram(open)}
                       >
-                        Draw diagram
+                        {t("console.studio.drills.drawDiagram")}
                       </Button>
                     )}
                     <Button
@@ -468,14 +514,14 @@ export function DrillLibraryRoute() {
                           {
                             onSuccess: () => {
                               setOpenId(null);
-                              notify.success("Drill archived");
+                              notify.success(t("console.studio.drills.archived"));
                             },
-                            onError: (e) => notify.apiError(e),
+                            onError: (e) => toastError(t("console.studio.common.archiveFailed"), e),
                           },
                         )
                       }
                     >
-                      Archive
+                      {t("console.studio.common.archive")}
                     </Button>
                   </>
                 ) : (
@@ -489,14 +535,15 @@ export function DrillLibraryRoute() {
                           {
                             onSuccess: (d) => {
                               setOpenId(d.id);
-                              notify.success("Copied to your drills");
+                              notify.success(t("console.studio.drills.copied"));
                             },
-                            onError: (e) => notify.apiError(e),
+                            onError: (e) => toastError(t("console.studio.drills.copyFailed"), e),
                           },
                         )
                       }
                     >
-                      <Copy aria-hidden className="size-4" /> Copy to my drills
+                      <Copy aria-hidden className="size-4" />{" "}
+                      {t("console.studio.drills.copyToMine")}
                     </Button>
                     {open.boardId ? (
                       <Button
@@ -504,7 +551,7 @@ export function DrillLibraryRoute() {
                         variant="secondary"
                         onPress={() => void navigate(`/studio/boards/${open.boardId}`)}
                       >
-                        View diagram
+                        {t("console.studio.drills.viewDiagram")}
                       </Button>
                     ) : null}
                   </>
@@ -512,8 +559,8 @@ export function DrillLibraryRoute() {
               </div>
             </Card>
           ) : (
-            <EmptyNote title="Pick a drill">
-              See its diagram and coaching points, copy a template, or add it to a session plan.
+            <EmptyNote title={t("console.studio.drills.pickDrill")}>
+              {t("console.studio.drills.pickDrillBody")}
             </EmptyNote>
           )}
         </aside>

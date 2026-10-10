@@ -98,5 +98,11 @@ pushes back, tick "Health and fitness → Medical record management".
 
 - Text: from `store.config.json` (`apple.info.en-US` / `ar-SA`): name `Academorix`, short
   description (≤ 80 chars), full description.
-- Graphics: icon 512×512, feature graphic 1024×500, ≥ 2 phone screenshots (9:16, 1080×1920),
-  7" and 10" tablet screenshots.
+- Graphics (regenerate with `node apps/mobile/store/graphics/generate.mjs`; it checks size and
+  no alpha):
+  - App icon 512×512, opaque RGB: `apps/mobile/store/graphics/icon-512.png`
+  - Feature graphic 1024×500, English listing: `apps/mobile/store/graphics/feature-graphic-en.png`
+  - Feature graphic 1024×500, Arabic listing: `apps/mobile/store/graphics/feature-graphic-ar.png`
+  - Tagline on each is that locale's `subtitle` from `store.config.json`.
+  - Still to capture on a device: ≥ 2 phone screenshots (9:16, 1080×1920), 7" and 10" tablet
+    screenshots.

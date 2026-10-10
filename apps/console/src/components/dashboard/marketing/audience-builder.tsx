@@ -23,7 +23,7 @@ import { useParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
-import { ResourceDrawer, RouteDrawer, useRouteOverlay } from "../drawer";
+import { ResourceDrawer, RouteDrawer, RouteOverlayForm, useRouteOverlay } from "../drawer";
 import { useDebounced } from "../filters";
 import { EnumCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -231,9 +231,18 @@ function AudienceBuilder({ existing }: { existing: AudienceView | null }) {
   const overlay = useRouteOverlay();
   const create = useCreateAudience();
   const update = useUpdateAudience();
-  const [name, setName] = useState(existing?.name ?? "");
-  const [filters, setFilters] = useState<AudienceFilters>(existing?.filters ?? emptyAudience());
+  const [initial] = useState(() => ({
+    name: existing?.name ?? "",
+    filters: existing?.filters ?? emptyAudience(),
+  }));
+  const [name, setName] = useState(initial.name);
+  const [filters, setFilters] = useState<AudienceFilters>(initial.filters);
   const pending = create.isPending || update.isPending;
+  const formId = "audience-builder-form";
+  // Unsaved edits ask "Discard unsaved changes?" on ×, Cancel, Esc, backdrop and navigation.
+  const isDirty =
+    !pending &&
+    (name !== initial.name || JSON.stringify(filters) !== JSON.stringify(initial.filters));
 
   const save = async () => {
     if (!name.trim()) return void toast.danger(t("marketing.audience.nameRequired"));
@@ -283,7 +292,14 @@ function AudienceBuilder({ existing }: { existing: AudienceView | null }) {
       subtitle={t("marketing.audience.builderSubtitle")}
       title={existing ? existing.name : t("marketing.audience.new")}
     >
-      <div className="space-y-6">
+      <RouteOverlayForm
+        className="space-y-6"
+        id={formId}
+        isDirty={isDirty}
+        onSubmit={() => {
+          if (!pending) void save();
+        }}
+      >
         <TextField isRequired value={name} onChange={setName}>
           <Label>{t("marketing.audience.name")}</Label>
           <Input maxLength={80} placeholder={t("marketing.audience.namePlaceholder")} />
@@ -296,7 +312,7 @@ function AudienceBuilder({ existing }: { existing: AudienceView | null }) {
           <h3 className="type-label mb-2 text-muted">{t("marketing.audience.liveCount")}</h3>
           <AudienceCounts channels={[]} filters={filters} />
         </section>
-      </div>
+      </RouteOverlayForm>
     </ResourceDrawer>
   );
 }

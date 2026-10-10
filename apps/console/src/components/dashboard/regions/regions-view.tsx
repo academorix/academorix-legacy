@@ -22,7 +22,7 @@ import {
   useResource,
   type ResourceColumn,
 } from "../crud";
-import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import { DrawerSection, ResourceDrawer, RouteDrawer, RouteOverlayForm } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useOpenPageHelp } from "../help/page-help";
 import { fieldHelp } from "../help/registry";
@@ -402,6 +402,8 @@ export function RegionRoute() {
   const [adding, setAdding] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const manage = !!board.data?.canManage && row?.node.status !== "archived";
+  /** A typed rename or a picked branch not yet moved in: closing or leaving asks first. */
+  const isDirty = !!row && ((name !== null && name.trim() !== row.node.name) || adding !== null);
 
   const rename = async () => {
     if (!row || !name?.trim() || name.trim() === row.node.name) return;
@@ -461,7 +463,12 @@ export function RegionRoute() {
           subtitle={`in ${row.parentName}`}
           title={row.node.name}
         >
-          <div className="space-y-6">
+          <RouteOverlayForm
+            className="space-y-6"
+            id="region-edit"
+            isDirty={isDirty}
+            onSubmit={() => void rename()}
+          >
             {manage ? (
               <DrawerSection title="Name">
                 <div className="flex flex-wrap items-end gap-2">
@@ -549,7 +556,7 @@ export function RegionRoute() {
                 </p>
               </DrawerSection>
             ) : null}
-          </div>
+          </RouteOverlayForm>
         </ResourceDrawer>
       )}
       <ConfirmDialog
@@ -567,7 +574,8 @@ export function RegionRoute() {
           try {
             await archive.mutateAsync({ regionId: row.node.id });
             toast.success("Region archived");
-            void navigate("/regions");
+            // The region is gone: leave without the discard prompt.
+            void navigate("/regions", { state: { isSubmitSuccessful: true } });
           } catch (e) {
             toast.danger("Couldn't archive", { description: errorMessage(e) });
           }

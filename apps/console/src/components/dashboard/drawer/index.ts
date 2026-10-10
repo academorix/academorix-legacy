@@ -8,9 +8,12 @@
  *   OverlaySheet      the primitive (controlled) — for page-local drawers
  *   ResourceDrawer    header / scrolling body / sticky permission-aware footer
  *   RouteOverlayForm / OverlayForm   unsaved-changes guard (+ useBlocker on routes)
+ *   useLeaveGuard     the same "Discard unsaved changes?" prompt for a full-page editor
+ *                     outside any overlay
  *   ProgressTabs      per-step status tabs for stepped creates
  */
 export { DISCARD_SPEC, useOptionalOverlayLayer, useOverlayLayer, type OverlayLayer } from "./layer";
+export { useLeaveGuard, type LeaveGuard } from "./leave-guard";
 export { OverlayForm, RouteOverlayForm } from "./overlay-form";
 export { OverlaySheet, type OverlaySheetProps } from "./overlay-sheet";
 export { ProgressTabs, type ProgressStatus, type ProgressStep } from "./progress-tabs";

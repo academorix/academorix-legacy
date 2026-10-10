@@ -4,7 +4,7 @@ import type { DeskPaymentMethod } from "@academorix/domain";
 import { toast } from "@heroui/react";
 import { useState } from "react";
 
-import { OverlaySheet, ResourceDrawer } from "../drawer";
+import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { Bound, fieldErrors, money, toastError } from "./kit";
 
 /*
@@ -30,18 +30,21 @@ export function TakePaymentSheet({
 }) {
   return (
     <OverlaySheet ariaLabel="Take payment" isOpen={isOpen} size="sm" onOpenChange={onOpenChange}>
-      {isOpen ? <TakePaymentBody order={order} onDone={() => onOpenChange(false)} /> : null}
+      {isOpen ? <TakePaymentBody order={order} /> : null}
     </OverlaySheet>
   );
 }
 
-function TakePaymentBody({ order, onDone }: { order: OrderView; onDone: () => void }) {
+function TakePaymentBody({ order }: { order: OrderView }) {
+  const layer = useOverlayLayer();
   const pay = useRecordDeskPayment();
   const [method, setMethod] = useState<DeskPaymentMethod>("card_terminal");
   const [reference, setReference] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [key] = useState(newIdempotencyKey);
   const due = order.invoice?.amountDue ?? order.total;
+  // Closing (×, Cancel, Esc, backdrop) asks first once a method or reference is entered.
+  const isDirty = method !== "card_terminal" || reference.trim() !== "";
 
   const submit = async () => {
     const e: Record<string, string> = {};
@@ -59,7 +62,7 @@ function TakePaymentBody({ order, onDone }: { order: OrderView; onDone: () => vo
       toast.success(`Paid at reception — ${money(due)}`, {
         description: `${order.number} · ${method === "cash" ? "cash" : "card terminal"}`,
       });
-      onDone();
+      layer.forceClose();
     } catch (err) {
       setErrors(fieldErrors(err));
       toastError(err, "Couldn't record the payment");
@@ -76,7 +79,13 @@ function TakePaymentBody({ order, onDone }: { order: OrderView; onDone: () => vo
       subtitle={`${order.payer.name} · invoice ${order.invoice?.number ?? "—"}`}
       title="Take payment"
     >
-      <div className="space-y-4">
+      {/* Enter doesn't record a payment: the primary button is the only submit. */}
+      <OverlayForm
+        className="space-y-4"
+        id="take-payment"
+        isDirty={isDirty}
+        onSubmit={() => undefined}
+      >
         <p className="type-small text-muted">
           The whole amount due is settled. Hand over the receipt; the payment shows on the invoice
           and in the ledger.
@@ -104,7 +113,7 @@ function TakePaymentBody({ order, onDone }: { order: OrderView; onDone: () => vo
           value={reference}
           onChange={(v) => setReference(String(v ?? ""))}
         />
-      </div>
+      </OverlayForm>
     </ResourceDrawer>
   );
 }

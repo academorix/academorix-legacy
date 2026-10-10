@@ -56,6 +56,7 @@ import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { SearchFilter } from "@/components/dashboard/filters";
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 
@@ -297,6 +298,8 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
   const baseline = JSON.stringify([plan.title, plan.teamId, plan.objectives, plan.blocks]);
   const [savedAs, setSavedAs] = useState(baseline);
   const dirty = JSON.stringify([title, teamId, objectives, blocks]) !== savedAs;
+  // Leaving the page (links, sidebar, Back, tab close) with unsaved edits asks first.
+  const leave = useLeaveGuard(dirty && !readOnly);
 
   const totals = planTotals({ blocks });
   const starts = blockStarts(blocks);
@@ -409,7 +412,10 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                     archive.mutate(
                       { kind: "plan", id: plan.id },
                       {
-                        onSuccess: () => void navigate("/studio"),
+                        onSuccess: () => {
+                          leave.release();
+                          void navigate("/studio");
+                        },
                         onError: (err) => toastError("Couldn't archive", err),
                       },
                     )
@@ -632,6 +638,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
           </span>
         ) : null}
       </DragOverlay>
+      {leave.prompt}
     </DndContext>
   );
 }

@@ -16,7 +16,13 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { Bound } from "../commerce/kit";
 import { ModuleChip, runWithToast } from "../crud";
-import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerSection,
+  ResourceDrawer,
+  RouteDrawer,
+  RouteOverlayForm,
+  useOverlayLayer,
+} from "../drawer";
 import { formatDate } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
@@ -302,7 +308,7 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
     attachCsv: boolean;
     active: boolean;
   } | null>(null);
-  const d = draft ?? {
+  const initial = {
     savedReportId: existing?.savedReportId ?? params.get("saved") ?? saved.data?.[0]?.id ?? "",
     cadence: existing?.cadence ?? "weekly",
     weekday: existing?.weekday ?? 1,
@@ -312,6 +318,10 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
     attachCsv: existing?.attachCsv ?? false,
     active: existing?.active ?? true,
   };
+  const d = draft ?? initial;
+  /** Unsaved edits: closing (×, Cancel, Esc, backdrop) or navigating away asks first. */
+  const isDirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(initial);
+  const layer = useOverlayLayer();
   const set = (p: Partial<typeof d>) => setDraft({ ...d, ...p });
   const preview = useReportDigestPreview(existing ? existing.id : null);
 
@@ -353,11 +363,11 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
       subtitle="Sent from the academy's time zone. Email delivery waits on the Resend adapter."
       title={existing ? existing.reportName : "Schedule a report"}
     >
-      <form
+      <RouteOverlayForm
         className="space-y-6"
         id={formId}
-        onSubmit={(e) => {
-          e.preventDefault();
+        isDirty={isDirty}
+        onSubmit={() => {
           void runWithToast(
             () =>
               save.mutateAsync({
@@ -372,7 +382,9 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
                 active: d.active,
               }),
             existing ? "Schedule saved" : "Schedule created",
-          );
+          ).then((ok) => {
+            if (ok) layer.forceClose();
+          });
         }}
       >
         <DrawerSection title="What and when">
@@ -502,7 +514,7 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
             )}
           </DrawerSection>
         ) : null}
-      </form>
+      </RouteOverlayForm>
     </ResourceDrawer>
   );
 }

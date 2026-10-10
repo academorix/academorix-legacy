@@ -9,6 +9,7 @@ import { ImportAthletesRoute } from "@/components/dashboard/athletes/import-flow
 import { buildRegisterFlow, toDraft } from "@/components/dashboard/athletes/register-flow";
 import { TransferRoute } from "@/components/dashboard/athletes/transfer-flow";
 import { CreateFlow } from "@/components/dashboard/flows";
+import { useT } from "@/lib/i18n";
 
 /*
  * M2 athlete routes (children of /athletes, rendered over the list):
@@ -24,12 +25,13 @@ export function RegisterAthleteRoute() {
   const teams = useAdminTeams();
   const plans = useAdminPlans();
   const create = useCreateAthlete();
+  const t = useT();
   // The last server `invalid_argument` details + the draft they were for.
   const serverErrors = useRef<{ sig: string; errors: readonly FieldError[] }>({
     sig: "",
     errors: [],
   });
-  const flow = useMemo(() => buildRegisterFlow(serverErrors), []);
+  const flow = useMemo(() => buildRegisterFlow(serverErrors, t), [t]);
   const data = teams.data && plans.data ? { teams: teams.data, plans: plans.data } : undefined;
 
   return (
@@ -45,8 +47,10 @@ export function RegisterAthleteRoute() {
             // One key per registration: a retry after a network failure can't register twice.
             idempotencyKey: v.idempotencyKey,
           });
-          notify.success(`${fullName(r.athlete)} registered`, {
-            description: r.invoice ? `First invoice ${r.invoice.number} issued` : undefined,
+          notify.success(t("console.athletes.register.registered", { name: fullName(r.athlete) }), {
+            description: r.invoice
+              ? t("console.athletes.register.invoiceIssued", { number: r.invoice.number })
+              : undefined,
           });
           return { to: `/athletes/${r.athlete.id}` };
         } catch (e) {
@@ -54,9 +58,10 @@ export function RegisterAthleteRoute() {
             serverErrors.current = { sig: JSON.stringify(draft), errors: e.details };
             throw new ApiError(
               "invalid_argument",
-              `Check ${e.details.length === 1 ? "this field" : `${e.details.length} fields`}: ${e.details
-                .map((d) => d.message)
-                .join("; ")}. Press “Register athlete” again to go to it.`,
+              t("console.athletes.register.checkFields", {
+                count: e.details.length,
+                messages: e.details.map((d) => d.message).join("; "),
+              }),
               e.details,
             );
           }

@@ -5,6 +5,8 @@ import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 import { useMemo, useState } from "react";
 
+import { useI18n } from "@/lib/i18n";
+
 import {
   ResourceDetail,
   ResourcePageHeader,
@@ -16,7 +18,7 @@ import {
 import { useConsoleList, type InvoiceRecord } from "./refine";
 import { HistoryTab } from "./audit";
 import { formatDate } from "./format";
-import { moneyTotals, plural } from "./labels";
+import { moneyTotals } from "./labels";
 import { INVOICE_LABEL, InvoiceChip } from "./status";
 import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi, moneySum } from "./analytics";
 import { ALL } from "./filters";
@@ -40,12 +42,14 @@ const OPEN = OPEN_STATUSES;
 
 const money = (m: { amountMinor: number; currency: string }) => formatMoney(m);
 
+type Translate = ReturnType<typeof useI18n>["t"];
+
 // --- invoices ---------------------------------------------------------------------------
 
-const INVOICE_COLUMNS: readonly ResourceColumn<AdminInvoiceRow>[] = [
+const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[] => [
   {
     id: "number",
-    header: "Invoice",
+    header: t("console.finance.invoices.col.invoice"),
     isPrimary: true,
     sortable: true,
     value: (r) => r.number,
@@ -53,22 +57,27 @@ const INVOICE_COLUMNS: readonly ResourceColumn<AdminInvoiceRow>[] = [
   },
   {
     id: "athlete",
-    header: "Athlete",
+    header: t("console.finance.invoices.col.athlete"),
     sortable: true,
     card: "subtitle",
     value: (r) => r.athleteName,
   },
-  { id: "payer", header: "Payer", sortable: true, value: (r) => r.payerName },
+  {
+    id: "payer",
+    header: t("console.finance.invoices.col.payer"),
+    sortable: true,
+    value: (r) => r.payerName,
+  },
   {
     id: "team",
-    header: "Team",
+    header: t("console.finance.invoices.col.team"),
     sortable: true,
     defaultHidden: true,
     value: (r) => r.teamName ?? "",
   },
   {
     id: "issued",
-    header: "Issued",
+    header: t("console.finance.invoices.col.issued"),
     sortable: true,
     defaultHidden: true,
     value: (r) => r.issuedOn,
@@ -76,7 +85,7 @@ const INVOICE_COLUMNS: readonly ResourceColumn<AdminInvoiceRow>[] = [
   },
   {
     id: "due",
-    header: "Due",
+    header: t("console.finance.invoices.col.due"),
     sortable: true,
     card: "field",
     value: (r) => r.dueOn,
@@ -84,7 +93,7 @@ const INVOICE_COLUMNS: readonly ResourceColumn<AdminInvoiceRow>[] = [
   },
   {
     id: "total",
-    header: "Total",
+    header: t("console.finance.invoices.col.total"),
     align: "end",
     sortable: true,
     value: (r) => r.total.amountMinor,
@@ -92,7 +101,7 @@ const INVOICE_COLUMNS: readonly ResourceColumn<AdminInvoiceRow>[] = [
   },
   {
     id: "amountDue",
-    header: "Amount due",
+    header: t("console.finance.invoices.col.amountDue"),
     align: "end",
     sortable: true,
     card: "field",
@@ -102,7 +111,7 @@ const INVOICE_COLUMNS: readonly ResourceColumn<AdminInvoiceRow>[] = [
   },
   {
     id: "status",
-    header: "Status",
+    header: t("console.finance.invoices.col.status"),
     sortable: true,
     card: "status",
     value: (r) => INVOICE_LABEL(r.status),
@@ -121,6 +130,7 @@ function InvoiceDetail({
   onRecord: (r: AdminInvoiceRow) => void;
   onVoid: (r: AdminInvoiceRow) => void;
 }) {
+  const { t } = useI18n();
   const can = useInvoiceCan();
   const open = OPEN.has(row.status);
   const remind = useRemind();
@@ -132,17 +142,17 @@ function InvoiceDetail({
           <>
             {can.record ? (
               <Button size="sm" variant="secondary" onPress={() => onRecord(row)}>
-                Record payment
+                {t("console.finance.invoices.recordPayment")}
               </Button>
             ) : null}
             {can.manage ? (
               <Button size="sm" variant="secondary" onPress={() => void remind([row])}>
-                Send reminder
+                {t("console.finance.invoices.sendReminder")}
               </Button>
             ) : null}
             {can.manage ? (
               <Button size="sm" variant="danger-soft" onPress={() => onVoid(row)}>
-                Void
+                {t("console.finance.invoices.void")}
               </Button>
             ) : null}
           </>
@@ -150,35 +160,47 @@ function InvoiceDetail({
       }
       sections={[
         {
-          title: "Summary",
+          title: t("console.finance.invoices.detail.summary"),
           fields: [
-            { label: "Status", value: <InvoiceChip status={row.status} /> },
             {
-              label: "Amount due",
+              label: t("console.finance.invoices.detail.status"),
+              value: <InvoiceChip status={row.status} />,
+            },
+            {
+              label: t("console.finance.invoices.detail.amountDue"),
               value: <span className="type-data">{money(row.amountDue)}</span>,
             },
-            { label: "Issued", value: formatDate(row.issuedOn) },
-            { label: "Due", value: formatDate(row.dueOn) },
-            { label: "Athlete", value: row.athleteName },
-            { label: "Payer", value: row.payerName },
-            ...(row.paidOn ? [{ label: "Paid on", value: formatDate(row.paidOn) }] : []),
+            { label: t("console.finance.invoices.detail.issued"), value: formatDate(row.issuedOn) },
+            { label: t("console.finance.invoices.detail.due"), value: formatDate(row.dueOn) },
+            { label: t("console.finance.invoices.detail.athlete"), value: row.athleteName },
+            { label: t("console.finance.invoices.detail.payer"), value: row.payerName },
+            ...(row.paidOn
+              ? [
+                  {
+                    label: t("console.finance.invoices.detail.paidOn"),
+                    value: formatDate(row.paidOn),
+                  },
+                ]
+              : []),
           ],
         },
         {
-          title: "Lines",
+          title: t("console.finance.invoices.detail.lines"),
           content: (
             <table className="w-full text-sm">
-              <caption className="sr-only">Invoice lines</caption>
+              <caption className="sr-only">
+                {t("console.finance.invoices.detail.linesCaption")}
+              </caption>
               <thead>
                 <tr className="type-label text-muted">
                   <th className="py-1 text-start font-semibold" scope="col">
-                    Item
+                    {t("console.finance.invoices.detail.item")}
                   </th>
                   <th className="py-1 text-end font-semibold" scope="col">
-                    Qty
+                    {t("console.finance.invoices.detail.qty")}
                   </th>
                   <th className="py-1 text-end font-semibold" scope="col">
-                    Amount
+                    {t("console.finance.invoices.detail.amount")}
                   </th>
                 </tr>
               </thead>
@@ -197,20 +219,20 @@ function InvoiceDetail({
                 {row.discount.amountMinor ? (
                   <tr className="border-t border-separator text-muted">
                     <th className="py-1 text-start font-normal" colSpan={2} scope="row">
-                      Discount
+                      {t("console.finance.invoices.detail.discount")}
                     </th>
                     <td className="py-1 text-end">−{money(row.discount)}</td>
                   </tr>
                 ) : null}
                 <tr className="border-t border-separator text-muted">
                   <th className="py-1 text-start font-normal" colSpan={2} scope="row">
-                    Tax
+                    {t("console.finance.invoices.detail.tax")}
                   </th>
                   <td className="py-1 text-end">{money(row.tax)}</td>
                 </tr>
                 <tr className="border-t border-separator font-semibold">
                   <th className="py-1 text-start" colSpan={2} scope="row">
-                    Total
+                    {t("console.finance.invoices.detail.total")}
                   </th>
                   <td className="py-1 text-end">{money(row.total)}</td>
                 </tr>
@@ -218,16 +240,20 @@ function InvoiceDetail({
             </table>
           ),
         },
-        { title: "History", content: <HistoryTab id={row.id} limit={8} targetType="invoice" /> },
+        {
+          title: t("console.finance.invoices.detail.history"),
+          content: <HistoryTab id={row.id} limit={8} targetType="invoice" />,
+        },
       ]}
       subtitle={`${row.athleteName} · ${row.payerName}`}
-      title={`Invoice ${row.number}`}
+      title={t("console.finance.invoices.detail.title", { number: row.number })}
       onOpenChange={(o) => !o && onClose()}
     />
   );
 }
 
 function invoiceActions(
+  t: Translate,
   can: ReturnType<typeof useInvoiceCan>,
   h: {
     view: (r: AdminInvoiceRow) => void;
@@ -238,12 +264,12 @@ function invoiceActions(
 ): RowAction<AdminInvoiceRow>[] {
   const open = (r: AdminInvoiceRow) => OPEN.has(r.status);
   return [
-    { id: "view", label: "View", onAction: h.view },
+    { id: "view", label: t("console.finance.invoices.view"), onAction: h.view },
     ...(can.record
       ? [
           {
             id: "pay",
-            label: "Record payment",
+            label: t("console.finance.invoices.recordPayment"),
             icon: <CreditCard aria-hidden className="size-4" />,
             onAction: (r: AdminInvoiceRow) => (open(r) ? h.record(r) : h.view(r)),
           },
@@ -253,13 +279,13 @@ function invoiceActions(
       ? [
           {
             id: "remind",
-            label: "Send reminder",
+            label: t("console.finance.invoices.sendReminder"),
             icon: <Bell aria-hidden className="size-4" />,
             onAction: (r: AdminInvoiceRow) => (open(r) ? h.remind(r) : h.view(r)),
           },
           {
             id: "void",
-            label: "Void",
+            label: t("console.finance.invoices.void"),
             tone: "danger" as const,
             icon: <CircleXmark aria-hidden className="size-4" />,
             onAction: (r: AdminInvoiceRow) => (open(r) ? h.void(r) : h.view(r)),
@@ -270,6 +296,8 @@ function invoiceActions(
 }
 
 export function FinanceView() {
+  const { t } = useI18n();
+  const INVOICE_COLUMNS = useMemo(() => invoiceColumns(t), [t]);
   const list = useConsoleList<InvoiceRecord>("invoices");
   const invoices = useResource<AdminInvoiceRow>({
     noun: "invoice",
@@ -306,41 +334,45 @@ export function FinanceView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={invoices.rows?.length}
-        description="Invoices billed to families — one per membership period, plus one-off charges."
+        description={t("console.finance.invoices.description")}
         module="M6"
         primary={
           can.manage
-            ? { label: "New invoice", module: "M6", onPress: () => void navigate("new") }
+            ? {
+                label: t("console.finance.invoices.new"),
+                module: "M6",
+                onPress: () => void navigate("new"),
+              }
             : undefined
         }
         status="live"
-        title="Invoices"
+        title={t("console.finance.invoices.title")}
       />
 
       {!invoices.rows ? (
-        <KpiStripSkeleton count={3} label="Invoice totals" />
+        <KpiStripSkeleton count={3} label={t("console.finance.invoices.kpi.label")} />
       ) : (
-        <KpiStrip label="Invoice totals">
+        <KpiStrip label={t("console.finance.invoices.kpi.label")}>
           <MetricKpi
-            detail={plural(summary.openCount, "open invoice")}
-            label="Outstanding"
+            detail={t("console.finance.invoices.kpi.openCount", { count: summary.openCount })}
+            label={t("console.finance.invoices.kpi.outstanding")}
             {...summary.outstanding}
             {...toggle("open")}
           />
           <MetricKpi
             detail={
               summary.overdueCount
-                ? plural(summary.overdueCount, "invoice") + " past due"
-                : "Nothing overdue"
+                ? t("console.finance.invoices.kpi.pastDue", { count: summary.overdueCount })
+                : t("console.finance.invoices.kpi.nothingOverdue")
             }
-            label="Overdue"
+            label={t("console.finance.invoices.kpi.overdue")}
             tone={summary.overdueCount ? "danger" : undefined}
             {...summary.overdue}
             {...toggle("overdue")}
           />
           <MetricKpi
-            detail={plural(summary.paidCount, "paid invoice")}
-            label="Collected"
+            detail={t("console.finance.invoices.kpi.paidCount", { count: summary.paidCount })}
+            label={t("console.finance.invoices.kpi.collected")}
             {...summary.collected}
             {...toggle("paid")}
           />
@@ -348,19 +380,19 @@ export function FinanceView() {
       )}
 
       <ResourceTable
-        ariaLabel="Invoices"
+        ariaLabel={t("console.finance.invoices.title")}
         bulkActions={
           can.manage
             ? [
                 {
                   id: "remind",
-                  label: "Send reminder",
+                  label: t("console.finance.invoices.sendReminder"),
                   icon: <Bell aria-hidden className="size-4" />,
                   onAction: (rows) => remind(rows),
                 },
                 {
                   id: "void",
-                  label: "Void",
+                  label: t("console.finance.invoices.void"),
                   tone: "danger",
                   onAction: (rows) => setVoiding(rows),
                 },
@@ -372,10 +404,10 @@ export function FinanceView() {
         filters={[
           {
             id: "status",
-            label: "Status",
-            allLabel: "All statuses",
+            label: t("console.finance.invoices.filter.status"),
+            allLabel: t("console.finance.invoices.filter.allStatuses"),
             options: [
-              { id: "open", label: "Open (due or overdue)" },
+              { id: "open", label: t("console.finance.invoices.filter.open") },
               ...STATUSES.map((s) => ({ id: s, label: INVOICE_LABEL(s) })),
             ],
             match: (r, v) => (v === "open" ? OPEN.has(r.status) : r.status === v),
@@ -386,13 +418,13 @@ export function FinanceView() {
         getRowId={(r) => r.id}
         initialSort={{ column: "due", direction: "descending" }}
         resource={invoices}
-        rowActions={invoiceActions(can, {
+        rowActions={invoiceActions(t, can, {
           view: (r) => setOpenId(r.id),
           record: setPaying,
           remind: (r) => void remind([r]),
           void: (r) => setVoiding([r]),
         })}
-        searchPlaceholder="Invoice, athlete or payer"
+        searchPlaceholder={t("console.finance.invoices.search")}
         onView={(r) => setOpenId(r.id)}
       />
 
@@ -422,27 +454,39 @@ export function FinanceView() {
 
 type PaymentRow = AdminInvoiceRow & { paidOn: string };
 
-const PAYMENT_COLUMNS: readonly ResourceColumn<PaymentRow>[] = [
+const paymentColumns = (t: Translate): readonly ResourceColumn<PaymentRow>[] => [
   {
     id: "paidOn",
-    header: "Paid on",
+    header: t("console.finance.payments.col.paidOn"),
     isPrimary: true,
     sortable: true,
     value: (r) => r.paidOn,
     cell: (r) => <span className="type-data font-semibold">{formatDate(r.paidOn)}</span>,
   },
-  { id: "payer", header: "Paid by", sortable: true, card: "subtitle", value: (r) => r.payerName },
-  { id: "athlete", header: "Athlete", sortable: true, card: "field", value: (r) => r.athleteName },
+  {
+    id: "payer",
+    header: t("console.finance.payments.col.paidBy"),
+    sortable: true,
+    card: "subtitle",
+    value: (r) => r.payerName,
+  },
+  {
+    id: "athlete",
+    header: t("console.finance.payments.col.athlete"),
+    sortable: true,
+    card: "field",
+    value: (r) => r.athleteName,
+  },
   {
     id: "invoice",
-    header: "Invoice",
+    header: t("console.finance.payments.col.invoice"),
     sortable: true,
     value: (r) => r.number,
     cell: (r) => <span className="type-data">{r.number}</span>,
   },
   {
     id: "amount",
-    header: "Amount",
+    header: t("console.finance.payments.col.amount"),
     align: "end",
     sortable: true,
     card: "field",
@@ -451,7 +495,7 @@ const PAYMENT_COLUMNS: readonly ResourceColumn<PaymentRow>[] = [
   },
   {
     id: "status",
-    header: "Status",
+    header: t("console.finance.payments.col.status"),
     card: "status",
     value: (r) => INVOICE_LABEL(r.status),
     cell: (r) => <InvoiceChip status={r.status} />,
@@ -460,6 +504,8 @@ const PAYMENT_COLUMNS: readonly ResourceColumn<PaymentRow>[] = [
 
 /** Payments, derived from settled invoices (the payments ledger view arrives later). */
 export function PaymentsView() {
+  const { t } = useI18n();
+  const PAYMENT_COLUMNS = useMemo(() => paymentColumns(t), [t]);
   const list = useConsoleList<InvoiceRecord>("invoices");
   const data = useMemo(
     () => list.data?.filter((i): i is PaymentRow => i.paidOn !== null),
@@ -482,34 +528,35 @@ export function PaymentsView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={payments.rows?.length}
-        description={
-          <>
-            Money received, from settled invoices ({total} in total). Record a bank-transfer or cash
-            payment from the invoice itself (Finance › Invoices).
-          </>
-        }
+        description={t("console.finance.payments.description", { total })}
         module="M6"
         primary={
           can.record
             ? {
-                label: "Record payment",
+                label: t("console.finance.payments.record"),
                 module: "M6",
                 onPress: () => void navigate("/finance?status=open"),
               }
             : undefined
         }
         status="live"
-        title="Payments"
+        title={t("console.finance.payments.title")}
       />
       <ResourceTable
-        ariaLabel="Payments"
+        ariaLabel={t("console.finance.payments.title")}
         columns={PAYMENT_COLUMNS}
         csvFilename="payments"
         getRowId={(r) => r.id}
         initialSort={{ column: "paidOn", direction: "descending" }}
         resource={payments}
-        rowActions={[{ id: "view", label: "View invoice", onAction: (r) => setOpenId(r.id) }]}
-        searchPlaceholder="Payer, athlete or invoice"
+        rowActions={[
+          {
+            id: "view",
+            label: t("console.finance.payments.viewInvoice"),
+            onAction: (r) => setOpenId(r.id),
+          },
+        ]}
+        searchPlaceholder={t("console.finance.payments.search")}
         onView={(r) => setOpenId(r.id)}
       />
       {selected ? (

@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform/notify";
 import type { AudienceOptions } from "@academorix/api";
 import { newIdempotencyKey } from "@academorix/api";
 import {
@@ -12,9 +13,11 @@ import {
   type NotificationChannel,
 } from "@academorix/domain";
 import { Persons } from "@gravity-ui/icons";
+import type { Translate } from "@academorix/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useMemo, useState } from "react";
 
-import { notify } from "@/components/platform/notify";
+import { useT } from "@/lib/i18n";
 
 import { CreateFlow, defineCreateFlow, type FlowValues } from "../flows";
 
@@ -45,6 +48,7 @@ const audienceOf = (v: AnnouncementFlowValues): AnnouncementAudience => ({
 });
 
 function AudienceCount({ values }: { values: AnnouncementFlowValues }) {
+  const t = useT();
   const audience = useMemo(
     () => audienceOf(values),
     [values.personas, values.scopeIds, values.teamIds],
@@ -62,21 +66,23 @@ function AudienceCount({ values }: { values: AnnouncementFlowValues }) {
           <>
             <p className="font-semibold">
               {p.recipients === 0
-                ? "Nobody matches this audience"
-                : `${p.recipients} ${p.recipients === 1 ? "person" : "people"}`}
+                ? t("console.ops.notifications.announce.nobody")
+                : t("console.ops.notifications.announce.people", { count: p.recipients })}
             </p>
             <p className="text-muted">{p.description}</p>
             {p.recipients > 0 ? (
               <p className="text-muted">
                 {(["guardian", "athlete", "coach", "staff"] as const)
                   .filter((k) => p.byPersona[k] > 0)
-                  .map((k) => `${p.byPersona[k]} ${k}${p.byPersona[k] === 1 ? "" : "s"}`)
+                  .map((k) =>
+                    t(`console.ops.notifications.announce.persona.${k}`, { count: p.byPersona[k] }),
+                  )
                   .join(" · ")}
               </p>
             ) : null}
           </>
         ) : (
-          <p className="text-muted">Counting recipients…</p>
+          <p className="text-muted">{t("console.ops.notifications.announce.counting")}</p>
         )}
       </div>
     </div>
@@ -88,137 +94,148 @@ function localInputValue(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export const announcementSendFlow = defineCreateFlow<AnnouncementFlowValues, AudienceOptions>({
-  id: "m10.announcement.send",
-  resource: "announcements",
-  tier: "focus",
-  module: "M10",
-  title: "Send announcement",
-  description: "Reach families, athletes, coaches or staff — by branch, team or role.",
-  submitLabel: "Send announcement",
-  review: true,
-  initialValues: () => ({
-    personas: ["guardian"],
-    scopeIds: [],
-    teamIds: [],
-    push: true,
-    email: true,
-    title: "",
-    body: "",
-    pinned: false,
-    when: "now",
-    sendAt: localInputValue(new Date(Date.now() + 60 * 60_000)),
-  }),
-  steps: [
-    {
-      id: "audience",
-      title: "Audience",
-      description: "Leave branches and teams empty to reach the whole academy.",
-      fields: (d) => [
-        {
-          name: "personas",
-          label: "Who",
-          kind: "multiselect",
-          options: d.personas.map((p) => ({ id: p.persona, label: p.label })),
-          description: "None selected = everyone.",
-        },
-        {
-          name: "scopeIds",
-          label: "Where",
-          kind: "scope",
-          multiple: true,
-          // Any node above a team (teams have their own field below); ScopePicker's tree.
-          allow: (n) => n.type !== "team" && d.scopes.some((s) => s.id === n.id),
-        },
-        {
-          name: "teamIds",
-          label: "Teams",
-          kind: "multiselect",
-          options: d.teams.map((t) => ({ id: t.id, label: `${t.name} · ${t.branchName}` })),
-          description: "Narrows to these teams' athletes, their guardians and coaches.",
-        },
-      ],
-      render: ({ values }) => <AudienceCount values={values} />,
-    },
-    {
-      id: "channels",
-      title: "Channels",
-      description:
-        "In-app is always included. Each person's preferences and quiet hours still apply.",
-      fields: () => [
-        { name: "push", label: "Push notification", kind: "switch" },
-        {
-          name: "email",
-          label: "Email",
-          kind: "switch",
-          description: "Uses the Announcement email template.",
-        },
-      ],
-      render: () => (
-        <p className="type-small mt-3 text-muted">SMS and WhatsApp are coming later.</p>
-      ),
-    },
-    {
-      id: "content",
-      title: "Content",
-      fields: () => [
-        {
-          name: "title",
-          label: "Title",
-          kind: "text",
-          required: true,
-          wide: true,
-          validate: (v) =>
-            typeof v === "string" && v.trim().length > 120 ? "120 characters at most." : null,
-        },
-        {
-          name: "body",
-          label: "Message",
-          kind: "textarea",
-          required: true,
-          validate: (v) =>
-            typeof v === "string" && v.trim().length > 4000 ? "4,000 characters at most." : null,
-        },
-        { name: "pinned", label: "Pin to the top of Announcements", kind: "switch" },
-      ],
-    },
-    {
-      id: "schedule",
-      title: "Schedule",
-      fields: () => [
-        {
-          name: "when",
-          label: "Send",
-          kind: "select",
-          required: true,
-          options: [
-            { id: "now", label: "Now" },
-            { id: "later", label: "At a set time" },
-          ],
-        },
-        {
-          name: "sendAt",
-          label: "Send at",
-          kind: "datetime",
-          hidden: (v) => v.when !== "later",
-          validate: (v, all) =>
-            all.when === "later" && (typeof v !== "string" || new Date(v).getTime() <= Date.now())
-              ? "Pick a time in the future."
-              : null,
-        },
-      ],
-    },
-  ],
-});
+export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
+  defineCreateFlow<AnnouncementFlowValues, AudienceOptions>({
+    id: "m10.announcement.send",
+    resource: "announcements",
+    tier: "focus",
+    module: "M10",
+    title: t("console.ops.notifications.announce.title"),
+    description: t("console.ops.notifications.announce.description"),
+    submitLabel: t("console.ops.notifications.announce.title"),
+    review: true,
+    initialValues: () => ({
+      personas: ["guardian"],
+      scopeIds: [],
+      teamIds: [],
+      push: true,
+      email: true,
+      title: "",
+      body: "",
+      pinned: false,
+      when: "now",
+      sendAt: localInputValue(new Date(Date.now() + 60 * 60_000)),
+    }),
+    steps: [
+      {
+        id: "audience",
+        title: t("console.ops.notifications.announce.audience"),
+        description: t("console.ops.notifications.announce.audienceHint"),
+        fields: (d) => [
+          {
+            name: "personas",
+            label: t("console.ops.notifications.announce.who"),
+            kind: "multiselect",
+            options: d.personas.map((p) => ({ id: p.persona, label: p.label })),
+            description: t("console.ops.notifications.announce.whoHint"),
+          },
+          {
+            name: "scopeIds",
+            label: t("console.ops.notifications.announce.where"),
+            kind: "scope",
+            multiple: true,
+            // Any node above a team (teams have their own field below); ScopePicker's tree.
+            allow: (n) => n.type !== "team" && d.scopes.some((s) => s.id === n.id),
+          },
+          {
+            name: "teamIds",
+            label: t("console.ops.notifications.announce.teams"),
+            kind: "multiselect",
+            options: d.teams.map((team) => ({
+              id: team.id,
+              label: `${team.name} · ${team.branchName}`,
+            })),
+            description: t("console.ops.notifications.announce.teamsHint"),
+          },
+        ],
+        render: ({ values }) => <AudienceCount values={values} />,
+      },
+      {
+        id: "channels",
+        title: t("console.ops.notifications.announce.channels"),
+        description: t("console.ops.notifications.announce.channelsHint"),
+        fields: () => [
+          { name: "push", label: t("console.ops.notifications.announce.push"), kind: "switch" },
+          {
+            name: "email",
+            label: t("console.ops.notifications.channel.email"),
+            kind: "switch",
+            description: t("console.ops.notifications.announce.emailHint"),
+          },
+        ],
+        render: () => (
+          <p className="type-small mt-3 text-muted">
+            {t("console.ops.notifications.announce.moreChannelsLater")}
+          </p>
+        ),
+      },
+      {
+        id: "content",
+        title: t("console.ops.notifications.announce.content"),
+        fields: () => [
+          {
+            name: "title",
+            label: t("console.ops.notifications.announce.fieldTitle"),
+            kind: "text",
+            required: true,
+            wide: true,
+            validate: (v) =>
+              typeof v === "string" && v.trim().length > 120
+                ? t("console.ops.notifications.announce.max120")
+                : null,
+          },
+          {
+            name: "body",
+            label: t("console.ops.notifications.announce.message"),
+            kind: "textarea",
+            required: true,
+            validate: (v) =>
+              typeof v === "string" && v.trim().length > 4000
+                ? t("console.ops.notifications.announce.max4000")
+                : null,
+          },
+          { name: "pinned", label: t("console.ops.notifications.announce.pin"), kind: "switch" },
+        ],
+      },
+      {
+        id: "schedule",
+        title: t("console.ops.notifications.announce.schedule"),
+        fields: () => [
+          {
+            name: "when",
+            label: t("console.ops.notifications.announce.send"),
+            kind: "select",
+            required: true,
+            options: [
+              { id: "now", label: t("console.ops.notifications.announce.now") },
+              { id: "later", label: t("console.ops.notifications.announce.later") },
+            ],
+          },
+          {
+            name: "sendAt",
+            label: t("console.ops.notifications.announce.sendAt"),
+            kind: "datetime",
+            hidden: (v) => v.when !== "later",
+            validate: (v, all) =>
+              all.when === "later" && (typeof v !== "string" || new Date(v).getTime() <= Date.now())
+                ? t("console.ops.notifications.announce.futureTime")
+                : null,
+          },
+        ],
+      },
+    ],
+  });
 
 export function SendAnnouncementRoute() {
+  const t = useT();
+  const flow = useMemo(() => buildAnnouncementSendFlow(t), [t]);
   const options = useAdminAudienceOptions();
   const send = useSendAnnouncement();
   const [key] = useState(newIdempotencyKey);
   return (
     <CreateFlow
       data={options.data}
-      flow={announcementSendFlow}
+      flow={flow}
       onSubmit={async (v) => {
         const channels: NotificationChannel[] = [
           "in_app",
@@ -236,10 +253,18 @@ export function SendAnnouncementRoute() {
         });
         const names: Record<string, string> = {};
         for (const s of options.data?.scopes ?? []) names[s.id] = s.name;
-        for (const t of options.data?.teams ?? []) names[t.id] = t.name;
-        notify.success(res.status === "sent" ? "Announcement sent" : "Announcement scheduled", {
-          description: `${res.recipients} recipients · ${describeAudience(audienceOf(v), names)}`,
-        });
+        for (const team of options.data?.teams ?? []) names[team.id] = team.name;
+        notify.success(
+          res.status === "sent"
+            ? t("console.ops.notifications.announce.sent")
+            : t("console.ops.notifications.announce.scheduled"),
+          {
+            description: t("console.ops.notifications.announce.sentSummary", {
+              count: res.recipients,
+              audience: describeAudience(audienceOf(v), names),
+            }),
+          },
+        );
       }}
     />
   );

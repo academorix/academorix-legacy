@@ -15,6 +15,8 @@ import {
 import { notify } from "@/components/platform/notify";
 import { useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { useMovePreview, useScheduleCommand } from "./data";
 import { formatClockRange, formatDay } from "./time";
 import { FromTo } from "../from-to";
@@ -38,16 +40,26 @@ export type PendingChange =
     }
   | { kind: "cancel"; session: BoardSession };
 
-const SCOPE_COPY: Record<EditScope, { label: string; help: string }> = {
-  this: { label: "This session", help: "Only this date changes." },
-  following: { label: "This and following", help: "From this date on; earlier sessions stay." },
-  all: { label: "All sessions", help: "Every upcoming session in the series." },
-};
+const SCOPE_COPY = {
+  this: {
+    label: "console.ops.schedule.move.scopeThis",
+    help: "console.ops.schedule.move.scopeThisHelp",
+  },
+  following: {
+    label: "console.ops.schedule.move.scopeFollowing",
+    help: "console.ops.schedule.move.scopeFollowingHelp",
+  },
+  all: {
+    label: "console.ops.schedule.move.scopeAll",
+    help: "console.ops.schedule.move.scopeAllHelp",
+  },
+} as const satisfies Record<EditScope, { label: string; help: string }>;
 
 export function ConflictList({ conflicts }: { conflicts: readonly Conflict[] }) {
+  const t = useT();
   if (!conflicts.length) return null;
   return (
-    <ul className="space-y-1.5" aria-label="Conflicts">
+    <ul className="space-y-1.5" aria-label={t("console.ops.schedule.move.conflicts")}>
       {conflicts.map((c, i) => (
         <li
           key={`${c.kind}-${i}`}
@@ -66,7 +78,11 @@ export function ConflictList({ conflicts }: { conflicts: readonly Conflict[] }) 
             <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
           )}
           <span>
-            <span className="sr-only">{c.severity === "block" ? "Blocks: " : "Warning: "}</span>
+            <span className="sr-only">
+              {c.severity === "block"
+                ? `${t("console.ops.schedule.move.blocks")} `
+                : `${t("console.ops.schedule.warningPrefix")} `}
+            </span>
             {c.message}
           </span>
         </li>
@@ -111,6 +127,7 @@ function ChangeBody({
   timeZone: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const s = pending.session;
   const [key] = useState(newIdempotencyKey);
   const [scope, setScope] = useState<EditScope>("this");
@@ -159,11 +176,11 @@ function ChangeBody({
       notify.success(
         pending.kind === "move"
           ? n > 1
-            ? `${n} sessions updated`
-            : "Session moved"
+            ? t("console.ops.schedule.move.updatedMany", { count: n })
+            : t("console.ops.schedule.move.moved")
           : n > 1
-            ? `${n} sessions cancelled — families are notified`
-            : "Session cancelled — families are notified",
+            ? t("console.ops.schedule.move.cancelledMany", { count: n })
+            : t("console.ops.schedule.move.cancelledOne"),
       );
       onClose();
     } catch (e) {
@@ -171,7 +188,10 @@ function ChangeBody({
     }
   };
 
-  const title = pending.kind === "move" ? "Move session" : "Cancel session";
+  const title =
+    pending.kind === "move"
+      ? t("console.ops.schedule.move.moveTitle")
+      : t("console.ops.schedule.move.cancelTitle");
   return (
     <>
       <AlertDialog.Header>
@@ -208,47 +228,49 @@ function ChangeBody({
           preview.isError ? (
             <ErrorNote error={preview.error} />
           ) : !p ? (
-            <div aria-label="Checking for conflicts" className="space-y-2">
+            <div aria-label={t("console.ops.schedule.move.checking")} className="space-y-2">
               <Skeleton className="h-8 w-full rounded-md" />
               <Skeleton className="h-8 w-2/3 rounded-md" />
             </div>
           ) : p.conflicts.length ? (
             <ConflictList conflicts={p.conflicts} />
           ) : (
-            <p className="text-sm text-success">No conflicts — the venue and coaches are free.</p>
+            <p className="text-sm text-success">{t("console.ops.schedule.move.noConflicts")}</p>
           )
         ) : (
           <TextField isRequired value={reason} onChange={setReason}>
-            <Label>Reason for families</Label>
-            <TextArea placeholder="Pitch maintenance — we'll add a make-up session" rows={2} />
+            <Label>{t("console.ops.schedule.move.reason")}</Label>
+            <TextArea placeholder={t("console.ops.schedule.move.reasonPlaceholder")} rows={2} />
           </TextField>
         )}
 
         {series ? (
           <RadioGroup value={scope} onChange={(v) => setScope(v as EditScope)}>
-            <Label>{pending.kind === "move" ? "Apply the change to" : "Cancel"}</Label>
+            <Label>
+              {pending.kind === "move"
+                ? t("console.ops.schedule.move.applyTo")
+                : t("console.ops.schedule.move.cancelScope")}
+            </Label>
             {(["this", "following", "all"] as const).map((k) => (
               <Radio key={k} value={k}>
                 <Radio.Control>
                   <Radio.Indicator />
                 </Radio.Control>
                 <Radio.Content>
-                  <Label>{SCOPE_COPY[k].label}</Label>
-                  <Description>{SCOPE_COPY[k].help}</Description>
+                  <Label>{t(SCOPE_COPY[k].label)}</Label>
+                  <Description>{t(SCOPE_COPY[k].help)}</Description>
                 </Radio.Content>
               </Radio>
             ))}
             {series.hasHistory ? (
-              <Description>
-                Sessions that already happened stay as they were — attendance is kept.
-              </Description>
+              <Description>{t("console.ops.schedule.move.historyKept")}</Description>
             ) : null}
           </RadioGroup>
         ) : null}
       </AlertDialog.Body>
       <AlertDialog.Footer>
         <Button slot="close" variant="tertiary">
-          Keep as is
+          {t("console.ops.schedule.move.keep")}
         </Button>
         <Button
           isDisabled={
@@ -261,12 +283,12 @@ function ChangeBody({
           onPress={() => void submit()}
         >
           {pending.kind === "cancel"
-            ? "Cancel session"
+            ? t("console.ops.schedule.move.cancelTitle")
             : blocked
-              ? "Can't move here"
+              ? t("console.ops.schedule.move.cantMove")
               : warn
-                ? "Move anyway"
-                : "Move"}
+                ? t("console.ops.schedule.move.moveAnyway")
+                : t("console.ops.schedule.move.move")}
         </Button>
       </AlertDialog.Footer>
     </>

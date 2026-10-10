@@ -5,7 +5,7 @@ import { Link } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { PageShell } from "./layout";
 import { EmptyNote, InitialsAvatar, Panel, RowsSkeleton } from "./ui";
@@ -17,8 +17,10 @@ import { EmptyNote, InitialsAvatar, Panel, RowsSkeleton } from "./ui";
  */
 
 function MyTeams() {
+  const t = useT();
   const teams = useMyTeams();
-  if (teams.isPending) return <RowsSkeleton label="Loading your teams" rows={3} />;
+  if (teams.isPending)
+    return <RowsSkeleton label={t("console.common.loading.yourTeams")} rows={3} />;
   if (teams.isError || !teams.data?.length)
     return <EmptyNote title="No teams yet">An admin assigns coaches to teams.</EmptyNote>;
   return (

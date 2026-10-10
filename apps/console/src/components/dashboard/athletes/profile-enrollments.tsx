@@ -1,3 +1,4 @@
+import { errorSentence, notify } from "@/components/platform/notify";
 import type { AdminAthleteDetail, AdminTeamRow, TransferView } from "@academorix/api";
 import {
   useAdminEligibilityPreview,
@@ -18,9 +19,12 @@ import {
 } from "@academorix/domain";
 import { ArrowRight, Plus } from "@gravity-ui/icons";
 import { Button, Description, Label, Switch } from "@heroui/react";
-import { errorSentence, notify } from "@/components/platform/notify";
-import { useEffect, useState } from "react";
+import type { Translate } from "@academorix/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import type { FieldValue } from "../crud/types";
 import { useStackedOverlay } from "../drawer";
@@ -41,10 +45,12 @@ import { StepNote, today } from "./register-flow";
  * stacked drawers. The server's `can` / `canDecide` / `completeBlockedReason` decide.
  */
 
-const SQUAD_LABEL: Readonly<Record<SquadRole, string>> = {
-  player: "Player",
-  captain: "Captain",
-  trialist: "Trialist",
+type T = Translate<AcademorixMessageKey>;
+
+const SQUAD_LABEL: Readonly<Record<SquadRole, AcademorixMessageKey>> = {
+  player: "console.athletes.squad.player",
+  captain: "console.athletes.squad.captain",
+  trialist: "console.athletes.squad.trialist",
 };
 
 // --- enroll (stacked drawer) -------------------------------------------------------------
@@ -66,6 +72,7 @@ interface EnrollData {
 }
 
 function EnrollEligibility({ values, data, set }: StepRenderProps<EnrollValues, EnrollData>) {
+  const t = useT();
   const preview = useAdminEligibilityPreview(
     values.teamId ? { teamId: values.teamId as Id<"team">, athleteId: data.athleteId } : null,
   );
@@ -82,14 +89,21 @@ function EnrollEligibility({ values, data, set }: StepRenderProps<EnrollValues, 
   if (!p)
     return (
       <p aria-busy="true" className="type-small text-muted" role="status">
-        Checking eligibility…
+        {t("console.athletes.register.checkingEligibility")}
       </p>
     );
   return (
-    <section aria-label="Eligibility" className="space-y-2 rounded-lg border border-separator p-4">
+    <section
+      aria-label={t("console.athletes.field.eligibility")}
+      className="space-y-2 rounded-lg border border-separator p-4"
+    >
       <p className="type-small text-muted">
-        {p.team.seasonName} · {p.team.enrolled} of {p.team.capacity} places taken · born into{" "}
-        {p.ageGroupForDob}
+        {p.team.seasonName} ·{" "}
+        {t("console.athletes.register.placesTaken", {
+          enrolled: p.team.enrolled,
+          capacity: p.team.capacity,
+        })}{" "}
+        · {t("console.athletes.enrollments.bornInto", { ageGroup: p.ageGroupForDob })}
       </p>
       <ul className="divide-y divide-separator">
         {p.result.checks.map((c) => (
@@ -103,8 +117,8 @@ function EnrollEligibility({ values, data, set }: StepRenderProps<EnrollValues, 
             <Switch.Thumb />
           </Switch.Control>
           <Switch.Content>
-            <Label>Enroll outside the age group (playing up)</Label>
-            <Description>Owners and admins only.</Description>
+            <Label>{t("console.athletes.register.ageOverride")}</Label>
+            <Description>{t("console.athletes.enrollments.ownersAdminsOnly")}</Description>
           </Switch.Content>
         </Switch>
       ) : null}
@@ -112,57 +126,69 @@ function EnrollEligibility({ values, data, set }: StepRenderProps<EnrollValues, 
   );
 }
 
-const enrollFlow = defineCreateFlow<EnrollValues, EnrollData>({
-  id: "m2.enroll",
-  resource: "athletes",
-  tier: "drawer",
-  module: "M2",
-  title: "Enroll in a team",
-  description: "Athletes can play more than one sport; one active place per team.",
-  submitLabel: "Enroll",
-  review: false,
-  draft: false,
-  action: "edit",
-  initialValues: () => ({
-    teamId: null,
-    squadRole: "player",
-    jerseyNumber: null,
-    startedOn: today(),
-    ageOverride: false,
-    blocked: null,
-    canOverride: false,
-  }),
-  steps: [
-    {
-      id: "enroll",
-      title: "Team",
-      fields: (d) => [
-        {
-          name: "teamId",
-          label: "Team",
-          kind: "select",
-          required: true,
-          wide: true,
-          options: d.teams
-            .filter((t) => t.team.status !== "archived" && !d.current.has(t.team.id))
-            .map((t) => ({ id: t.team.id as string, label: `${t.team.name} · ${t.branchName}` }))
-            .sort((a, b) => a.label.localeCompare(b.label)),
-        },
-        {
-          name: "squadRole",
-          label: "Squad role",
-          kind: "select",
-          options: SQUAD_ROLES.map((r) => ({ id: r, label: SQUAD_LABEL[r] })),
-        },
-        { name: "jerseyNumber", label: "Jersey number", kind: "number", min: 0, max: 99 },
-        { name: "startedOn", label: "Starts", kind: "date", required: true },
-      ],
-      render: (p) => <EnrollEligibility {...p} />,
-      validate: (v): Record<string, string> =>
-        v.teamId && v.blocked && !(v.canOverride && v.ageOverride) ? { teamId: v.blocked } : {},
-    },
-  ],
-});
+const makeEnrollFlow = (t: T) =>
+  defineCreateFlow<EnrollValues, EnrollData>({
+    id: "m2.enroll",
+    resource: "athletes",
+    tier: "drawer",
+    module: "M2",
+    title: t("console.athletes.enrollments.enroll"),
+    description: t("console.athletes.enrollments.enrollHint"),
+    submitLabel: t("console.athletes.enrollments.enrollSubmit"),
+    review: false,
+    draft: false,
+    action: "edit",
+    initialValues: () => ({
+      teamId: null,
+      squadRole: "player",
+      jerseyNumber: null,
+      startedOn: today(),
+      ageOverride: false,
+      blocked: null,
+      canOverride: false,
+    }),
+    steps: [
+      {
+        id: "enroll",
+        title: t("console.athletes.register.team"),
+        fields: (d) => [
+          {
+            name: "teamId",
+            label: t("console.athletes.register.team"),
+            kind: "select",
+            required: true,
+            wide: true,
+            options: d.teams
+              .filter((r) => r.team.status !== "archived" && !d.current.has(r.team.id))
+              .map((r) => ({ id: r.team.id as string, label: `${r.team.name} · ${r.branchName}` }))
+              .sort((a, b) => a.label.localeCompare(b.label)),
+          },
+          {
+            name: "squadRole",
+            label: t("console.athletes.register.squadRole"),
+            kind: "select",
+            options: SQUAD_ROLES.map((r) => ({ id: r, label: t(SQUAD_LABEL[r]) })),
+          },
+          {
+            name: "jerseyNumber",
+            label: t("console.athletes.register.jerseyNumber"),
+            kind: "number",
+            min: 0,
+            max: 99,
+          },
+          {
+            name: "startedOn",
+            label: t("console.athletes.enrollments.starts"),
+            kind: "date",
+            required: true,
+          },
+        ],
+        render: (p) => <EnrollEligibility {...p} />,
+        validate: (v): Record<string, string> =>
+          v.teamId && v.blocked && !(v.canOverride && v.ageOverride) ? { teamId: v.blocked } : {},
+      },
+    ],
+  });
 
 // --- end enrollment (stacked drawer) -------------------------------------------------------
 
@@ -172,41 +198,50 @@ interface EndValues {
   endedOn: string | null;
 }
 
-const endFlow = defineCreateFlow<EndValues, { teamName: string }>({
-  id: "m2.end-enrollment",
-  resource: "athletes",
-  tier: "drawer",
-  module: "M2",
-  title: "End enrollment",
-  submitLabel: "End enrollment",
-  review: false,
-  draft: false,
-  action: "edit",
-  initialValues: () => ({ reason: null, endedOn: today() }),
-  steps: [
-    {
-      id: "end",
-      title: "Why and when",
-      description: "The enrollment stays on the athlete's history. To move teams, use a transfer.",
-      fields: () => [
-        {
-          name: "reason",
-          label: "Reason",
-          kind: "select",
-          required: true,
-          options: (Object.keys(ENROLLMENT_END_REASONS) as EnrollmentEndReason[])
-            .filter((r) => r !== "transfer" && r !== "archived")
-            .map((r) => ({ id: r, label: ENROLLMENT_END_REASONS[r] })),
-        },
-        { name: "endedOn", label: "Last day", kind: "date", required: true },
-      ],
-    },
-  ],
-});
+const makeEndFlow = (t: T) =>
+  defineCreateFlow<EndValues, { teamName: string }>({
+    id: "m2.end-enrollment",
+    resource: "athletes",
+    tier: "drawer",
+    module: "M2",
+    title: t("console.athletes.enrollments.end"),
+    submitLabel: t("console.athletes.enrollments.end"),
+    review: false,
+    draft: false,
+    action: "edit",
+    initialValues: () => ({ reason: null, endedOn: today() }),
+    steps: [
+      {
+        id: "end",
+        title: t("console.athletes.enrollments.whyWhen"),
+        description: t("console.athletes.enrollments.endHint"),
+        fields: () => [
+          {
+            name: "reason",
+            label: t("console.athletes.statusAction.reason"),
+            kind: "select",
+            required: true,
+            options: (Object.keys(ENROLLMENT_END_REASONS) as EnrollmentEndReason[])
+              .filter((r) => r !== "transfer" && r !== "archived")
+              .map((r) => ({ id: r, label: ENROLLMENT_END_REASONS[r] })),
+          },
+          {
+            name: "endedOn",
+            label: t("console.athletes.enrollments.lastDay"),
+            kind: "date",
+            required: true,
+          },
+        ],
+      },
+    ],
+  });
 
 // --- the tab ---------------------------------------------------------------------------------
 
 export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
+  const t = useT();
+  const enrollFlow = useMemo(() => makeEnrollFlow(t), [t]);
+  const endFlow = useMemo(() => makeEndFlow(t), [t]);
   const navigate = useNavigate();
   const stack = useStackedOverlay();
   const teams = useAdminTeams();
@@ -223,44 +258,51 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
   const past = detail.enrollments.filter((e) => e.endedOn !== null);
   const openTransferFor = (enrollmentId: string) =>
     detail.transfers.find(
-      (t) => t.fromEnrollmentId === enrollmentId && OPEN_TRANSFER_STATUSES.includes(t.status),
+      (x) => x.fromEnrollmentId === enrollmentId && OPEN_TRANSFER_STATUSES.includes(x.status),
     );
   const archived = detail.athlete.status === "archived";
 
   const decideSpec = (
-    t: TransferView,
+    tr: TransferView,
     decision: "approve" | "reject" | "cancel",
   ): NoteDialogSpec => ({
     title:
       decision === "approve"
-        ? `Approve transfer to ${t.toTeam.name}?`
+        ? t("console.athletes.transfers.approveTitle", { team: tr.toTeam.name })
         : decision === "reject"
-          ? `Reject transfer to ${t.toTeam.name}?`
-          : "Cancel this transfer?",
+          ? t("console.athletes.transfers.rejectTitle", { team: tr.toTeam.name })
+          : t("console.athletes.transfers.cancelTitle"),
     body:
       decision === "approve"
-        ? `It completes on ${formatDate(t.effectiveOn)} — the old enrollment closes and the new one opens.`
+        ? t("console.athletes.transfers.approveBody", { date: formatDate(tr.effectiveOn) })
         : decision === "reject"
-          ? "The requester sees your note. The athlete stays where they are."
-          : "The request is withdrawn. The athlete stays where they are.",
+          ? t("console.athletes.transfers.rejectBody")
+          : t("console.athletes.transfers.cancelBody"),
     confirmLabel:
-      decision === "approve" ? "Approve" : decision === "reject" ? "Reject" : "Cancel transfer",
+      decision === "approve"
+        ? t("console.athletes.transfers.approve")
+        : decision === "reject"
+          ? t("console.athletes.transfers.reject")
+          : t("console.athletes.transfers.cancel"),
     tone: decision === "approve" ? "default" : "danger",
     note:
       decision === "approve"
         ? undefined
         : {
-            label: decision === "reject" ? "Note to the requester" : "Note (optional)",
+            label:
+              decision === "reject"
+                ? t("console.athletes.transfers.noteToRequester")
+                : t("console.athletes.transfers.noteOptional"),
             required: decision === "reject",
           },
     run: async (note) => {
-      await decide.mutateAsync({ transferId: t.id, decision, note: note || undefined });
+      await decide.mutateAsync({ transferId: tr.id, decision, note: note || undefined });
       notify.success(
         decision === "approve"
-          ? "Transfer approved"
+          ? t("console.athletes.transfers.approved")
           : decision === "reject"
-            ? "Transfer rejected"
-            : "Transfer cancelled",
+            ? t("console.athletes.transfers.rejected")
+            : t("console.athletes.transfers.cancelled"),
       );
     },
   });
@@ -278,17 +320,17 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
               }}
             >
               <Plus aria-hidden className="size-4" />
-              Enroll in a team
+              {t("console.athletes.enrollments.enroll")}
             </Button>
           ) : null
         }
-        title="Current enrollments"
+        title={t("console.athletes.enrollments.current")}
       >
-        One active place per team; athletes can play more than one sport.
+        {t("console.athletes.enrollments.currentHint")}
       </TabHeader>
       {active.length === 0 ? (
         <p className="type-small rounded-md bg-surface-secondary px-3 py-3 text-muted">
-          Not placed in a team.
+          {t("console.athletes.profile.notPlacedInTeam")}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -303,14 +345,18 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
                       {e.team.name}
                     </p>
                     <p className="type-small text-muted">
-                      {e.branchName} · {e.seasonName} · {SQUAD_LABEL[e.squadRole]}
-                      {e.jerseyNumber !== null ? ` · #${e.jerseyNumber}` : ""} · since{" "}
-                      {formatDate(e.startedOn)}
+                      {e.branchName} · {e.seasonName} · {t(SQUAD_LABEL[e.squadRole])}
+                      {e.jerseyNumber !== null ? ` · #${e.jerseyNumber}` : ""} ·{" "}
+                      {t("console.athletes.enrollments.since", { date: formatDate(e.startedOn) })}
                     </p>
                     {open ? (
                       <p className="type-small mt-1 text-muted">
-                        Transfer to {open.toTeam.name} —{" "}
-                        {open.status === "requested" ? "awaiting approval" : "approved"}
+                        {t(
+                          open.status === "requested"
+                            ? "console.athletes.enrollments.transferAwaiting"
+                            : "console.athletes.enrollments.transferApproved",
+                          { team: open.toTeam.name },
+                        )}
                       </p>
                     ) : null}
                   </div>
@@ -321,7 +367,7 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
                         variant="secondary"
                         onPress={() => void navigate(`transfer?enrollment=${e.id}`)}
                       >
-                        Request transfer
+                        {t("console.athletes.enrollments.requestTransfer")}
                       </Button>
                     ) : null}
                     {detail.can.enroll && !open ? (
@@ -334,7 +380,7 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
                           stack.setIsOpen("profile-end-enrollment", true);
                         }}
                       >
-                        End
+                        {t("console.athletes.enrollments.endShort")}
                       </Button>
                     ) : null}
                   </div>
@@ -345,96 +391,111 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
         </ul>
       )}
 
-      <TabHeader title="Transfers">
-        Team and branch moves need approval by an owner, admin or branch manager.
+      <TabHeader title={t("console.athletes.transfers.title")}>
+        {t("console.athletes.transfers.hint")}
       </TabHeader>
       {detail.transfers.length === 0 ? (
-        <p className="type-small text-muted">No transfers.</p>
+        <p className="type-small text-muted">{t("console.athletes.transfers.empty")}</p>
       ) : (
         <ul className="space-y-2">
-          {detail.transfers.map((t) => {
-            const isOpen = OPEN_TRANSFER_STATUSES.includes(t.status);
+          {detail.transfers.map((tr) => {
+            const isOpen = OPEN_TRANSFER_STATUSES.includes(tr.status);
             return (
-              <li key={t.id} className="rounded-lg border border-separator px-4 py-3">
+              <li key={tr.id} className="rounded-lg border border-separator px-4 py-3">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="flex flex-wrap items-center gap-1.5 font-medium">
-                      {t.fromTeam.name}
+                      {tr.fromTeam.name}
                       <ArrowRight
-                        aria-label="to"
+                        aria-label={t("console.athletes.transfers.to")}
                         className="size-3.5 text-muted rtl:-scale-x-100"
                       />
-                      {t.toTeam.name}
+                      {tr.toTeam.name}
                     </p>
                     <p className="type-small text-muted">
-                      {t.kind === "branch"
-                        ? `Branch move · ${t.fromBranchName} → ${t.toBranchName}`
-                        : `Team move · ${t.toBranchName}`}{" "}
-                      · effective {formatDate(t.effectiveOn)} · {t.toSeasonName}
+                      {tr.kind === "branch"
+                        ? t("console.athletes.transfers.branchMove", {
+                            from: tr.fromBranchName,
+                            to: tr.toBranchName,
+                          })
+                        : t("console.athletes.transfers.teamMove", {
+                            branch: tr.toBranchName,
+                          })}{" "}
+                      ·{" "}
+                      {t("console.athletes.transfers.effective", {
+                        date: formatDate(tr.effectiveOn),
+                      })}{" "}
+                      · {tr.toSeasonName}
                     </p>
                     <p className="type-small">
-                      “{t.reason}” — {t.requestedByName}
+                      “{tr.reason}” — {tr.requestedByName}
                     </p>
-                    {t.decidedByName ? (
+                    {tr.decidedByName ? (
                       <p className="type-small text-muted">
-                        {t.status === "rejected"
-                          ? "Rejected"
-                          : t.status === "cancelled"
-                            ? "Cancelled"
-                            : "Approved"}{" "}
-                        by {t.decidedByName}
-                        {t.decisionNote ? ` — “${t.decisionNote}”` : ""}
+                        {t(
+                          tr.status === "rejected"
+                            ? "console.athletes.transfers.rejectedBy"
+                            : tr.status === "cancelled"
+                              ? "console.athletes.transfers.cancelledBy"
+                              : "console.athletes.transfers.approvedBy",
+                          { name: tr.decidedByName },
+                        )}
+                        {tr.decisionNote ? ` — “${tr.decisionNote}”` : ""}
                       </p>
                     ) : null}
-                    {isOpen && t.completeBlockedReason ? (
-                      <p className="type-small text-muted">{t.completeBlockedReason}</p>
+                    {isOpen && tr.completeBlockedReason ? (
+                      <p className="type-small text-muted">{tr.completeBlockedReason}</p>
                     ) : null}
                   </div>
-                  <TransferStatusChip status={t.status} />
+                  <TransferStatusChip status={tr.status} />
                 </div>
-                {isOpen && (t.canDecide || t.canComplete || detail.can.requestTransfer) ? (
+                {isOpen && (tr.canDecide || tr.canComplete || detail.can.requestTransfer) ? (
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {t.canDecide ? (
+                    {tr.canDecide ? (
                       <>
                         <Button
                           size="sm"
                           variant="secondary"
-                          onPress={() => setConfirm(decideSpec(t, "approve"))}
+                          onPress={() => setConfirm(decideSpec(tr, "approve"))}
                         >
-                          Approve
+                          {t("console.athletes.transfers.approve")}
                         </Button>
                         <Button
                           size="sm"
                           variant="danger-soft"
-                          onPress={() => setConfirm(decideSpec(t, "reject"))}
+                          onPress={() => setConfirm(decideSpec(tr, "reject"))}
                         >
-                          Reject
+                          {t("console.athletes.transfers.reject")}
                         </Button>
                       </>
                     ) : null}
-                    {t.canComplete ? (
+                    {tr.canComplete ? (
                       <Button
-                        isPending={completing === t.id}
+                        isPending={completing === tr.id}
                         size="sm"
                         variant="secondary"
                         onPress={() => {
-                          setCompleting(t.id);
+                          setCompleting(tr.id);
                           complete
-                            .mutateAsync({ transferId: t.id })
-                            .then(() => notify.success(`Moved to ${t.toTeam.name}`))
+                            .mutateAsync({ transferId: tr.id })
+                            .then(() =>
+                              notify.success(
+                                t("console.athletes.transfers.moved", { team: tr.toTeam.name }),
+                              ),
+                            )
                             .catch((e: unknown) => notify.danger(errorSentence(e)))
                             .finally(() => setCompleting(null));
                         }}
                       >
-                        Complete transfer
+                        {t("console.athletes.transfers.complete")}
                       </Button>
                     ) : null}
                     <Button
                       size="sm"
                       variant="ghost"
-                      onPress={() => setConfirm(decideSpec(t, "cancel"))}
+                      onPress={() => setConfirm(decideSpec(tr, "cancel"))}
                     >
-                      Cancel transfer
+                      {t("console.athletes.transfers.cancel")}
                     </Button>
                   </div>
                 ) : null}
@@ -444,9 +505,9 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
         </ul>
       )}
 
-      <TabHeader title="Past enrollments" />
+      <TabHeader title={t("console.athletes.enrollments.past")} />
       {past.length === 0 ? (
-        <p className="type-small text-muted">None yet.</p>
+        <p className="type-small text-muted">{t("console.athletes.enrollments.noneYet")}</p>
       ) : (
         <ul className="divide-y divide-separator rounded-lg border border-separator">
           {past.map((e) => (
@@ -486,7 +547,7 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
                 startedOn: (v.startedOn ?? today()) as IsoDate,
                 ageOverride: v.ageOverride || undefined,
               });
-              notify.success("Enrolled");
+              notify.success(t("console.athletes.enrollments.enrolled"));
             }}
           />
           <CreateFlow
@@ -494,7 +555,9 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
             data={{ teamName: ending?.teamName ?? "" }}
             flow={{
               ...endFlow,
-              title: ending ? `End enrollment · ${ending.teamName}` : endFlow.title,
+              title: ending
+                ? t("console.athletes.enrollments.endTeam", { team: ending.teamName })
+                : endFlow.title,
             }}
             mode={{ kind: "stacked", id: "profile-end-enrollment" }}
             size="sm"
@@ -505,7 +568,7 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
                 reason: v.reason as Exclude<EnrollmentEndReason, "transfer">,
                 endedOn: (v.endedOn ?? today()) as IsoDate,
               });
-              notify.success("Enrollment ended");
+              notify.success(t("console.athletes.enrollments.ended"));
             }}
           />
         </>

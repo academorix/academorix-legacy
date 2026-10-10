@@ -1,20 +1,40 @@
 import type { IncidentView } from "@academorix/api";
 import { useAdminIncidents, useAdvanceRtp, useRecordRtpClearance } from "@academorix/api/react";
-import { INCIDENT_KIND_LABELS, RTP_STAGES } from "@academorix/domain";
+import {
+  INCIDENT_KIND_LABELS,
+  RTP_STAGES,
+  type IncidentKind,
+  type IncidentStatus,
+} from "@academorix/domain";
 import { ArrowRight, CircleCheck, Clock, FileCheck } from "@gravity-ui/icons";
 import { Card } from "@heroui/react";
-import { notify } from "@/components/platform/notify";
+import { errorSentence, notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
 import { useMemo } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
 
 import { moduleOn } from "@/lib/config";
+import { useT } from "@/lib/i18n";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { INCIDENT_STATUS_LABEL, IncidentStatusChip, ToneChip, formatWhen } from "./kit";
+import {
+  INCIDENT_STATUS_LABEL,
+  IncidentStatusChip,
+  ToneChip,
+  formatWhen,
+  useSafetyLabels,
+} from "./kit";
+
+type Translate = ReturnType<typeof useT>;
+type Labels = ReturnType<typeof useSafetyLabels>;
+
+const stageLabel = (t: Translate, s: (typeof RTP_STAGES)[number]) =>
+  t.dynamic(`console.care.safety.incidents.stage.${s.stage}`, s.label);
+const stageDetail = (t: Translate, s: (typeof RTP_STAGES)[number]) =>
+  t.dynamic(`console.care.safety.incidents.stageDetail.${s.stage}`, s.detail);
 
 /*
  * Incident reports (academy-wide) with the guardian sign-off and the concussion
@@ -24,33 +44,44 @@ import { INCIDENT_STATUS_LABEL, IncidentStatusChip, ToneChip, formatWhen } from 
  *   /health/incidents/:incidentId/clearance     record written medical clearance (drawer flow)
  */
 
-function rtpSummary(i: IncidentView): string {
+function rtpSummary(t: Translate, i: IncidentView): string {
   if (!i.rtp) return "";
-  if (i.rtp.status.cleared) return "Cleared to play";
+  if (i.rtp.status.cleared) return t("console.care.safety.incidents.clearedToPlay");
   const stage = RTP_STAGES[i.rtp.status.index]!;
-  return `${stage.label} (${i.rtp.status.index + 1}/${RTP_STAGES.length})`;
+  return `${stageLabel(t, stage)} (${i.rtp.status.index + 1}/${RTP_STAGES.length})`;
 }
 
 function RtpCell({ i }: { i: IncidentView }) {
+  const t = useT();
   if (!i.rtp) return <span className="text-muted">—</span>;
   if (i.rtp.status.cleared)
-    return <ToneChip icon={CircleCheck} label="Cleared to play" tone="success" />;
+    return (
+      <ToneChip
+        icon={CircleCheck}
+        label={t("console.care.safety.incidents.clearedToPlay")}
+        tone="success"
+      />
+    );
   const needsClearance =
     RTP_STAGES[i.rtp.status.index]!.stage === "full_contact" && !i.rtp.medicalClearance;
   return (
     <span className="flex flex-col gap-1">
-      <span className="text-sm">{rtpSummary(i)}</span>
+      <span className="text-sm">{rtpSummary(t, i)}</span>
       {needsClearance ? (
-        <ToneChip icon={FileCheck} label="Awaiting medical clearance" tone="warning" />
+        <ToneChip
+          icon={FileCheck}
+          label={t("console.care.safety.incidents.awaitingMedicalClearance")}
+          tone="warning"
+        />
       ) : null}
     </span>
   );
 }
 
-const COLUMNS: readonly ResourceColumn<IncidentView>[] = [
+const columns = (t: Translate, labels: Labels): readonly ResourceColumn<IncidentView>[] => [
   {
     id: "athlete",
-    header: "Athlete",
+    header: t("console.care.safety.incidents.athlete"),
     isPrimary: true,
     sortable: true,
     minWidth: 180,
@@ -64,48 +95,53 @@ const COLUMNS: readonly ResourceColumn<IncidentView>[] = [
   },
   {
     id: "kind",
-    header: "Type",
+    header: t("console.care.safety.incidents.type"),
     card: "subtitle",
-    value: (i) => INCIDENT_KIND_LABELS[i.kind],
+    value: (i) => labels.incidentKind(i.kind),
     cell: (i) => (
       <span>
-        {INCIDENT_KIND_LABELS[i.kind]}
+        {labels.incidentKind(i.kind)}
         {i.suspectedConcussion ? (
-          <span className="type-small block text-danger">Suspected concussion</span>
+          <span className="type-small block text-danger">
+            {t("console.care.safety.incidents.suspectedConcussion")}
+          </span>
         ) : null}
       </span>
     ),
   },
   {
     id: "occurred",
-    header: "Occurred",
+    header: t("console.care.safety.incidents.occurred"),
     sortable: true,
     value: (i) => i.occurredAt,
     cell: (i) => <span className="text-sm">{formatWhen(i.occurredAt)}</span>,
   },
   {
     id: "reporter",
-    header: "Reported by",
+    header: t("console.care.safety.incidents.reportedBy"),
     card: "field",
     value: (i) => i.reportedByName,
   },
   {
     id: "signoff",
-    header: "Guardian sign-off",
+    header: t("console.care.safety.incidents.guardianSignOff"),
     card: "status",
-    value: (i) => INCIDENT_STATUS_LABEL[i.status],
+    value: (i) => labels.incidentStatus(i.status),
     cell: (i) => <IncidentStatusChip status={i.status} />,
   },
   {
     id: "rtp",
-    header: "Return to play",
+    header: t("console.care.safety.incidents.returnToPlay"),
     card: "field",
-    value: rtpSummary,
+    value: (i) => rtpSummary(t, i),
     cell: (i) => <RtpCell i={i} />,
   },
 ];
 
 export function IncidentsView() {
+  const t = useT();
+  const labels = useSafetyLabels();
+  const cols = useMemo(() => columns(t, labels), [t, labels]);
   const navigate = useNavigate();
   const list = useAdminIncidents();
   const incidents = useResource<IncidentView>({
@@ -118,38 +154,44 @@ export function IncidentsView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={incidents.rows?.length}
-        description="Injury and incident reports, the guardian's sign-off, and concussion return-to-play plans. Coaches file reports from the coach app."
+        description={t("console.care.safety.incidents.description")}
         module="M11"
         status="live"
-        title="Incidents & injuries"
+        title={t("console.care.safety.incidents.title")}
       />
       <ResourceTable
-        ariaLabel="Incident reports"
-        columns={COLUMNS}
+        ariaLabel={t("console.care.safety.incidents.reports")}
+        columns={cols}
         csvFilename="incidents"
-        empty={{ title: "No incidents reported" }}
+        empty={{ title: t("console.care.safety.incidents.empty") }}
         filters={[
           {
             id: "kind",
-            label: "Type",
-            allLabel: "All types",
-            options: Object.entries(INCIDENT_KIND_LABELS).map(([id, label]) => ({ id, label })),
+            label: t("console.care.safety.incidents.type"),
+            allLabel: t("console.care.safety.incidents.allTypes"),
+            options: (Object.keys(INCIDENT_KIND_LABELS) as IncidentKind[]).map((id) => ({
+              id,
+              label: labels.incidentKind(id),
+            })),
             match: (i, v) => i.kind === v,
           },
           {
             id: "status",
-            label: "Sign-off",
-            allLabel: "Any sign-off",
-            options: Object.entries(INCIDENT_STATUS_LABEL).map(([id, label]) => ({ id, label })),
+            label: t("console.care.safety.incidents.signOff"),
+            allLabel: t("console.care.safety.incidents.anySignOff"),
+            options: (Object.keys(INCIDENT_STATUS_LABEL) as IncidentStatus[]).map((id) => ({
+              id,
+              label: labels.incidentStatus(id),
+            })),
             match: (i, v) => i.status === v,
           },
           {
             id: "rtp",
-            label: "Return to play",
-            allLabel: "All incidents",
+            label: t("console.care.safety.incidents.returnToPlay"),
+            allLabel: t("console.care.safety.incidents.allIncidents"),
             options: [
-              { id: "active", label: "Plan in progress" },
-              { id: "clearance", label: "Awaiting clearance" },
+              { id: "active", label: t("console.care.safety.incidents.planInProgress") },
+              { id: "clearance", label: t("console.care.safety.incidents.awaitingClearance") },
             ],
             match: (i, v) =>
               v === "active"
@@ -164,7 +206,7 @@ export function IncidentsView() {
         getRowId={(i) => i.id}
         initialSort={{ column: "occurred", direction: "descending" }}
         resource={incidents}
-        searchPlaceholder="Athlete, session or reporter"
+        searchPlaceholder={t("console.care.safety.incidents.searchPlaceholder")}
         onView={(i) => void navigate(i.id)}
       />
     </div>
@@ -179,9 +221,10 @@ function useIncidentFromList(id: string | undefined) {
 }
 
 export function IncidentDetailRoute() {
+  const t = useT();
   const { incidentId } = useParams();
   return (
-    <RouteDrawer ariaLabel="Incident" size="lg">
+    <RouteDrawer ariaLabel={t("console.care.safety.incidents.incident")} size="lg">
       <IncidentDetail id={incidentId} />
       {/* clearance renders here, nested over the detail. */}
       <Outlet />
@@ -190,26 +233,37 @@ export function IncidentDetailRoute() {
 }
 
 function IncidentDetail({ id }: { id: string | undefined }) {
+  const t = useT();
+  const labels = useSafetyLabels();
   const navigate = useNavigate();
   const { list, incident: i } = useIncidentFromList(id);
   const advance = useAdvanceRtp();
 
   if (list.isError)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Incident">
+      <ResourceDrawer
+        cancelLabel={t("console.care.safety.incidents.close")}
+        title={t("console.care.safety.incidents.incident")}
+      >
         <ErrorNote error={list.error} onRetry={() => void list.refetch()} />
       </ResourceDrawer>
     );
   if (list.isPending)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Incident">
-        <RowsSkeleton label="Loading incident" rows={6} />
+      <ResourceDrawer
+        cancelLabel={t("console.care.safety.incidents.close")}
+        title={t("console.care.safety.incidents.incident")}
+      >
+        <RowsSkeleton label={t("console.care.safety.incidents.loading")} rows={6} />
       </ResourceDrawer>
     );
   if (!i)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Incident">
-        <p className="type-small text-muted">This incident wasn't found.</p>
+      <ResourceDrawer
+        cancelLabel={t("console.care.safety.incidents.close")}
+        title={t("console.care.safety.incidents.incident")}
+      >
+        <p className="type-small text-muted">{t("console.care.safety.incidents.notFound")}</p>
       </ResourceDrawer>
     );
 
@@ -221,29 +275,37 @@ function IncidentDetail({ id }: { id: string | undefined }) {
       const r = await advance.mutateAsync({ incidentId: i.id });
       notify.success(
         r.rtp?.status.cleared
-          ? `${i.athleteName} is cleared to play`
-          : `Moved to ${RTP_STAGES[r.rtp?.status.index ?? 0]!.label}`,
+          ? t("console.care.safety.incidents.athleteCleared", { name: i.athleteName })
+          : t("console.care.safety.incidents.movedTo", {
+              stage: stageLabel(t, RTP_STAGES[r.rtp?.status.index ?? 0]!),
+            }),
       );
     } catch (e) {
-      notify.apiError(e);
+      notify.danger(t("console.care.safety.incidents.advanceFailed"), {
+        description: errorSentence(e),
+      });
     }
   };
 
   return (
     <ResourceDrawer
-      cancelLabel="Close"
+      cancelLabel={t("console.care.safety.incidents.close")}
       meta={
         <>
           <IncidentStatusChip status={i.status} />
           {i.suspectedConcussion ? (
-            <ToneChip icon={Clock} label="Suspected concussion" tone="danger" />
+            <ToneChip
+              icon={Clock}
+              label={t("console.care.safety.incidents.suspectedConcussion")}
+              tone="danger"
+            />
           ) : null}
         </>
       }
       primary={
         rtp && !rtp.status.cleared
           ? {
-              label: "Advance stage",
+              label: t("console.care.safety.incidents.advanceStage"),
               icon: <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />,
               onPress: () => void doAdvance(),
               isPending: advance.isPending,
@@ -255,52 +317,59 @@ function IncidentDetail({ id }: { id: string | undefined }) {
         needsClearance && moduleOn("medicalRecords")
           ? [
               {
-                label: "Record medical clearance",
+                label: t("console.care.safety.incidents.recordClearance"),
                 icon: <FileCheck aria-hidden className="size-4" />,
                 onPress: () => void navigate("clearance"),
               },
             ]
           : undefined
       }
-      subtitle={`${INCIDENT_KIND_LABELS[i.kind]} · ${formatWhen(i.occurredAt)}`}
+      subtitle={`${labels.incidentKind(i.kind)} · ${formatWhen(i.occurredAt)}`}
       title={i.athleteName}
     >
       <div className="space-y-6">
         <DrawerFacts
           items={[
             {
-              label: "Where",
+              label: t("console.care.safety.incidents.where"),
               value: i.eventTitle ? `${i.eventTitle} · ${i.location}` : i.location,
             },
-            { label: "Body part", value: i.bodyPart ?? "—" },
-            { label: "Reported by", value: `${i.reportedByName} · ${formatWhen(i.reportedAt)}` },
-            { label: "Outcome", value: i.outcome },
+            { label: t("console.care.safety.incidents.bodyPart"), value: i.bodyPart ?? "—" },
+            {
+              label: t("console.care.safety.incidents.reportedBy"),
+              value: `${i.reportedByName} · ${formatWhen(i.reportedAt)}`,
+            },
+            { label: t("console.care.safety.incidents.outcome"), value: i.outcome },
           ]}
         />
-        <DrawerSection title="What happened">
+        <DrawerSection title={t("console.care.safety.incidents.whatHappened")}>
           <p className="max-w-prose text-sm whitespace-pre-line">{i.description}</p>
         </DrawerSection>
-        <DrawerSection title="First aid given">
-          <p className="max-w-prose text-sm whitespace-pre-line">{i.firstAidGiven || "None"}</p>
+        <DrawerSection title={t("console.care.safety.incidents.firstAid")}>
+          <p className="max-w-prose text-sm whitespace-pre-line">
+            {i.firstAidGiven || t("console.care.safety.incidents.none")}
+          </p>
         </DrawerSection>
-        <DrawerSection title="Guardian sign-off">
+        <DrawerSection title={t("console.care.safety.incidents.guardianSignOff")}>
           {i.signOff ? (
             <p className="text-sm">
-              {i.signOff.agreed ? "Agreed" : "Disputed"} by {i.signOff.byName} ·{" "}
-              {formatWhen(i.signOff.at)}
+              {i.signOff.agreed
+                ? t("console.care.safety.incidents.agreedBy", { name: i.signOff.byName })
+                : t("console.care.safety.incidents.disputedBy", { name: i.signOff.byName })}{" "}
+              · {formatWhen(i.signOff.at)}
               {i.signOff.comment ? (
                 <span className="type-small mt-1 block text-muted">“{i.signOff.comment}”</span>
               ) : null}
             </p>
           ) : (
             <p className="type-small text-muted">
-              Waiting for a guardian to read and sign off the report in the family app.
+              {t("console.care.safety.incidents.waitingSignOff")}
             </p>
           )}
         </DrawerSection>
         {rtp ? (
-          <DrawerSection title="Return-to-play plan">
-            <ol aria-label="Return-to-play stages" className="space-y-2">
+          <DrawerSection title={t("console.care.safety.incidents.rtpPlan")}>
+            <ol aria-label={t("console.care.safety.incidents.rtpStages")} className="space-y-2">
               {RTP_STAGES.map((s, idx) => {
                 const done = rtp.completed.find((c) => c.stage === s.stage);
                 const current = !rtp.status.cleared && idx === rtp.status.index;
@@ -324,40 +393,59 @@ function IncidentDetail({ id }: { id: string | undefined }) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium">
-                        {s.label}
+                        {stageLabel(t, s)}
                         <span className="sr-only">
-                          {done ? " — completed" : current ? " — current stage" : " — not started"}
+                          {" — "}
+                          {done
+                            ? t("console.care.safety.incidents.stageCompleted")
+                            : current
+                              ? t("console.care.safety.incidents.stageCurrent")
+                              : t("console.care.safety.incidents.stageNotStarted")}
                         </span>
                       </span>
                       <span className="type-small block text-muted">
-                        {done ? `Completed ${formatWhen(done.at)}` : s.detail}
+                        {done
+                          ? t("console.care.safety.incidents.completedAt", {
+                              when: formatWhen(done.at),
+                            })
+                          : stageDetail(t, s)}
                       </span>
                     </span>
-                    {current ? <ToneChip icon={Clock} label="Current" tone="accent" /> : null}
+                    {current ? (
+                      <ToneChip
+                        icon={Clock}
+                        label={t("console.care.safety.incidents.current")}
+                        tone="accent"
+                      />
+                    ) : null}
                   </li>
                 );
               })}
             </ol>
             {rtp.status.blockedReason && !rtp.status.cleared ? (
               <p className="type-small text-muted" role="status">
-                Can't advance yet: {rtp.status.blockedReason}
+                {t("console.care.safety.incidents.cantAdvance", {
+                  reason: rtp.status.blockedReason,
+                })}
                 {rtp.status.blockedReason.startsWith("At least")
-                  ? ` (eligible ${formatWhen(rtp.status.nextEligibleAt)})`
+                  ? ` (${t("console.care.safety.incidents.eligibleAt", { when: formatWhen(rtp.status.nextEligibleAt) })})`
                   : ""}
                 .
               </p>
             ) : null}
             <Card className="gap-1 p-3" variant="secondary">
-              <p className="type-label text-muted">Medical clearance</p>
+              <p className="type-label text-muted">
+                {t("console.care.safety.incidents.medicalClearance")}
+              </p>
               {rtp.medicalClearance ? (
                 <p className="text-sm">
-                  {rtp.medicalClearance.by} · ref{" "}
+                  {rtp.medicalClearance.by} · {t("console.care.safety.incidents.ref")}{" "}
                   <span className="font-mono">{rtp.medicalClearance.reference}</span> ·{" "}
                   {formatWhen(rtp.medicalClearance.at)}
                 </p>
               ) : (
                 <p className="type-small text-muted">
-                  Not recorded — full contact needs written clearance from a clinician.
+                  {t("console.care.safety.incidents.notRecorded")}
                 </p>
               )}
             </Card>
@@ -372,46 +460,54 @@ function IncidentDetail({ id }: { id: string | undefined }) {
 
 type ClearanceValues = { clinician: string; reference: string };
 
-const clearanceFlow = defineCreateFlow<ClearanceValues, IncidentView>({
-  id: "safety.rtp-clearance",
-  resource: "rtp-clearances",
-  tier: "drawer",
-  module: "M11",
-  title: "Record medical clearance",
-  description: "Written clearance from a clinician unlocks full-contact practice.",
-  submitLabel: "Record clearance",
-  review: false,
-  draft: false,
-  initialValues: () => ({ clinician: "", reference: "" }),
-  steps: [
-    {
-      id: "clearance",
-      title: "Clearance",
-      fields: () => [
-        {
-          kind: "text",
-          name: "clinician",
-          label: "Clinician",
-          placeholder: "Dr. Name, clinic",
-          required: true,
-          validate: (v) =>
-            typeof v === "string" && v.trim().length < 3 ? "Who signed the clearance?" : null,
-        },
-        {
-          kind: "text",
-          name: "reference",
-          label: "Clearance reference",
-          description: "The letter or record number — the document itself stays on file.",
-          required: true,
-          validate: (v) =>
-            typeof v === "string" && v.trim().length < 3 ? "Enter the reference" : null,
-        },
-      ],
-    },
-  ],
-});
+const clearanceFlow = (t: Translate) =>
+  defineCreateFlow<ClearanceValues, IncidentView>({
+    id: "safety.rtp-clearance",
+    resource: "rtp-clearances",
+    tier: "drawer",
+    module: "M11",
+    title: t("console.care.safety.incidents.recordClearance"),
+    description: t("console.care.safety.incidents.clearanceFlowDescription"),
+    submitLabel: t("console.care.safety.incidents.recordClearanceShort"),
+    review: false,
+    draft: false,
+    initialValues: () => ({ clinician: "", reference: "" }),
+    steps: [
+      {
+        id: "clearance",
+        title: t("console.care.safety.incidents.clearance"),
+        fields: () => [
+          {
+            kind: "text",
+            name: "clinician",
+            label: t("console.care.safety.incidents.clinician"),
+            placeholder: t("console.care.safety.incidents.clinicianPlaceholder"),
+            required: true,
+            validate: (v) =>
+              typeof v === "string" && v.trim().length < 3
+                ? t("console.care.safety.incidents.clinicianError")
+                : null,
+          },
+          {
+            kind: "text",
+            name: "reference",
+            label: t("console.care.safety.incidents.clearanceReference"),
+            description: t("console.care.safety.incidents.clearanceReferenceHint"),
+            required: true,
+            validate: (v) =>
+              typeof v === "string" && v.trim().length < 3
+                ? t("console.care.safety.incidents.referenceError")
+                : null,
+          },
+        ],
+      },
+    ],
+  });
 
 export function RtpClearanceRoute() {
+  const t = useT();
+  const labels = useSafetyLabels();
+  const flow = useMemo(() => clearanceFlow(t), [t]);
   const { incidentId } = useParams();
   const { incident } = useIncidentFromList(incidentId);
   const record = useRecordRtpClearance();
@@ -419,9 +515,9 @@ export function RtpClearanceRoute() {
   return (
     <CreateFlow
       data={data}
-      flow={clearanceFlow}
+      flow={flow}
       subtitle={
-        incident ? `${incident.athleteName} · ${INCIDENT_KIND_LABELS[incident.kind]}` : undefined
+        incident ? `${incident.athleteName} · ${labels.incidentKind(incident.kind)}` : undefined
       }
       onSubmit={async (v) => {
         await record.mutateAsync({
@@ -429,7 +525,7 @@ export function RtpClearanceRoute() {
           clinician: v.clinician.trim(),
           reference: v.reference.trim(),
         });
-        notify.success("Medical clearance recorded");
+        notify.success(t("console.care.safety.incidents.clearanceRecorded"));
       }}
     />
   );

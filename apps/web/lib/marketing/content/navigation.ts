@@ -400,6 +400,7 @@ export const NAVIGATION: NavigationDoc = {
         { title: "Privacy", href: "/legal/privacy" },
         { title: "Terms", href: "/legal/terms" },
         { title: "Cookies", href: "/legal/cookies" },
+        { title: "Delete account", href: "/legal/delete-account" },
       ],
     },
   ],

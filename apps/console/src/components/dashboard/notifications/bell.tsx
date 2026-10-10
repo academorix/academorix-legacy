@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform/notify";
 import {
   useActOnNotification,
   useApi,
@@ -12,11 +13,11 @@ import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { notify } from "@/components/platform/notify";
+import { useT } from "@/lib/i18n";
 
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { ViewSegment } from "../layout/view-segment";
-import { categoryLabel, relativeTime } from "./labels";
+import { useNotificationLabels } from "./labels";
 
 /**
  * Top-bar bell: unread badge, and the inbox in a floating drawer (the console's overlay
@@ -26,6 +27,7 @@ import { categoryLabel, relativeTime } from "./labels";
  * log and notification settings. A row opens its deep link and marks it read.
  */
 export function NotificationBell() {
+  const t = useT();
   const counts = useNotificationCounts();
   const [open, setOpen] = useState(false);
   const unread = counts.data?.unread ?? 0;
@@ -37,7 +39,11 @@ export function NotificationBell() {
         isIconOnly
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+        aria-label={
+          unread
+            ? t("console.ops.notifications.bellUnread", { count: unread })
+            : t("console.ops.notifications.title")
+        }
         className="relative size-11 sm:size-9"
         size="sm"
         variant="ghost"
@@ -53,7 +59,12 @@ export function NotificationBell() {
           </span>
         ) : null}
       </Button>
-      <OverlaySheet ariaLabel="Notifications" isOpen={open} size="md" onOpenChange={setOpen}>
+      <OverlaySheet
+        ariaLabel={t("console.ops.notifications.title")}
+        isOpen={open}
+        size="md"
+        onOpenChange={setOpen}
+      >
         {open ? <Inbox onClose={() => setOpen(false)} /> : null}
       </OverlaySheet>
     </>
@@ -64,6 +75,8 @@ type Folder = "unread" | "all";
 const PAGE = 15;
 
 function Inbox({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const labels = useNotificationLabels();
   const api = useApi();
   const [folder, setFolder] = useState<Folder>("unread");
   const q = useInfiniteQuery({
@@ -115,8 +128,9 @@ function Inbox({ onClose }: { onClose: () => void }) {
     act.mutate(
       { notificationId: n.id, action: a.kind },
       {
-        onSuccess: () => notify.success(`${a.label} — done`),
-        onError: (e) => notify.danger(e.message || "That didn't work"),
+        onSuccess: () =>
+          notify.success(t("console.ops.notifications.actionDone", { action: a.label })),
+        onError: (e) => notify.danger(e.message || t("console.ops.notifications.actionFailed")),
       },
     );
   };
@@ -127,16 +141,16 @@ function Inbox({ onClose }: { onClose: () => void }) {
       footerStart={
         <div className="flex items-center gap-4">
           <Link className="text-sm font-medium text-link" to="/notifications/log" onClick={onClose}>
-            Delivery log
+            {t("console.ops.notifications.deliveryLog")}
           </Link>
           <Link
-            aria-label="Notification settings"
+            aria-label={t("console.ops.notifications.settingsLabel")}
             className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
             to="/settings/notifications"
             onClick={onClose}
           >
             <Gear aria-hidden className="size-4" />
-            Settings
+            {t("console.ops.notifications.settings")}
           </Link>
         </div>
       }
@@ -147,53 +161,59 @@ function Inbox({ onClose }: { onClose: () => void }) {
           variant="ghost"
           onPress={() => mark.mutate({ ids: "all", action: "read" })}
         >
-          Mark all read
+          {t("console.ops.notifications.markAllRead")}
         </Button>
       }
       hideCancel
-      title="Notifications"
+      title={t("console.ops.notifications.title")}
       toolbar={
         <ViewSegment
-          ariaLabel="Inbox folder"
+          ariaLabel={t("console.ops.notifications.inboxFolder")}
           options={[
             {
               id: "unread",
               label: (
                 <>
-                  Unread
+                  {t("console.ops.notifications.unread")}
                   {counts ? (
                     <span className="ms-1 text-muted tabular-nums">{counts.unread}</span>
                   ) : null}
                 </>
               ),
-              textValue: "Unread",
+              textValue: t("console.ops.notifications.unread"),
             },
-            { id: "all", label: "All" },
+            { id: "all", label: t("console.ops.notifications.all") },
           ]}
           value={folder}
           onChange={setFolder}
         />
       }
     >
-      <ul aria-busy={q.isPending} aria-label="Notifications" className="py-1">
+      <ul
+        aria-busy={q.isPending}
+        aria-label={t("console.ops.notifications.title")}
+        className="py-1"
+      >
         {q.isPending ? (
           <li className="flex items-center gap-2 px-5 py-6 text-sm text-muted">
-            <Spinner size="sm" /> Loading…
+            <Spinner size="sm" /> {t("console.ops.notifications.loading")}
           </li>
         ) : q.isError ? (
           <li className="px-5 py-8 text-center text-sm text-muted" role="alert">
-            Couldn&apos;t load notifications.{" "}
+            {t("console.ops.notifications.loadError")}{" "}
             <button
               className="font-medium text-link underline"
               type="button"
               onClick={() => void q.refetch()}
             >
-              Try again
+              {t("console.ops.notifications.tryAgain")}
             </button>
           </li>
         ) : items.length === 0 ? (
           <li className="px-5 py-10 text-center text-sm text-muted">
-            {folder === "unread" ? "You're all caught up." : "No notifications yet."}
+            {folder === "unread"
+              ? t("console.ops.notifications.caughtUp")
+              : t("console.ops.notifications.empty")}
           </li>
         ) : (
           items.map((n) => (
@@ -218,13 +238,22 @@ function Inbox({ onClose }: { onClose: () => void }) {
                       n.readAt ? "font-medium" : "font-semibold",
                     )}
                   >
-                    {n.readAt ? null : <span className="sr-only">Unread: </span>}
+                    {n.readAt ? null : (
+                      <span className="sr-only">
+                        {t("console.ops.notifications.unreadPrefix")}{" "}
+                      </span>
+                    )}
                     {n.title}
                   </span>
                   <span className="type-small line-clamp-2 block text-muted">{n.body}</span>
                   <span className="mt-0.5 flex items-center gap-1 text-xs text-muted">
-                    {n.mandatory ? <Lock aria-label="Required" className="size-3" /> : null}
-                    {categoryLabel(n.category)} · {relativeTime(n.createdAt)}
+                    {n.mandatory ? (
+                      <Lock
+                        aria-label={t("console.ops.notifications.required")}
+                        className="size-3"
+                      />
+                    ) : null}
+                    {labels.category(n.category)} · {labels.relative(n.createdAt)}
                   </span>
                 </span>
               </button>
@@ -232,7 +261,9 @@ function Inbox({ onClose }: { onClose: () => void }) {
                 <div className="flex flex-wrap items-center gap-2 ps-10 pe-5 pb-3">
                   {n.actedWith ? (
                     <span className="text-xs text-muted">
-                      {n.actions.find((a) => a.kind === n.actedWith)?.label ?? "Done"} ✓
+                      {n.actions.find((a) => a.kind === n.actedWith)?.label ??
+                        t("console.ops.notifications.done")}{" "}
+                      ✓
                     </span>
                   ) : (
                     n.actions.map((a) => (
@@ -256,10 +287,10 @@ function Inbox({ onClose }: { onClose: () => void }) {
         {hasNextPage ? (
           <li ref={sentinel} className="flex justify-center px-5 py-4">
             {isFetchingNextPage ? (
-              <Spinner aria-label="Loading more" size="sm" />
+              <Spinner aria-label={t("console.ops.notifications.loadingMore")} size="sm" />
             ) : (
               <Button size="sm" variant="ghost" onPress={() => void fetchNextPage()}>
-                Load more
+                {t("console.ops.notifications.loadMore")}
               </Button>
             )}
           </li>

@@ -5,6 +5,8 @@ import { Agenda, type AgendaEventType, type UseAgendaReturn } from "@heroui-pro/
 import { now as nowIn, type CalendarDate } from "@internationalized/date";
 import { useEffect, useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { formatClock, toWall } from "./time";
 
 /*
@@ -38,6 +40,7 @@ export function toAgendaEvents(board: ScheduleBoard): AgendaEventType[] {
 }
 
 export function SessionMarks({ session }: { session: BoardSession }) {
+  const t = useT();
   const block = session.conflicts.some((c) => c.severity === "block");
   const warn = !block && session.conflicts.length > 0;
   return (
@@ -47,12 +50,14 @@ export function SessionMarks({ session }: { session: BoardSession }) {
       ) : null}
       {block ? (
         <CircleExclamation
-          aria-label={`Conflict: ${session.conflicts[0]!.message}`}
+          aria-label={t("console.ops.schedule.conflict", {
+            message: session.conflicts[0]!.message,
+          })}
           className="size-3.5 text-danger"
         />
       ) : warn ? (
         <TriangleExclamation
-          aria-label={`Warning: ${session.conflicts[0]!.message}`}
+          aria-label={t("console.ops.schedule.warning", { message: session.conflicts[0]!.message })}
           className="size-3.5 text-warning"
         />
       ) : null}
@@ -89,6 +94,7 @@ function BusyBlocks({
   startHour: number;
   slotDuration: number;
 }) {
+  const t = useT();
   return (
     <>
       {blocks.map((b) => {
@@ -101,7 +107,10 @@ function BusyBlocks({
         return (
           <div
             key={`${b.staffId}-${b.start}`}
-            aria-label={`Busy on their own calendar ${formatClock(b.start, board.timeZone)}–${formatClock(b.end, board.timeZone)}`}
+            aria-label={t("console.ops.schedule.busyOwnCalendar", {
+              from: formatClock(b.start, board.timeZone),
+              to: formatClock(b.end, board.timeZone),
+            })}
             className="pointer-events-none absolute inset-x-0.5 z-[5] rounded-md border border-dashed border-separator text-[10px] text-muted"
             role="img"
             style={{
@@ -111,7 +120,7 @@ function BusyBlocks({
                 "repeating-linear-gradient(135deg, color-mix(in oklab, var(--muted) 14%, transparent) 0 6px, transparent 6px 12px)",
             }}
           >
-            <span className="px-1">Busy</span>
+            <span className="px-1">{t("console.ops.schedule.busy")}</span>
           </div>
         );
       })}
@@ -130,6 +139,7 @@ export function AcademyNowLine({
   agenda: UseAgendaReturn;
   timeZone: string;
 }) {
+  const t = useT();
   const [wall, setWall] = useState(() => nowIn(timeZone));
   useEffect(() => {
     const tick = () => setWall(nowIn(timeZone));
@@ -159,7 +169,7 @@ export function AcademyNowLine({
         <span
           className="agenda__current-time-label"
           data-slot="agenda-current-time-label"
-          title={`Academy time (${timeZone})`}
+          title={t("console.ops.schedule.academyTime", { timeZone })}
         >
           <bdi>{label}</bdi>
         </span>
@@ -189,9 +199,10 @@ export function AgendaBoard({
   busy: readonly FreeBusyBlock[];
   className?: string;
 }) {
+  const t = useT();
   const byId = new Map(board.sessions.map((s) => [s.eventId as string, s]));
   return (
-    <Agenda {...agenda} aria-label="Schedule" className={className}>
+    <Agenda {...agenda} aria-label={t("console.ops.schedule.title")} className={className}>
       <Agenda.Body>
         {agenda.view === "month" ? (
           <Agenda.MonthGrid>

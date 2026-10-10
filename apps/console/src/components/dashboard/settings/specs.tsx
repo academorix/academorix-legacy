@@ -3,6 +3,7 @@ import { BUSINESS_TYPES, sport, type BusinessType } from "@academorix/domain";
 import type { ReactNode } from "react";
 
 import type { FormField, FormValues } from "../crud/types";
+import type { useT } from "@/lib/i18n";
 import type { SettingsScope } from "./scope";
 
 /*
@@ -114,465 +115,523 @@ const AGE_GROUPS: [string, string][] = [
   "Adults",
 ].map((g) => [g, g]);
 
-export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
-  profile: {
-    id: "profile",
-    title: "Academy profile",
-    description: "How your academy appears to staff, families and athletes.",
-    defaults: ({ structure }) => ({
-      name: structure.tenant.name,
-      businessType: structure.tenant.businessType,
-      reportingCurrency: structure.tenant.reportingCurrency,
-    }),
-    cards: [
-      {
-        id: "identity",
-        title: "Academy",
-        helper: "The name and type shown across the apps and on invoices.",
-        fields: () => [
-          text("name", "Academy name", { required: true, wide: true }),
-          pick(
-            "businessType",
-            "Business type",
-            (Object.keys(BUSINESS_TYPES) as BusinessType[]).map((k) => [
-              k,
-              BUSINESS_TYPES[k].label,
-            ]),
-            "Sets the default words (branch, team, athlete…) and modules.",
-          ),
-          text("reportingCurrency", "Reporting currency", {
-            description: "Totals across regions report in this currency.",
-          }),
-        ],
-      },
-      {
-        // Spec 043: logo, colours, typeface and corners moved to their own page.
-        id: "brand",
-        title: "Brand",
-        helper: "Logo, colours, typeface and corners are set in Settings → Branding.",
-        fields: () => [],
-        rows: () => [
-          {
-            id: "branding",
-            label: "Branding",
-            value: () => "Settings → Branding",
-            description: "Previewed on the console, the phone app and email before you save.",
-          },
-        ],
-      },
-    ],
-  },
-  billing: {
-    id: "billing",
-    title: "Billing",
-    description: "How your academy pays Academorix. (Families' payments are under Payments.)",
-    comingSoon:
-      "Your Academorix payment method and invoices will be managed here once online billing is on. Until then billing is handled directly with our team.",
-    cards: [],
-  },
-  domains: {
-    id: "domains",
-    title: "Domains & workspace",
-    description: "Where staff sign in to your academy.",
-    cards: [
-      {
-        id: "workspace",
-        title: "Workspace address",
-        helper:
-          "Signing in here pre-selects your academy. It's a hint only — access always comes from the member's account.",
-        rows: ({ slug }) => [
-          {
-            id: "slug",
-            label: "Address",
-            value: () => <span className="font-mono">{slug ? `${slug}.academorix.app` : "—"}</span>,
-          },
-        ],
-      },
-      {
-        id: "custom",
-        title: "Custom domain",
-        comingSoon: "Pointing your own domain at the console isn't available yet.",
-      },
-    ],
-  },
-  security: {
-    id: "security",
-    title: "Security",
-    description: "How staff sign in, and for how long.",
-    comingSoon:
-      "Sign-in policy (passkeys, two-factor, single sign-on, idle timeout) isn't configurable yet. Staff sign in with their own account and Academorix's standard protections.",
-    cards: [],
-  },
-  privacy: {
-    id: "privacy",
-    title: "Data & privacy",
-    description: "How long records are kept, exports, and the consent policy.",
-    comingSoon:
-      "Retention windows, data exports and the consent policy aren't configurable yet. Records are kept under Academorix's standard retention until they are.",
-    cards: [],
-  },
-  integrations: {
-    id: "integrations",
-    title: "Integrations & API",
-    description: "Connected apps, API keys and webhooks.",
-    cards: [
-      {
-        id: "apps",
-        title: "Connected apps",
-        rows: () => [
-          { id: "stripe", label: "Stripe", value: () => "See Payments", to: "/settings/payments" },
-          {
-            id: "footbar",
-            label: "Footbar",
-            value: () => "Academy fleet",
-            to: "/settings/integrations/footbar",
-          },
-        ],
-      },
-      {
-        id: "api",
-        title: "API keys & webhooks",
-        comingSoon: "API keys and webhooks aren't available yet.",
-      },
-    ],
-  },
-  seasons: {
-    id: "seasons",
-    title: "Seasons & registration",
-    description: "Seasons, registration windows and age cut-offs for this organization.",
-    defaults: () => ({ defaultCutoff: "12-31", waitlist: true }),
-    cards: [
-      {
-        id: "manage",
-        title: "Seasons",
-        rows: () => [
-          {
-            id: "open",
-            label: "Manage seasons",
-            description: "Create seasons, windows and age rules; roll teams over.",
-            to: "/seasons",
-          },
-        ],
-      },
-      {
-        id: "defaults",
-        title: "Registration defaults",
-        fields: () => [
-          text("defaultCutoff", "Default age cut-off (MM-DD)", { placeholder: "12-31" }),
-          toggle("waitlist", "Offer a waitlist when a window is full"),
-        ],
-      },
-    ],
-  },
-  payments: {
-    id: "payments",
-    title: "Payments",
-    description: "How families pay this organization or branch.",
-    defaults: () => ({ methods: ["card", "apple_pay"] }),
-    cards: [
-      {
-        id: "stripe",
-        title: "Stripe",
-        helper: "Payments run on Stripe Connect; Academorix never holds your money.",
-        rows: () => [
-          {
-            id: "connect",
-            label: "Stripe account",
-            value: () => "Coming soon",
-            description: "Online card payments switch on once your Stripe account is connected.",
-          },
-        ],
-      },
-      {
-        id: "methods",
-        title: "Payment methods",
-        fields: () => [
-          many("methods", "Accepted", [
-            ["card", "Cards"],
-            ["apple_pay", "Apple Pay"],
-            ["bank_transfer", "Bank transfer"],
-            ["cash", "Cash at reception"],
-          ]),
-        ],
-      },
-    ],
-  },
-  invoicing: {
-    id: "invoicing",
-    title: "Invoicing & tax",
-    description: "VAT, the invoicing entity and e-invoicing.",
-    defaults: () => ({ showTaxNumber: true, zatca: false }),
-    cards: [
-      {
-        id: "tax",
-        title: "Tax",
-        helper: "VAT comes from the region the branch is in.",
-        rows: ({ scope }) => [
-          {
-            id: "region",
-            label: "Region",
-            value: () => (scope?.region ? `${scope.region.name} · ${scope.region.currency}` : "—"),
-          },
-          {
-            id: "vat",
-            label: "VAT rate",
-            value: () => (scope?.region ? pct(scope.region.taxBps) : "—"),
-          },
-          {
-            id: "entity",
-            label: "Invoicing entity",
-            value: () => "See Organization",
-            to: "/settings/organization",
-          },
-        ],
-        fields: () => [toggle("showTaxNumber", "Print the entity's tax number on invoices")],
-      },
-      {
-        id: "einvoicing",
-        title: "E-invoicing",
-        helper: "ZATCA (Fatoora) phase 2 applies to branches billing in Saudi Arabia.",
-        fields: ({ scope }) => [
-          toggle(
-            "zatca",
-            "Clear invoices with ZATCA",
-            scope?.region?.currency === "SAR" ? undefined : "Only for SAR branches.",
-          ),
-        ],
-      },
-    ],
-  },
-  memberships: {
-    id: "memberships",
-    title: "Membership plans & discounts",
-    description: "How memberships are priced and prorated here.",
-    defaults: () => ({ siblingPct: 10, proration: "daily" }),
-    cards: [
-      {
-        id: "plans",
-        title: "Plans",
-        rows: () => [{ id: "plans", label: "Membership plans", to: "/finance/plans" }],
-      },
-      {
-        id: "discounts",
-        title: "Discounts & proration",
-        fields: () => [
-          num("siblingPct", "Sibling discount (%)", 0),
-          pick("proration", "Joining mid-cycle", [
-            ["daily", "Prorate by day"],
-            ["none", "Charge the full period"],
-            ["next", "Start next period"],
-          ]),
-        ],
-      },
-    ],
-  },
-  notifications: {
-    id: "notifications",
-    title: "Notifications",
-    description: "What families and staff hear about, and how.",
-    defaults: () => ({
-      sessionPush: true,
-      sessionEmail: false,
-      paymentEmail: true,
-      paymentPush: true,
-      reminderHours: 24,
-    }),
-    cards: [
-      {
-        id: "defaults",
-        title: "Category defaults",
-        helper: "People can turn categories off for themselves; safety messages always go out.",
-        fields: () => [
-          toggle("sessionPush", "Sessions — push"),
-          toggle("sessionEmail", "Sessions — email"),
-          toggle("paymentPush", "Payments — push"),
-          toggle("paymentEmail", "Payments — email"),
-          num("reminderHours", "Session reminder (hours before)", 1),
-        ],
-      },
-      {
-        id: "templates",
-        title: "Templates",
-        rows: () =>
-          [
-            "Session reminder",
-            "Session cancelled",
-            "Invoice issued",
-            "Payment received",
-            "Welcome",
-          ].map((t) => ({
-            id: t.toLowerCase().replace(/\W+/g, "-"),
-            label: t,
-            value: () => "EN · AR",
-            drawer: {
-              title: t,
-              fields: [
-                text("subjectEn", "Subject (English)", { wide: true }),
-                text("subjectAr", "Subject (Arabic)", { wide: true }),
-              ],
+/** The catalog translator (`useT()`), passed in so this module stays hook-free. */
+type Translate = ReturnType<typeof useT>;
+
+/** The coded settings pages, in the reader's language. Build once per `t` (useMemo). */
+export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> {
+  return {
+    profile: {
+      id: "profile",
+      title: t("console.settings.specs.profile.title"),
+      description: t("console.settings.specs.profile.description"),
+      defaults: ({ structure }) => ({
+        name: structure.tenant.name,
+        businessType: structure.tenant.businessType,
+        reportingCurrency: structure.tenant.reportingCurrency,
+      }),
+      cards: [
+        {
+          id: "identity",
+          title: t("console.settings.specs.profile.identityTitle"),
+          helper: t("console.settings.specs.profile.identityHelper"),
+          fields: () => [
+            text("name", t("console.settings.specs.profile.name"), { required: true, wide: true }),
+            pick(
+              "businessType",
+              t("console.settings.specs.profile.businessType"),
+              (Object.keys(BUSINESS_TYPES) as BusinessType[]).map((k) => [
+                k,
+                t.dynamic(`console.onb.businessType.${k}`, BUSINESS_TYPES[k].label),
+              ]),
+              t("console.settings.specs.profile.businessTypeHint"),
+            ),
+            text("reportingCurrency", t("console.settings.specs.profile.reportingCurrency"), {
+              description: t("console.settings.specs.profile.reportingCurrencyHint"),
+            }),
+          ],
+        },
+        {
+          // Spec 043: logo, colours, typeface and corners moved to their own page.
+          id: "brand",
+          title: t("console.settings.specs.profile.brandTitle"),
+          helper: t("console.settings.specs.profile.brandHelper"),
+          fields: () => [],
+          rows: () => [
+            {
+              id: "branding",
+              label: t("console.settings.specs.profile.brandingRow"),
+              value: () => t("console.settings.specs.profile.brandingValue"),
+              description: t("console.settings.specs.profile.brandingDescription"),
             },
-          })),
-      },
-    ],
-  },
-  documents: {
-    id: "documents",
-    title: "Documents & consents",
-    description: "What each age group must have on file before training.",
-    defaults: () => ({
-      docsYoung: ["birth_certificate", "medical"],
-      docsOlder: ["id", "medical"],
-      consents: ["photo", "medical", "transport"],
-    }),
-    cards: [
-      {
-        id: "required",
-        title: "Required documents",
-        fields: () => [
-          many("docsYoung", "Under 12", [
-            ["birth_certificate", "Birth certificate"],
-            ["id", "ID / passport"],
-            ["medical", "Medical form"],
-            ["insurance", "Insurance"],
-          ]),
-          many("docsOlder", "12 and over", [
-            ["id", "ID / passport"],
-            ["medical", "Medical form"],
-            ["insurance", "Insurance"],
-          ]),
-        ],
-      },
-      {
-        id: "consents",
-        title: "Consents asked at registration",
-        fields: () => [
-          many("consents", "Consents", [
-            ["photo", "Photos and video"],
-            ["medical", "Emergency medical"],
-            ["transport", "Transport"],
-            ["ai", "AI insights (when available)"],
-          ]),
-        ],
-      },
-      {
-        id: "groups",
-        title: "Age groups",
-        helper: `Groups follow the season's age rules (${AGE_GROUPS.map(([g]) => g).join(", ")}).`,
-      },
-    ],
-  },
-  locations: {
-    id: "locations",
-    title: "Locations & facilities",
-    description: "Where sessions happen.",
-    cards: [
-      {
-        id: "venues",
-        title: "Venues",
-        rows: ({ structure, scope }) =>
-          structure.organizations
-            .flatMap((o) => o.branches)
-            .filter((b) =>
-              !scope
-                ? true
-                : scope.kind === "organization"
-                  ? b.branch.organizationScopeId === scope.organizationId
-                  : b.branch.scopeId === scope.id,
-            )
-            .map((b) => ({
-              id: b.branch.scopeId,
-              label: b.branch.name,
-              description: b.branch.facilities.join(" · ") || "No facilities listed",
-              value: () => (b.branch.capacity ? `${b.branch.capacity} athletes` : "—"),
-              to: `/structure/branches/${b.branch.scopeId}`,
-            })),
-      },
-    ],
-  },
-  calendar: {
-    id: "calendar",
-    title: "Calendar sync",
-    description: "Subscribe-able calendars for staff and families.",
-    defaults: () => ({ staffFeed: true, familyFeed: true }),
-    cards: [
-      {
-        id: "feeds",
-        title: "Calendar feeds",
-        helper: "iCal links work with Google, Apple and Outlook calendars.",
-        fields: () => [
-          toggle("staffFeed", "Coaches get a feed of their sessions"),
-          toggle("familyFeed", "Families get a feed per child"),
-        ],
-      },
-    ],
-  },
-  languages: {
-    id: "languages",
-    title: "Languages",
-    description: "The languages people can use here.",
-    defaults: () => ({ languages: ["en", "ar"], defaultLanguage: "en" }),
-    cards: [
-      {
-        id: "langs",
-        title: "Languages",
-        helper: "Arabic switches the apps to right-to-left.",
-        fields: () => [
-          many("languages", "Available", [
-            ["en", "English"],
-            ["ar", "Arabic"],
-          ]),
-          pick("defaultLanguage", "Default for new families", [
-            ["en", "English"],
-            ["ar", "Arabic"],
-          ]),
-        ],
-      },
-    ],
-  },
-  website: {
-    id: "website",
-    title: "Website",
-    description: "Your public pages — programmes, schedules and registration.",
-    cards: [
-      {
-        id: "site",
-        title: "Site content",
-        helper:
-          "Edited in the content studio (Sanity); programmes and fees come from here automatically.",
-        rows: ({ structure }) => [
-          { id: "studio", label: "Open the content studio", value: () => "Coming with the CMS" },
-          {
-            id: "programmes",
-            label: "Programmes shown",
-            value: () =>
+          ],
+        },
+      ],
+    },
+    billing: {
+      id: "billing",
+      title: t("console.settings.specs.billing.title"),
+      description: t("console.settings.specs.billing.description"),
+      comingSoon: t("console.settings.specs.billing.comingSoon"),
+      cards: [],
+    },
+    domains: {
+      id: "domains",
+      title: t("console.settings.specs.domains.title"),
+      description: t("console.settings.specs.domains.description"),
+      cards: [
+        {
+          id: "workspace",
+          title: t("console.settings.specs.domains.workspaceTitle"),
+          helper: t("console.settings.specs.domains.workspaceHelper"),
+          rows: ({ slug }) => [
+            {
+              id: "slug",
+              label: t("console.settings.specs.domains.address"),
+              value: () => (
+                <span className="font-mono">{slug ? `${slug}.academorix.app` : "—"}</span>
+              ),
+            },
+          ],
+        },
+        {
+          id: "custom",
+          title: t("console.settings.specs.domains.customTitle"),
+          comingSoon: t("console.settings.specs.domains.customComingSoon"),
+        },
+      ],
+    },
+    security: {
+      id: "security",
+      title: t("console.settings.specs.security.title"),
+      description: t("console.settings.specs.security.description"),
+      comingSoon: t("console.settings.specs.security.comingSoon"),
+      cards: [],
+    },
+    privacy: {
+      id: "privacy",
+      title: t("console.settings.specs.privacy.title"),
+      description: t("console.settings.specs.privacy.description"),
+      comingSoon: t("console.settings.specs.privacy.comingSoon"),
+      cards: [],
+    },
+    integrations: {
+      id: "integrations",
+      title: t("console.settings.specs.integrations.title"),
+      description: t("console.settings.specs.integrations.description"),
+      cards: [
+        {
+          id: "apps",
+          title: t("console.settings.specs.integrations.appsTitle"),
+          rows: () => [
+            {
+              id: "stripe",
+              label: "Stripe", // i18n-ignore: product name
+              value: () => t("console.settings.specs.integrations.stripeValue"),
+              to: "/settings/payments",
+            },
+            {
+              id: "footbar",
+              label: "Footbar", // i18n-ignore: product name
+              value: () => t("console.settings.specs.integrations.footbarValue"),
+              to: "/settings/integrations/footbar",
+            },
+          ],
+        },
+        {
+          id: "api",
+          title: t("console.settings.specs.integrations.apiTitle"),
+          comingSoon: t("console.settings.specs.integrations.apiComingSoon"),
+        },
+      ],
+    },
+    seasons: {
+      id: "seasons",
+      title: t("console.settings.specs.seasons.title"),
+      description: t("console.settings.specs.seasons.description"),
+      defaults: () => ({ defaultCutoff: "12-31", waitlist: true }),
+      cards: [
+        {
+          id: "manage",
+          title: t("console.settings.specs.seasons.manageTitle"),
+          rows: () => [
+            {
+              id: "open",
+              label: t("console.settings.specs.seasons.manage"),
+              description: t("console.settings.specs.seasons.manageDescription"),
+              to: "/seasons",
+            },
+          ],
+        },
+        {
+          id: "defaults",
+          title: t("console.settings.specs.seasons.defaultsTitle"),
+          fields: () => [
+            text("defaultCutoff", t("console.settings.specs.seasons.defaultCutoff"), {
+              placeholder: "12-31",
+            }),
+            toggle("waitlist", t("console.settings.specs.seasons.waitlist")),
+          ],
+        },
+      ],
+    },
+    payments: {
+      id: "payments",
+      title: t("console.settings.specs.payments.title"),
+      description: t("console.settings.specs.payments.description"),
+      defaults: () => ({ methods: ["card", "apple_pay"] }),
+      cards: [
+        {
+          id: "stripe",
+          title: "Stripe", // i18n-ignore: product name
+          helper: t("console.settings.specs.payments.stripeHelper"),
+          rows: () => [
+            {
+              id: "connect",
+              label: t("console.settings.specs.payments.stripeAccount"),
+              value: () => t("common.comingSoon"),
+              description: t("console.settings.specs.payments.stripeAccountDescription"),
+            },
+          ],
+        },
+        {
+          id: "methods",
+          title: t("console.settings.specs.payments.methodsTitle"),
+          fields: () => [
+            many("methods", t("console.settings.specs.payments.accepted"), [
+              ["card", t("console.settings.specs.payments.cards")],
+              ["apple_pay", "Apple Pay"],
+              ["bank_transfer", t("console.settings.specs.payments.bankTransfer")],
+              ["cash", t("console.settings.specs.payments.cash")],
+            ]),
+          ],
+        },
+      ],
+    },
+    invoicing: {
+      id: "invoicing",
+      title: t("console.settings.specs.invoicing.title"),
+      description: t("console.settings.specs.invoicing.description"),
+      defaults: () => ({ showTaxNumber: true, zatca: false }),
+      cards: [
+        {
+          id: "tax",
+          title: t("console.settings.specs.invoicing.taxTitle"),
+          helper: t("console.settings.specs.invoicing.taxHelper"),
+          rows: ({ scope }) => [
+            {
+              id: "region",
+              label: t("console.settings.specs.invoicing.region"),
+              value: () =>
+                scope?.region ? `${scope.region.name} · ${scope.region.currency}` : "—",
+            },
+            {
+              id: "vat",
+              label: t("console.settings.specs.invoicing.vatRate"),
+              value: () => (scope?.region ? pct(scope.region.taxBps) : "—"),
+            },
+            {
+              id: "entity",
+              label: t("console.settings.specs.invoicing.entity"),
+              value: () => t("console.settings.specs.invoicing.entityValue"),
+              to: "/settings/organization",
+            },
+          ],
+          fields: () => [
+            toggle("showTaxNumber", t("console.settings.specs.invoicing.showTaxNumber")),
+          ],
+        },
+        {
+          id: "einvoicing",
+          title: t("console.settings.specs.invoicing.einvoicingTitle"),
+          helper: t("console.settings.specs.invoicing.einvoicingHelper"),
+          fields: ({ scope }) => [
+            toggle(
+              "zatca",
+              t("console.settings.specs.invoicing.zatca"),
+              scope?.region?.currency === "SAR"
+                ? undefined
+                : t("console.settings.specs.invoicing.zatcaSarOnly"),
+            ),
+          ],
+        },
+      ],
+    },
+    memberships: {
+      id: "memberships",
+      title: t("console.settings.specs.memberships.title"),
+      description: t("console.settings.specs.memberships.description"),
+      defaults: () => ({ siblingPct: 10, proration: "daily" }),
+      cards: [
+        {
+          id: "plans",
+          title: t("console.settings.specs.memberships.plansTitle"),
+          rows: () => [
+            {
+              id: "plans",
+              label: t("console.settings.specs.memberships.plansRow"),
+              to: "/finance/plans",
+            },
+          ],
+        },
+        {
+          id: "discounts",
+          title: t("console.settings.specs.memberships.discountsTitle"),
+          fields: () => [
+            num("siblingPct", t("console.settings.specs.memberships.siblingPct"), 0),
+            pick("proration", t("console.settings.specs.memberships.proration"), [
+              ["daily", t("console.settings.specs.memberships.prorateDaily")],
+              ["none", t("console.settings.specs.memberships.prorateNone")],
+              ["next", t("console.settings.specs.memberships.prorateNext")],
+            ]),
+          ],
+        },
+      ],
+    },
+    notifications: {
+      id: "notifications",
+      title: t("console.settings.specs.notifications.title"),
+      description: t("console.settings.specs.notifications.description"),
+      defaults: () => ({
+        sessionPush: true,
+        sessionEmail: false,
+        paymentEmail: true,
+        paymentPush: true,
+        reminderHours: 24,
+      }),
+      cards: [
+        {
+          id: "defaults",
+          title: t("console.settings.specs.notifications.defaultsTitle"),
+          helper: t("console.settings.specs.notifications.defaultsHelper"),
+          fields: () => [
+            toggle("sessionPush", t("console.settings.specs.notifications.sessionPush")),
+            toggle("sessionEmail", t("console.settings.specs.notifications.sessionEmail")),
+            toggle("paymentPush", t("console.settings.specs.notifications.paymentPush")),
+            toggle("paymentEmail", t("console.settings.specs.notifications.paymentEmail")),
+            num("reminderHours", t("console.settings.specs.notifications.reminderHours"), 1),
+          ],
+        },
+        {
+          id: "templates",
+          title: t("console.settings.specs.notifications.templatesTitle"),
+          rows: () =>
+            (
               [
-                ...new Set(
-                  structure.organizations.flatMap((o) =>
-                    o.branches.flatMap((b) => b.branch.sports),
+                [
+                  "session-reminder",
+                  t("console.settings.specs.notifications.template.sessionReminder"),
+                ],
+                [
+                  "session-cancelled",
+                  t("console.settings.specs.notifications.template.sessionCancelled"),
+                ],
+                [
+                  "invoice-issued",
+                  t("console.settings.specs.notifications.template.invoiceIssued"),
+                ],
+                [
+                  "payment-received",
+                  t("console.settings.specs.notifications.template.paymentReceived"),
+                ],
+                ["welcome", t("console.settings.specs.notifications.template.welcome")],
+              ] as const
+            ).map(([id, label]) => ({
+              id,
+              label,
+              value: () => "EN · AR",
+              drawer: {
+                title: label,
+                fields: [
+                  text("subjectEn", t("console.settings.specs.notifications.subjectEn"), {
+                    wide: true,
+                  }),
+                  text("subjectAr", t("console.settings.specs.notifications.subjectAr"), {
+                    wide: true,
+                  }),
+                ],
+              },
+            })),
+        },
+      ],
+    },
+    documents: {
+      id: "documents",
+      title: t("console.settings.specs.documents.title"),
+      description: t("console.settings.specs.documents.description"),
+      defaults: () => ({
+        docsYoung: ["birth_certificate", "medical"],
+        docsOlder: ["id", "medical"],
+        consents: ["photo", "medical", "transport"],
+      }),
+      cards: [
+        {
+          id: "required",
+          title: t("console.settings.specs.documents.requiredTitle"),
+          fields: () => [
+            many("docsYoung", t("console.settings.specs.documents.under12"), [
+              ["birth_certificate", t("console.settings.specs.documents.birthCertificate")],
+              ["id", t("console.settings.specs.documents.idPassport")],
+              ["medical", t("console.settings.specs.documents.medicalForm")],
+              ["insurance", t("console.settings.specs.documents.insurance")],
+            ]),
+            many("docsOlder", t("console.settings.specs.documents.over12"), [
+              ["id", t("console.settings.specs.documents.idPassport")],
+              ["medical", t("console.settings.specs.documents.medicalForm")],
+              ["insurance", t("console.settings.specs.documents.insurance")],
+            ]),
+          ],
+        },
+        {
+          id: "consents",
+          title: t("console.settings.specs.documents.consentsTitle"),
+          fields: () => [
+            many("consents", t("console.settings.specs.documents.consents"), [
+              ["photo", t("console.settings.specs.documents.consentPhoto")],
+              ["medical", t("console.settings.specs.documents.consentMedical")],
+              ["transport", t("console.settings.specs.documents.consentTransport")],
+              ["ai", t("console.settings.specs.documents.consentAi")],
+            ]),
+          ],
+        },
+        {
+          id: "groups",
+          title: t("console.settings.specs.documents.groupsTitle"),
+          helper: t("console.settings.specs.documents.groupsHelper", {
+            groups: AGE_GROUPS.map(([g]) => g).join(", "),
+          }),
+        },
+      ],
+    },
+    locations: {
+      id: "locations",
+      title: t("console.settings.specs.locations.title"),
+      description: t("console.settings.specs.locations.description"),
+      cards: [
+        {
+          id: "venues",
+          title: t("console.settings.specs.locations.venuesTitle"),
+          rows: ({ structure, scope }) =>
+            structure.organizations
+              .flatMap((o) => o.branches)
+              .filter((b) =>
+                !scope
+                  ? true
+                  : scope.kind === "organization"
+                    ? b.branch.organizationScopeId === scope.organizationId
+                    : b.branch.scopeId === scope.id,
+              )
+              .map((b) => ({
+                id: b.branch.scopeId,
+                label: b.branch.name,
+                description:
+                  b.branch.facilities.join(" · ") ||
+                  t("console.settings.specs.locations.noFacilities"),
+                value: () =>
+                  b.branch.capacity
+                    ? t("console.settings.specs.locations.capacity", { count: b.branch.capacity })
+                    : "—",
+                to: `/structure/branches/${b.branch.scopeId}`,
+              })),
+        },
+      ],
+    },
+    calendar: {
+      id: "calendar",
+      title: t("console.settings.specs.calendar.title"),
+      description: t("console.settings.specs.calendar.description"),
+      defaults: () => ({ staffFeed: true, familyFeed: true }),
+      cards: [
+        {
+          id: "feeds",
+          title: t("console.settings.specs.calendar.feedsTitle"),
+          helper: t("console.settings.specs.calendar.feedsHelper"),
+          fields: () => [
+            toggle("staffFeed", t("console.settings.specs.calendar.staffFeed")),
+            toggle("familyFeed", t("console.settings.specs.calendar.familyFeed")),
+          ],
+        },
+      ],
+    },
+    languages: {
+      id: "languages",
+      title: t("console.settings.specs.languages.title"),
+      description: t("console.settings.specs.languages.description"),
+      defaults: () => ({ languages: ["en", "ar"], defaultLanguage: "en" }),
+      cards: [
+        {
+          id: "langs",
+          title: t("console.settings.specs.languages.title"),
+          helper: t("console.settings.specs.languages.helper"),
+          fields: () => [
+            many("languages", t("console.settings.specs.languages.available"), [
+              ["en", t("console.settings.specs.languages.english")],
+              ["ar", t("console.settings.specs.languages.arabic")],
+            ]),
+            pick("defaultLanguage", t("console.settings.specs.languages.default"), [
+              ["en", t("console.settings.specs.languages.english")],
+              ["ar", t("console.settings.specs.languages.arabic")],
+            ]),
+          ],
+        },
+      ],
+    },
+    website: {
+      id: "website",
+      title: t("console.settings.specs.website.title"),
+      description: t("console.settings.specs.website.description"),
+      cards: [
+        {
+          id: "site",
+          title: t("console.settings.specs.website.siteTitle"),
+          helper: t("console.settings.specs.website.siteHelper"),
+          rows: ({ structure }) => [
+            {
+              id: "studio",
+              label: t("console.settings.specs.website.studio"),
+              value: () => t("console.settings.specs.website.studioValue"),
+            },
+            {
+              id: "programmes",
+              label: t("console.settings.specs.website.programmes"),
+              value: () =>
+                [
+                  ...new Set(
+                    structure.organizations.flatMap((o) =>
+                      o.branches.flatMap((b) => b.branch.sports),
+                    ),
                   ),
-                ),
-              ]
-                .map((k) => sport(k).name)
-                .join(", "),
-          },
-        ],
-      },
-    ],
-  },
-  policies: {
-    id: "policies",
-    title: "Policies",
-    description: "Shown at registration and linked from every invoice.",
-    cards: [
-      {
-        id: "docs",
-        title: "Policies",
-        fields: () => [
-          { name: "terms", label: "Terms of membership", kind: "textarea" },
-          { name: "refund", label: "Refund policy", kind: "textarea" },
-          { name: "privacy", label: "Privacy notice", kind: "textarea" },
-        ],
-      },
-    ],
-  },
-};
+                ]
+                  .map((k) => sport(k).name)
+                  .join(", "),
+            },
+          ],
+        },
+      ],
+    },
+    policies: {
+      id: "policies",
+      title: t("console.settings.specs.policies.title"),
+      description: t("console.settings.specs.policies.description"),
+      cards: [
+        {
+          id: "docs",
+          title: t("console.settings.specs.policies.title"),
+          fields: () => [
+            { name: "terms", label: t("console.settings.specs.policies.terms"), kind: "textarea" },
+            {
+              name: "refund",
+              label: t("console.settings.specs.policies.refund"),
+              kind: "textarea",
+            },
+            {
+              name: "privacy",
+              label: t("console.settings.specs.policies.privacy"),
+              kind: "textarea",
+            },
+          ],
+        },
+      ],
+    },
+  };
+}

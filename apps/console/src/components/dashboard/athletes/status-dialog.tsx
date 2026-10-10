@@ -1,4 +1,5 @@
 import type { AthleteStatusAction } from "@academorix/domain";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   AlertDialog,
   Button,
@@ -10,6 +11,8 @@ import {
 } from "@heroui/react";
 import { useEffect, useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { describeError } from "../refine/http-error";
 
 /*
@@ -18,24 +21,23 @@ import { describeError } from "../refine/http-error";
  * athlete's lifecycle history and shown on the timeline.
  */
 
-export const STATUS_ACTION_LABEL: Readonly<Record<AthleteStatusAction, string>> = {
-  suspend: "Suspend",
-  reactivate: "Reactivate",
-  archive: "Archive",
+/** Catalog keys — translate with `t()`. */
+export const STATUS_ACTION_LABEL: Readonly<Record<AthleteStatusAction, AcademorixMessageKey>> = {
+  suspend: "console.athletes.statusAction.suspend",
+  reactivate: "console.athletes.statusAction.reactivate",
+  archive: "console.athletes.statusAction.archive",
 };
 
-export const STATUS_ACTION_PAST: Readonly<Record<AthleteStatusAction, string>> = {
-  suspend: "Suspended",
-  reactivate: "Reactivated",
-  archive: "Archived",
+export const STATUS_ACTION_PAST: Readonly<Record<AthleteStatusAction, AcademorixMessageKey>> = {
+  suspend: "console.athletes.statusAction.suspended",
+  reactivate: "console.athletes.statusAction.reactivated",
+  archive: "console.athletes.statusAction.archived",
 };
 
-const BODY: Readonly<Record<AthleteStatusAction, string>> = {
-  suspend:
-    "Suspended athletes stay on their teams' records but show as suspended until someone reactivates them.",
-  reactivate: "They return to active lists and rosters.",
-  archive:
-    "They leave rosters and active lists and their active enrollments end today. Their history stays, and they can be reactivated later.",
+const BODY: Readonly<Record<AthleteStatusAction, AcademorixMessageKey>> = {
+  suspend: "console.athletes.statusAction.suspendBody",
+  reactivate: "console.athletes.statusAction.reactivateBody",
+  archive: "console.athletes.statusAction.archiveBody",
 };
 
 export function StatusActionDialog({
@@ -55,6 +57,7 @@ export function StatusActionDialog({
   /** Resolve to close; throw to keep the dialog open with the error shown. */
   onConfirm: (reason: string) => Promise<void>;
 }) {
+  const t = useT();
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -69,7 +72,7 @@ export function StatusActionDialog({
   }, [isOpen]);
 
   if (!action) return null;
-  const label = STATUS_ACTION_LABEL[action];
+  const label = t(STATUS_ACTION_LABEL[action]);
   const missing = reasonRequired && !reason.trim();
   const danger = action !== "reactivate";
 
@@ -95,11 +98,11 @@ export function StatusActionDialog({
           <AlertDialog.Header>
             <AlertDialog.Icon status={danger ? "danger" : "accent"} />
             <AlertDialog.Heading>
-              {label} {subject}?
+              {t("console.athletes.statusAction.heading", { action: label, subject })}
             </AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
-            <p className="text-sm text-muted">{BODY[action]}</p>
+            <p className="text-sm text-muted">{t(BODY[action])}</p>
             {action !== "reactivate" ? (
               <TextField
                 className="w-full"
@@ -109,10 +112,10 @@ export function StatusActionDialog({
                 value={reason}
                 onChange={setReason}
               >
-                <Label>Reason</Label>
+                <Label>{t("console.athletes.statusAction.reason")}</Label>
                 <TextArea className="w-full" rows={3} />
-                <Description>Recorded on the athlete&apos;s history.</Description>
-                <FieldError>Give a reason</FieldError>
+                <Description>{t("console.athletes.statusAction.reasonHint")}</Description>
+                <FieldError>{t("console.athletes.statusAction.reasonRequired")}</FieldError>
               </TextField>
             ) : null}
             {error ? (
@@ -123,7 +126,7 @@ export function StatusActionDialog({
           </AlertDialog.Body>
           <AlertDialog.Footer>
             <Button slot="close" variant="tertiary">
-              Cancel
+              {t("console.athletes.common.cancel")}
             </Button>
             <Button
               isPending={busy}

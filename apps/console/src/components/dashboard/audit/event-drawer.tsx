@@ -7,6 +7,8 @@ import { notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
 import { useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { errorMessage } from "../crud/use-resource";
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import {
@@ -35,9 +37,10 @@ export function AuditEventDrawer({
   canReveal: AuditRevealGrant;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   return (
     <OverlaySheet
-      ariaLabel="Audit event"
+      ariaLabel={t("console.finance.audit.event.ariaLabel")}
       isOpen={event !== null}
       size="md"
       onOpenChange={onOpenChange}
@@ -51,6 +54,7 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
   const [shown, setShown] = useState<AuditEventView>(event);
   const [reason, setReason] = useState("");
   const reveal = useRevealAuditEvent();
+  const t = useT();
 
   const mayReveal =
     shown.redacted &&
@@ -60,11 +64,13 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
   const doReveal = async () => {
     try {
       setShown(await reveal.mutateAsync({ eventId: event.id, reason: reason.trim() }));
-      notify.success("Values revealed", {
-        description: "Your reveal was recorded in the audit log.",
+      notify.success(t("console.finance.audit.event.revealed"), {
+        description: t("console.finance.audit.event.revealedHint"),
       });
     } catch (e) {
-      notify.danger("Couldn't reveal", { description: errorMessage(e) });
+      notify.danger(t("console.finance.audit.event.revealFailed"), {
+        description: errorMessage(e),
+      });
     }
   };
 
@@ -86,22 +92,31 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
         <DrawerFacts
           items={[
             {
-              label: "Who",
-              value: `${shown.actor.name} · ${roleLabel(shown.actor.role)}${
-                shown.actor.onBehalfOf ? ` (for ${shown.actor.onBehalfOf.name})` : ""
+              label: t("console.finance.audit.event.who"),
+              value: `${shown.actor.name} · ${roleLabel(t, shown.actor.role)}${
+                shown.actor.onBehalfOf
+                  ? ` ${t("console.finance.audit.event.onBehalfOf", { name: shown.actor.onBehalfOf.name })}`
+                  : ""
               }`,
               wide: true,
             },
-            { label: "Record", value: targetLabel(shown), wide: true },
-            { label: "Scope", value: shown.scopePath },
             {
-              label: "Kept for",
-              value: `${RETENTION_CLASSES[shown.retention].label} · until ${shown.retainUntil.slice(0, 10)}`,
+              label: t("console.finance.audit.event.record"),
+              value: targetLabel(shown),
+              wide: true,
+            },
+            { label: t("console.finance.audit.event.scope"), value: shown.scopePath },
+            {
+              label: t("console.finance.audit.event.keptFor"),
+              value: t("console.finance.audit.event.keptUntil", {
+                label: RETENTION_CLASSES[shown.retention].label,
+                date: shown.retainUntil.slice(0, 10),
+              }),
             },
             ...(shown.reason
               ? [
                   {
-                    label: "Reason",
+                    label: t("console.finance.audit.event.reason"),
                     value: shown.reasonMasked ? <Masked /> : shown.reason,
                     wide: true,
                   },
@@ -110,19 +125,25 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
           ]}
         />
 
-        <DrawerSection title={`Changes (${shown.changes.length})`}>
+        <DrawerSection
+          title={t("console.finance.audit.event.changes", { count: shown.changes.length })}
+        >
           {shown.changes.length === 0 ? (
-            <p className="type-small text-muted">
-              No field changes — this event records an action or a read.
-            </p>
+            <p className="type-small text-muted">{t("console.finance.audit.event.noChanges")}</p>
           ) : (
             <div className="overflow-x-auto rounded-md border border-separator">
               <table className="w-full min-w-[420px] text-sm">
                 <thead className="bg-surface-secondary text-muted">
                   <tr>
-                    <th className="px-3 py-2 text-start font-medium">Field</th>
-                    <th className="px-3 py-2 text-start font-medium">Before</th>
-                    <th className="px-3 py-2 text-start font-medium">After</th>
+                    <th className="px-3 py-2 text-start font-medium">
+                      {t("console.finance.audit.event.field")}
+                    </th>
+                    <th className="px-3 py-2 text-start font-medium">
+                      {t("console.finance.audit.event.before")}
+                    </th>
+                    <th className="px-3 py-2 text-start font-medium">
+                      {t("console.finance.audit.event.after")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -142,7 +163,7 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
                           !c.masked && "text-danger line-through decoration-danger/40",
                         )}
                       >
-                        {c.masked ? <Masked /> : formatAuditValue(c.before)}
+                        {c.masked ? <Masked /> : formatAuditValue(t, c.before)}
                       </td>
                       <td
                         className={clsx(
@@ -150,7 +171,7 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
                           !c.masked && "text-success",
                         )}
                       >
-                        {c.masked ? <Masked /> : formatAuditValue(c.after)}
+                        {c.masked ? <Masked /> : formatAuditValue(t, c.after)}
                       </td>
                     </tr>
                   ))}
@@ -161,7 +182,7 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
         </DrawerSection>
 
         {shown.redacted ? (
-          <DrawerSection title="Hidden values">
+          <DrawerSection title={t("console.finance.audit.event.hiddenValues")}>
             {mayReveal ? (
               <form
                 className="space-y-2"
@@ -171,10 +192,10 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
                 }}
               >
                 <TextField className="w-full" value={reason} onChange={setReason}>
-                  <Label>Why do you need to see these values?</Label>
+                  <Label>{t("console.finance.audit.event.reasonLabel")}</Label>
                   <Input
                     className="w-full"
-                    placeholder="e.g. Guardian asked what changed on the medical card"
+                    placeholder={t("console.finance.audit.event.reasonPlaceholder")}
                   />
                 </TextField>
                 <Button
@@ -185,41 +206,54 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
                   variant="secondary"
                 >
                   <Eye aria-hidden className="size-4" />
-                  Reveal values
+                  {t("console.finance.audit.event.reveal")}
                 </Button>
               </form>
             ) : (
               <p className="type-small text-muted">
-                {shown.revealable ? FIELD_CLASS_LABELS[shown.revealable] : "Some"} values are
-                hidden. Revealing them needs the “
-                {shown.revealable === "special"
-                  ? "Reveal special-category data"
-                  : "Reveal personal data"}
-                ” permission.
+                {t(
+                  shown.revealable
+                    ? "console.finance.audit.event.hiddenNote"
+                    : "console.finance.audit.event.hiddenNoteSome",
+                  {
+                    kind: shown.revealable ? FIELD_CLASS_LABELS[shown.revealable] : "",
+                    permission: t(
+                      shown.revealable === "special"
+                        ? "console.finance.audit.event.permSpecial"
+                        : "console.finance.audit.event.permPersonal",
+                    ),
+                  },
+                )}
               </p>
             )}
           </DrawerSection>
         ) : null}
 
-        <DrawerSection title="Trail">
+        <DrawerSection title={t("console.finance.audit.event.trail")}>
           <DrawerFacts
             items={[
-              { label: "Request", value: <code className="text-xs">{shown.requestId}</code> },
               {
-                label: "Idempotency key",
+                label: t("console.finance.audit.event.request"),
+                value: <code className="text-xs">{shown.requestId}</code>,
+              },
+              {
+                label: t("console.finance.audit.event.idempotencyKey"),
                 value: <code className="text-xs">{shown.idempotencyKey ?? "—"}</code>,
               },
               {
-                label: "IP (hashed)",
+                label: t("console.finance.audit.event.ipHash"),
                 value: <code className="text-xs">{shown.ipHash?.slice(0, 12) ?? "—"}</code>,
               },
               {
-                label: "Device (hashed)",
+                label: t("console.finance.audit.event.deviceHash"),
                 value: <code className="text-xs">{shown.uaHash?.slice(0, 12) ?? "—"}</code>,
               },
-              { label: "Hash", value: <code className="text-xs">{shown.hash.slice(0, 16)}…</code> },
               {
-                label: "Previous",
+                label: t("console.finance.audit.event.hash"),
+                value: <code className="text-xs">{shown.hash.slice(0, 16)}…</code>,
+              },
+              {
+                label: t("console.finance.audit.event.previous"),
                 value: <code className="text-xs">{shown.prevHash.slice(0, 16)}…</code>,
               },
             ]}
@@ -231,10 +265,11 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
 }
 
 function Masked() {
+  const t = useT();
   return (
     <span className="inline-flex items-center gap-1 text-muted">
       <Lock aria-hidden className="size-3" />
-      <span aria-label="Hidden">••••••</span>
+      <span aria-label={t("console.finance.audit.event.hidden")}>••••••</span>
     </span>
   );
 }

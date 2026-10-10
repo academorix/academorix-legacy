@@ -34,17 +34,32 @@ import { ErrorNote, RowsSkeleton } from "../ui";
  * edited in Settings › Memberships. Workspace roles only (coaches never open /finance).
  */
 
+/** Placeholders the description's links are spliced into. */
+const FINANCE_SLOT = "⟪finance⟫";
+const SETTINGS_SLOT = "⟪settings⟫";
+const SLOT_SPLIT = /(⟪finance⟫|⟪settings⟫)/;
+
 type Pending =
   | { kind: "pause"; row: MembershipRow }
   | { kind: "cancel"; row: MembershipRow }
   | { kind: "plan"; row: MembershipRow }
   | null;
 
-const cadenceLabel = (c: string) =>
-  c === "monthly" ? "month" : c === "termly" ? "term" : c === "annual" ? "year" : c;
+type Translate = ReturnType<typeof useT>;
+
+const cadenceLabel = (t: Translate, c: string) =>
+  t.dynamic(`console.finance.memberships.cadence.${c}`, c);
+
+/** "{price} / {cadence}" — the plan's price per billing period. */
+const priceLabel = (t: Translate, price: Money, cadence: string) =>
+  t("console.finance.memberships.pricePer", {
+    price: formatMoney(price),
+    cadence: cadenceLabel(t, cadence),
+  });
 
 /** Row actions + their dialogs, shared by the list and the drawer. */
 function useMembershipActions() {
+  const t = useT();
   const update = useAdminUpdateMembership();
   const [pending, setPending] = useState<Pending>(null);
   const run = async (row: MembershipRow, change: MembershipChange, done: string) => {
@@ -57,38 +72,45 @@ function useMembershipActions() {
   const actions: RowAction<MembershipRow>[] = [
     {
       id: "pause",
-      label: "Pause",
+      label: t("console.finance.memberships.action.pause"),
       onAction: (r) =>
         r.can.pause
           ? setPending({ kind: "pause", row: r })
           : why(
-              `A ${MEMBERSHIP_LABEL(r.membership.status).toLowerCase()} membership can't be paused.`,
+              t("console.finance.memberships.why.cantPause", {
+                status: MEMBERSHIP_LABEL(r.membership.status).toLowerCase(),
+              }),
             ),
     },
     {
       id: "resume",
-      label: "Resume",
+      label: t("console.finance.memberships.action.resume"),
       onAction: (r) =>
         r.can.resume
-          ? run(r, { kind: "resume" }, "Membership resumed").catch((e: unknown) =>
-              notify.danger("Couldn't resume", { description: errorMessage(e) }),
+          ? run(r, { kind: "resume" }, t("console.finance.memberships.toast.resumed")).catch(
+              (e: unknown) =>
+                notify.danger(t("console.finance.memberships.toast.resumeFailed"), {
+                  description: errorMessage(e),
+                }),
             )
-          : why("Only a paused membership can be resumed."),
+          : why(t("console.finance.memberships.why.cantResume")),
     },
     {
       id: "plan",
-      label: "Change plan",
+      label: t("console.finance.memberships.action.changePlan"),
       onAction: (r) =>
         r.can.changePlan
           ? setPending({ kind: "plan", row: r })
-          : why("A cancelled membership can't change plan."),
+          : why(t("console.finance.memberships.why.cantChangePlan")),
     },
     {
       id: "cancel",
-      label: "Cancel membership",
+      label: t("console.finance.memberships.action.cancel"),
       tone: "danger",
       onAction: (r) =>
-        r.can.cancel ? setPending({ kind: "cancel", row: r }) : why("It's already cancelled."),
+        r.can.cancel
+          ? setPending({ kind: "cancel", row: r })
+          : why(t("console.finance.memberships.why.alreadyCancelled")),
     },
   ];
   return { actions, pending, setPending, run };
@@ -105,19 +127,28 @@ function MembershipDialogs({
   setPending: (p: Pending) => void;
   run: (row: MembershipRow, change: MembershipChange, done: string) => Promise<MembershipRow>;
 }) {
+  const t = useT();
   const [atPeriodEnd, setAtPeriodEnd] = useState(true);
   const close = (o: boolean) => !o && setPending(null);
   return (
     <>
       <ReasonDialog
-        body="Billing stops until it's resumed; the family keeps their place. Nothing is refunded."
-        confirmLabel="Pause membership"
+        body={t("console.finance.memberships.pause.body")}
+        confirmLabel={t("console.finance.memberships.pause.confirm")}
         isOpen={pending?.kind === "pause"}
-        title={pending?.kind === "pause" ? `Pause ${pending.row.athlete.name}'s membership?` : ""}
+        title={
+          pending?.kind === "pause"
+            ? t("console.finance.memberships.pause.title", { name: pending.row.athlete.name })
+            : ""
+        }
         tone="default"
         onConfirm={(reason) =>
           pending
-            ? run(pending.row, { kind: "pause", reason }, "Membership paused")
+            ? run(
+                pending.row,
+                { kind: "pause", reason },
+                t("console.finance.memberships.toast.paused"),
+              )
             : Promise.resolve()
         }
         onOpenChange={close}
@@ -125,25 +156,33 @@ function MembershipDialogs({
       <ReasonDialog
         body={
           atPeriodEnd
-            ? "It stays active until the end of the current period, then stops renewing."
-            : "It ends today and stops renewing. Open invoices stay in Finance."
+            ? t("console.finance.memberships.cancel.bodyPeriodEnd")
+            : t("console.finance.memberships.cancel.bodyNow")
         }
-        confirmLabel="Cancel membership"
+        confirmLabel={t("console.finance.memberships.action.cancel")}
         extra={
           <Switch isSelected={atPeriodEnd} onChange={setAtPeriodEnd}>
             <Switch.Control>
               <Switch.Thumb />
             </Switch.Control>
             <Switch.Content>
-              <Label>At the end of the period</Label>
+              <Label>{t("console.finance.memberships.cancel.atPeriodEnd")}</Label>
             </Switch.Content>
           </Switch>
         }
         isOpen={pending?.kind === "cancel"}
-        title={pending?.kind === "cancel" ? `Cancel ${pending.row.athlete.name}'s membership?` : ""}
+        title={
+          pending?.kind === "cancel"
+            ? t("console.finance.memberships.cancel.title", { name: pending.row.athlete.name })
+            : ""
+        }
         onConfirm={(reason) =>
           pending
-            ? run(pending.row, { kind: "cancel", atPeriodEnd, reason }, "Membership cancelled")
+            ? run(
+                pending.row,
+                { kind: "cancel", atPeriodEnd, reason },
+                t("console.finance.memberships.toast.cancelled"),
+              )
             : Promise.resolve()
         }
         onOpenChange={(o) => {
@@ -152,7 +191,7 @@ function MembershipDialogs({
         }}
       />
       <OverlaySheet
-        ariaLabel="Change plan"
+        ariaLabel={t("console.finance.memberships.action.changePlan")}
         isOpen={pending?.kind === "plan"}
         size="sm"
         onOpenChange={close}
@@ -176,6 +215,7 @@ function ChangePlan({
   run: (row: MembershipRow, change: MembershipChange, done: string) => Promise<MembershipRow>;
   onDone: () => void;
 }) {
+  const t = useT();
   const [planId, setPlanId] = useState<string | null>(row.pendingPlan?.id ?? null);
   const [busy, setBusy] = useState(false);
   const options = board.plans
@@ -183,32 +223,50 @@ function ChangePlan({
     .map((p) => ({
       id: p.id,
       label: p.name,
-      description: `${formatMoney(p.price)} / ${cadenceLabel(p.cadence)}${p.teamId ? " · team plan" : ""}`,
+      description: `${priceLabel(t, p.price, p.cadence)}${
+        p.teamId ? ` · ${t("console.finance.memberships.plan.teamPlan")}` : ""
+      }`,
     }));
   return (
     <ResourceDrawer
       primary={{
-        label: busy ? "Saving…" : "Change from next period",
+        label: busy
+          ? t("console.finance.memberships.plan.saving")
+          : t("console.finance.memberships.plan.submit"),
         isDisabled: busy || !planId,
         onPress: () => {
           setBusy(true);
-          run(row, { kind: "change_plan", planId: planId as Id<"plan"> }, "Plan change scheduled")
+          run(
+            row,
+            { kind: "change_plan", planId: planId as Id<"plan"> },
+            t("console.finance.memberships.toast.planScheduled"),
+          )
             .then(onDone)
             .catch((e: unknown) =>
-              notify.danger("Couldn't change the plan", { description: errorMessage(e) }),
+              notify.danger(t("console.finance.memberships.toast.planFailed"), {
+                description: errorMessage(e),
+              }),
             )
             .finally(() => setBusy(false));
         },
       }}
-      subtitle={`${row.athlete.name} · now on ${row.plan.name}`}
-      title="Change plan"
+      subtitle={t("console.finance.memberships.plan.subtitle", {
+        name: row.athlete.name,
+        plan: row.plan.name,
+      })}
+      title={t("console.finance.memberships.action.changePlan")}
     >
       <div className="space-y-4">
-        <EnumCombobox label="New plan" options={options} value={planId} onChange={setPlanId} />
+        <EnumCombobox
+          label={t("console.finance.memberships.plan.newPlan")}
+          options={options}
+          value={planId}
+          onChange={setPlanId}
+        />
         <p className="type-small text-muted">
-          The new plan starts with the next period
-          {row.renewalOn ? ` (${formatDate(row.renewalOn)})` : ""}. Nothing is charged now — the
-          next invoice uses the new price.
+          {row.renewalOn
+            ? t("console.finance.memberships.plan.noteDated", { date: formatDate(row.renewalOn) })
+            : t("console.finance.memberships.plan.note")}
         </p>
       </div>
     </ResourceDrawer>
@@ -242,7 +300,7 @@ export function MembershipsView() {
     () => [
       {
         id: "athlete",
-        header: "Athlete",
+        header: t("console.finance.memberships.col.athlete"),
         isPrimary: true,
         sortable: true,
         value: (r) => r.athlete.name,
@@ -250,14 +308,15 @@ export function MembershipsView() {
           <span className="block min-w-0">
             <span className="block truncate font-semibold">{r.athlete.name}</span>
             <span className="type-small block truncate text-muted">
-              {[r.teamName, r.branchName].filter(Boolean).join(" · ") || "No team"}
+              {[r.teamName, r.branchName].filter(Boolean).join(" · ") ||
+                t("console.finance.memberships.noTeam")}
             </span>
           </span>
         ),
       },
       {
         id: "plan",
-        header: "Plan",
+        header: t("console.finance.memberships.col.plan"),
         sortable: true,
         card: "subtitle",
         value: (r) => r.plan.name,
@@ -266,15 +325,15 @@ export function MembershipsView() {
             <span className="block truncate">{r.plan.name}</span>
             <span className="type-small block truncate text-muted">
               {r.pendingPlan
-                ? `→ ${r.pendingPlan.name} next period`
-                : `${formatMoney(r.plan.price)} / ${cadenceLabel(r.plan.cadence)}`}
+                ? t("console.finance.memberships.nextPeriodPlan", { plan: r.pendingPlan.name })
+                : priceLabel(t, r.plan.price, r.plan.cadence)}
             </span>
           </span>
         ),
       },
       {
         id: "status",
-        header: "Status",
+        header: t("console.finance.memberships.col.status"),
         sortable: true,
         card: "status",
         value: (r) => MEMBERSHIP_LABEL(r.membership.status),
@@ -282,22 +341,25 @@ export function MembershipsView() {
           <span className="flex flex-wrap gap-1">
             <MembershipChip status={r.membership.status} />
             {r.membership.cancelAtPeriodEnd ? (
-              <span className="type-small text-muted">ends at period end</span>
+              <span className="type-small text-muted">
+                {t("console.finance.memberships.endsAtPeriodEnd")}
+              </span>
             ) : null}
           </span>
         ),
       },
       {
         id: "renewal",
-        header: "Renews",
+        header: t("console.finance.memberships.col.renews"),
         sortable: true,
         card: "field",
         value: (r) => r.renewalOn ?? "",
         cell: (r) =>
           r.renewalOn ? (
             <span className="whitespace-nowrap tabular-nums">
-              {r.membership.cancelAtPeriodEnd ? "Ends " : ""}
-              {formatDate(r.renewalOn)}
+              {r.membership.cancelAtPeriodEnd
+                ? t("console.finance.memberships.endsOn", { date: formatDate(r.renewalOn) })
+                : formatDate(r.renewalOn)}
             </span>
           ) : (
             <span className="text-muted">—</span>
@@ -305,14 +367,14 @@ export function MembershipsView() {
       },
       {
         id: "payer",
-        header: "Payer",
+        header: t("console.finance.memberships.col.payer"),
         card: "field",
         sortable: true,
         value: (r) => r.payer.name,
       },
       {
         id: "balance",
-        header: "Balance",
+        header: t("console.finance.memberships.col.balance"),
         align: "end",
         sortable: true,
         card: "field",
@@ -325,7 +387,7 @@ export function MembershipsView() {
           ),
       },
     ],
-    [],
+    [t],
   );
 
   const by = (s: string) => rows.filter((r) => r.membership.status === s).length;
@@ -340,21 +402,29 @@ export function MembershipsView() {
         count={board.data ? rows.length : null}
         description={
           <>
-            Every athlete&apos;s membership — plan, status, renewal, payer and what&apos;s owed.
-            Pausing, cancelling and plan changes never charge or refund; invoices stay in{" "}
-            <Link className="text-link" to="/finance">
-              Finance
-            </Link>
-            . Edit the plans themselves in{" "}
-            <Link className="text-link" to="/settings/memberships">
-              Settings › Memberships
-            </Link>
-            .
+            {t("console.finance.memberships.description", {
+              finance: FINANCE_SLOT,
+              settings: SETTINGS_SLOT,
+            })
+              .split(SLOT_SPLIT)
+              .map((part, i) =>
+                part === FINANCE_SLOT ? (
+                  <Link key={i} className="text-link" to="/finance">
+                    {t("console.finance.memberships.descriptionFinance")}
+                  </Link>
+                ) : part === SETTINGS_SLOT ? (
+                  <Link key={i} className="text-link" to="/settings/memberships">
+                    {t("console.finance.memberships.descriptionSettings")}
+                  </Link>
+                ) : (
+                  part
+                ),
+              )}
           </>
         }
         module="M7"
         status="live"
-        title="Memberships"
+        title={t("console.finance.memberships.title")}
       />
       {board.isError ? (
         <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
@@ -363,7 +433,11 @@ export function MembershipsView() {
       ) : (
         <KpiStrip label={t("console.analytics.list.memberships")}>
           <MetricKpi
-            detail={by("trialing") ? `${by("trialing")} on trial` : undefined}
+            detail={
+              by("trialing")
+                ? t("console.finance.memberships.kpi.onTrial", { count: by("trialing") })
+                : undefined
+            }
             label={MEMBERSHIP_LABEL("active")}
             value={by("active")}
             {...toggle("active")}
@@ -381,10 +455,14 @@ export function MembershipsView() {
           />
           <MetricKpi
             currency={owedCurrencies.length === 1 ? owedCurrencies[0] : undefined}
-            detail={owed.length ? `${owed.length} with a balance` : "Nothing owed"}
+            detail={
+              owed.length
+                ? t("console.finance.memberships.kpi.withBalance", { count: owed.length })
+                : t("console.finance.memberships.nothingOwed")
+            }
             display={owedCurrencies.length > 1 ? moneyTotals(owed) : undefined}
             kind="money"
-            label="Owed"
+            label={t("console.finance.memberships.kpi.owed")}
             tone={owed.length ? "warning" : undefined}
             value={owed.length ? owed.reduce((a, m) => a + m.amountMinor, 0) : null}
             {...filterToggle(balance, setBalance)("owing")}
@@ -392,19 +470,19 @@ export function MembershipsView() {
         </KpiStrip>
       )}
       <ResourceTable<MembershipRow>
-        ariaLabel="Memberships"
+        ariaLabel={t("console.finance.memberships.title")}
         columns={columns}
         csvFilename="memberships"
         empty={{
-          title: "No memberships yet",
-          description: "Memberships start when an athlete is registered onto a plan.",
+          title: t("console.finance.memberships.empty.title"),
+          description: t("console.finance.memberships.empty.description"),
           illustration: "payment",
         }}
         filters={[
           {
             id: "status",
-            label: "Status",
-            allLabel: "Any status",
+            label: t("console.finance.memberships.filter.status"),
+            allLabel: t("console.finance.memberships.filter.anyStatus"),
             options: (["active", "trialing", "past_due", "paused", "cancelled"] as const).map(
               (s) => ({
                 id: s,
@@ -417,17 +495,17 @@ export function MembershipsView() {
           },
           {
             id: "balance",
-            label: "Balance",
-            allLabel: "Any balance",
-            options: [{ id: "owing", label: "Owing" }],
+            label: t("console.finance.memberships.filter.balance"),
+            allLabel: t("console.finance.memberships.filter.anyBalance"),
+            options: [{ id: "owing", label: t("console.finance.memberships.filter.owing") }],
             match: (r, v) => v !== "owing" || !!r.balance?.amountMinor,
             value: balance,
             onChange: setBalance,
           },
           {
             id: "plan",
-            label: "Plan",
-            allLabel: "All plans",
+            label: t("console.finance.memberships.filter.plan"),
+            allLabel: t("console.finance.memberships.filter.allPlans"),
             options: plans.map((p) => ({ id: p.id, label: p.name })),
             match: (r, v) => r.plan.id === v,
           },
@@ -435,8 +513,8 @@ export function MembershipsView() {
             ? [
                 {
                   id: "branch",
-                  label: "Branch",
-                  allLabel: "All branches",
+                  label: t("console.finance.memberships.filter.branch"),
+                  allLabel: t("console.finance.memberships.filter.allBranches"),
                   options: branches.map((b) => ({ id: b, label: b })),
                   match: (r: MembershipRow, v: string) => r.branchName === v,
                 },
@@ -447,7 +525,7 @@ export function MembershipsView() {
         resource={resource}
         rowActions={board.data?.can.manage ? actions : []}
         search={(r) => `${r.athlete.name} ${r.payer.name} ${r.payer.email} ${r.plan.name}`}
-        searchPlaceholder="Athlete, payer or plan"
+        searchPlaceholder={t("console.finance.memberships.search")}
         selectable={false}
         onView={(r) => void navigate(r.membership.id)}
       />
@@ -459,51 +537,77 @@ export function MembershipsView() {
 // --- drawer ---------------------------------------------------------------------------------
 
 export function MembershipRoute() {
+  const t = useT();
   const { membershipId } = useParams();
   const board = useAdminMemberships();
   const { pending, setPending, run } = useMembershipActions();
   const row = board.data?.rows.find((r) => r.membership.id === membershipId);
   const resume = async (r: MembershipRow) => {
     try {
-      await run(r, { kind: "resume" }, "Membership resumed");
+      await run(r, { kind: "resume" }, t("console.finance.memberships.toast.resumed"));
     } catch (e) {
-      notify.danger("Couldn't resume", { description: errorMessage(e) });
+      notify.danger(t("console.finance.memberships.toast.resumeFailed"), {
+        description: errorMessage(e),
+      });
     }
   };
 
   return (
-    <RouteDrawer ariaLabel={row?.athlete.name ?? "Membership"} size="md">
+    <RouteDrawer
+      ariaLabel={row?.athlete.name ?? t("console.finance.memberships.drawer.membership")}
+      size="md"
+    >
       {board.isError ? (
-        <ResourceDrawer hideCancel title="Membership">
+        <ResourceDrawer hideCancel title={t("console.finance.memberships.drawer.membership")}>
           <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
         </ResourceDrawer>
       ) : !row ? (
-        <ResourceDrawer hideCancel title={board.isPending ? "Loading…" : "Membership not found"}>
+        <ResourceDrawer
+          hideCancel
+          title={
+            board.isPending
+              ? t("console.finance.memberships.drawer.loadingTitle")
+              : t("console.finance.memberships.drawer.notFound")
+          }
+        >
           {board.isPending ? (
-            <RowsSkeleton label="Loading membership" rows={4} />
+            <RowsSkeleton label={t("console.finance.memberships.drawer.loading")} rows={4} />
           ) : (
-            <p className="type-small text-muted">This membership isn&apos;t in your workspace.</p>
+            <p className="type-small text-muted">
+              {t("console.finance.memberships.drawer.notInWorkspace")}
+            </p>
           )}
         </ResourceDrawer>
       ) : (
         <ResourceDrawer
-          cancelLabel="Close"
+          cancelLabel={t("console.finance.memberships.drawer.close")}
           meta={<MembershipChip status={row.membership.status} />}
           primary={
             row.can.resume
-              ? { label: "Resume", onPress: () => void resume(row) }
+              ? {
+                  label: t("console.finance.memberships.action.resume"),
+                  onPress: () => void resume(row),
+                }
               : row.can.pause
-                ? { label: "Pause", onPress: () => setPending({ kind: "pause", row }) }
+                ? {
+                    label: t("console.finance.memberships.action.pause"),
+                    onPress: () => setPending({ kind: "pause", row }),
+                  }
                 : undefined
           }
           secondary={[
             ...(row.can.changePlan
-              ? [{ label: "Change plan", onPress: () => setPending({ kind: "plan", row }) }]
+              ? [
+                  {
+                    label: t("console.finance.memberships.action.changePlan"),
+                    onPress: () => setPending({ kind: "plan", row }),
+                  },
+                ]
               : []),
             ...(row.can.cancel
               ? [
                   {
-                    label: "Cancel membership",
+                    label: t("console.finance.memberships.action.cancel"),
                     variant: "danger-soft" as const,
                     onPress: () => setPending({ kind: "cancel", row }),
                   },
@@ -516,29 +620,31 @@ export function MembershipRoute() {
           <div className="space-y-6">
             <DrawerFacts
               items={[
-                { label: "Plan", value: row.plan.name },
+                { label: t("console.finance.memberships.drawer.plan"), value: row.plan.name },
                 {
-                  label: "Price",
-                  value: `${formatMoney(row.plan.price)} / ${cadenceLabel(row.plan.cadence)}`,
+                  label: t("console.finance.memberships.drawer.price"),
+                  value: priceLabel(t, row.plan.price, row.plan.cadence),
                 },
                 {
-                  label: row.membership.cancelAtPeriodEnd ? "Ends" : "Renews",
+                  label: row.membership.cancelAtPeriodEnd
+                    ? t("console.finance.memberships.drawer.ends")
+                    : t("console.finance.memberships.drawer.renews"),
                   value: row.renewalOn ? formatDate(row.renewalOn) : "—",
                 },
                 {
-                  label: "Current period",
+                  label: t("console.finance.memberships.drawer.currentPeriod"),
                   value: `${formatDate(row.membership.currentPeriodStart)} – ${formatDate(row.membership.currentPeriodEnd)}`,
                 },
                 {
-                  label: "Balance",
+                  label: t("console.finance.memberships.drawer.balance"),
                   value: row.balance ? (
                     <span className="text-danger">{formatMoney(row.balance)}</span>
                   ) : (
-                    "Nothing owed"
+                    t("console.finance.memberships.nothingOwed")
                   ),
                 },
                 {
-                  label: "Sibling discount",
+                  label: t("console.finance.memberships.drawer.siblingDiscount"),
                   value: row.membership.siblingDiscountBps
                     ? `${row.membership.siblingDiscountBps / 100}%`
                     : "—",
@@ -546,15 +652,17 @@ export function MembershipRoute() {
                 ...(row.pendingPlan
                   ? [
                       {
-                        label: "Next period",
-                        value: `Moves to ${row.pendingPlan.name}`,
+                        label: t("console.finance.memberships.drawer.nextPeriod"),
+                        value: t("console.finance.memberships.drawer.movesTo", {
+                          plan: row.pendingPlan.name,
+                        }),
                         wide: true,
                       },
                     ]
                   : []),
               ]}
             />
-            <DrawerSection title="Payer">
+            <DrawerSection title={t("console.finance.memberships.drawer.payer")}>
               <p className="text-sm">
                 <span className="font-semibold">{row.payer.name}</span>
                 <span className="type-small block text-muted [overflow-wrap:anywhere]">
@@ -565,19 +673,18 @@ export function MembershipRoute() {
             <DrawerSection
               action={
                 <Link className="text-sm font-medium text-link" to="/finance">
-                  All invoices
+                  {t("console.finance.memberships.drawer.allInvoices")}
                 </Link>
               }
-              title="Billing"
+              title={t("console.finance.memberships.drawer.billing")}
             >
               <p className="type-small text-muted">
-                Pausing, cancelling and plan changes don&apos;t charge or refund. Invoices and
-                refunds live in Finance.
+                {t("console.finance.memberships.drawer.billingNote")}
               </p>
             </DrawerSection>
-            <DrawerSection title="Athlete">
+            <DrawerSection title={t("console.finance.memberships.drawer.athlete")}>
               <Link className="text-sm font-medium text-link" to={`/athletes/${row.athlete.id}`}>
-                Open {row.athlete.name}&apos;s profile
+                {t("console.finance.memberships.drawer.openProfile", { name: row.athlete.name })}
               </Link>
             </DrawerSection>
           </div>

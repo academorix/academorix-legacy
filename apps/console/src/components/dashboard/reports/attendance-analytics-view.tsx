@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import type { AttendanceAnalytics } from "@academorix/api";
 import {
   useAthleteAttendance,
@@ -48,6 +49,7 @@ import { EntityCombobox } from "../pickers";
  */
 
 export function AttendanceAnalyticsView() {
+  const t = useT();
   const can = useReportsCan();
   const [params, setParams] = useSearchParams();
   const groupBy = (params.get("by") as AttendanceDimension | null) ?? "team";
@@ -123,7 +125,7 @@ export function AttendanceAnalyticsView() {
         {q.isError ? (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : !a || !s ? (
-          <RowsSkeleton label="Loading attendance" rows={8} />
+          <RowsSkeleton label={t("console.common.loading.attendance")} rows={8} />
         ) : (
           <>
             <KpiStrip label="Key figures">
@@ -423,12 +425,13 @@ export function AthleteAttendanceRoute() {
 }
 
 function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
+  const t = useT();
   const [period, setPeriod] = useState<ReportFilters["period"]>("12w");
   const q = useAthleteAttendance(id, { period });
   if (q.isPending)
     return (
       <ResourceDrawer title="Attendance">
-        <RowsSkeleton label="Loading attendance" />
+        <RowsSkeleton label={t("console.common.loading.attendance")} />
       </ResourceDrawer>
     );
   if (q.isError)

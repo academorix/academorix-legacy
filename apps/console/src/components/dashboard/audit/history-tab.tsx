@@ -4,6 +4,8 @@ import type { AuditTargetType } from "@academorix/audit";
 import { isApiError } from "@academorix/api";
 import { useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { AuditEventDrawer } from "./event-drawer";
 import {
@@ -26,7 +28,7 @@ import {
 export function HistoryTab({
   targetType,
   id,
-  title = "History",
+  title: titleProp,
   limit,
 }: {
   targetType: AuditTargetType;
@@ -35,17 +37,21 @@ export function HistoryTab({
   /** Show only the newest n (drawer sections); the profile tab shows all. */
   limit?: number;
 }) {
+  const t = useT();
+  const title = titleProp ?? t("console.finance.audit.history.title");
   const q = useRecordHistory(targetType, id);
   const [open, setOpen] = useState<AuditEventView | null>(null);
 
-  if (q.isPending) return <RowsSkeleton label={`Loading ${title.toLowerCase()}`} rows={3} />;
+  if (q.isPending)
+    return (
+      <RowsSkeleton
+        label={t("console.finance.audit.history.loading", { title: title.toLowerCase() })}
+        rows={3}
+      />
+    );
   if (q.isError) {
     if (isApiError(q.error) && q.error.code === "permission_denied")
-      return (
-        <p className="type-small text-muted">
-          Your role can&apos;t see this record&apos;s change history.
-        </p>
-      );
+      return <p className="type-small text-muted">{t("console.finance.audit.history.denied")}</p>;
     return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
   }
   const items = limit ? q.data.items.slice(0, limit) : q.data.items;
@@ -55,8 +61,8 @@ export function HistoryTab({
       <div className="flex items-center justify-between gap-2">
         <span className="type-small text-muted">
           {q.data.items.length === 0
-            ? "No changes recorded yet."
-            : `${q.data.items.length} recorded ${q.data.items.length === 1 ? "event" : "events"}`}
+            ? t("console.finance.audit.history.empty")
+            : t("console.finance.audit.history.count", { count: q.data.items.length })}
         </span>
         <ChainBadge chain={q.data.chain} />
       </div>
@@ -81,10 +87,10 @@ export function HistoryTab({
                   <RedactedChip e={e} />
                 </span>
                 <span className="type-small mt-0.5 block text-muted">
-                  {e.actor.name} · {roleLabel(e.actor.role)} ·{" "}
+                  {e.actor.name} · {roleLabel(t, e.actor.role)} ·{" "}
                   <time dateTime={e.occurredAt}>{formatWhen(e.occurredAt)}</time>
                 </span>
-                <span className="type-small mt-0.5 block line-clamp-2">{changeSummary(e)}</span>
+                <span className="type-small mt-0.5 block line-clamp-2">{changeSummary(t, e)}</span>
               </button>
             </li>
           ))}
@@ -92,7 +98,7 @@ export function HistoryTab({
       ) : null}
       {limit && q.data.items.length > limit ? (
         <p className="type-small text-muted">
-          Showing the latest {limit}. The full trail is in Settings → Audit log.
+          {t("console.finance.audit.history.latest", { limit })}
         </p>
       ) : null}
       <AuditEventDrawer

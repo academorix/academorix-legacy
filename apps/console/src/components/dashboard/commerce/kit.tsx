@@ -1,6 +1,12 @@
 import { isApiError, type CommerceBulkResult } from "@academorix/api";
 import {
+  CASE_CATEGORY_LABELS,
+  DISPUTE_REASON_LABELS,
   formatMoney,
+  REFUND_REASONS,
+  RETURN_REASONS,
+  type CaseCategory,
+  type DisputeReason,
   type CaseOutcomeKind,
   type CasePriority,
   type CaseSla,
@@ -28,9 +34,10 @@ import {
 } from "@gravity-ui/icons";
 import { roleCan } from "@academorix/iam";
 import { Button, Chip, toast, Tooltip } from "@heroui/react";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { useT } from "@/lib/i18n";
 
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
@@ -44,6 +51,20 @@ import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
  */
 
 // --- permissions ---------------------------------------------------------------------------
+
+/** Catalog key suffix for "Your role can't …" per permission. */
+const PERMISSION_KEY: Record<CommercePermission, string> = {
+  "orders.manage": "ordersManage",
+  "refunds.request": "refundsRequest",
+  "invoices.refund": "invoicesRefund",
+  "wallet.adjust": "walletAdjust",
+  "returns.manage": "returnsManage",
+  "disputes.manage": "disputesManage",
+  "cases.manage": "casesManage",
+  "discounts.manage": "discountsManage",
+  "payment_plans.manage": "paymentPlansManage",
+  "tax.manage": "taxManage",
+};
 
 const PERMISSION_VERB: Record<CommercePermission, string> = {
   "orders.manage": "manage orders",
@@ -67,8 +88,17 @@ export interface Allowed {
 /** Hide / disable what the console role can't do (iam's commerce permissions; the server decides). */
 export function useCommerceCan(permission: CommercePermission): Allowed {
   const { me } = useConsoleSession();
+  const t = useT();
   const can = roleCan(me?.consoleRole ?? null, permission); // @academorix/iam
-  return { can, reason: can ? "" : `Your role can't ${PERMISSION_VERB[permission]}.` };
+  return {
+    can,
+    reason: can
+      ? ""
+      : t.dynamic(
+          `console.commerce.kit.noPermission.${PERMISSION_KEY[permission]}`,
+          `Your role can't ${PERMISSION_VERB[permission]}.`,
+        ),
+  };
 }
 
 export function useCurrentUserId(): string | null {
@@ -98,7 +128,11 @@ export function PermButton({
   className?: string;
   label?: string;
 }) {
-  const a = typeof allowed === "boolean" ? { can: allowed, reason: "Not allowed." } : allowed;
+  const t = useT();
+  const a =
+    typeof allowed === "boolean"
+      ? { can: allowed, reason: t("console.commerce.kit.notAllowed") }
+      : allowed;
   if (a.can)
     return (
       <Button
@@ -114,7 +148,7 @@ export function PermButton({
   return (
     <Tooltip delay={200}>
       <Tooltip.Trigger
-        aria-label={`${label ?? (typeof children === "string" ? children : "Action")} — ${a.reason}`}
+        aria-label={`${label ?? (typeof children === "string" ? children : t("console.commerce.kit.action"))} — ${a.reason}`}
         className="inline-flex rounded-[var(--radius)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Button
@@ -135,10 +169,11 @@ export function PermButton({
 
 /** A page the role can't read: a calm note instead of a permission error. */
 export function NoAccess({ what }: { what: string }) {
+  const t = useT();
   return (
     <p className="type-small flex items-center gap-1.5 rounded-md bg-surface-secondary px-3 py-2 text-muted">
       <CircleInfo aria-hidden className="size-3.5 shrink-0" />
-      Your role can&apos;t see {what}. Ask an owner or finance admin.
+      {t("console.commerce.kit.noAccess", { what })}
     </p>
   );
 }
@@ -195,6 +230,70 @@ export async function runBulk(fn: () => Promise<CommerceBulkResult>, verb: strin
     toastError(e, "Couldn't update");
     return null;
   }
+}
+
+const camel = (s: string) => s.replace(/_([a-z])/g, (_m, c: string) => c.toUpperCase());
+
+/**
+ * The same error/bulk toasts as `errorText` / `toastError` / `runBulk`, in the console's
+ * language. `verb` names a catalog entry under `console.commerce.kit.bulk.*` (snake_case is
+ * camelCased: "{count} approved"); `fallbackVerb` (default `verb`) is the English fallback.
+ */
+export function useCommerceToasts() {
+  const t = useT();
+  return useMemo(() => {
+    const errorTextT = (e: unknown): string => {
+      if (isApiError(e)) {
+        if (e.code === "aborted") return t("console.commerce.kit.error.aborted");
+        if (e.code === "permission_denied")
+          return e.message || t("console.commerce.kit.error.permissionDenied");
+        return e.message;
+      }
+      return t("console.commerce.kit.error.generic");
+    };
+    const toastErrorT = (e: unknown, title?: string) => {
+      toast.danger(title ?? t("console.commerce.kit.error.couldntSave"), {
+        description: errorTextT(e),
+      });
+    };
+    const bulkToastT = (r: CommerceBulkResult, verb: string, fallbackVerb = verb) => {
+      const done = r.ok.length;
+      const failed = r.failed.length;
+      const reasons = [...new Set(r.failed.map((f) => f.message))].join("; ");
+      const doneText = t.dynamic(
+        `console.commerce.kit.bulk.${camel(verb)}`,
+        `{count} ${fallbackVerb}`,
+        {
+          count: done,
+        },
+      );
+      const title = failed
+        ? t("console.commerce.kit.bulk.withFailed", { done: doneText, failed })
+        : doneText;
+      if (failed && done === 0) toast.danger(title, { description: reasons });
+      else if (failed) toast.warning(title, { description: reasons });
+      else toast.success(title);
+      return r;
+    };
+    const runBulkT = async (
+      fn: () => Promise<CommerceBulkResult>,
+      verb: string,
+      fallbackVerb = verb,
+    ) => {
+      try {
+        return bulkToastT(await fn(), verb, fallbackVerb);
+      } catch (e) {
+        toastErrorT(e, t("console.commerce.kit.error.couldntUpdate"));
+        return null;
+      }
+    };
+    return {
+      errorText: errorTextT,
+      toastError: toastErrorT,
+      bulkToast: bulkToastT,
+      runBulk: runBulkT,
+    };
+  }, [t]);
 }
 
 // --- labels ------------------------------------------------------------------------------------
@@ -268,18 +367,20 @@ export const ORDER_STATUS: Record<OrderStatus, PillSpec> = {
   partially_refunded: p("warning", CircleInfo, "Part refunded"),
   refunded: p("default", CircleInfo, "Refunded"),
 };
-export const OrderStatusPill = ({ status }: { status: OrderStatus }) => (
-  <Pill {...ORDER_STATUS[status]} />
-);
+export function OrderStatusPill({ status }: { status: OrderStatus }) {
+  const L = useCommerceLabels();
+  return <Pill {...ORDER_STATUS[status]} label={L.orderStatus(status)} />;
+}
 
 export const REFUND_STATUS: Record<RefundStatus, PillSpec> = {
   pending_approval: p("warning", Clock, "Pending approval"),
   processed: p("success", CircleCheck, "Processed"),
   rejected: p("default", CircleExclamation, "Declined"),
 };
-export const RefundStatusPill = ({ status }: { status: RefundStatus }) => (
-  <Pill {...REFUND_STATUS[status]} />
-);
+export function RefundStatusPill({ status }: { status: RefundStatus }) {
+  const L = useCommerceLabels();
+  return <Pill {...REFUND_STATUS[status]} label={L.refundStatus(status)} />;
+}
 
 export const RETURN_STATUS: Record<ReturnStatus, PillSpec> = {
   requested: p("warning", Clock, "Requested"),
@@ -289,9 +390,10 @@ export const RETURN_STATUS: Record<ReturnStatus, PillSpec> = {
   refunded: p("success", CircleCheck, "Refunded"),
   exchanged: p("success", CircleCheck, "Exchanged"),
 };
-export const ReturnStatusPill = ({ status }: { status: ReturnStatus }) => (
-  <Pill {...RETURN_STATUS[status]} />
-);
+export function ReturnStatusPill({ status }: { status: ReturnStatus }) {
+  const L = useCommerceLabels();
+  return <Pill {...RETURN_STATUS[status]} label={L.returnStatus(status)} />;
+}
 /** Verb for moving a return to `to` (bulk + row actions). */
 export const RETURN_ACTION: Record<ReturnStatus, string> = {
   requested: "Reopen",
@@ -309,9 +411,10 @@ export const DISPUTE_STATUS: Record<DisputeStatus, PillSpec> = {
   lost: p("danger", CircleExclamation, "Lost"),
   accepted: p("default", CircleInfo, "Accepted"),
 };
-export const DisputeStatusPill = ({ status }: { status: DisputeStatus }) => (
-  <Pill {...DISPUTE_STATUS[status]} />
-);
+export function DisputeStatusPill({ status }: { status: DisputeStatus }) {
+  const L = useCommerceLabels();
+  return <Pill {...DISPUTE_STATUS[status]} label={L.disputeStatus(status)} />;
+}
 
 export function hoursText(h: number) {
   const a = Math.abs(h);
@@ -319,13 +422,29 @@ export function hoursText(h: number) {
   return h < 0 ? `${t} ago` : t;
 }
 
+/** `hoursText` in the console's language. */
+export function useHoursText() {
+  const t = useT();
+  return (h: number) => {
+    const a = Math.abs(h);
+    const time =
+      a >= 48
+        ? t("console.commerce.kit.time.days", { count: Math.floor(a / 24) })
+        : t("console.commerce.kit.time.hours", { count: a });
+    return h < 0 ? t("console.commerce.kit.time.ago", { time }) : time;
+  };
+}
+
 export function UrgencyPill({ deadline }: { deadline: DisputeDeadline }) {
+  const t = useT();
+  const hours = useHoursText();
+  const time = hours(deadline.hoursLeft);
   const spec: Record<DisputeDeadline["urgency"], PillSpec> = {
-    ok: p("default", Clock, `Due in ${hoursText(deadline.hoursLeft)}`),
-    soon: p("warning", Clock, `Due in ${hoursText(deadline.hoursLeft)}`),
-    urgent: p("danger", TriangleExclamation, `Urgent — ${hoursText(deadline.hoursLeft)} left`),
-    overdue: p("danger", CircleExclamation, "Deadline passed"),
-    closed: p("default", CircleInfo, "Closed"),
+    ok: p("default", Clock, t("console.commerce.kit.urgency.dueIn", { time })),
+    soon: p("warning", Clock, t("console.commerce.kit.urgency.dueIn", { time })),
+    urgent: p("danger", TriangleExclamation, t("console.commerce.kit.urgency.urgent", { time })),
+    overdue: p("danger", CircleExclamation, t("console.commerce.kit.urgency.overdue")),
+    closed: p("default", CircleInfo, t("console.commerce.kit.urgency.closed")),
   };
   return <Pill {...spec[deadline.urgency]} />;
 }
@@ -337,9 +456,10 @@ export const CASE_STATUS: Record<CaseStatus, PillSpec> = {
   resolved: p("success", CircleCheck, "Resolved"),
   closed: p("default", CircleCheck, "Closed"),
 };
-export const CaseStatusPill = ({ status }: { status: CaseStatus }) => (
-  <Pill {...CASE_STATUS[status]} />
-);
+export function CaseStatusPill({ status }: { status: CaseStatus }) {
+  const L = useCommerceLabels();
+  return <Pill {...CASE_STATUS[status]} label={L.caseStatus(status)} />;
+}
 
 export const PRIORITY_LABEL: Record<CasePriority, string> = {
   high: "High",
@@ -347,10 +467,11 @@ export const PRIORITY_LABEL: Record<CasePriority, string> = {
   low: "Low",
 };
 export function PriorityPill({ priority }: { priority: CasePriority }) {
+  const L = useCommerceLabels();
   const spec: Record<CasePriority, PillSpec> = {
-    high: p("danger", TriangleExclamation, "High"),
-    normal: p("default", CircleInfo, "Normal"),
-    low: p("default", CircleInfo, "Low"),
+    high: p("danger", TriangleExclamation, L.priority("high")),
+    normal: p("default", CircleInfo, L.priority("normal")),
+    low: p("default", CircleInfo, L.priority("low")),
   };
   return <Pill {...spec[priority]} />;
 }
@@ -362,11 +483,14 @@ export const SLA_LABEL: Record<CaseSla["state"], string> = {
   breached: "Breached",
 };
 export function SlaPill({ sla }: { sla: CaseSla }) {
+  const t = useT();
+  const L = useCommerceLabels();
+  const time = useHoursText()(sla.hoursLeft);
   const spec: Record<CaseSla["state"], PillSpec> = {
-    met: p("success", CircleCheck, "SLA met"),
-    on_track: p("default", Clock, `On track · ${hoursText(sla.hoursLeft)}`),
-    at_risk: p("warning", TriangleExclamation, `At risk · ${hoursText(sla.hoursLeft)}`),
-    breached: p("danger", CircleExclamation, "Breached"),
+    met: p("success", CircleCheck, L.sla("met")),
+    on_track: p("default", Clock, t("console.commerce.kit.slaPill.onTrack", { time })),
+    at_risk: p("warning", TriangleExclamation, t("console.commerce.kit.slaPill.atRisk", { time })),
+    breached: p("danger", CircleExclamation, L.sla("breached")),
   };
   return <Pill {...spec[sla.state]} />;
 }
@@ -377,9 +501,10 @@ export const PLAN_STATUS: Record<PaymentPlanStatus, PillSpec> = {
   defaulted: p("danger", CircleExclamation, "Defaulted"),
   cancelled: p("default", CircleInfo, "Cancelled"),
 };
-export const PlanStatusPill = ({ status }: { status: PaymentPlanStatus }) => (
-  <Pill {...PLAN_STATUS[status]} />
-);
+export function PlanStatusPill({ status }: { status: PaymentPlanStatus }) {
+  const L = useCommerceLabels();
+  return <Pill {...PLAN_STATUS[status]} label={L.planStatus(status)} />;
+}
 
 export const DUNNING_STAGE: Record<DunningState["stage"], PillSpec> = {
   current: p("default", CircleInfo, "Current"),
@@ -388,6 +513,43 @@ export const DUNNING_STAGE: Record<DunningState["stage"], PillSpec> = {
   final_notice: p("danger", TriangleExclamation, "Final notice"),
   suspended: p("danger", CircleExclamation, "Suspended"),
 };
+
+/**
+ * The label maps above in the console's language (`console.commerce.kit.<map>.<id>`), with
+ * the English label as the fallback. Use these for anything a person reads.
+ */
+export function useCommerceLabels() {
+  const t = useT();
+  return useMemo(() => {
+    const d = (group: string, id: string, fallback: string) =>
+      t.dynamic(`console.commerce.kit.${group}.${camel(id)}`, fallback);
+    return {
+      orderStatus: (s: OrderStatus) => d("orderStatus", s, ORDER_STATUS[s].label),
+      refundStatus: (s: RefundStatus) => d("refundStatus", s, REFUND_STATUS[s].label),
+      returnStatus: (s: ReturnStatus) => d("returnStatus", s, RETURN_STATUS[s].label),
+      returnAction: (s: ReturnStatus) => d("returnAction", s, RETURN_ACTION[s]),
+      disputeStatus: (s: DisputeStatus) => d("disputeStatus", s, DISPUTE_STATUS[s].label),
+      caseStatus: (s: CaseStatus) => d("caseStatus", s, CASE_STATUS[s].label),
+      priority: (s: CasePriority) => d("priority", s, PRIORITY_LABEL[s]),
+      sla: (s: CaseSla["state"]) => d("sla", s, SLA_LABEL[s]),
+      planStatus: (s: PaymentPlanStatus) => d("planStatus", s, PLAN_STATUS[s].label),
+      dunningStage: (s: DunningState["stage"]) => d("dunningStage", s, DUNNING_STAGE[s].label),
+      orderKind: (s: OrderKind) => d("orderKind", s, ORDER_KIND_LABEL[s]),
+      creditSource: (s: CreditSource) => d("creditSource", s, CREDIT_SOURCE_LABEL[s]),
+      evidence: (s: EvidenceKind) => d("evidence", s, EVIDENCE_LABEL[s]),
+      outcome: (s: CaseOutcomeKind) => d("outcome", s, OUTCOME_LABEL[s]),
+      caseCategory: (s: CaseCategory) => d("caseCategory", s, CASE_CATEGORY_LABELS[s]),
+      disputeReason: (s: DisputeReason) => d("disputeReason", s, DISPUTE_REASON_LABELS[s]),
+      /** A refund reason code (unknown codes show as-is). */
+      refundReason: (code: string) =>
+        d("refundReason", code, REFUND_REASONS.find((r) => r.code === code)?.label ?? code),
+      /** A return reason code (unknown codes show as-is). */
+      returnReason: (code: string) =>
+        d("returnReason", code, RETURN_REASONS.find((r) => r.code === code)?.label ?? code),
+      ledgerKind: (s: LedgerTxnKind) => d("ledgerKind", s, LEDGER_KIND_LABEL(s)),
+    };
+  }, [t]);
+}
 
 // --- fields ------------------------------------------------------------------------------------
 
@@ -422,7 +584,7 @@ export function NotePrompt({
   onOpenChange,
   title,
   description,
-  label = "Note",
+  label,
   required,
   confirmLabel,
   tone,
@@ -438,13 +600,14 @@ export function NotePrompt({
   tone?: "danger";
   onSubmit: (note: string) => Promise<unknown>;
 }) {
+  const t = useT();
   return (
     <OverlaySheet ariaLabel={title} isOpen={isOpen} size="sm" onOpenChange={onOpenChange}>
       {isOpen ? (
         <NotePromptBody
           confirmLabel={confirmLabel}
           description={description}
-          label={label}
+          label={label ?? t("console.commerce.kit.note")}
           required={required}
           title={title}
           tone={tone}
@@ -478,8 +641,9 @@ function NotePromptBody({
   const [note, setNote] = useState("");
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
+  const t = useT();
   const error =
-    required && note.trim().length < 3 ? "Add a short note — the family sees it." : undefined;
+    required && note.trim().length < 3 ? t("console.commerce.kit.noteRequired") : undefined;
   const id = "commerce-note-prompt";
   return (
     <ResourceDrawer

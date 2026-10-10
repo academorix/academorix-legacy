@@ -17,7 +17,7 @@ import {
 import { CircleCheck, Clock, Plus, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Chip, SearchField, Tooltip } from "@heroui/react";
 import { useCan, useCreate, useOne, useUpdate, type HttpError } from "@refinedev/core";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
 
 import type { AccountAcademy as AcademyRow } from "@academorix/api";
@@ -32,6 +32,7 @@ import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsFields, Settings
 import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
 import { SummaryTable } from "@/components/platform/summary-table";
+import { useI18n, useT } from "@/lib/i18n";
 
 /*
  * /settings/organization (≈ Shopify's Organization page): the account's name, the
@@ -41,91 +42,115 @@ import { SummaryTable } from "@/components/platform/summary-table";
  * is a drawer stub (academies/new).
  */
 
-const COUNTRIES: readonly [string, string][] = [
-  ["AE", "United Arab Emirates"],
-  ["SA", "Saudi Arabia"],
-  ["BH", "Bahrain"],
-  ["OM", "Oman"],
-  ["QA", "Qatar"],
-  ["KW", "Kuwait"],
-  ["GB", "United Kingdom"],
-];
-const countryName = (c: string) => COUNTRIES.find(([k]) => k === c)?.[1] ?? c;
+const COUNTRIES = ["AE", "SA", "BH", "OM", "QA", "KW", "GB"] as const;
+
+/** A country's name in the reader's language (catalog first, then Intl). */
+function useCountryName() {
+  const { t, formatLocale } = useI18n();
+  return useCallback(
+    (c: string) => t.dynamic(`console.signup.country.${c}`, regionName(c, formatLocale)),
+    [t, formatLocale],
+  );
+}
 /** Regional-indicator flag from an ISO code (decorative; the name is always written). */
 const flag = (c: string) =>
   c.length === 2
     ? String.fromCodePoint(...[...c.toUpperCase()].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65))
     : "";
-const TYPE_LABEL: Record<BusinessEntityType, string> = {
-  company: "Company",
-  individual: "Individual",
+const TYPE_LABEL = {
+  company: "console.settings.organization.type.company",
+  individual: "console.settings.organization.type.individual",
+} as const satisfies Record<BusinessEntityType, string>;
+
+/** `missingTaxDetails()` names fields in English; show them in the reader's language. */
+const MISSING_LABEL: Record<
+  string,
+  "console.settings.organization.vatNumber" | "console.settings.organization.commercialRegistration"
+> = {
+  "VAT number": "console.settings.organization.vatNumber",
+  "Commercial registration": "console.settings.organization.commercialRegistration",
+};
+const missingLabel = (t: Translate, x: string) => {
+  const key = MISSING_LABEL[x];
+  return key ? t(key) : x;
 };
 
 type Sort = "name" | "country" | "scopes";
 
-const ENTITY_COLUMNS: readonly ResourceColumn<BusinessEntity>[] = [
-  {
-    id: "legalName",
-    header: "Legal name",
-    isPrimary: true,
-    minWidth: 200,
-    sortable: true,
-    value: (e) => e.legalName,
-    cell: (e) => {
-      const missing = missingTaxDetails(e);
-      return (
-        <span className="flex items-center gap-2.5">
-          <span aria-hidden className="text-lg leading-none">
-            {flag(e.country)}
-          </span>
-          <span className="min-w-0">
-            <span className="flex items-center gap-1.5 font-semibold">
-              {e.legalName}
-              {missing.length ? (
-                <Tooltip delay={150}>
-                  <Tooltip.Trigger
-                    aria-label={`Missing ${missing.join(" and ")}`}
-                    className="inline-flex"
-                  >
-                    <TriangleExclamation aria-hidden className="size-3.5 text-warning" />
-                  </Tooltip.Trigger>
-                  <Tooltip.Content>Missing {missing.join(" and ")}</Tooltip.Content>
-                </Tooltip>
-              ) : null}
+function useEntityColumns(): readonly ResourceColumn<BusinessEntity>[] {
+  const t = useT();
+  const countryName = useCountryName();
+  return useMemo(() => {
+    const missingText = (m: readonly string[]) =>
+      t("console.settings.organization.missing", {
+        items: m.map((x) => missingLabel(t, x)).join(t("console.settings.organization.and")),
+      });
+    return [
+      {
+        id: "legalName",
+        header: t("console.settings.organization.legalName"),
+        isPrimary: true,
+        minWidth: 200,
+        sortable: true,
+        value: (e) => e.legalName,
+        cell: (e) => {
+          const missing = missingTaxDetails(e);
+          return (
+            <span className="flex items-center gap-2.5">
+              <span aria-hidden className="text-lg leading-none">
+                {flag(e.country)}
+              </span>
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 font-semibold">
+                  {e.legalName}
+                  {missing.length ? (
+                    <Tooltip delay={150}>
+                      <Tooltip.Trigger aria-label={missingText(missing)} className="inline-flex">
+                        <TriangleExclamation aria-hidden className="size-3.5 text-warning" />
+                      </Tooltip.Trigger>
+                      <Tooltip.Content>{missingText(missing)}</Tooltip.Content>
+                    </Tooltip>
+                  ) : null}
+                </span>
+                <span className="type-small text-muted">{countryName(e.country)}</span>
+              </span>
             </span>
-            <span className="type-small text-muted">{countryName(e.country)}</span>
+          );
+        },
+      },
+      {
+        id: "type",
+        header: t("console.settings.organization.type"),
+        sortable: true,
+        value: (e) => t(TYPE_LABEL[e.type]),
+      },
+      {
+        id: "vatCr",
+        header: t("console.settings.organization.vatCr"),
+        minWidth: 140,
+        value: (e) => maskTaxNumber(e.vatNumber),
+        cell: (e) => (
+          <span className="type-data text-sm">
+            <span className="block">
+              {t("console.settings.organization.vatMasked", { number: maskTaxNumber(e.vatNumber) })}
+            </span>
+            <span className="block text-muted">
+              {t("console.settings.organization.crMasked", { number: maskTaxNumber(e.crNumber) })}
+            </span>
           </span>
-        </span>
-      );
-    },
-  },
-  {
-    id: "type",
-    header: "Type",
-    sortable: true,
-    value: (e) => TYPE_LABEL[e.type],
-  },
-  {
-    id: "vatCr",
-    header: "VAT / CR",
-    minWidth: 140,
-    value: (e) => maskTaxNumber(e.vatNumber),
-    cell: (e) => (
-      <span className="type-data text-sm">
-        <span className="block">VAT {maskTaxNumber(e.vatNumber)}</span>
-        <span className="block text-muted">CR {maskTaxNumber(e.crNumber)}</span>
-      </span>
-    ),
-  },
-  {
-    id: "scopes",
-    header: "Scopes",
-    align: "end",
-    sortable: true,
-    value: (e) => e.assignedScopeIds.length,
-    cell: (e) => <span className="type-data text-end">{e.assignedScopeIds.length}</span>,
-  },
-];
+        ),
+      },
+      {
+        id: "scopes",
+        header: t("console.settings.organization.scopes"),
+        align: "end",
+        sortable: true,
+        value: (e) => e.assignedScopeIds.length,
+        cell: (e) => <span className="type-data text-end">{e.assignedScopeIds.length}</span>,
+      },
+    ];
+  }, [t, countryName]);
+}
 
 function EntitiesTable({
   rows,
@@ -136,15 +161,17 @@ function EntitiesTable({
   resource: ReturnType<typeof useResource<BusinessEntity>>;
   onOpen: (id: string) => void;
 }) {
-  if (rows.length === 0) return <EmptyNote title="No entities here" />;
+  const t = useT();
+  const columns = useEntityColumns();
+  if (rows.length === 0) return <EmptyNote title={t("console.settings.organization.noEntities")} />;
   return (
     <ResourceTable
-      ariaLabel="Business entities"
-      columns={ENTITY_COLUMNS}
+      ariaLabel={t("console.settings.organization.entitiesTitle")}
+      columns={columns}
       csvFilename="business-entities"
       getRowId={(e) => e.id}
       resource={resource}
-      searchPlaceholder="Legal name, country or tax number"
+      searchPlaceholder={t("console.settings.organization.entitySearch")}
       selectable={false}
       onView={(e) => onOpen(e.id)}
     />
@@ -153,51 +180,75 @@ function EntitiesTable({
 
 const STATUS: Record<
   AcademyRow["status"],
-  { label: string; color: "success" | "default" | "warning"; icon: typeof Clock }
+  {
+    labelKey:
+      | "console.settings.organization.status.active"
+      | "console.settings.organization.status.setup"
+      | "console.settings.organization.status.suspended";
+    color: "success" | "default" | "warning";
+    icon: typeof Clock;
+  }
 > = {
-  active: { label: "Active", color: "success", icon: CircleCheck },
-  setup: { label: "Setting up", color: "default", icon: Clock },
-  suspended: { label: "Suspended", color: "warning", icon: TriangleExclamation },
+  active: {
+    labelKey: "console.settings.organization.status.active",
+    color: "success",
+    icon: CircleCheck,
+  },
+  setup: { labelKey: "console.settings.organization.status.setup", color: "default", icon: Clock },
+  suspended: {
+    labelKey: "console.settings.organization.status.suspended",
+    color: "warning",
+    icon: TriangleExclamation,
+  },
 };
 
-const ACADEMY_COLUMNS = [
-  {
-    id: "name",
-    header: "Academy",
-    cell: (a: AcademyRow) => (
-      <span className="flex items-center gap-2.5">
-        <WorkspaceLogo
-          size={32}
-          workspace={{ name: a.name, logoUrl: null, brandColor: a.brandColor }}
-        />
-        <span className="min-w-0">
-          <span className="block font-semibold">{a.name}</span>
-          <span className="block font-mono text-xs text-muted">{a.slug}.academorix.app</span>
-        </span>
-      </span>
-    ),
-  },
-  {
-    id: "type",
-    header: "Type",
-    cell: (a: AcademyRow) => <span className="text-sm">{a.businessTypeLabel}</span>,
-  },
-  {
-    id: "status",
-    header: "Status",
-    cell: (a: AcademyRow) => {
-      const st = STATUS[a.status];
-      return (
-        <Chip color={st.color} size="sm" variant="soft">
-          <st.icon aria-hidden className="size-3" />
-          <Chip.Label>{st.label}</Chip.Label>
-        </Chip>
-      );
-    },
-  },
-];
+function useAcademyColumns() {
+  const t = useT();
+  return useMemo(
+    () => [
+      {
+        id: "name",
+        header: t("console.settings.organization.academy"),
+        cell: (a: AcademyRow) => (
+          <span className="flex items-center gap-2.5">
+            <WorkspaceLogo
+              size={32}
+              workspace={{ name: a.name, logoUrl: null, brandColor: a.brandColor }}
+            />
+            <span className="min-w-0">
+              <span className="block font-semibold">{a.name}</span>
+              <span className="block font-mono text-xs text-muted">{a.slug}.academorix.app</span>
+            </span>
+          </span>
+        ),
+      },
+      {
+        id: "type",
+        header: t("console.settings.organization.type"),
+        cell: (a: AcademyRow) => <span className="text-sm">{a.businessTypeLabel}</span>,
+      },
+      {
+        id: "status",
+        header: t("console.settings.organization.status"),
+        cell: (a: AcademyRow) => {
+          const st = STATUS[a.status];
+          return (
+            <Chip color={st.color} size="sm" variant="soft">
+              <st.icon aria-hidden className="size-3" />
+              <Chip.Label>{t(st.labelKey)}</Chip.Label>
+            </Chip>
+          );
+        },
+      },
+    ],
+    [t],
+  );
+}
 
 export function OrganizationSettingsPage() {
+  const t = useT();
+  const countryName = useCountryName();
+  const academyColumns = useAcademyColumns();
   const navigate = useNavigate();
   const canTenant = useCan({ resource: "tenant-settings", action: "list" });
   const canEdit = useCan({ resource: "account", action: "edit" });
@@ -241,12 +292,12 @@ export function OrganizationSettingsPage() {
             ? countryName(a.country).localeCompare(countryName(b.country))
             : a.legalName.localeCompare(b.legalName),
       );
-  }, [entitiesList.data, tab, type, q, sort]);
+  }, [entitiesList.data, tab, type, q, sort, countryName]);
 
   if (canTenant.data && !canTenant.data.can)
     return (
-      <SettingsPage title="Organization">
-        <ReadOnlyNote>Only owners and admins can see the organization.</ReadOnlyNote>
+      <SettingsPage title={t("console.settings.organization.title")}>
+        <ReadOnlyNote>{t("console.settings.organization.ownersOnly")}</ReadOnlyNote>
       </SettingsPage>
     );
 
@@ -258,15 +309,24 @@ export function OrganizationSettingsPage() {
 
   return (
     <SettingsPage
-      description="The account your academies belong to, and the legal entities that invoice."
-      title="Organization"
+      description={t("console.settings.organization.description")}
+      title={t("console.settings.organization.title")}
     >
-      <SettingsCard helper="Shown on your Academorix bills and to support." title="Account">
+      <SettingsCard
+        helper={t("console.settings.organization.accountHelper")}
+        title={t("console.settings.organization.accountTitle")}
+      >
         {account.result ? (
           <SettingsFields
             disabled={!canEdit.data?.can}
             fields={[
-              { name: "name", label: "Account name", kind: "text", required: true, wide: true },
+              {
+                name: "name",
+                label: t("console.settings.organization.accountName"),
+                kind: "text",
+                required: true,
+                wide: true,
+              },
             ]}
             values={{ name: current }}
             onChange={(_, v) => setName(typeof v === "string" ? v : "")}
@@ -274,7 +334,7 @@ export function OrganizationSettingsPage() {
         ) : account.query.isError ? (
           <ErrorNote error={account.query.error} onRetry={() => void account.query.refetch()} />
         ) : (
-          <RowsSkeleton label="Loading account" rows={1} />
+          <RowsSkeleton label={t("console.settings.organization.loadingAccount")} rows={1} />
         )}
       </SettingsCard>
 
@@ -282,57 +342,63 @@ export function OrganizationSettingsPage() {
         action={
           <Button size="sm" variant="secondary" onPress={() => void navigate("entities/new")}>
             <Plus aria-hidden className="size-4" />
-            Add
+            {t("console.settings.organization.add")}
           </Button>
         }
         flush
-        helper="Legal entities that issue invoices. Each organization or branch invoices through one; a branch without its own inherits its organization's."
-        title="Business entities"
+        helper={t("console.settings.organization.entitiesHelper")}
+        title={t("console.settings.organization.entitiesTitle")}
       >
         <>
           <div className="flex flex-wrap items-end gap-2 px-4 pt-3 sm:px-5">
             <ViewSegment
-              ariaLabel="Entity status"
+              ariaLabel={t("console.settings.organization.entityStatus")}
               options={[
                 {
                   id: "active",
                   label: (
                     <>
-                      Active <span className="ms-1 tabular-nums text-muted">{count("active")}</span>
+                      {t("console.settings.organization.active")}{" "}
+                      <span className="ms-1 tabular-nums text-muted">{count("active")}</span>
                     </>
                   ),
-                  textValue: `Active ${count("active")}`,
+                  textValue: `${t("console.settings.organization.active")} ${count("active")}`,
                 },
                 {
                   id: "archived",
                   label: (
                     <>
-                      Archived{" "}
+                      {t("console.settings.organization.archived")}{" "}
                       <span className="ms-1 tabular-nums text-muted">{count("archived")}</span>
                     </>
                   ),
-                  textValue: `Archived ${count("archived")}`,
+                  textValue: `${t("console.settings.organization.archived")} ${count("archived")}`,
                 },
               ]}
               value={tab}
               onChange={setTab}
             />
             <div className="ms-auto flex flex-wrap gap-2">
-              <SearchField aria-label="Search entities" className="w-44" value={q} onChange={setQ}>
+              <SearchField
+                aria-label={t("console.settings.organization.searchEntities")}
+                className="w-44"
+                value={q}
+                onChange={setQ}
+              >
                 <SearchField.Group>
                   <SearchField.SearchIcon />
-                  <SearchField.Input placeholder="Search" />
+                  <SearchField.Input placeholder={t("console.settings.organization.search")} />
                   <SearchField.ClearButton />
                 </SearchField.Group>
               </SearchField>
               <EnumCombobox
-                allLabel="All types"
+                allLabel={t("console.settings.organization.allTypes")}
                 className="w-40"
                 hideLabel
-                label="Type"
+                label={t("console.settings.organization.type")}
                 options={[
-                  { id: "company", label: "Companies" },
-                  { id: "individual", label: "Individuals" },
+                  { id: "company", label: t("console.settings.organization.companies") },
+                  { id: "individual", label: t("console.settings.organization.individuals") },
                 ]}
                 value={type}
                 onChange={(k) => setType((k ?? "all") as typeof type)}
@@ -340,11 +406,11 @@ export function OrganizationSettingsPage() {
               <EnumCombobox
                 className="w-40"
                 hideLabel
-                label="Sort by"
+                label={t("console.settings.organization.sortBy")}
                 options={[
-                  { id: "name", label: "Name" },
-                  { id: "country", label: "Country" },
-                  { id: "scopes", label: "Most scopes" },
+                  { id: "name", label: t("console.settings.organization.sortName") },
+                  { id: "country", label: t("console.settings.organization.country") },
+                  { id: "scopes", label: t("console.settings.organization.sortScopes") },
                 ]}
                 value={sort}
                 onChange={(k) => k && setSort(k as Sort)}
@@ -357,7 +423,10 @@ export function OrganizationSettingsPage() {
                 <ErrorNote error={entitiesList.error} onRetry={() => void entitiesList.refetch()} />
               ) : !entitiesList.data ? (
                 <div className="px-4 pb-4">
-                  <RowsSkeleton label="Loading entities" rows={3} />
+                  <RowsSkeleton
+                    label={t("console.settings.organization.loadingEntities")}
+                    rows={3}
+                  />
                 </div>
               ) : (
                 <EntitiesTable
@@ -375,23 +444,23 @@ export function OrganizationSettingsPage() {
         action={
           <Button size="sm" variant="secondary" onPress={() => void navigate("academies/new")}>
             <Plus aria-hidden className="size-4" />
-            Create academy
+            {t("console.settings.organization.createAcademy")}
           </Button>
         }
         flush
-        helper="Academies (workspaces) under this account. Each has its own data, staff and address."
-        title="Academies"
+        helper={t("console.settings.organization.academiesHelper")}
+        title={t("console.settings.organization.academiesTitle")}
       >
         {academies.isError && !academies.data ? (
           <ErrorNote error={academies.error} onRetry={() => void academies.refetch()} />
         ) : !academies.data ? (
           <div className="px-4 py-4">
-            <RowsSkeleton label="Loading academies" rows={2} />
+            <RowsSkeleton label={t("console.settings.organization.loadingAcademies")} rows={2} />
           </div>
         ) : (
           <SummaryTable
-            caption="Academies"
-            columns={ACADEMY_COLUMNS}
+            caption={t("console.settings.organization.academiesTitle")}
+            columns={academyColumns}
             rows={academies.data}
             getRowId={(a) => a.id}
           />
@@ -408,7 +477,10 @@ export function OrganizationSettingsPage() {
               resource: "account",
               id: "current",
               values: { name: current },
-              successNotification: () => ({ type: "success", message: "Account name saved" }),
+              successNotification: () => ({
+                type: "success",
+                message: t("console.settings.organization.accountSaved"),
+              }),
             })
             .then(() => setName(null))
             .catch(() => undefined)
@@ -431,39 +503,51 @@ interface EntityValues {
   address: string;
 }
 
-const entityFields = () =>
+type Translate = ReturnType<typeof useT>;
+
+const entityFields = (t: Translate, countryName: (c: string) => string) =>
   [
-    { name: "legalName", label: "Legal name", kind: "text" as const, required: true, wide: true },
+    {
+      name: "legalName",
+      label: t("console.settings.organization.legalName"),
+      kind: "text" as const,
+      required: true,
+      wide: true,
+    },
     {
       name: "type",
-      label: "Type",
+      label: t("console.settings.organization.type"),
       kind: "select" as const,
       required: true,
       options: [
-        { id: "company", label: "Company" },
-        { id: "individual", label: "Individual (sole trader)" },
+        { id: "company", label: t("console.settings.organization.type.company") },
+        { id: "individual", label: t("console.settings.organization.type.soleTrader") },
       ],
     },
     {
       name: "country",
-      label: "Country",
+      label: t("console.settings.organization.country"),
       kind: "select" as const,
       required: true,
-      options: COUNTRIES.map(([id, label]) => ({ id, label })),
+      options: COUNTRIES.map((id) => ({ id, label: countryName(id) })),
     },
     {
       name: "vatNumber",
-      label: "VAT number",
+      label: t("console.settings.organization.vatNumber"),
       kind: "text" as const,
-      description: "TRN in the UAE; required to invoice VAT in the GCC.",
+      description: t("console.settings.organization.vatNumberHint"),
     },
     {
       name: "crNumber",
-      label: "Commercial registration",
+      label: t("console.settings.organization.commercialRegistration"),
       kind: "text" as const,
       hidden: (v: Record<string, unknown>) => v.type !== "company",
     },
-    { name: "address", label: "Registered address", kind: "textarea" as const },
+    {
+      name: "address",
+      label: t("console.settings.organization.registeredAddress"),
+      kind: "textarea" as const,
+    },
   ] as const;
 
 const toVars = (v: EntityValues) => ({
@@ -476,6 +560,8 @@ const toVars = (v: EntityValues) => ({
 });
 
 export function EntityCreateRoute() {
+  const t = useT();
+  const countryName = useCountryName();
   const create = useCreate<BusinessEntity, HttpError>();
   const flow = useMemo(
     () =>
@@ -484,9 +570,9 @@ export function EntityCreateRoute() {
         resource: "business-entities",
         tier: "drawer",
         module: "M6",
-        title: "Add business entity",
-        description: "A legal entity that issues invoices.",
-        submitLabel: "Add entity",
+        title: t("console.settings.organization.addEntityTitle"),
+        description: t("console.settings.organization.addEntityDescription"),
+        submitLabel: t("console.settings.organization.addEntity"),
         review: false,
         initialValues: () => ({
           legalName: "",
@@ -496,9 +582,15 @@ export function EntityCreateRoute() {
           crNumber: "",
           address: "",
         }),
-        steps: [{ id: "entity", title: "Entity", fields: () => [...entityFields()] }],
+        steps: [
+          {
+            id: "entity",
+            title: t("console.settings.organization.entity"),
+            fields: () => [...entityFields(t, countryName)],
+          },
+        ],
       }),
-    [],
+    [t, countryName],
   );
   return (
     <CreateFlow
@@ -508,7 +600,10 @@ export function EntityCreateRoute() {
         await create.mutateAsync({
           resource: "business-entities",
           values: toVars(v),
-          successNotification: () => ({ type: "success", message: `${v.legalName.trim()} added` }),
+          successNotification: () => ({
+            type: "success",
+            message: t("console.settings.organization.entityAdded", { name: v.legalName.trim() }),
+          }),
           errorNotification: false,
         });
       }}
@@ -517,6 +612,8 @@ export function EntityCreateRoute() {
 }
 
 export function EntityEditRoute() {
+  const t = useT();
+  const countryName = useCountryName();
   const { entityId = "" } = useParams();
   const list = useConsoleList<BusinessEntity>("business-entities");
   const e = list.data?.find((x) => x.id === entityId);
@@ -529,8 +626,8 @@ export function EntityEditRoute() {
         action: "edit",
         tier: "drawer",
         module: "M6",
-        title: e ? e.legalName : "Business entity",
-        submitLabel: "Save",
+        title: e ? e.legalName : t("console.settings.organization.businessEntity"),
+        submitLabel: t("console.settings.kit.save"),
         review: false,
         initialValues: (x) => ({
           legalName: x.legalName,
@@ -540,9 +637,15 @@ export function EntityEditRoute() {
           crNumber: x.crNumber ?? "",
           address: x.address,
         }),
-        steps: [{ id: "entity", title: "Entity", fields: () => [...entityFields()] }],
+        steps: [
+          {
+            id: "entity",
+            title: t("console.settings.organization.entity"),
+            fields: () => [...entityFields(t, countryName)],
+          },
+        ],
       }),
-    [e],
+    [e, t, countryName],
   );
   const missing = e ? missingTaxDetails(e) : [];
   return (
@@ -553,7 +656,10 @@ export function EntityEditRoute() {
         e
           ? [
               {
-                label: e.status === "active" ? "Archive" : "Restore",
+                label:
+                  e.status === "active"
+                    ? t("console.settings.organization.archive")
+                    : t("console.settings.organization.restore"),
                 variant: e.status === "active" ? "danger-soft" : "secondary",
                 access: { resource: "business-entities", action: "edit" },
                 onPress: () =>
@@ -563,7 +669,12 @@ export function EntityEditRoute() {
                     values: { status: e.status === "active" ? "archived" : "active" },
                     successNotification: () => ({
                       type: "success",
-                      message: `${e.legalName} ${e.status === "active" ? "archived" : "restored"}`,
+                      message: t(
+                        e.status === "active"
+                          ? "console.settings.organization.entityArchived"
+                          : "console.settings.organization.entityRestored",
+                        { name: e.legalName },
+                      ),
                     }),
                   }),
               },
@@ -573,10 +684,15 @@ export function EntityEditRoute() {
       subtitle={
         e ? (
           <>
-            {e.assignedScopeIds.length} scope{e.assignedScopeIds.length === 1 ? "" : "s"} invoice
-            through this entity
+            {t("console.settings.organization.scopesInvoice", { count: e.assignedScopeIds.length })}
             {missing.length ? (
-              <span className="block text-warning">Missing {missing.join(" and ")}.</span>
+              <span className="block text-warning">
+                {t("console.settings.organization.missingSentence", {
+                  items: missing
+                    .map((x) => missingLabel(t, x))
+                    .join(t("console.settings.organization.and")),
+                })}
+              </span>
             ) : null}
           </>
         ) : undefined
@@ -586,7 +702,10 @@ export function EntityEditRoute() {
           resource: "business-entities",
           id: entityId,
           values: toVars(v),
-          successNotification: () => ({ type: "success", message: `${v.legalName.trim()} saved` }),
+          successNotification: () => ({
+            type: "success",
+            message: t("console.settings.organization.entitySaved", { name: v.legalName.trim() }),
+          }),
           errorNotification: false,
         });
       }}
@@ -603,9 +722,9 @@ interface AcademyValues extends Record<string, unknown> {
   idempotencyKey: string;
 }
 
-const regionName = (code: string) => {
+const regionName = (code: string, locale = "en") => {
   try {
-    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+    return new Intl.DisplayNames([locale], { type: "region" }).of(code) ?? code;
   } catch {
     return code;
   }
@@ -621,85 +740,97 @@ const LANGUAGE_LABEL: Record<SignupLanguage, string> = {
  * (`POST /signup/academy` — a new tenant with its own data and staff). The session enters the
  * new academy, so the console reloads into it.
  */
-const academyFlow = defineCreateFlow<AcademyValues, Record<string, never>>({
-  id: "settings.academy",
-  // Access: `settings.tenant.edit` — `academies` is read-only in the console policy map.
-  resource: "tenant-settings",
-  tier: "drawer",
-  module: "M1",
-  title: "Create academy",
-  description: "A new academy gets its own data, staff and address under this account.",
-  submitLabel: "Create academy",
-  review: false,
-  draft: false,
-  initialValues: () => ({
-    name: "",
-    slug: "",
-    country: "",
-    language: "en",
-    sports: [],
-    idempotencyKey: crypto.randomUUID(),
-  }),
-  steps: [
-    {
-      id: "academy",
-      title: "Academy",
-      fields: () => [
-        { name: "name", label: "Academy name", kind: "text", required: true, wide: true },
-        {
-          name: "slug",
-          label: "Address",
-          kind: "text",
-          required: true,
-          description: "Letters, numbers and hyphens — your academy's web address.",
+const academyFlow = (t: Translate, countryName: (c: string) => string) =>
+  defineCreateFlow<AcademyValues, Record<string, never>>({
+    id: "settings.academy",
+    // Access: `settings.tenant.edit` — `academies` is read-only in the console policy map.
+    resource: "tenant-settings",
+    tier: "drawer",
+    module: "M1",
+    title: t("console.settings.organization.createAcademy"),
+    description: t("console.settings.organization.createAcademyDescription"),
+    submitLabel: t("console.settings.organization.createAcademy"),
+    review: false,
+    draft: false,
+    initialValues: () => ({
+      name: "",
+      slug: "",
+      country: "",
+      language: "en",
+      sports: [],
+      idempotencyKey: crypto.randomUUID(),
+    }),
+    steps: [
+      {
+        id: "academy",
+        title: t("console.settings.organization.academy"),
+        fields: () => [
+          {
+            name: "name",
+            label: t("console.settings.organization.academyName"),
+            kind: "text",
+            required: true,
+            wide: true,
+          },
+          {
+            name: "slug",
+            label: t("console.settings.organization.address"),
+            kind: "text",
+            required: true,
+            description: t("console.settings.organization.addressHint"),
+          },
+          {
+            name: "country",
+            label: t("console.settings.organization.country"),
+            kind: "select",
+            required: true,
+            options: SIGNUP_COUNTRIES.map((c) => ({ id: c, label: countryName(c) })),
+          },
+          {
+            name: "language",
+            label: t("console.settings.organization.language"),
+            kind: "select",
+            required: true,
+            options: SIGNUP_LANGUAGES.map((l) => ({ id: l, label: LANGUAGE_LABEL[l] })),
+          },
+          {
+            name: "sports",
+            label: t("console.settings.organization.sports"),
+            kind: "multiselect",
+            required: true,
+            wide: true,
+            options: SIGNUP_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
+          },
+        ],
+        validate: (v): Record<string, string> => {
+          const e: Record<string, string> = {};
+          if (!v.name.trim()) e.name = t("console.settings.organization.errName");
+          const problem = workspaceSlugProblem(normalizeWorkspaceSlug(v.slug));
+          if (problem === "reserved") e.slug = t("console.settings.organization.errSlugReserved");
+          else if (problem) e.slug = t("console.settings.organization.errSlug");
+          if (!isSignupCountry(v.country))
+            e.country = t("console.settings.organization.errCountry");
+          if (!isSignupLanguage(v.language))
+            e.language = t("console.settings.organization.errLanguage");
+          if (v.sports.length === 0) e.sports = t("console.settings.organization.errSports");
+          return e;
         },
-        {
-          name: "country",
-          label: "Country",
-          kind: "select",
-          required: true,
-          options: SIGNUP_COUNTRIES.map((c) => ({ id: c, label: regionName(c) })),
-        },
-        {
-          name: "language",
-          label: "Language",
-          kind: "select",
-          required: true,
-          options: SIGNUP_LANGUAGES.map((l) => ({ id: l, label: LANGUAGE_LABEL[l] })),
-        },
-        {
-          name: "sports",
-          label: "Sports",
-          kind: "multiselect",
-          required: true,
-          wide: true,
-          options: SIGNUP_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
-        },
-      ],
-      validate: (v): Record<string, string> => {
-        const e: Record<string, string> = {};
-        if (!v.name.trim()) e.name = "Name the academy.";
-        const problem = workspaceSlugProblem(normalizeWorkspaceSlug(v.slug));
-        if (problem === "reserved") e.slug = "That address is reserved. Try another.";
-        else if (problem) e.slug = "Use 3+ letters, numbers and single hyphens.";
-        if (!isSignupCountry(v.country)) e.country = "Choose the country.";
-        if (!isSignupLanguage(v.language)) e.language = "Choose the language.";
-        if (v.sports.length === 0) e.sports = "Choose at least one sport.";
-        return e;
       },
-    },
-  ],
-});
+    ],
+  });
 
 export function AcademyCreateRoute() {
+  const t = useT();
+  const countryName = useCountryName();
   const create = useCreateAcademy();
+  const flow = useMemo(() => academyFlow(t, countryName), [t, countryName]);
   return (
     <CreateFlow
       data={{}}
-      flow={academyFlow}
+      flow={flow}
       onSubmit={async (v) => {
         if (!isSignupCountry(v.country) || !isSignupLanguage(v.language))
-          throw new Error("Choose the country and language.");
+          throw new Error(t("console.settings.organization.errCountryLanguage"));
         const sports = SIGNUP_SPORTS.filter((k) => v.sports.includes(k));
         await create.mutateAsync({
           idempotencyKey: v.idempotencyKey,

@@ -22,6 +22,7 @@ import {
 import { useSettingsScope } from "./scope";
 import { StructureLevelsCard, StructureTreeCard } from "./structure-builder";
 import { UsersAccessContent } from "./users-access-page";
+import { useT } from "@/lib/i18n";
 
 /* Bespoke tenant-level settings pages: Users & access, Structure. */
 
@@ -34,11 +35,12 @@ const ROLE_HELP: Record<string, string> = {
 };
 
 function Gate({ title, children }: { title: string; children: React.ReactNode }) {
+  const t = useT();
   const can = useCan({ resource: "tenant-settings", action: "list" });
   if (can.data && !can.data.can)
     return (
       <SettingsPage title={title}>
-        <ReadOnlyNote>Only owners and admins can see academy settings.</ReadOnlyNote>
+        <ReadOnlyNote>{t("console.settings.spec.ownersOnly")}</ReadOnlyNote>
       </SettingsPage>
     );
   return <>{children}</>;
@@ -46,26 +48,28 @@ function Gate({ title, children }: { title: string; children: React.ReactNode })
 
 export function UsersSettingsPage() {
   // Staff, grants (role @ scope) and "Explain access" — @academorix/iam (users-access-page.tsx).
+  const t = useT();
   return (
-    <Gate title="Users & access">
+    <Gate title={t("console.settings.tenant.usersTitle")}>
       <UsersAccessContent />
     </Gate>
   );
 }
 
 export function StructureSettingsPage() {
+  const t = useT();
   const { status } = useTenant();
   if (status === "loading")
     return (
-      <SettingsPage title="Structure">
-        <RowsSkeleton label="Loading structure" rows={5} />
+      <SettingsPage title={t("console.settings.tenant.structureTitle")}>
+        <RowsSkeleton label={t("console.settings.tenant.loadingStructure")} rows={5} />
       </SettingsPage>
     );
   return (
-    <Gate title="Structure">
+    <Gate title={t("console.settings.tenant.structureTitle")}>
       <SettingsPage
-        description="The levels your academy uses, what you call them, and the tree."
-        title="Structure"
+        description={t("console.settings.tenant.structureDescription")}
+        title={t("console.settings.tenant.structureTitle")}
       >
         <StructureLevelsCard />
         <StructureTreeCard />

@@ -1,8 +1,10 @@
 import type { ReturnView } from "@academorix/api";
 import { useAdminReturns, useAdvanceReturns } from "@academorix/api/react";
-import { RETURN_REASONS, type ReturnId, type ReturnStatus } from "@academorix/domain";
-import { useState } from "react";
+import type { ReturnId, ReturnStatus } from "@academorix/domain";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import {
   ResourcePageHeader,
@@ -13,15 +15,14 @@ import {
   type RowAction,
 } from "../crud";
 import { formatDate } from "../format";
-import { plural } from "../labels";
 import {
   NoAccess,
   NotePrompt,
-  RETURN_ACTION,
   RETURN_STATUS,
   ReturnStatusPill,
-  runBulk,
   useCommerceCan,
+  useCommerceLabels,
+  useCommerceToasts,
 } from "./kit";
 
 /*
@@ -31,7 +32,6 @@ import {
  * Rejecting asks for a note (the family sees it).
  */
 
-const reasonLabel = (code: string) => RETURN_REASONS.find((r) => r.code === code)?.label ?? code;
 const STATUSES: readonly ReturnStatus[] = [
   "requested",
   "approved",
@@ -48,77 +48,106 @@ const TARGETS: readonly ReturnStatus[] = [
   "exchanged",
 ];
 
-const COLUMNS: readonly ResourceColumn<ReturnView>[] = [
-  {
-    id: "item",
-    header: "Item",
-    isPrimary: true,
-    sortable: true,
-    value: (r) => `${r.itemName} × ${r.quantity}`,
-    cell: (r) => (
-      <span className="font-semibold">
-        {r.itemName} <span className="type-data text-muted">× {r.quantity}</span>
-      </span>
-    ),
-  },
-  { id: "payer", header: "Payer", sortable: true, card: "subtitle", value: (r) => r.payer.name },
-  {
-    id: "order",
-    header: "Order",
-    sortable: true,
-    value: (r) => r.orderNumber,
-    cell: (r) => <span className="type-data">{r.orderNumber}</span>,
-  },
-  { id: "reason", header: "Reason", card: "field", value: (r) => reasonLabel(r.reason) },
-  {
-    id: "resolution",
-    header: "Wants",
-    card: "field",
-    value: (r) =>
-      r.resolution === "exchange"
-        ? `Exchange${r.exchangeVariant ? ` → ${r.exchangeVariant}` : ""}`
-        : "Refund",
-  },
-  {
-    id: "requested",
-    header: "Requested",
-    sortable: true,
-    value: (r) => r.requestedAt,
-    cell: (r) => <span className="type-data">{formatDate(r.requestedAt.slice(0, 10))}</span>,
-  },
-  {
-    id: "window",
-    header: "Window ends",
-    sortable: true,
-    defaultHidden: true,
-    value: (r) => r.windowEndsOn,
-    cell: (r) => <span className="type-data">{formatDate(r.windowEndsOn)}</span>,
-  },
-  {
-    id: "status",
-    header: "Status",
-    sortable: true,
-    card: "status",
-    value: (r) => RETURN_STATUS[r.status].label,
-    cell: (r) => <ReturnStatusPill status={r.status} />,
-  },
-  {
-    id: "next",
-    header: "Next",
-    value: (r) => r.nextStatuses.map((s) => RETURN_ACTION[s]).join(" / "),
-    cell: (r) =>
-      r.nextStatuses.length ? (
-        <span className="type-small text-muted">
-          {r.nextStatuses.map((s) => RETURN_ACTION[s]).join(" · ")}
-        </span>
-      ) : (
-        <span className="text-muted">—</span>
-      ),
-  },
-  { id: "note", header: "Family note", defaultHidden: true, value: (r) => r.note },
-];
+function useReturnColumns() {
+  const t = useT();
+  const L = useCommerceLabels();
+  return useMemo<readonly ResourceColumn<ReturnView>[]>(
+    () => [
+      {
+        id: "item",
+        header: t("console.commerce.returns.col.item"),
+        isPrimary: true,
+        sortable: true,
+        value: (r) => `${r.itemName} × ${r.quantity}`,
+        cell: (r) => (
+          <span className="font-semibold">
+            {r.itemName} <span className="type-data text-muted">× {r.quantity}</span>
+          </span>
+        ),
+      },
+      {
+        id: "payer",
+        header: t("console.commerce.returns.col.payer"),
+        sortable: true,
+        card: "subtitle",
+        value: (r) => r.payer.name,
+      },
+      {
+        id: "order",
+        header: t("console.commerce.returns.col.order"),
+        sortable: true,
+        value: (r) => r.orderNumber,
+        cell: (r) => <span className="type-data">{r.orderNumber}</span>,
+      },
+      {
+        id: "reason",
+        header: t("console.commerce.returns.col.reason"),
+        card: "field",
+        value: (r) => L.returnReason(r.reason),
+      },
+      {
+        id: "resolution",
+        header: t("console.commerce.returns.col.wants"),
+        card: "field",
+        value: (r) =>
+          r.resolution === "exchange"
+            ? r.exchangeVariant
+              ? t("console.commerce.returns.exchangeTo", { variant: r.exchangeVariant })
+              : t("console.commerce.returns.exchange")
+            : t("console.commerce.returns.refund"),
+      },
+      {
+        id: "requested",
+        header: t("console.commerce.returns.col.requested"),
+        sortable: true,
+        value: (r) => r.requestedAt,
+        cell: (r) => <span className="type-data">{formatDate(r.requestedAt.slice(0, 10))}</span>,
+      },
+      {
+        id: "window",
+        header: t("console.commerce.returns.col.windowEnds"),
+        sortable: true,
+        defaultHidden: true,
+        value: (r) => r.windowEndsOn,
+        cell: (r) => <span className="type-data">{formatDate(r.windowEndsOn)}</span>,
+      },
+      {
+        id: "status",
+        header: t("console.commerce.returns.col.status"),
+        sortable: true,
+        card: "status",
+        value: (r) => L.returnStatus(r.status),
+        cell: (r) => <ReturnStatusPill status={r.status} />,
+      },
+      {
+        id: "next",
+        header: t("console.commerce.returns.col.next"),
+        value: (r) => r.nextStatuses.map((s) => L.returnAction(s)).join(" / "),
+        cell: (r) =>
+          r.nextStatuses.length ? (
+            <span className="type-small text-muted">
+              {r.nextStatuses.map((s) => L.returnAction(s)).join(" · ")}
+            </span>
+          ) : (
+            <span className="text-muted">—</span>
+          ),
+      },
+      {
+        id: "note",
+        header: t("console.commerce.returns.col.familyNote"),
+        defaultHidden: true,
+        value: (r) => r.note,
+      },
+    ],
+    [t, L],
+  );
+}
 
 export function ReturnsView() {
+  const t = useT();
+  const L = useCommerceLabels();
+  const { runBulk } = useCommerceToasts();
+  const columns = useReturnColumns();
   const navigate = useNavigate();
   const manage = useCommerceCan("returns.manage");
   const list = useAdminReturns();
@@ -139,21 +168,22 @@ export function ReturnsView() {
           to,
           note: note ?? null,
         }),
+      `return.${to}`,
       RETURN_STATUS[to].label.toLowerCase(),
     );
 
   const bulkActions: BulkAction<ReturnView>[] = manage.can
     ? TARGETS.map((to) => ({
         id: to,
-        label: RETURN_ACTION[to],
+        label: L.returnAction(to),
         tone: to === "rejected" ? ("danger" as const) : undefined,
         onAction: (rows) => (to === "rejected" ? setRejecting(rows) : move(rows, to)),
         confirm:
           to === "refunded"
             ? (rows) => ({
-                title: `Refund ${plural(rows.length, "return")}?`,
-                body: "Each received item is refunded to the original payment (over the threshold it waits for approval).",
-                confirmLabel: "Refund",
+                title: t("console.commerce.returns.refundConfirm.title", { count: rows.length }),
+                body: t("console.commerce.returns.refundConfirm.body"),
+                confirmLabel: t("console.commerce.returns.refund"),
                 tone: "default" as const,
               })
             : undefined,
@@ -164,7 +194,7 @@ export function ReturnsView() {
     ...(manage.can
       ? TARGETS.map((to) => ({
           id: to,
-          label: RETURN_ACTION[to],
+          label: L.returnAction(to),
           tone: to === "rejected" ? ("danger" as const) : undefined,
           onAction: (r: ReturnView) =>
             r.nextStatuses.includes(to)
@@ -177,22 +207,29 @@ export function ReturnsView() {
                     failed: [
                       {
                         id: r.id,
-                        message: `A ${RETURN_STATUS[r.status].label.toLowerCase()} return can't do this`,
+                        message: t("console.commerce.returns.cantMove", {
+                          status: L.returnStatus(r.status).toLowerCase(),
+                        }),
                       },
                     ],
                   }),
+                  `return.${to}`,
                   RETURN_STATUS[to].label.toLowerCase(),
                 ),
         }))
       : []),
-    { id: "order", label: "Open order", onAction: (r) => void navigate(`/orders/${r.orderId}`) },
+    {
+      id: "order",
+      label: t("console.commerce.returns.openOrder"),
+      onAction: (r) => void navigate(`/orders/${r.orderId}`),
+    },
   ];
 
   if (!manage.can)
     return (
       <div className="space-y-6">
-        <ResourcePageHeader module="M6" status="live" title="Returns" />
-        <NoAccess what="returns" />
+        <ResourcePageHeader module="M6" status="live" title={t("console.commerce.returns.title")} />
+        <NoAccess what={t("console.commerce.returns.noAccessWhat")} />
       </div>
     );
 
@@ -202,27 +239,31 @@ export function ReturnsView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={returns.rows?.length}
-        description={`Kit and merchandise returns inside their return window. ${open ? `${plural(open, "return")} need action.` : "Nothing needs action."}`}
+        description={
+          open
+            ? t("console.commerce.returns.descriptionOpen", { count: open })
+            : t("console.commerce.returns.descriptionClear")
+        }
         module="M6"
         status="live"
-        title="Returns"
+        title={t("console.commerce.returns.title")}
       />
       <ResourceTable
-        ariaLabel="Returns"
+        ariaLabel={t("console.commerce.returns.title")}
         bulkActions={bulkActions}
-        columns={COLUMNS}
+        columns={columns}
         csvFilename="returns"
         empty={{
-          title: "No returns",
-          description: "Families request returns from their order in the app.",
+          title: t("console.commerce.returns.empty.title"),
+          description: t("console.commerce.returns.empty.description"),
           pictogram: "invoice",
         }}
         filters={[
           {
             id: "status",
-            label: "Status",
-            allLabel: "All statuses",
-            options: STATUSES.map((s) => ({ id: s, label: RETURN_STATUS[s].label })),
+            label: t("console.commerce.returns.col.status"),
+            allLabel: t("console.commerce.returns.filter.allStatuses"),
+            options: STATUSES.map((s) => ({ id: s, label: L.returnStatus(s) })),
             match: (r, v) => r.status === v,
           },
         ]}
@@ -230,18 +271,18 @@ export function ReturnsView() {
         initialSort={{ column: "requested", direction: "descending" }}
         resource={returns}
         rowActions={rowActions}
-        searchPlaceholder="Item, payer or order"
+        searchPlaceholder={t("console.commerce.returns.search")}
       />
       <NotePrompt
         required
-        confirmLabel="Reject"
-        description="Tell the family why — they see this note on the return."
+        confirmLabel={t("console.commerce.returns.reject.confirm")}
+        description={t("console.commerce.returns.reject.description")}
         isOpen={rejecting !== null}
-        label="Reason"
+        label={t("console.commerce.returns.reject.label")}
         title={
           rejecting && rejecting.length > 1
-            ? `Reject ${plural(rejecting.length, "return")}`
-            : "Reject return"
+            ? t("console.commerce.returns.reject.titleMany", { count: rejecting.length })
+            : t("console.commerce.returns.reject.titleOne")
         }
         tone="danger"
         onOpenChange={(o) => !o && setRejecting(null)}

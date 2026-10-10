@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform/notify";
 import type { DisputeView } from "@academorix/api";
 import {
   useAcceptDisputes,
@@ -5,16 +6,12 @@ import {
   useAdminDisputes,
   useSubmitDisputeEvidence,
 } from "@academorix/api/react";
-import {
-  DISPUTE_REASON_LABELS,
-  type DisputeId,
-  type DisputeStatus,
-  type EvidenceKind,
-} from "@academorix/domain";
+import { type DisputeId, type DisputeStatus, type EvidenceKind } from "@academorix/domain";
 import { CircleCheck, CircleDashed, Plus } from "@gravity-ui/icons";
-import { notify } from "@/components/platform/notify";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import {
   ConfirmDialog,
@@ -25,7 +22,6 @@ import {
   type ResourceColumn,
 } from "../crud";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
-import { plural } from "../labels";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   Bound,
@@ -38,9 +34,10 @@ import {
   MoneyText,
   NoAccess,
   PermButton,
-  runBulk,
   UrgencyPill,
   useCommerceCan,
+  useCommerceLabels,
+  useCommerceToasts,
 } from "./kit";
 
 /*
@@ -54,65 +51,98 @@ const EVIDENCE_KINDS = Object.keys(EVIDENCE_LABEL) as EvidenceKind[];
 const STATUSES = Object.keys(DISPUTE_STATUS) as DisputeStatus[];
 const URGENCY_RANK = { overdue: 0, urgent: 1, soon: 2, ok: 3, closed: 4 } as const;
 
-const COLUMNS: readonly ResourceColumn<DisputeView>[] = [
-  {
-    id: "deadline",
-    header: "Evidence due",
-    isPrimary: true,
-    sortable: true,
-    // Urgency first, then the due time — soonest on top.
-    value: (r) => `${URGENCY_RANK[r.deadline.urgency]}-${r.evidenceDueBy}`,
-    cell: (r) => (
-      <span className="flex flex-col gap-1">
-        <span className="type-data font-semibold whitespace-nowrap">
-          {formatDateTime(r.evidenceDueBy)}
-        </span>
-        <UrgencyPill deadline={r.deadline} />
-      </span>
-    ),
-  },
-  { id: "payer", header: "Payer", sortable: true, card: "subtitle", value: (r) => r.payer.name },
-  {
-    id: "amount",
-    header: "Amount",
-    align: "end",
-    sortable: true,
-    card: "field",
-    value: (r) => r.amount.amountMinor,
-    cell: (r) => <MoneyText value={r.amount} />,
-  },
-  { id: "reason", header: "Reason", card: "field", value: (r) => DISPUTE_REASON_LABELS[r.reason] },
-  {
-    id: "order",
-    header: "Order / invoice",
-    value: (r) => r.orderNumber ?? r.invoiceNumber ?? "",
-    cell: (r) => <span className="type-data">{r.orderNumber ?? r.invoiceNumber ?? "—"}</span>,
-  },
-  {
-    id: "evidence",
-    header: "Evidence",
-    value: (r) => r.evidence.length,
-    cell: (r) => {
-      const have = r.recommendedEvidence.filter((k) => r.evidence.some((e) => e.kind === k)).length;
-      return (
-        <span className="type-small">
-          {have}/{r.recommendedEvidence.length} recommended · {plural(r.evidence.length, "item")}
-        </span>
-      );
-    },
-  },
-  {
-    id: "status",
-    header: "Status",
-    sortable: true,
-    card: "status",
-    value: (r) => DISPUTE_STATUS[r.status].label,
-    cell: (r) => <DisputeStatusPill status={r.status} />,
-  },
-  { id: "ref", header: "Provider ref", defaultHidden: true, value: (r) => r.providerRef },
-];
+function useDisputeColumns() {
+  const t = useT();
+  const L = useCommerceLabels();
+  return useMemo<readonly ResourceColumn<DisputeView>[]>(
+    () => [
+      {
+        id: "deadline",
+        header: t("console.commerce.disputes.col.evidenceDue"),
+        isPrimary: true,
+        sortable: true,
+        // Urgency first, then the due time — soonest on top.
+        value: (r) => `${URGENCY_RANK[r.deadline.urgency]}-${r.evidenceDueBy}`,
+        cell: (r) => (
+          <span className="flex flex-col gap-1">
+            <span className="type-data font-semibold whitespace-nowrap">
+              {formatDateTime(r.evidenceDueBy)}
+            </span>
+            <UrgencyPill deadline={r.deadline} />
+          </span>
+        ),
+      },
+      {
+        id: "payer",
+        header: t("console.commerce.disputes.col.payer"),
+        sortable: true,
+        card: "subtitle",
+        value: (r) => r.payer.name,
+      },
+      {
+        id: "amount",
+        header: t("console.commerce.disputes.col.amount"),
+        align: "end",
+        sortable: true,
+        card: "field",
+        value: (r) => r.amount.amountMinor,
+        cell: (r) => <MoneyText value={r.amount} />,
+      },
+      {
+        id: "reason",
+        header: t("console.commerce.disputes.col.reason"),
+        card: "field",
+        value: (r) => L.disputeReason(r.reason),
+      },
+      {
+        id: "order",
+        header: t("console.commerce.disputes.col.order"),
+        value: (r) => r.orderNumber ?? r.invoiceNumber ?? "",
+        cell: (r) => <span className="type-data">{r.orderNumber ?? r.invoiceNumber ?? "—"}</span>,
+      },
+      {
+        id: "evidence",
+        header: t("console.commerce.disputes.col.evidence"),
+        value: (r) => r.evidence.length,
+        cell: (r) => {
+          const have = r.recommendedEvidence.filter((k) =>
+            r.evidence.some((e) => e.kind === k),
+          ).length;
+          return (
+            <span className="type-small">
+              {t("console.commerce.disputes.evidenceSummary", {
+                have,
+                total: r.recommendedEvidence.length,
+                count: r.evidence.length,
+              })}
+            </span>
+          );
+        },
+      },
+      {
+        id: "status",
+        header: t("console.commerce.disputes.col.status"),
+        sortable: true,
+        card: "status",
+        value: (r) => L.disputeStatus(r.status),
+        cell: (r) => <DisputeStatusPill status={r.status} />,
+      },
+      {
+        id: "ref",
+        header: t("console.commerce.disputes.col.providerRef"),
+        defaultHidden: true,
+        value: (r) => r.providerRef,
+      },
+    ],
+    [t, L],
+  );
+}
 
 export function DisputesView() {
+  const t = useT();
+  const L = useCommerceLabels();
+  const { runBulk } = useCommerceToasts();
+  const columns = useDisputeColumns();
   const navigate = useNavigate();
   const manage = useCommerceCan("disputes.manage");
   const list = useAdminDisputes();
@@ -128,7 +158,7 @@ export function DisputesView() {
     ? [
         {
           id: "accept",
-          label: "Accept",
+          label: t("console.commerce.disputes.accept"),
           tone: "danger",
           onAction: (rows) =>
             runBulk(
@@ -136,9 +166,9 @@ export function DisputesView() {
               "accepted",
             ),
           confirm: (rows) => ({
-            title: `Accept ${plural(rows.length, "dispute")}?`,
-            body: "Accepting concedes the chargeback: the amount stays with the family and the dispute closes. This can't be undone.",
-            confirmLabel: "Accept",
+            title: t("console.commerce.disputes.acceptConfirm.title", { count: rows.length }),
+            body: t("console.commerce.disputes.acceptConfirm.body"),
+            confirmLabel: t("console.commerce.disputes.accept"),
           }),
         },
       ]
@@ -147,8 +177,12 @@ export function DisputesView() {
   if (!manage.can)
     return (
       <div className="space-y-6">
-        <ResourcePageHeader module="M6" status="live" title="Disputes" />
-        <NoAccess what="disputes" />
+        <ResourcePageHeader
+          module="M6"
+          status="live"
+          title={t("console.commerce.disputes.title")}
+        />
+        <NoAccess what={t("console.commerce.disputes.noAccessWhat")} />
       </div>
     );
 
@@ -158,35 +192,45 @@ export function DisputesView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={disputes.rows?.length}
-        description={`Card chargebacks. Respond with evidence before the deadline or accept. ${due.length ? `${plural(due.length, "dispute")} need a response.` : "Nothing needs a response."}`}
+        description={
+          due.length
+            ? t("console.commerce.disputes.descriptionDue", { count: due.length })
+            : t("console.commerce.disputes.descriptionClear")
+        }
         module="M6"
         status="live"
-        title="Disputes"
+        title={t("console.commerce.disputes.title")}
       />
       <ResourceTable
-        ariaLabel="Disputes"
+        ariaLabel={t("console.commerce.disputes.title")}
         bulkActions={bulkActions}
-        columns={COLUMNS}
+        columns={columns}
         csvFilename="disputes"
         empty={{
-          title: "No disputes",
-          description: "Chargebacks from card networks appear here.",
+          title: t("console.commerce.disputes.empty.title"),
+          description: t("console.commerce.disputes.empty.description"),
           pictogram: "payment",
         }}
         filters={[
           {
             id: "status",
-            label: "Status",
-            allLabel: "All statuses",
-            options: STATUSES.map((s) => ({ id: s, label: DISPUTE_STATUS[s].label })),
+            label: t("console.commerce.disputes.col.status"),
+            allLabel: t("console.commerce.disputes.filter.allStatuses"),
+            options: STATUSES.map((s) => ({ id: s, label: L.disputeStatus(s) })),
             match: (r, v) => r.status === v,
           },
         ]}
         getRowId={(r) => r.id}
         initialSort={{ column: "deadline", direction: "ascending" }}
         resource={disputes}
-        rowActions={[{ id: "open", label: "Open", onAction: (r) => void navigate(r.id) }]}
-        searchPlaceholder="Payer, order or reference"
+        rowActions={[
+          {
+            id: "open",
+            label: t("console.commerce.disputes.open"),
+            onAction: (r) => void navigate(r.id),
+          },
+        ]}
+        searchPlaceholder={t("console.commerce.disputes.search")}
         onView={(r) => void navigate(r.id)}
       />
     </div>
@@ -194,15 +238,19 @@ export function DisputesView() {
 }
 
 export function DisputeDetailRoute() {
+  const t = useT();
   const { id } = useParams();
   return (
-    <RouteDrawer ariaLabel="Dispute" size="lg">
+    <RouteDrawer ariaLabel={t("console.commerce.disputes.dispute")} size="lg">
       <DisputeDetail id={id} />
     </RouteDrawer>
   );
 }
 
 function DisputeDetail({ id }: { id: string | undefined }) {
+  const t = useT();
+  const L = useCommerceLabels();
+  const { runBulk, toastError } = useCommerceToasts();
   const q = useAdminDisputes();
   const manage = useCommerceCan("disputes.manage");
   const add = useAddDisputeEvidence();
@@ -215,29 +263,38 @@ function DisputeDetail({ id }: { id: string | undefined }) {
 
   if (q.isError)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Dispute">
+      <ResourceDrawer
+        cancelLabel={t("console.commerce.disputes.close")}
+        title={t("console.commerce.disputes.dispute")}
+      >
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </ResourceDrawer>
     );
   if (!q.data)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Dispute">
-        <RowsSkeleton label="Loading dispute" rows={6} />
+      <ResourceDrawer
+        cancelLabel={t("console.commerce.disputes.close")}
+        title={t("console.commerce.disputes.dispute")}
+      >
+        <RowsSkeleton label={t("console.commerce.disputes.loading")} rows={6} />
       </ResourceDrawer>
     );
   const d = q.data.find((x) => x.id === id);
   if (!d)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Dispute">
-        <p className="text-muted">This dispute doesn&apos;t exist or you can&apos;t see it.</p>
+      <ResourceDrawer
+        cancelLabel={t("console.commerce.disputes.close")}
+        title={t("console.commerce.disputes.dispute")}
+      >
+        <p className="text-muted">{t("console.commerce.disputes.notFound")}</p>
       </ResourceDrawer>
     );
 
   const open = d.status === "needs_response";
   const addEvidence = async () => {
     const e: Record<string, string> = {};
-    if (!kind) e.kind = "Choose the kind of evidence.";
-    if (name.trim().length < 3) e.name = "Name the document (e.g. the file name).";
+    if (!kind) e.kind = t("console.commerce.disputes.error.kind");
+    if (name.trim().length < 3) e.name = t("console.commerce.disputes.error.name");
     setErrors(e);
     if (Object.keys(e).length) return;
     try {
@@ -246,7 +303,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
         kind: kind as EvidenceKind,
         name: name.trim(),
       });
-      notify.success("Evidence added");
+      notify.success(t("console.commerce.disputes.toast.added"));
       setName("");
       setKind(null);
     } catch (err) {
@@ -258,7 +315,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
   return (
     <>
       <ResourceDrawer
-        cancelLabel="Close"
+        cancelLabel={t("console.commerce.disputes.close")}
         meta={
           <>
             <DisputeStatusPill status={d.status} />
@@ -269,21 +326,21 @@ function DisputeDetail({ id }: { id: string | undefined }) {
           manage.can && open
             ? d.submitBlocker
               ? {
-                  label: "Submit evidence",
+                  label: t("console.commerce.disputes.submit"),
                   onPress: () => undefined,
                   isDisabled: true,
                 }
               : {
-                  label: "Submit evidence",
+                  label: t("console.commerce.disputes.submit"),
                   isPending: submit.isPending,
                   onPress: async () => {
                     try {
                       await submit.mutateAsync({ disputeId: d.id as DisputeId });
-                      notify.success("Evidence submitted", {
-                        description: "The dispute is now under review.",
+                      notify.success(t("console.commerce.disputes.toast.submitted"), {
+                        description: t("console.commerce.disputes.toast.submittedDescription"),
                       });
                     } catch (e) {
-                      notify.apiError(e);
+                      toastError(e, t("console.commerce.disputes.toast.couldntSubmit"));
                     }
                   },
                 }
@@ -293,15 +350,15 @@ function DisputeDetail({ id }: { id: string | undefined }) {
           manage.can && open
             ? [
                 {
-                  label: "Accept dispute",
+                  label: t("console.commerce.disputes.acceptDispute"),
                   variant: "danger-soft",
                   onPress: () => setConfirmAccept(true),
                 },
               ]
             : undefined
         }
-        subtitle={`${d.payer.name} · ${DISPUTE_REASON_LABELS[d.reason]}`}
-        title={`Dispute ${money(d.amount)}`}
+        subtitle={`${d.payer.name} · ${L.disputeReason(d.reason)}`}
+        title={t("console.commerce.disputes.detailTitle", { amount: money(d.amount) })}
       >
         <div className="space-y-6">
           {open && d.submitBlocker ? (
@@ -309,23 +366,32 @@ function DisputeDetail({ id }: { id: string | undefined }) {
               className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
               role="note"
             >
-              Can&apos;t submit yet: {d.submitBlocker}
+              {t("console.commerce.disputes.cantSubmit", { reason: d.submitBlocker })}
             </p>
           ) : null}
           <DrawerFacts
             items={[
-              { label: "Amount", value: money(d.amount) },
-              { label: "Evidence due", value: formatDateTime(d.evidenceDueBy) },
-              { label: "Order / invoice", value: d.orderNumber ?? d.invoiceNumber ?? "—" },
+              { label: t("console.commerce.disputes.col.amount"), value: money(d.amount) },
               {
-                label: "Provider reference",
+                label: t("console.commerce.disputes.col.evidenceDue"),
+                value: formatDateTime(d.evidenceDueBy),
+              },
+              {
+                label: t("console.commerce.disputes.col.order"),
+                value: d.orderNumber ?? d.invoiceNumber ?? "—",
+              },
+              {
+                label: t("console.commerce.disputes.providerReference"),
                 value: <span className="type-data">{d.providerRef}</span>,
               },
-              { label: "Opened", value: formatDateTime(d.openedAt) },
-              { label: "Submitted", value: d.submittedAt ? formatDateTime(d.submittedAt) : "—" },
+              { label: t("console.commerce.disputes.opened"), value: formatDateTime(d.openedAt) },
+              {
+                label: t("console.commerce.disputes.submitted"),
+                value: d.submittedAt ? formatDateTime(d.submittedAt) : "—",
+              },
             ]}
           />
-          <DrawerSection title="Recommended evidence">
+          <DrawerSection title={t("console.commerce.disputes.recommended")}>
             <ul className="space-y-1.5">
               {d.recommendedEvidence.map((k) => {
                 const has = d.evidence.some((e) => e.kind === k);
@@ -336,14 +402,20 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                       aria-hidden
                       className={has ? "size-4 text-success" : "size-4 text-muted"}
                     />
-                    <span>{EVIDENCE_LABEL[k]}</span>
-                    <span className="type-small text-muted">{has ? "Added" : "Missing"}</span>
+                    <span>{L.evidence(k)}</span>
+                    <span className="type-small text-muted">
+                      {has
+                        ? t("console.commerce.disputes.evidenceAdded")
+                        : t("console.commerce.disputes.evidenceMissing")}
+                    </span>
                   </li>
                 );
               })}
             </ul>
           </DrawerSection>
-          <DrawerSection title={`Evidence (${d.evidence.length})`}>
+          <DrawerSection
+            title={t("console.commerce.disputes.evidenceCount", { count: d.evidence.length })}
+          >
             {d.evidence.length ? (
               <ul className="divide-y divide-separator rounded-md border border-separator">
                 {d.evidence.map((e, i) => (
@@ -352,7 +424,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                     className="flex flex-wrap items-center gap-x-3 px-3 py-2 text-sm"
                   >
                     <span className="font-medium">{e.name}</span>
-                    <span className="text-muted">{EVIDENCE_LABEL[e.kind]}</span>
+                    <span className="text-muted">{L.evidence(e.kind)}</span>
                     <span className="type-small ms-auto text-muted">
                       {formatDateTime(e.addedAt)}
                     </span>
@@ -360,22 +432,26 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                 ))}
               </ul>
             ) : (
-              <p className="type-small text-muted">No evidence yet.</p>
+              <p className="type-small text-muted">{t("console.commerce.disputes.noEvidence")}</p>
             )}
           </DrawerSection>
           {manage.can && open ? (
-            <DrawerSection title="Add evidence">
+            <DrawerSection title={t("console.commerce.disputes.addEvidence")}>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Bound
                   error={errors.kind}
                   field={{
                     name: "kind",
-                    label: "Kind",
+                    label: t("console.commerce.disputes.field.kind"),
                     kind: "select",
                     required: true,
                     options: EVIDENCE_KINDS.map((k) => ({
                       id: k,
-                      label: `${EVIDENCE_LABEL[k]}${d.recommendedEvidence.includes(k) ? " (recommended)" : ""}`,
+                      label: d.recommendedEvidence.includes(k)
+                        ? t("console.commerce.disputes.field.kindRecommended", {
+                            kind: L.evidence(k),
+                          })
+                        : L.evidence(k),
                     })),
                   }}
                   value={kind}
@@ -385,11 +461,11 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                   error={errors.name}
                   field={{
                     name: "name",
-                    label: "Document name",
+                    label: t("console.commerce.disputes.field.name"),
                     kind: "text",
                     required: true,
-                    placeholder: "attendance-march.pdf",
-                    description: "File name only — uploads arrive with object storage.",
+                    placeholder: t("console.commerce.disputes.field.namePlaceholder"),
+                    description: t("console.commerce.disputes.field.nameHint"),
                   }}
                   value={name}
                   onChange={(v) => setName(typeof v === "string" ? v : "")}
@@ -402,7 +478,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                 onPress={() => void addEvidence()}
               >
                 <Plus aria-hidden className="size-4" />
-                Add evidence
+                {t("console.commerce.disputes.addEvidence")}
               </PermButton>
             </DrawerSection>
           ) : null}
@@ -411,9 +487,12 @@ function DisputeDetail({ id }: { id: string | undefined }) {
       <ConfirmDialog
         isOpen={confirmAccept}
         spec={{
-          title: "Accept this dispute?",
-          body: `${money(d.amount)} stays with ${d.payer.name} and the dispute closes. This can't be undone.`,
-          confirmLabel: "Accept dispute",
+          title: t("console.commerce.disputes.acceptOne.title"),
+          body: t("console.commerce.disputes.acceptOne.body", {
+            amount: money(d.amount),
+            payer: d.payer.name,
+          }),
+          confirmLabel: t("console.commerce.disputes.acceptDispute"),
         }}
         onConfirm={() =>
           runBulk(() => accept.mutateAsync({ disputeIds: [d.id as DisputeId] }), "accepted")

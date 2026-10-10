@@ -1,18 +1,14 @@
+import { notify } from "@/components/platform/notify";
+import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
 import type { CredentialBoard, CredentialCell, CredentialRow } from "@academorix/api";
 import { useCredentialBoard, useSaveCredential } from "@academorix/api/react";
-import {
-  CREDENTIAL_LABELS,
-  REQUIRED_CREDENTIALS,
-  type CredentialKind,
-  type Id,
-} from "@academorix/domain";
+import { REQUIRED_CREDENTIALS, type CredentialKind, type Id } from "@academorix/domain";
 import { CircleExclamation } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { notify } from "@/components/platform/notify";
-import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
+import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader } from "../crud";
@@ -21,7 +17,9 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { STAFF_TITLE } from "../labels";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
-import { CREDENTIAL_STATUS_LABEL, CredentialChip, VerifiedBadge } from "./kit";
+import { CredentialChip, useSafetyLabels, VerifiedBadge } from "./kit";
+
+type Translate = ReturnType<typeof useT>;
 
 /*
  * Staff credentials (the "Verified coach" board):
@@ -39,14 +37,23 @@ function CellView({
   row: CredentialRow;
   onRenew: () => void;
 }) {
+  const t = useT();
+  const labels = useSafetyLabels();
   const status = cell?.status ?? "missing";
-  const action = status === "missing" ? "Add" : status === "valid" ? "Update" : "Renew";
+  const action =
+    status === "missing"
+      ? t("console.care.safety.credentials.add")
+      : status === "valid"
+        ? t("console.care.safety.credentials.update")
+        : t("console.care.safety.credentials.renew");
   return (
     <span className="flex flex-col items-start gap-1">
       <CredentialChip status={status} />
       {cell?.expiresOn ? (
         <span className="type-small text-muted">
-          {status === "expired" ? "Expired" : "Expires"} {formatDate(cell.expiresOn)}
+          {status === "expired"
+            ? t("console.care.safety.credentials.expiredOn", { date: formatDate(cell.expiresOn) })
+            : t("console.care.safety.credentials.expiresOn", { date: formatDate(cell.expiresOn) })}
         </span>
       ) : null}
       {cell?.referenceLast4 ? (
@@ -54,7 +61,11 @@ function CellView({
       ) : null}
       {status !== "valid" ? (
         <Button
-          aria-label={`${action} ${CREDENTIAL_LABELS[cell?.kind ?? "background_check"]} for ${row.name}`}
+          aria-label={t("console.care.safety.credentials.actionFor", {
+            action,
+            credential: labels.credentialKind(cell?.kind ?? "background_check"),
+            name: row.name,
+          })}
           className="-ms-2"
           size="sm"
           variant="ghost"
@@ -68,6 +79,8 @@ function CellView({
 }
 
 export function CredentialsView() {
+  const t = useT();
+  const labels = useSafetyLabels();
   const q = useCredentialBoard();
   const navigate = useNavigate();
   const [status, setStatus] = useState(ALL);
@@ -92,39 +105,49 @@ export function CredentialsView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={q.data?.rows.length}
-        description={`Everyone working with children needs a valid ${REQUIRED_CREDENTIALS.map((k) =>
-          CREDENTIAL_LABELS[k].toLowerCase(),
-        ).join(", ")}. An expired or missing one blocks assignment to teams and sessions.`}
+        description={t("console.care.safety.credentials.description", {
+          credentials: REQUIRED_CREDENTIALS.map((k) => labels.credentialKind(k).toLowerCase()).join(
+            ", ",
+          ),
+        })}
         module="M11"
-        primary={{ label: "Add credential", onPress: () => void navigate("new"), module: "M11" }}
+        primary={{
+          label: t("console.care.safety.credentials.addCredential"),
+          onPress: () => void navigate("new"),
+          module: "M11",
+        }}
         status="live"
-        title="Staff credentials"
+        title={t("console.care.safety.credentials.title")}
       />
-      <KpiStrip label="Credential totals">
+      <KpiStrip label={t("console.care.safety.credentials.totals")}>
         <MetricKpi
           isActive={status === ALL}
-          label="Staff"
+          label={t("console.care.safety.credentials.staff")}
           value={q.data ? q.data.rows.length : q.isError ? null : undefined}
           onPress={() => setStatus(ALL)}
         />
         <MetricKpi
           isActive={status === "verified"}
-          label="Verified coaches"
+          label={t("console.care.safety.credentials.verifiedCoaches")}
           value={q.data ? q.data.counts.verified : q.isError ? null : undefined}
           onPress={() => toggle("verified")}
         />
         <MetricKpi
-          detail={q.data?.counts.expiring ? "Renew within 30 days" : undefined}
+          detail={
+            q.data?.counts.expiring ? t("console.care.safety.credentials.renewWithin30") : undefined
+          }
           isActive={status === "expiring"}
-          label="Expiring soon"
+          label={t("console.care.safety.credentials.expiringSoon")}
           tone={q.data?.counts.expiring ? "warning" : undefined}
           value={q.data ? q.data.counts.expiring : q.isError ? null : undefined}
           onPress={() => toggle("expiring")}
         />
         <MetricKpi
-          detail={q.data?.counts.blocked ? "Can't be assigned" : undefined}
+          detail={
+            q.data?.counts.blocked ? t("console.care.safety.credentials.cantAssign") : undefined
+          }
           isActive={status === "blocked"}
-          label="Not verified"
+          label={t("console.care.safety.credentials.notVerified")}
           tone={q.data?.counts.blocked ? "danger" : undefined}
           value={q.data ? q.data.counts.blocked : q.isError ? null : undefined}
           onPress={() => toggle("blocked")}
@@ -132,14 +155,16 @@ export function CredentialsView() {
       </KpiStrip>
       <div className="flex flex-wrap items-end gap-3">
         <FilterSelect
-          allLabel="Everyone"
-          label="Show"
+          allLabel={t("console.care.safety.credentials.everyone")}
+          label={t("console.care.safety.credentials.show")}
           options={[
-            { id: "verified", label: "Verified coaches" },
-            { id: "blocked", label: "Blocked from assignment" },
+            { id: "verified", label: t("console.care.safety.credentials.verifiedCoaches") },
+            { id: "blocked", label: t("console.care.safety.credentials.blocked") },
             ...(["expiring", "expired", "missing", "unverified"] as const).map((s) => ({
               id: s,
-              label: `Has ${CREDENTIAL_STATUS_LABEL[s].toLowerCase()} credential`,
+              label: t("console.care.safety.credentials.hasStatus", {
+                status: labels.credentialStatus(s).toLowerCase(),
+              }),
             })),
           ]}
           value={status}
@@ -152,11 +177,11 @@ export function CredentialsView() {
         </Card>
       ) : q.isPending ? (
         <Card className="p-4">
-          <RowsSkeleton label="Loading credentials" rows={6} />
+          <RowsSkeleton label={t("console.care.safety.credentials.loading")} rows={6} />
         </Card>
       ) : rows.length === 0 ? (
         <Card>
-          <EmptyNote title="No staff match this filter" />
+          <EmptyNote title={t("console.care.safety.credentials.noMatch")} />
         </Card>
       ) : (
         <Board board={q.data} rows={rows} onRenew={renew} />
@@ -174,12 +199,14 @@ function Board({
   rows: readonly CredentialRow[];
   onRenew: (staffId: string, kind?: CredentialKind) => void;
 }) {
+  const t = useT();
+  const labels = useSafetyLabels();
   // Build columns: staff member + one per credential kind
   const columns: SummaryColumn<CredentialRow>[] = useMemo(() => {
     const cols: SummaryColumn<CredentialRow>[] = [
       {
         id: "staff",
-        header: "Staff member",
+        header: t("console.care.safety.credentials.staffMember"),
         cell: (r) => (
           <span className="flex min-w-48 flex-col items-start gap-1">
             <span className="font-semibold">{r.name}</span>
@@ -201,11 +228,13 @@ function Board({
         id: k,
         header: (
           <>
-            {CREDENTIAL_LABELS[k]}
+            {labels.credentialKind(k)}
             {REQUIRED_CREDENTIALS.includes(k) ? (
-              <span className="sr-only"> (required)</span>
+              <span className="sr-only"> {t("console.care.safety.credentials.required")}</span>
             ) : (
-              <span className="type-small ms-1 font-normal text-muted">optional</span>
+              <span className="type-small ms-1 font-normal text-muted">
+                {t("console.care.safety.credentials.optional")}
+              </span>
             )}
           </>
         ),
@@ -227,11 +256,11 @@ function Board({
       })),
     ];
     return cols;
-  }, [board.kinds, onRenew]);
+  }, [board.kinds, onRenew, t, labels]);
 
   return (
     <SummaryTable
-      caption="Staff credentials"
+      caption={t("console.care.safety.credentials.title")}
       columns={columns}
       rows={rows}
       getRowId={(r) => r.staffId}
@@ -257,81 +286,89 @@ interface CredentialFlowData {
   kind: string | null;
 }
 
-const credentialFlow = defineCreateFlow<CredentialValues, CredentialFlowData>({
-  id: "safety.credential",
-  resource: "safety-credentials",
-  tier: "drawer",
-  module: "M11",
-  title: "Add credential",
-  description:
-    "Record a check or certificate. Only the last 4 characters of its reference are stored here — the full number stays in the document store.",
-  submitLabel: "Save credential",
-  review: false,
-  draft: false,
-  initialValues: (d) => ({
-    staffId: d.staff,
-    kind: d.kind,
-    issuer: "",
-    referenceLast4: "",
-    issuedOn: null,
-    expiresOn: null,
-  }),
-  steps: [
-    {
-      id: "credential",
-      title: "Credential",
-      fields: (d) => [
-        {
-          kind: "select",
-          name: "staffId",
-          label: "Staff member",
-          required: true,
-          options: d.board.rows.map((r) => ({
-            id: r.staffId,
-            label: `${r.name} · ${STAFF_TITLE[r.title as keyof typeof STAFF_TITLE] ?? r.title}`,
-          })),
-        },
-        {
-          kind: "select",
-          name: "kind",
-          label: "Credential",
-          required: true,
-          options: d.board.kinds.map((k) => ({ id: k, label: CREDENTIAL_LABELS[k] })),
-        },
-        {
-          kind: "text",
-          name: "issuer",
-          label: "Issuer",
-          required: true,
-          placeholder: "e.g. Red Crescent",
-        },
-        {
-          kind: "text",
-          name: "referenceLast4",
-          label: "Reference (last 4 only)",
-          description: "Optional. Letters and digits.",
-          validate: (v) =>
-            typeof v === "string" && v !== "" && !/^[A-Za-z0-9]{4}$/.test(v)
-              ? "Enter exactly the last 4 characters"
-              : null,
-        },
-        { kind: "date", name: "issuedOn", label: "Issued on", required: true },
-        {
-          kind: "date",
-          name: "expiresOn",
-          label: "Expires on",
-          required: true,
-          validate: (v, values) =>
-            typeof v === "string" && typeof values.issuedOn === "string" && v <= values.issuedOn
-              ? "The expiry must be after the issue date"
-              : null,
-        },
-      ],
-    },
-  ],
-});
+const credentialFlow = (t: Translate, labels: ReturnType<typeof useSafetyLabels>) =>
+  defineCreateFlow<CredentialValues, CredentialFlowData>({
+    id: "safety.credential",
+    resource: "safety-credentials",
+    tier: "drawer",
+    module: "M11",
+    title: t("console.care.safety.credentials.addCredential"),
+    description: t("console.care.safety.credentials.flowDescription"),
+    submitLabel: t("console.care.safety.credentials.saveCredential"),
+    review: false,
+    draft: false,
+    initialValues: (d) => ({
+      staffId: d.staff,
+      kind: d.kind,
+      issuer: "",
+      referenceLast4: "",
+      issuedOn: null,
+      expiresOn: null,
+    }),
+    steps: [
+      {
+        id: "credential",
+        title: t("console.care.safety.credentials.credential"),
+        fields: (d) => [
+          {
+            kind: "select",
+            name: "staffId",
+            label: t("console.care.safety.credentials.staffMember"),
+            required: true,
+            options: d.board.rows.map((r) => ({
+              id: r.staffId,
+              label: `${r.name} · ${STAFF_TITLE[r.title as keyof typeof STAFF_TITLE] ?? r.title}`,
+            })),
+          },
+          {
+            kind: "select",
+            name: "kind",
+            label: t("console.care.safety.credentials.credential"),
+            required: true,
+            options: d.board.kinds.map((k) => ({ id: k, label: labels.credentialKind(k) })),
+          },
+          {
+            kind: "text",
+            name: "issuer",
+            label: t("console.care.safety.credentials.issuer"),
+            required: true,
+            placeholder: t("console.care.safety.credentials.issuerPlaceholder"),
+          },
+          {
+            kind: "text",
+            name: "referenceLast4",
+            label: t("console.care.safety.credentials.reference"),
+            description: t("console.care.safety.credentials.referenceHint"),
+            validate: (v) =>
+              typeof v === "string" && v !== "" && !/^[A-Za-z0-9]{4}$/.test(v)
+                ? t("console.care.safety.credentials.referenceError")
+                : null,
+          },
+          {
+            kind: "date",
+            name: "issuedOn",
+            label: t("console.care.safety.credentials.issuedOn"),
+            required: true,
+          },
+          {
+            kind: "date",
+            name: "expiresOn",
+            label: t("console.care.safety.credentials.expiresOnField"),
+            required: true,
+            validate: (v, values) =>
+              typeof v === "string" && typeof values.issuedOn === "string" && v <= values.issuedOn
+                ? t("console.care.safety.credentials.expiryError")
+                : null,
+          },
+        ],
+      },
+    ],
+  });
 
 export function CredentialCreateRoute() {
+  const t = useT();
+  const labels = useSafetyLabels();
+  const flow = useMemo(() => credentialFlow(t, labels), [t, labels]);
   const q = useCredentialBoard();
   const save = useSaveCredential();
   const [params] = useSearchParams();
@@ -344,7 +381,7 @@ export function CredentialCreateRoute() {
   return (
     <CreateFlow
       data={data}
-      flow={credentialFlow}
+      flow={flow}
       onSubmit={async (v) => {
         const row = await save.mutateAsync({
           staffId: v.staffId as Id<"staff">,
@@ -354,9 +391,17 @@ export function CredentialCreateRoute() {
           issuedOn: v.issuedOn!,
           expiresOn: v.expiresOn!,
         });
-        notify.success(`${CREDENTIAL_LABELS[v.kind as CredentialKind]} saved for ${row.name}`, {
-          description: row.verified ? "Verified coach" : (row.assignmentBlocked ?? undefined),
-        });
+        notify.success(
+          t("console.care.safety.credentials.savedFor", {
+            credential: labels.credentialKind(v.kind as CredentialKind),
+            name: row.name,
+          }),
+          {
+            description: row.verified
+              ? t("console.care.safety.kit.verifiedCoach")
+              : (row.assignmentBlocked ?? undefined),
+          },
+        );
         return { to: "/health/credentials" };
       }}
     />

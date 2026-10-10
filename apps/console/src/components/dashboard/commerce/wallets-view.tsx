@@ -14,8 +14,10 @@ import {
 import { formatMoney, type CreditSource, type Id } from "@academorix/domain";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import { Chip, toast, Tooltip } from "@heroui/react";
-import { useState } from "react";
+import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -24,11 +26,11 @@ import { moneyTotals } from "../labels";
 import {
   CREDIT_SOURCE_LABEL,
   formatDateTime,
-  LEDGER_KIND_LABEL,
   money,
   MoneyText,
   NoAccess,
   useCommerceCan,
+  useCommerceLabels,
 } from "./kit";
 import { PageTabs } from "../layout";
 
@@ -39,114 +41,161 @@ import { PageTabs } from "../layout";
  * (payer → amount, source, reason, optional expiry → review); needs `wallet.adjust`.
  */
 
-const BALANCE_COLUMNS: readonly ResourceColumn<WalletRow>[] = [
-  {
-    id: "payer",
-    header: "Payer",
-    isPrimary: true,
-    sortable: true,
-    value: (r) => r.payer.name,
-    cell: (r) => (
-      <span>
-        <span className="block font-semibold">{r.payer.name}</span>
-        <span className="type-small block text-muted">{r.payer.email}</span>
-      </span>
-    ),
-  },
-  {
-    id: "balance",
-    header: "Balance",
-    align: "end",
-    sortable: true,
-    card: "field",
-    value: (r) => r.balance.amountMinor,
-    cell: (r) => <MoneyText value={r.balance} />,
-  },
-  {
-    id: "usable",
-    header: "Usable now",
-    align: "end",
-    sortable: true,
-    card: "field",
-    value: (r) => r.usable.amountMinor,
-    cell: (r) => <MoneyText value={r.usable} />,
-  },
-  {
-    id: "expiring",
-    header: "Expiring soon",
-    align: "end",
-    sortable: true,
-    value: (r) => r.expiringSoon.amountMinor,
-    cell: (r) =>
-      r.expiringSoon.amountMinor ? (
-        <span className="type-data text-warning">{money(r.expiringSoon)}</span>
-      ) : (
-        <span className="text-muted">—</span>
-      ),
-  },
-  { id: "grants", header: "Credit lots", align: "end", sortable: true, value: (r) => r.grants },
-  {
-    id: "last",
-    header: "Last activity",
-    sortable: true,
-    value: (r) => r.lastActivityAt ?? "",
-    cell: (r) =>
-      r.lastActivityAt ? (
-        <span className="type-data">{formatDate(r.lastActivityAt.slice(0, 10))}</span>
-      ) : (
-        "—"
-      ),
-  },
-];
+function useBalanceColumns() {
+  const t = useT();
+  return useMemo<readonly ResourceColumn<WalletRow>[]>(
+    () => [
+      {
+        id: "payer",
+        header: t("console.commerce.wallets.col.payer"),
+        isPrimary: true,
+        sortable: true,
+        value: (r) => r.payer.name,
+        cell: (r) => (
+          <span>
+            <span className="block font-semibold">{r.payer.name}</span>
+            <span className="type-small block text-muted">{r.payer.email}</span>
+          </span>
+        ),
+      },
+      {
+        id: "balance",
+        header: t("console.commerce.wallets.col.balance"),
+        align: "end",
+        sortable: true,
+        card: "field",
+        value: (r) => r.balance.amountMinor,
+        cell: (r) => <MoneyText value={r.balance} />,
+      },
+      {
+        id: "usable",
+        header: t("console.commerce.wallets.col.usable"),
+        align: "end",
+        sortable: true,
+        card: "field",
+        value: (r) => r.usable.amountMinor,
+        cell: (r) => <MoneyText value={r.usable} />,
+      },
+      {
+        id: "expiring",
+        header: t("console.commerce.wallets.col.expiring"),
+        align: "end",
+        sortable: true,
+        value: (r) => r.expiringSoon.amountMinor,
+        cell: (r) =>
+          r.expiringSoon.amountMinor ? (
+            <span className="type-data text-warning">{money(r.expiringSoon)}</span>
+          ) : (
+            <span className="text-muted">—</span>
+          ),
+      },
+      {
+        id: "grants",
+        header: t("console.commerce.wallets.col.grants"),
+        align: "end",
+        sortable: true,
+        value: (r) => r.grants,
+      },
+      {
+        id: "last",
+        header: t("console.commerce.wallets.col.last"),
+        sortable: true,
+        value: (r) => r.lastActivityAt ?? "",
+        cell: (r) =>
+          r.lastActivityAt ? (
+            <span className="type-data">{formatDate(r.lastActivityAt.slice(0, 10))}</span>
+          ) : (
+            "—"
+          ),
+      },
+    ],
+    [t],
+  );
+}
 
-const ACTIVITY_COLUMNS: readonly ResourceColumn<WalletActivityRow>[] = [
-  {
-    id: "at",
-    header: "When",
-    isPrimary: true,
-    sortable: true,
-    value: (r) => r.at,
-    cell: (r) => (
-      <span className="type-data font-semibold whitespace-nowrap">{formatDateTime(r.at)}</span>
-    ),
-  },
-  { id: "payer", header: "Payer", sortable: true, card: "subtitle", value: (r) => r.payer.name },
-  { id: "kind", header: "Movement", card: "field", value: (r) => LEDGER_KIND_LABEL(r.kind) },
-  { id: "source", header: "Source", value: (r) => (r.source ? CREDIT_SOURCE_LABEL[r.source] : "") },
-  {
-    id: "amount",
-    header: "Amount",
-    align: "end",
-    sortable: true,
-    card: "field",
-    value: (r) => r.amount.amountMinor,
-    cell: (r) => (
-      <span
-        className={r.amount.amountMinor < 0 ? "type-data text-danger" : "type-data text-success"}
-      >
-        {r.amount.amountMinor > 0 ? "+" : ""}
-        {money(r.amount)}
-      </span>
-    ),
-  },
-  { id: "reason", header: "Reason", value: (r) => r.reason },
-  {
-    id: "expires",
-    header: "Expires",
-    value: (r) => r.expiresOn ?? "",
-    cell: (r) => (r.expiresOn ? <span className="type-data">{formatDate(r.expiresOn)}</span> : "—"),
-  },
-  { id: "actor", header: "By", defaultHidden: true, value: (r) => r.actorName ?? "System" },
-];
+function useActivityColumns() {
+  const t = useT();
+  const L = useCommerceLabels();
+  return useMemo<readonly ResourceColumn<WalletActivityRow>[]>(
+    () => [
+      {
+        id: "at",
+        header: t("console.commerce.wallets.col.when"),
+        isPrimary: true,
+        sortable: true,
+        value: (r) => r.at,
+        cell: (r) => (
+          <span className="type-data font-semibold whitespace-nowrap">{formatDateTime(r.at)}</span>
+        ),
+      },
+      {
+        id: "payer",
+        header: t("console.commerce.wallets.col.payer"),
+        sortable: true,
+        card: "subtitle",
+        value: (r) => r.payer.name,
+      },
+      {
+        id: "kind",
+        header: t("console.commerce.wallets.col.movement"),
+        card: "field",
+        value: (r) => L.ledgerKind(r.kind),
+      },
+      {
+        id: "source",
+        header: t("console.commerce.wallets.col.source"),
+        value: (r) => (r.source ? L.creditSource(r.source) : ""),
+      },
+      {
+        id: "amount",
+        header: t("console.commerce.wallets.col.amount"),
+        align: "end",
+        sortable: true,
+        card: "field",
+        value: (r) => r.amount.amountMinor,
+        cell: (r) => (
+          <span
+            className={
+              r.amount.amountMinor < 0 ? "type-data text-danger" : "type-data text-success"
+            }
+          >
+            {r.amount.amountMinor > 0 ? "+" : ""}
+            {money(r.amount)}
+          </span>
+        ),
+      },
+      { id: "reason", header: t("console.commerce.wallets.col.reason"), value: (r) => r.reason },
+      {
+        id: "expires",
+        header: t("console.commerce.wallets.col.expires"),
+        value: (r) => r.expiresOn ?? "",
+        cell: (r) =>
+          r.expiresOn ? <span className="type-data">{formatDate(r.expiresOn)}</span> : "—",
+      },
+      {
+        id: "actor",
+        header: t("console.commerce.wallets.col.by"),
+        defaultHidden: true,
+        value: (r) => r.actorName ?? t("console.commerce.wallets.system"),
+      },
+    ],
+    [t, L],
+  );
+}
 
 function LedgerIndicator() {
+  const t = useT();
   const q = useAdminLedgerSummary();
   if (!q.data) return null;
   const ok = q.data.net.amountMinor === 0;
   return (
     <Tooltip delay={150}>
       <Tooltip.Trigger
-        aria-label={ok ? "Ledger balanced" : "Ledger out of balance"}
+        aria-label={
+          ok
+            ? t("console.commerce.wallets.ledger.balanced")
+            : t("console.commerce.wallets.ledger.outOfBalance")
+        }
         className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Chip color={ok ? "success" : "danger"} size="sm" variant="soft">
@@ -155,13 +204,20 @@ function LedgerIndicator() {
           ) : (
             <TriangleExclamation aria-hidden className="size-3" />
           )}
-          <Chip.Label>{ok ? "Ledger balanced" : `Ledger off by ${money(q.data.net)}`}</Chip.Label>
+          <Chip.Label>
+            {ok
+              ? t("console.commerce.wallets.ledger.balanced")
+              : t("console.commerce.wallets.ledger.offBy", { amount: money(q.data.net) })}
+          </Chip.Label>
         </Chip>
       </Tooltip.Trigger>
       <Tooltip.Content placement="bottom">
         <div className="space-y-1 text-sm">
           <p>
-            {q.data.transactions} transactions · net {money(q.data.net)}
+            {t("console.commerce.wallets.ledger.summary", {
+              count: q.data.transactions,
+              net: money(q.data.net),
+            })}
           </p>
           <ul className="type-data">
             {q.data.accounts.slice(0, 8).map((a) => (
@@ -177,6 +233,10 @@ function LedgerIndicator() {
 }
 
 export function WalletsView() {
+  const t = useT();
+  const L = useCommerceLabels();
+  const balanceColumns = useBalanceColumns();
+  const activityColumns = useActivityColumns();
   const navigate = useNavigate();
   const read = useCommerceCan("refunds.request");
   const adjust = useCommerceCan("wallet.adjust");
@@ -200,8 +260,8 @@ export function WalletsView() {
   if (!read.can)
     return (
       <div className="space-y-6">
-        <ResourcePageHeader module="M6" status="live" title="Wallets" />
-        <NoAccess what="wallets" />
+        <ResourcePageHeader module="M6" status="live" title={t("console.commerce.wallets.title")} />
+        <NoAccess what={t("console.commerce.wallets.noAccessWhat")} />
       </div>
     );
 
@@ -211,45 +271,49 @@ export function WalletsView() {
         count={balances.rows?.length}
         description={
           <>
-            Family wallet credit — refunds to wallet, make-up credit, promotions and manual
-            adjustments. Balances are derived from the ledger (
-            {moneyTotals((balances.rows ?? []).map((r) => r.balance))} held).
-            {!adjust.can ? " Your role can view wallets but not adjust them." : ""}
+            {t("console.commerce.wallets.description", {
+              held: moneyTotals((balances.rows ?? []).map((r) => r.balance)),
+            })}
+            {!adjust.can ? ` ${t("console.commerce.wallets.viewOnly")}` : ""}
           </>
         }
         module="M6"
         primary={
           adjust.can
-            ? { label: "Adjust wallet", module: "M6", onPress: () => void navigate("adjust") }
+            ? {
+                label: t("console.commerce.wallets.adjust"),
+                module: "M6",
+                onPress: () => void navigate("adjust"),
+              }
             : undefined
         }
         secondary={<LedgerIndicator />}
         status="live"
-        title="Wallets"
+        title={t("console.commerce.wallets.title")}
       />
       <PageTabs
-        ariaLabel="Wallet views"
+        ariaLabel={t("console.commerce.wallets.tabs")}
         value={tab}
         onChange={(k) => setParams(k === "activity" ? { tab: "activity" } : {}, { replace: true })}
         tabs={[
-          { id: "balances", label: "Balances" },
-          { id: "activity", label: "Activity" },
+          { id: "balances", label: t("console.commerce.wallets.tab.balances") },
+          { id: "activity", label: t("console.commerce.wallets.tab.activity") },
         ]}
       >
         <PageTabs.Panel className="pt-4" id="balances">
           <ResourceTable
-            ariaLabel="Wallet balances"
-            columns={BALANCE_COLUMNS}
+            ariaLabel={t("console.commerce.wallets.balancesLabel")}
+            columns={balanceColumns}
             csvFilename="wallet-balances"
-            empty={{ title: "No wallets with credit", pictogram: "payment" }}
+            empty={{ title: t("console.commerce.wallets.balancesEmpty"), pictogram: "payment" }}
             filters={[
               {
                 id: "expiring",
-                label: "Credit",
-                allLabel: "All wallets",
+                label: t("console.commerce.wallets.filter.credit"),
+                allLabel: t("console.commerce.wallets.filter.allWallets"),
                 options: [
-                  { id: "expiring", label: "Expiring soon" },
-                  { id: "positive", label: "With a balance" },
+                  { id: "expiring", label: t("console.commerce.wallets.col.expiring") },
+                  { id: "positive", label: t("console.commerce.wallets.filter.withBalance") },
                 ],
                 match: (r, v) =>
                   v === "expiring" ? r.expiringSoon.amountMinor > 0 : r.balance.amountMinor > 0,
@@ -261,47 +325,47 @@ export function WalletsView() {
             rowActions={[
               {
                 id: "activity",
-                label: "View activity",
+                label: t("console.commerce.wallets.viewActivity"),
                 onAction: (r) => setParams({ tab: "activity", q: r.payer.name }),
               },
               ...(adjust.can
                 ? [
                     {
                       id: "adjust",
-                      label: "Adjust…",
+                      label: t("console.commerce.wallets.adjustRow"),
                       onAction: (r: WalletRow) => void navigate(`adjust?payer=${r.payer.userId}`),
                     },
                   ]
                 : []),
             ]}
-            searchPlaceholder="Payer name or email"
+            searchPlaceholder={t("console.commerce.wallets.balancesSearch")}
             selectable={false}
           />
         </PageTabs.Panel>
         <PageTabs.Panel className="pt-4" id="activity">
           <ResourceTable
-            ariaLabel="Wallet activity"
-            columns={ACTIVITY_COLUMNS}
+            ariaLabel={t("console.commerce.wallets.activityLabel")}
+            columns={activityColumns}
             csvFilename="wallet-activity"
-            empty={{ title: "No wallet activity yet", illustration: "payment" }}
+            empty={{ title: t("console.commerce.wallets.activityEmpty"), illustration: "payment" }}
             filters={[
               {
                 id: "direction",
-                label: "Direction",
-                allLabel: "Credits and debits",
+                label: t("console.commerce.wallets.filter.direction"),
+                allLabel: t("console.commerce.wallets.filter.both"),
                 options: [
-                  { id: "in", label: "Credits (+)" },
-                  { id: "out", label: "Debits (−)" },
+                  { id: "in", label: t("console.commerce.wallets.filter.credits") },
+                  { id: "out", label: t("console.commerce.wallets.filter.debits") },
                 ],
                 match: (r, v) => (v === "in" ? r.amount.amountMinor > 0 : r.amount.amountMinor < 0),
               },
               {
                 id: "source",
-                label: "Source",
-                allLabel: "Any source",
+                label: t("console.commerce.wallets.col.source"),
+                allLabel: t("console.commerce.wallets.filter.anySource"),
                 options: (Object.keys(CREDIT_SOURCE_LABEL) as CreditSource[]).map((s) => ({
                   id: s,
-                  label: CREDIT_SOURCE_LABEL[s],
+                  label: L.creditSource(s),
                 })),
                 match: (r, v) => r.source === v,
               },
@@ -309,7 +373,7 @@ export function WalletsView() {
             getRowId={(r) => r.id}
             initialSort={{ column: "at", direction: "descending" }}
             resource={activity}
-            searchPlaceholder="Payer, reason or movement"
+            searchPlaceholder={t("console.commerce.wallets.activitySearch")}
             selectable={false}
           />
         </PageTabs.Panel>
@@ -339,131 +403,144 @@ interface AdjustData {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-const adjustFlow = defineCreateFlow<AdjustValues, AdjustData>({
-  id: "commerce.wallet.adjust",
-  resource: "wallets",
-  tier: "drawer",
-  module: "M6",
-  title: "Adjust wallet",
-  description:
-    "Credit or debit a family's wallet. Every adjustment is a balanced ledger entry with a reason in the audit log.",
-  submitLabel: "Post adjustment",
-  review: true,
-  draft: false,
-  initialValues: (d) => ({
-    payerUserId: d.presetPayer,
-    direction: "credit",
-    amountMinor: null,
-    source: "manual_adjustment",
-    reason: "",
-    expiresOn: null,
-    idempotencyKey: newIdempotencyKey(),
-  }),
-  steps: [
-    {
-      id: "payer",
-      title: "Payer",
-      fields: (d) => [
-        {
-          name: "payerUserId",
-          label: "Payer",
-          kind: "select",
-          required: true,
-          wide: true,
-          options: d.payers.map((p) => ({
-            id: p.userId,
-            label: `${p.name} · ${p.email} · balance ${formatMoney(p.walletBalance)}`,
-          })),
-        },
-      ],
-    },
-    {
-      id: "amount",
-      title: "Amount",
-      fields: (d, v) => {
-        const payer = d.payers.find((p) => p.userId === v.payerUserId);
-        const currency = payer?.walletBalance.currency ?? d.fallbackCurrency;
-        return [
+function useAdjustFlow() {
+  const t = useT();
+  const L = useCommerceLabels();
+  return useMemo(
+    () =>
+      defineCreateFlow<AdjustValues, AdjustData>({
+        id: "commerce.wallet.adjust",
+        resource: "wallets",
+        tier: "drawer",
+        module: "M6",
+        title: t("console.commerce.wallets.adjust"),
+        description: t("console.commerce.wallets.flow.description"),
+        submitLabel: t("console.commerce.wallets.flow.submit"),
+        review: true,
+        draft: false,
+        initialValues: (d) => ({
+          payerUserId: d.presetPayer,
+          direction: "credit",
+          amountMinor: null,
+          source: "manual_adjustment",
+          reason: "",
+          expiresOn: null,
+          idempotencyKey: newIdempotencyKey(),
+        }),
+        steps: [
           {
-            name: "direction",
-            label: "Adjustment",
-            kind: "select",
-            required: true,
-            options: [
-              { id: "credit", label: "Credit (add to wallet)" },
-              { id: "debit", label: "Debit (take from wallet)" },
+            id: "payer",
+            title: t("console.commerce.wallets.col.payer"),
+            fields: (d) => [
+              {
+                name: "payerUserId",
+                label: t("console.commerce.wallets.col.payer"),
+                kind: "select",
+                required: true,
+                wide: true,
+                options: d.payers.map((p) => ({
+                  id: p.userId,
+                  label: `${p.name} · ${p.email} · ${t("console.commerce.wallets.flow.balance", { amount: formatMoney(p.walletBalance) })}`,
+                })),
+              },
             ],
           },
           {
-            name: "amountMinor",
-            label: "Amount",
-            kind: "money",
-            currency,
-            required: true,
-            description: payer ? `Current balance ${formatMoney(payer.walletBalance)}` : undefined,
+            id: "amount",
+            title: t("console.commerce.wallets.col.amount"),
+            fields: (d, v) => {
+              const payer = d.payers.find((p) => p.userId === v.payerUserId);
+              const currency = payer?.walletBalance.currency ?? d.fallbackCurrency;
+              return [
+                {
+                  name: "direction",
+                  label: t("console.commerce.wallets.flow.adjustment"),
+                  kind: "select",
+                  required: true,
+                  options: [
+                    { id: "credit", label: t("console.commerce.wallets.flow.credit") },
+                    { id: "debit", label: t("console.commerce.wallets.flow.debit") },
+                  ],
+                },
+                {
+                  name: "amountMinor",
+                  label: t("console.commerce.wallets.col.amount"),
+                  kind: "money",
+                  currency,
+                  required: true,
+                  description: payer
+                    ? t("console.commerce.wallets.flow.currentBalance", {
+                        amount: formatMoney(payer.walletBalance),
+                      })
+                    : undefined,
+                },
+                {
+                  name: "source",
+                  label: t("console.commerce.wallets.col.source"),
+                  kind: "select",
+                  required: true,
+                  options: (["make_up", "promo", "manual_adjustment"] as const).map((s) => ({
+                    id: s,
+                    label: L.creditSource(s),
+                  })),
+                },
+                {
+                  name: "expiresOn",
+                  label: t("console.commerce.wallets.flow.expiresOn"),
+                  kind: "date",
+                  hidden: (x) => x.direction !== "credit",
+                  description: t("console.commerce.wallets.flow.expiresHint"),
+                },
+                {
+                  name: "reason",
+                  label: t("console.commerce.wallets.col.reason"),
+                  kind: "textarea",
+                  required: true,
+                  description: t("console.commerce.wallets.flow.reasonHint"),
+                },
+              ];
+            },
+            validate: (v, d) => {
+              const e: Record<string, string> = {};
+              const bal =
+                d.payers.find((p) => p.userId === v.payerUserId)?.walletBalance.amountMinor ?? 0;
+              if (v.amountMinor !== null && v.amountMinor <= 0)
+                e.amountMinor = t("console.commerce.wallets.error.positiveAmount");
+              if (v.direction === "debit" && v.amountMinor !== null && v.amountMinor > bal)
+                e.amountMinor = t("console.commerce.wallets.error.belowZero");
+              if (v.reason.trim().length < 5) e.reason = t("console.commerce.wallets.error.reason");
+              if (v.direction === "credit" && v.expiresOn && v.expiresOn < today())
+                e.expiresOn = t("console.commerce.wallets.error.expiryPast");
+              return e;
+            },
+            summarize: (v, d) => {
+              const payer = d.payers.find((p) => p.userId === v.payerUserId);
+              if (!payer || v.amountMinor === null) return [];
+              const signed = v.direction === "debit" ? -v.amountMinor : v.amountMinor;
+              return [
+                {
+                  label: t("console.commerce.wallets.flow.balanceAfter"),
+                  value: (
+                    <span className="type-data">
+                      {formatMoney({
+                        amountMinor: payer.walletBalance.amountMinor + signed,
+                        currency: payer.walletBalance.currency,
+                      })}
+                    </span>
+                  ),
+                },
+              ];
+            },
           },
-          {
-            name: "source",
-            label: "Source",
-            kind: "select",
-            required: true,
-            options: (["make_up", "promo", "manual_adjustment"] as const).map((s) => ({
-              id: s,
-              label: CREDIT_SOURCE_LABEL[s],
-            })),
-          },
-          {
-            name: "expiresOn",
-            label: "Expires on",
-            kind: "date",
-            hidden: (x) => x.direction !== "credit",
-            description: "Optional — unused credit expires to breakage after this day.",
-          },
-          {
-            name: "reason",
-            label: "Reason",
-            kind: "textarea",
-            required: true,
-            description: "Goes in the audit log (at least 5 characters).",
-          },
-        ];
-      },
-      validate: (v, d) => {
-        const e: Record<string, string> = {};
-        const bal =
-          d.payers.find((p) => p.userId === v.payerUserId)?.walletBalance.amountMinor ?? 0;
-        if (v.amountMinor !== null && v.amountMinor <= 0)
-          e.amountMinor = "Enter a positive amount.";
-        if (v.direction === "debit" && v.amountMinor !== null && v.amountMinor > bal)
-          e.amountMinor = "A debit can't take the wallet below zero.";
-        if (v.reason.trim().length < 5) e.reason = "At least 5 characters.";
-        if (v.direction === "credit" && v.expiresOn && v.expiresOn < today())
-          e.expiresOn = "The expiry is in the past.";
-        return e;
-      },
-      summarize: (v, d) => {
-        const payer = d.payers.find((p) => p.userId === v.payerUserId);
-        if (!payer || v.amountMinor === null) return [];
-        const signed = v.direction === "debit" ? -v.amountMinor : v.amountMinor;
-        return [
-          {
-            label: "Balance after",
-            value: (
-              <span className="type-data">
-                {formatMoney({
-                  amountMinor: payer.walletBalance.amountMinor + signed,
-                  currency: payer.walletBalance.currency,
-                })}
-              </span>
-            ),
-          },
-        ];
-      },
-    },
-  ],
-});
+        ],
+      }),
+    [t, L],
+  );
+}
 
 export function WalletAdjustRoute() {
+  const t = useT();
+  const adjustFlow = useAdjustFlow();
   const payers = useAdminPayers();
   const wallets = useAdminWallets();
   const adjust = useAdjustWallet();
@@ -487,9 +564,14 @@ export function WalletAdjustRoute() {
           expiresOn: v.direction === "credit" ? v.expiresOn || null : null,
           idempotencyKey: v.idempotencyKey,
         });
-        toast.success(`Wallet ${amount > 0 ? "credited" : "debited"}`, {
-          description: `${row.payer.name}: ${amount > 0 ? "+" : ""}${money(row.amount)}`,
-        });
+        toast.success(
+          amount > 0
+            ? t("console.commerce.wallets.toast.credited")
+            : t("console.commerce.wallets.toast.debited"),
+          {
+            description: `${row.payer.name}: ${amount > 0 ? "+" : ""}${money(row.amount)}`,
+          },
+        );
         return { to: "/wallets?tab=activity" };
       }}
     />

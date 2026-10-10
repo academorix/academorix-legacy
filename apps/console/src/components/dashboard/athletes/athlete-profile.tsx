@@ -1,4 +1,7 @@
+import { notify } from "@/components/platform/notify";
 import type { AdminAthleteDetail } from "@academorix/api";
+import type { Translate } from "@academorix/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   useAdminAthlete,
   useAdminInvoices,
@@ -30,8 +33,7 @@ import {
   Star,
 } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Description, Tabs } from "@heroui/react";
-import { notify } from "@/components/platform/notify";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Outlet, useParams } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
@@ -92,8 +94,9 @@ type TabId = (typeof TAB_IDS)[number];
 
 export function AthleteProfileRoute() {
   const { id } = useParams();
+  const t = useT();
   return (
-    <RouteDrawer ariaLabel="Athlete" prev="/athletes" size="xl">
+    <RouteDrawer ariaLabel={t("console.athletes.profile.athlete")} prev="/athletes" size="xl">
       <AthleteProfile id={(id ?? null) as Id<"athlete"> | null} />
       {/* athletes/:id/transfer renders here — nested over this drawer. */}
       <Outlet />
@@ -118,15 +121,21 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
 
   if (q.isError)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Athlete">
+      <ResourceDrawer
+        cancelLabel={tr("console.athletes.common.close")}
+        title={tr("console.athletes.profile.athlete")}
+      >
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </ResourceDrawer>
     );
   const d = q.data;
   if (!d)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Athlete">
-        <RowsSkeleton label="Loading athlete" rows={8} />
+      <ResourceDrawer
+        cancelLabel={tr("console.athletes.common.close")}
+        title={tr("console.athletes.profile.athlete")}
+      >
+        <RowsSkeleton label={tr("console.athletes.profile.loading")} rows={8} />
       </ResourceDrawer>
     );
 
@@ -136,21 +145,31 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const alerts = d.documents.filter((x) => x.status !== "valid").length;
 
   const tabs: readonly { id: TabId; label: string; badge?: number }[] = [
-    { id: "overview", label: "Overview" },
-    { id: "guardians", label: "Guardians", badge: d.guardians.length },
-    { id: "documents", label: "Documents", badge: alerts || undefined },
-    { id: "consents", label: "Consents" },
-    { id: "enrollments", label: "Enrollments & transfers" },
-    { id: "card", label: "Card" },
+    { id: "overview", label: tr("console.athletes.profile.tab.overview") },
+    {
+      id: "guardians",
+      label: tr("console.athletes.profile.tab.guardians"),
+      badge: d.guardians.length,
+    },
+    {
+      id: "documents",
+      label: tr("console.athletes.profile.tab.documents"),
+      badge: alerts || undefined,
+    },
+    { id: "consents", label: tr("console.athletes.profile.tab.consents") },
+    { id: "enrollments", label: tr("console.athletes.profile.tab.enrollments") },
+    { id: "card", label: tr("console.athletes.profile.tab.card") },
     { id: "goals", label: tr("console.goals.tab") },
     // Wearable data only exists for sports a provider supports (registry-driven, not a sport literal).
     ...(d.enrollments.some((e) => WEARABLE_PROVIDERS.footbar.sports.includes(e.sportKey))
       ? [{ id: "footbar" as const, label: "Footbar" }]
       : []),
-    { id: "timeline", label: "Timeline" },
+    { id: "timeline", label: tr("console.athletes.profile.tab.timeline") },
     // Coaches never see billing (their console is their teams, not the academy's money).
-    ...(coach ? [] : [{ id: "billing" as const, label: "Billing" }]),
-    { id: "history", label: "History" },
+    ...(coach
+      ? []
+      : [{ id: "billing" as const, label: tr("console.athletes.profile.tab.billing") }]),
+    { id: "history", label: tr("console.athletes.profile.tab.history") },
   ];
 
   return (
@@ -160,13 +179,13 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
       onSelectionChange={(k) => setTab(String(k) as TabId)}
     >
       <ResourceDrawer
-        cancelLabel="Close"
+        cancelLabel={tr("console.athletes.common.close")}
         headerActions={
           allowed.length ? (
             <Dropdown>
               <Button
                 isIconOnly
-                aria-label={`Status actions for ${name}`}
+                aria-label={tr("console.athletes.profile.statusActions", { name })}
                 size="sm"
                 variant="ghost"
               >
@@ -174,7 +193,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
               </Button>
               <Dropdown.Popover className="min-w-[240px]" placement="bottom end">
                 <Dropdown.Menu
-                  aria-label={`Status actions for ${name}`}
+                  aria-label={tr("console.athletes.profile.statusActions", { name })}
                   disabledKeys={allowed.filter((a) => a.blockedReason).map((a) => a.action)}
                   onAction={(k) => setStatusAction(k as AthleteStatusAction)}
                 >
@@ -182,11 +201,11 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
                     <Dropdown.Item
                       key={a.action}
                       id={a.action}
-                      textValue={STATUS_ACTION_LABEL[a.action]}
+                      textValue={tr(STATUS_ACTION_LABEL[a.action])}
                       variant={a.action === "archive" ? "danger" : undefined}
                     >
                       <div className="flex flex-col">
-                        <Label>{STATUS_ACTION_LABEL[a.action]}…</Label>
+                        <Label>{tr(STATUS_ACTION_LABEL[a.action])}…</Label>
                         {a.blockedReason ? <Description>{a.blockedReason}</Description> : null}
                       </div>
                     </Dropdown.Item>
@@ -203,7 +222,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
             {coach ? null : <MembershipChip status={d.membership?.status ?? null} />}
             <SummariseChip
               className="ms-auto"
-              prompt={`Summarise ${d.athlete.firstName}'s last 4 weeks`}
+              prompt={tr("console.athletes.profile.summarise", { name: d.athlete.firstName })}
             />
           </>
         }
@@ -214,14 +233,17 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
             ) : (
               <InitialsAvatar className="size-6 text-[10px]" text={initials(d.athlete)} />
             )}
-            Age {d.age} · born {formatDate(d.athlete.dateOfBirth)}
+            {tr("console.athletes.profile.ageBorn", {
+              age: d.age,
+              date: formatDate(d.athlete.dateOfBirth),
+            })}
           </span>
         }
         title={name}
         toolbar={
           <div className="-mx-1 overflow-x-auto px-1">
             <Tabs.ListContainer>
-              <Tabs.List aria-label="Athlete profile" className="w-max">
+              <Tabs.List aria-label={tr("console.athletes.profile.tabsLabel")} className="w-max">
                 {tabs.map((t) => (
                   <Tabs.Tab key={t.id} className="whitespace-nowrap" id={t.id}>
                     {t.label}
@@ -286,7 +308,14 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
             reason: reason || undefined,
           });
           notify.success(
-            `${name} ${statusAction === "suspend" ? "suspended" : statusAction === "archive" ? "archived" : "reactivated"}`,
+            tr(
+              statusAction === "suspend"
+                ? "console.athletes.profile.toast.suspended"
+                : statusAction === "archive"
+                  ? "console.athletes.profile.toast.archived"
+                  : "console.athletes.profile.toast.reactivated",
+              { name },
+            ),
           );
         }}
         onOpenChange={(open) => !open && setStatusAction(null)}
@@ -306,80 +335,97 @@ interface EditValues {
   medicalNotes: string;
 }
 
-const editFlow = defineCreateFlow<EditValues, AdminAthleteDetail>({
-  id: "m2.edit-athlete",
-  resource: "athletes",
-  tier: "drawer",
-  module: "M2",
-  title: "Edit details",
-  submitLabel: "Save changes",
-  review: false,
-  action: "edit",
-  initialValues: (d) => ({
-    firstName: d.athlete.firstName,
-    lastName: d.athlete.lastName,
-    dateOfBirth: d.athlete.dateOfBirth,
-    gender: d.athlete.gender,
-    medicalNotes: d.athlete.medicalNotes ?? "",
-  }),
-  steps: [
-    {
-      id: "details",
-      title: "Athlete",
-      fields: () => [
-        { name: "firstName", label: "First name", kind: "text", required: true },
-        { name: "lastName", label: "Last name", kind: "text", required: true },
-        {
-          name: "dateOfBirth",
-          label: "Date of birth",
-          kind: "date",
-          required: true,
-          description: "Changing it re-checks eligibility for every placement.",
-        },
-        {
-          name: "gender",
-          label: "Gender",
-          kind: "select",
-          required: true,
-          options: [
-            { id: "female", label: "Female" },
-            { id: "male", label: "Male" },
-          ],
-        },
-        { name: "medicalNotes", label: "Medical notes", kind: "textarea" },
-      ],
-      validate: (v) =>
-        mapErrors(
-          validateAthleteDraft(
-            "athlete",
-            {
-              athlete: {
-                firstName: v.firstName,
-                lastName: v.lastName,
-                dateOfBirth: (v.dateOfBirth ?? "") as IsoDate,
-                gender: (v.gender ?? "") as Gender,
-                medicalNotes: v.medicalNotes || null,
+const makeEditFlow = (t: Translate<AcademorixMessageKey>) =>
+  defineCreateFlow<EditValues, AdminAthleteDetail>({
+    id: "m2.edit-athlete",
+    resource: "athletes",
+    tier: "drawer",
+    module: "M2",
+    title: t("console.athletes.profile.edit.title"),
+    submitLabel: t("console.athletes.profile.edit.submit"),
+    review: false,
+    action: "edit",
+    initialValues: (d) => ({
+      firstName: d.athlete.firstName,
+      lastName: d.athlete.lastName,
+      dateOfBirth: d.athlete.dateOfBirth,
+      gender: d.athlete.gender,
+      medicalNotes: d.athlete.medicalNotes ?? "",
+    }),
+    steps: [
+      {
+        id: "details",
+        title: t("console.athletes.profile.athlete"),
+        fields: () => [
+          {
+            name: "firstName",
+            label: t("console.athletes.field.firstName"),
+            kind: "text",
+            required: true,
+          },
+          {
+            name: "lastName",
+            label: t("console.athletes.field.lastName"),
+            kind: "text",
+            required: true,
+          },
+          {
+            name: "dateOfBirth",
+            label: t("console.athletes.field.dateOfBirth"),
+            kind: "date",
+            required: true,
+            description: t("console.athletes.profile.edit.dobHint"),
+          },
+          {
+            name: "gender",
+            label: t("console.athletes.field.gender"),
+            kind: "select",
+            required: true,
+            options: [
+              { id: "female", label: t("console.athletes.gender.female") },
+              { id: "male", label: t("console.athletes.gender.male") },
+            ],
+          },
+          {
+            name: "medicalNotes",
+            label: t("console.athletes.field.medicalNotes"),
+            kind: "textarea",
+          },
+        ],
+        validate: (v) =>
+          mapErrors(
+            validateAthleteDraft(
+              "athlete",
+              {
+                athlete: {
+                  firstName: v.firstName,
+                  lastName: v.lastName,
+                  dateOfBirth: (v.dateOfBirth ?? "") as IsoDate,
+                  gender: (v.gender ?? "") as Gender,
+                  medicalNotes: v.medicalNotes || null,
+                },
+                guardians: [],
+                documents: [],
+                enrollment: null,
+                membership: null,
               },
-              guardians: [],
-              documents: [],
-              enrollment: null,
-              membership: null,
-            },
-            today(),
+              today(),
+            ),
           ),
-        ),
-    },
-  ],
-});
+      },
+    ],
+  });
 
-const ATTENDANCE_WORD: Readonly<Record<AttendanceStatus, string>> = {
-  present: "Present",
-  late: "Late",
-  absent: "Absent",
-  excused: "Excused",
+const ATTENDANCE_WORD: Readonly<Record<AttendanceStatus, AcademorixMessageKey>> = {
+  present: "console.athletes.attendance.present",
+  late: "console.athletes.attendance.late",
+  absent: "console.athletes.attendance.absent",
+  excused: "console.athletes.attendance.excused",
 };
 
 function OverviewTab({ detail: d }: { detail: AdminAthleteDetail }) {
+  const t = useT();
+  const editFlow = useMemo(() => makeEditFlow(t), [t]);
   const stack = useStackedOverlay();
   const update = useUpdateAthlete();
   const [session, setSession] = useState(0);
@@ -398,46 +444,73 @@ function OverviewTab({ detail: d }: { detail: AdminAthleteDetail }) {
               }}
             >
               <Pencil aria-hidden className="size-4" />
-              Edit details
+              {t("console.athletes.profile.edit.title")}
             </Button>
           ) : null
         }
-        title="Overview"
+        title={t("console.athletes.profile.tab.overview")}
       />
       {d.lastStatusChange && d.athlete.status !== "active" ? (
         <p className="type-small flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground">
           <CirclePause aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-          {STATUS_ACTION_PAST[d.lastStatusChange.action]} by {d.lastStatusChange.byName} on{" "}
-          {formatDate(d.lastStatusChange.at.slice(0, 10))}
+          {t("console.athletes.profile.lastStatus", {
+            status: t(STATUS_ACTION_PAST[d.lastStatusChange.action]),
+            name: d.lastStatusChange.byName,
+            date: formatDate(d.lastStatusChange.at.slice(0, 10)),
+          })}
           {d.lastStatusChange.reason ? ` — “${d.lastStatusChange.reason}”` : ""}
         </p>
       ) : null}
       <DrawerFacts
         items={[
-          { label: "Status", value: <AthleteStatusChip status={d.athlete.status} /> },
-          { label: "Eligibility", value: <EligibilityBadge status={d.eligibility.status} /> },
-          { label: "Born", value: formatDate(d.athlete.dateOfBirth) },
-          { label: "Gender", value: d.athlete.gender === "female" ? "Female" : "Male" },
           {
-            label: "Attendance",
+            label: t("console.athletes.field.status"),
+            value: <AthleteStatusChip status={d.athlete.status} />,
+          },
+          {
+            label: t("console.athletes.field.eligibility"),
+            value: <EligibilityBadge status={d.eligibility.status} />,
+          },
+          { label: t("console.athletes.field.born"), value: formatDate(d.athlete.dateOfBirth) },
+          {
+            label: t("console.athletes.field.gender"),
+            value: t(
+              d.athlete.gender === "female"
+                ? "console.athletes.gender.female"
+                : "console.athletes.gender.male",
+            ),
+          },
+          {
+            label: t("console.athletes.field.attendance"),
             value: <span className="type-data text-lg">{percent(d.attendance.rate)}</span>,
           },
           {
-            label: "Membership",
+            label: t("console.athletes.field.membership"),
             value: d.membership
-              ? `${d.membership.planName} · paid by ${d.membership.payerName}`
-              : "No plan",
+              ? t("console.athletes.profile.planPaidBy", {
+                  plan: d.membership.planName,
+                  payer: d.membership.payerName,
+                })
+              : t("console.athletes.profile.noPlan"),
           },
           ...(d.athlete.medicalNotes
-            ? [{ label: "Medical notes", value: d.athlete.medicalNotes, wide: true }]
+            ? [
+                {
+                  label: t("console.athletes.field.medicalNotes"),
+                  value: d.athlete.medicalNotes,
+                  wide: true,
+                },
+              ]
             : []),
         ]}
       />
 
-      <DrawerSection title="Current enrollment and eligibility">
+      <DrawerSection title={t("console.athletes.profile.currentEnrollment")}>
         {d.eligibility.placements.length === 0 ? (
           <p className="type-small text-muted">
-            {active.length ? "No eligibility data." : "Not placed in a team."}
+            {active.length
+              ? t("console.athletes.profile.noEligibilityData")
+              : t("console.athletes.profile.notPlacedInTeam")}
           </p>
         ) : (
           <div className="grid gap-3 lg:grid-cols-2">
@@ -473,14 +546,12 @@ function OverviewTab({ detail: d }: { detail: AdminAthleteDetail }) {
             ))}
           </div>
         )}
-        <p className="type-small text-muted">
-          Medical clearance is a placeholder until Medical &amp; clearance (M11).
-        </p>
+        <p className="type-small text-muted">{t("console.athletes.profile.medicalPlaceholder")}</p>
       </DrawerSection>
 
-      <DrawerSection title="Recent sessions">
+      <DrawerSection title={t("console.athletes.profile.recentSessions")}>
         {d.attendance.recent.length === 0 ? (
-          <p className="type-small text-muted">No recorded sessions yet.</p>
+          <p className="type-small text-muted">{t("console.athletes.profile.noSessions")}</p>
         ) : (
           <ul className="divide-y divide-separator rounded-lg border border-separator">
             {d.attendance.recent.map((r) => (
@@ -495,7 +566,9 @@ function OverviewTab({ detail: d }: { detail: AdminAthleteDetail }) {
                   </span>
                 </span>
                 <span className="type-small font-medium">
-                  {r.status ? ATTENDANCE_WORD[r.status] : "Not marked"}
+                  {r.status
+                    ? t(ATTENDANCE_WORD[r.status])
+                    : t("console.athletes.attendance.notMarked")}
                 </span>
               </li>
             ))}
@@ -521,7 +594,7 @@ function OverviewTab({ detail: d }: { detail: AdminAthleteDetail }) {
                 medicalNotes: v.medicalNotes.trim() || null,
               },
             });
-            notify.success("Details saved");
+            notify.success(t("console.athletes.profile.edit.saved"));
           }}
         />
       ) : null}
@@ -542,11 +615,12 @@ const TIMELINE_ICON: Readonly<Record<TimelineKind, typeof Star>> = {
 
 /** One player card per active enrollment (agent-playercard's panel); assessing is the server's call. */
 function CardTab({ detail: d }: { detail: AdminAthleteDetail }) {
+  const t = useT();
   const active = d.enrollments.filter((e) => e.endedOn === null);
   if (!active.length)
     return (
       <p className="type-small py-6 text-center text-muted">
-        No active enrollment — the card follows a team placement.
+        {t("console.athletes.profile.noCard")}
       </p>
     );
   return (
@@ -573,25 +647,26 @@ function EnrollmentCard({
 }
 
 function TimelineTab({ detail: d }: { detail: AdminAthleteDetail }) {
+  const t = useT();
   return (
     <div className="space-y-4">
-      <TabHeader title="Career timeline">
-        Enrollments, transfers and status changes, newest first.
+      <TabHeader title={t("console.athletes.profile.timeline.title")}>
+        {t("console.athletes.profile.timeline.hint")}
       </TabHeader>
       {d.timeline.length === 0 ? (
-        <p className="type-small text-muted">Nothing yet.</p>
+        <p className="type-small text-muted">{t("console.athletes.profile.timeline.empty")}</p>
       ) : (
         <ol className="relative space-y-4 border-s border-separator ps-6">
-          {d.timeline.map((t) => {
-            const I = TIMELINE_ICON[t.kind];
+          {d.timeline.map((ev) => {
+            const I = TIMELINE_ICON[ev.kind];
             return (
-              <li key={t.id} className="relative">
+              <li key={ev.id} className="relative">
                 <span className="absolute -start-[35px] top-0 inline-flex size-6 items-center justify-center rounded-full border border-separator bg-background">
                   <I aria-hidden className="size-3.5 text-muted" />
                 </span>
-                <p className="type-small type-data text-muted">{formatDate(t.on)}</p>
-                <p className="font-medium">{t.title}</p>
-                {t.detail ? <p className="type-small text-muted">{t.detail}</p> : null}
+                <p className="type-small type-data text-muted">{formatDate(ev.on)}</p>
+                <p className="font-medium">{ev.title}</p>
+                {ev.detail ? <p className="type-small text-muted">{ev.detail}</p> : null}
               </li>
             );
           })}
@@ -604,6 +679,7 @@ function TimelineTab({ detail: d }: { detail: AdminAthleteDetail }) {
 // --- billing ------------------------------------------------------------------------------------
 
 function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
+  const t = useT();
   const invoices = useAdminInvoices();
   const mine = (invoices.data ?? []).filter((i) => i.athleteId === d.athlete.id);
   const due = mine.filter((i) => ["issued", "partially_paid", "overdue"].includes(i.status));
@@ -612,24 +688,24 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
 
   return (
     <div className="space-y-5">
-      <TabHeader title="Billing summary">
-        Invoices and payments live in Finance; memberships in M7.
+      <TabHeader title={t("console.athletes.profile.billing.title")}>
+        {t("console.athletes.profile.billing.hint")}
       </TabHeader>
       <DrawerFacts
         items={[
           {
-            label: "Membership",
+            label: t("console.athletes.field.membership"),
             value: d.membership ? (
               <span className="flex flex-wrap items-center gap-2">
                 {d.membership.planName} <MembershipChip status={d.membership.status} />
               </span>
             ) : (
-              "No plan"
+              t("console.athletes.profile.noPlan")
             ),
           },
-          { label: "Paid by", value: d.membership?.payerName ?? "—" },
+          { label: t("console.athletes.field.paidBy"), value: d.membership?.payerName ?? "—" },
           {
-            label: "Balance",
+            label: t("console.athletes.profile.billing.balance"),
             value:
               currency && owed > 0 ? (
                 <span className="type-data text-lg">
@@ -638,20 +714,23 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
               ) : (
                 <span className="inline-flex items-center gap-1 text-success">
                   <CircleCheck aria-hidden className="size-4" />
-                  Nothing due
+                  {t("console.athletes.profile.billing.nothingDue")}
                 </span>
               ),
           },
-          { label: "Open invoices", value: <span className="type-data">{due.length}</span> },
+          {
+            label: t("console.athletes.profile.billing.openInvoices"),
+            value: <span className="type-data">{due.length}</span>,
+          },
         ]}
       />
-      <DrawerSection title="Invoices">
+      <DrawerSection title={t("console.athletes.profile.billing.invoices")}>
         {invoices.isError ? (
           <ErrorNote error={invoices.error} onRetry={() => void invoices.refetch()} />
         ) : !invoices.data ? (
-          <RowsSkeleton label="Loading invoices" rows={3} />
+          <RowsSkeleton label={t("console.athletes.profile.billing.loading")} rows={3} />
         ) : mine.length === 0 ? (
-          <EmptyNote illustration="payment" title="No invoices" />
+          <EmptyNote illustration="payment" title={t("console.athletes.profile.billing.empty")} />
         ) : (
           <ul className="divide-y divide-separator rounded-lg border border-separator">
             {mine.map((i) => (
@@ -662,7 +741,11 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
                 <span className="min-w-0">
                   <span className="type-data block text-sm font-medium">{i.number}</span>
                   <span className="type-small text-muted">
-                    Issued {formatDate(i.issuedOn)} · due {formatDate(i.dueOn)} · {i.payerName}
+                    {t("console.athletes.profile.billing.issuedDue", {
+                      issued: formatDate(i.issuedOn),
+                      due: formatDate(i.dueOn),
+                    })}{" "}
+                    · {i.payerName}
                   </span>
                 </span>
                 <span className="flex items-center gap-2">
@@ -681,11 +764,11 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
 // --- history ---------------------------------------------------------------------------------------
 
 function HistoryTab({ detail: d }: { detail: AdminAthleteDetail }) {
+  const t = useT();
   return (
     <div className="space-y-4">
-      <TabHeader title="History">
-        Who changed what, and when — this athlete&apos;s profile, guardians, consents, documents,
-        medical card and invoices, from the audit log.
+      <TabHeader title={t("console.athletes.profile.tab.history")}>
+        {t("console.athletes.profile.history.hint")}
       </TabHeader>
       <AuditHistory id={d.athlete.id} targetType="athlete" />
     </div>

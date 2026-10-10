@@ -24,9 +24,14 @@ export function MatchDrawer({ row, onClose }: { row: MatchRow | null; onClose: (
   const [last, setLast] = useState(row);
   if (row && row !== last) setLast(row);
   const shown = row ?? last;
+  const t = useT();
   return (
     <OverlaySheet
-      ariaLabel={shown ? `${shown.summary.team.name} match` : "Match"}
+      ariaLabel={
+        shown
+          ? t("console.ops.schedule.matchOf", { team: shown.summary.team.name })
+          : t("console.ops.schedule.match")
+      }
       isOpen={row !== null}
       size="sm"
       onOpenChange={(o) => (o ? undefined : onClose())}

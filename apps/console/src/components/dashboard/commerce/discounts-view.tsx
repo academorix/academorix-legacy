@@ -17,6 +17,8 @@ import { notify } from "@/components/platform/notify";
 import { useMemo, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 
+import { useT } from "@/lib/i18n";
+
 import {
   ResourcePageHeader,
   ResourceTable,
@@ -26,8 +28,10 @@ import {
 } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
-import { plural } from "../labels";
-import { NoAccess, ORDER_KIND_LABEL, Pill, runBulk, useCommerceCan } from "./kit";
+import { NoAccess, Pill, useCommerceCan, useCommerceLabels, useCommerceToasts } from "./kit";
+
+type Translate = ReturnType<typeof useT>;
+type Labels = ReturnType<typeof useCommerceLabels>;
 
 /*
  * /discounts — discounts and promo codes: value, what they apply to, validity,
@@ -42,17 +46,19 @@ const valueLabel = (d: Discount) =>
     ? pct(d.value)
     : formatMoney({ amountMinor: d.value, currency: d.currency ?? "AED" });
 
-function validity(d: Discount) {
-  if (!d.validFrom && !d.validUntil) return "Always";
+function validity(t: Translate, d: Discount) {
+  if (!d.validFrom && !d.validUntil) return t("console.commerce.discounts.validity.always");
   if (d.validFrom && d.validUntil)
     return `${formatDate(d.validFrom)} – ${formatDate(d.validUntil)}`;
-  return d.validFrom ? `From ${formatDate(d.validFrom)}` : `Until ${formatDate(d.validUntil!)}`;
+  return d.validFrom
+    ? t("console.commerce.discounts.validity.from", { date: formatDate(d.validFrom) })
+    : t("console.commerce.discounts.validity.until", { date: formatDate(d.validUntil!) });
 }
 
-const COLUMNS: readonly ResourceColumn<Discount>[] = [
+const columnsFor = (t: Translate, L: Labels): readonly ResourceColumn<Discount>[] => [
   {
     id: "name",
-    header: "Discount",
+    header: t("console.commerce.discounts.col.discount"),
     isPrimary: true,
     sortable: true,
     value: (r) => r.name,
@@ -60,7 +66,7 @@ const COLUMNS: readonly ResourceColumn<Discount>[] = [
   },
   {
     id: "code",
-    header: "Code",
+    header: t("console.commerce.discounts.col.code"),
     sortable: true,
     card: "subtitle",
     value: (r) => r.code ?? "",
@@ -68,12 +74,12 @@ const COLUMNS: readonly ResourceColumn<Discount>[] = [
       r.code ? (
         <span className="type-data">{r.code}</span>
       ) : (
-        <span className="text-muted">Staff-applied</span>
+        <span className="text-muted">{t("console.commerce.discounts.staffApplied")}</span>
       ),
   },
   {
     id: "value",
-    header: "Value",
+    header: t("console.commerce.discounts.col.value"),
     align: "end",
     sortable: true,
     card: "field",
@@ -81,19 +87,19 @@ const COLUMNS: readonly ResourceColumn<Discount>[] = [
   },
   {
     id: "appliesTo",
-    header: "Applies to",
-    value: (r) => r.appliesTo.map((k) => ORDER_KIND_LABEL[k]).join(", "),
+    header: t("console.commerce.discounts.col.appliesTo"),
+    value: (r) => r.appliesTo.map((k) => L.orderKind(k)).join(", "),
   },
   {
     id: "validity",
-    header: "Valid",
+    header: t("console.commerce.discounts.col.valid"),
     sortable: true,
     value: (r) => r.validUntil ?? "",
-    cell: (r) => validity(r),
+    cell: (r) => validity(t, r),
   },
   {
     id: "redemptions",
-    header: "Redemptions",
+    header: t("console.commerce.discounts.col.redemptions"),
     align: "end",
     sortable: true,
     card: "field",
@@ -107,20 +113,25 @@ const COLUMNS: readonly ResourceColumn<Discount>[] = [
   },
   {
     id: "active",
-    header: "Status",
+    header: t("console.commerce.discounts.col.status"),
     sortable: true,
     card: "status",
-    value: (r) => (r.active ? "Active" : "Inactive"),
+    value: (r) =>
+      r.active ? t("console.commerce.discounts.active") : t("console.commerce.discounts.inactive"),
     cell: (r) =>
       r.active ? (
-        <Pill icon={CircleCheck} label="Active" tone="success" />
+        <Pill icon={CircleCheck} label={t("console.commerce.discounts.active")} tone="success" />
       ) : (
-        <Pill icon={CircleXmark} label="Inactive" tone="default" />
+        <Pill icon={CircleXmark} label={t("console.commerce.discounts.inactive")} tone="default" />
       ),
   },
 ];
 
 export function DiscountsView() {
+  const t = useT();
+  const L = useCommerceLabels();
+  const { runBulk } = useCommerceToasts();
+  const columns = useMemo(() => columnsFor(t, L), [t, L]);
   const navigate = useNavigate();
   const manage = useCommerceCan("discounts.manage");
   const list = useAdminDiscounts();
@@ -142,20 +153,20 @@ export function DiscountsView() {
     ? [
         {
           id: "activate",
-          label: "Activate",
+          label: t("console.commerce.discounts.activate"),
           icon: <CircleCheck aria-hidden className="size-4" />,
           onAction: (rows) => toggle(rows, true),
         },
         {
           id: "deactivate",
-          label: "Deactivate",
+          label: t("console.commerce.discounts.deactivate"),
           tone: "danger",
           icon: <CircleXmark aria-hidden className="size-4" />,
           onAction: (rows) => toggle(rows, false),
           confirm: (rows) => ({
-            title: `Deactivate ${plural(rows.length, "discount")}?`,
-            body: "Codes stop working at checkout straight away. Orders already priced keep their discount.",
-            confirmLabel: "Deactivate",
+            title: t("console.commerce.discounts.deactivateConfirm.title", { count: rows.length }),
+            body: t("console.commerce.discounts.deactivateConfirm.body"),
+            confirmLabel: t("console.commerce.discounts.deactivate"),
           }),
         },
       ]
@@ -165,45 +176,47 @@ export function DiscountsView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={discounts.rows?.length}
-        description="Promo codes families type at checkout, and staff-applied discounts. The sibling discount lives in Settings → Memberships & discounts."
+        description={t("console.commerce.discounts.description")}
         module="M7"
         primary={
           manage.can
-            ? { label: "New discount", module: "M7", onPress: () => void navigate("new") }
+            ? {
+                label: t("console.commerce.discounts.new"),
+                module: "M7",
+                onPress: () => void navigate("new"),
+              }
             : undefined
         }
         status="live"
-        title="Discounts & promo codes"
+        title={t("console.commerce.discounts.title")}
       />
-      {!manage.can ? (
-        <NoAccess what="discount settings to change them — this list is read-only for you" />
-      ) : null}
+      {!manage.can ? <NoAccess what={t("console.commerce.discounts.noAccessWhat")} /> : null}
       <ResourceTable
-        ariaLabel="Discounts"
+        ariaLabel={t("console.commerce.discounts.ariaLabel")}
         bulkActions={bulkActions}
-        columns={COLUMNS}
+        columns={columns}
         csvFilename="discounts"
         empty={{
-          title: "No discounts yet",
-          description: "Create a promo code or a staff discount.",
+          title: t("console.commerce.discounts.empty.title"),
+          description: t("console.commerce.discounts.empty.description"),
           pictogram: "invoice",
         }}
         filters={[
           {
             id: "active",
-            label: "Status",
-            allLabel: "Active and inactive",
+            label: t("console.commerce.discounts.col.status"),
+            allLabel: t("console.commerce.discounts.filter.activeAndInactive"),
             options: [
-              { id: "active", label: "Active" },
-              { id: "inactive", label: "Inactive" },
+              { id: "active", label: t("console.commerce.discounts.active") },
+              { id: "inactive", label: t("console.commerce.discounts.inactive") },
             ],
             match: (r, v) => r.active === (v === "active"),
           },
           {
             id: "kind",
-            label: "Applies to",
-            allLabel: "Any item",
-            options: ORDER_KINDS.map((k) => ({ id: k, label: ORDER_KIND_LABEL[k] })),
+            label: t("console.commerce.discounts.col.appliesTo"),
+            allLabel: t("console.commerce.discounts.filter.anyItem"),
+            options: ORDER_KINDS.map((k) => ({ id: k, label: L.orderKind(k) })),
             match: (r, v) => (r.appliesTo as readonly string[]).includes(v),
           },
         ]}
@@ -213,16 +226,20 @@ export function DiscountsView() {
         rowActions={
           manage.can
             ? [
-                { id: "edit", label: "Edit", onAction: (r) => void navigate(r.id) },
+                {
+                  id: "edit",
+                  label: t("console.commerce.discounts.edit"),
+                  onAction: (r) => void navigate(r.id),
+                },
                 {
                   id: "toggle",
-                  label: "Activate / deactivate",
+                  label: t("console.commerce.discounts.toggle"),
                   onAction: (r) => toggle([r], !r.active),
                 },
               ]
             : []
         }
-        searchPlaceholder="Name or code"
+        searchPlaceholder={t("console.commerce.discounts.search")}
         selectable={manage.can}
         onView={manage.can ? (r) => void navigate(r.id) : undefined}
       />
@@ -272,16 +289,20 @@ const FIELD_MAP: Record<string, string> = {
   maxRedemptions: "maxRedemptions",
 };
 
-function buildFlow(server: ServerErrors, edit: boolean) {
+function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean) {
   return defineCreateFlow<DiscountValues, DiscountData>({
     id: edit ? "commerce.discount.edit" : "commerce.discount",
     resource: "discounts",
     tier: "drawer",
     module: "M7",
     action: edit ? "edit" : "create",
-    title: edit ? "Edit discount" : "New discount",
-    description: "A promo code families type at checkout, or a discount staff apply to an order.",
-    submitLabel: edit ? "Save discount" : "Create discount",
+    title: edit
+      ? t("console.commerce.discounts.flow.editTitle")
+      : t("console.commerce.discounts.new"),
+    description: t("console.commerce.discounts.flow.description"),
+    submitLabel: edit
+      ? t("console.commerce.discounts.flow.save")
+      : t("console.commerce.discounts.flow.create"),
     review: false,
     draft: !edit,
     initialValues: ({ existing: d, currency }) => ({
@@ -303,37 +324,36 @@ function buildFlow(server: ServerErrors, edit: boolean) {
     steps: [
       {
         id: "discount",
-        title: "Discount",
+        title: t("console.commerce.discounts.col.discount"),
         fields: (d, v) => [
           {
             name: "name",
-            label: "Name",
+            label: t("console.commerce.discounts.field.name"),
             kind: "text",
             required: true,
             wide: true,
-            placeholder: "Summer camp early bird",
+            placeholder: t("console.commerce.discounts.field.namePlaceholder"),
           },
           {
             name: "code",
-            label: "Promo code",
+            label: t("console.commerce.discounts.field.code"),
             kind: "text",
-            placeholder: "SUMMER10",
-            description:
-              "Leave empty for a staff-applied discount. 3–20 letters, digits or dashes.",
+            placeholder: t("console.commerce.discounts.field.codePlaceholder"),
+            description: t("console.commerce.discounts.field.codeHint"),
           },
           {
             name: "kind",
-            label: "Type",
+            label: t("console.commerce.discounts.field.type"),
             kind: "select",
             required: true,
             options: [
-              { id: "percent", label: "Percentage" },
-              { id: "fixed", label: "Fixed amount" },
+              { id: "percent", label: t("console.commerce.discounts.field.percentage") },
+              { id: "fixed", label: t("console.commerce.discounts.field.fixed") },
             ],
           },
           {
             name: "percent",
-            label: "Percent off",
+            label: t("console.commerce.discounts.field.percentOff"),
             kind: "number",
             min: 0.01,
             max: 100,
@@ -342,7 +362,7 @@ function buildFlow(server: ServerErrors, edit: boolean) {
           },
           {
             name: "currency",
-            label: "Currency",
+            label: t("console.commerce.discounts.field.currency"),
             kind: "select",
             required: v.kind === "fixed",
             hidden: (x) => x.kind !== "fixed",
@@ -353,7 +373,7 @@ function buildFlow(server: ServerErrors, edit: boolean) {
           },
           {
             name: "fixedMinor",
-            label: "Amount off",
+            label: t("console.commerce.discounts.field.amountOff"),
             kind: "money",
             currency: v.currency ?? d.currency,
             required: v.kind === "fixed",
@@ -361,43 +381,51 @@ function buildFlow(server: ServerErrors, edit: boolean) {
           },
           {
             name: "appliesTo",
-            label: "Applies to",
+            label: t("console.commerce.discounts.col.appliesTo"),
             kind: "multiselect",
             required: true,
-            options: ORDER_KINDS.map((k) => ({ id: k, label: ORDER_KIND_LABEL[k] })),
+            options: ORDER_KINDS.map((k) => ({ id: k, label: L.orderKind(k) })),
           },
-          { name: "validFrom", label: "Valid from", kind: "date" },
-          { name: "validUntil", label: "Valid until", kind: "date" },
+          {
+            name: "validFrom",
+            label: t("console.commerce.discounts.field.validFrom"),
+            kind: "date",
+          },
+          {
+            name: "validUntil",
+            label: t("console.commerce.discounts.field.validUntil"),
+            kind: "date",
+          },
           {
             name: "maxRedemptions",
-            label: "Total redemptions",
+            label: t("console.commerce.discounts.field.maxRedemptions"),
             kind: "number",
             min: 1,
-            description: "Empty = unlimited.",
+            description: t("console.commerce.discounts.field.unlimitedHint"),
           },
           {
             name: "perPayerLimit",
-            label: "Per family",
+            label: t("console.commerce.discounts.field.perFamily"),
             kind: "number",
             min: 1,
-            description: "Empty = unlimited.",
+            description: t("console.commerce.discounts.field.unlimitedHint"),
           },
           {
             name: "minSubtotalMinor",
-            label: "Minimum spend",
+            label: t("console.commerce.discounts.field.minSpend"),
             kind: "money",
             currency: v.currency ?? d.currency,
           },
-          { name: "active", label: "Active", kind: "switch" },
+          { name: "active", label: t("console.commerce.discounts.active"), kind: "switch" },
         ],
         validate: (v) => {
           const e: Record<string, string> = {};
           if (v.code.trim() && !/^[A-Za-z0-9-]{3,20}$/.test(v.code.trim().replace(/\s+/g, "")))
-            e.code = "3–20 letters, digits or dashes.";
+            e.code = t("console.commerce.discounts.error.code");
           if (v.validFrom && v.validUntil && v.validUntil < v.validFrom)
-            e.validUntil = "Ends before it starts.";
+            e.validUntil = t("console.commerce.discounts.error.endsBeforeStart");
           if (v.kind === "fixed" && v.fixedMinor !== null && v.fixedMinor <= 0)
-            e.fixedMinor = "Enter a positive amount.";
+            e.fixedMinor = t("console.commerce.discounts.error.positiveAmount");
           return server.current.sig === sigOf(v) ? { ...e, ...server.current.errors } : e;
         },
       },
@@ -406,11 +434,13 @@ function buildFlow(server: ServerErrors, edit: boolean) {
 }
 
 function DiscountFlowRoute({ existing }: { existing: Discount | null | undefined }) {
+  const t = useT();
+  const L = useCommerceLabels();
   const settings = useCommerceSettings();
   const upsert = useUpsertDiscount();
   const server = useRef({ sig: "", errors: {} as Record<string, string> });
   const edit = existing !== null;
-  const flow = useMemo(() => buildFlow(server, edit), [edit]);
+  const flow = useMemo(() => buildFlow(t, L, server, edit), [t, L, edit]);
   const data =
     settings.data && existing !== undefined
       ? { existing, currency: settings.data.currency }
@@ -441,7 +471,11 @@ function DiscountFlowRoute({ existing }: { existing: Discount | null | undefined
             ...(existing ? { id: existing.id } : {}),
             idempotencyKey: v.idempotencyKey,
           });
-          notify.success(existing ? `${d.name} saved` : `${d.name} created`);
+          notify.success(
+            existing
+              ? t("console.commerce.discounts.toast.saved", { name: d.name })
+              : t("console.commerce.discounts.toast.created", { name: d.name }),
+          );
         } catch (e) {
           if (isApiError(e, "invalid_argument") && e.details.length) {
             const errors: Record<string, string> = {};
@@ -453,7 +487,9 @@ function DiscountFlowRoute({ existing }: { existing: Discount | null | undefined
             server.current = { sig: sigOf(v), errors };
             throw new ApiError(
               "invalid_argument",
-              `Check ${e.details.map((d) => d.message).join("; ")}.`,
+              t("console.commerce.discounts.error.check", {
+                details: e.details.map((d) => d.message).join("; "),
+              }),
               e.details,
             );
           }

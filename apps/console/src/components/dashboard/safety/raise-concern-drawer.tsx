@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform/notify";
 import { useAdminAthletes, useRaiseConcern } from "@academorix/api/react";
 import {
   CONCERN_CATEGORIES,
@@ -7,23 +8,20 @@ import {
   type Id,
 } from "@academorix/domain";
 import { Label, TextArea, TextField } from "@heroui/react";
-import { notify } from "@/components/platform/notify";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+
+import { useT } from "@/lib/i18n";
 
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { EntityCombobox, EnumCombobox } from "../pickers";
+import { useSafetyLabels } from "./kit";
 
 /*
  * "Raise a concern" for staff who can't read safeguarding cases (coaches): the concern goes
  * to the DSL rota; the person who raised it can't read the case back (by design).
  */
 
-const SEVERITIES: readonly { id: ConcernSeverity; label: string }[] = [
-  { id: "low", label: "Low — worth noting" },
-  { id: "medium", label: "Medium — needs a look this week" },
-  { id: "high", label: "High — needs a look today" },
-  { id: "immediate_risk", label: "Immediate risk — also call the DSL now" },
-];
+const SEVERITY_IDS: readonly ConcernSeverity[] = ["low", "medium", "high", "immediate_risk"];
 
 export function RaiseConcernDrawer({
   isOpen,
@@ -32,6 +30,21 @@ export function RaiseConcernDrawer({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
+  const labels = useSafetyLabels();
+  const severities = useMemo(
+    () =>
+      SEVERITY_IDS.map((id) => ({
+        id,
+        label: {
+          low: t("console.care.safety.raiseConcern.severityLow"),
+          medium: t("console.care.safety.raiseConcern.severityMedium"),
+          high: t("console.care.safety.raiseConcern.severityHigh"),
+          immediate_risk: t("console.care.safety.raiseConcern.severityImmediate"),
+        }[id],
+      })),
+    [t],
+  );
   const athletes = useAdminAthletes();
   const raise = useRaiseConcern();
   const [athleteId, setAthleteId] = useState<string | null>(null);
@@ -52,8 +65,8 @@ export function RaiseConcernDrawer({
       },
       {
         onSuccess: () => {
-          notify.success("Concern sent to the safeguarding lead", {
-            description: "They'll follow it up. You won't see the case — that's by design.",
+          notify.success(t("console.care.safety.raiseConcern.sent"), {
+            description: t("console.care.safety.raiseConcern.sentDescription"),
           });
           setAthleteId(null);
           setCategory(null);
@@ -61,59 +74,71 @@ export function RaiseConcernDrawer({
           onOpenChange(false);
         },
         onError: (e) =>
-          notify.danger("Couldn't send the concern", {
-            description: e instanceof Error ? e.message : "Try again, or call the DSL.",
+          notify.danger(t("console.care.safety.raiseConcern.failed"), {
+            description:
+              e instanceof Error ? e.message : t("console.care.safety.raiseConcern.failedHint"),
           }),
       },
     );
   };
 
   return (
-    <OverlaySheet ariaLabel="Raise a concern" isOpen={isOpen} size="md" onOpenChange={onOpenChange}>
+    <OverlaySheet
+      ariaLabel={t("console.care.safety.raiseConcern.title")}
+      isOpen={isOpen}
+      size="md"
+      onOpenChange={onOpenChange}
+    >
       <ResourceDrawer
         primary={{
-          label: "Send to the DSL",
+          label: t("console.care.safety.raiseConcern.send"),
           onPress: submit,
           isDisabled: !ready,
           isPending: raise.isPending,
         }}
-        subtitle="Goes straight to the designated safeguarding lead."
-        title="Raise a concern"
+        subtitle={t("console.care.safety.raiseConcern.subtitle")}
+        title={t("console.care.safety.raiseConcern.title")}
       >
         <div className="space-y-4">
           <EntityCombobox
             isRequired
             isLoading={athletes.isPending}
-            label="Athlete"
+            label={t("console.care.safety.raiseConcern.athlete")}
             options={(athletes.data ?? []).map((a) => ({
               id: a.athlete.id,
               label: fullName(a.athlete),
-              description: a.teams.map((t) => t.name).join(", "),
+              description: a.teams.map((team) => team.name).join(", "),
             }))}
-            placeholder="Search your athletes"
+            placeholder={t("console.care.safety.raiseConcern.searchAthletes")}
             value={athleteId}
             onChange={setAthleteId}
           />
           <EnumCombobox
             isRequired
-            label="What is it about?"
-            options={Object.entries(CONCERN_CATEGORIES).map(([id, label]) => ({ id, label }))}
+            label={t("console.care.safety.raiseConcern.category")}
+            options={(Object.keys(CONCERN_CATEGORIES) as ConcernCategory[]).map((id) => ({
+              id,
+              label: labels.concernCategory(id),
+            }))}
             value={category}
             onChange={setCategory}
           />
           <EnumCombobox
             isRequired
-            label="How urgent?"
-            options={SEVERITIES}
+            label={t("console.care.safety.raiseConcern.urgency")}
+            options={severities}
             value={severity}
             onChange={setSeverity}
           />
           <TextField isRequired value={summary} onChange={setSummary}>
-            <Label>What happened</Label>
-            <TextArea placeholder="What you saw or were told, when, and who was there." rows={5} />
+            <Label>{t("console.care.safety.raiseConcern.whatHappened")}</Label>
+            <TextArea
+              placeholder={t("console.care.safety.raiseConcern.whatHappenedPlaceholder")}
+              rows={5}
+            />
           </TextField>
           <p className="type-small text-muted">
-            If a child is in immediate danger, call the emergency services first.
+            {t("console.care.safety.raiseConcern.immediateDanger")}
           </p>
         </div>
       </ResourceDrawer>

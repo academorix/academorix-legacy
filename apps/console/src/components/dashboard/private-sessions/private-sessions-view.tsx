@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform/notify";
 import {
   privateSessionPrice,
   type PrivateBookingView,
@@ -17,14 +18,13 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
-import { notify } from "@/components/platform/notify";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate, formatShortDate, formatTimeRange } from "../format";
-import { plural } from "../labels";
 import { useUrlView, ViewSegment } from "../layout";
 import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
@@ -39,26 +39,62 @@ import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
  * availability, never payment.
  */
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
-const PAY: Record<
-  PrivatePaymentStatus,
-  { tone: ChipTone; icon: typeof CircleInfo; label: string }
-> = {
-  free: { tone: "default", icon: CircleInfo, label: "Free" },
-  unpaid: { tone: "warning", icon: Clock, label: "Invoiced" },
-  overdue: { tone: "danger", icon: CircleExclamation, label: "Overdue" },
-  paid: { tone: "success", icon: CircleCheck, label: "Paid" },
-  void: { tone: "default", icon: CircleInfo, label: "Void" },
+type Translate = ReturnType<typeof useT>;
+
+/** Short weekday names, Monday first, in the UI language (2024-01-01 was a Monday). */
+const weekdayNames = (locale: string) => {
+  const f = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  return Array.from({ length: 7 }, (_, i) => f.format(new Date(Date.UTC(2024, 0, 1 + i))));
 };
-const STATUS: Record<PrivateBookingView["status"], { tone: ChipTone; label: string }> = {
-  booked: { tone: "accent", label: "Booked" },
-  completed: { tone: "success", label: "Done" },
-  cancelled: { tone: "default", label: "Cancelled" },
+const useWeekdays = () => {
+  const { formatLocale } = useI18n();
+  return useMemo(() => weekdayNames(formatLocale), [formatLocale]);
 };
+
+const PAY_STYLE: Record<PrivatePaymentStatus, { tone: ChipTone; icon: typeof CircleInfo }> = {
+  free: { tone: "default", icon: CircleInfo },
+  unpaid: { tone: "warning", icon: Clock },
+  overdue: { tone: "danger", icon: CircleExclamation },
+  paid: { tone: "success", icon: CircleCheck },
+  void: { tone: "default", icon: CircleInfo },
+};
+const STATUS_TONE: Record<PrivateBookingView["status"], ChipTone> = {
+  booked: "accent",
+  completed: "success",
+  cancelled: "default",
+};
+
+/** Payment and booking status chips (tone + icon + word) in the UI language. */
+function useChips() {
+  const t = useT();
+  return useMemo(() => {
+    const payLabel: Record<PrivatePaymentStatus, string> = {
+      free: t("console.enrollment.privateSessions.pay.free"),
+      unpaid: t("console.enrollment.privateSessions.pay.unpaid"),
+      overdue: t("console.enrollment.privateSessions.pay.overdue"),
+      paid: t("console.enrollment.privateSessions.pay.paid"),
+      void: t("console.enrollment.privateSessions.pay.void"),
+    };
+    const statusLabel: Record<PrivateBookingView["status"], string> = {
+      booked: t("console.enrollment.privateSessions.status.booked"),
+      completed: t("console.enrollment.privateSessions.status.completed"),
+      cancelled: t("console.enrollment.privateSessions.status.cancelled"),
+    };
+    return {
+      pay: (s: PrivatePaymentStatus) => ({ ...PAY_STYLE[s], label: payLabel[s] }),
+      status: (s: PrivateBookingView["status"]) => ({
+        tone: STATUS_TONE[s],
+        label: statusLabel[s],
+      }),
+    };
+  }, [t]);
+}
 const when = (b: Pick<PrivateBookingView, "startsAt" | "endsAt">) =>
   `${formatShortDate(b.startsAt)} · ${formatTimeRange(b.startsAt, b.endsAt)}`;
 
 export function PrivateSessionsView() {
+  const t = useT();
+  const chips = useChips();
   const navigate = useNavigate();
   const teamScoped = useIsTeamScoped();
   const q = usePrivateSessions();
@@ -90,7 +126,7 @@ export function PrivateSessionsView() {
     () => [
       {
         id: "when",
-        header: "When",
+        header: t("console.enrollment.privateSessions.when"),
         isPrimary: true,
         sortable: true,
         value: (b) => b.startsAt,
@@ -103,35 +139,45 @@ export function PrivateSessionsView() {
       },
       {
         id: "athletes",
-        header: "Athletes",
+        header: t("console.enrollment.privateSessions.athletes"),
         card: "subtitle",
         value: (b) => b.athletes.map((a) => a.name).join(", "),
       },
-      { id: "coach", header: "Coach", card: "field", sortable: true, value: (b) => b.coach.name },
+      {
+        id: "coach",
+        header: t("console.enrollment.privateSessions.coach"),
+        card: "field",
+        sortable: true,
+        value: (b) => b.coach.name,
+      },
       {
         id: "kind",
-        header: "Type",
+        header: t("console.enrollment.privateSessions.type"),
         card: "field",
-        value: (b) => (b.kind === "one_to_one" ? "1:1" : `Group of ${b.athletes.length}`),
+        value: (b) =>
+          b.kind === "one_to_one"
+            ? "1:1"
+            : t("console.enrollment.privateSessions.groupOf", { count: b.athletes.length }),
       },
       {
         id: "status",
-        header: "Status",
+        header: t("console.enrollment.privateSessions.statusHeader"),
         card: "status",
-        value: (b) => STATUS[b.status].label,
-        cell: (b) => <ToneChip {...STATUS[b.status]} />,
+        value: (b) => chips.status(b.status).label,
+        cell: (b) => <ToneChip {...chips.status(b.status)} />,
       },
       ...(seePay
         ? [
             {
               id: "payment",
-              header: "Payment",
+              header: t("console.enrollment.privateSessions.payment"),
               card: "field" as const,
-              value: (b: PrivateBookingView) => (b.payment ? PAY[b.payment.status].label : ""),
+              value: (b: PrivateBookingView) =>
+                b.payment ? chips.pay(b.payment.status).label : "",
               cell: (b: PrivateBookingView) =>
                 b.payment ? (
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <ToneChip {...PAY[b.payment.status]} />
+                    <ToneChip {...chips.pay(b.payment.status)} />
                     {b.price ? (
                       <span className="type-small tabular-nums text-muted">
                         {formatMoney(b.price)}
@@ -143,7 +189,7 @@ export function PrivateSessionsView() {
           ]
         : []),
     ],
-    [seePay],
+    [seePay, t, chips],
   );
 
   const upcoming = (board?.bookings ?? []).filter((b) => b.status === "booked");
@@ -158,23 +204,27 @@ export function PrivateSessionsView() {
         count={board ? board.bookings.length : null}
         description={
           teamScoped
-            ? "Your 1:1 and small-group sessions and your weekly availability. The front desk books and cancels them."
-            : "1:1 and small-group sessions inside each coach's availability. A priced session raises an invoice for the family in Commerce — nothing is charged here."
+            ? t("console.enrollment.privateSessions.descriptionCoach")
+            : t("console.enrollment.privateSessions.description")
         }
         module="M11"
         primary={
           board?.can.book
-            ? { label: "Book a session", module: "M11", onPress: () => void navigate("new") }
+            ? {
+                label: t("console.enrollment.privateSessions.bookASession"),
+                module: "M11",
+                onPress: () => void navigate("new"),
+              }
             : undefined
         }
         status="live"
-        title="Private sessions"
+        title={t("console.enrollment.privateSessions.title")}
       >
         <ViewSegment
-          ariaLabel="View"
+          ariaLabel={t("console.enrollment.privateSessions.view")}
           options={[
-            { id: "bookings", label: "Bookings" },
-            { id: "availability", label: "Availability" },
+            { id: "bookings", label: t("console.enrollment.privateSessions.bookings") },
+            { id: "availability", label: t("console.enrollment.privateSessions.availability") },
           ]}
           value={view}
           onChange={setView}
@@ -183,17 +233,26 @@ export function PrivateSessionsView() {
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : !board ? (
-        <KpiStripSkeleton count={4} label="Private sessions summary" />
+        <KpiStripSkeleton count={4} label={t("console.enrollment.privateSessions.summary")} />
       ) : (
-        <KpiStrip label="Private sessions summary">
-          <MetricKpi label="Upcoming" value={upcoming.length} />
+        <KpiStrip label={t("console.enrollment.privateSessions.summary")}>
           <MetricKpi
-            display={`${hours % 1 ? hours.toFixed(1) : hours} h`}
-            label="Booked this week"
+            label={t("console.enrollment.privateSessions.upcoming")}
+            value={upcoming.length}
+          />
+          <MetricKpi
+            display={t("console.enrollment.privateSessions.hoursShort", {
+              hours: hours % 1 ? hours.toFixed(1) : hours,
+            })}
+            label={t("console.enrollment.privateSessions.bookedThisWeek")}
             value={hours}
           />
           <MetricKpi
-            label={teamScoped ? "Weekly windows" : "Coaches"}
+            label={
+              teamScoped
+                ? t("console.enrollment.privateSessions.weeklyWindows")
+                : t("console.enrollment.privateSessions.coaches")
+            }
             value={
               teamScoped
                 ? board.coaches.reduce((n, c) => n + c.availability.length, 0)
@@ -203,15 +262,17 @@ export function PrivateSessionsView() {
           {seePay ? (
             <MetricKpi
               detail={
-                unpaid.length ? "Families pay in the app or at the desk" : "Nothing outstanding"
+                unpaid.length
+                  ? t("console.enrollment.privateSessions.familiesPay")
+                  : t("console.enrollment.privateSessions.nothingOutstanding")
               }
-              label="Awaiting payment"
+              label={t("console.enrollment.privateSessions.awaitingPayment")}
               tone={unpaid.length ? "warning" : undefined}
               value={unpaid.length}
             />
           ) : (
             <MetricKpi
-              label="Done"
+              label={t("console.enrollment.privateSessions.status.completed")}
               value={board.bookings.filter((b) => b.status === "completed").length}
             />
           )}
@@ -221,28 +282,28 @@ export function PrivateSessionsView() {
         board ? (
           <Availability coaches={board.coaches} />
         ) : q.isPending ? (
-          <RowsSkeleton label="Loading availability" />
+          <RowsSkeleton label={t("console.enrollment.privateSessions.loadingAvailability")} />
         ) : null
       ) : (
         <ResourceTable<PrivateBookingView>
-          ariaLabel="Private sessions"
+          ariaLabel={t("console.enrollment.privateSessions.title")}
           columns={columns}
           csvFilename="private-sessions"
           empty={{
-            title: "No private sessions yet",
+            title: t("console.enrollment.privateSessions.empty"),
             description: board?.can.book
-              ? "Book a coach for a 1:1 or a small group."
-              : "Sessions booked with you appear here.",
+              ? t("console.enrollment.privateSessions.emptyBook")
+              : t("console.enrollment.privateSessions.emptyCoach"),
             illustration: "empty-schedule",
           }}
           filters={[
             {
               id: "status",
-              label: "Status",
-              allLabel: "Any status",
-              options: (Object.keys(STATUS) as PrivateBookingView["status"][]).map((s) => ({
+              label: t("console.enrollment.privateSessions.statusHeader"),
+              allLabel: t("console.enrollment.privateSessions.anyStatus"),
+              options: (Object.keys(STATUS_TONE) as PrivateBookingView["status"][]).map((s) => ({
                 id: s,
-                label: STATUS[s].label,
+                label: chips.status(s).label,
               })),
               match: (b, v) => b.status === v,
             },
@@ -250,8 +311,8 @@ export function PrivateSessionsView() {
               ? [
                   {
                     id: "coach",
-                    label: "Coach",
-                    allLabel: "All coaches",
+                    label: t("console.enrollment.privateSessions.coach"),
+                    allLabel: t("console.enrollment.privateSessions.allCoaches"),
                     options: board.coaches.map((c) => ({ id: c.staffId, label: c.name })),
                     match: (b: PrivateBookingView, v: string) => b.coach.staffId === v,
                   },
@@ -261,11 +322,11 @@ export function PrivateSessionsView() {
               ? [
                   {
                     id: "payment",
-                    label: "Payment",
-                    allLabel: "Any payment",
-                    options: (Object.keys(PAY) as PrivatePaymentStatus[]).map((s) => ({
+                    label: t("console.enrollment.privateSessions.payment"),
+                    allLabel: t("console.enrollment.privateSessions.anyPayment"),
+                    options: (Object.keys(PAY_STYLE) as PrivatePaymentStatus[]).map((s) => ({
                       id: s,
-                      label: PAY[s].label,
+                      label: chips.pay(s).label,
                     })),
                     match: (b: PrivateBookingView, v: string) => b.payment?.status === v,
                   },
@@ -279,18 +340,18 @@ export function PrivateSessionsView() {
               ? [
                   {
                     id: "cancel",
-                    label: "Cancel session",
+                    label: t("console.enrollment.privateSessions.cancelSession"),
                     tone: "danger",
                     onAction: (b) =>
                       b.can.cancel
                         ? setCancelling(b)
-                        : void notify.info("Only an upcoming session can be cancelled."),
+                        : void notify.info(t("console.enrollment.privateSessions.onlyUpcoming")),
                   },
                 ]
               : []
           }
           search={(b) => `${b.coach.name} ${b.athletes.map((a) => a.name).join(" ")} ${b.venue}`}
-          searchPlaceholder="Coach, athlete or venue"
+          searchPlaceholder={t("console.enrollment.privateSessions.searchPlaceholder")}
           selectable={false}
           onView={(b) => void navigate(b.id)}
         />
@@ -313,21 +374,25 @@ function CancelDialog({
   onClose: () => void;
   run: ReturnType<typeof useCancelPrivateBooking>["mutateAsync"];
 }) {
+  const t = useT();
   return (
     <ReasonDialog
-      body="Unpaid invoices for it are voided in Commerce. A paid one stays — refund it from the order."
-      confirmLabel="Cancel session"
+      body={t("console.enrollment.privateSessions.cancelBody")}
+      confirmLabel={t("console.enrollment.privateSessions.cancelSession")}
       isOpen={booking !== null}
-      reasonHint="Shared with the coach and recorded on the history."
+      reasonHint={t("console.enrollment.privateSessions.cancelHint")}
       title={
         booking
-          ? `Cancel ${booking.coach.name}'s session on ${formatShortDate(booking.startsAt)}?`
+          ? t("console.enrollment.privateSessions.cancelTitle", {
+              coach: booking.coach.name,
+              date: formatShortDate(booking.startsAt),
+            })
           : ""
       }
       onConfirm={async (reason) => {
         if (!booking) return;
         await run({ bookingId: booking.id, reason });
-        notify.success("Session cancelled");
+        notify.success(t("console.enrollment.privateSessions.cancelled"));
       }}
       onOpenChange={(o) => !o && onClose()}
     />
@@ -335,18 +400,25 @@ function CancelDialog({
 }
 
 function Availability({ coaches }: { coaches: readonly PrivateCoachView[] }) {
+  const t = useT();
+  const weekdays = useWeekdays();
   if (!coaches.length)
-    return <EmptyNote illustration="empty-schedule" title="No coaches take private sessions yet" />;
+    return (
+      <EmptyNote
+        illustration="empty-schedule"
+        title={t("console.enrollment.privateSessions.noCoaches")}
+      />
+    );
   return (
     <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
       {coaches.map((c) => (
         <li key={c.staffId} className="min-w-0">
           <Panel
-            description={`${c.sports.map((s) => sport(s).name).join(", ") || "All sports"} · ${formatMoney(c.hourlyRate)} per hour`}
+            description={`${c.sports.map((s) => sport(s).name).join(", ") || t("console.enrollment.privateSessions.allSports")} · ${t("console.enrollment.privateSessions.perHour", { price: formatMoney(c.hourlyRate) })}`}
             title={c.name}
           >
             <ul className="divide-y divide-separator">
-              {WEEKDAYS.map((d, i) => {
+              {weekdays.map((d, i) => {
                 const windows = c.availability.filter((w) => w.weekday === i + 1);
                 return (
                   <li key={d} className="flex items-center justify-between gap-3 py-2 text-sm">
@@ -364,8 +436,10 @@ function Availability({ coaches }: { coaches: readonly PrivateCoachView[] }) {
             </ul>
             <p className="type-small mt-2 text-muted">
               {c.bookedMinutesThisWeek
-                ? `${plural(c.bookedMinutesThisWeek / 60, "hour")} booked in the next 7 days`
-                : "Nothing booked in the next 7 days"}
+                ? t("console.enrollment.privateSessions.hoursBooked", {
+                    count: c.bookedMinutesThisWeek / 60,
+                  })
+                : t("console.enrollment.privateSessions.nothingBooked")}
               {c.availability[0] ? ` · ${c.availability[0].branchName}` : ""}
             </p>
           </Panel>
@@ -379,29 +453,40 @@ function Availability({ coaches }: { coaches: readonly PrivateCoachView[] }) {
 
 export function PrivateBookingRoute() {
   const { bookingId } = useParams();
+  const t = useT();
+  const chips = useChips();
   const q = usePrivateSessions();
   const cancel = useCancelPrivateBooking();
   const [cancelling, setCancelling] = useState<PrivateBookingView | null>(null);
   const b = q.data?.bookings.find((x) => x.id === bookingId);
   return (
-    <RouteDrawer ariaLabel="Private session" size="md">
+    <RouteDrawer ariaLabel={t("console.enrollment.privateSessions.session")} size="md">
       {q.isError ? (
-        <ResourceDrawer hideCancel title="Private session">
+        <ResourceDrawer hideCancel title={t("console.enrollment.privateSessions.session")}>
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         </ResourceDrawer>
       ) : !b ? (
-        <ResourceDrawer hideCancel title={q.isPending ? "Loading…" : "Session not found"}>
-          {q.isPending ? <RowsSkeleton label="Loading session" rows={4} /> : null}
+        <ResourceDrawer
+          hideCancel
+          title={
+            q.isPending
+              ? t("console.enrollment.privateSessions.loadingEllipsis")
+              : t("console.enrollment.privateSessions.notFound")
+          }
+        >
+          {q.isPending ? (
+            <RowsSkeleton label={t("console.enrollment.privateSessions.loadingSession")} rows={4} />
+          ) : null}
         </ResourceDrawer>
       ) : (
         <ResourceDrawer
-          cancelLabel="Close"
-          meta={<ToneChip {...STATUS[b.status]} />}
+          cancelLabel={t("console.enrollment.privateSessions.close")}
+          meta={<ToneChip {...chips.status(b.status)} />}
           secondary={
             b.can.cancel
               ? [
                   {
-                    label: "Cancel session",
+                    label: t("console.enrollment.privateSessions.cancelSession"),
                     variant: "danger-soft",
                     onPress: () => setCancelling(b),
                   },
@@ -409,21 +494,52 @@ export function PrivateBookingRoute() {
               : []
           }
           subtitle={`${when(b)} · ${b.venue}`}
-          title={`${b.kind === "one_to_one" ? "1:1" : "Small group"} with ${b.coach.name}`}
+          title={
+            b.kind === "one_to_one"
+              ? t("console.enrollment.privateSessions.oneToOneWith", { coach: b.coach.name })
+              : t("console.enrollment.privateSessions.smallGroupWith", { coach: b.coach.name })
+          }
         >
           <div className="space-y-6">
             <DrawerFacts
               items={[
-                { label: "Date", value: formatDate(b.startsAt) },
-                { label: "Time", value: formatTimeRange(b.startsAt, b.endsAt) },
-                ...(b.price && b.payment ? [{ label: "Price", value: formatMoney(b.price) }] : []),
-                ...(b.note ? [{ label: "Note", value: b.note, wide: true }] : []),
+                {
+                  label: t("console.enrollment.privateSessions.date"),
+                  value: formatDate(b.startsAt),
+                },
+                {
+                  label: t("console.enrollment.privateSessions.time"),
+                  value: formatTimeRange(b.startsAt, b.endsAt),
+                },
+                ...(b.price && b.payment
+                  ? [
+                      {
+                        label: t("console.enrollment.privateSessions.price"),
+                        value: formatMoney(b.price),
+                      },
+                    ]
+                  : []),
+                ...(b.note
+                  ? [
+                      {
+                        label: t("console.enrollment.privateSessions.note"),
+                        value: b.note,
+                        wide: true,
+                      },
+                    ]
+                  : []),
                 ...(b.cancelReason
-                  ? [{ label: "Cancelled", value: b.cancelReason, wide: true }]
+                  ? [
+                      {
+                        label: t("console.enrollment.privateSessions.status.cancelled"),
+                        value: b.cancelReason,
+                        wide: true,
+                      },
+                    ]
                   : []),
               ]}
             />
-            <DrawerSection title="Athletes">
+            <DrawerSection title={t("console.enrollment.privateSessions.athletes")}>
               <ul className="divide-y divide-separator rounded-md border border-separator">
                 {b.athletes.map((a) => (
                   <li key={a.id} className="p-3">
@@ -435,7 +551,7 @@ export function PrivateBookingRoute() {
               </ul>
             </DrawerSection>
             {b.payment ? (
-              <DrawerSection title="Payment">
+              <DrawerSection title={t("console.enrollment.privateSessions.payment")}>
                 {b.payment.invoices.length ? (
                   <ul className="divide-y divide-separator rounded-md border border-separator">
                     {b.payment.invoices.map((i) => (
@@ -445,31 +561,33 @@ export function PrivateBookingRoute() {
                       >
                         <span className="min-w-0">
                           <Link className="font-medium text-link" to={`/orders/${i.orderId}`}>
-                            {i.invoiceNumber ?? "Order"}
+                            {i.invoiceNumber ?? t("console.enrollment.privateSessions.order")}
                           </Link>
                           <span className="type-small block text-muted">
                             {i.payerName} · {formatMoney(i.amount)}
                           </span>
                         </span>
                         <ToneChip
-                          {...PAY[
+                          {...chips.pay(
                             i.status === "paid"
                               ? "paid"
                               : i.status === "overdue"
                                 ? "overdue"
                                 : i.status === "void"
                                   ? "void"
-                                  : "unpaid"
-                          ]}
+                                  : "unpaid",
+                          )}
                         />
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="type-small text-muted">A free session — nothing to pay.</p>
+                  <p className="type-small text-muted">
+                    {t("console.enrollment.privateSessions.freeSession")}
+                  </p>
                 )}
                 <p className="type-small text-muted">
-                  Families pay in the app or at the front desk. Nothing is charged from here.
+                  {t("console.enrollment.privateSessions.familiesPayNote")}
                 </p>
               </DrawerSection>
             ) : null}
@@ -520,139 +638,165 @@ function timeOptions(coach: PrivateCoachView | undefined, date: string, duration
   return out;
 }
 
-const bookFlow = defineCreateFlow<BookValues, BookData>({
-  id: "private-sessions.book",
-  resource: "facility-bookings",
-  tier: "drawer",
-  module: "M11",
-  title: "Book a private session",
-  description:
-    "Inside the coach's availability. A priced session invoices the family — nothing is charged now.",
-  submitLabel: "Book session",
-  review: true,
-  draft: false,
-  initialValues: (d) => ({
-    staffId: d.board.coaches.length === 1 ? d.board.coaches[0]!.staffId : null,
-    date: "",
-    time: null,
-    duration: "60",
-    athleteIds: [],
-    charge: true,
-    note: "",
-    idempotencyKey: crypto.randomUUID(),
-  }),
-  steps: [
-    {
-      id: "when",
-      title: "Coach & time",
-      fields: (d, v) => {
-        const coach = d.board.coaches.find((c) => c.staffId === v.staffId);
-        const times = timeOptions(coach, v.date, Number(v.duration));
-        return [
-          {
-            name: "staffId",
-            label: "Coach",
-            kind: "select",
-            required: true,
-            options: d.board.coaches
-              .filter((c) => c.availability.length)
-              .map((c) => ({
-                id: c.staffId,
-                label: c.name,
-                description: c.availability
-                  .map((w) => `${WEEKDAYS[w.weekday - 1]} ${w.from}–${w.to}`)
-                  .join(" · "),
-              })),
-          },
-          {
-            name: "duration",
-            label: "Length",
-            kind: "select",
-            required: true,
-            options: [
-              { id: "30", label: "30 minutes" },
-              { id: "45", label: "45 minutes" },
-              { id: "60", label: "1 hour" },
-              { id: "90", label: "1½ hours" },
-            ],
-          },
-          { name: "date", label: "Date", kind: "date", required: true },
-          {
-            name: "time",
-            label: "Start",
-            kind: "select",
-            required: true,
-            description:
-              coach && v.date && !times.length
-                ? `${coach.name} isn't available that day.`
-                : "Academy time (GST).",
-            options: times,
-          },
-        ];
-      },
-      validate: (v, d): Record<string, string> => {
-        const e: Record<string, string> = {};
-        if (!v.staffId) e.staffId = "Choose a coach.";
-        if (!v.date) e.date = "Choose a date.";
-        else if (v.date < new Date().toISOString().slice(0, 10)) e.date = "Pick today or later.";
-        const coach = d.board.coaches.find((c) => c.staffId === v.staffId);
-        if (!v.time || !timeOptions(coach, v.date, Number(v.duration)).some((t) => t.id === v.time))
-          e.time = "Pick a start inside the coach's availability.";
-        return e;
-      },
-    },
-    {
-      id: "who",
-      title: "Athletes",
-      fields: (d) => [
-        {
-          name: "athleteIds",
-          label: "Athletes",
-          kind: "multiselect",
-          required: true,
-          description: "One for a 1:1, up to four for a small group.",
-          options: d.athletes.map((a) => ({ id: a.id, label: a.label, group: a.group })),
+const bookFlow = (t: Translate, weekdays: readonly string[]) =>
+  defineCreateFlow<BookValues, BookData>({
+    id: "private-sessions.book",
+    resource: "facility-bookings",
+    tier: "drawer",
+    module: "M11",
+    title: t("console.enrollment.privateSessions.bookTitle"),
+    description: t("console.enrollment.privateSessions.bookDescription"),
+    submitLabel: t("console.enrollment.privateSessions.bookSession"),
+    review: true,
+    draft: false,
+    initialValues: (d) => ({
+      staffId: d.board.coaches.length === 1 ? d.board.coaches[0]!.staffId : null,
+      date: "",
+      time: null,
+      duration: "60",
+      athleteIds: [],
+      charge: true,
+      note: "",
+      idempotencyKey: crypto.randomUUID(),
+    }),
+    steps: [
+      {
+        id: "when",
+        title: t("console.enrollment.privateSessions.stepWhen"),
+        fields: (d, v) => {
+          const coach = d.board.coaches.find((c) => c.staffId === v.staffId);
+          const times = timeOptions(coach, v.date, Number(v.duration));
+          return [
+            {
+              name: "staffId",
+              label: t("console.enrollment.privateSessions.coach"),
+              kind: "select",
+              required: true,
+              options: d.board.coaches
+                .filter((c) => c.availability.length)
+                .map((c) => ({
+                  id: c.staffId,
+                  label: c.name,
+                  description: c.availability
+                    .map((w) => `${weekdays[w.weekday - 1]} ${w.from}–${w.to}`)
+                    .join(" · "),
+                })),
+            },
+            {
+              name: "duration",
+              label: t("console.enrollment.privateSessions.length"),
+              kind: "select",
+              required: true,
+              options: [
+                { id: "30", label: t("console.enrollment.privateSessions.min30") },
+                { id: "45", label: t("console.enrollment.privateSessions.min45") },
+                { id: "60", label: t("console.enrollment.privateSessions.hour1") },
+                { id: "90", label: t("console.enrollment.privateSessions.hour1half") },
+              ],
+            },
+            {
+              name: "date",
+              label: t("console.enrollment.privateSessions.date"),
+              kind: "date",
+              required: true,
+            },
+            {
+              name: "time",
+              label: t("console.enrollment.privateSessions.start"),
+              kind: "select",
+              required: true,
+              description:
+                coach && v.date && !times.length
+                  ? t("console.enrollment.privateSessions.notAvailable", { coach: coach.name })
+                  : t("console.enrollment.privateSessions.academyTime"),
+              options: times,
+            },
+          ];
         },
-        {
-          name: "charge",
-          label: "Invoice the family",
-          kind: "switch",
-          description: "Off for a free session (a make-up, a trial).",
+        validate: (v, d): Record<string, string> => {
+          const e: Record<string, string> = {};
+          if (!v.staffId) e.staffId = t("console.enrollment.privateSessions.chooseCoach");
+          if (!v.date) e.date = t("console.enrollment.privateSessions.chooseDate");
+          else if (v.date < new Date().toISOString().slice(0, 10))
+            e.date = t("console.enrollment.privateSessions.todayOrLater");
+          const coach = d.board.coaches.find((c) => c.staffId === v.staffId);
+          if (
+            !v.time ||
+            !timeOptions(coach, v.date, Number(v.duration)).some((x) => x.id === v.time)
+          )
+            e.time = t("console.enrollment.privateSessions.startInside");
+          return e;
         },
-        { name: "note", label: "Note for the coach", kind: "textarea" },
-      ],
-      validate: (v): Record<string, string> =>
-        !v.athleteIds.length
-          ? { athleteIds: "Choose at least one athlete." }
-          : v.athleteIds.length > 4
-            ? { athleteIds: "Four athletes at most." }
-            : {},
-      summarize: (v, d) => {
-        const coach = d.board.coaches.find((c) => c.staffId === v.staffId);
-        const price = coach
-          ? privateSessionPrice(coach.hourlyRate, Number(v.duration), v.athleteIds.length)
-          : null;
-        return [
-          {
-            label: "Athletes",
-            value: v.athleteIds
-              .map((id) => d.athletes.find((a) => a.id === id)?.label ?? id)
-              .join(", "),
-          },
-          {
-            label: "Price",
-            value:
-              !v.charge || !price
-                ? "Free — no invoice"
-                : `${formatMoney(price)}${v.athleteIds.length > 1 ? ` (${formatMoney({ ...price, amountMinor: Math.round(price.amountMinor / v.athleteIds.length) })} per family)` : ""} — invoiced, not charged`,
-          },
-        ];
       },
-    },
-  ],
-});
+      {
+        id: "who",
+        title: t("console.enrollment.privateSessions.athletes"),
+        fields: (d) => [
+          {
+            name: "athleteIds",
+            label: t("console.enrollment.privateSessions.athletes"),
+            kind: "multiselect",
+            required: true,
+            description: t("console.enrollment.privateSessions.athletesHint"),
+            options: d.athletes.map((a) => ({ id: a.id, label: a.label, group: a.group })),
+          },
+          {
+            name: "charge",
+            label: t("console.enrollment.privateSessions.invoiceFamily"),
+            kind: "switch",
+            description: t("console.enrollment.privateSessions.invoiceFamilyHint"),
+          },
+          {
+            name: "note",
+            label: t("console.enrollment.privateSessions.noteForCoach"),
+            kind: "textarea",
+          },
+        ],
+        validate: (v): Record<string, string> =>
+          !v.athleteIds.length
+            ? { athleteIds: t("console.enrollment.privateSessions.chooseAthlete") }
+            : v.athleteIds.length > 4
+              ? { athleteIds: t("console.enrollment.privateSessions.fourMax") }
+              : {},
+        summarize: (v, d) => {
+          const coach = d.board.coaches.find((c) => c.staffId === v.staffId);
+          const price = coach
+            ? privateSessionPrice(coach.hourlyRate, Number(v.duration), v.athleteIds.length)
+            : null;
+          return [
+            {
+              label: t("console.enrollment.privateSessions.athletes"),
+              value: v.athleteIds
+                .map((id) => d.athletes.find((a) => a.id === id)?.label ?? id)
+                .join(", "),
+            },
+            {
+              label: t("console.enrollment.privateSessions.price"),
+              value:
+                !v.charge || !price
+                  ? t("console.enrollment.privateSessions.freeNoInvoice")
+                  : v.athleteIds.length > 1
+                    ? t("console.enrollment.privateSessions.pricePerFamily", {
+                        price: formatMoney(price),
+                        perFamily: formatMoney({
+                          ...price,
+                          amountMinor: Math.round(price.amountMinor / v.athleteIds.length),
+                        }),
+                      })
+                    : t("console.enrollment.privateSessions.priceInvoiced", {
+                        price: formatMoney(price),
+                      }),
+            },
+          ];
+        },
+      },
+    ],
+  });
 
 export function PrivateBookingCreateRoute() {
+  const t = useT();
+  const weekdays = useWeekdays();
+  const flow = useMemo(() => bookFlow(t, weekdays), [t, weekdays]);
   const q = usePrivateSessions();
   const athletes = useAdminAthletes();
   const create = useCreatePrivateBooking();
@@ -665,14 +809,14 @@ export function PrivateBookingCreateRoute() {
             .map((a) => ({
               id: a.athlete.id,
               label: `${a.athlete.firstName} ${a.athlete.lastName}`,
-              group: a.teams[0]?.name ?? "No team",
+              group: a.teams[0]?.name ?? t("console.enrollment.privateSessions.noTeam"),
             })),
         }
       : undefined;
   return (
     <CreateFlow
       data={data}
-      flow={bookFlow}
+      flow={flow}
       onSubmit={async (v) => {
         const b = await create.mutateAsync({
           idempotencyKey: v.idempotencyKey,
@@ -683,9 +827,11 @@ export function PrivateBookingCreateRoute() {
           charge: v.charge,
           note: v.note.trim() || null,
         });
-        notify.success("Session booked", {
+        notify.success(t("console.enrollment.privateSessions.booked"), {
           description: b.payment?.invoices.length
-            ? `${plural(b.payment.invoices.length, "invoice")} raised in Commerce`
+            ? t("console.enrollment.privateSessions.invoicesRaised", {
+                count: b.payment.invoices.length,
+              })
             : `${b.coach.name} · ${when(b)}`,
         });
         return { to: `/schedule/private-sessions/${b.id}` };

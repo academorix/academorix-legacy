@@ -1,13 +1,25 @@
 import type { OfferView, RegistrationView } from "@academorix/api";
 import {
   LEAD_SOURCE_LABELS,
+  LEAD_STAGE_LABELS,
+  LOST_REASON_LABELS,
   OFFER_STATUS_LABELS,
   REGISTRATION_CHANNEL_LABELS,
   REGISTRATION_STATUS_LABELS,
   sport,
+  TRIAL_OUTCOME_LABELS,
+  TRIAL_STATUS_LABELS,
+  WAITLIST_PRIORITY_LABELS,
   type FollowUpState,
+  type LeadSource,
+  type LeadStage,
+  type LostReason,
   type OfferStatus,
+  type RegistrationChannel,
   type RegistrationStatus,
+  type TrialBookingStatus,
+  type TrialOutcome,
+  type WaitlistPriority,
   type WaitlistStatus,
 } from "@academorix/domain";
 import {
@@ -19,6 +31,8 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
+import { useMemo } from "react";
+import { useI18n } from "@/lib/i18n";
 
 /*
  * Shared bits for the M4 Enrollment & CRM pages: status chips (icon + word — teal for
@@ -46,7 +60,8 @@ const REG: Record<RegistrationStatus, { tone: Tone; icon: Icon }> = {
   withdrawn: { tone: "default", icon: CircleXmark },
 };
 export function RegistrationChip({ status }: { status: RegistrationStatus }) {
-  return <StatusChip {...REG[status]} label={REGISTRATION_STATUS_LABELS[status]} />;
+  const labels = useEnrollmentLabels();
+  return <StatusChip {...REG[status]} label={labels.registrationStatus(status)} />;
 }
 
 const OFFER: Record<OfferStatus, { tone: Tone; icon: Icon }> = {
@@ -57,26 +72,49 @@ const OFFER: Record<OfferStatus, { tone: Tone; icon: Icon }> = {
   withdrawn: { tone: "default", icon: CircleXmark },
 };
 export function OfferChip({ state }: { state: OfferStatus }) {
-  return <StatusChip {...OFFER[state]} label={OFFER_STATUS_LABELS[state]} />;
+  const labels = useEnrollmentLabels();
+  return <StatusChip {...OFFER[state]} label={labels.offerStatus(state)} />;
 }
 
-const WAIT: Record<WaitlistStatus, { tone: Tone; icon: Icon; label: string }> = {
-  waiting: { tone: "default", icon: Clock, label: "Waiting" },
-  offered: { tone: "accent", icon: Clock, label: "Offered" },
-  placed: { tone: "success", icon: CircleCheck, label: "Placed" },
-  declined: { tone: "default", icon: CircleXmark, label: "Declined" },
-  lapsed: { tone: "danger", icon: TriangleExclamation, label: "Offer expired" },
-  removed: { tone: "default", icon: CircleXmark, label: "Removed" },
+const WAIT: Record<WaitlistStatus, { tone: Tone; icon: Icon }> = {
+  waiting: { tone: "default", icon: Clock },
+  offered: { tone: "accent", icon: Clock },
+  placed: { tone: "success", icon: CircleCheck },
+  declined: { tone: "default", icon: CircleXmark },
+  lapsed: { tone: "danger", icon: TriangleExclamation },
+  removed: { tone: "default", icon: CircleXmark },
 };
 export function WaitlistChip({ status }: { status: WaitlistStatus }) {
-  return <StatusChip {...WAIT[status]} />;
+  const { t } = useI18n();
+  const label = {
+    waiting: t("console.enrollment.kit.waitlist.waiting"),
+    offered: t("console.enrollment.kit.waitlist.offered"),
+    placed: t("console.enrollment.kit.waitlist.placed"),
+    declined: t("console.enrollment.kit.waitlist.declined"),
+    lapsed: t("console.enrollment.kit.waitlist.lapsed"),
+    removed: t("console.enrollment.kit.waitlist.removed"),
+  }[status];
+  return <StatusChip {...WAIT[status]} label={label} />;
 }
 
 export function FollowUpChip({ state }: { state: FollowUpState }) {
+  const { t } = useI18n();
   if (state === "overdue")
-    return <StatusChip icon={TriangleExclamation} label="Follow-up overdue" tone="danger" />;
+    return (
+      <StatusChip
+        icon={TriangleExclamation}
+        label={t("console.enrollment.kit.followUpOverdue")}
+        tone="danger"
+      />
+    );
   if (state === "due")
-    return <StatusChip icon={CircleExclamation} label="Follow up today" tone="warning" />;
+    return (
+      <StatusChip
+        icon={CircleExclamation}
+        label={t("console.enrollment.kit.followUpToday")}
+        tone="warning"
+      />
+    );
   return null;
 }
 
@@ -86,12 +124,13 @@ export function Countdown({
 }: {
   offer: Pick<OfferView, "state" | "countdown" | "expiresAt">;
 }) {
+  const { t } = useI18n();
   if (offer.state !== "sent" || !offer.countdown) return <span className="text-muted">—</span>;
   const c = offer.countdown;
   return (
     <span
       className="inline-flex items-center gap-1 whitespace-nowrap"
-      title={`Deadline ${formatDateTime(offer.expiresAt)}`}
+      title={t("console.enrollment.kit.deadline", { date: formatDateTime(offer.expiresAt) })}
     >
       {c.urgent ? (
         <TriangleExclamation aria-hidden className="size-3.5 text-warning" />
@@ -99,7 +138,9 @@ export function Countdown({
         <Clock aria-hidden className="size-3.5 text-muted" />
       )}
       <span className="type-data font-semibold">{c.label}</span>
-      <span className="type-small text-muted">{c.urgent ? "left · last day" : "left"}</span>
+      <span className="type-small text-muted">
+        {c.urgent ? t("console.enrollment.kit.leftLastDay") : t("console.enrollment.kit.left")}
+      </span>
     </span>
   );
 }
@@ -108,6 +149,32 @@ export const formatDateTime = (iso: string) =>
   new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 
 export const sourceLabel = (s: keyof typeof LEAD_SOURCE_LABELS) => LEAD_SOURCE_LABELS[s];
+
+/**
+ * Domain enum labels (stage, source, status, outcome …) from the catalog, falling back to the
+ * English label the domain package ships — the enum value is the key, never the label.
+ */
+export function useEnrollmentLabels() {
+  const { t } = useI18n();
+  return useMemo(() => {
+    const k = (group: string, value: string, fallback: string) =>
+      t.dynamic(`console.enrollment.domain.${group}.${value}`, fallback);
+    return {
+      leadStage: (v: LeadStage) => k("leadStage", v, LEAD_STAGE_LABELS[v]),
+      leadSource: (v: LeadSource) => k("leadSource", v, LEAD_SOURCE_LABELS[v]),
+      lostReason: (v: LostReason) => k("lostReason", v, LOST_REASON_LABELS[v]),
+      registrationStatus: (v: RegistrationStatus) =>
+        k("registrationStatus", v, REGISTRATION_STATUS_LABELS[v]),
+      registrationChannel: (v: RegistrationChannel) =>
+        k("registrationChannel", v, REGISTRATION_CHANNEL_LABELS[v]),
+      offerStatus: (v: OfferStatus) => k("offerStatus", v, OFFER_STATUS_LABELS[v]),
+      trialStatus: (v: TrialBookingStatus) => k("trialStatus", v, TRIAL_STATUS_LABELS[v]),
+      trialOutcome: (v: TrialOutcome) => k("trialOutcome", v, TRIAL_OUTCOME_LABELS[v]),
+      waitlistPriority: (v: WaitlistPriority) =>
+        k("waitlistPriority", v, WAITLIST_PRIORITY_LABELS[v]),
+    };
+  }, [t]);
+}
 export const channelLabel = (r: Pick<RegistrationView, "channel">) =>
   REGISTRATION_CHANNEL_LABELS[r.channel];
 export const programmeName = (key: string) => sport(key).name;

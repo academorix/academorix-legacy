@@ -12,6 +12,8 @@ import { ArrowRotateRight } from "@gravity-ui/icons";
 import { useCan } from "@refinedev/core";
 import { useMemo, useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import {
   ResourcePageHeader,
   ResourceTable,
@@ -20,14 +22,7 @@ import {
   type ResourceColumn,
 } from "../crud";
 import { ALL } from "../filters";
-import {
-  categoryLabel,
-  channelLabel,
-  DeliveryStatusChip,
-  deliveryStatusLabel,
-  formatStamp,
-  relativeTime,
-} from "./labels";
+import { DeliveryStatusChip, useNotificationLabels } from "./labels";
 
 /**
  * /notifications/log — every delivery per message and channel (queued / sent / delivered /
@@ -35,6 +30,8 @@ import {
  * (bounced ones can't — the address or device is bad).
  */
 export function DeliveryLogView() {
+  const t = useT();
+  const labels = useNotificationLabels();
   const [status, setStatus] = useState<string>(ALL);
   const [channel, setChannel] = useState<string>(ALL);
   const [category, setCategory] = useState<string>(ALL);
@@ -58,43 +55,43 @@ export function DeliveryLogView() {
     () => [
       {
         id: "title",
-        header: "Notification",
+        header: t("console.ops.notifications.log.notification"),
         isPrimary: true,
         minWidth: 240,
         value: (r) => r.title,
         cell: (r) => (
           <span className="min-w-0">
             <span className="block truncate font-medium">{r.title}</span>
-            <span className="type-small block text-muted">{categoryLabel(r.category)}</span>
+            <span className="type-small block text-muted">{labels.category(r.category)}</span>
           </span>
         ),
         sortable: true,
       },
       {
         id: "recipient",
-        header: "Recipient",
+        header: t("console.ops.notifications.log.recipient"),
         value: (r) => r.recipientName,
         sortable: true,
         card: "subtitle",
       },
       {
         id: "channel",
-        header: "Channel",
-        value: (r) => channelLabel(r.channel),
+        header: t("console.ops.notifications.log.channel"),
+        value: (r) => labels.channel(r.channel),
         sortable: true,
         card: "field",
       },
       {
         id: "status",
-        header: "Status",
-        value: (r) => deliveryStatusLabel(r.status),
+        header: t("console.ops.notifications.log.status"),
+        value: (r) => labels.status(r.status),
         cell: (r) => <DeliveryStatusChip status={r.status} />,
         sortable: true,
         card: "status",
       },
       {
         id: "attempts",
-        header: "Attempts",
+        header: t("console.ops.notifications.log.attempts"),
         align: "end",
         // Each attempt starts from `queued`; one still waiting (deferred, digest, retry) isn't an attempt yet.
         value: (r) =>
@@ -102,33 +99,33 @@ export function DeliveryLogView() {
       },
       {
         id: "error",
-        header: "Last error",
+        header: t("console.ops.notifications.log.lastError"),
         value: (r) => r.lastError ?? "",
         cell: (r) =>
           r.lastError ? <span className="text-sm text-muted">{r.lastError}</span> : "—",
       },
       {
         id: "next",
-        header: "Next attempt",
+        header: t("console.ops.notifications.log.nextAttempt"),
         value: (r) => r.nextRetryAt ?? "",
         cell: (r) =>
-          r.nextRetryAt ? <time dateTime={r.nextRetryAt}>{formatStamp(r.nextRetryAt)}</time> : "—",
+          r.nextRetryAt ? <time dateTime={r.nextRetryAt}>{labels.stamp(r.nextRetryAt)}</time> : "—",
         defaultHidden: true,
       },
       {
         id: "createdAt",
-        header: "Created",
+        header: t("console.ops.notifications.log.created"),
         value: (r) => r.createdAt,
         cell: (r) => (
-          <time dateTime={r.createdAt} title={formatStamp(r.createdAt)}>
-            {relativeTime(r.createdAt)}
+          <time dateTime={r.createdAt} title={labels.stamp(r.createdAt)}>
+            {labels.relative(r.createdAt)}
           </time>
         ),
         sortable: true,
         card: "field",
       },
     ],
-    [],
+    [t, labels],
   );
 
   const totals = q.data?.totals;
@@ -137,16 +134,16 @@ export function DeliveryLogView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={q.data ? q.data.items.length : null}
-        description="Every notification, per recipient and channel. Failed deliveries retry automatically with backoff; you can retry one now."
+        description={t("console.ops.notifications.log.description")}
         module="M10"
         status="live"
-        title="Delivery log"
+        title={t("console.ops.notifications.deliveryLog")}
       >
         {totals ? (
           <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
             {DELIVERY_STATUSES.map((s) => (
               <div key={s} className="flex items-center gap-2">
-                <dt className="text-muted">{deliveryStatusLabel(s)}</dt>
+                <dt className="text-muted">{labels.status(s)}</dt>
                 <dd className="type-data font-semibold tabular-nums">{totals[s]}</dd>
               </div>
             ))}
@@ -154,35 +151,35 @@ export function DeliveryLogView() {
         ) : null}
       </ResourcePageHeader>
       <ResourceTable
-        ariaLabel="Delivery log"
+        ariaLabel={t("console.ops.notifications.deliveryLog")}
         columns={columns}
         csvFilename="delivery-log"
         empty={{
-          title: "Nothing sent yet",
-          description: "Deliveries appear here as notifications go out.",
+          title: t("console.ops.notifications.log.emptyTitle"),
+          description: t("console.ops.notifications.log.emptyDescription"),
         }}
         filters={[
           {
             id: "status",
-            label: "Status",
-            allLabel: "Any status",
-            options: DELIVERY_STATUSES.map((s) => ({ id: s, label: deliveryStatusLabel(s) })),
+            label: t("console.ops.notifications.log.status"),
+            allLabel: t("console.ops.notifications.log.anyStatus"),
+            options: DELIVERY_STATUSES.map((s) => ({ id: s, label: labels.status(s) })),
             value: status,
             onChange: setStatus,
           },
           {
             id: "channel",
-            label: "Channel",
-            allLabel: "Any channel",
-            options: NOTIFICATION_CHANNELS.map((c) => ({ id: c, label: channelLabel(c) })),
+            label: t("console.ops.notifications.log.channel"),
+            allLabel: t("console.ops.notifications.log.anyChannel"),
+            options: NOTIFICATION_CHANNELS.map((c) => ({ id: c, label: labels.channel(c) })),
             value: channel,
             onChange: setChannel,
           },
           {
             id: "category",
-            label: "Category",
-            allLabel: "Any category",
-            options: NOTIFICATION_CATEGORIES.map((c) => ({ id: c, label: categoryLabel(c) })),
+            label: t("console.ops.notifications.log.category"),
+            allLabel: t("console.ops.notifications.log.anyCategory"),
+            options: NOTIFICATION_CATEGORIES.map((c) => ({ id: c, label: labels.category(c) })),
             value: category,
             onChange: setCategory,
           },
@@ -193,18 +190,21 @@ export function DeliveryLogView() {
         rowActions={[
           {
             id: "retry",
-            label: "Retry now",
+            label: t("console.ops.notifications.log.retryNow"),
             icon: <ArrowRotateRight aria-hidden className="size-4" />,
             // The server refuses bounced / delivered / exhausted rows with the reason.
             onAction: canRetry.data?.can
               ? (r) =>
-                  runWithToast(() => retry.mutateAsync({ deliveryId: r.id }), "Delivery re-queued")
+                  runWithToast(
+                    () => retry.mutateAsync({ deliveryId: r.id }),
+                    t("console.ops.notifications.log.requeued"),
+                  )
               : undefined,
             availableIn: "M10",
           },
         ]}
         search={(r) => `${r.title} ${r.recipientName} ${r.lastError ?? ""}`}
-        searchPlaceholder="Search recipient or title"
+        searchPlaceholder={t("console.ops.notifications.log.search")}
         selectable={false}
       />
     </div>

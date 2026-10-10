@@ -96,6 +96,14 @@ describe("findHardcodedStrings", () => {
     ]);
   });
 
+  it("ignores catalog keys in lookup tables and TS generics that look like JSX", () => {
+    const table = [
+      "const L = { a: { label: 'console.x.status.active' } };",
+      "const f = (v: V) => ({ id: v.id as Id<'team'>, to: v.to as Id<'team'> });",
+    ].join("\n");
+    expect(findHardcodedStrings(table)).toEqual([]);
+  });
+
   it("lists literal keys passed to t() and <T>", () => {
     expect(usedKeys('t("a.b"); <T k="c.d" />; format(x); obj.t("no")')).toEqual(["a.b", "c.d"]);
   });

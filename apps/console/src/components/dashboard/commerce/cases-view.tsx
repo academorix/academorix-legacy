@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform/notify";
 import { newIdempotencyKey, type CaseView } from "@academorix/api";
 import {
   useAdminAssignees,
@@ -23,9 +24,10 @@ import {
 } from "@academorix/domain";
 import { Lock, PersonPlus } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
-import { notify } from "@/components/platform/notify";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import {
   ResourcePageHeader,
@@ -45,7 +47,6 @@ import {
 } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
-import { plural } from "../labels";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   Bound,
@@ -56,12 +57,12 @@ import {
   NoAccess,
   OUTCOME_LABEL,
   PermButton,
-  PRIORITY_LABEL,
   PriorityPill,
-  runBulk,
   SLA_LABEL,
   SlaPill,
   useCommerceCan,
+  useCommerceLabels,
+  useCommerceToasts,
 } from "./kit";
 
 /*
@@ -77,63 +78,93 @@ const PRIORITIES: readonly CasePriority[] = ["high", "normal", "low"];
 const CATEGORIES = Object.keys(CASE_CATEGORY_LABELS) as CaseCategory[];
 const UNASSIGNED = "__none";
 
-const COLUMNS: readonly ResourceColumn<CaseView>[] = [
-  {
-    id: "number",
-    header: "Case",
-    isPrimary: true,
-    sortable: true,
-    value: (r) => r.number,
-    cell: (r) => (
-      <span>
-        <span className="type-data block font-semibold">{r.number}</span>
-        <span className="type-small block max-w-[260px] truncate text-muted">{r.subject}</span>
-      </span>
-    ),
-  },
-  { id: "payer", header: "Family", sortable: true, card: "subtitle", value: (r) => r.payer.name },
-  { id: "category", header: "Category", value: (r) => CASE_CATEGORY_LABELS[r.category] },
-  {
-    id: "priority",
-    header: "Priority",
-    sortable: true,
-    card: "field",
-    value: (r) => PRIORITIES.indexOf(r.priority),
-    cell: (r) => <PriorityPill priority={r.priority} />,
-  },
-  {
-    id: "sla",
-    header: "SLA",
-    sortable: true,
-    card: "field",
-    value: (r) => (r.sla.state === "met" ? 1e9 : r.sla.hoursLeft),
-    cell: (r) => <SlaPill sla={r.sla} />,
-  },
-  {
-    id: "assignee",
-    header: "Assignee",
-    sortable: true,
-    value: (r) => r.assigneeName ?? "",
-    cell: (r) => r.assigneeName ?? <span className="text-muted">Unassigned</span>,
-  },
-  {
-    id: "status",
-    header: "Status",
-    sortable: true,
-    card: "status",
-    value: (r) => CASE_STATUS[r.status].label,
-    cell: (r) => <CaseStatusPill status={r.status} />,
-  },
-  {
-    id: "opened",
-    header: "Opened",
-    sortable: true,
-    value: (r) => r.openedAt,
-    cell: (r) => <span className="type-data">{formatDate(r.openedAt.slice(0, 10))}</span>,
-  },
-  { id: "order", header: "Order", defaultHidden: true, value: (r) => r.orderNumber ?? "" },
-  { id: "athlete", header: "Athlete", defaultHidden: true, value: (r) => r.athleteName ?? "" },
-];
+function useCaseColumns(): readonly ResourceColumn<CaseView>[] {
+  const t = useT();
+  const L = useCommerceLabels();
+  return useMemo<readonly ResourceColumn<CaseView>[]>(
+    () => [
+      {
+        id: "number",
+        header: t("console.commerce.cases.col.case"),
+        isPrimary: true,
+        sortable: true,
+        value: (r) => r.number,
+        cell: (r) => (
+          <span>
+            <span className="type-data block font-semibold">{r.number}</span>
+            <span className="type-small block max-w-[260px] truncate text-muted">{r.subject}</span>
+          </span>
+        ),
+      },
+      {
+        id: "payer",
+        header: t("console.commerce.cases.col.family"),
+        sortable: true,
+        card: "subtitle",
+        value: (r) => r.payer.name,
+      },
+      {
+        id: "category",
+        header: t("console.commerce.cases.col.category"),
+        value: (r) => L.caseCategory(r.category),
+      },
+      {
+        id: "priority",
+        header: t("console.commerce.cases.col.priority"),
+        sortable: true,
+        card: "field",
+        value: (r) => PRIORITIES.indexOf(r.priority),
+        cell: (r) => <PriorityPill priority={r.priority} />,
+      },
+      {
+        id: "sla",
+        header: t("console.commerce.cases.col.sla"),
+        sortable: true,
+        card: "field",
+        value: (r) => (r.sla.state === "met" ? 1e9 : r.sla.hoursLeft),
+        cell: (r) => <SlaPill sla={r.sla} />,
+      },
+      {
+        id: "assignee",
+        header: t("console.commerce.cases.col.assignee"),
+        sortable: true,
+        value: (r) => r.assigneeName ?? "",
+        cell: (r) =>
+          r.assigneeName ?? (
+            <span className="text-muted">{t("console.commerce.cases.unassigned")}</span>
+          ),
+      },
+      {
+        id: "status",
+        header: t("console.commerce.cases.col.status"),
+        sortable: true,
+        card: "status",
+        value: (r) => L.caseStatus(r.status),
+        cell: (r) => <CaseStatusPill status={r.status} />,
+      },
+      {
+        id: "opened",
+        header: t("console.commerce.cases.col.opened"),
+        sortable: true,
+        value: (r) => r.openedAt,
+        cell: (r) => <span className="type-data">{formatDate(r.openedAt.slice(0, 10))}</span>,
+      },
+      {
+        id: "order",
+        header: t("console.commerce.cases.col.order"),
+        defaultHidden: true,
+        value: (r) => r.orderNumber ?? "",
+      },
+      {
+        id: "athlete",
+        header: t("console.commerce.cases.col.athlete"),
+        defaultHidden: true,
+        value: (r) => r.athleteName ?? "",
+      },
+    ],
+    [t, L],
+  );
+}
 
 /** A one-select drawer (bulk assign). */
 function AssignSheet({
@@ -147,21 +178,27 @@ function AssignSheet({
   count: number;
   onAssign: (assignee: string | null) => Promise<unknown>;
 }) {
+  const t = useT();
   const assignees = useAdminAssignees();
   const [value, setValue] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <OverlaySheet ariaLabel="Assign cases" isOpen={isOpen} size="sm" onOpenChange={onOpenChange}>
+    <OverlaySheet
+      ariaLabel={t("console.commerce.cases.assign.title")}
+      isOpen={isOpen}
+      size="sm"
+      onOpenChange={onOpenChange}
+    >
       {isOpen ? (
         <ResourceDrawer
           primary={{
-            label: "Assign",
+            label: t("console.commerce.cases.assign.submit"),
             form: "assign-cases",
             isPending: busy,
             isDisabled: value === null,
           }}
-          subtitle={`${plural(count, "case")} selected`}
-          title="Assign cases"
+          subtitle={t("console.commerce.cases.assign.selected", { count })}
+          title={t("console.commerce.cases.assign.title")}
         >
           <OverlayForm
             id="assign-cases"
@@ -180,11 +217,11 @@ function AssignSheet({
             <Bound
               field={{
                 name: "assignee",
-                label: "Assign to",
+                label: t("console.commerce.cases.assign.to"),
                 kind: "select",
                 required: true,
                 options: [
-                  { id: UNASSIGNED, label: "Nobody (unassign)" },
+                  { id: UNASSIGNED, label: t("console.commerce.cases.assign.nobody") },
                   ...(assignees.data ?? []).map((a) => ({
                     id: a.userId,
                     label: `${a.name} · ${a.role.replace(/_/g, " ")}`,
@@ -202,6 +239,10 @@ function AssignSheet({
 }
 
 export function CasesView() {
+  const t = useT();
+  const L = useCommerceLabels();
+  const { runBulk } = useCommerceToasts();
+  const columns = useCaseColumns();
   const navigate = useNavigate();
   const manage = useCommerceCan("cases.manage");
   const list = useAdminCases();
@@ -212,15 +253,15 @@ export function CasesView() {
   if (!manage.can)
     return (
       <div className="space-y-6">
-        <ResourcePageHeader module="M6" status="live" title="Resolution cases" />
-        <NoAccess what="resolution cases" />
+        <ResourcePageHeader module="M6" status="live" title={t("console.commerce.cases.title")} />
+        <NoAccess what={t("console.commerce.cases.noAccessWhat")} />
       </div>
     );
 
   const bulkActions: BulkAction<CaseView>[] = [
     {
       id: "assign",
-      label: "Assign",
+      label: t("console.commerce.cases.assign.submit"),
       icon: <PersonPlus aria-hidden className="size-4" />,
       onAction: (rows) => setAssigning(rows),
     },
@@ -236,49 +277,57 @@ export function CasesView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={cases.rows?.length}
-        description={`Complaints and billing questions, each with an SLA by priority. ${breached ? `${plural(breached, "open case")} past SLA.` : "Nothing past SLA."}`}
+        description={
+          breached
+            ? t("console.commerce.cases.descriptionBreached", { count: breached })
+            : t("console.commerce.cases.descriptionClear")
+        }
         module="M6"
-        primary={{ label: "New case", module: "M6", onPress: () => void navigate("new") }}
+        primary={{
+          label: t("console.commerce.cases.newCase"),
+          module: "M6",
+          onPress: () => void navigate("new"),
+        }}
         status="live"
-        title="Resolution cases"
+        title={t("console.commerce.cases.title")}
       />
       <ResourceTable
-        ariaLabel="Resolution cases"
+        ariaLabel={t("console.commerce.cases.title")}
         bulkActions={bulkActions}
-        columns={COLUMNS}
+        columns={columns}
         csvFilename="cases"
-        empty={{ title: "No cases", pictogram: "message" }}
+        empty={{ title: t("console.commerce.cases.empty"), pictogram: "message" }}
         filters={[
           {
             id: "status",
-            label: "Status",
-            allLabel: "All statuses",
-            options: STATUSES.map((s) => ({ id: s, label: CASE_STATUS[s].label })),
+            label: t("console.commerce.cases.col.status"),
+            allLabel: t("console.commerce.cases.filter.allStatuses"),
+            options: STATUSES.map((s) => ({ id: s, label: L.caseStatus(s) })),
             match: (r, v) => r.status === v,
           },
           {
             id: "priority",
-            label: "Priority",
-            allLabel: "Any priority",
-            options: PRIORITIES.map((p) => ({ id: p, label: PRIORITY_LABEL[p] })),
+            label: t("console.commerce.cases.col.priority"),
+            allLabel: t("console.commerce.cases.filter.anyPriority"),
+            options: PRIORITIES.map((p) => ({ id: p, label: L.priority(p) })),
             match: (r, v) => r.priority === v,
           },
           {
             id: "sla",
-            label: "SLA",
-            allLabel: "Any SLA",
+            label: t("console.commerce.cases.col.sla"),
+            allLabel: t("console.commerce.cases.filter.anySla"),
             options: (Object.keys(SLA_LABEL) as (keyof typeof SLA_LABEL)[]).map((s) => ({
               id: s,
-              label: SLA_LABEL[s],
+              label: L.sla(s),
             })),
             match: (r, v) => r.sla.state === v,
           },
           {
             id: "assignee",
-            label: "Assignee",
-            allLabel: "Anyone",
+            label: t("console.commerce.cases.col.assignee"),
+            allLabel: t("console.commerce.cases.filter.anyone"),
             options: [
-              { id: UNASSIGNED, label: "Unassigned" },
+              { id: UNASSIGNED, label: t("console.commerce.cases.unassigned") },
               ...assignees.map((a) => ({ id: a, label: a })),
             ],
             match: (r, v) => (v === UNASSIGNED ? !r.assigneeName : r.assigneeName === v),
@@ -288,10 +337,18 @@ export function CasesView() {
         initialSort={{ column: "sla", direction: "ascending" }}
         resource={cases}
         rowActions={[
-          { id: "open", label: "Open", onAction: (r) => void navigate(r.id) },
-          { id: "assign", label: "Assign…", onAction: (r) => setAssigning([r]) },
+          {
+            id: "open",
+            label: t("console.commerce.cases.row.open"),
+            onAction: (r) => void navigate(r.id),
+          },
+          {
+            id: "assign",
+            label: t("console.commerce.cases.row.assign"),
+            onAction: (r) => setAssigning([r]),
+          },
         ]}
-        searchPlaceholder="Case, subject, family or order"
+        searchPlaceholder={t("console.commerce.cases.search")}
         onView={(r) => void navigate(r.id)}
       />
       <AssignSheet
@@ -338,106 +395,128 @@ interface CaseFlowData {
   assignees: readonly { id: string; label: string }[];
 }
 
-const caseFlow = defineCreateFlow<CaseFlowValues, CaseFlowData>({
-  id: "commerce.case",
-  resource: "cases",
-  tier: "drawer",
-  module: "M6",
-  title: "New case",
-  description: "Log a complaint or billing question for a family. High priority is due in 24 h.",
-  submitLabel: "Open case",
-  review: false,
-  initialValues: () => ({
-    payerUserId: null,
-    category: null,
-    priority: null,
-    subject: "",
-    description: "",
-    orderId: null,
-    athleteId: null,
-    assigneeUserId: null,
-    idempotencyKey: newIdempotencyKey(),
-  }),
-  steps: [
-    {
-      id: "case",
-      title: "Case",
-      fields: (d, v) => {
-        const payer = d.payers.find((p) => p.id === v.payerUserId);
-        return [
+function useCaseFlow() {
+  const t = useT();
+  const L = useCommerceLabels();
+  return useMemo(
+    () =>
+      defineCreateFlow<CaseFlowValues, CaseFlowData>({
+        id: "commerce.case",
+        resource: "cases",
+        tier: "drawer",
+        module: "M6",
+        title: t("console.commerce.cases.newCase"),
+        description: t("console.commerce.cases.create.description"),
+        submitLabel: t("console.commerce.cases.create.submit"),
+        review: false,
+        initialValues: () => ({
+          payerUserId: null,
+          category: null,
+          priority: null,
+          subject: "",
+          description: "",
+          orderId: null,
+          athleteId: null,
+          assigneeUserId: null,
+          idempotencyKey: newIdempotencyKey(),
+        }),
+        steps: [
           {
-            name: "payerUserId",
-            label: "Family (payer)",
-            kind: "select",
-            required: true,
-            wide: true,
-            options: d.payers,
+            id: "case",
+            title: t("console.commerce.cases.col.case"),
+            fields: (d, v) => {
+              const payer = d.payers.find((p) => p.id === v.payerUserId);
+              return [
+                {
+                  name: "payerUserId",
+                  label: t("console.commerce.cases.field.payer"),
+                  kind: "select",
+                  required: true,
+                  wide: true,
+                  options: d.payers,
+                },
+                {
+                  name: "category",
+                  label: t("console.commerce.cases.col.category"),
+                  kind: "select",
+                  required: true,
+                  options: CATEGORIES.map((c) => ({ id: c, label: L.caseCategory(c) })),
+                },
+                {
+                  name: "priority",
+                  label: t("console.commerce.cases.col.priority"),
+                  kind: "select",
+                  description: v.category
+                    ? t("console.commerce.cases.field.priorityDefault", {
+                        category: L.caseCategory(v.category as CaseCategory).toLowerCase(),
+                        priority: L.priority(
+                          defaultCasePriority(v.category as CaseCategory),
+                        ).toLowerCase(),
+                      })
+                    : t("console.commerce.cases.field.priorityHint"),
+                  options: PRIORITIES.map((p) => ({ id: p, label: L.priority(p) })),
+                },
+                {
+                  name: "subject",
+                  label: t("console.commerce.cases.field.subject"),
+                  kind: "text",
+                  required: true,
+                  wide: true,
+                  validate: (x) =>
+                    typeof x === "string" && x.trim().length < 4
+                      ? t("console.commerce.cases.minChars", { count: 4 })
+                      : null,
+                },
+                {
+                  name: "description",
+                  label: t("console.commerce.cases.field.description"),
+                  kind: "textarea",
+                  required: true,
+                  validate: (x) =>
+                    typeof x === "string" && x.trim().length < 10
+                      ? t("console.commerce.cases.minChars", { count: 10 })
+                      : null,
+                },
+                {
+                  name: "orderId",
+                  label: t("console.commerce.cases.field.order"),
+                  kind: "select",
+                  options: [
+                    { id: "", label: t("console.commerce.cases.none") },
+                    ...d.orders.filter((o) => o.payer === v.payerUserId),
+                  ],
+                },
+                {
+                  name: "athleteId",
+                  label: t("console.commerce.cases.col.athlete"),
+                  kind: "select",
+                  options: [
+                    { id: "", label: t("console.commerce.cases.none") },
+                    ...(payer?.children ?? []).map((c) => ({ id: c.id, label: c.name })),
+                  ],
+                },
+                {
+                  name: "assigneeUserId",
+                  label: t("console.commerce.cases.col.assignee"),
+                  kind: "select",
+                  wide: true,
+                  options: [
+                    { id: "", label: t("console.commerce.cases.unassigned") },
+                    ...d.assignees,
+                  ],
+                },
+              ];
+            },
           },
-          {
-            name: "category",
-            label: "Category",
-            kind: "select",
-            required: true,
-            options: CATEGORIES.map((c) => ({ id: c, label: CASE_CATEGORY_LABELS[c] })),
-          },
-          {
-            name: "priority",
-            label: "Priority",
-            kind: "select",
-            description: v.category
-              ? `Default for ${CASE_CATEGORY_LABELS[v.category as CaseCategory].toLowerCase()}: ${PRIORITY_LABEL[defaultCasePriority(v.category as CaseCategory)].toLowerCase()}`
-              : "Defaults from the category.",
-            options: PRIORITIES.map((p) => ({ id: p, label: PRIORITY_LABEL[p] })),
-          },
-          {
-            name: "subject",
-            label: "Subject",
-            kind: "text",
-            required: true,
-            wide: true,
-            validate: (x) =>
-              typeof x === "string" && x.trim().length < 4 ? "At least 4 characters." : null,
-          },
-          {
-            name: "description",
-            label: "What happened",
-            kind: "textarea",
-            required: true,
-            validate: (x) =>
-              typeof x === "string" && x.trim().length < 10 ? "At least 10 characters." : null,
-          },
-          {
-            name: "orderId",
-            label: "Related order",
-            kind: "select",
-            options: [
-              { id: "", label: "None" },
-              ...d.orders.filter((o) => o.payer === v.payerUserId),
-            ],
-          },
-          {
-            name: "athleteId",
-            label: "Athlete",
-            kind: "select",
-            options: [
-              { id: "", label: "None" },
-              ...(payer?.children ?? []).map((c) => ({ id: c.id, label: c.name })),
-            ],
-          },
-          {
-            name: "assigneeUserId",
-            label: "Assignee",
-            kind: "select",
-            wide: true,
-            options: [{ id: "", label: "Unassigned" }, ...d.assignees],
-          },
-        ];
-      },
-    },
-  ],
-});
+        ],
+      }),
+    [t, L],
+  );
+}
 
 export function CaseCreateRoute() {
+  const t = useT();
+  const caseFlow = useCaseFlow();
   const payers = useAdminPayers();
   const orders = useAdminOrders();
   const assignees = useAdminAssignees();
@@ -477,7 +556,7 @@ export function CaseCreateRoute() {
           assigneeUserId: (v.assigneeUserId || null) as Id<"user"> | null,
           idempotencyKey: v.idempotencyKey,
         });
-        notify.success(`Case ${c.number} opened`);
+        notify.success(t("console.commerce.cases.toast.opened", { number: c.number }));
         return { to: `/cases/${c.id}` };
       }}
     />
@@ -489,15 +568,19 @@ export function CaseCreateRoute() {
 const RESOLVE_STACK = "case-resolve";
 
 export function CaseDetailRoute() {
+  const t = useT();
   const { id } = useParams();
   return (
-    <RouteDrawer ariaLabel="Case" size="lg">
+    <RouteDrawer ariaLabel={t("console.commerce.cases.col.case")} size="lg">
       <CaseDetail id={id as CaseId | undefined} />
     </RouteDrawer>
   );
 }
 
 function CaseDetail({ id }: { id: CaseId | undefined }) {
+  const t = useT();
+  const L = useCommerceLabels();
+  const { toastError } = useCommerceToasts();
   const q = useResolutionCase(id ?? null);
   const manage = useCommerceCan("cases.manage");
   const update = useUpdateCase();
@@ -509,14 +592,20 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
 
   if (q.isError)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Case">
+      <ResourceDrawer
+        cancelLabel={t("console.commerce.cases.close")}
+        title={t("console.commerce.cases.col.case")}
+      >
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </ResourceDrawer>
     );
   if (!q.data)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Case">
-        <RowsSkeleton label="Loading case" rows={8} />
+      <ResourceDrawer
+        cancelLabel={t("console.commerce.cases.close")}
+        title={t("console.commerce.cases.col.case")}
+      >
+        <RowsSkeleton label={t("console.commerce.cases.loading")} rows={8} />
       </ResourceDrawer>
     );
   const c = q.data;
@@ -538,7 +627,7 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
   return (
     <>
       <ResourceDrawer
-        cancelLabel="Close"
+        cancelLabel={t("console.commerce.cases.close")}
         meta={
           <>
             <CaseStatusPill status={c.status} />
@@ -548,7 +637,10 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
         }
         primary={
           manage.can && c.nextStatuses.includes("resolved")
-            ? { label: "Resolve…", onPress: () => stack.setIsOpen(RESOLVE_STACK, true) }
+            ? {
+                label: t("console.commerce.cases.resolveAction"),
+                onPress: () => stack.setIsOpen(RESOLVE_STACK, true),
+              }
             : undefined
         }
         secondary={
@@ -556,28 +648,36 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
             ? moves.map((s) => ({
                 label:
                   s === "in_progress" && c.status === "resolved"
-                    ? "Reopen"
-                    : `Move to ${CASE_STATUS[s].label.toLowerCase()}`,
+                    ? t("console.commerce.cases.reopen")
+                    : t("console.commerce.cases.moveTo", { status: L.caseStatus(s).toLowerCase() }),
                 isPending: update.isPending && update.variables?.status === s,
                 onPress: () =>
                   void patch(
                     { caseId: c.id, status: s },
-                    `Case ${CASE_STATUS[s].label.toLowerCase()}`,
+                    t("console.commerce.cases.toast.status", {
+                      status: L.caseStatus(s).toLowerCase(),
+                    }),
                   ),
               }))
             : undefined
         }
         subtitle={c.subject}
-        title={`Case ${c.number}`}
+        title={t("console.commerce.cases.detailTitle", { number: c.number })}
       >
         <div className="space-y-6">
           <DrawerFacts
             items={[
-              { label: "Family", value: `${c.payer.name} · ${c.payer.email}` },
-              { label: "Category", value: CASE_CATEGORY_LABELS[c.category] },
-              { label: "Athlete", value: c.athleteName ?? "—" },
               {
-                label: "Order",
+                label: t("console.commerce.cases.col.family"),
+                value: `${c.payer.name} · ${c.payer.email}`,
+              },
+              {
+                label: t("console.commerce.cases.col.category"),
+                value: L.caseCategory(c.category),
+              },
+              { label: t("console.commerce.cases.col.athlete"), value: c.athleteName ?? "—" },
+              {
+                label: t("console.commerce.cases.col.order"),
                 value: c.orderId ? (
                   <Link className="underline-offset-2 hover:underline" to={`/orders/${c.orderId}`}>
                     {c.orderNumber}
@@ -586,8 +686,8 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
                   "—"
                 ),
               },
-              { label: "Opened", value: formatDateTime(c.openedAt) },
-              { label: "SLA due", value: formatDateTime(c.sla.dueAt) },
+              { label: t("console.commerce.cases.col.opened"), value: formatDateTime(c.openedAt) },
+              { label: t("console.commerce.cases.slaDue"), value: formatDateTime(c.sla.dueAt) },
             ]}
           />
           {manage.can && !closed ? (
@@ -595,23 +695,26 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
               <Bound
                 field={{
                   name: "priority",
-                  label: "Priority",
+                  label: t("console.commerce.cases.col.priority"),
                   kind: "select",
-                  options: PRIORITIES.map((p) => ({ id: p, label: PRIORITY_LABEL[p] })),
+                  options: PRIORITIES.map((p) => ({ id: p, label: L.priority(p) })),
                 }}
                 value={c.priority}
                 onChange={(v) => {
                   if (typeof v === "string" && v !== c.priority)
-                    void patch({ caseId: c.id, priority: v as CasePriority }, "Priority updated");
+                    void patch(
+                      { caseId: c.id, priority: v as CasePriority },
+                      t("console.commerce.cases.toast.priorityUpdated"),
+                    );
                 }}
               />
               <Bound
                 field={{
                   name: "assignee",
-                  label: "Assignee",
+                  label: t("console.commerce.cases.col.assignee"),
                   kind: "select",
                   options: [
-                    { id: UNASSIGNED, label: "Unassigned" },
+                    { id: UNASSIGNED, label: t("console.commerce.cases.unassigned") },
                     ...(assignees.data ?? []).map((a) => ({ id: a.userId, label: a.name })),
                   ],
                 }}
@@ -620,27 +723,36 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
                   if (typeof v !== "string" || v === (c.assigneeUserId ?? UNASSIGNED)) return;
                   void patch(
                     { caseId: c.id, assigneeUserId: v === UNASSIGNED ? null : (v as Id<"user">) },
-                    v === UNASSIGNED ? "Case unassigned" : "Case assigned",
+                    v === UNASSIGNED
+                      ? t("console.commerce.cases.toast.unassigned")
+                      : t("console.commerce.cases.toast.assigned"),
                   );
                 }}
               />
             </div>
           ) : null}
-          <DrawerSection title="Description">
+          <DrawerSection title={t("console.commerce.cases.section.description")}>
             <p className="text-sm whitespace-pre-wrap">{c.description}</p>
           </DrawerSection>
           {c.outcome ? (
-            <DrawerSection title="Outcome">
+            <DrawerSection title={t("console.commerce.cases.outcome")}>
               <DrawerFacts
                 items={[
-                  { label: "Outcome", value: OUTCOME_LABEL[c.outcome.kind] },
-                  { label: "Amount", value: c.outcome.amount ? money(c.outcome.amount) : "—" },
-                  { label: "Summary", value: c.outcome.summary, wide: true },
+                  { label: t("console.commerce.cases.outcome"), value: L.outcome(c.outcome.kind) },
+                  {
+                    label: t("console.commerce.cases.amount"),
+                    value: c.outcome.amount ? money(c.outcome.amount) : "—",
+                  },
+                  {
+                    label: t("console.commerce.cases.summary"),
+                    value: c.outcome.summary,
+                    wide: true,
+                  },
                 ]}
               />
             </DrawerSection>
           ) : null}
-          <DrawerSection title={`Thread (${c.notes.length})`}>
+          <DrawerSection title={t("console.commerce.cases.thread", { count: c.notes.length })}>
             {c.notes.length ? (
               <ol className="space-y-2">
                 {c.notes.map((n, i) => (
@@ -657,11 +769,11 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
                       {n.internal ? (
                         <Chip size="sm" variant="soft">
                           <Lock aria-hidden className="size-3" />
-                          <Chip.Label>Internal</Chip.Label>
+                          <Chip.Label>{t("console.commerce.cases.internal")}</Chip.Label>
                         </Chip>
                       ) : (
                         <Chip color="accent" size="sm" variant="soft">
-                          <Chip.Label>Visible to family</Chip.Label>
+                          <Chip.Label>{t("console.commerce.cases.visibleToFamily")}</Chip.Label>
                         </Chip>
                       )}
                       <span className="type-small ms-auto text-muted">{formatDateTime(n.at)}</span>
@@ -671,14 +783,14 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
                 ))}
               </ol>
             ) : (
-              <p className="type-small text-muted">No notes yet.</p>
+              <p className="type-small text-muted">{t("console.commerce.cases.noNotes")}</p>
             )}
           </DrawerSection>
           {manage.can && !closed ? (
-            <DrawerSection title="Add a note">
+            <DrawerSection title={t("console.commerce.cases.addNote")}>
               <Bound
                 error={noteError}
-                field={{ name: "body", label: "Note", kind: "textarea" }}
+                field={{ name: "body", label: t("console.commerce.cases.note"), kind: "textarea" }}
                 value={body}
                 onChange={(v) => {
                   setBody(typeof v === "string" ? v : "");
@@ -688,11 +800,11 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
               <Bound
                 field={{
                   name: "internal",
-                  label: "Internal (staff only)",
+                  label: t("console.commerce.cases.internalSwitch"),
                   kind: "switch",
                   description: internal
-                    ? "The family won't see this note."
-                    : "The family sees this note and is notified.",
+                    ? t("console.commerce.cases.internalHint")
+                    : t("console.commerce.cases.publicHint"),
                 }}
                 value={internal}
                 onChange={(v) => setInternal(v === true)}
@@ -702,17 +814,22 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
                 isPending={update.isPending && Boolean(update.variables?.note)}
                 size="sm"
                 onPress={async () => {
-                  if (body.trim().length < 2) return setNoteError("Write a note first.");
+                  if (body.trim().length < 2)
+                    return setNoteError(t("console.commerce.cases.writeFirst"));
                   if (
                     await patch(
                       { caseId: c.id, note: { body: body.trim(), internal } },
-                      internal ? "Internal note added" : "Reply sent",
+                      internal
+                        ? t("console.commerce.cases.toast.internalAdded")
+                        : t("console.commerce.cases.toast.replySent"),
                     )
                   )
                     setBody("");
                 }}
               >
-                {internal ? "Add internal note" : "Send to family"}
+                {internal
+                  ? t("console.commerce.cases.addInternal")
+                  : t("console.commerce.cases.sendToFamily")}
               </PermButton>
             </DrawerSection>
           ) : null}
@@ -733,68 +850,77 @@ interface ResolveValues {
   idempotencyKey: string;
 }
 
-const resolveFlow = defineCreateFlow<ResolveValues, { currency: string; number: string }>({
-  id: "commerce.case.resolve",
-  resource: "cases",
-  tier: "drawer",
-  module: "M6",
-  title: "Resolve case",
-  description:
-    "Record the outcome. A credit outcome adds wallet credit now; a refund outcome queues a refund.",
-  submitLabel: "Resolve case",
-  review: true,
-  draft: false,
-  initialValues: () => ({
-    kind: null,
-    amountMinor: null,
-    summary: "",
-    idempotencyKey: newIdempotencyKey(),
-  }),
-  steps: [
-    {
-      id: "outcome",
-      title: "Outcome",
-      fields: (d, v) => [
-        {
-          name: "kind",
-          label: "Outcome",
-          kind: "select",
-          required: true,
-          options: (Object.keys(OUTCOME_LABEL) as CaseOutcomeKind[]).map((k) => ({
-            id: k,
-            label: OUTCOME_LABEL[k],
-          })),
-        },
-        {
-          name: "amountMinor",
-          label: "Amount",
-          kind: "money",
-          currency: d.currency,
-          required: v.kind === "credit" || v.kind === "refund",
-          hidden: (x) => x.kind !== "credit" && x.kind !== "refund",
-          description:
-            v.kind === "credit"
-              ? "Needs the wallet.adjust permission (owner, admin, finance)."
-              : undefined,
-        },
-        {
-          name: "summary",
-          label: "Summary for the family",
-          kind: "textarea",
-          required: true,
-          validate: (x) =>
-            typeof x === "string" && x.trim().length < 5 ? "At least 5 characters." : null,
-        },
-      ],
-      validate: (v): Record<string, string> =>
-        (v.kind === "credit" || v.kind === "refund") && !(v.amountMinor && v.amountMinor > 0)
-          ? { amountMinor: "A credit or refund outcome needs an amount." }
-          : {},
-    },
-  ],
-});
+function useResolveFlow() {
+  const t = useT();
+  const L = useCommerceLabels();
+  return useMemo(
+    () =>
+      defineCreateFlow<ResolveValues, { currency: string; number: string }>({
+        id: "commerce.case.resolve",
+        resource: "cases",
+        tier: "drawer",
+        module: "M6",
+        title: t("console.commerce.cases.resolve.title"),
+        description: t("console.commerce.cases.resolve.description"),
+        submitLabel: t("console.commerce.cases.resolve.title"),
+        review: true,
+        draft: false,
+        initialValues: () => ({
+          kind: null,
+          amountMinor: null,
+          summary: "",
+          idempotencyKey: newIdempotencyKey(),
+        }),
+        steps: [
+          {
+            id: "outcome",
+            title: t("console.commerce.cases.outcome"),
+            fields: (d, v) => [
+              {
+                name: "kind",
+                label: t("console.commerce.cases.outcome"),
+                kind: "select",
+                required: true,
+                options: (Object.keys(OUTCOME_LABEL) as CaseOutcomeKind[]).map((k) => ({
+                  id: k,
+                  label: L.outcome(k),
+                })),
+              },
+              {
+                name: "amountMinor",
+                label: t("console.commerce.cases.amount"),
+                kind: "money",
+                currency: d.currency,
+                required: v.kind === "credit" || v.kind === "refund",
+                hidden: (x) => x.kind !== "credit" && x.kind !== "refund",
+                description:
+                  v.kind === "credit" ? t("console.commerce.cases.resolve.creditHint") : undefined,
+              },
+              {
+                name: "summary",
+                label: t("console.commerce.cases.resolve.summary"),
+                kind: "textarea",
+                required: true,
+                validate: (x) =>
+                  typeof x === "string" && x.trim().length < 5
+                    ? t("console.commerce.cases.minChars", { count: 5 })
+                    : null,
+              },
+            ],
+            validate: (v): Record<string, string> =>
+              (v.kind === "credit" || v.kind === "refund") && !(v.amountMinor && v.amountMinor > 0)
+                ? { amountMinor: t("console.commerce.cases.resolve.amountRequired") }
+                : {},
+          },
+        ],
+      }),
+    [t, L],
+  );
+}
 
 function ResolveFlow({ caseView }: { caseView: CaseView }) {
+  const t = useT();
+  const resolveFlow = useResolveFlow();
   const settings = useCommerceSettings();
   const update = useUpdateCase();
   return (
@@ -804,7 +930,10 @@ function ResolveFlow({ caseView }: { caseView: CaseView }) {
       }
       flow={resolveFlow}
       mode={{ kind: "stacked", id: RESOLVE_STACK }}
-      subtitle={`Case ${caseView.number} · ${caseView.payer.name}`}
+      subtitle={t("console.commerce.cases.resolve.subtitle", {
+        number: caseView.number,
+        payer: caseView.payer.name,
+      })}
       onSubmit={async (v) => {
         const withAmount = v.kind === "credit" || v.kind === "refund";
         await update.mutateAsync({
@@ -820,7 +949,7 @@ function ResolveFlow({ caseView }: { caseView: CaseView }) {
           },
           idempotencyKey: v.idempotencyKey,
         });
-        notify.success(`Case ${caseView.number} resolved`);
+        notify.success(t("console.commerce.cases.toast.resolved", { number: caseView.number }));
       }}
     />
   );

@@ -2,12 +2,12 @@ import { SUPPORT_TICKET_CATEGORIES, type SupportTicketCategory } from "@academor
 import { useCreateSupportTicket } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import { CircleInfo } from "@gravity-ui/icons";
-import { Button, Description, FieldError, Label, TextArea, TextField, toast } from "@heroui/react";
+import { Button, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 import { useLocation } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
-import { describeError } from "@/components/dashboard/refine/http-error";
+import { notify } from "@/components/platform/notify";
 import { APP_VERSION } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
 
@@ -51,13 +51,13 @@ export function ContactSupportForm({ onDone }: { onDone?: () => void }) {
       {
         onSuccess: (ticket) => {
           track("help_ticket", { route: pathname, category });
-          toast.success(t("support.ticket.sent", { id: ticket.id }));
+          notify.success(t("support.ticket.sent", { id: ticket.id }));
           setMessage("");
           setCategory(null);
           setTried(false);
           onDone?.();
         },
-        onError: (e) => setError(describeError(e)),
+        onError: (e) => setError(notify.apiError(e)),
       },
     );
   };

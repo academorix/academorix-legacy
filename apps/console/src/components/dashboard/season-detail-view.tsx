@@ -1,7 +1,7 @@
 import { newIdempotencyKey, type AdminSeasonDetail, type RolloverResult } from "@academorix/api";
 import type { Id, SeasonStatus } from "@academorix/domain";
 import { ArrowLeft, ArrowRight, CircleCheck, CircleInfo, Pencil, Plus } from "@gravity-ui/icons";
-import { Button, Chip, Link, Table } from "@heroui/react";
+import { Button, Chip, Link } from "@heroui/react";
 import { useCustomMutation, useUpdate, type HttpError } from "@refinedev/core";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -22,6 +22,7 @@ import {
 } from "./structure-kit";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "./ui";
 import { PageShell } from "./layout";
+import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
 
 /*
  * Season detail stays a page. Its forms are route drawers over it (routes/seasons.tsx):
@@ -237,6 +238,91 @@ export function SeasonDetailView({ id }: { id: string }) {
 
 const when = (iso: string) => `${formatShortDate(iso)} ${formatTime(iso)}`;
 
+const WINDOWS_COLUMNS = (
+  editable: boolean,
+  onEdit: (w: Window) => void,
+): readonly SummaryColumn<Window>[] => [
+  {
+    id: "window",
+    header: "Window",
+    cell: (w) => <span className="font-semibold">{w.name}</span>,
+  },
+  {
+    id: "for",
+    header: "For",
+    cell: (w) =>
+      w.scope.kind === "programme" ? (
+        <SportTag sportKey={w.scope.sportKey} />
+      ) : (
+        <span className="text-sm">{w.scopeLabel}</span>
+      ),
+  },
+  {
+    id: "opens-closes",
+    header: "Opens – closes",
+    cell: (w) => (
+      <span className="type-data text-sm">
+        {when(w.opensAt)} – {when(w.closesAt)}
+      </span>
+    ),
+  },
+  {
+    id: "places",
+    header: "Places",
+    cell: (w) => {
+      const pct = w.capacity ? Math.min(100, Math.round((w.registered / w.capacity) * 100)) : null;
+      return (
+        <>
+          <span className="type-data text-sm">
+            <span className="font-semibold">{w.registered}</span>
+            <span className="text-muted">
+              {w.capacity !== null ? ` / ${w.capacity}` : " · uncapped"}
+            </span>
+          </span>
+          {pct !== null ? (
+            <div
+              aria-label={`${w.name} places taken`}
+              aria-valuemax={w.capacity ?? 0}
+              aria-valuemin={0}
+              aria-valuenow={w.registered}
+              aria-valuetext={`${w.registered} of ${w.capacity}`}
+              className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-surface-secondary"
+              role="meter"
+            >
+              <div
+                className={pct >= 100 ? "h-full bg-warning" : "h-full bg-(--mark)"}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          ) : null}
+        </>
+      );
+    },
+  },
+  {
+    id: "state",
+    header: "State",
+    cell: (w) => <RegistrationChip state={w.state} />,
+  },
+  {
+    id: "actions",
+    header: <span className="sr-only">Actions</span>,
+    align: "end",
+    cell: (w) =>
+      editable ? (
+        <Button
+          aria-label={`Edit ${w.name}`}
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          onPress={() => onEdit(w)}
+        >
+          <Pencil aria-hidden className="size-4" />
+        </Button>
+      ) : null,
+  },
+];
+
 function WindowsTable({
   windows,
   editable,
@@ -246,93 +332,79 @@ function WindowsTable({
   editable: boolean;
   onEdit: (w: Window) => void;
 }) {
+  if (windows.length === 0) {
+    return (
+      <EmptyNote title="No registration windows">
+        Registration is closed until a window opens.
+      </EmptyNote>
+    );
+  }
   return (
-    <Table variant="secondary">
-      <Table.ScrollContainer>
-        <Table.Content aria-label="Registration windows" className="min-w-[720px]">
-          <Table.Header>
-            <Table.Column isRowHeader>Window</Table.Column>
-            <Table.Column>For</Table.Column>
-            <Table.Column>Opens – closes</Table.Column>
-            <Table.Column>Places</Table.Column>
-            <Table.Column>State</Table.Column>
-            <Table.Column className="text-end">
-              <span className="sr-only">Actions</span>
-            </Table.Column>
-          </Table.Header>
-          <Table.Body
-            renderEmptyState={() => (
-              <EmptyNote title="No registration windows">
-                Registration is closed until a window opens.
-              </EmptyNote>
-            )}
-          >
-            {windows.map((w) => {
-              const pct = w.capacity
-                ? Math.min(100, Math.round((w.registered / w.capacity) * 100))
-                : null;
-              return (
-                <Table.Row key={w.id} id={w.id}>
-                  <Table.Cell className="font-semibold">{w.name}</Table.Cell>
-                  <Table.Cell>
-                    {w.scope.kind === "programme" ? (
-                      <SportTag sportKey={w.scope.sportKey} />
-                    ) : (
-                      <span className="text-sm">{w.scopeLabel}</span>
-                    )}
-                  </Table.Cell>
-                  <Table.Cell className="type-data text-sm">
-                    {when(w.opensAt)} – {when(w.closesAt)}
-                  </Table.Cell>
-                  <Table.Cell>
-                    <span className="type-data text-sm">
-                      <span className="font-semibold">{w.registered}</span>
-                      <span className="text-muted">
-                        {w.capacity !== null ? ` / ${w.capacity}` : " · uncapped"}
-                      </span>
-                    </span>
-                    {pct !== null ? (
-                      <div
-                        aria-label={`${w.name} places taken`}
-                        aria-valuemax={w.capacity ?? 0}
-                        aria-valuemin={0}
-                        aria-valuenow={w.registered}
-                        aria-valuetext={`${w.registered} of ${w.capacity}`}
-                        className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-surface-secondary"
-                        role="meter"
-                      >
-                        <div
-                          className={pct >= 100 ? "h-full bg-warning" : "h-full bg-(--mark)"}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    ) : null}
-                  </Table.Cell>
-                  <Table.Cell>
-                    <RegistrationChip state={w.state} />
-                  </Table.Cell>
-                  <Table.Cell className="text-end">
-                    {editable ? (
-                      <Button
-                        aria-label={`Edit ${w.name}`}
-                        isIconOnly
-                        size="sm"
-                        variant="ghost"
-                        onPress={() => onEdit(w)}
-                      >
-                        <Pencil aria-hidden className="size-4" />
-                      </Button>
-                    ) : null}
-                  </Table.Cell>
-                </Table.Row>
-              );
-            })}
-          </Table.Body>
-        </Table.Content>
-      </Table.ScrollContainer>
-    </Table>
+    <SummaryTable
+      caption="Registration windows"
+      columns={WINDOWS_COLUMNS(editable, onEdit)}
+      rows={windows}
+      getRowId={(w) => w.id}
+      minWidth={720}
+      className="px-4"
+    />
   );
 }
+
+const RULES_COLUMNS = (
+  editable: boolean,
+  onEdit: (r: Rule) => void,
+): readonly SummaryColumn<Rule>[] => [
+  {
+    id: "group",
+    header: "Group",
+    cell: (r) => <span className="font-semibold">{r.ageGroup}</span>,
+  },
+  {
+    id: "ages",
+    header: "Ages on cut-off",
+    cell: (r) => (
+      <span className="type-data">
+        {r.minAge !== null ? `${r.minAge}–${r.maxAge}` : `up to ${r.maxAge}`}
+      </span>
+    ),
+  },
+  {
+    id: "cutoff",
+    header: "Cut-off",
+    cell: (r) => <span className="type-data text-sm">{formatDate(r.cutoff)}</span>,
+  },
+  {
+    id: "eligible",
+    header: "Eligible",
+    align: "end",
+    cell: (r) =>
+      r.athletes === 0 ? (
+        <span className="text-muted">—</span>
+      ) : (
+        <span className={r.eligible < r.athletes ? "text-warning" : undefined}>
+          {r.eligible}/{r.athletes}
+        </span>
+      ),
+  },
+  {
+    id: "actions",
+    header: <span className="sr-only">Actions</span>,
+    align: "end",
+    cell: (r) =>
+      editable ? (
+        <Button
+          aria-label={`Edit ${r.ageGroup} rule`}
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          onPress={() => onEdit(r)}
+        >
+          <Pencil aria-hidden className="size-4" />
+        </Button>
+      ) : null,
+  },
+];
 
 function RulesTable({
   rules,
@@ -343,59 +415,18 @@ function RulesTable({
   editable: boolean;
   onEdit: (r: Rule) => void;
 }) {
+  if (rules.length === 0) {
+    return <EmptyNote title="No age rules">Any age may register.</EmptyNote>;
+  }
   return (
-    <Table variant="secondary">
-      <Table.ScrollContainer>
-        <Table.Content aria-label="Age cut-off rules" className="min-w-[480px]">
-          <Table.Header>
-            <Table.Column isRowHeader>Group</Table.Column>
-            <Table.Column>Ages on cut-off</Table.Column>
-            <Table.Column>Cut-off</Table.Column>
-            <Table.Column className="text-end">Eligible</Table.Column>
-            <Table.Column className="text-end">
-              <span className="sr-only">Actions</span>
-            </Table.Column>
-          </Table.Header>
-          <Table.Body
-            renderEmptyState={() => (
-              <EmptyNote title="No age rules">Any age may register.</EmptyNote>
-            )}
-          >
-            {rules.map((r) => (
-              <Table.Row key={r.id} id={r.id}>
-                <Table.Cell className="font-semibold">{r.ageGroup}</Table.Cell>
-                <Table.Cell className="type-data">
-                  {r.minAge !== null ? `${r.minAge}–${r.maxAge}` : `up to ${r.maxAge}`}
-                </Table.Cell>
-                <Table.Cell className="type-data text-sm">{formatDate(r.cutoff)}</Table.Cell>
-                <Table.Cell className="type-data text-end">
-                  {r.athletes === 0 ? (
-                    <span className="text-muted">—</span>
-                  ) : (
-                    <span className={r.eligible < r.athletes ? "text-warning" : undefined}>
-                      {r.eligible}/{r.athletes}
-                    </span>
-                  )}
-                </Table.Cell>
-                <Table.Cell className="text-end">
-                  {editable ? (
-                    <Button
-                      aria-label={`Edit ${r.ageGroup} rule`}
-                      isIconOnly
-                      size="sm"
-                      variant="ghost"
-                      onPress={() => onEdit(r)}
-                    >
-                      <Pencil aria-hidden className="size-4" />
-                    </Button>
-                  ) : null}
-                </Table.Cell>
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Content>
-      </Table.ScrollContainer>
-    </Table>
+    <SummaryTable
+      caption="Age cut-off rules"
+      columns={RULES_COLUMNS(editable, onEdit)}
+      rows={rules}
+      getRowId={(r) => r.id}
+      minWidth={480}
+      className="px-4"
+    />
   );
 }
 
@@ -499,60 +530,69 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
           </div>
         ) : (
           <>
-            <Table variant="secondary">
-              <Table.ScrollContainer>
-                <Table.Content
-                  aria-label={`Rollover plan into ${preview.data.to.name}`}
-                  className="min-w-[720px]"
-                >
-                  <Table.Header>
-                    <Table.Column isRowHeader>{preview.data.from.name}</Table.Column>
-                    <Table.Column>{preview.data.to.name}</Table.Column>
-                    <Table.Column>Branch</Table.Column>
-                    <Table.Column className="text-end">Places</Table.Column>
-                    <Table.Column>Plan</Table.Column>
-                  </Table.Header>
-                  <Table.Body>
-                    {preview.data.items.map((i) => (
-                      <Table.Row key={i.sourceTeamId} id={i.sourceTeamId}>
-                        <Table.Cell>
-                          <span className="flex items-center gap-2">
-                            <SportTag sportKey={i.sportKey} />
-                            <span>
-                              <span className="block">{i.sourceName}</span>
-                              <span className="type-small type-data text-muted">
-                                {i.athletes} athletes
-                              </span>
-                            </span>
-                          </span>
-                        </Table.Cell>
-                        <Table.Cell>
-                          <span className="block font-semibold">{i.name}</span>
-                          <span className="type-small text-muted">
-                            {i.ageGroup} · <span className="capitalize">{i.level}</span>
-                          </span>
-                        </Table.Cell>
-                        <Table.Cell className="text-sm">{i.branchName}</Table.Cell>
-                        <Table.Cell className="type-data text-end">{i.capacity}</Table.Cell>
-                        <Table.Cell>
-                          {i.action === "create" ? (
-                            <Chip color="success" size="sm" variant="soft">
-                              <CircleCheck aria-hidden className="size-3" />
-                              <Chip.Label>Create</Chip.Label>
-                            </Chip>
-                          ) : (
-                            <Chip size="sm" variant="soft">
-                              <CircleInfo aria-hidden className="size-3" />
-                              <Chip.Label>Skip — {i.reason}</Chip.Label>
-                            </Chip>
-                          )}
-                        </Table.Cell>
-                      </Table.Row>
-                    ))}
-                  </Table.Body>
-                </Table.Content>
-              </Table.ScrollContainer>
-            </Table>
+            <SummaryTable
+              caption={`Rollover plan into ${preview.data.to.name}`}
+              columns={[
+                {
+                  id: "from",
+                  header: preview.data.from.name,
+                  cell: (i) => (
+                    <span className="flex items-center gap-2">
+                      <SportTag sportKey={i.sportKey} />
+                      <span>
+                        <span className="block">{i.sourceName}</span>
+                        <span className="type-small type-data text-muted">
+                          {i.athletes} athletes
+                        </span>
+                      </span>
+                    </span>
+                  ),
+                },
+                {
+                  id: "to",
+                  header: preview.data.to.name,
+                  cell: (i) => (
+                    <span>
+                      <span className="block font-semibold">{i.name}</span>
+                      <span className="type-small text-muted">
+                        {i.ageGroup} · <span className="capitalize">{i.level}</span>
+                      </span>
+                    </span>
+                  ),
+                },
+                {
+                  id: "branch",
+                  header: "Branch",
+                  cell: (i) => <span className="text-sm">{i.branchName}</span>,
+                },
+                {
+                  id: "places",
+                  header: "Places",
+                  align: "end",
+                  cell: (i) => <span className="type-data text-end">{i.capacity}</span>,
+                },
+                {
+                  id: "plan",
+                  header: "Plan",
+                  cell: (i) =>
+                    i.action === "create" ? (
+                      <Chip color="success" size="sm" variant="soft">
+                        <CircleCheck aria-hidden className="size-3" />
+                        <Chip.Label>Create</Chip.Label>
+                      </Chip>
+                    ) : (
+                      <Chip size="sm" variant="soft">
+                        <CircleInfo aria-hidden className="size-3" />
+                        <Chip.Label>Skip — {i.reason}</Chip.Label>
+                      </Chip>
+                    ),
+                },
+              ]}
+              rows={preview.data.items}
+              getRowId={(i) => i.sourceTeamId}
+              minWidth={720}
+              className="px-4"
+            />
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-separator px-4 py-3">
               {detail.canManage ? (
                 <Button

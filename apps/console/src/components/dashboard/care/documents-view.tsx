@@ -24,7 +24,8 @@ import {
   type TemplateKind,
 } from "@academorix/domain";
 import { Bell, CircleCheck, CircleXmark, FileText } from "@gravity-ui/icons";
-import { Button, Card, Chip, Tabs, toast } from "@heroui/react";
+import { Button, Card, Chip, Tabs } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
@@ -211,9 +212,9 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
         if (d.state === "verified") return;
         try {
           await verify.mutateAsync({ documentId: d.id });
-          toast.success(`${d.label ?? d.typeLabel} verified`);
+          notify.success(`${d.label ?? d.typeLabel} verified`);
         } catch (e) {
-          toast.danger(errorText(e));
+          notify.apiError(e);
         }
       },
     },
@@ -244,13 +245,13 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
             onPress={async () => {
               try {
                 const r = await reminders.mutateAsync({});
-                toast.success(
+                notify.success(
                   r.sent
                     ? `${r.sent} reminder${r.sent === 1 ? "" : "s"} sent for ${r.documents} document${r.documents === 1 ? "" : "s"}`
                     : "No reminders due today",
                 );
               } catch (e) {
-                toast.danger(errorText(e));
+                notify.apiError(e);
               }
             }}
           >
@@ -305,9 +306,9 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
         onSubmit={async (reason) => {
           try {
             await reject.mutateAsync({ documentId: rejecting!.id, reason });
-            toast.success("Returned to the family");
+            notify.success("Returned to the family");
           } catch (e) {
-            toast.danger(errorText(e));
+            notify.apiError(e);
           }
         }}
       />
@@ -415,9 +416,9 @@ function SignaturesTab({ canSend }: { canSend: boolean }) {
             onAction: async (r) => {
               try {
                 await cancel.mutateAsync({ requestId: r.id });
-                toast.success("Request cancelled");
+                notify.success("Request cancelled");
               } catch (e) {
-                toast.danger(errorText(e));
+                notify.apiError(e);
               }
             },
           },
@@ -544,12 +545,12 @@ function SendBody({ onDone }: { onDone: () => void }) {
               athleteIds: athleteIds as Id<"athlete">[],
               dueOn: dueOn || null,
             });
-            toast.success(
+            notify.success(
               `Sent to ${r.sent.length} famil${r.sent.length === 1 ? "y" : "ies"}${r.skipped.length ? ` · ${r.skipped.length} skipped (${r.skipped[0]!.reason.toLowerCase()})` : ""}`,
             );
             onDone();
           } catch (e) {
-            toast.danger(errorText(e));
+            notify.apiError(e);
           }
         }}
       >
@@ -701,12 +702,12 @@ function TemplateForm({ t, onDone }: { t: TemplateView | null; onDone: () => voi
               ...(t ? { templateId: t.id } : {}),
               status: archived ? "archived" : "active",
             });
-            toast.success(
+            notify.success(
               t && r.version > t.version ? `Saved as version ${r.version}` : "Template saved",
             );
             onDone();
           } catch (e) {
-            toast.danger(errorText(e));
+            notify.apiError(e);
           }
         }}
       >

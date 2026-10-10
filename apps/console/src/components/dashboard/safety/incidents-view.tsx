@@ -2,20 +2,15 @@ import type { IncidentView } from "@academorix/api";
 import { useAdminIncidents, useAdvanceRtp, useRecordRtpClearance } from "@academorix/api/react";
 import { INCIDENT_KIND_LABELS, RTP_STAGES } from "@academorix/domain";
 import { ArrowRight, CircleCheck, Clock, FileCheck } from "@gravity-ui/icons";
-import { Button, Card, toast } from "@heroui/react";
+import { Card } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
 import { useMemo } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
 
 import { moduleOn } from "@/lib/config";
 
-import {
-  ResourcePageHeader,
-  ResourceTable,
-  errorMessage,
-  useResource,
-  type ResourceColumn,
-} from "../crud";
+import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -224,13 +219,13 @@ function IncidentDetail({ id }: { id: string | undefined }) {
   const doAdvance = async () => {
     try {
       const r = await advance.mutateAsync({ incidentId: i.id });
-      toast.success(
+      notify.success(
         r.rtp?.status.cleared
           ? `${i.athleteName} is cleared to play`
           : `Moved to ${RTP_STAGES[r.rtp?.status.index ?? 0]!.label}`,
       );
     } catch (e) {
-      toast.danger("Couldn't advance the plan", { description: errorMessage(e) });
+      notify.apiError(e);
     }
   };
 
@@ -434,7 +429,7 @@ export function RtpClearanceRoute() {
           clinician: v.clinician.trim(),
           reference: v.reference.trim(),
         });
-        toast.success("Medical clearance recorded");
+        notify.success("Medical clearance recorded");
       }}
     />
   );

@@ -21,12 +21,13 @@ import {
   type VisitorPurpose,
 } from "@academorix/domain";
 import { ArrowRightFromSquare, ShieldCheck } from "@gravity-ui/icons";
-import { Button, toast } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { Bound, errorText, NoAccess } from "../commerce/kit";
+import { notify } from "@/components/platform/notify";
 import {
   ResourcePageHeader,
   ResourceTable,
@@ -158,9 +159,9 @@ export function VisitorsView() {
   const signOut = async (v: VisitorView) => {
     try {
       await out.mutateAsync({ visitorId: v.id });
-      toast.success(`${v.name} signed out`, { description: `Badge ${v.badge} is free again` });
+      notify.success(`${v.name} signed out`, { description: `Badge ${v.badge} is free again` });
     } catch (e) {
-      toast.danger("Couldn't sign out", { description: errorText(e) });
+      notify.danger("Couldn't sign out", { description: errorText(e) });
     }
   };
 
@@ -266,12 +267,12 @@ export function VisitorsView() {
               visitorId: escorting.id,
               escortUserId: userId as Id<"user">,
             });
-            toast.success("Escort assigned", {
+            notify.success("Escort assigned", {
               description: `${escorting.name} is with a staff member`,
             });
             setEscorting(null);
           } catch (e) {
-            toast.danger("Couldn't assign", { description: errorText(e) });
+            notify.danger("Couldn't assign", { description: errorText(e) });
           }
         }}
       />
@@ -288,9 +289,9 @@ function DayPasses({ canSell }: { canSell: boolean }) {
   const scan = async (p: DayPassView) => {
     try {
       await redeem.mutateAsync({ passId: p.id });
-      toast.success("Pass used", { description: `${p.holderName} · ${p.venueName}` });
+      notify.success("Pass used", { description: `${p.holderName} · ${p.venueName}` });
     } catch (e) {
-      toast.danger("Can't use this pass", { description: errorText(e) });
+      notify.danger("Can't use this pass", { description: errorText(e) });
     }
   };
   return (
@@ -553,7 +554,7 @@ export function VisitorCreateRoute() {
           nearMinors: near,
           escortUserId: near ? v.escortUserId || null : null,
         });
-        toast.success(`${r.name} signed in`, {
+        notify.success(`${r.name} signed in`, {
           description: r.flags.length ? `Badge ${r.badge} · needs an escort` : `Badge ${r.badge}`,
         });
         return { to: "/front-desk/visitors" };
@@ -693,7 +694,7 @@ export function DayPassSaleRoute() {
           holderNames: namesOf(v.holders),
           payerUserId: v.payerUserId === WALK_IN ? null : (v.payerUserId as Id<"user">),
         });
-        toast.success(`${plural(r.passes.length, "pass", "passes")} sold`, {
+        notify.success(`${plural(r.passes.length, "pass", "passes")} sold`, {
           description: `${r.orderNumber} · ${formatMoney(r.total)}`,
         });
         return { to: "/front-desk/visitors" };

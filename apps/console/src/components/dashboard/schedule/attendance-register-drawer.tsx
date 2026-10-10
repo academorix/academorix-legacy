@@ -1,7 +1,8 @@
 import type { EventSummary } from "@academorix/api";
 import { useAttendance, useSaveAttendance, useTeam } from "@academorix/api/react";
 import { fullName, type AttendanceMark, type AttendanceStatus } from "@academorix/domain";
-import { Button, toast } from "@heroui/react";
+import { Button } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
 import { useEffect, useState } from "react";
 
@@ -83,10 +84,10 @@ function Register({ session, onDone }: { session: EventSummary; onDone: () => vo
       },
       {
         onSuccess: () => {
-          toast.success(submit ? "Register submitted" : "Draft saved");
+          notify.success(submit ? "Register submitted" : "Draft saved");
           if (submit) onDone();
         },
-        onError: (e) => toast.danger(errorText(e)),
+        onError: (e) => notify.danger(errorText(e)),
       },
     );
   };

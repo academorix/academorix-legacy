@@ -8,7 +8,8 @@ import {
 import { useTrack } from "@academorix/analytics/react";
 import { useResetSetting, useSaveSetting } from "@academorix/api/react";
 import { Lock } from "@gravity-ui/icons";
-import { Button, Checkbox, Chip, toast } from "@heroui/react";
+import { Button, Checkbox, Chip } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useState } from "react";
 
 import { PasswordField } from "@/components/password-field";
@@ -111,7 +112,7 @@ export function SettingField({
   const field = formField(meta, tr);
 
   const fail = (e: unknown) =>
-    toast.danger(isApiError(e) ? e.message : tr("settings.fw.loadError"));
+    notify.danger(isApiError(e) ? e.message : tr("settings.fw.loadError"));
   const tracked = (isReset: boolean, enforced: boolean) =>
     track("settings_changed", {
       key: meta.key,
@@ -127,7 +128,7 @@ export function SettingField({
       {
         onSuccess: () => {
           tracked(false, enforced);
-          toast.success(tr("settings.fw.saved"));
+          notify.success(tr("settings.fw.saved"));
           setSecret("");
         },
         onError: fail,
@@ -139,7 +140,7 @@ export function SettingField({
       {
         onSuccess: () => {
           tracked(true, false);
-          toast.success(tr("settings.fw.resetDone"));
+          notify.success(tr("settings.fw.resetDone"));
         },
         onError: fail,
       },

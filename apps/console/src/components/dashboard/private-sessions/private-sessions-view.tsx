@@ -13,11 +13,11 @@ import {
 } from "@academorix/api/react";
 import { formatMoney, sport, type Id } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo, Clock } from "@gravity-ui/icons";
-import { toast } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
+import { notify } from "@/components/platform/notify";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
@@ -284,7 +284,7 @@ export function PrivateSessionsView() {
                     onAction: (b) =>
                       b.can.cancel
                         ? setCancelling(b)
-                        : void toast("Only an upcoming session can be cancelled."),
+                        : void notify.info("Only an upcoming session can be cancelled."),
                   },
                 ]
               : []
@@ -327,7 +327,7 @@ function CancelDialog({
       onConfirm={async (reason) => {
         if (!booking) return;
         await run({ bookingId: booking.id, reason });
-        toast.success("Session cancelled");
+        notify.success("Session cancelled");
       }}
       onOpenChange={(o) => !o && onClose()}
     />
@@ -683,7 +683,7 @@ export function PrivateBookingCreateRoute() {
           charge: v.charge,
           note: v.note.trim() || null,
         });
-        toast.success("Session booked", {
+        notify.success("Session booked", {
           description: b.payment?.invoices.length
             ? `${plural(b.payment.invoices.length, "invoice")} raised in Commerce`
             : `${b.coach.name} · ${when(b)}`,

@@ -22,7 +22,8 @@ import {
   type OrderId,
 } from "@academorix/domain";
 import { Lock, PersonPlus } from "@gravity-ui/icons";
-import { Chip, toast } from "@heroui/react";
+import { Chip } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -60,7 +61,6 @@ import {
   runBulk,
   SLA_LABEL,
   SlaPill,
-  toastError,
   useCommerceCan,
 } from "./kit";
 
@@ -477,7 +477,7 @@ export function CaseCreateRoute() {
           assigneeUserId: (v.assigneeUserId || null) as Id<"user"> | null,
           idempotencyKey: v.idempotencyKey,
         });
-        toast.success(`Case ${c.number} opened`);
+        notify.success(`Case ${c.number} opened`);
         return { to: `/cases/${c.id}` };
       }}
     />
@@ -525,10 +525,10 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
   const patch = async (p: Parameters<typeof update.mutateAsync>[0], ok: string) => {
     try {
       await update.mutateAsync(p);
-      toast.success(ok);
+      notify.success(ok);
       return true;
     } catch (e) {
-      toastError(e);
+      notify.apiError(e);
       return false;
     }
   };
@@ -820,7 +820,7 @@ function ResolveFlow({ caseView }: { caseView: CaseView }) {
           },
           idempotencyKey: v.idempotencyKey,
         });
-        toast.success(`Case ${caseView.number} resolved`);
+        notify.success(`Case ${caseView.number} resolved`);
       }}
     />
   );

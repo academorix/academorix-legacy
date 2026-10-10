@@ -1,4 +1,9 @@
-import type { PathwayBoard, PromotionCandidate, ScoutingOverview } from "@academorix/api";
+import type {
+  PathwayBoard,
+  ProspectView,
+  PromotionCandidate,
+  ScoutingOverview,
+} from "@academorix/api";
 import {
   useAddScoutingNote,
   useInviteProspectToTrial,
@@ -35,12 +40,13 @@ import {
   Plus,
   StarFill,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, Switch, Table, toast } from "@heroui/react";
+import { Button, Card, Chip, Switch, toast } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import { ResourceColumn, ResourceTable, useResource } from "../crud";
 import type { FormField, FormValues } from "../crud/types";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
@@ -421,6 +427,128 @@ function Stars({ value }: { value: number | null }) {
 const subjectPath = (s: ScoutingSubject) =>
   s.kind === "athlete" ? `subjects/athlete/${s.athleteId}` : `subjects/prospect/${s.prospectId}`;
 
+const PROSPECT_COLUMNS: readonly ResourceColumn<ProspectView>[] = [
+  {
+    id: "player",
+    header: "Player",
+    isPrimary: true,
+    minWidth: 200,
+    value: (r) => `${r.firstName} ${r.lastName}`,
+    cell: (r) => (
+      <span>
+        <Link
+          className="font-semibold hover:underline"
+          to={subjectPath({ kind: "prospect", prospectId: r.id })}
+        >
+          {r.firstName} {r.lastName}
+        </Link>
+        <span className="type-small block text-muted">
+          {sport(r.sportKey).name}
+          {r.position ? ` · ${r.position}` : ""}
+          {r.age !== null ? ` · ${r.age}` : ""} · {r.notes} note
+          {r.notes === 1 ? "" : "s"}
+        </span>
+      </span>
+    ),
+  },
+  {
+    id: "club",
+    header: "Club",
+    value: (r) => r.currentClub ?? "—",
+  },
+  {
+    id: "potential",
+    header: "Potential",
+    align: "end",
+    value: (r) => r.avgRating ?? 0,
+    cell: (r) => <Stars value={r.avgRating} />,
+  },
+  {
+    id: "watchLists",
+    header: "Watch lists",
+    value: (r) => r.watchLists.join(", ") || "—",
+  },
+  {
+    id: "trial",
+    header: "Trial",
+    minWidth: 140,
+    value: (r) => (r.invite ? "Invited" : "Not invited"),
+    cell: (r) =>
+      r.invite ? (
+        <span className="flex flex-col items-start gap-1">
+          <span className="type-small">
+            Invited{r.invite.trialOn ? ` · ${formatDate(r.invite.trialOn)}` : ""}
+          </span>
+          {r.invite.leadHref ? (
+            <Link
+              className="type-small inline-flex items-center gap-1 text-accent hover:underline"
+              to={r.invite.leadHref}
+            >
+              CRM lead
+              <ArrowUpRightFromSquare aria-hidden className="size-3 rtl:-scale-x-100" />
+            </Link>
+          ) : null}
+        </span>
+      ) : (
+        <span className="type-small text-muted">Not invited</span>
+      ),
+  },
+];
+
+function ProspectsTable({
+  o,
+  navigate,
+}: {
+  o: ScoutingOverview;
+  navigate: (path: string) => void;
+}) {
+  const list = {
+    data: o.prospects,
+    isPending: false,
+    isError: false,
+    error: undefined,
+    isFetching: false,
+    refetch: () => {},
+  };
+  const resource = useResource<ProspectView>({
+    noun: "prospect",
+    plural: "prospects",
+    module: "M11",
+    list,
+  });
+
+  return (
+    <section aria-label="Prospects" className="space-y-2">
+      <h2 className="type-heading-sm">Prospects</h2>
+      <ResourceTable
+        ariaLabel="Prospects"
+        columns={PROSPECT_COLUMNS}
+        csvFilename="prospects"
+        getRowId={(r) => r.id}
+        resource={resource}
+        selectable={false}
+        rowActions={[
+          {
+            id: "add-note",
+            label: "Add note",
+            availableIn: o.can.write ? undefined : "M11",
+            onAction: o.can.write ? (p) => void navigate(`notes/new?prospect=${p.id}`) : undefined,
+          },
+          ...(o.can.invite
+            ? [
+                {
+                  id: "invite",
+                  label: "Invite to trial",
+                  onAction: (p: ProspectView) => void navigate(`prospects/${p.id}/invite`),
+                },
+              ]
+            : []),
+        ]}
+      />
+    </section>
+  );
+}
+
 function ScoutingBody({ o }: { o: ScoutingOverview }) {
   const navigate = useNavigate();
   return (
@@ -429,98 +557,12 @@ function ScoutingBody({ o }: { o: ScoutingOverview }) {
         <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
         Restricted: scouting is never shown to athletes or families. Each note says who can read it.
       </p>
-      <section aria-label="Prospects" className="space-y-2">
-        <h2 className="type-heading-sm">Prospects</h2>
-        <Table>
-          <Table.ScrollContainer>
-            <Table.Content aria-label="Prospects" className="min-w-[760px]">
-              <Table.Header>
-                <Table.Column isRowHeader>Player</Table.Column>
-                <Table.Column>Club</Table.Column>
-                <Table.Column>Potential</Table.Column>
-                <Table.Column>Watch lists</Table.Column>
-                <Table.Column>Trial</Table.Column>
-                <Table.Column>
-                  <span className="sr-only">Actions</span>
-                </Table.Column>
-              </Table.Header>
-              <Table.Body>
-                {o.prospects.map((p) => (
-                  <Table.Row key={p.id} id={p.id}>
-                    <Table.Cell>
-                      <Link
-                        className="font-semibold hover:underline"
-                        to={subjectPath({ kind: "prospect", prospectId: p.id })}
-                      >
-                        {p.firstName} {p.lastName}
-                      </Link>
-                      <span className="type-small block text-muted">
-                        {sport(p.sportKey).name}
-                        {p.position ? ` · ${p.position}` : ""}
-                        {p.age !== null ? ` · ${p.age}` : ""} · {p.notes} note
-                        {p.notes === 1 ? "" : "s"}
-                      </span>
-                    </Table.Cell>
-                    <Table.Cell>{p.currentClub ?? "—"}</Table.Cell>
-                    <Table.Cell>
-                      <Stars value={p.avgRating} />
-                    </Table.Cell>
-                    <Table.Cell>{p.watchLists.join(", ") || "—"}</Table.Cell>
-                    <Table.Cell>
-                      {p.invite ? (
-                        <span className="flex flex-col items-start gap-1">
-                          <span className="type-small">
-                            Invited{p.invite.trialOn ? ` · ${formatDate(p.invite.trialOn)}` : ""}
-                          </span>
-                          {p.invite.leadHref ? (
-                            <Link
-                              className="type-small inline-flex items-center gap-1 text-accent hover:underline"
-                              to={p.invite.leadHref}
-                            >
-                              CRM lead
-                              <ArrowUpRightFromSquare
-                                aria-hidden
-                                className="size-3 rtl:-scale-x-100"
-                              />
-                            </Link>
-                          ) : null}
-                        </span>
-                      ) : (
-                        <span className="type-small text-muted">Not invited</span>
-                      )}
-                    </Table.Cell>
-                    <Table.Cell>
-                      <span className="flex justify-end gap-1">
-                        <Button
-                          isDisabled={!o.can.write}
-                          size="sm"
-                          variant="ghost"
-                          onPress={() => void navigate(`notes/new?prospect=${p.id}`)}
-                        >
-                          Add note
-                        </Button>
-                        <Button
-                          isDisabled={!o.can.invite}
-                          size="sm"
-                          variant="ghost"
-                          onPress={() => void navigate(`prospects/${p.id}/invite`)}
-                        >
-                          {p.invite ? "Re-invite" : "Invite to trial"}
-                        </Button>
-                      </span>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Content>
-          </Table.ScrollContainer>
-        </Table>
-        {!o.crm || !crmNavLive() ? (
-          <p className="type-small text-muted">
-            Trial invites are recorded here; CRM leads are created once Enrollment & CRM is live.
-          </p>
-        ) : null}
-      </section>
+      <ProspectsTable o={o} navigate={navigate} />
+      {!o.crm || !crmNavLive() ? (
+        <p className="type-small text-muted">
+          Trial invites are recorded here; CRM leads are created once Enrollment & CRM is live.
+        </p>
+      ) : null}
 
       <section aria-label="Watch lists" className="space-y-2">
         <h2 className="type-heading-sm">Watch lists</h2>

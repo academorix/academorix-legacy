@@ -1,11 +1,11 @@
 import { newIdempotencyKey, type CalendarFeedCreated } from "@academorix/api";
 import type { FeedOwner } from "@academorix/domain";
 import { Copy, CopyCheck, Link as LinkIcon } from "@gravity-ui/icons";
-import { Button, Description, toast } from "@heroui/react";
+import { Button, Description } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useState } from "react";
 
 import { OverlaySheet, ResourceDrawer } from "../drawer";
-import { describeError } from "../refine/http-error";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { useFeeds, useScheduleCommand } from "./data";
 import { EntityCombobox } from "../pickers";
@@ -36,9 +36,9 @@ function CopyField({ label, value }: { label: string; value: string }) {
             try {
               await navigator.clipboard.writeText(value);
               setCopied(true);
-              toast.success("Link copied");
+              notify.success("Link copied");
             } catch {
-              toast.danger("Couldn't copy — select the link and copy it");
+              notify.danger("Couldn't copy — select the link and copy it");
             }
           }}
         >
@@ -82,7 +82,7 @@ export function SubscribeDrawer({
       setCreated(res.data as unknown as CalendarFeedCreated);
       setKey(newIdempotencyKey());
     } catch (e) {
-      toast.danger(describeError(e));
+      notify.apiError(e);
     }
   };
 
@@ -97,9 +97,9 @@ export function SubscribeDrawer({
         errorNotification: false,
       });
       if (created?.feed.id === feedId) setCreated(null);
-      toast.success("Link revoked — calendars using it stop updating");
+      notify.success("Link revoked — calendars using it stop updating");
     } catch (e) {
-      toast.danger(describeError(e));
+      notify.apiError(e);
     }
   };
 

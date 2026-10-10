@@ -69,12 +69,13 @@ import {
   Printer,
   SquareDashed,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, toast } from "@heroui/react";
+import { Button, Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
 import { PageShell } from "@/components/dashboard/layout";
+import { notify } from "@/components/platform/notify";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
 import { PresenceAvatars } from "@/components/dashboard/presence/presence-avatars";
@@ -92,7 +93,7 @@ import { ElementInspector, LayersPanel } from "./inspector";
 import { ARROW_PAINT, tokenRadius } from "./palette";
 import { RosterPanel, type PlayerDragData } from "./roster-panel";
 import { SequenceBuilder, SwimSetBuilder } from "./set-builders";
-import { SelectInput, TextInput, toastError } from "./studio-kit";
+import { SelectInput, TextInput } from "./studio-kit";
 import { Timeline } from "./timeline";
 import { useLiveBoard } from "./live/use-live-board";
 
@@ -496,7 +497,7 @@ function BoardEditor({
 
   const applyShape = (f: Formation, side: "home" | "away") => {
     exec({ type: "replace", content: applyFormation(content, f.id, side) });
-    toast.success(side === "home" ? `${f.name} applied` : `Opponents in ${f.name}`);
+    notify.success(side === "home" ? `${f.name} applied` : `Opponents in ${f.name}`);
   };
 
   // --- save --------------------------------------------------------------------------------
@@ -523,12 +524,12 @@ function BoardEditor({
           setVersion(b.version);
           setSavedRev(rev);
           setMetaDirty(false);
-          toast.success("Board saved");
+          notify.success("Board saved");
         },
         onError: (e) => {
           // A stale version (2.4): someone saved first — the Conflict Warning, not a toast.
           if ((e as { code?: string }).code === "aborted") setConflict(true);
-          else toastError("Couldn't save the board", e);
+          else notify.apiError(e);
         },
       },
     );

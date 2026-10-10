@@ -17,11 +17,11 @@ import {
   type RatioRule,
 } from "@academorix/domain";
 import { CircleCheck, CircleXmark, Plus, TrashBin, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Card, Table } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { useCan } from "@refinedev/core";
-import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 
+import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
 import { runWithToast } from "../crud";
 import { Field } from "../crud/resource-form";
 import { formatTimeRange } from "../format";
@@ -402,6 +402,65 @@ function PickupLogCard() {
   const q = useAdminPickupEvents();
   const events = q.data ?? [];
   const blocked = events.filter((e) => e.outcome === "blocked").length;
+
+  const columns: SummaryColumn<(typeof events)[number]>[] = useMemo(
+    () => [
+      {
+        id: "athlete",
+        header: "Athlete",
+        cell: (e) => (
+          <>
+            <span className="font-semibold">{e.athleteName}</span>
+            {e.eventTitle ? (
+              <span className="type-small block text-muted">{e.eventTitle}</span>
+            ) : null}
+          </>
+        ),
+      },
+      {
+        id: "outcome",
+        header: "Outcome",
+        cell: (e) =>
+          e.outcome === "blocked" ? (
+            <span className="flex flex-col items-start gap-1">
+              <ToneChip icon={TriangleExclamation} label="Blocked" tone="danger" />
+              <span className="type-small text-danger">{e.reason}</span>
+            </span>
+          ) : (
+            <span className="flex flex-col items-start gap-1">
+              <ToneChip icon={CircleCheck} label="Released" tone="success" />
+              <span className="type-small text-muted">{e.reason}</span>
+            </span>
+          ),
+      },
+      {
+        id: "collector",
+        header: "Collector",
+        cell: (e) => (
+          <>
+            {e.collectorName}
+            <span className="type-small block text-muted">
+              {METHOD_LABEL[e.method] ?? e.method}
+            </span>
+          </>
+        ),
+      },
+      {
+        id: "when",
+        header: "When",
+        cell: (e) => (
+          <time className="type-data text-sm whitespace-nowrap">{formatWhen(e.at)}</time>
+        ),
+      },
+      {
+        id: "verifiedBy",
+        header: "Verified by",
+        cell: (e) => <span className="text-sm">{e.verifiedByName}</span>,
+      },
+    ],
+    [],
+  );
+
   return (
     <SettingsCard
       flush
@@ -421,58 +480,13 @@ function PickupLogCard() {
       ) : events.length === 0 ? (
         <p className="type-small px-5 py-4 text-muted">No pickups recorded yet.</p>
       ) : (
-        <Table variant="secondary">
-          <Table.ScrollContainer>
-            <Table.Content aria-label="Recent pickups" className="min-w-[640px]">
-              <Table.Header>
-                <Table.Column isRowHeader>Athlete</Table.Column>
-                <Table.Column>Outcome</Table.Column>
-                <Table.Column>Collector</Table.Column>
-                <Table.Column>When</Table.Column>
-                <Table.Column>Verified by</Table.Column>
-              </Table.Header>
-              <Table.Body>
-                {events.map((e) => (
-                  <Table.Row
-                    key={e.id}
-                    className={clsx(e.outcome === "blocked" && "bg-danger-soft/50")}
-                    id={e.id}
-                  >
-                    <Table.Cell>
-                      <span className="font-semibold">{e.athleteName}</span>
-                      {e.eventTitle ? (
-                        <span className="type-small block text-muted">{e.eventTitle}</span>
-                      ) : null}
-                    </Table.Cell>
-                    <Table.Cell>
-                      {e.outcome === "blocked" ? (
-                        <span className="flex flex-col items-start gap-1">
-                          <ToneChip icon={TriangleExclamation} label="Blocked" tone="danger" />
-                          <span className="type-small text-danger">{e.reason}</span>
-                        </span>
-                      ) : (
-                        <span className="flex flex-col items-start gap-1">
-                          <ToneChip icon={CircleCheck} label="Released" tone="success" />
-                          <span className="type-small text-muted">{e.reason}</span>
-                        </span>
-                      )}
-                    </Table.Cell>
-                    <Table.Cell>
-                      {e.collectorName}
-                      <span className="type-small block text-muted">
-                        {METHOD_LABEL[e.method] ?? e.method}
-                      </span>
-                    </Table.Cell>
-                    <Table.Cell className="type-data text-sm whitespace-nowrap">
-                      {formatWhen(e.at)}
-                    </Table.Cell>
-                    <Table.Cell className="text-sm">{e.verifiedByName}</Table.Cell>
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Content>
-          </Table.ScrollContainer>
-        </Table>
+        <SummaryTable
+          caption="Recent pickups"
+          columns={columns}
+          rows={events}
+          getRowId={(e) => e.id}
+          minWidth={640}
+        />
       )}
     </SettingsCard>
   );

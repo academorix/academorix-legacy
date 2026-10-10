@@ -8,7 +8,8 @@ import {
   type RecurrenceFrequency,
   type WeekdayCode,
 } from "@academorix/domain";
-import { Checkbox, CheckboxGroup, Description, Label, toast } from "@heroui/react";
+import { Checkbox, CheckboxGroup, Description, Label } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
@@ -542,7 +543,7 @@ export function NewSessionRoute() {
           errorNotification: false,
         });
         const r = res.data as unknown as SessionCreateResult;
-        toast.success(
+        notify.success(
           `${r.eventIds.length} session${r.eventIds.length === 1 ? "" : "s"} created${r.skipped ? ` · ${r.skipped} skipped for breaks` : ""}`,
         );
       }}

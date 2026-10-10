@@ -1,8 +1,10 @@
 import type { AnalyticsOverview } from "@academorix/api";
 import { useAnalyticsOverview } from "@academorix/api/react";
 import { useActiveScope, useScopeLevels } from "@academorix/tenancy";
-import { Button, Table } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { Link } from "react-router";
+
+import { SummaryTable } from "@/components/platform/summary-table";
 
 import { useI18n } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
@@ -290,84 +292,76 @@ function BranchComparison({ o }: { o: AnalyticsOverview }) {
       description={t("console.analytics.branches.hint")}
       title={t("console.analytics.branches.title")}
     >
-      <Table variant="secondary">
-        <Table.ScrollContainer>
-          <Table.Content
-            aria-label={t("console.analytics.branches.title")}
-            className="min-w-[560px]"
-          >
-            <Table.Header>
-              <Table.Column isRowHeader>{t("console.analytics.branches.branch")}</Table.Column>
-              <Table.Column className="text-end">
-                {t("console.analytics.kpi.activeAthletes")}
-              </Table.Column>
-              <Table.Column className="text-end">
-                {t("console.analytics.kpi.attendance30d")}
-              </Table.Column>
-              <Table.Column className="text-end">
-                {t("console.analytics.branches.fill")}
-              </Table.Column>
-              {money ? (
-                <Table.Column className="text-end">
-                  {t("console.analytics.kpi.collectedThisMonth")}
-                </Table.Column>
-              ) : null}
-              {money ? (
-                <Table.Column className="text-end">
-                  {t("console.analytics.kpi.overdue")}
-                </Table.Column>
-              ) : null}
-            </Table.Header>
-            <Table.Body>
-              {o.branches.map((b) => {
-                const node = scopes.find((s) => s.id === b.branchScopeId) ?? null;
-                return (
-                  <Table.Row key={b.branchScopeId} id={b.branchScopeId}>
-                    <Table.Cell>
-                      {node ? (
-                        <Button
-                          aria-label={t("console.analytics.branches.focus", { name: b.name })}
-                          className="h-auto min-h-9 px-0 font-medium"
-                          size="sm"
-                          variant="ghost"
-                          onPress={() => setScope(node.path)}
-                        >
-                          {b.name}
-                        </Button>
-                      ) : (
-                        b.name
-                      )}
-                    </Table.Cell>
-                    <Table.Cell className="type-data text-end">
-                      {f.value(b.activeAthletes)}
-                    </Table.Cell>
-                    <Table.Cell className="type-data text-end">
-                      {f.value(b.attendanceRate, "percent")}
-                    </Table.Cell>
-                    <Table.Cell className="type-data text-end">
-                      {f.value(b.rosterFill, "percent")}
-                    </Table.Cell>
-                    {money ? (
-                      <Table.Cell className="type-data text-end">
-                        {f.value(b.collectedMinor, "money", o.currency)}
-                      </Table.Cell>
-                    ) : null}
-                    {money ? (
-                      <Table.Cell
-                        className={
-                          b.overdueMinor ? "type-data text-end text-danger" : "type-data text-end"
-                        }
-                      >
-                        {f.value(b.overdueMinor, "money", o.currency)}
-                      </Table.Cell>
-                    ) : null}
-                  </Table.Row>
-                );
-              })}
-            </Table.Body>
-          </Table.Content>
-        </Table.ScrollContainer>
-      </Table>
+      <SummaryTable
+        caption={t("console.analytics.branches.title")}
+        rows={o.branches}
+        getRowId={(b) => b.branchScopeId}
+        columns={[
+          {
+            id: "branch",
+            header: t("console.analytics.branches.branch"),
+            cell: (b) => {
+              const node = scopes.find((s) => s.id === b.branchScopeId) ?? null;
+              return node ? (
+                <Button
+                  aria-label={t("console.analytics.branches.focus", { name: b.name })}
+                  className="h-auto min-h-9 px-0 font-medium"
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => setScope(node.path)}
+                >
+                  {b.name}
+                </Button>
+              ) : (
+                b.name
+              );
+            },
+          },
+          {
+            id: "activeAthletes",
+            header: t("console.analytics.kpi.activeAthletes"),
+            align: "end",
+            cell: (b) => f.value(b.activeAthletes),
+          },
+          {
+            id: "attendance30d",
+            header: t("console.analytics.kpi.attendance30d"),
+            align: "end",
+            cell: (b) => f.value(b.attendanceRate, "percent"),
+          },
+          {
+            id: "fill",
+            header: t("console.analytics.branches.fill"),
+            align: "end",
+            cell: (b) => f.value(b.rosterFill, "percent"),
+          },
+          ...(money
+            ? [
+                {
+                  id: "collected" as const,
+                  header: t("console.analytics.kpi.collectedThisMonth"),
+                  align: "end" as const,
+                  cell: (b: (typeof o.branches)[number]) =>
+                    f.value(b.collectedMinor, "money", o.currency),
+                },
+              ]
+            : []),
+          ...(money
+            ? [
+                {
+                  id: "overdue" as const,
+                  header: t("console.analytics.kpi.overdue"),
+                  align: "end" as const,
+                  cell: (b: (typeof o.branches)[number]) => (
+                    <span className={b.overdueMinor ? "text-danger" : undefined}>
+                      {f.value(b.overdueMinor, "money", o.currency)}
+                    </span>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
     </Panel>
   );
 }

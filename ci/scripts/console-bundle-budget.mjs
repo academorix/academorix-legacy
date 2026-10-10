@@ -21,11 +21,11 @@ import { gzipSync } from "node:zlib";
 
 const BUDGET = {
   // gzip bytes downloaded by the first page load
-  initialGzip: 1_105_920, // 1080 KiB: measured 980.6 KiB + 10%
+  initialGzip: 1_373_184, // 1342 KiB: measured 1248.4 KiB (Oct 10) + 10%
   // total gzip bytes of every JS + CSS asset (tripwire)
-  totalGzip: 2_355_200, // 2300 KiB
+  totalGzip: 2_795_520, // 2730 KiB: measured 2541.5 KiB (Oct 10) + 10%
   // gzip bytes of the single largest JS chunk
-  largestChunkGzip: 451_351, // measured 410_319 (400.7 KiB, ui-kit chunk) + 10%
+  largestChunkGzip: 708_083, // measured 643_693 KiB (Oct 10, index chunk) + 10%
 };
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");

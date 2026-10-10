@@ -22,11 +22,12 @@ import {
 } from "@academorix/domain";
 import { CircleCheck, Envelope, Persons, TriangleExclamation } from "@gravity-ui/icons";
 import { Kanban, useKanban, useKanbanColumn } from "@heroui-pro/react/kanban";
-import { Button, Chip, toast } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { notify } from "@/components/platform/notify";
 
 import { filterToggle, KpiStrip, MetricKpi } from "../analytics";
 import { Bound } from "../commerce/kit";
@@ -123,7 +124,7 @@ export function LeadsView() {
   const requestMove = (lead: LeadView, to: LeadStage) => {
     if (lead.stage === to) return false;
     if (!lead.can.edit) {
-      toast.danger("Your role can't move leads.");
+      notify.danger("Your role can't move leads.");
       return false;
     }
     const why = checkLeadMove(lead, to, {
@@ -131,7 +132,7 @@ export function LeadsView() {
       lostReason: to === "lost" ? "other" : null,
     });
     if (why) {
-      toast.danger(why);
+      notify.danger(why);
       return false;
     }
     if (to === "lost") {
@@ -558,14 +559,14 @@ function MessageLeads({
                   channel,
                   body: body.trim(),
                 });
-                toast.success(
+                notify.success(
                   `Sent to ${plural(r.sent.length, "lead")}${r.skipped.length ? ` · ${r.skipped.length} skipped` : ""}`,
                 );
                 setBody("");
                 setShown(false);
                 onOpenChange(false);
               } catch (err) {
-                toast.danger(errorMessage(err));
+                notify.danger(errorMessage(err));
               }
             }}
           >

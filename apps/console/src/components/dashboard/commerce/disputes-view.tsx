@@ -12,7 +12,7 @@ import {
   type EvidenceKind,
 } from "@academorix/domain";
 import { CircleCheck, CircleDashed, Plus } from "@gravity-ui/icons";
-import { toast } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
@@ -39,7 +39,6 @@ import {
   NoAccess,
   PermButton,
   runBulk,
-  toastError,
   UrgencyPill,
   useCommerceCan,
 } from "./kit";
@@ -247,12 +246,12 @@ function DisputeDetail({ id }: { id: string | undefined }) {
         kind: kind as EvidenceKind,
         name: name.trim(),
       });
-      toast.success("Evidence added");
+      notify.success("Evidence added");
       setName("");
       setKind(null);
     } catch (err) {
       setErrors(fieldErrors(err));
-      toastError(err);
+      notify.apiError(err);
     }
   };
 
@@ -280,11 +279,11 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                   onPress: async () => {
                     try {
                       await submit.mutateAsync({ disputeId: d.id as DisputeId });
-                      toast.success("Evidence submitted", {
+                      notify.success("Evidence submitted", {
                         description: "The dispute is now under review.",
                       });
                     } catch (e) {
-                      toastError(e, "Couldn't submit");
+                      notify.apiError(e);
                     }
                   },
                 }

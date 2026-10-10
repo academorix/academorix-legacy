@@ -13,7 +13,7 @@ import {
 import type { Id, SessionPhase } from "@academorix/domain";
 import { formatMoney } from "@academorix/domain";
 import { CircleCheck, CreditCard, PersonPlus, ShieldExclamation, Ticket } from "@gravity-ui/icons";
-import { Button, Chip, toast } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -25,6 +25,7 @@ import { PageShell } from "../layout";
 import { plural } from "../labels";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { ArrivalPill, timeOf, useDeskCan } from "./kit";
+import { notify } from "@/components/platform/notify";
 
 /*
  * /front-desk — Reception. Today's board: every session's arrivals on guardian safety's
@@ -192,11 +193,11 @@ function SessionCard({
   const mark = async (ids: readonly string[], stage: "arrived" | "checked_in") => {
     try {
       await checkIn.mutateAsync({ eventId: s.eventId, athleteIds: ids as Id<"athlete">[], stage });
-      toast.success(stage === "arrived" ? "Marked arrived" : "Checked in", {
+      notify.success(stage === "arrived" ? "Marked arrived" : "Checked in", {
         description: `${plural(ids.length, "athlete")} · ${s.title}`,
       });
     } catch (e) {
-      toast.danger("Couldn't check in", { description: errorText(e) });
+      notify.danger("Couldn't check in", { description: errorText(e) });
     }
   };
   const waiting = s.arrivals.filter((a) => a.state === "arrived");
@@ -307,9 +308,9 @@ function WalkIns({
         athleteIds: [m.id as Id<"athlete">],
         stage: "checked_in",
       });
-      toast.success(`${m.name.split(" ")[0]} checked in`, { description: m.todaySession.title });
+      notify.success(`${m.name.split(" ")[0]} checked in`, { description: m.todaySession.title });
     } catch (e) {
-      toast.danger("Couldn't check in", { description: errorText(e) });
+      notify.danger("Couldn't check in", { description: errorText(e) });
     }
   };
   const canCheckInFor = (m: WalkInMatch) =>
@@ -458,13 +459,13 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
       });
       setResult(r);
       if (r.outcome === "released")
-        toast.success(`${r.athleteName ?? "Athlete"} released`, { description: r.reason });
+        notify.success(`${r.athleteName ?? "Athlete"} released`, { description: r.reason });
       else
-        toast.danger("Pickup blocked", {
+        notify.danger("Pickup blocked", {
           description: r.alerted ? `${r.reason} — the lead was alerted` : r.reason,
         });
     } catch (e) {
-      toast.danger("Couldn't verify", { description: errorText(e) });
+      notify.danger("Couldn't verify", { description: errorText(e) });
     }
   };
 

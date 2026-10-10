@@ -19,7 +19,7 @@ import {
   type Id,
 } from "@academorix/domain";
 import { CircleCheck, CircleXmark, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, Input, Table, TextField, toast } from "@heroui/react";
+import { Button, Card, Chip, Input, TextField } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
@@ -28,9 +28,13 @@ import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../draw
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { PageShell, PageTabs } from "../layout";
+import { notify } from "@/components/platform/notify";
+import { SummaryTable } from "@/components/platform/summary-table";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { BandChip, PickSelect, Sparkline, TrendMark } from "./kit";
 import { FromTo } from "../from-to";
+import { ResourceTable, useResource, type ResourceColumn } from "../crud";
+import { ALL } from "../filters";
 
 /*
  * Development → Performance tests
@@ -176,56 +180,45 @@ function BoardTable({ board }: { board: TeamTestBoard }) {
           <EmptyNote title="No athletes on this team" />
         </Card>
       ) : (
-        <Table>
-          <Table.ScrollContainer>
-            <Table.Content
-              aria-label={`${board.team.name} latest results`}
-              className="min-w-[760px]"
-            >
-              <Table.Header>
-                <Table.Column isRowHeader>Athlete</Table.Column>
-                {board.tests.map((t) => (
-                  <Table.Column key={t.key}>{t.label}</Table.Column>
-                ))}
-              </Table.Header>
-              <Table.Body>
-                {board.rows.map((r) => (
-                  <Table.Row key={r.athleteId} id={r.athleteId}>
-                    <Table.Cell>
-                      <Link
-                        className="font-semibold hover:underline"
-                        to={`athletes/${r.athleteId}`}
-                      >
-                        {r.name}
-                      </Link>
-                      <span className="type-small block text-muted">
-                        {r.age} · {r.gender === "female" ? "F" : "M"}
-                      </span>
-                    </Table.Cell>
-                    {board.tests.map((t) => {
-                      const c = r.cells[t.key];
-                      return (
-                        <Table.Cell key={t.key}>
-                          {c && c.latest !== null ? (
-                            <span className="flex flex-col items-start gap-1">
-                              <span className="flex items-center gap-1.5 font-medium tabular-nums">
-                                {c.formatted}
-                                <TrendMark direction={c.trend} />
-                              </span>
-                              <BandChip band={c.band} percentile={c.percentile} />
-                            </span>
-                          ) : (
-                            <span className="type-small text-muted">Not tested</span>
-                          )}
-                        </Table.Cell>
-                      );
-                    })}
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Content>
-          </Table.ScrollContainer>
-        </Table>
+        <SummaryTable
+          caption={`${board.team.name} latest results`}
+          getRowId={(r) => r.athleteId}
+          rows={board.rows}
+          columns={[
+            {
+              id: "athlete",
+              header: "Athlete",
+              cell: (r) => (
+                <>
+                  <Link className="font-semibold hover:underline" to={`athletes/${r.athleteId}`}>
+                    {r.name}
+                  </Link>
+                  <span className="type-small block text-muted">
+                    {r.age} · {r.gender === "female" ? "F" : "M"}
+                  </span>
+                </>
+              ),
+            },
+            ...board.tests.map((t) => ({
+              id: t.key,
+              header: t.label,
+              cell: (r: (typeof board.rows)[number]) => {
+                const c = r.cells[t.key];
+                return c && c.latest !== null ? (
+                  <span className="flex flex-col items-start gap-1">
+                    <span className="flex items-center gap-1.5 font-medium tabular-nums">
+                      {c.formatted}
+                      <TrendMark direction={c.trend} />
+                    </span>
+                    <BandChip band={c.band} percentile={c.percentile} />
+                  </span>
+                ) : (
+                  <span className="type-small text-muted">Not tested</span>
+                );
+              },
+            })),
+          ]}
+        />
       )}
     </div>
   );
@@ -236,54 +229,83 @@ function BoardTable({ board }: { board: TeamTestBoard }) {
 function Sessions({ teamId }: { teamId: Id<"team"> | null }) {
   const q = useTestSessions(teamId ?? undefined);
   const navigate = useNavigate();
+  const sessions = useResource({
+    noun: "session",
+    plural: "sessions",
+    module: "M11",
+    list: q,
+  });
+
   if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
   if (q.isPending) return <RowsSkeleton label="Loading sessions" rows={5} />;
-  if (q.data.length === 0)
-    return (
-      <Card>
-        <EmptyNote title="No testing sessions yet">
-          Record the first battery for this team.
-        </EmptyNote>
-      </Card>
-    );
+
+  const columns: readonly ResourceColumn<(typeof q.data)[number]>[] = [
+    {
+      id: "title",
+      header: "Session",
+      isPrimary: true,
+      minWidth: 180,
+      value: (s) => s.title,
+      cell: (s) => (
+        <span>
+          <span className="block font-semibold">{s.title}</span>
+          <span className="type-small block text-muted">{s.team.name}</span>
+        </span>
+      ),
+    },
+    {
+      id: "date",
+      header: "Date",
+      sortable: true,
+      card: "field",
+      value: (s) => formatDate(s.testedOn),
+    },
+    {
+      id: "tests",
+      header: "Tests",
+      card: "field",
+      value: (s) =>
+        s.testKeys
+          .map((k) => PERFORMANCE_TESTS[k as keyof typeof PERFORMANCE_TESTS]?.short ?? k)
+          .join(" · "),
+    },
+    {
+      id: "athletes",
+      header: "Athletes",
+      align: "end",
+      card: "field",
+      value: (s) => s.athletes,
+    },
+    {
+      id: "pbs",
+      header: "PBs",
+      align: "end",
+      card: "field",
+      value: (s) => s.personalBests,
+    },
+    {
+      id: "recordedBy",
+      header: "Recorded by",
+      card: "field",
+      value: (s) => s.recordedByName,
+    },
+  ];
+
   return (
-    <Table>
-      <Table.ScrollContainer>
-        <Table.Content
-          aria-label="Testing sessions"
-          className="min-w-[640px]"
-          onRowAction={(k) => void navigate(`sessions/${String(k)}`)}
-        >
-          <Table.Header>
-            <Table.Column isRowHeader>Session</Table.Column>
-            <Table.Column>Date</Table.Column>
-            <Table.Column>Tests</Table.Column>
-            <Table.Column>Athletes</Table.Column>
-            <Table.Column>PBs</Table.Column>
-            <Table.Column>Recorded by</Table.Column>
-          </Table.Header>
-          <Table.Body>
-            {q.data.map((s) => (
-              <Table.Row key={s.id} id={s.id}>
-                <Table.Cell>
-                  <span className="font-semibold">{s.title}</span>
-                  <span className="type-small block text-muted">{s.team.name}</span>
-                </Table.Cell>
-                <Table.Cell>{formatDate(s.testedOn)}</Table.Cell>
-                <Table.Cell>
-                  {s.testKeys
-                    .map((k) => PERFORMANCE_TESTS[k as keyof typeof PERFORMANCE_TESTS]?.short ?? k)
-                    .join(" · ")}
-                </Table.Cell>
-                <Table.Cell className="tabular-nums">{s.athletes}</Table.Cell>
-                <Table.Cell className="tabular-nums">{s.personalBests}</Table.Cell>
-                <Table.Cell>{s.recordedByName}</Table.Cell>
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Content>
-      </Table.ScrollContainer>
-    </Table>
+    <ResourceTable
+      ariaLabel="Testing sessions"
+      columns={columns}
+      csvFilename="performance-sessions"
+      getRowId={(s) => s.id}
+      empty={{
+        title: "No testing sessions yet",
+        description: "Record the first battery for this team.",
+      }}
+      resource={sessions}
+      selectable={false}
+      search={false}
+      onView={(s) => void navigate(`sessions/${s.id}`)}
+    />
   );
 }
 
@@ -331,50 +353,41 @@ function SessionDetail({ s }: { s: TestSessionDetail }) {
             { label: "Tests", value: tests.map((t) => t.short).join(" · ") },
           ]}
         />
-        <Table>
-          <Table.ScrollContainer>
-            <Table.Content aria-label="Results" className="min-w-[640px]">
-              <Table.Header>
-                <Table.Column isRowHeader>Athlete</Table.Column>
-                {tests.map((t) => (
-                  <Table.Column key={t.key}>{t.short}</Table.Column>
-                ))}
-              </Table.Header>
-              <Table.Body>
-                {ids.map((id) => (
-                  <Table.Row key={id} id={id}>
-                    <Table.Cell>
-                      {byAthlete.get(id)?.name ??
-                        s.results.find((r) => r.athleteId === id)?.athleteName}
-                    </Table.Cell>
-                    {tests.map((t) => {
-                      const r = s.results.find((x) => x.athleteId === id && x.testKey === t.key);
-                      return (
-                        <Table.Cell key={t.key}>
-                          {r ? (
-                            <span className="flex flex-col items-start gap-1">
-                              <span className="font-medium tabular-nums">
-                                {r.formatted}
-                                {r.pb ? (
-                                  <Chip className="ms-1.5" color="success" size="sm" variant="soft">
-                                    <Chip.Label>PB</Chip.Label>
-                                  </Chip>
-                                ) : null}
-                              </span>
-                              <BandChip band={r.band} percentile={r.percentile} />
-                            </span>
-                          ) : (
-                            <span className="type-small text-muted">—</span>
-                          )}
-                        </Table.Cell>
-                      );
-                    })}
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Content>
-          </Table.ScrollContainer>
-        </Table>
+        <SummaryTable
+          caption="Results"
+          getRowId={(id) => id}
+          rows={ids}
+          columns={[
+            {
+              id: "athlete",
+              header: "Athlete",
+              cell: (id) =>
+                byAthlete.get(id)?.name ?? s.results.find((r) => r.athleteId === id)?.athleteName,
+            },
+            ...tests.map((t) => ({
+              id: t.key,
+              header: t.short,
+              cell: (id: string) => {
+                const r = s.results.find((x) => x.athleteId === id && x.testKey === t.key);
+                return r ? (
+                  <span className="flex flex-col items-start gap-1">
+                    <span className="font-medium tabular-nums">
+                      {r.formatted}
+                      {r.pb ? (
+                        <Chip className="ms-1.5" color="success" size="sm" variant="soft">
+                          <Chip.Label>PB</Chip.Label>
+                        </Chip>
+                      ) : null}
+                    </span>
+                    <BandChip band={r.band} percentile={r.percentile} />
+                  </span>
+                ) : (
+                  <span className="type-small text-muted">—</span>
+                );
+              },
+            })),
+          ]}
+        />
       </div>
     </ResourceDrawer>
   );
@@ -508,12 +521,12 @@ function SuggestionRow({ s }: { s: PbSuggestionView }) {
         decision,
         note: decision === "reject" ? note : undefined,
       });
-      toast.success(
+      notify.success(
         decision === "approve" ? `${s.athleteName}'s card updated` : "Suggestion rejected",
       );
       setRejecting(false);
     } catch (e) {
-      toast.danger(e instanceof Error ? e.message : "Couldn't save");
+      notify.danger(e instanceof Error ? e.message : "Couldn't save");
     }
   };
   return (
@@ -618,34 +631,53 @@ function Norms() {
             peers
             {q.data.test.lowerIsBetter ? " (so the P90 time is the fastest)" : ""}.
           </p>
-          <Table>
-            <Table.ScrollContainer>
-              <Table.Content aria-label={`${q.data.test.label} norms`} className="min-w-[560px]">
-                <Table.Header>
-                  <Table.Column isRowHeader>Age</Table.Column>
-                  <Table.Column>P10</Table.Column>
-                  <Table.Column>P25</Table.Column>
-                  <Table.Column>P50</Table.Column>
-                  <Table.Column>P75</Table.Column>
-                  <Table.Column>P90</Table.Column>
-                </Table.Header>
-                <Table.Body>
-                  {q.data.rows
-                    .filter((r) => r.gender === gender)
-                    .map((r) => (
-                      <Table.Row key={r.age} id={String(r.age)}>
-                        <Table.Cell className="tabular-nums">{r.age}</Table.Cell>
-                        {([r.p10, r.p25, r.p50, r.p75, r.p90] as const).map((v, i) => (
-                          <Table.Cell key={i} className="tabular-nums">
-                            {formatTestValue(q.data.test, v)}
-                          </Table.Cell>
-                        ))}
-                      </Table.Row>
-                    ))}
-                </Table.Body>
-              </Table.Content>
-            </Table.ScrollContainer>
-          </Table>
+          <SummaryTable
+            caption={`${q.data.test.label} norms`}
+            getRowId={(r) => String(r.age)}
+            rows={q.data.rows.filter((r) => r.gender === gender)}
+            columns={[
+              {
+                id: "age",
+                header: "Age",
+                cell: (r) => <span className="tabular-nums">{r.age}</span>,
+              },
+              {
+                id: "p10",
+                header: "P10",
+                cell: (r) => (
+                  <span className="tabular-nums">{formatTestValue(q.data.test, r.p10)}</span>
+                ),
+              },
+              {
+                id: "p25",
+                header: "P25",
+                cell: (r) => (
+                  <span className="tabular-nums">{formatTestValue(q.data.test, r.p25)}</span>
+                ),
+              },
+              {
+                id: "p50",
+                header: "P50",
+                cell: (r) => (
+                  <span className="tabular-nums">{formatTestValue(q.data.test, r.p50)}</span>
+                ),
+              },
+              {
+                id: "p75",
+                header: "P75",
+                cell: (r) => (
+                  <span className="tabular-nums">{formatTestValue(q.data.test, r.p75)}</span>
+                ),
+              },
+              {
+                id: "p90",
+                header: "P90",
+                cell: (r) => (
+                  <span className="tabular-nums">{formatTestValue(q.data.test, r.p90)}</span>
+                ),
+              },
+            ]}
+          />
         </>
       )}
     </div>
@@ -870,7 +902,7 @@ export function RecordResultsRoute() {
           title: v.title.trim() || undefined,
           results: rows,
         });
-        toast.success(`${rows.length} results saved`, {
+        notify.success(`${rows.length} results saved`, {
           description: out.personalBests.length
             ? `${out.personalBests.length} personal best${out.personalBests.length === 1 ? "" : "s"}${
                 out.suggestions

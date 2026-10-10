@@ -42,6 +42,8 @@ coverage/
 # Secrets (never commit these)
 *.pem
 *.key
+*.p8
+*.p12
 secrets.json
 .encore/secrets.json
 

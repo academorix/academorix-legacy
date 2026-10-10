@@ -26,11 +26,12 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { ArrowUpRightFromSquare, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, Input, Table, TextField, toast } from "@heroui/react";
+import { Button, Card, Chip, Input, TextField, toast } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { SummaryTable } from "@/components/platform/summary-table";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -39,6 +40,7 @@ import { formatDate, formatTime } from "../format";
 import { PageShell, PageTabs, ViewSegment } from "../layout";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "../development/kit";
+import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 
 /*
  * Competition
@@ -81,6 +83,71 @@ export function CompetitionsView() {
   const rows = q.data ?? [];
   // Loading → skeleton; failed → "—".
   const figure = (v: number | null) => (q.data ? v : q.isPending ? undefined : null);
+
+  const list = useResource({
+    noun: "competition",
+    plural: "competitions",
+    module: "M11",
+    list: q,
+  });
+
+  const columns: readonly ResourceColumn<(typeof rows)[number]>[] = [
+    {
+      id: "name",
+      header: "Competition",
+      isPrimary: true,
+      minWidth: 200,
+      value: (c) => c.name,
+      cell: (c) => (
+        <span>
+          <span className="font-semibold">{c.name}</span>
+          <span className="type-small block text-muted">
+            {sport(c.sportKey).name} · {c.ageGroup} · {c.organiser}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "format",
+      header: "Format",
+      value: (c) => COMPETITION_FORMAT_LABEL[c.format],
+    },
+    {
+      id: "teams",
+      header: "Our teams",
+      value: (c) => c.ourTeams.map((t) => t.name).join(", "),
+    },
+    {
+      id: "played",
+      header: "Played",
+      align: "end",
+      value: (c) => `${c.played} / ${c.fixtures}`,
+    },
+    {
+      id: "position",
+      header: "Position",
+      align: "end",
+      value: (c) => c.ourPosition ?? "—",
+    },
+    {
+      id: "next",
+      header: "Next",
+      minWidth: 180,
+      value: (c) => (c.nextFixture ? whenLabel(c.nextFixture.startsAt) : null),
+      cell: (c) =>
+        c.nextFixture ? (
+          <span className="type-small">
+            {c.nextFixture.away
+              ? `${c.nextFixture.home.name} v ${c.nextFixture.away.name}`
+              : c.nextFixture.roundLabel}
+            <span className="block text-muted">{whenLabel(c.nextFixture.startsAt)}</span>
+          </span>
+        ) : (
+          <span className="type-small text-muted">—</span>
+        ),
+    },
+  ];
+
   return (
     <PageShell
       actions={
@@ -126,56 +193,16 @@ export function CompetitionsView() {
             <EmptyNote title="No competitions yet" />
           </Card>
         ) : (
-          <Table>
-            <Table.ScrollContainer>
-              <Table.Content
-                aria-label="Competitions"
-                className="min-w-[760px]"
-                onRowAction={(k) => void navigate(String(k))}
-              >
-                <Table.Header>
-                  <Table.Column isRowHeader>Competition</Table.Column>
-                  <Table.Column>Format</Table.Column>
-                  <Table.Column>Our teams</Table.Column>
-                  <Table.Column>Played</Table.Column>
-                  <Table.Column>Position</Table.Column>
-                  <Table.Column>Next</Table.Column>
-                </Table.Header>
-                <Table.Body>
-                  {rows.map((c) => (
-                    <Table.Row key={c.id} id={c.id}>
-                      <Table.Cell>
-                        <span className="font-semibold">{c.name}</span>
-                        <span className="type-small block text-muted">
-                          {sport(c.sportKey).name} · {c.ageGroup} · {c.organiser}
-                        </span>
-                      </Table.Cell>
-                      <Table.Cell>{COMPETITION_FORMAT_LABEL[c.format]}</Table.Cell>
-                      <Table.Cell>{c.ourTeams.map((t) => t.name).join(", ")}</Table.Cell>
-                      <Table.Cell className="tabular-nums">
-                        {c.played} / {c.fixtures}
-                      </Table.Cell>
-                      <Table.Cell className="tabular-nums">{c.ourPosition ?? "—"}</Table.Cell>
-                      <Table.Cell>
-                        {c.nextFixture ? (
-                          <span className="type-small">
-                            {c.nextFixture.away
-                              ? `${c.nextFixture.home.name} v ${c.nextFixture.away.name}`
-                              : c.nextFixture.roundLabel}
-                            <span className="block text-muted">
-                              {whenLabel(c.nextFixture.startsAt)}
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="type-small text-muted">—</span>
-                        )}
-                      </Table.Cell>
-                    </Table.Row>
-                  ))}
-                </Table.Body>
-              </Table.Content>
-            </Table.ScrollContainer>
-          </Table>
+          <ResourceTable
+            ariaLabel="Competitions"
+            columns={columns}
+            csvFilename="competitions"
+            empty={{ title: "No competitions yet" }}
+            getRowId={(c) => c.id}
+            onView={(c) => void navigate(c.id)}
+            resource={list}
+            selectable={false}
+          />
         )}
       </div>
     </PageShell>
@@ -359,77 +386,100 @@ function StandingsTable({ d }: { d: CompetitionDetail }) {
   const cfg = sport(d.competition.sportKey).competition;
   const rows = d.standings ?? [];
   const gala = d.competition.format === "gala";
-  return (
-    <div className="space-y-3">
-      <p className="type-small text-muted">
-        {d.rules.points}
-        {d.rules.tieBreakers.length ? ` · ties: ${d.rules.tieBreakers.join(", then ")}` : ""}
-      </p>
-      <Table>
-        <Table.ScrollContainer>
-          <Table.Content aria-label={`${d.competition.name} table`} className="min-w-[560px]">
-            <Table.Header>
-              <Table.Column isRowHeader>#</Table.Column>
-              <Table.Column>Team</Table.Column>
-              {gala ? (
-                <>
-                  <Table.Column>Swims</Table.Column>
-                  <Table.Column>Wins</Table.Column>
-                  <Table.Column>Points</Table.Column>
-                </>
-              ) : (
-                <>
-                  <Table.Column>P</Table.Column>
-                  <Table.Column>W</Table.Column>
-                  {cfg.points.draw !== null ? <Table.Column>D</Table.Column> : null}
-                  <Table.Column>L</Table.Column>
-                  <Table.Column>{cfg.forLabel}</Table.Column>
-                  <Table.Column>{cfg.againstLabel}</Table.Column>
-                  <Table.Column>+/−</Table.Column>
-                  <Table.Column>Pts</Table.Column>
-                  <Table.Column>Form</Table.Column>
-                </>
-              )}
-            </Table.Header>
-            <Table.Body>
-              {rows.map((r) => (
-                <StandingRow key={r.entryId} r={r} gala={gala} draws={cfg.points.draw !== null} />
-              ))}
-            </Table.Body>
-          </Table.Content>
-        </Table.ScrollContainer>
-      </Table>
-    </div>
-  );
-}
 
-function StandingRow({ r, gala, draws }: { r: StandingRowView; gala: boolean; draws: boolean }) {
-  return (
-    <Table.Row id={r.entryId} className={clsx(r.ours && "bg-(--accent)/5")}>
-      <Table.Cell className="tabular-nums">
-        {r.position}
-        {r.tied ? "=" : ""}
-      </Table.Cell>
-      <Table.Cell>
-        <Side name={r.name} ours={r.ours} />
-      </Table.Cell>
-      {gala ? (
-        <>
-          <Table.Cell className="tabular-nums">{r.played}</Table.Cell>
-          <Table.Cell className="tabular-nums">{r.firstPlaces}</Table.Cell>
-          <Table.Cell className="font-semibold tabular-nums">{r.points}</Table.Cell>
-        </>
-      ) : (
-        <>
-          <Table.Cell className="tabular-nums">{r.played}</Table.Cell>
-          <Table.Cell className="tabular-nums">{r.won}</Table.Cell>
-          {draws ? <Table.Cell className="tabular-nums">{r.drawn}</Table.Cell> : null}
-          <Table.Cell className="tabular-nums">{r.lost}</Table.Cell>
-          <Table.Cell className="tabular-nums">{r.for}</Table.Cell>
-          <Table.Cell className="tabular-nums">{r.against}</Table.Cell>
-          <Table.Cell className="tabular-nums">{r.diff > 0 ? `+${r.diff}` : r.diff}</Table.Cell>
-          <Table.Cell className="font-semibold tabular-nums">{r.points}</Table.Cell>
-          <Table.Cell>
+  const columns = gala
+    ? ([
+        {
+          id: "pos",
+          header: "#",
+          cell: (r: StandingRowView) => (
+            <>
+              {r.position}
+              {r.tied ? "=" : ""}
+            </>
+          ),
+        },
+        {
+          id: "team",
+          header: "Team",
+          cell: (r: StandingRowView) => <Side name={r.name} ours={r.ours} />,
+        },
+        {
+          id: "swims",
+          header: "Swims",
+          align: "end" as const,
+          cell: (r: StandingRowView) => r.played,
+        },
+        {
+          id: "wins",
+          header: "Wins",
+          align: "end" as const,
+          cell: (r: StandingRowView) => r.firstPlaces,
+        },
+        {
+          id: "pts",
+          header: "Points",
+          align: "end" as const,
+          cell: (r: StandingRowView) => <span className="font-semibold">{r.points}</span>,
+        },
+      ] as const)
+    : ([
+        {
+          id: "pos",
+          header: "#",
+          cell: (r: StandingRowView) => (
+            <>
+              {r.position}
+              {r.tied ? "=" : ""}
+            </>
+          ),
+        },
+        {
+          id: "team",
+          header: "Team",
+          cell: (r: StandingRowView) => <Side name={r.name} ours={r.ours} />,
+        },
+        { id: "p", header: "P", align: "end" as const, cell: (r: StandingRowView) => r.played },
+        { id: "w", header: "W", align: "end" as const, cell: (r: StandingRowView) => r.won },
+        ...(cfg.points.draw !== null
+          ? [
+              {
+                id: "d" as const,
+                header: "D",
+                align: "end" as const,
+                cell: (r: StandingRowView) => r.drawn,
+              },
+            ]
+          : []),
+        { id: "l", header: "L", align: "end" as const, cell: (r: StandingRowView) => r.lost },
+        {
+          id: "for",
+          header: cfg.forLabel,
+          align: "end" as const,
+          cell: (r: StandingRowView) => r.for,
+        },
+        {
+          id: "against",
+          header: cfg.againstLabel,
+          align: "end" as const,
+          cell: (r: StandingRowView) => r.against,
+        },
+        {
+          id: "diff",
+          header: "+/−",
+          align: "end" as const,
+          cell: (r: StandingRowView) => (r.diff > 0 ? `+${r.diff}` : r.diff),
+        },
+        {
+          id: "pts",
+          header: "Pts",
+          align: "end" as const,
+          cell: (r: StandingRowView) => <span className="font-semibold">{r.points}</span>,
+        },
+        {
+          id: "form",
+          header: "Form",
+          cell: (r: StandingRowView) => (
             <span className="flex gap-0.5" aria-label={`Form ${r.form.join(" ")}`}>
               {r.form.map((f, i) => (
                 <span
@@ -448,10 +498,23 @@ function StandingRow({ r, gala, draws }: { r: StandingRowView; gala: boolean; dr
                 </span>
               ))}
             </span>
-          </Table.Cell>
-        </>
-      )}
-    </Table.Row>
+          ),
+        },
+      ] as const);
+
+  return (
+    <div className="space-y-3">
+      <p className="type-small text-muted">
+        {d.rules.points}
+        {d.rules.tieBreakers.length ? ` · ties: ${d.rules.tieBreakers.join(", then ")}` : ""}
+      </p>
+      <SummaryTable
+        caption={`${d.competition.name} table`}
+        rows={rows}
+        getRowId={(r) => r.entryId}
+        columns={columns}
+      />
+    </div>
   );
 }
 
@@ -515,6 +578,79 @@ export function FixturesView() {
     oursOnly: false,
   });
   const navigate = useNavigate();
+
+  const rows = q.data ?? [];
+  const resource = useResource({
+    noun: "fixture",
+    plural: "fixtures",
+    module: "M11",
+    list: q,
+  });
+
+  const columns: readonly ResourceColumn<(typeof rows)[number]>[] = [
+    {
+      id: "fixture",
+      header: "Fixture",
+      isPrimary: true,
+      minWidth: 180,
+      value: (f) => (f.away ? `${f.home.name} v ${f.away.name}` : f.roundLabel),
+      cell: (f) =>
+        f.away ? (
+          <>
+            <Side name={f.home.name} ours={f.home.ours} /> <span className="text-muted">v</span>{" "}
+            <Side name={f.away.name} ours={f.away.ours} />
+          </>
+        ) : (
+          <span className="font-semibold">{f.roundLabel}</span>
+        ),
+    },
+    {
+      id: "competition",
+      header: "Competition",
+      minWidth: 160,
+      value: (f) => f.competitionName,
+      cell: (f) => (
+        <span>
+          {f.competitionName}
+          <span className="type-small block text-muted">{f.roundLabel}</span>
+        </span>
+      ),
+    },
+    {
+      id: "when",
+      header: "When",
+      minWidth: 140,
+      value: (f) => f.startsAt,
+      cell: (f) => whenLabel(f.startsAt),
+    },
+    {
+      id: "venue",
+      header: "Venue",
+      minWidth: 120,
+      value: (f) => f.venue,
+      cell: (f) => <span className="type-small">{f.venue}</span>,
+    },
+    {
+      id: "result",
+      header: "Result",
+      minWidth: 140,
+      value: (f) => f.scoreLabel ?? "",
+      cell: (f) => (
+        <span className="flex items-center gap-2">
+          <span className="font-semibold tabular-nums">
+            {f.scoreLabel ?? (f.status === "completed" ? "✓" : "")}
+          </span>
+          <OutcomeChip f={f} />
+          {f.status === "scheduled" && f.canEnterResult && Date.parse(f.startsAt) < Date.now() ? (
+            <Chip color="warning" size="sm" variant="soft">
+              <Chip.Label>Result due</Chip.Label>
+            </Chip>
+          ) : null}
+        </span>
+      ),
+    },
+  ];
+
   const filters = (
     <>
       <FilterSelect
@@ -533,6 +669,7 @@ export function FixturesView() {
       />
     </>
   );
+
   return (
     <PageShell
       description="Every fixture and result. Coaches enter scores and scorers (or gala times) — the schedule's match event and the table update with them."
@@ -555,66 +692,22 @@ export function FixturesView() {
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : q.isPending ? (
           <RowsSkeleton label="Loading fixtures" rows={8} />
-        ) : q.data.length === 0 ? (
+        ) : rows.length === 0 ? (
           <Card>
             <EmptyNote title={when === "upcoming" ? "No fixtures to come" : "No results yet"} />
           </Card>
         ) : (
-          <Table>
-            <Table.ScrollContainer>
-              <Table.Content
-                aria-label="Fixtures"
-                className="min-w-[760px]"
-                onRowAction={(k) => void navigate(String(k))}
-              >
-                <Table.Header>
-                  <Table.Column isRowHeader>Fixture</Table.Column>
-                  <Table.Column>Competition</Table.Column>
-                  <Table.Column>When</Table.Column>
-                  <Table.Column>Venue</Table.Column>
-                  <Table.Column>Result</Table.Column>
-                </Table.Header>
-                <Table.Body>
-                  {q.data.map((f) => (
-                    <Table.Row key={f.id} id={f.id}>
-                      <Table.Cell>
-                        {f.away ? (
-                          <>
-                            <Side name={f.home.name} ours={f.home.ours} />{" "}
-                            <span className="text-muted">v</span>{" "}
-                            <Side name={f.away.name} ours={f.away.ours} />
-                          </>
-                        ) : (
-                          <span className="font-semibold">{f.roundLabel}</span>
-                        )}
-                      </Table.Cell>
-                      <Table.Cell>
-                        {f.competitionName}
-                        <span className="type-small block text-muted">{f.roundLabel}</span>
-                      </Table.Cell>
-                      <Table.Cell>{whenLabel(f.startsAt)}</Table.Cell>
-                      <Table.Cell className="type-small">{f.venue}</Table.Cell>
-                      <Table.Cell>
-                        <span className="flex items-center gap-2">
-                          <span className="font-semibold tabular-nums">
-                            {f.scoreLabel ?? (f.status === "completed" ? "✓" : "")}
-                          </span>
-                          <OutcomeChip f={f} />
-                          {f.status === "scheduled" &&
-                          f.canEnterResult &&
-                          Date.parse(f.startsAt) < Date.now() ? (
-                            <Chip color="warning" size="sm" variant="soft">
-                              <Chip.Label>Result due</Chip.Label>
-                            </Chip>
-                          ) : null}
-                        </span>
-                      </Table.Cell>
-                    </Table.Row>
-                  ))}
-                </Table.Body>
-              </Table.Content>
-            </Table.ScrollContainer>
-          </Table>
+          <ResourceTable
+            ariaLabel="Fixtures"
+            columns={columns}
+            csvFilename="fixtures"
+            empty={{ title: when === "upcoming" ? "No fixtures to come" : "No results yet" }}
+            getRowId={(f) => f.id}
+            onView={(f) => void navigate(f.id)}
+            resource={resource}
+            searchPlaceholder="Fixture, competition or venue"
+            selectable={false}
+          />
         )}
       </div>
     </PageShell>

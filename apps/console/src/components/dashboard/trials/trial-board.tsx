@@ -14,11 +14,12 @@ import {
 import { ageGroupFor } from "@academorix/domain";
 import { Calendar, Lock, Person } from "@gravity-ui/icons";
 import { Kanban, useKanbanCardPlaceholder } from "@heroui-pro/react/kanban";
-import { AlertDialog, Button, Label, TextArea, TextField, toast } from "@heroui/react";
+import { AlertDialog, Button, Label, TextArea, TextField } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { isTextDropItem, useDragAndDrop, type DropItem } from "react-aria-components";
 
+import { notify } from "@/components/platform/notify";
 import { errorMessage } from "../crud";
 import { formatShortDate, formatTimeRange } from "../format";
 import { ToneChip, type ChipTone } from "../tone-chip";
@@ -128,20 +129,20 @@ export function TrialStageBoard({
     try {
       if (move.kind === "attend") {
         await attend.mutateAsync({ candidateId: c.id, attended: true });
-        toast.success("Marked attended", { description: `${c.child.firstName} · ${c.teamName}` });
+        notify.success("Marked attended", { description: `${c.child.firstName} · ${c.teamName}` });
       } else if (move.kind === "decide") {
         await decide.mutateAsync({
           candidateId: c.id,
           decision: move.decision,
           note: note?.trim() || null,
         });
-        toast.success(`Outcome saved: ${TRIAL_STAGE_LABEL[move.decision]}`, {
+        notify.success(`Outcome saved: ${TRIAL_STAGE_LABEL[move.decision]}`, {
           description: `${c.child.firstName} ${c.child.lastName}`,
         });
       }
     } catch (e) {
       rollback();
-      toast.danger("Couldn't move the card", { description: errorMessage(e) });
+      notify.danger("Couldn't move the card", { description: errorMessage(e) });
     }
   };
 
@@ -153,7 +154,7 @@ export function TrialStageBoard({
       const move = plan(c, to);
       if (move.kind === "none") continue;
       if (move.kind === "blocked") {
-        toast.warning(`Can't move ${c.child.firstName} to ${TRIAL_STAGE_LABEL[to]}`, {
+        notify.warning(`Can't move ${c.child.firstName} to ${TRIAL_STAGE_LABEL[to]}`, {
           description: move.why,
         });
         continue;
@@ -168,11 +169,11 @@ export function TrialStageBoard({
     setConverting(c.id);
     try {
       await convert.mutateAsync({ candidateId: c.id });
-      toast.success("Registration request filed", {
+      notify.success("Registration request filed", {
         description: `${c.child.firstName} ${c.child.lastName} · ${c.teamName}`,
       });
     } catch (e) {
-      toast.danger("Couldn't convert", { description: errorMessage(e) });
+      notify.danger("Couldn't convert", { description: errorMessage(e) });
     } finally {
       setConverting(null);
     }

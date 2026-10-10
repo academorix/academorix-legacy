@@ -5,11 +5,11 @@ import {
   type CalendarProvider,
   type Id,
 } from "@academorix/domain";
-import { Button, Chip, Label, Switch, toast } from "@heroui/react";
+import { Button, Chip, Label, Switch } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { describeError } from "../refine/http-error";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../settings/kit";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { useScheduleCommand, useSync } from "./data";
@@ -44,8 +44,8 @@ function useOAuthReturn(onReturn: () => void) {
     if (!returned) return;
     const known = CALENDAR_PROVIDERS.find((x) => x === provider);
     const label = known ? PROVIDER_LABEL[known] : "Calendar";
-    if (error) toast.danger(`${label}: ${returnError(error)}`);
-    else toast.success(`${label} connected`);
+    if (error) notify.danger(`${label}: ${returnError(error)}`);
+    else notify.success(`${label} connected`);
     onReturn();
     setParams(
       (p) => {
@@ -105,9 +105,9 @@ export function CalendarSyncSettingsPage() {
         window.location.assign(consent);
         return;
       }
-      toast.success(ok);
+      notify.success(ok);
     } catch (e) {
-      toast.danger(describeError(e));
+      notify.apiError(e);
     }
   };
 

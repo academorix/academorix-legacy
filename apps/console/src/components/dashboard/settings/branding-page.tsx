@@ -29,8 +29,8 @@ import {
   parseColor,
   Switch,
   TextField,
-  toast,
 } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { ArrowRotateLeft } from "@gravity-ui/icons";
 import { motion, useReducedMotion } from "motion/react";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -154,7 +154,7 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
       { theme: toWire(draft) },
       {
         onSuccess: () => {
-          toast.success(t("theming.branding.saved"));
+          notify.success(t("theming.branding.saved"));
           track("branding_saved", {
             has_logo_dark: !!draft.logo.dark,
             radius: draft.radius,
@@ -172,7 +172,7 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
                 subject: d.field as FindingSubject,
               })),
             );
-          toast.danger(t("theming.branding.saveFailed"));
+          notify.danger(t("theming.branding.saveFailed"));
         },
       },
     );
@@ -351,7 +351,7 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
         onConfirm={() =>
           save.mutateAsync({ theme: null }).then(() => {
             setDraft(EMPTY_TENANT_THEME);
-            toast.success(t("theming.branding.saved"));
+            notify.success(t("theming.branding.saved"));
           })
         }
         onOpenChange={setConfirmReset}

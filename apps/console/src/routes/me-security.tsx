@@ -5,12 +5,13 @@ import {
   type SessionSummary,
 } from "@academorix/identity";
 import { Display, Fingerprint, ShieldCheck, TrashBin } from "@gravity-ui/icons";
-import { Button, Card, Chip, Input, Label, Spinner, TextField, toast } from "@heroui/react";
+import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { BackupCodes } from "@/components/auth/backup-codes";
+import { notify } from "@/components/platform/notify";
 import { OtpField } from "@/components/auth/otp-field";
 import { PageShell } from "@/components/dashboard/layout";
 import { PasswordField } from "@/components/password-field";
@@ -101,13 +102,13 @@ function PasskeysCard() {
     setBusy(true);
     try {
       await identity.registerPasskey(name.trim() ? { name: name.trim() } : undefined);
-      toast.success(t("auth.security.passkeyAdded"));
+      notify.success(t("auth.security.passkeyAdded"));
       setAdding(false);
       setName("");
       await qc.invalidateQueries({ queryKey: KEYS.passkeys });
     } catch (err) {
       // Say why, with the WebAuthn name (a wrong RP id shows as SecurityError).
-      toast.danger(t(`auth.passkey.error.${passkeyErrorName(err)}`));
+      notify.danger(t(`auth.passkey.error.${passkeyErrorName(err)}`));
     } finally {
       setBusy(false);
     }
@@ -116,10 +117,10 @@ function PasskeysCard() {
   async function remove(p: PasskeySummary) {
     try {
       await identity.removePasskey(p.id);
-      toast.success(t("auth.security.passkeyRemoved"));
+      notify.success(t("auth.security.passkeyRemoved"));
       await qc.invalidateQueries({ queryKey: KEYS.passkeys });
     } catch {
-      toast.danger(t("auth.security.error"));
+      notify.danger(t("auth.security.error"));
     }
   }
 
@@ -231,7 +232,7 @@ function TwoFactorCard() {
         setFlow({ kind: "scan", uri: r.totpURI, secret, qr: null, codes: r.backupCodes });
       } else if (flow.action === "disable") {
         await identity.disableTwoFactor({ password });
-        toast.success(t("auth.security.twoFactorOff"));
+        notify.success(t("auth.security.twoFactorOff"));
         reset();
         await qc.invalidateQueries({ queryKey: KEYS.session });
       } else {
@@ -258,7 +259,7 @@ function TwoFactorCard() {
     setError(null);
     try {
       await identity.confirmTwoFactor({ code });
-      toast.success(t("auth.security.twoFactorOn"));
+      notify.success(t("auth.security.twoFactorOn"));
       setFlow({ kind: "codes", codes: flow.codes });
       setCode("");
       await qc.invalidateQueries({ queryKey: KEYS.session });
@@ -387,17 +388,17 @@ function SessionsCard() {
       await identity.revokeSession(s.sessionId);
       await qc.invalidateQueries({ queryKey: KEYS.sessions });
     } catch {
-      toast.danger(t("auth.security.error"));
+      notify.danger(t("auth.security.error"));
     }
   }
 
   async function revokeOthers() {
     try {
       await identity.revokeOtherSessions();
-      toast.success(t("auth.security.signedOutOthers"));
+      notify.success(t("auth.security.signedOutOthers"));
       await qc.invalidateQueries({ queryKey: KEYS.sessions });
     } catch {
-      toast.danger(t("auth.security.error"));
+      notify.danger(t("auth.security.error"));
     }
   }
 

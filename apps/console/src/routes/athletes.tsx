@@ -1,10 +1,10 @@
 import { ApiError, isApiError } from "@academorix/api";
 import { useAdminPlans, useAdminTeams, useCreateAthlete } from "@academorix/api/react";
 import { fullName, type FieldError } from "@academorix/domain";
-import { toast } from "@heroui/react";
 import { useMemo, useRef } from "react";
 
 import { AthleteProfileRoute } from "@/components/dashboard/athletes/athlete-profile";
+import { notify } from "@/components/platform/notify";
 import { ImportAthletesRoute } from "@/components/dashboard/athletes/import-flow";
 import { buildRegisterFlow, toDraft } from "@/components/dashboard/athletes/register-flow";
 import { TransferRoute } from "@/components/dashboard/athletes/transfer-flow";
@@ -45,7 +45,7 @@ export function RegisterAthleteRoute() {
             // One key per registration: a retry after a network failure can't register twice.
             idempotencyKey: v.idempotencyKey,
           });
-          toast.success(`${fullName(r.athlete)} registered`, {
+          notify.success(`${fullName(r.athlete)} registered`, {
             description: r.invoice ? `First invoice ${r.invoice.number} issued` : undefined,
           });
           return { to: `/athletes/${r.athlete.id}` };

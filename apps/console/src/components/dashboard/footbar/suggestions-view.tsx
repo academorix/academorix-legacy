@@ -1,11 +1,12 @@
 import { isApiError, type SuggestionView } from "@academorix/api";
 import { useAttributeSuggestions, useDecideSuggestion } from "@academorix/api/react";
 import { ArrowRight, Check, CircleInfo } from "@gravity-ui/icons";
-import { Button, Label, TextArea, TextField, toast } from "@heroui/react";
+import { Button, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { formatDate } from "../format";
+import { notify } from "@/components/platform/notify";
 import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { SuggestionChip } from "./chips";
 
@@ -121,14 +122,14 @@ function SuggestionRow({
         note: decision === "reject" ? note.trim() || undefined : undefined,
       });
       if (decision === "approve") {
-        toast.success(APPROVED_COPY);
+        notify.success(APPROVED_COPY);
         onApproved?.();
       } else {
-        toast.success(`Suggestion for ${s.athleteName} rejected`);
+        notify.success(`Suggestion for ${s.athleteName} rejected`);
       }
       setRejecting(false);
     } catch (e) {
-      toast.danger(isApiError(e) ? e.message : "Couldn't record the decision");
+      notify.danger(isApiError(e) ? e.message : "Couldn't record the decision");
     }
   };
 

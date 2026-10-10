@@ -1,0 +1,23 @@
+{
+  "name": "loop-phase3-herooui-adoption",
+  "description": "Phase 1 HeroUI Pro Native adoption: MorphButton + SwipeableRow migrations",
+  "verify": ["pnpm verify"],
+  "reviewer": "platform-reviewer",
+  "waves": [
+    {
+      "name": "backend-fixes",
+      "agent": "service-builder",
+      "briefs": ["docs/briefs/050.1-fix-backend-tests.md"]
+    },
+    {
+      "name": "herooui-morph-buttons",
+      "agent": "mobile-builder",
+      "briefs": ["docs/briefs/051/3.1-heroui-morph-button.md"]
+    },
+    {
+      "name": "herooui-swipeable-rows",
+      "agent": "mobile-builder",
+      "briefs": ["docs/briefs/051/3.2-heroui-swipeable-row.md"]
+    }
+  ]
+}

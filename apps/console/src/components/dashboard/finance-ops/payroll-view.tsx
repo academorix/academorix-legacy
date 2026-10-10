@@ -30,7 +30,7 @@ import {
   type PayAdjustmentKind,
   type PayRunId,
 } from "@academorix/domain";
-import { Button, Chip, toast } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
@@ -38,6 +38,7 @@ import { ModuleChip, ResourceTable, useResource, type ResourceColumn } from "../
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
+import { notify } from "@/components/platform/notify";
 import { PageShell, PageTabs } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
@@ -541,7 +542,7 @@ export function PrepareRunRoute() {
       size="lg"
       onSubmit={async (v) => {
         const run = await prepare.mutateAsync({ month: v.month, idempotencyKey: v.idempotencyKey });
-        toast.success(`${run.number} prepared`, {
+        notify.success(`${run.number} prepared`, {
           description: `${run.headcount} people · net ${money(run.net)}`,
         });
         return { to: `${BASE}/runs/${run.id}` };
@@ -603,7 +604,7 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
         label: v.label.trim(),
         amountMinor: v.amountMinor!,
       });
-      toast.success("Adjustment added");
+      notify.success("Adjustment added");
       setV({ staffId: v.staffId, kind: "bonus", label: "", amountMinor: null });
       setKey(newIdempotencyKey());
     } catch (err) {
@@ -683,7 +684,7 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
     try {
       const f = await exportRun.mutateAsync({ runId: r.id, format });
       downloadText(f.filename, f.content, f.contentType);
-      toast.success(format === "wps_sif" ? "WPS file downloaded" : "Bank file downloaded", {
+      notify.success(format === "wps_sif" ? "WPS file downloaded" : "Bank file downloaded", {
         description: `${f.filename} — upload it to the bank portal, then mark the run paid.`,
       });
     } catch (e) {
@@ -693,7 +694,7 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     try {
       await fn();
-      toast.success(ok);
+      notify.success(ok);
     } catch (e) {
       toastError(e);
     }
@@ -1087,7 +1088,7 @@ function ProfileRoute({ edit }: { edit: boolean }) {
             : {}),
           ...(v.wpsPersonId.trim() ? { wpsPersonId: v.wpsPersonId.trim() } : {}),
         });
-        toast.success(edit ? "Pay profile saved" : "Pay profile added", {
+        notify.success(edit ? "Pay profile saved" : "Pay profile added", {
           description: saved.bank
             ? `${saved.staff.name} · ${saved.bank.ibanMasked}`
             : saved.staff.name,

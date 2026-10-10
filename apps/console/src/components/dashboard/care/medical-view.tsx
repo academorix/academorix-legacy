@@ -17,7 +17,8 @@ import {
   type Immunisation,
 } from "@academorix/domain";
 import { Lock, TriangleExclamation } from "@gravity-ui/icons";
-import { Card, toast } from "@heroui/react";
+import { Card } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
@@ -468,10 +469,10 @@ function ClearanceForm({ p, onDone }: { p: MedicalProfileView; onDone: () => voi
               reference: reference || null,
               ...(kind === "return_to_play" ? { injuryId: injuryId as Id<"injury"> } : {}),
             });
-            toast.success("Clearance recorded");
+            notify.success("Clearance recorded");
             onDone();
           } catch (e) {
-            toast.danger(errorText(e));
+            notify.apiError(e);
           }
         }}
       >
@@ -557,10 +558,10 @@ function InjuryForm({ athleteId, onDone }: { athleteId: Id<"athlete">; onDone: (
         onSubmit={async () => {
           try {
             await record.mutateAsync({ athleteId, label, occurredOn });
-            toast.success("Injury recorded — unavailable in Coach Studio until cleared");
+            notify.success("Injury recorded — unavailable in Coach Studio until cleared");
             onDone();
           } catch (e) {
-            toast.danger(errorText(e));
+            notify.apiError(e);
           }
         }}
       >
@@ -621,10 +622,10 @@ function ProfileForm({ p, onDone }: { p: MedicalProfileView; onDone: () => void 
                 : null,
               clinicalNotes: notes,
             });
-            toast.success("Medical profile saved");
+            notify.success("Medical profile saved");
             onDone();
           } catch (e) {
-            toast.danger(errorText(e));
+            notify.apiError(e);
           }
         }}
       >

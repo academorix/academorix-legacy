@@ -1,11 +1,12 @@
 import type { MembershipChange, MembershipRow, MembershipsBoard } from "@academorix/api";
 import { useAdminMemberships, useAdminUpdateMembership } from "@academorix/api/react";
 import { formatMoney, type Id, type Money } from "@academorix/domain";
-import { Label, Switch, toast } from "@heroui/react";
+import { Label, Switch } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { notify } from "@/components/platform/notify";
 
 import {
   errorMessage,
@@ -48,11 +49,11 @@ function useMembershipActions() {
   const [pending, setPending] = useState<Pending>(null);
   const run = async (row: MembershipRow, change: MembershipChange, done: string) => {
     const r = await update.mutateAsync({ membershipId: row.membership.id, change });
-    toast.success(done, { description: `${r.athlete.name} · ${r.plan.name}` });
+    notify.success(done, { description: `${r.athlete.name} · ${r.plan.name}` });
     return r;
   };
   /** Row menus list every action; one the row's state doesn't allow explains why. */
-  const why = (text: string) => void toast(text);
+  const why = (text: string) => void notify.info(text);
   const actions: RowAction<MembershipRow>[] = [
     {
       id: "pause",
@@ -70,7 +71,7 @@ function useMembershipActions() {
       onAction: (r) =>
         r.can.resume
           ? run(r, { kind: "resume" }, "Membership resumed").catch((e: unknown) =>
-              toast.danger("Couldn't resume", { description: errorMessage(e) }),
+              notify.danger("Couldn't resume", { description: errorMessage(e) }),
             )
           : why("Only a paused membership can be resumed."),
     },
@@ -194,7 +195,7 @@ function ChangePlan({
           run(row, { kind: "change_plan", planId: planId as Id<"plan"> }, "Plan change scheduled")
             .then(onDone)
             .catch((e: unknown) =>
-              toast.danger("Couldn't change the plan", { description: errorMessage(e) }),
+              notify.danger("Couldn't change the plan", { description: errorMessage(e) }),
             )
             .finally(() => setBusy(false));
         },
@@ -466,7 +467,7 @@ export function MembershipRoute() {
     try {
       await run(r, { kind: "resume" }, "Membership resumed");
     } catch (e) {
-      toast.danger("Couldn't resume", { description: errorMessage(e) });
+      notify.danger("Couldn't resume", { description: errorMessage(e) });
     }
   };
 

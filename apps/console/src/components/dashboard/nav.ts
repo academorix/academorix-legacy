@@ -50,6 +50,8 @@ export interface NavItem {
   status: NavStatus;
   /** Extra words the ⌘K palette and the sidebar search match on. */
   keywords?: readonly string[];
+  /** Create action shown in ⌘K palette (spec 051). */
+  create?: { href: string; label: string };
 }
 
 export interface NavGroup {

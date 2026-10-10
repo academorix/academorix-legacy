@@ -9,21 +9,12 @@ import {
 import { useCreateSupportGrant, useRevokeSupportGrant } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import { CircleCheck } from "@gravity-ui/icons";
-import {
-  Button,
-  Description,
-  FieldError,
-  Label,
-  Switch,
-  TextArea,
-  TextField,
-  toast,
-} from "@heroui/react";
+import { Button, Description, FieldError, Label, Switch, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 import { Link } from "react-router";
 
 import { ViewSegment } from "@/components/dashboard/layout";
-import { describeError } from "@/components/dashboard/refine/http-error";
+import { errorSentence, notify } from "@/components/platform/notify";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
@@ -71,7 +62,7 @@ export function GrantAccessForm({ onDone }: { onDone?: () => void }) {
       });
       setCreated(grant);
     } catch (e) {
-      setError(describeError(e));
+      setError(errorSentence(e));
       throw e;
     }
   };
@@ -115,9 +106,9 @@ export function GrantAccessForm({ onDone }: { onDone?: () => void }) {
                       duration_hours: g.hours,
                       special: g.special,
                     });
-                    toast.success(t("support.grants.revoked"));
+                    notify.success(t("support.grants.revoked"));
                   },
-                  onError: (e) => toast.danger(describeError(e)),
+                  onError: (e) => notify.apiError(e),
                 })
               }
             >

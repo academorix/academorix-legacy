@@ -51,12 +51,13 @@ import {
   TrashBin,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, toast } from "@heroui/react";
+import { Button, Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { SearchFilter } from "@/components/dashboard/filters";
+import { notify } from "@/components/platform/notify";
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 
 import {
@@ -66,7 +67,6 @@ import {
   SessionAttach,
   TextArea,
   TextInput,
-  toastError,
 } from "./studio-kit";
 
 export function PlanBuilderRoute() {
@@ -347,9 +347,9 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
         onSuccess: (p) => {
           setVersion(p.version);
           setSavedAs(JSON.stringify([title, teamId, objectives, blocks]));
-          toast.success("Plan saved");
+          notify.success("Plan saved");
         },
-        onError: (err) => toastError("Couldn't save the plan", err),
+        onError: (err) => notify.apiError(err),
       },
     );
 
@@ -410,7 +410,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                       { kind: "plan", id: plan.id },
                       {
                         onSuccess: () => void navigate("/studio"),
-                        onError: (err) => toastError("Couldn't archive", err),
+                        onError: (err) => notify.apiError(err),
                       },
                     )
                   }

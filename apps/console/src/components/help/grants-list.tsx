@@ -3,10 +3,11 @@ import { useRevokeSupportGrant, useSupportGrants } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import { CircleCheck, CircleXmark, LockOpen, ShieldExclamation, Xmark } from "@gravity-ui/icons";
 import { Sheet } from "@heroui-pro/react/sheet";
-import { Button, Card, toast } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { useState } from "react";
 
 import { OverlaySheet } from "@/components/dashboard/drawer";
+import { notify } from "@/components/platform/notify";
 import { ToneChip, type ChipTone } from "@/components/dashboard/tone-chip";
 import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
 import { useI18n } from "@/lib/i18n";
@@ -187,7 +188,7 @@ function GrantCard({ grant: g, onActivity }: { grant: SupportGrant; onActivity: 
             duration_hours: r.hours,
             special: r.special,
           });
-          toast.success(t("support.grants.revoked"));
+          notify.success(t("support.grants.revoked"));
         }}
         onOpenChange={setConfirming}
       />

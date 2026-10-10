@@ -3,10 +3,11 @@ import { isApiError } from "@academorix/api";
 import { useRemoveSampleData, useSampleData } from "@academorix/api/react";
 import { roleCan } from "@academorix/iam";
 import { Flask } from "@gravity-ui/icons";
-import { AlertDialog, Button, toast } from "@heroui/react";
+import { AlertDialog, Button } from "@heroui/react";
 import { useState } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -29,10 +30,10 @@ export function SampleBanner() {
     try {
       await remove.mutateAsync({});
       track("onboarding_sample", { action: "remove", size: s?.size ?? "none" });
-      toast.success(t("console.onb.banner.removed"));
+      notify.success(t("console.onb.banner.removed"));
       setOpen(false);
     } catch (e) {
-      toast.danger(isApiError(e) ? e.message : t("console.onb.error"));
+      notify.danger(isApiError(e) ? e.message : t("console.onb.error"));
     }
   }
 

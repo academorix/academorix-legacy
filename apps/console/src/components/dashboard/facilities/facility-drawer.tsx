@@ -24,11 +24,12 @@ import {
   type PublicBookingRules,
   type WeeklyHours,
 } from "@academorix/domain";
-import { Button, Checkbox, Input, Label, Switch, TextField, toast } from "@heroui/react";
+import { Button, Checkbox, Input, Label, Switch, TextField } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
 import { errorMessage } from "../crud";
 import { DrawerSection, ResourceDrawer } from "../drawer";
+import { notify } from "@/components/platform/notify";
 import { BlockPill, formatSlot, minor, wallToIso } from "./kit";
 
 /*
@@ -193,7 +194,7 @@ export function FacilityDrawer({
         pricing: p,
         publicBooking: pub,
       });
-      toast.success(`${name} saved`);
+      notify.success(`${name} saved`);
       onClose();
     } catch (e) {
       setProblem(errorMessage(e));
@@ -429,7 +430,7 @@ function BlocksSection({ facility: f, canManage }: { facility: FacilityView; can
   const commit = async () => {
     try {
       await add.mutateAsync({ ...input(), cancelClashingBookings: cancelBookings });
-      toast.success(`${kind === "maintenance" ? "Maintenance" : "Blackout"} added`);
+      notify.success(`${kind === "maintenance" ? "Maintenance" : "Blackout"} added`);
       setReason("");
       setStart("");
       setEnd("");
@@ -463,9 +464,9 @@ function BlocksSection({ facility: f, canManage }: { facility: FacilityView; can
                   variant="ghost"
                   onPress={() =>
                     void remove.mutateAsync({ blockId: b.id }).then(
-                      () => toast.success("Reopened"),
+                      () => notify.success("Reopened"),
                       (e: unknown) =>
-                        toast.danger("Couldn't remove", { description: errorMessage(e) }),
+                        notify.danger("Couldn't remove", { description: errorMessage(e) }),
                     )
                   }
                 >
@@ -612,7 +613,7 @@ function SubdivideSection({ facility: f }: { facility: FacilityView }) {
             .then(
               (parts) => {
                 setError(null);
-                toast.success(`${f.resource.name} divided into ${parts.length}`);
+                notify.success(`${f.resource.name} divided into ${parts.length}`);
               },
               (e: unknown) => setError(errorMessage(e)),
             )

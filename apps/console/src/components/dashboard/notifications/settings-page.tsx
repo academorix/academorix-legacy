@@ -7,11 +7,12 @@ import {
   type NotificationChannel,
 } from "@academorix/domain";
 import { Envelope, Lock } from "@gravity-ui/icons";
-import { Checkbox, Chip, Input, Label, Switch, TextField, toast } from "@heroui/react";
+import { Checkbox, Chip, Input, Label, Switch, TextField } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { notify } from "@/components/platform/notify";
 
 import { ContextualSaveBar, SettingsCard, SettingsPage } from "../settings/kit";
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -94,7 +95,7 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
     }));
 
   const onSave = async () => {
-    if (!clocksValid) return void toast.danger("Use 24-hour times like 07:00");
+    if (!clocksValid) return void notify.danger("Use 24-hour times like 07:00");
     try {
       await save.mutateAsync({
         matrix: draft.defaults,
@@ -102,9 +103,9 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         quietHours: draft.quietHours,
         digestAt: draft.digestAt,
       });
-      toast.success("Notification defaults saved");
+      notify.success("Notification defaults saved");
     } catch (e) {
-      toast.danger("Couldn't save", { description: isApiError(e) ? e.message : "Try again." });
+      notify.danger("Couldn't save", { description: isApiError(e) ? e.message : "Try again." });
     }
   };
 

@@ -15,7 +15,7 @@ import {
   type FacilityKind,
   type Id,
 } from "@academorix/domain";
-import { Button, Card, Switch, toast } from "@heroui/react";
+import { Button, Card, Switch } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -25,6 +25,7 @@ import { errorMessage, ResourceTable, useResource, type ResourceColumn } from ".
 import { OverlaySheet } from "../drawer";
 import { DateNav, PageShell, ViewSwitcher } from "../layout";
 import { LazyVenueMap, type VenuePin } from "../map";
+import { notify } from "@/components/platform/notify";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { FacilityDrawer } from "./facility-drawer";
 import { minor, percentOf, useIamCan } from "./kit";
@@ -72,8 +73,10 @@ export function FacilitiesView() {
               onChange={(on) =>
                 void settings.mutateAsync({ publicBookingEnabled: on }).then(
                   () =>
-                    toast.success(on ? "Families can book in the app" : "App booking switched off"),
-                  (e: unknown) => toast.danger("Couldn't save", { description: errorMessage(e) }),
+                    notify.success(
+                      on ? "Families can book in the app" : "App booking switched off",
+                    ),
+                  (e: unknown) => notify.danger("Couldn't save", { description: errorMessage(e) }),
                 )
               }
             >

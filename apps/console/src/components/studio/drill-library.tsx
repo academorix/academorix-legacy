@@ -23,15 +23,16 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { Copy, Pencil, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, toast } from "@heroui/react";
+import { Button, Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { ALL, FilterSelect, SearchFilter } from "@/components/dashboard/filters";
+import { notify } from "@/components/platform/notify";
 import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
 
-import { NumberInput, SelectInput, StudioNav, TextArea, TextInput, toastError } from "./studio-kit";
+import { NumberInput, SelectInput, StudioNav, TextArea, TextInput } from "./studio-kit";
 import { SurfaceSvg } from "./surface-svg";
 
 const SOURCE_LABEL: Record<DrillSource, string> = {
@@ -120,10 +121,10 @@ function DrillEditor({ form, onClose }: { form: Form; onClose: () => void }) {
       { ...v.draft, id: f.id, version: f.version, sportKey: f.sportKey },
       {
         onSuccess: () => {
-          toast.success(f.id ? "Drill saved" : "Drill added to your library");
+          notify.success(f.id ? "Drill saved" : "Drill added to your library");
           onClose();
         },
-        onError: (e) => toastError("Couldn't save the drill", e),
+        onError: (e) => notify.apiError(e),
       },
     );
   };
@@ -253,7 +254,7 @@ export function DrillLibraryRoute() {
       },
       {
         onSuccess: (b) => void navigate(`/studio/boards/${b.id}`),
-        onError: (e) => toastError("Couldn't create the diagram", e),
+        onError: (e) => notify.apiError(e),
       },
     );
   };
@@ -442,9 +443,9 @@ export function DrillLibraryRoute() {
                           {
                             onSuccess: () => {
                               setOpenId(null);
-                              toast.success("Drill archived");
+                              notify.success("Drill archived");
                             },
-                            onError: (e) => toastError("Couldn't archive", e),
+                            onError: (e) => notify.apiError(e),
                           },
                         )
                       }
@@ -463,9 +464,9 @@ export function DrillLibraryRoute() {
                           {
                             onSuccess: (d) => {
                               setOpenId(d.id);
-                              toast.success("Copied to your drills");
+                              notify.success("Copied to your drills");
                             },
-                            onError: (e) => toastError("Couldn't copy the drill", e),
+                            onError: (e) => notify.apiError(e),
                           },
                         )
                       }

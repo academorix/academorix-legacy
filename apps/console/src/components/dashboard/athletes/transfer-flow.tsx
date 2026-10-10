@@ -7,14 +7,14 @@ import {
   useRequestTransfer,
 } from "@academorix/api/react";
 import { fullName, type Id, type IsoDate } from "@academorix/domain";
-import { Description, Label, Switch, toast } from "@heroui/react";
+import { Description, Label, Switch } from "@heroui/react";
+import { errorSentence, notify } from "@/components/platform/notify";
 import { useEffect, useMemo } from "react";
 import { useParams, useSearchParams } from "react-router";
 
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";
 import { formatDate } from "../format";
-import { describeError } from "../refine/http-error";
 import { CheckLine } from "./chips";
 import { StepNote, today } from "./register-flow";
 import { FromTo } from "../from-to";
@@ -114,7 +114,7 @@ function TargetPreview({ values, set }: StepRenderProps<TransferValues, Transfer
   }, [blocked, kind, p]);
 
   if (!values.toTeamId || !values.effectiveOn) return null;
-  if (preview.isError) return <StepNote tone="danger">{describeError(preview.error)}</StepNote>;
+  if (preview.isError) return <StepNote tone="danger">{errorSentence(preview.error)}</StepNote>;
   if (!p)
     return (
       <p aria-busy="true" className="type-small text-muted" role="status">
@@ -358,7 +358,7 @@ export function TransferRoute() {
             decision: "approve",
           });
         }
-        toast.success(
+        notify.success(
           v.approveNow
             ? `Transfer approved — effective ${formatDate(t.effectiveOn)}`
             : "Transfer requested",

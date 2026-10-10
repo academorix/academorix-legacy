@@ -2,18 +2,19 @@ import type { StudioPlayer, StudioSessionRef } from "@academorix/api";
 import { useAdminEvents, useAttachToSession } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { CircleCheckFill, CircleExclamationFill, Clock, HeartCrack } from "@gravity-ui/icons";
-import { Button, Chip, toast } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { NavLink } from "react-router";
 
 import { errorMessage } from "@/components/dashboard/crud/use-resource";
+import { notify } from "@/components/platform/notify";
 import { formatShortDate, formatTimeRange } from "@/components/dashboard/format";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 
 /** Toast an API failure the console way. */
 export function toastError(title: string, e: unknown) {
-  toast.danger(title, { description: errorMessage(e) });
+  notify.danger(title, { description: errorMessage(e) });
 }
 
 /*
@@ -325,8 +326,8 @@ export function SessionAttach({
       { kind, id: itemId, eventId },
       {
         onSuccess: () =>
-          toast.success(eventId ? "Attached to the session" : "Detached from the session"),
-        onError: (e) => toastError("Couldn't update the session", e),
+          notify.success(eventId ? "Attached to the session" : "Detached from the session"),
+        onError: (e) => notify.apiError(e),
       },
     );
 

@@ -12,11 +12,12 @@ import {
   type MarketingContent,
 } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
-import { Input, Label, TextField, toast } from "@heroui/react";
+import { Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 import { useParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { notify } from "@/components/platform/notify";
 
 import { ResourceDrawer, RouteDrawer, useRouteOverlay } from "../drawer";
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -89,10 +90,10 @@ function TemplateEditor({
           content,
         });
       else await create.mutateAsync({ name: name.trim(), channels, content });
-      toast.success(t("marketing.template.saved"));
+      notify.success(t("marketing.template.saved"));
       overlay.handleSuccess();
     } catch (e) {
-      toast.danger(t("marketing.template.saveFailed"), { description: errorText(e) });
+      notify.danger(t("marketing.template.saveFailed"), { description: errorText(e) });
     }
   };
 
@@ -100,10 +101,10 @@ function TemplateEditor({
     if (!existing) return;
     try {
       await update.mutateAsync({ templateId: existing.id, archived: true });
-      toast.success(t("marketing.template.archived"));
+      notify.success(t("marketing.template.archived"));
       overlay.handleSuccess();
     } catch (e) {
-      toast.danger(t("marketing.template.saveFailed"), { description: errorText(e) });
+      notify.danger(t("marketing.template.saveFailed"), { description: errorText(e) });
     }
   };
 

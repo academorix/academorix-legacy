@@ -252,6 +252,13 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
+      - name: Build console
+        run: pnpm --filter @academorix/console build
+        env:
+          VITE_APP_ENV: staging
+          VITE_API_URL: ${{ env.STAGING_API_URL }}
+          VITE_COOKIE_DOMAIN: .academorix.com
+          VITE_LANDING_URL: https://staging.academorix.com
       - name: Check console bundle size
         run: pnpm budget:console
 
@@ -277,8 +284,9 @@ jobs:
       - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       - name: Install Maestro
         run: |
-          brew install mobile-dev-tools/tap/maestro
-          maestro --version
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
+        shell: bash
       - name: Build mobile dev client
         run: pnpm --filter @academorix/mobile exec expo run:ios --no-install --configuration Debug
       - name: Install app on simulator

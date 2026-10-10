@@ -9,7 +9,8 @@ import {
   type AcademyPlanId,
 } from "@academorix/domain";
 import { roleMayHave } from "@academorix/iam";
-import { Button, Chip, Link, toast } from "@heroui/react";
+import { Button, Chip, Link } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
@@ -139,8 +140,9 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
     choose.mutate(
       { plan },
       {
-        onSuccess: (v) => toast.success(t("console.plan.page.chosen", { plan: v.name })),
-        onError: (e) => toast.danger(isApiError(e) ? e.message : t("console.plan.page.changeBody")),
+        onSuccess: (v) => notify.success(t("console.plan.page.chosen", { plan: v.name })),
+        onError: (e) =>
+          notify.danger(isApiError(e) ? e.message : t("console.plan.page.changeBody")),
       },
     );
   const limitsOf = (id: AcademyPlanId) => {

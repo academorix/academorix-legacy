@@ -11,7 +11,8 @@ import {
 } from "@academorix/api/react";
 import { formatFileSize, type FileDraft, type Id } from "@academorix/domain";
 import { Flag, Megaphone, Paperclip, ShieldCheck } from "@gravity-ui/icons";
-import { Button, Chip, TextArea, toast } from "@heroui/react";
+import { Button, Chip, TextArea } from "@heroui/react";
+import { errorSentence, notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
 import { useRef, useState } from "react";
 
@@ -179,7 +180,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
       setBody("");
       setFiles([]);
     } catch (e) {
-      toast.danger(errorText(e));
+      notify.danger(errorSentence(e));
     }
   };
   return (
@@ -330,9 +331,9 @@ function Conversation({ t }: { t: ThreadDetail }) {
         onSubmit={async (note) => {
           try {
             const r = await report.mutateAsync({ messageId: reporting!.id, note });
-            toast.success(r.message);
+            notify.success(r.message);
           } catch (e) {
-            toast.danger(errorText(e));
+            notify.danger(errorSentence(e));
           }
         }}
       />
@@ -412,7 +413,7 @@ function ComposeBody({
                 : await start.mutateAsync({ userIds: picked.map((p) => p.userId), subject, body });
             onDone(t.id);
           } catch (e) {
-            toast.danger(errorText(e));
+            notify.danger(errorSentence(e));
           }
         }}
       >

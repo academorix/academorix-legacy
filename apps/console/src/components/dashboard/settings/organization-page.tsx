@@ -15,7 +15,7 @@ import {
   type SignupLanguage,
 } from "@academorix/domain";
 import { CircleCheck, Clock, Plus, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Chip, SearchField, Table, Tooltip } from "@heroui/react";
+import { Button, Chip, SearchField, Tooltip } from "@heroui/react";
 import { useCan, useCreate, useOne, useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
@@ -23,6 +23,7 @@ import { Outlet, useNavigate, useParams } from "react-router";
 import type { AccountAcademy as AcademyRow } from "@academorix/api";
 import { useCreateAcademy } from "@academorix/api/react";
 
+import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useConsoleList } from "../refine";
 import { EmptyNote, RowsSkeleton } from "../ui";
@@ -30,6 +31,7 @@ import { WorkspaceLogo } from "../workspace/workspace-picker";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "./kit";
 import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
+import { SummaryTable } from "@/components/platform/summary-table";
 
 /*
  * /settings/organization (≈ Shopify's Organization page): the account's name, the
@@ -61,76 +63,91 @@ const TYPE_LABEL: Record<BusinessEntityType, string> = {
 
 type Sort = "name" | "country" | "scopes";
 
+const ENTITY_COLUMNS: readonly ResourceColumn<BusinessEntity>[] = [
+  {
+    id: "legalName",
+    header: "Legal name",
+    isPrimary: true,
+    minWidth: 200,
+    sortable: true,
+    value: (e) => e.legalName,
+    cell: (e) => {
+      const missing = missingTaxDetails(e);
+      return (
+        <span className="flex items-center gap-2.5">
+          <span aria-hidden className="text-lg leading-none">
+            {flag(e.country)}
+          </span>
+          <span className="min-w-0">
+            <span className="flex items-center gap-1.5 font-semibold">
+              {e.legalName}
+              {missing.length ? (
+                <Tooltip delay={150}>
+                  <Tooltip.Trigger
+                    aria-label={`Missing ${missing.join(" and ")}`}
+                    className="inline-flex"
+                  >
+                    <TriangleExclamation aria-hidden className="size-3.5 text-warning" />
+                  </Tooltip.Trigger>
+                  <Tooltip.Content>Missing {missing.join(" and ")}</Tooltip.Content>
+                </Tooltip>
+              ) : null}
+            </span>
+            <span className="type-small text-muted">{countryName(e.country)}</span>
+          </span>
+        </span>
+      );
+    },
+  },
+  {
+    id: "type",
+    header: "Type",
+    sortable: true,
+    value: (e) => TYPE_LABEL[e.type],
+  },
+  {
+    id: "vatCr",
+    header: "VAT / CR",
+    minWidth: 140,
+    value: (e) => maskTaxNumber(e.vatNumber),
+    cell: (e) => (
+      <span className="type-data text-sm">
+        <span className="block">VAT {maskTaxNumber(e.vatNumber)}</span>
+        <span className="block text-muted">CR {maskTaxNumber(e.crNumber)}</span>
+      </span>
+    ),
+  },
+  {
+    id: "scopes",
+    header: "Scopes",
+    align: "end",
+    sortable: true,
+    value: (e) => e.assignedScopeIds.length,
+    cell: (e) => <span className="type-data text-end">{e.assignedScopeIds.length}</span>,
+  },
+];
+
 function EntitiesTable({
   rows,
+  resource,
   onOpen,
 }: {
   rows: readonly BusinessEntity[];
+  resource: ReturnType<typeof useResource<BusinessEntity>>;
   onOpen: (id: string) => void;
 }) {
   if (rows.length === 0) return <EmptyNote title="No entities here" />;
   return (
-    <Table variant="secondary">
-      <Table.ScrollContainer>
-        <Table.Content aria-label="Business entities" className="min-w-[620px]">
-          <Table.Header>
-            <Table.Column isRowHeader>Legal name</Table.Column>
-            <Table.Column>Type</Table.Column>
-            <Table.Column>VAT / CR</Table.Column>
-            <Table.Column className="text-end">Scopes</Table.Column>
-          </Table.Header>
-          <Table.Body>
-            {rows.map((e) => {
-              const missing = missingTaxDetails(e);
-              return (
-                <Table.Row
-                  key={e.id}
-                  className="cursor-pointer"
-                  id={e.id}
-                  onAction={() => onOpen(e.id)}
-                >
-                  <Table.Cell>
-                    <span className="flex items-center gap-2.5">
-                      <span aria-hidden className="text-lg leading-none">
-                        {flag(e.country)}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-1.5 font-semibold">
-                          {e.legalName}
-                          {missing.length ? (
-                            <Tooltip delay={150}>
-                              <Tooltip.Trigger
-                                aria-label={`Missing ${missing.join(" and ")}`}
-                                className="inline-flex"
-                              >
-                                <TriangleExclamation
-                                  aria-hidden
-                                  className="size-3.5 text-warning"
-                                />
-                              </Tooltip.Trigger>
-                              <Tooltip.Content>Missing {missing.join(" and ")}</Tooltip.Content>
-                            </Tooltip>
-                          ) : null}
-                        </span>
-                        <span className="type-small text-muted">{countryName(e.country)}</span>
-                      </span>
-                    </span>
-                  </Table.Cell>
-                  <Table.Cell>{TYPE_LABEL[e.type]}</Table.Cell>
-                  <Table.Cell className="type-data text-sm">
-                    <span className="block">VAT {maskTaxNumber(e.vatNumber)}</span>
-                    <span className="block text-muted">CR {maskTaxNumber(e.crNumber)}</span>
-                  </Table.Cell>
-                  <Table.Cell className="type-data text-end">
-                    {e.assignedScopeIds.length}
-                  </Table.Cell>
-                </Table.Row>
-              );
-            })}
-          </Table.Body>
-        </Table.Content>
-      </Table.ScrollContainer>
-    </Table>
+    <ResourceTable
+      ariaLabel="Business entities"
+      columns={ENTITY_COLUMNS}
+      csvFilename="business-entities"
+      getRowId={(e) => e.id}
+      resource={resource}
+      searchPlaceholder="Legal name, country or tax number"
+      selectable={false}
+      onView={(e) => onOpen(e.id)}
+    />
   );
 }
 
@@ -143,6 +160,43 @@ const STATUS: Record<
   suspended: { label: "Suspended", color: "warning", icon: TriangleExclamation },
 };
 
+const ACADEMY_COLUMNS = [
+  {
+    id: "name",
+    header: "Academy",
+    cell: (a: AcademyRow) => (
+      <span className="flex items-center gap-2.5">
+        <WorkspaceLogo
+          size={32}
+          workspace={{ name: a.name, logoUrl: null, brandColor: a.brandColor }}
+        />
+        <span className="min-w-0">
+          <span className="block font-semibold">{a.name}</span>
+          <span className="block font-mono text-xs text-muted">{a.slug}.academorix.app</span>
+        </span>
+      </span>
+    ),
+  },
+  {
+    id: "type",
+    header: "Type",
+    cell: (a: AcademyRow) => <span className="text-sm">{a.businessTypeLabel}</span>,
+  },
+  {
+    id: "status",
+    header: "Status",
+    cell: (a: AcademyRow) => {
+      const st = STATUS[a.status];
+      return (
+        <Chip color={st.color} size="sm" variant="soft">
+          <st.icon aria-hidden className="size-3" />
+          <Chip.Label>{st.label}</Chip.Label>
+        </Chip>
+      );
+    },
+  },
+];
+
 export function OrganizationSettingsPage() {
   const navigate = useNavigate();
   const canTenant = useCan({ resource: "tenant-settings", action: "list" });
@@ -153,7 +207,13 @@ export function OrganizationSettingsPage() {
     errorNotification: false,
   });
   const rename = useUpdate<Account, HttpError>();
-  const entities = useConsoleList<BusinessEntity>("business-entities");
+  const entitiesList = useConsoleList<BusinessEntity>("business-entities");
+  const entities = useResource<BusinessEntity>({
+    noun: "entity",
+    plural: "entities",
+    module: "M6",
+    list: entitiesList,
+  });
   const academies = useConsoleList<AcademyRow>("academies");
 
   const [name, setName] = useState<string | null>(null);
@@ -164,7 +224,7 @@ export function OrganizationSettingsPage() {
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return (entities.data ?? [])
+    return (entitiesList.data ?? [])
       .filter((e) => e.status === tab)
       .filter((e) => type === "all" || e.type === type)
       .filter(
@@ -181,7 +241,7 @@ export function OrganizationSettingsPage() {
             ? countryName(a.country).localeCompare(countryName(b.country))
             : a.legalName.localeCompare(b.legalName),
       );
-  }, [entities.data, tab, type, q, sort]);
+  }, [entitiesList.data, tab, type, q, sort]);
 
   if (canTenant.data && !canTenant.data.can)
     return (
@@ -194,7 +254,7 @@ export function OrganizationSettingsPage() {
   const current = name ?? saved;
   const dirty = name !== null && name !== saved;
   const count = (s: "active" | "archived") =>
-    entities.data?.filter((e) => e.status === s).length ?? 0;
+    entitiesList.data?.filter((e) => e.status === s).length ?? 0;
 
   return (
     <SettingsPage
@@ -291,12 +351,16 @@ export function OrganizationSettingsPage() {
           </div>
           {(["active", "archived"] as const).map((s) => (
             <div key={s} className="pt-2" hidden={s !== tab}>
-              {!entities.data ? (
+              {!entitiesList.data ? (
                 <div className="px-4 pb-4">
                   <RowsSkeleton label="Loading entities" rows={3} />
                 </div>
               ) : (
-                <EntitiesTable rows={rows} onOpen={(id) => void navigate(`entities/${id}`)} />
+                <EntitiesTable
+                  resource={entities}
+                  rows={rows}
+                  onOpen={(id) => void navigate(`entities/${id}`)}
+                />
               )}
             </div>
           ))}
@@ -319,47 +383,12 @@ export function OrganizationSettingsPage() {
             <RowsSkeleton label="Loading academies" rows={2} />
           </div>
         ) : (
-          <Table variant="secondary">
-            <Table.ScrollContainer>
-              <Table.Content aria-label="Academies" className="min-w-[560px]">
-                <Table.Header>
-                  <Table.Column isRowHeader>Academy</Table.Column>
-                  <Table.Column>Type</Table.Column>
-                  <Table.Column>Status</Table.Column>
-                </Table.Header>
-                <Table.Body>
-                  {academies.data.map((a) => {
-                    const st = STATUS[a.status];
-                    return (
-                      <Table.Row key={a.id} id={a.id}>
-                        <Table.Cell>
-                          <span className="flex items-center gap-2.5">
-                            <WorkspaceLogo
-                              size={32}
-                              workspace={{ name: a.name, logoUrl: null, brandColor: a.brandColor }}
-                            />
-                            <span className="min-w-0">
-                              <span className="block font-semibold">{a.name}</span>
-                              <span className="block font-mono text-xs text-muted">
-                                {a.slug}.academorix.app
-                              </span>
-                            </span>
-                          </span>
-                        </Table.Cell>
-                        <Table.Cell className="text-sm">{a.businessTypeLabel}</Table.Cell>
-                        <Table.Cell>
-                          <Chip color={st.color} size="sm" variant="soft">
-                            <st.icon aria-hidden className="size-3" />
-                            <Chip.Label>{st.label}</Chip.Label>
-                          </Chip>
-                        </Table.Cell>
-                      </Table.Row>
-                    );
-                  })}
-                </Table.Body>
-              </Table.Content>
-            </Table.ScrollContainer>
-          </Table>
+          <SummaryTable
+            caption="Academies"
+            columns={ACADEMY_COLUMNS}
+            rows={academies.data}
+            getRowId={(a) => a.id}
+          />
         )}
       </SettingsCard>
 

@@ -79,11 +79,12 @@ export function ThemeRuntime({ signedIn, children }: { signedIn: boolean; childr
   useEffect(() => {
     if (appliedTheme()?.hash === output.hash) return;
     const ok = applyAppTheme(output);
-    // 6.3 / 6.4: a crossfade of the root view, skipped under reduced motion.
+    // 6.3 / 6.4: a fast crossfade of the root view, skipped under reduced motion.
+    // Optimised: 150ms fade with 80% opacity dip for faster perceived performance.
     if (ok && !reduce)
       opacity.value = withSequence(
-        withTiming(0.55, { duration: 0 }),
-        withTiming(1, { duration: 240 }),
+        withTiming(0.8, { duration: 0 }),
+        withTiming(1, { duration: 150 }),
       );
   }, [output, reduce, opacity]);
 

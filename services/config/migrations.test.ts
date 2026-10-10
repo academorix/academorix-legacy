@@ -44,9 +44,13 @@ describe("config migrations", () => {
 
   it("override_history is append-only", async () => {
     const orm = await getOrm();
-    await expect(
-      orm.em.fork().getConnection().execute(`DELETE FROM override_history`),
-    ).rejects.toThrow(/append-only/);
+    const conn = orm.em.fork().getConnection();
+    // Insert a row first - triggers fire per-row, so an empty table returns []
+    await conn.execute(`
+      INSERT INTO override_history (id, layer, subject, key, before, after, reason, actor, at)
+      VALUES (gen_random_uuid(), 'global', null, 'test', null, '{}', 'test', gen_random_uuid(), now())
+    `);
+    await expect(conn.execute(`DELETE FROM override_history`)).rejects.toThrow(/append-only/);
   });
 
   it("entities and migrations agree", async () => {

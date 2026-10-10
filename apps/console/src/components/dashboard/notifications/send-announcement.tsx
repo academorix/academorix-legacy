@@ -12,8 +12,9 @@ import {
   type NotificationChannel,
 } from "@academorix/domain";
 import { Persons } from "@gravity-ui/icons";
-import { toast } from "@heroui/react";
 import { useMemo, useState } from "react";
+
+import { notify } from "@/components/platform/notify";
 
 import { CreateFlow, defineCreateFlow, type FlowValues } from "../flows";
 
@@ -236,7 +237,7 @@ export function SendAnnouncementRoute() {
         const names: Record<string, string> = {};
         for (const s of options.data?.scopes ?? []) names[s.id] = s.name;
         for (const t of options.data?.teams ?? []) names[t.id] = t.name;
-        toast.success(res.status === "sent" ? "Announcement sent" : "Announcement scheduled", {
+        notify.success(res.status === "sent" ? "Announcement sent" : "Announcement scheduled", {
           description: `${res.recipients} recipients · ${describeAudience(audienceOf(v), names)}`,
         });
       }}

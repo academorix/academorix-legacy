@@ -6,11 +6,13 @@ import {
 } from "@academorix/api/react";
 import type { InlineAction, Notification } from "@academorix/domain";
 import { Bell, Gear, Lock } from "@gravity-ui/icons";
-import { Button, Spinner, toast } from "@heroui/react";
+import { Button, Spinner } from "@heroui/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+
+import { notify } from "@/components/platform/notify";
 
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { ViewSegment } from "../layout/view-segment";
@@ -113,8 +115,8 @@ function Inbox({ onClose }: { onClose: () => void }) {
     act.mutate(
       { notificationId: n.id, action: a.kind },
       {
-        onSuccess: () => toast.success(`${a.label} — done`),
-        onError: (e) => toast.danger(e.message || "That didn't work"),
+        onSuccess: () => notify.success(`${a.label} — done`),
+        onError: (e) => notify.danger(e.message || "That didn't work"),
       },
     );
   };

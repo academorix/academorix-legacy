@@ -7,9 +7,12 @@ import {
   type Id,
 } from "@academorix/domain";
 import { CircleExclamation } from "@gravity-ui/icons";
-import { Button, Card, Table, toast } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+
+import { notify } from "@/components/platform/notify";
+import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader } from "../crud";
@@ -171,65 +174,69 @@ function Board({
   rows: readonly CredentialRow[];
   onRenew: (staffId: string, kind?: CredentialKind) => void;
 }) {
+  // Build columns: staff member + one per credential kind
+  const columns: SummaryColumn<CredentialRow>[] = useMemo(() => {
+    const cols: SummaryColumn<CredentialRow>[] = [
+      {
+        id: "staff",
+        header: "Staff member",
+        cell: (r) => (
+          <span className="flex min-w-48 flex-col items-start gap-1">
+            <span className="font-semibold">{r.name}</span>
+            <span className="type-small text-muted">
+              {STAFF_TITLE[r.title as keyof typeof STAFF_TITLE] ?? r.title}
+              {r.teams.length ? ` · ${r.teams.join(", ")}` : ""}
+            </span>
+            {r.verified ? <VerifiedBadge /> : null}
+            {r.assignmentBlocked ? (
+              <span className="type-small flex items-start gap-1 text-danger" role="note">
+                <CircleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                {r.assignmentBlocked}
+              </span>
+            ) : null}
+          </span>
+        ),
+      },
+      ...board.kinds.map((k): SummaryColumn<CredentialRow> => ({
+        id: k,
+        header: (
+          <>
+            {CREDENTIAL_LABELS[k]}
+            {REQUIRED_CREDENTIALS.includes(k) ? (
+              <span className="sr-only"> (required)</span>
+            ) : (
+              <span className="type-small ms-1 font-normal text-muted">optional</span>
+            )}
+          </>
+        ),
+        cell: (r) => (
+          <CellView
+            cell={
+              r.credentials.find((c) => c.kind === k) ?? {
+                kind: k,
+                status: "missing",
+                expiresOn: null,
+                issuer: null,
+                referenceLast4: null,
+              }
+            }
+            row={r}
+            onRenew={() => onRenew(r.staffId, k)}
+          />
+        ),
+      })),
+    ];
+    return cols;
+  }, [board.kinds, onRenew]);
+
   return (
-    <Table>
-      <Table.ScrollContainer>
-        <Table.Content aria-label="Staff credentials" className="min-w-[900px]">
-          <Table.Header>
-            <Table.Column isRowHeader>Staff member</Table.Column>
-            {board.kinds.map((k) => (
-              <Table.Column key={k}>
-                {CREDENTIAL_LABELS[k]}
-                {REQUIRED_CREDENTIALS.includes(k) ? (
-                  <span className="sr-only"> (required)</span>
-                ) : (
-                  <span className="type-small ms-1 font-normal text-muted">optional</span>
-                )}
-              </Table.Column>
-            ))}
-          </Table.Header>
-          <Table.Body>
-            {rows.map((r) => (
-              <Table.Row key={r.staffId} id={r.staffId}>
-                <Table.Cell>
-                  <span className="flex min-w-48 flex-col items-start gap-1">
-                    <span className="font-semibold">{r.name}</span>
-                    <span className="type-small text-muted">
-                      {STAFF_TITLE[r.title as keyof typeof STAFF_TITLE] ?? r.title}
-                      {r.teams.length ? ` · ${r.teams.join(", ")}` : ""}
-                    </span>
-                    {r.verified ? <VerifiedBadge /> : null}
-                    {r.assignmentBlocked ? (
-                      <span className="type-small flex items-start gap-1 text-danger" role="note">
-                        <CircleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                        {r.assignmentBlocked}
-                      </span>
-                    ) : null}
-                  </span>
-                </Table.Cell>
-                {board.kinds.map((k) => (
-                  <Table.Cell key={k}>
-                    <CellView
-                      cell={
-                        r.credentials.find((c) => c.kind === k) ?? {
-                          kind: k,
-                          status: "missing",
-                          expiresOn: null,
-                          issuer: null,
-                          referenceLast4: null,
-                        }
-                      }
-                      row={r}
-                      onRenew={() => onRenew(r.staffId, k)}
-                    />
-                  </Table.Cell>
-                ))}
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Content>
-      </Table.ScrollContainer>
-    </Table>
+    <SummaryTable
+      caption="Staff credentials"
+      columns={columns}
+      rows={rows}
+      getRowId={(r) => r.staffId}
+      minWidth={900}
+    />
   );
 }
 
@@ -347,7 +354,7 @@ export function CredentialCreateRoute() {
           issuedOn: v.issuedOn!,
           expiresOn: v.expiresOn!,
         });
-        toast.success(`${CREDENTIAL_LABELS[v.kind as CredentialKind]} saved for ${row.name}`, {
+        notify.success(`${CREDENTIAL_LABELS[v.kind as CredentialKind]} saved for ${row.name}`, {
           description: row.verified ? "Verified coach" : (row.assignmentBlocked ?? undefined),
         });
         return { to: "/health/credentials" };

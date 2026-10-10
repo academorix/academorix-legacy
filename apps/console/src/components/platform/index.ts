@@ -1,0 +1,44 @@
+/*
+ * Academrix platform primitives (spec 051, design.md D3). Screens import from
+ * `@/components/platform`; a primitive moves to a package only when a second app needs it.
+ */
+export { CommandCenter, type CommandCenterProps } from "./command-center/command-center";
+export { OPEN_HELP_EVENT } from "./events";
+export { rememberRecent, readRecents } from "./command-center/recents";
+export { ShortcutsSheet } from "./command-center/shortcuts-sheet";
+export { LanguageMenu } from "./language-menu";
+export {
+  DEFAULT_PREFERENCES,
+  PREFERENCE_KEYS,
+  PreferencesProvider,
+  PreferencesSync,
+  usePreferences,
+  type DateFormat,
+  type Density,
+  type Preferences,
+  type SidebarMode,
+  type TimeFormat,
+} from "./preferences";
+export { PreferencesDialog } from "./preferences-dialog";
+export {
+  AttentionChip,
+  EligibilityChip,
+  LifecycleChip,
+  StatusChip,
+  type Attention,
+  type Eligibility,
+  type Lifecycle,
+  type StatusTone,
+} from "./status";
+export { EmptyState } from "./empty-state";
+export { ErrorState } from "./error-state";
+export { classifyError, type ErrorAction, type ErrorCategory } from "./errors";
+export { errorSentence, notify, type NotifyOptions } from "./notify";
+export { PageTitle } from "./page-title";
+// The KPI group (plan §8 "KPI Group") already exists over HeroUI Pro KPIGroup / KPI.
+export {
+  KpiStrip as KpiGroup,
+  KpiStripSkeleton as KpiGroupSkeleton,
+} from "@/components/dashboard/analytics/kpi-strip";
+export { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
+export { SummaryTable, type SummaryColumn } from "./summary-table";

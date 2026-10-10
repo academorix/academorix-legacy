@@ -6,7 +6,7 @@ import {
   useSendOffer,
 } from "@academorix/api/react";
 import { WAITLIST_PRIORITY_LABELS, type WaitlistEntryId } from "@academorix/domain";
-import { Button, Chip, toast } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 
 import { KpiStrip, MetricKpi } from "../analytics";
@@ -14,6 +14,7 @@ import { NotePrompt } from "../commerce/kit";
 import { errorMessage, ResourcePageHeader, runWithToast } from "../crud";
 import { formatDate } from "../format";
 import { plural } from "../labels";
+import { notify } from "@/components/platform/notify";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { Countdown, WaitlistChip } from "./kit";
 
@@ -47,9 +48,9 @@ export function WaitlistView() {
         r.offered.length ? `${plural(r.offered.length, "place")} offered` : null,
         r.expired.length ? `${plural(r.expired.length, "offer")} expired` : null,
       ].filter(Boolean);
-      toast.success(parts.length ? parts.join(" · ") : "Every queue is up to date");
+      notify.success(parts.length ? parts.join(" · ") : "Every queue is up to date");
     } catch (e) {
-      toast.danger(errorMessage(e));
+      notify.danger(errorMessage(e));
     }
   };
 

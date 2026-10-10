@@ -29,7 +29,8 @@ import {
   PersonXmark,
   Star,
 } from "@gravity-ui/icons";
-import { Button, Dropdown, Label, Description, Tabs, toast } from "@heroui/react";
+import { Button, Dropdown, Label, Description, Tabs } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useState } from "react";
 import { Outlet, useParams } from "react-router";
 
@@ -284,7 +285,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
             action: statusAction,
             reason: reason || undefined,
           });
-          toast.success(
+          notify.success(
             `${name} ${statusAction === "suspend" ? "suspended" : statusAction === "archive" ? "archived" : "reactivated"}`,
           );
         }}
@@ -520,7 +521,7 @@ function OverviewTab({ detail: d }: { detail: AdminAthleteDetail }) {
                 medicalNotes: v.medicalNotes.trim() || null,
               },
             });
-            toast.success("Details saved");
+            notify.success("Details saved");
           }}
         />
       ) : null}

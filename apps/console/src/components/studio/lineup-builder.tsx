@@ -40,23 +40,17 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowLeft, CircleExclamation, FloppyDisk, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Card, Chip, toast } from "@heroui/react";
+import { Button, Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
+import { notify } from "@/components/platform/notify";
 
 import { FormationPicker } from "./formation-picker";
 import { DraggablePlayer, type PlayerDragData } from "./roster-panel";
-import {
-  PlayerStatus,
-  SelectInput,
-  SessionAttach,
-  TextArea,
-  TextInput,
-  toastError,
-} from "./studio-kit";
+import { PlayerStatus, SelectInput, SessionAttach, TextArea, TextInput } from "./studio-kit";
 import { SurfaceSvg } from "./surface-svg";
 
 export function LineupBuilderRoute() {
@@ -287,9 +281,9 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
         onSuccess: (x) => {
           setVersion(x.version);
           setSavedAs(snapshot({ title, surfaceId, shared, l }));
-          toast.success("Lineup saved");
+          notify.success("Lineup saved");
         },
-        onError: (err) => toastError("Couldn't save the lineup", err),
+        onError: (err) => notify.apiError(err),
       },
     );
 
@@ -347,7 +341,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                     { kind: "lineup", id: lineup.id },
                     {
                       onSuccess: () => void navigate("/studio"),
-                      onError: (err) => toastError("Couldn't archive", err),
+                      onError: (err) => notify.apiError(err),
                     },
                   )
                 }

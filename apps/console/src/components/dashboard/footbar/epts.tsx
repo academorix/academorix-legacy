@@ -2,11 +2,12 @@ import { isApiError, type WearableSessionDetail } from "@academorix/api";
 import { useEptsTimeline, useFetchEpts, useQuoteEpts } from "@academorix/api/react";
 import { formatMoney, type Id, type ProviderTier } from "@academorix/domain";
 import { CircleInfo, TriangleExclamation } from "@gravity-ui/icons";
-import { Spinner, toast } from "@heroui/react";
+import { Spinner } from "@heroui/react";
 import { useEffect, useRef } from "react";
 
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import { formatDate, formatTime } from "../format";
+import { notify } from "@/components/platform/notify";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { PhasesTimeline, SpeedBands } from "./charts";
 import { formatSpeed } from "./units";
@@ -161,10 +162,10 @@ export function EptsCostDrawer({
         confirmationToken: q.confirmationToken,
         idempotencyKey: intent.current,
       });
-      toast.success("Timeline requested — Footbar is preparing it");
+      notify.success("Timeline requested — Footbar is preparing it");
       onOpenChange(false);
     } catch (e) {
-      toast.danger(errorMessage(e, "Couldn't request the timeline"));
+      notify.danger(errorMessage(e, "Couldn't request the timeline"));
     }
   };
 

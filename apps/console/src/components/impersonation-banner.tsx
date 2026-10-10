@@ -1,10 +1,11 @@
 import { useExitSupportSession, useSupportSession } from "@academorix/api/react";
 import { ShieldExclamation, Eye } from "@gravity-ui/icons";
-import { Button, toast } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { analytics } from "@/lib/analytics";
+import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 import {
   endSupportSession,
@@ -121,7 +122,7 @@ function useSupportWatcher(): void {
     if (!SUPPORT_SESSION_AT_LOAD) return;
     const onError = (error: unknown) => {
       if (isSupportEndedError(error)) endSupportSession({ ended: true });
-      else if (isSupportFinancialError(error)) toast.danger(t("support.error.financial"));
+      else if (isSupportFinancialError(error)) notify.danger(t("support.error.financial"));
     };
     const offQueries = qc.getQueryCache().subscribe((e) => {
       if (e.type === "updated" && e.action.type === "error") onError(e.action.error);

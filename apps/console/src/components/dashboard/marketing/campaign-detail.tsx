@@ -9,11 +9,12 @@ import {
 import { campaignEditable, MARKETING_LOCALES, type Id } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
 import { CircleInfo, Pencil } from "@gravity-ui/icons";
-import { Button, Card, Tabs, toast } from "@heroui/react";
+import { Button, Card, Tabs } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { notify } from "@/components/platform/notify";
 
 import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { CampaignResultsPanel } from "./campaign-wizard/results";
@@ -77,9 +78,9 @@ function CampaignDetailView({ campaign: c }: { campaign: CampaignDetail }) {
         recipients: next.recipients,
         approvalRequired: next.approvalRequired,
       });
-      toast.success(t("marketing.campaign.approved"));
+      notify.success(t("marketing.campaign.approved"));
     } catch (e) {
-      toast.danger(t("marketing.campaign.approveFailed"), { description: errorText(e) });
+      notify.danger(t("marketing.campaign.approveFailed"), { description: errorText(e) });
     }
   };
   const doCancel = async () => {
@@ -92,9 +93,9 @@ function CampaignDetailView({ campaign: c }: { campaign: CampaignDetail }) {
         approvalRequired: next.approvalRequired,
       });
       setConfirmCancel(false);
-      toast.success(t("marketing.campaign.cancelled"));
+      notify.success(t("marketing.campaign.cancelled"));
     } catch (e) {
-      toast.danger(t("marketing.campaign.cancelFailed"), { description: errorText(e) });
+      notify.danger(t("marketing.campaign.cancelFailed"), { description: errorText(e) });
     }
   };
 

@@ -1,10 +1,11 @@
 import type { MarketingReportQuery } from "@academorix/api";
 import { useMarketingReport, useMarketingReportCsv } from "@academorix/api/react";
 import { ArrowDownToLine } from "@gravity-ui/icons";
-import { Button, Card, Description, Input, Label, TextField, toast } from "@heroui/react";
+import { Button, Card, Description, Input, Label, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
+import { notify } from "@/components/platform/notify";
 
 import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "../ui";
 import { useChannelLabel, useErrorText, useFormatNumber } from "./shared";
@@ -60,7 +61,7 @@ export function MarketingReportsView() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      toast.danger(t("marketing.report.exportFailed"), { description: errorText(e) });
+      notify.danger(t("marketing.report.exportFailed"), { description: errorText(e) });
     }
   };
 

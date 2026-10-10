@@ -20,13 +20,13 @@ import {
   Plus,
   TrashBin,
 } from "@gravity-ui/icons";
-import { Button, Chip, Switch, toast } from "@heroui/react";
+import { Button, Chip, Switch } from "@heroui/react";
+import { errorSentence, notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 
 import { useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { formatDate } from "../format";
-import { describeError } from "../refine/http-error";
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
 import { TabHeader } from "./profile-kit";
 import {
@@ -92,8 +92,8 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
         relationship: g.relationship,
         isPrimary: true,
       })
-      .then(() => toast.success(`${name(g)} is now the primary contact`))
-      .catch((e: unknown) => toast.danger(describeError(e)));
+      .then(() => notify.success(`${name(g)} is now the primary contact`))
+      .catch((e: unknown) => notify.danger(errorSentence(e)));
 
   return (
     <div className="space-y-4">
@@ -261,7 +261,7 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
                 transport: v.consentTransport,
               },
             });
-            toast.success(editing.entry ? "Guardian updated" : "Guardian linked");
+            notify.success(editing.entry ? "Guardian updated" : "Guardian linked");
           }}
         />
       ) : null}
@@ -323,7 +323,7 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
           consents: { [kind]: on },
           guardianUserId: g.userId,
         });
-        toast.success("Consent recorded");
+        notify.success("Consent recorded");
       },
     });
 

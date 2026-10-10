@@ -14,12 +14,13 @@ import {
 } from "@academorix/api/react";
 import type { EnrollmentEndReason, Id, SquadRole } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
-import { Input, Label, TextField, toast } from "@heroui/react";
+import { Input, Label, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
+import { notify } from "@/components/platform/notify";
 
 import { KpiStripSkeleton } from "../analytics";
 import {
@@ -314,7 +315,7 @@ export function RostersView() {
             reason: endReason as Exclude<EnrollmentEndReason, "transfer">,
             note: note || null,
           });
-          toast.success("Taken off the roster", { description: removing.name });
+          notify.success("Taken off the roster", { description: removing.name });
         }}
         onOpenChange={(o) => !o && setRemoving(null)}
       />
@@ -426,10 +427,10 @@ function EditEntry({ row, onDone }: { row: Row; onDone: () => void }) {
         position,
         squadRole: role as SquadRole,
       });
-      toast.success("Roster updated", { description: row.name });
+      notify.success("Roster updated", { description: row.name });
       onDone();
     } catch (e) {
-      toast.danger("Couldn't save", { description: errorMessage(e) });
+      notify.danger("Couldn't save", { description: errorMessage(e) });
     }
   };
   return (
@@ -594,7 +595,7 @@ export function RosterAddRoute() {
           position: v.position,
           squadRole: v.squadRole,
         });
-        toast.success("Added to the roster", { description: team.name });
+        notify.success("Added to the roster", { description: team.name });
         return { to: `/teams/rosters?team=${team.teamId}` };
       }}
     />

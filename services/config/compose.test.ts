@@ -136,7 +136,7 @@ describe("member payload shape", () => {
       currencies: ["AED"],
       methods: ["desk", "wallet"],
     });
-    expect(m.locale).toMatchObject({ status: "ok", default: "ar", supported: ["en", "ar"] });
+    expect(m.locale).toMatchObject({ status: "ok", default: "ar", supported: ["en", "ar", "ru"] });
     expect(m.onboarding).toMatchObject({ status: "unavailable", reason: "not_provided" });
   });
 

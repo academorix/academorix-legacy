@@ -7,7 +7,8 @@ import {
   type BootstrapInput,
 } from "@academorix/api";
 import { useBootstrapConfig, useConfigForeground, useMyConfig } from "@academorix/api/react";
-import { Button, toast } from "@heroui/react";
+import { Button } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
@@ -131,8 +132,8 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (decision !== "notice" || !updateNoticeDue(lastUpdateNotice(), Date.now())) return;
     markUpdateNotice();
-    toast("A newer version of the console is available.", {
-      actionProps: { children: "Reload", onPress: () => window.location.reload() },
+    notify.info("A newer version of the console is available.", {
+      action: { label: "Reload", onPress: () => window.location.reload() },
     });
     track("config_update_required", {
       platform: "web",

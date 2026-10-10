@@ -14,18 +14,13 @@ import {
   type SafeguardingStatus,
 } from "@academorix/domain";
 import { Clock, PersonPlus, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Card, toast } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { KpiStrip, MetricKpi } from "../analytics";
-import {
-  ResourcePageHeader,
-  ResourceTable,
-  errorMessage,
-  useResource,
-  type ResourceColumn,
-} from "../crud";
+import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { Field } from "../crud/resource-form";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -336,13 +331,13 @@ function CaseDetail({ id }: { id: string | null }) {
         ...(target ? { status: target } : {}),
         ...(assignChanged ? { assignTo: assignee as Id<"user"> } : {}),
       });
-      toast.success(target ? `Case moved to ${CASE_STATUS_LABEL[target]}` : "Note added");
+      notify.success(target ? `Case moved to ${CASE_STATUS_LABEL[target]}` : "Note added");
       setNote("");
       setStatus(KEEP);
       setAssignee(null);
       setSubmitted(false);
     } catch (e) {
-      toast.danger("Couldn't update the case", { description: errorMessage(e) });
+      notify.apiError(e);
     }
   };
 
@@ -355,10 +350,10 @@ function CaseDetail({ id }: { id: string | null }) {
         note: `Added ${p.name} as a reader.`,
         addReader: p.userId,
       });
-      toast.success(`${p.name} can now read this case`);
+      notify.success(`${p.name} can now read this case`);
       setReader(null);
     } catch (e) {
-      toast.danger("Couldn't add the reader", { description: errorMessage(e) });
+      notify.apiError(e);
     }
   };
 

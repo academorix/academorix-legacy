@@ -7,7 +7,8 @@ import {
   type Terminology,
 } from "@academorix/domain";
 import { CircleInfo, Pencil } from "@gravity-ui/icons";
-import { Button, Card, Skeleton, Switch, toast } from "@heroui/react";
+import { Button, Card, Skeleton, Switch } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useUpdate, type HttpError } from "@refinedev/core";
 import { useNavigate } from "react-router";
 
@@ -250,12 +251,12 @@ function PlayerCardPanel() {
       { hideNumbersUnderAge: next },
       {
         onSuccess: () =>
-          toast.success(
+          notify.success(
             next === null
               ? "Player cards show numbers for everyone"
               : `Numbers hidden on cards for players under ${next}`,
           ),
-        onError: (e) => toast.danger(e instanceof Error ? e.message : "Couldn't save"),
+        onError: (e) => notify.danger(e instanceof Error ? e.message : "Couldn't save"),
       },
     );
 

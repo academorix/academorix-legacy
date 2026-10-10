@@ -26,11 +26,12 @@ import {
 } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
 import { ArrowLeft, ArrowRight } from "@gravity-ui/icons";
-import { Button, Card, Input, Label, TextField, toast } from "@heroui/react";
+import { Button, Card, Input, Label, TextField } from "@heroui/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 
 import { useI18n, useT } from "@/lib/i18n";
+import { notify } from "@/components/platform/notify";
 
 import { ProgressTabs, type ProgressStep } from "../../drawer";
 import { EnumCombobox } from "../../pickers";
@@ -251,7 +252,7 @@ function CampaignWizard({
     try {
       await fn();
     } catch (e) {
-      toast.danger(t("marketing.wizard.saveFailed"), { description: errorText(e) });
+      notify.danger(t("marketing.wizard.saveFailed"), { description: errorText(e) });
     } finally {
       setBusy(false);
     }
@@ -266,7 +267,7 @@ function CampaignWizard({
   const saveDraft = () =>
     void guarded(async () => {
       await persist();
-      toast.success(t("marketing.wizard.draftSaved"));
+      notify.success(t("marketing.wizard.draftSaved"));
     });
 
   const runTest = () =>
@@ -297,7 +298,7 @@ function CampaignWizard({
         bucket: preview.data?.bucket,
         approvalRequired: result.approvalRequired,
       });
-      toast.success(
+      notify.success(
         result.state === "awaiting_approval"
           ? t("marketing.wizard.sentForApproval")
           : t("marketing.wizard.scheduled"),

@@ -9,10 +9,11 @@ import {
   type AttributeValues,
   type Id,
 } from "@academorix/domain";
-import { Button, Input, Label, NumberField, Switch, TextField, toast } from "@heroui/react";
+import { Button, Input, Label, NumberField, Switch, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 
-import { describeError } from "../refine/http-error";
+import { notify } from "@/components/platform/notify";
+
 import { PlayerCardPreview } from "./player-card-preview";
 import { EnumCombobox } from "../pickers";
 import { FromTo } from "../from-to";
@@ -136,12 +137,12 @@ export function AssessmentEntry({
     update
       .mutateAsync({ enrollmentId: enrollment.id, values: changed })
       .then(() => {
-        toast.success(
+        notify.success(
           evolution ? `Saved — card evolved to ${evolution.toLabel}` : "Assessment saved",
         );
         onSaved?.();
       })
-      .catch((e: unknown) => toast.danger(describeError(e)));
+      .catch((e: unknown) => notify.apiError(e));
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">

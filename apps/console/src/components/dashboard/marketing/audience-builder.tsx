@@ -17,11 +17,12 @@ import {
   type MarketingPersona,
 } from "@academorix/domain";
 import { TriangleExclamation } from "@gravity-ui/icons";
-import { Input, Label, Spinner, TextField, toast } from "@heroui/react";
+import { Input, Label, Spinner, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { notify } from "@/components/platform/notify";
 
 import { ResourceDrawer, RouteDrawer, useRouteOverlay } from "../drawer";
 import { useDebounced } from "../filters";
@@ -236,15 +237,15 @@ function AudienceBuilder({ existing }: { existing: AudienceView | null }) {
   const pending = create.isPending || update.isPending;
 
   const save = async () => {
-    if (!name.trim()) return void toast.danger(t("marketing.audience.nameRequired"));
+    if (!name.trim()) return void notify.danger(t("marketing.audience.nameRequired"));
     try {
       if (existing)
         await update.mutateAsync({ audienceId: existing.id, name: name.trim(), filters });
       else await create.mutateAsync({ name: name.trim(), filters });
-      toast.success(t("marketing.audience.saved"));
+      notify.success(t("marketing.audience.saved"));
       overlay.handleSuccess();
     } catch (e) {
-      toast.danger(t("marketing.audience.saveFailed"), { description: errorText(e) });
+      notify.danger(t("marketing.audience.saveFailed"), { description: errorText(e) });
     }
   };
 
@@ -252,10 +253,10 @@ function AudienceBuilder({ existing }: { existing: AudienceView | null }) {
     if (!existing) return;
     try {
       await update.mutateAsync({ audienceId: existing.id, archived: true });
-      toast.success(t("marketing.audience.archived"));
+      notify.success(t("marketing.audience.archived"));
       overlay.handleSuccess();
     } catch (e) {
-      toast.danger(t("marketing.audience.saveFailed"), { description: errorText(e) });
+      notify.danger(t("marketing.audience.saveFailed"), { description: errorText(e) });
     }
   };
 

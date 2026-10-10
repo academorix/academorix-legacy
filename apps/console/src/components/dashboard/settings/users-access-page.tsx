@@ -19,7 +19,8 @@ import {
   type AcademorixRole,
 } from "@academorix/iam";
 import { useTenancyContext } from "@academorix/tenancy";
-import { Button, Chip, toast } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
@@ -367,7 +368,7 @@ function GrantDrawer({
                 onPress: () => {
                   revoke.mutate(grant.id, {
                     onSuccess: () => {
-                      toast.success(`Revoked ${roleLabel(grant.role ?? "")} for ${person.name}`);
+                      notify.success(`Revoked ${roleLabel(grant.role ?? "")} for ${person.name}`);
                       onDone();
                     },
                     onError: (e) =>
@@ -419,7 +420,7 @@ function GrantDrawer({
             if (isPlanLimitFailure(e)) setPlanLimited(true);
             return;
           }
-          toast.success(grant ? "Grant saved" : `Access given to ${person.name}`);
+          notify.success(grant ? "Grant saved" : `Access given to ${person.name}`);
           onDone();
         }}
       >

@@ -11,10 +11,11 @@ import {
   type OfferId,
   type OfferStatus,
 } from "@academorix/domain";
-import { toast } from "@heroui/react";
+
 import { useState } from "react";
 
 import { NotePrompt } from "../commerce/kit";
+import { notify } from "@/components/platform/notify";
 import {
   ResourcePageHeader,
   ResourceTable,
@@ -118,7 +119,7 @@ function onlyOpen(
   run: () => void | Promise<unknown>,
 ): void | Promise<unknown> {
   if (allowed) return run();
-  toast.danger(
+  notify.danger(
     o.state === "sent"
       ? "Your role can't change offers."
       : `This offer is ${OFFER_STATUS_LABELS[o.state].toLowerCase()}.`,

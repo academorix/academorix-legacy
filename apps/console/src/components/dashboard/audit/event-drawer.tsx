@@ -2,7 +2,8 @@ import type { AuditEventView, AuditRevealGrant } from "@academorix/api";
 import { useRevealAuditEvent } from "@academorix/api/react";
 import { FIELD_CLASS_LABELS, RETENTION_CLASSES } from "@academorix/audit";
 import { Eye, Lock } from "@gravity-ui/icons";
-import { Button, Chip, Input, Label, TextField, toast } from "@heroui/react";
+import { Button, Chip, Input, Label, TextField } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
 import { useState } from "react";
 
@@ -59,11 +60,11 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
   const doReveal = async () => {
     try {
       setShown(await reveal.mutateAsync({ eventId: event.id, reason: reason.trim() }));
-      toast.success("Values revealed", {
+      notify.success("Values revealed", {
         description: "Your reveal was recorded in the audit log.",
       });
     } catch (e) {
-      toast.danger("Couldn't reveal", { description: errorMessage(e) });
+      notify.danger("Couldn't reveal", { description: errorMessage(e) });
     }
   };
 

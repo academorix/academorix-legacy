@@ -1,7 +1,7 @@
 import { newIdempotencyKey } from "@academorix/api";
 import type { Branch, Id, SportKey } from "@academorix/domain";
 import { ArrowRight, MapPin, Pencil } from "@gravity-ui/icons";
-import { Button, Chip, Table } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useCreate, useOne, useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
@@ -25,6 +25,7 @@ import { LEVEL_LABEL } from "@/components/dashboard/labels";
 import { SportTag } from "@/components/dashboard/programme";
 import { useStructure, type BranchRecord } from "@/components/dashboard/refine";
 import { ErrorNote, EmptyNote, RowsSkeleton } from "@/components/dashboard/ui";
+import { SummaryTable } from "@/components/platform/summary-table";
 
 /*
  * Structure overlays (children of /structure):
@@ -116,6 +117,7 @@ function BranchDetail({ id }: { id: string | undefined }) {
   const b = node.branch;
   const r = node.region;
   const t = node.structure.terminology;
+
   return (
     <>
       <ResourceDrawer
@@ -226,40 +228,58 @@ function BranchDetail({ id }: { id: string | undefined }) {
           {node.teams.length === 0 ? (
             <EmptyNote title={`No ${t.teams.toLowerCase()}`} />
           ) : (
-            <Table variant="secondary">
-              <Table.ScrollContainer>
-                <Table.Content aria-label={`${t.teams} at ${b.name}`} className="min-w-[760px]">
-                  <Table.Header>
-                    <Table.Column isRowHeader>{t.team}</Table.Column>
-                    <Table.Column>Sport</Table.Column>
-                    <Table.Column>Age group</Table.Column>
-                    <Table.Column>Level</Table.Column>
-                    <Table.Column>Season</Table.Column>
-                    <Table.Column className="text-end">{t.athletes}</Table.Column>
-                    <Table.Column>Head coach</Table.Column>
-                  </Table.Header>
-                  <Table.Body>
-                    {node.teams.map((tm) => (
-                      <Table.Row key={tm.team.id} id={tm.team.id}>
-                        <Table.Cell className="font-semibold">{tm.team.name}</Table.Cell>
-                        <Table.Cell>
-                          <SportTag sportKey={tm.team.sportKey} />
-                        </Table.Cell>
-                        <Table.Cell>{tm.team.ageGroup}</Table.Cell>
-                        <Table.Cell>{LEVEL_LABEL[tm.team.level]}</Table.Cell>
-                        <Table.Cell className="text-sm">{tm.seasonName}</Table.Cell>
-                        <Table.Cell className="type-data text-end">
-                          {tm.athleteCount}/{tm.team.capacity}
-                        </Table.Cell>
-                        <Table.Cell className="text-sm">
-                          {tm.headCoach ?? <span className="text-muted">No head coach</span>}
-                        </Table.Cell>
-                      </Table.Row>
-                    ))}
-                  </Table.Body>
-                </Table.Content>
-              </Table.ScrollContainer>
-            </Table>
+            <SummaryTable
+              caption={`${t.teams} at ${b.name}`}
+              columns={[
+                {
+                  id: "team",
+                  header: t.team,
+                  cell: (tm) => <span className="font-semibold">{tm.team.name}</span>,
+                },
+                {
+                  id: "sport",
+                  header: "Sport",
+                  cell: (tm) => <SportTag sportKey={tm.team.sportKey} />,
+                },
+                {
+                  id: "ageGroup",
+                  header: "Age group",
+                  cell: (tm) => tm.team.ageGroup,
+                },
+                {
+                  id: "level",
+                  header: "Level",
+                  cell: (tm) => LEVEL_LABEL[tm.team.level],
+                },
+                {
+                  id: "season",
+                  header: "Season",
+                  cell: (tm) => <span className="text-sm">{tm.seasonName}</span>,
+                },
+                {
+                  id: "athletes",
+                  header: t.athletes,
+                  align: "end",
+                  cell: (tm) => (
+                    <span className="type-data">
+                      {tm.athleteCount}/{tm.team.capacity}
+                    </span>
+                  ),
+                },
+                {
+                  id: "headCoach",
+                  header: "Head coach",
+                  cell: (tm) => (
+                    <span className="text-sm">
+                      {tm.headCoach ?? <span className="text-muted">No head coach</span>}
+                    </span>
+                  ),
+                },
+              ]}
+              minWidth={760}
+              rows={node.teams}
+              getRowId={(tm) => tm.team.id}
+            />
           )}
         </ResourceDrawer>
       </StackedDrawer>

@@ -59,7 +59,7 @@ describe("GET /config/bootstrap", () => {
     const body = JSON.parse(r.body!) as BootstrapConfig;
     expect(body.status.state).toBe("operational");
     expect(body.releases.map((x) => x.platform)).toEqual(["ios", "android", "web"]);
-    expect(body.locales).toEqual({ codes: ["en", "ar"], default: "en" });
+    expect(body.locales).toEqual({ codes: ["en", "ar", "ru"], default: "en" });
     expect(body.updateDecision).toBe("none");
     const again = await serveBootstrap(q(), { ...addr, ifNoneMatch: etag });
     expect(again).toMatchObject({ status: 304, body: null });

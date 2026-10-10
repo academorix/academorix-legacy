@@ -7,7 +7,8 @@ import {
   type IsoDate,
 } from "@academorix/domain";
 import { CircleCheck, Pencil, Plus } from "@gravity-ui/icons";
-import { Button, toast } from "@heroui/react";
+import { Button } from "@heroui/react";
+import { errorSentence, notify } from "@/components/platform/notify";
 import { useState } from "react";
 
 import type { FieldValue } from "../crud/types";
@@ -15,7 +16,6 @@ import { useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow } from "../flows/types";
 import { formatDate } from "../format";
-import { describeError } from "../refine/http-error";
 import { DocumentStatusChip } from "./chips";
 import { TabHeader } from "./profile-kit";
 import { today, toDocumentDraft } from "./register-flow";
@@ -226,8 +226,8 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
                         setVerifying(d.id);
                         verify
                           .mutateAsync({ documentId: d.id })
-                          .then(() => toast.success(`${d.typeLabel} verified`))
-                          .catch((e: unknown) => toast.danger(describeError(e)))
+                          .then(() => notify.success(`${d.typeLabel} verified`))
+                          .catch((e: unknown) => notify.danger(errorSentence(e)))
                           .finally(() => setVerifying(null));
                       }}
                     >
@@ -275,10 +275,10 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
               expiresOn: draft.expiresOn as IsoDate | null,
               ...(draft.number ? { number: draft.number } : {}),
             });
-            toast.success("Document updated");
+            notify.success("Document updated");
           } else {
             await add.mutateAsync({ athleteId: detail.athlete.id, ...draft });
-            toast.success("Document added");
+            notify.success("Document added");
           }
         }}
       />

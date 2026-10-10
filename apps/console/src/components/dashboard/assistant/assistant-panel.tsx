@@ -25,7 +25,8 @@ import { PromptInput } from "@heroui-pro/react/prompt-input";
 import { PromptSuggestion } from "@heroui-pro/react/prompt-suggestion";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { TextShimmer } from "@heroui-pro/react/text-shimmer";
-import { Button, Chip, toast } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
+import { errorSentence, notify } from "@/components/platform/notify";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
@@ -195,12 +196,12 @@ export function AssistantPanel() {
     return () => window.clearTimeout(timer);
   }, [isOpen]);
 
-  const notify = () =>
+  const notifyList = () =>
     record.mutate(
       { prompt: "", notify: true },
       {
-        onSuccess: () => toast.success(t("console.assistant.onList")),
-        onError: () => toast.danger(t("console.assistant.notifyFailed")),
+        onSuccess: () => notify.success(t("console.assistant.onList")),
+        onError: (e) => notify.danger(errorSentence(e)),
       },
     );
 
@@ -208,7 +209,7 @@ export function AssistantPanel() {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      toast.danger(t("console.assistant.copyFailed"));
+      notify.danger(t("console.assistant.copyFailed"));
     }
   };
 
@@ -374,7 +375,7 @@ export function AssistantPanel() {
                   className="min-h-11 sm:min-h-9"
                   isPending={record.isPending && !turns.some((x) => x.status === "saving")}
                   size="sm"
-                  onPress={notify}
+                  onPress={notifyList}
                 >
                   <Bell aria-hidden className="size-4" />
                   {t("console.assistant.notify")}

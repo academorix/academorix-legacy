@@ -35,8 +35,8 @@ import {
   Popover,
   Skeleton,
   TextField,
-  toast,
 } from "@heroui/react";
+import { errorSentence, notify } from "@/components/platform/notify";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { clsx } from "clsx";
@@ -75,7 +75,6 @@ import { OverlaySheet, ResourceDrawer } from "./drawer";
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "./filters";
 import { formatDate, percent } from "./format";
 import { SportTag } from "./programme";
-import { describeError } from "./refine/http-error";
 import { SpotIllustration } from "./spot-illustration";
 import { ErrorNote, InitialsAvatar } from "./ui";
 import { EnumCombobox } from "./pickers";
@@ -376,14 +375,14 @@ export function AthletesView() {
     const verb = pastTense[action];
     const names = new Map(list.map((r) => [r.athlete.id as string, fullName(r.athlete)]));
     if (result.failed.length === 0) {
-      toast.success(
+      notify.success(
         result.updated.length === 1
           ? `${names.get(result.updated[0]!) ?? "Athlete"} ${verb}`
           : `${result.updated.length} athletes ${verb}`,
       );
     } else {
       const first = result.failed[0]!;
-      toast.warning(`${result.updated.length} ${verb}, ${result.failed.length} not changed`, {
+      notify.warning(`${result.updated.length} ${verb}, ${result.failed.length} not changed`, {
         description: `${names.get(first.athleteId) ?? "An athlete"}: ${first.reason}${
           result.failed.length > 1 ? ` (and ${result.failed.length - 1} more)` : ""
         }`,
@@ -414,7 +413,7 @@ export function AthletesView() {
       const all = await fetchAll(2000);
       downloadCsv("athletes", toCsv(COLUMNS, all));
     } catch (e) {
-      toast.danger(describeError(e));
+      notify.apiError(e);
     }
   };
 
@@ -648,11 +647,11 @@ export function AthletesView() {
             onDelete={(v) => {
               saved.remove(v.id);
               setFilters(NO_FILTERS);
-              toast(`View “${v.name}” deleted`);
+              notify.info(`View "${v.name}" deleted`);
             }}
             onSave={(name) => {
               const v = saved.save(name, filters);
-              toast.success(`View “${v.name}” saved`);
+              notify.success(`View "${v.name}" saved`);
             }}
           />
           <SearchFilter
@@ -723,7 +722,7 @@ export function AthletesView() {
           onSelectAll={() => {
             void fetchAll(BULK_MAX)
               .then((all) => setSelected(new Map(all.map((r) => [r.athlete.id as string, r]))))
-              .catch((e: unknown) => toast.danger(describeError(e)));
+              .catch((e: unknown) => notify.apiError(e));
           }}
         />
       </Card>

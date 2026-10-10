@@ -1,4 +1,4 @@
-import type { OperatorGrant } from "@academorix/api";
+import type { OperatorGrant, OperatorTenant } from "@academorix/api";
 import {
   useEnterSupportGrant,
   useOperatorGrants,
@@ -7,11 +7,13 @@ import {
 } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import { CircleInfo, ShieldExclamation, ShieldKeyhole } from "@gravity-ui/icons";
-import { Button, Table, toast } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { Button } from "@heroui/react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
+import { notify } from "@/components/platform/notify";
+import { SummaryTable } from "@/components/platform/summary-table";
 import { ToneChip } from "@/components/dashboard/tone-chip";
 import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 import { useI18n } from "@/lib/i18n";
@@ -35,7 +37,7 @@ export function OperatorView() {
 
   // Back from a session the server ended (revoked / expired): say so once.
   useEffect(() => {
-    if (takeSupportEndedNotice()) toast.warning(t("support.banner.ended"));
+    if (takeSupportEndedNotice()) notify.warning(t("support.banner.ended"));
   }, [t]);
 
   if (session.isPending) return <RowsSkeleton label={t("support.operator.title")} rows={6} />;
@@ -92,6 +94,57 @@ function TenantsPanel() {
   const { t, format } = useI18n();
   const q = useOperatorTenants();
   const n = (v: number | null) => (v === null ? "—" : format.number(v));
+
+  const columns = useMemo(
+    () => [
+      {
+        id: "name",
+        header: t("support.operator.column.name"),
+        cell: (a: OperatorTenant) => (
+          <span>
+            <span className="block font-semibold" dir="auto">
+              {a.name}
+            </span>
+            <span className="type-small font-mono text-muted" dir="ltr">
+              {a.slug}
+            </span>
+          </span>
+        ),
+      },
+      {
+        id: "plan",
+        header: t("support.operator.column.plan"),
+        cell: (a: OperatorTenant) => (
+          <span className="text-sm">
+            {a.plan ?? "—"}
+            {a.planStatus ? (
+              <span className="type-small block text-muted">{a.planStatus}</span>
+            ) : null}
+          </span>
+        ),
+      },
+      {
+        id: "status",
+        header: t("support.operator.column.status"),
+        cell: (a: OperatorTenant) => <span className="text-sm">{a.status}</span>,
+      },
+      {
+        id: "usage",
+        header: t("support.console.column.usage"),
+        cell: (a: OperatorTenant) => (
+          <span className="type-small text-muted">
+            {t("support.operator.usage", {
+              branches: n(a.usage.branches),
+              athletes: n(a.usage.athletes),
+              staff: n(a.usage.staffLogins),
+            })}
+          </span>
+        ),
+      },
+    ],
+    [t, n],
+  );
+
   return (
     <Panel bodyClassName="px-0 pb-0" title={t("support.operator.tenants")}>
       {q.isError ? (
@@ -100,49 +153,18 @@ function TenantsPanel() {
         <div className="px-4 pb-4">
           <RowsSkeleton label={t("support.operator.tenants")} rows={5} />
         </div>
+      ) : q.data.length === 0 ? (
+        <div className="px-4 pb-4">
+          <EmptyNote title={t("support.operator.tenants")} />
+        </div>
       ) : (
-        <Table variant="secondary">
-          <Table.ScrollContainer>
-            <Table.Content aria-label={t("support.operator.tenants")} className="min-w-[720px]">
-              <Table.Header>
-                <Table.Column isRowHeader>{t("support.operator.column.name")}</Table.Column>
-                <Table.Column>{t("support.operator.column.plan")}</Table.Column>
-                <Table.Column>{t("support.operator.column.status")}</Table.Column>
-                <Table.Column>{t("support.console.column.usage")}</Table.Column>
-              </Table.Header>
-              <Table.Body
-                renderEmptyState={() => <EmptyNote title={t("support.operator.tenants")} />}
-              >
-                {q.data.map((a) => (
-                  <Table.Row key={a.id} id={a.id}>
-                    <Table.Cell>
-                      <span className="block font-semibold" dir="auto">
-                        {a.name}
-                      </span>
-                      <span className="type-small font-mono text-muted" dir="ltr">
-                        {a.slug}
-                      </span>
-                    </Table.Cell>
-                    <Table.Cell className="text-sm">
-                      {a.plan ?? "—"}
-                      {a.planStatus ? (
-                        <span className="type-small block text-muted">{a.planStatus}</span>
-                      ) : null}
-                    </Table.Cell>
-                    <Table.Cell className="text-sm">{a.status}</Table.Cell>
-                    <Table.Cell className="type-small text-muted">
-                      {t("support.operator.usage", {
-                        branches: n(a.usage.branches),
-                        athletes: n(a.usage.athletes),
-                        staff: n(a.usage.staffLogins),
-                      })}
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Content>
-          </Table.ScrollContainer>
-        </Table>
+        <SummaryTable
+          caption={t("support.operator.tenants")}
+          columns={columns}
+          minWidth={720}
+          rows={q.data}
+          getRowId={(a) => a.id}
+        />
       )}
     </Panel>
   );
@@ -152,6 +174,79 @@ function GrantsPanel() {
   const { t, format } = useI18n();
   const q = useOperatorGrants();
   const [entering, setEntering] = useState<OperatorGrant | null>(null);
+
+  const columns = useMemo(
+    () => [
+      {
+        id: "scope",
+        header: t("support.grant.scope"),
+        cell: (g: OperatorGrant) => (
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="text-sm font-medium">{t(`support.grant.scope.${g.scope}`)}</span>
+            {g.special ? (
+              <ToneChip
+                icon={ShieldExclamation}
+                label={t("support.grants.special")}
+                tone="danger"
+              />
+            ) : null}
+          </span>
+        ),
+      },
+      {
+        id: "name",
+        header: t("support.operator.column.name"),
+        cell: (g: OperatorGrant) => <bdi dir="auto">{g.tenantName ?? "—"}</bdi>,
+      },
+      {
+        id: "grantor",
+        header: t("support.operator.column.grantor"),
+        cell: (g: OperatorGrant) => <bdi dir="auto">{g.grantorName}</bdi>,
+      },
+      {
+        id: "member",
+        header: t("support.console.column.member"),
+        cell: (g: OperatorGrant) => <bdi dir="auto">{g.impersonatedName}</bdi>,
+      },
+      {
+        id: "reason",
+        header: t("support.operator.column.reason"),
+        cell: (g: OperatorGrant) => (
+          <span className="line-clamp-3 max-w-72 break-words text-sm" dir="auto">
+            {g.reason}
+          </span>
+        ),
+      },
+      {
+        id: "expires",
+        header: t("support.operator.column.expires"),
+        align: "end" as const,
+        cell: (g: OperatorGrant) => (
+          <span className="type-data whitespace-nowrap text-sm">
+            {format.dateTime(g.expiresAt)}
+          </span>
+        ),
+      },
+      {
+        id: "enter",
+        header: <span className="sr-only">{t("support.operator.enter")}</span>,
+        align: "end" as const,
+        cell: (g: OperatorGrant) => (
+          <Button
+            aria-label={`${t("support.operator.enter")} — ${g.impersonatedName}`}
+            className="min-h-11 sm:min-h-9"
+            size="sm"
+            onPress={() => setEntering(g)}
+          >
+            <ShieldKeyhole aria-hidden className="size-4" />
+            {t("support.operator.enter")}
+          </Button>
+        ),
+      },
+    ],
+    [t, format],
+  );
+
   return (
     <Panel bodyClassName="px-0 pb-0" title={t("support.operator.grants")}>
       {q.isError ? (
@@ -160,74 +255,18 @@ function GrantsPanel() {
         <div className="px-4 pb-4">
           <RowsSkeleton label={t("support.operator.grants")} rows={3} />
         </div>
+      ) : q.data.length === 0 ? (
+        <div className="px-4 pb-4">
+          <EmptyNote title={t("support.operator.noGrants")} />
+        </div>
       ) : (
-        <Table variant="secondary">
-          <Table.ScrollContainer>
-            <Table.Content aria-label={t("support.operator.grants")} className="min-w-[960px]">
-              <Table.Header>
-                <Table.Column isRowHeader>{t("support.grant.scope")}</Table.Column>
-                <Table.Column>{t("support.operator.column.name")}</Table.Column>
-                <Table.Column>{t("support.operator.column.grantor")}</Table.Column>
-                <Table.Column>{t("support.console.column.member")}</Table.Column>
-                <Table.Column>{t("support.operator.column.reason")}</Table.Column>
-                <Table.Column>{t("support.operator.column.expires")}</Table.Column>
-                <Table.Column className="text-end">
-                  <span className="sr-only">{t("support.operator.enter")}</span>
-                </Table.Column>
-              </Table.Header>
-              <Table.Body
-                renderEmptyState={() => <EmptyNote title={t("support.operator.noGrants")} />}
-              >
-                {q.data.map((g) => (
-                  <Table.Row key={g.id} id={g.id}>
-                    <Table.Cell>
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-sm font-medium">
-                          {t(`support.grant.scope.${g.scope}`)}
-                        </span>
-                        {g.special ? (
-                          <ToneChip
-                            icon={ShieldExclamation}
-                            label={t("support.grants.special")}
-                            tone="danger"
-                          />
-                        ) : null}
-                      </span>
-                    </Table.Cell>
-                    <Table.Cell className="text-sm">
-                      <bdi dir="auto">{g.tenantName ?? "—"}</bdi>
-                    </Table.Cell>
-                    <Table.Cell className="text-sm">
-                      <bdi dir="auto">{g.grantorName}</bdi>
-                    </Table.Cell>
-                    <Table.Cell className="text-sm">
-                      <bdi dir="auto">{g.impersonatedName}</bdi>
-                    </Table.Cell>
-                    <Table.Cell className="max-w-72 text-sm">
-                      <span className="line-clamp-3 break-words" dir="auto">
-                        {g.reason}
-                      </span>
-                    </Table.Cell>
-                    <Table.Cell className="type-data text-sm whitespace-nowrap">
-                      {format.dateTime(g.expiresAt)}
-                    </Table.Cell>
-                    <Table.Cell className="text-end">
-                      <Button
-                        aria-label={`${t("support.operator.enter")} — ${g.impersonatedName}`}
-                        className="min-h-11 sm:min-h-9"
-                        size="sm"
-                        onPress={() => setEntering(g)}
-                      >
-                        <ShieldKeyhole aria-hidden className="size-4" />
-                        {t("support.operator.enter")}
-                      </Button>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Content>
-          </Table.ScrollContainer>
-        </Table>
+        <SummaryTable
+          caption={t("support.operator.grants")}
+          columns={columns}
+          minWidth={960}
+          rows={q.data}
+          getRowId={(g) => g.id}
+        />
       )}
       <EnterDialog grant={entering} onClose={() => setEntering(null)} />
     </Panel>

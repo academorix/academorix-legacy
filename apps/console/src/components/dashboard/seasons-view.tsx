@@ -1,11 +1,85 @@
 import { Plus } from "@gravity-ui/icons";
-import { Button, Table } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
+import { ResourceTable, useResource, type ResourceColumn } from "./crud";
 import { formatDate } from "./format";
 import { useSeasonList } from "./refine";
 import { RegistrationChip, SeasonChip, ViewOnlyNote } from "./structure-kit";
-import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "./ui";
+import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "./ui";
+
+type SeasonRow = NonNullable<ReturnType<typeof useSeasonList>["data"]>["seasons"][number];
+
+const COLUMNS: readonly ResourceColumn<SeasonRow>[] = [
+  {
+    id: "name",
+    header: "Season",
+    isPrimary: true,
+    sortable: true,
+    card: "subtitle",
+    value: (r) => r.season.name,
+    cell: (r) => (
+      <span>
+        <span className="block font-semibold">{r.season.name}</span>
+        <span className="type-small text-muted">{r.organizationName}</span>
+      </span>
+    ),
+  },
+  {
+    id: "status",
+    header: "Status",
+    sortable: true,
+    card: "field",
+    value: (r) => r.season.status,
+    cell: (r) => <SeasonChip status={r.season.status} />,
+  },
+  {
+    id: "dates",
+    header: "Dates",
+    sortable: true,
+    card: "field",
+    value: (r) => `${r.season.startsOn}–${r.season.endsOn}`,
+    cell: (r) => (
+      <span className="type-data text-sm">
+        {formatDate(r.season.startsOn)} – {formatDate(r.season.endsOn)}
+      </span>
+    ),
+  },
+  {
+    id: "registration",
+    header: "Registration",
+    card: "field",
+    value: (r) => r.registration,
+    cell: (r) => (
+      <span className="flex items-center gap-2">
+        <RegistrationChip state={r.registration} />
+        {r.windowCount ? (
+          <span className="type-small text-muted">
+            {r.windowCount} window{r.windowCount === 1 ? "" : "s"}
+          </span>
+        ) : null}
+      </span>
+    ),
+  },
+  {
+    id: "teams",
+    header: "Teams",
+    align: "end",
+    sortable: true,
+    card: "field",
+    value: (r) => r.teamCount,
+    cell: (r) => <span className="type-data text-end">{r.teamCount}</span>,
+  },
+  {
+    id: "athletes",
+    header: "Athletes",
+    align: "end",
+    sortable: true,
+    card: "field",
+    value: (r) => r.athleteCount,
+    cell: (r) => <span className="type-data text-end">{r.athleteCount}</span>,
+  },
+];
 
 /** All seasons. "New season" is the stepped focus flow at /seasons/new (routes/seasons.tsx). */
 export function SeasonsView() {
@@ -13,6 +87,13 @@ export function SeasonsView() {
   const navigate = useNavigate();
   const data = q.data;
   const active = data?.seasons.filter((s) => s.season.status === "active") ?? [];
+
+  const resource = useResource<SeasonRow>({
+    noun: "season",
+    plural: "seasons",
+    module: "M1",
+    list: { ...q, data: data?.seasons },
+  });
 
   return (
     <div className="space-y-6">
@@ -52,62 +133,19 @@ export function SeasonsView() {
             <RowsSkeleton label="Loading seasons" rows={5} />
           </div>
         ) : (
-          <Table variant="secondary">
-            <Table.ScrollContainer>
-              <Table.Content
-                aria-label="Seasons — press a row to open it"
-                className="min-w-[820px]"
-              >
-                <Table.Header>
-                  <Table.Column isRowHeader>Season</Table.Column>
-                  <Table.Column>Status</Table.Column>
-                  <Table.Column>Dates</Table.Column>
-                  <Table.Column>Registration</Table.Column>
-                  <Table.Column className="text-end">Teams</Table.Column>
-                  <Table.Column className="text-end">Athletes</Table.Column>
-                </Table.Header>
-                <Table.Body
-                  renderEmptyState={() => (
-                    <EmptyNote illustration="onboarding" title="No seasons yet">
-                      Create the first season to open registration.
-                    </EmptyNote>
-                  )}
-                >
-                  {data.seasons.map((r) => (
-                    <Table.Row
-                      key={r.season.id}
-                      className="cursor-pointer"
-                      id={r.season.id}
-                      onAction={() => void navigate(`/seasons/${r.season.id}`)}
-                    >
-                      <Table.Cell>
-                        <span className="block font-semibold">{r.season.name}</span>
-                        <span className="type-small text-muted">{r.organizationName}</span>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <SeasonChip status={r.season.status} />
-                      </Table.Cell>
-                      <Table.Cell className="type-data text-sm">
-                        {formatDate(r.season.startsOn)} – {formatDate(r.season.endsOn)}
-                      </Table.Cell>
-                      <Table.Cell>
-                        <span className="flex items-center gap-2">
-                          <RegistrationChip state={r.registration} />
-                          {r.windowCount ? (
-                            <span className="type-small text-muted">
-                              {r.windowCount} window{r.windowCount === 1 ? "" : "s"}
-                            </span>
-                          ) : null}
-                        </span>
-                      </Table.Cell>
-                      <Table.Cell className="type-data text-end">{r.teamCount}</Table.Cell>
-                      <Table.Cell className="type-data text-end">{r.athleteCount}</Table.Cell>
-                    </Table.Row>
-                  ))}
-                </Table.Body>
-              </Table.Content>
-            </Table.ScrollContainer>
-          </Table>
+          <ResourceTable
+            ariaLabel="Seasons"
+            columns={COLUMNS}
+            csvFilename="seasons"
+            empty={{
+              title: "No seasons yet",
+              description: "Create the first season to open registration.",
+            }}
+            getRowId={(r) => r.season.id}
+            resource={resource}
+            selectable={false}
+            onView={(r) => void navigate(`/seasons/${r.season.id}`)}
+          />
         )}
       </Panel>
     </div>

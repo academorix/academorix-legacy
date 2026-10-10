@@ -317,3 +317,51 @@ body {
     letter-spacing: 0;
   }
 }
+
+/*
+ * Certificate accents (awards): print colours, the same in light and dark (a certificate is a
+ * document, not UI chrome). Tokens so screens never carry a hex (spec 051 D15).
+ */
+:root {
+  --certificate-gold: #c9a227;
+  --certificate-silver: #9aa4ad;
+  --certificate-bronze: #b87333;
+  --certificate-navy: #1f3a5f;
+}
+
+/*
+ * Density (spec 051 D14): one preference, `<html data-density>` (PreferencesProvider), read by
+ * tables, forms, drawers and the nav through these tokens. Comfortable is the default and
+ * matches the console's spacing before 051.
+ */
+:root {
+  --density-row-py: 0.75rem;
+  --density-cell-px: 1rem;
+  --density-stack: 1rem;
+  --density-nav-py: 0.375rem;
+}
+:root[data-density="compact"] {
+  --density-row-py: 0.5rem;
+  --density-cell-px: 0.75rem;
+  --density-stack: 0.75rem;
+  --density-nav-py: 0.25rem;
+}
+:root[data-density="dense"] {
+  --density-row-py: 0.25rem;
+  --density-cell-px: 0.5rem;
+  --density-stack: 0.5rem;
+  --density-nav-py: 0.125rem;
+}
+@layer components {
+  :root:not([data-density="comfortable"]) :is(.table__cell, .table__column) {
+    padding-block: var(--density-row-py);
+    padding-inline: var(--density-cell-px);
+  }
+  :root:not([data-density="comfortable"]) [data-slot="sidebar-menu-item-content"] {
+    padding-block: var(--density-nav-py);
+  }
+  /* Forms and drawer bodies opt in with `data-density-stack` (a flex/grid column). */
+  :root:not([data-density="comfortable"]) :is([data-slot="sheet-body"], [data-density-stack]) {
+    row-gap: var(--density-stack);
+  }
+}

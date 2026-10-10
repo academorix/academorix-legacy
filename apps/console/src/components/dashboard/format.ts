@@ -1,38 +1,26 @@
 import type { EventKind, SportKey, TenantSport } from "@academorix/domain";
 import { terminology } from "@academorix/domain";
 
+/*
+ * Re-export the preference-driven formatters (spec 051 D4) from ./datetime,
+ * and keep the sport-agnostic utilities here.
+ */
+export {
+  configureFormats,
+  formatDate,
+  formatShortDate,
+  formatWeekday,
+  formatTime,
+  formatTimeRange,
+  formatMonth,
+  formatMonthYear,
+  type FormatOptions,
+} from "./datetime";
+
 /** Whole percent, or an em dash when nothing has been recorded yet. */
 export function percent(value: number | null | undefined): string {
   return value === null || value === undefined ? "—" : `${value}%`;
 }
-
-const dateFmt = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
-const shortDateFmt = new Intl.DateTimeFormat("en", { day: "numeric", month: "short" });
-const weekdayFmt = new Intl.DateTimeFormat("en", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-});
-const timeFmt = new Intl.DateTimeFormat("en", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-const monthFmt = new Intl.DateTimeFormat("en", { month: "short" });
-const monthYearFmt = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
-
-/** `IsoDate` (YYYY-MM-DD) as a calendar date (time-zone safe); a full ISO timestamp as-is. */
-const fromIsoDate = (d: string) => (d.length > 10 ? new Date(d) : new Date(`${d}T12:00:00`));
-
-export const formatDate = (d: string) => dateFmt.format(fromIsoDate(d));
-export const formatShortDate = (d: string) => shortDateFmt.format(fromIsoDate(d));
-export const formatWeekday = (d: Date) => weekdayFmt.format(d);
-export const formatTime = (iso: string) => timeFmt.format(new Date(iso));
-export const formatTimeRange = (from: string, to: string) =>
-  `${formatTime(from)}–${formatTime(to)}`;
-/** `YYYY-MM` → "Sep". */
-export const formatMonth = (ym: string) => monthFmt.format(fromIsoDate(`${ym}-15`));
-export const formatMonthYear = (ym: string) => monthYearFmt.format(fromIsoDate(`${ym}-15`));
 
 /** Local calendar key (YYYY-MM-DD) for grouping events by day. */
 export function dayKey(d: Date): string {

@@ -28,7 +28,7 @@ import {
   type VendorId,
 } from "@academorix/domain";
 import { CircleCheck, CircleXmark, CreditCard, Paperclip } from "@gravity-ui/icons";
-import { Button, Chip, Tabs, toast, Tooltip } from "@heroui/react";
+import { Button, Chip, Tabs, Tooltip } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
@@ -40,6 +40,7 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "../crud";
+import { notify } from "@/components/platform/notify";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -292,7 +293,7 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
             label: "Approve",
             onAction: (r: ExpenseView) => {
               if (r.can.decide) void decideRows([r]);
-              else toast.warning(r.can.blocker ?? "You can't decide this expense");
+              else notify.warning(r.can.blocker ?? "You can't decide this expense");
             },
           },
           {
@@ -310,7 +311,7 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
             label: "Mark paid",
             onAction: (r: ExpenseView) => {
               if (r.can.pay) void payRows([r]);
-              else toast.warning("Only approved expenses can be paid");
+              else notify.warning("Only approved expenses can be paid");
             },
           },
         ]
@@ -463,7 +464,7 @@ function RecurringTab() {
         endsOn: r.endsOn,
         active: !r.active,
       });
-      toast.success(r.active ? "Paused" : "Resumed", { description: r.description });
+      notify.success(r.active ? "Paused" : "Resumed", { description: r.description });
     } catch (e) {
       toastError(e);
     }
@@ -981,7 +982,7 @@ export function ExpenseCreateRoute() {
           vatRateBps: rateOf(s, v.vatRate),
           receipt: v.receipt,
         });
-        toast.success(`${e.number} submitted`, {
+        notify.success(`${e.number} submitted`, {
           description: e.vat.amountMinor
             ? `VAT ${money(e.vat)} — ${e.vatReclaimReason.toLowerCase()}`
             : e.description,
@@ -1121,7 +1122,7 @@ export function RecurringCreateRoute() {
           startsOn: v.startsOn!,
           endsOn: v.endsOn || null,
         });
-        toast.success("Recurring expense created", {
+        notify.success("Recurring expense created", {
           description: r.nextOn ? `Next on ${formatDate(r.nextOn)}` : r.description,
         });
         return { to: `${BASE}?tab=recurring` };
@@ -1199,7 +1200,7 @@ export function VendorCreateRoute() {
           taxNumber: v.taxNumber.replace(/\s+/g, "") || null,
           defaultCategoryId: (v.defaultCategoryId as ExpenseCategoryId | null) ?? null,
         });
-        toast.success("Vendor added", { description: r.name });
+        notify.success("Vendor added", { description: r.name });
         return { to: `${BASE}?tab=vendors` };
       }}
     />
@@ -1264,7 +1265,7 @@ export function CategoryCreateRoute() {
           code: v.code.trim(),
           vatReclaimable: v.vatReclaimable,
         });
-        toast.success("Category added", { description: c.name });
+        notify.success("Category added", { description: c.name });
         return { to: `${BASE}?tab=vendors` };
       }}
     />

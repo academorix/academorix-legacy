@@ -8,12 +8,13 @@ import {
   type LeadId,
 } from "@academorix/domain";
 import { CircleCheck, Person } from "@gravity-ui/icons";
-import { Chip, toast } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { useMemo } from "react";
 
 import { errorMessage, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatShortDate } from "../format";
 import { plural } from "../labels";
+import { notify } from "@/components/platform/notify";
 import { FollowUpChip } from "./kit";
 
 /*
@@ -179,15 +180,15 @@ export function LeadsList({
         await move.mutateAsync({ leadId: l.id as LeadId, to: "contacted" });
         moved++;
       } catch (e) {
-        toast.danger(`${l.contact.firstName}: ${errorMessage(e)}`);
+        notify.danger(`${l.contact.firstName}: ${errorMessage(e)}`);
       }
     }
     const skipped = rows.length - ok.length;
     if (moved)
-      toast.success(
+      notify.success(
         `${plural(moved, "lead")} marked contacted${skipped ? ` · ${skipped} skipped (already past it or can't move)` : ""}`,
       );
-    else if (skipped) toast.danger("None of the selected leads can move to Contacted.");
+    else if (skipped) notify.danger("None of the selected leads can move to Contacted.");
   };
 
   const assignToMe = async (rows: readonly LeadView[]) => {
@@ -203,11 +204,11 @@ export function LeadsList({
         });
         done++;
       } catch (e) {
-        toast.danger(`${l.contact.firstName}: ${errorMessage(e)}`);
+        notify.danger(`${l.contact.firstName}: ${errorMessage(e)}`);
       }
     }
-    if (done) toast.success(`${plural(done, "lead")} assigned to you`);
-    else toast.success("Those leads are already yours.");
+    if (done) notify.success(`${plural(done, "lead")} assigned to you`);
+    else notify.success("Those leads are already yours.");
   };
 
   return (

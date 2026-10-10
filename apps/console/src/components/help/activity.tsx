@@ -1,7 +1,7 @@
 import { useSupportGrantActivity } from "@academorix/api/react";
 import { EyeSlash } from "@gravity-ui/icons";
-import { Table } from "@heroui/react";
 
+import { SummaryTable } from "@/components/platform/summary-table";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { useI18n } from "@/lib/i18n";
 
@@ -20,43 +20,49 @@ export function SupportActivity({ grantId }: { grantId: string }) {
   const { entries } = q.data;
   if (entries.length === 0) return <EmptyNote title={t("support.grants.activityEmpty")} />;
 
+  const columns = [
+    {
+      id: "time",
+      header: t("support.console.column.time"),
+      cell: (e: (typeof entries)[number]) => (
+        <time className="type-data text-sm whitespace-nowrap" dateTime={e.at}>
+          {format.dateTime(e.at)}
+        </time>
+      ),
+    },
+    {
+      id: "operator",
+      header: t("support.console.column.operator"),
+      cell: (e: (typeof entries)[number]) => <bdi dir="auto">{e.operatorName}</bdi>,
+    },
+    {
+      id: "action",
+      header: t("support.console.column.action"),
+      cell: (e: (typeof entries)[number]) =>
+        e.redacted ? (
+          <span className="type-small inline-flex items-center gap-1.5 text-muted">
+            <EyeSlash aria-hidden className="size-3.5" />
+            {t("support.grants.redacted")}
+          </span>
+        ) : (
+          <code className="text-xs break-all" dir="ltr">
+            {e.method} {e.route}
+          </code>
+        ),
+    },
+    {
+      id: "outcome",
+      header: t("support.console.column.outcome"),
+      cell: (e: (typeof entries)[number]) => <span className="type-small">{e.outcome ?? "—"}</span>,
+    },
+  ];
+
   return (
-    <Table variant="secondary">
-      <Table.ScrollContainer>
-        <Table.Content aria-label={t("support.grants.activity")} className="min-w-[560px]">
-          <Table.Header>
-            <Table.Column isRowHeader>{t("support.console.column.time")}</Table.Column>
-            <Table.Column>{t("support.console.column.operator")}</Table.Column>
-            <Table.Column>{t("support.console.column.action")}</Table.Column>
-            <Table.Column>{t("support.console.column.outcome")}</Table.Column>
-          </Table.Header>
-          <Table.Body>
-            {entries.map((e, i) => (
-              <Table.Row key={`${e.at}-${i}`} id={`${e.at}-${i}`}>
-                <Table.Cell className="type-data text-sm whitespace-nowrap">
-                  {format.dateTime(e.at)}
-                </Table.Cell>
-                <Table.Cell>
-                  <bdi dir="auto">{e.operatorName}</bdi>
-                </Table.Cell>
-                <Table.Cell>
-                  {e.redacted ? (
-                    <span className="type-small inline-flex items-center gap-1.5 text-muted">
-                      <EyeSlash aria-hidden className="size-3.5" />
-                      {t("support.grants.redacted")}
-                    </span>
-                  ) : (
-                    <code className="text-xs break-all" dir="ltr">
-                      {e.method} {e.route}
-                    </code>
-                  )}
-                </Table.Cell>
-                <Table.Cell className="type-small">{e.outcome ?? "—"}</Table.Cell>
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Content>
-      </Table.ScrollContainer>
-    </Table>
+    <SummaryTable
+      caption={t("support.grants.activity")}
+      columns={columns}
+      rows={entries}
+      getRowId={(e, i) => `${e.at}-${i}`}
+    />
   );
 }

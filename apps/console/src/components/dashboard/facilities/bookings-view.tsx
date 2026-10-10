@@ -9,7 +9,7 @@ import {
 } from "@academorix/api/react";
 import type { FacilityBookingStatus, Id } from "@academorix/domain";
 import { facilityBookingForm, type FacilityBookingValues } from "@academorix/forms/schemas";
-import { Button, Checkbox, toast } from "@heroui/react";
+import { Button, Checkbox } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -26,6 +26,7 @@ import {
 } from "../crud";
 import { DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import { PageShell } from "../layout";
+import { notify } from "@/components/platform/notify";
 import { EmptyNote } from "../ui";
 import {
   BookingStatusPill,
@@ -160,7 +161,7 @@ export function BookingsView() {
       onAction: (b) =>
         void (b.orderId
           ? navigate(`/orders/${b.orderId}`)
-          : toast("No order — held or billed offline")),
+          : notify.info("No order — held or billed offline")),
     },
   ];
 
@@ -230,9 +231,9 @@ export function BookingsView() {
         onSubmit={async (reason) => {
           try {
             await cancel.mutateAsync({ bookingId: cancelling!.id, reason });
-            toast.success("Booking cancelled");
+            notify.success("Booking cancelled");
           } catch (e) {
-            toast.danger("Couldn't cancel", { description: errorMessage(e) });
+            notify.danger("Couldn't cancel", { description: errorMessage(e) });
           }
         }}
       />
@@ -316,14 +317,14 @@ function NewBookingDrawer({ onDone }: { onDone: () => void }) {
         title: values.title.trim(),
         acknowledgeWarnings: ack,
       });
-      toast.success(
+      notify.success(
         b.orderNumber
           ? `Booked — ${b.orderNumber} sent to ${b.customer.kind === "member" ? b.customer.name : "the hirer"}`
           : "Booked",
       );
       onDone();
     } catch (e) {
-      toast.danger("Couldn't book", { description: errorMessage(e) });
+      notify.danger("Couldn't book", { description: errorMessage(e) });
     }
   };
 

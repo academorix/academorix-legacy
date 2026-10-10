@@ -7,13 +7,13 @@ import {
   CircleExclamation,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Description, Label, TextArea, TextField, toast } from "@heroui/react";
+import { Button, Description, Label, TextArea, TextField } from "@heroui/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { downloadCsv } from "../crud/csv";
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";
-import { describeError } from "../refine/http-error";
+import { errorSentence, notify } from "@/components/platform/notify";
 import { StepNote } from "./register-flow";
 
 /*
@@ -115,7 +115,7 @@ function CheckStep({ values, set, errors, showErrors }: StepRenderProps<ImportVa
         set("invalid", r.report.invalid);
         set("fileErrors", r.report.fileErrors.length);
       })
-      .catch((e: unknown) => live && setError(describeError(e)));
+      .catch((e: unknown) => live && setError(errorSentence(e)));
     return () => {
       live = false;
     };
@@ -296,7 +296,7 @@ export function ImportAthletesRoute() {
           dryRun: false,
           idempotencyKey: v.idempotencyKey,
         });
-        toast.success(`${r.created.length} athlete${r.created.length === 1 ? "" : "s"} imported`, {
+        notify.success(`${r.created.length} athlete${r.created.length === 1 ? "" : "s"} imported`, {
           description: r.report.invalid ? `${r.report.invalid} rows skipped` : undefined,
         });
       }}

@@ -11,14 +11,14 @@ import {
   Skeleton,
   TextArea,
   TextField,
-  toast,
 } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useState } from "react";
 
-import { describeError } from "../refine/http-error";
 import { useMovePreview, useScheduleCommand } from "./data";
 import { formatClockRange, formatDay } from "./time";
 import { FromTo } from "../from-to";
+import { ErrorNote } from "../ui";
 
 /*
  * The commit step after a drag, a resize or "Cancel session": the server re-checks the
@@ -156,7 +156,7 @@ function ChangeBody({
       });
       const r = res.data as unknown as SessionMoveResult;
       const n = r.changed.length + r.created.length + r.cancelled.length;
-      toast.success(
+      notify.success(
         pending.kind === "move"
           ? n > 1
             ? `${n} sessions updated`
@@ -167,7 +167,7 @@ function ChangeBody({
       );
       onClose();
     } catch (e) {
-      toast.danger(describeError(e));
+      notify.apiError(e);
     }
   };
 
@@ -206,7 +206,7 @@ function ChangeBody({
 
         {pending.kind === "move" ? (
           preview.isError ? (
-            <p className="text-sm text-danger">{describeError(preview.error)}</p>
+            <ErrorNote error={preview.error} />
           ) : !p ? (
             <div aria-label="Checking for conflicts" className="space-y-2">
               <Skeleton className="h-8 w-full rounded-md" />

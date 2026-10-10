@@ -10,9 +10,11 @@ import {
 } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
 import { ArrowDownToLine, Printer } from "@gravity-ui/icons";
-import { Button, Table } from "@heroui/react";
+import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+
+import { SummaryTable } from "@/components/platform/summary-table";
 
 import { useConsoleSession } from "@/lib/console-session";
 
@@ -151,48 +153,29 @@ export function ReportDataTable({
 }) {
   if (table.rows.length === 0)
     return <p className="type-small text-muted">No rows for these filters.</p>;
+  const rows = table.rows as ReportCell[][];
   return (
-    <Table variant="secondary">
-      <Table.ScrollContainer>
-        <Table.Content aria-label={caption} className="min-w-[560px]">
-          <Table.Header>
-            {table.columns.map((c, i) => (
-              <Table.Column
-                key={c.key}
-                className={i ? "text-end" : undefined}
-                isRowHeader={i === 0}
-              >
-                {c.label}
-              </Table.Column>
-            ))}
-          </Table.Header>
-          <Table.Body>
-            {table.rows.map((r, i) => (
-              <Table.Row key={rowKeys?.[i] ?? i} id={rowKeys?.[i] ?? String(i)}>
-                {table.columns.map((c, j) => {
-                  const text = cellText(r[j] ?? null, c, table.currency);
-                  const href = j === 0 ? rowHref?.(i) : null;
-                  return (
-                    <Table.Cell
-                      key={c.key}
-                      className={j ? "type-data text-end whitespace-nowrap" : undefined}
-                    >
-                      {href ? (
-                        <Link className="text-link underline-offset-4 hover:underline" to={href}>
-                          {text}
-                        </Link>
-                      ) : (
-                        text
-                      )}
-                    </Table.Cell>
-                  );
-                })}
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Content>
-      </Table.ScrollContainer>
-    </Table>
+    <SummaryTable
+      caption={caption}
+      getRowId={(_, i) => rowKeys?.[i] ?? String(i)}
+      rows={rows}
+      columns={table.columns.map((c, j) => ({
+        id: c.key,
+        header: c.label,
+        align: j ? "end" : "start",
+        cell: (r: ReportCell[], i: number) => {
+          const text = cellText(r[j] ?? null, c, table.currency);
+          const href = j === 0 ? rowHref?.(i) : null;
+          return href ? (
+            <Link className="text-link underline-offset-4 hover:underline" to={href}>
+              {text}
+            </Link>
+          ) : (
+            text
+          );
+        },
+      }))}
+    />
   );
 }
 

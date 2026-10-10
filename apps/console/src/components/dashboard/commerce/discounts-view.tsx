@@ -13,7 +13,7 @@ import {
   type OrderKind,
 } from "@academorix/domain";
 import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
-import { toast } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useMemo, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 
@@ -441,7 +441,7 @@ function DiscountFlowRoute({ existing }: { existing: Discount | null | undefined
             ...(existing ? { id: existing.id } : {}),
             idempotencyKey: v.idempotencyKey,
           });
-          toast.success(existing ? `${d.name} saved` : `${d.name} created`);
+          notify.success(existing ? `${d.name} saved` : `${d.name} created`);
         } catch (e) {
           if (isApiError(e, "invalid_argument") && e.details.length) {
             const errors: Record<string, string> = {};

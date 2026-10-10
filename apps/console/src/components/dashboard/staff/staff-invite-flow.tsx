@@ -1,7 +1,7 @@
 import { type AdminTeamRow, type StaffInviteRole } from "@academorix/api";
 import { useAdminTeams, useCreateStaffInvite } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import { toast } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
 
@@ -106,7 +106,7 @@ export function StaffInviteRoute({ coaches = false }: { coaches?: boolean }) {
           role,
           ...(coachRole(role) ? { teamIds: v.teamIds.map((id) => id as Id<"team">) } : {}),
         });
-        toast.success("Invite sent", { description: sent.email });
+        notify.success("Invite sent", { description: sent.email });
         return { to: coaches ? "/coaches" : "/staff" };
       }}
     />

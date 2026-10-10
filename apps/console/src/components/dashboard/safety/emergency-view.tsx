@@ -20,11 +20,12 @@ import {
   Megaphone,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Card, toast } from "@heroui/react";
+import { Card } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
-import { ConfirmDialog, ResourcePageHeader, errorMessage } from "../crud";
+import { ConfirmDialog, ResourcePageHeader } from "../crud";
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatTimeRange } from "../format";
@@ -298,7 +299,7 @@ export function EmergencyCreateRoute() {
           eventIds: v.eventIds as Id<"event">[],
           cancelSessions: v.cancelSessions,
         });
-        toast.success("Alert sent", {
+        notify.success("Alert sent", {
           description: `${b.rollCall.total} recipients${v.cancelSessions ? " · sessions cancelled" : ""}`,
         });
         return { to: `/health/emergency/${b.id}` };
@@ -450,9 +451,9 @@ function RollCall({ id }: { id: string | null }) {
         onConfirm={async () => {
           try {
             await close.mutateAsync({ id: b.id });
-            toast.success("Alert closed");
+            notify.success("Alert closed");
           } catch (e) {
-            toast.danger("Couldn't close the alert", { description: errorMessage(e) });
+            notify.apiError(e);
           }
         }}
         onOpenChange={setConfirm}

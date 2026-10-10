@@ -17,7 +17,8 @@ import {
   type SquadRole,
 } from "@academorix/domain";
 import { ArrowRight, Plus } from "@gravity-ui/icons";
-import { Button, Description, Label, Switch, toast } from "@heroui/react";
+import { Button, Description, Label, Switch } from "@heroui/react";
+import { errorSentence, notify } from "@/components/platform/notify";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -27,7 +28,6 @@ import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";
 import { formatDate } from "../format";
 import { SportTag } from "../programme";
-import { describeError } from "../refine/http-error";
 import { CheckLine, TransferStatusChip } from "./chips";
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
 import { TabHeader } from "./profile-kit";
@@ -78,7 +78,7 @@ function EnrollEligibility({ values, data, set }: StepRenderProps<EnrollValues, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocked, canOverride]);
   if (!values.teamId) return null;
-  if (preview.isError) return <StepNote tone="danger">{describeError(preview.error)}</StepNote>;
+  if (preview.isError) return <StepNote tone="danger">{errorSentence(preview.error)}</StepNote>;
   if (!p)
     return (
       <p aria-busy="true" className="type-small text-muted" role="status">
@@ -255,7 +255,7 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
           },
     run: async (note) => {
       await decide.mutateAsync({ transferId: t.id, decision, note: note || undefined });
-      toast.success(
+      notify.success(
         decision === "approve"
           ? "Transfer approved"
           : decision === "reject"
@@ -421,8 +421,8 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
                           setCompleting(t.id);
                           complete
                             .mutateAsync({ transferId: t.id })
-                            .then(() => toast.success(`Moved to ${t.toTeam.name}`))
-                            .catch((e: unknown) => toast.danger(describeError(e)))
+                            .then(() => notify.success(`Moved to ${t.toTeam.name}`))
+                            .catch((e: unknown) => notify.danger(errorSentence(e)))
                             .finally(() => setCompleting(null));
                         }}
                       >
@@ -486,7 +486,7 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
                 startedOn: (v.startedOn ?? today()) as IsoDate,
                 ageOverride: v.ageOverride || undefined,
               });
-              toast.success("Enrolled");
+              notify.success("Enrolled");
             }}
           />
           <CreateFlow
@@ -505,7 +505,7 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
                 reason: v.reason as Exclude<EnrollmentEndReason, "transfer">,
                 endedOn: (v.endedOn ?? today()) as IsoDate,
               });
-              toast.success("Enrollment ended");
+              notify.success("Enrollment ended");
             }}
           />
         </>

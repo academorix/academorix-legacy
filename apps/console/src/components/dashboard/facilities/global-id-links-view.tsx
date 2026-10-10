@@ -8,7 +8,7 @@ import {
 } from "@academorix/api/react";
 import { NEVER_SHARED_LABEL, SHARE_FIELD_LABEL, type Id } from "@academorix/domain";
 import { personLinkRequestForm, type PersonLinkRequestValues } from "@academorix/forms/schemas";
-import { Button, Card, toast } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { CircleCheck, CircleXmark, ShieldCheck } from "@gravity-ui/icons";
 import { useState } from "react";
 
@@ -25,6 +25,7 @@ import {
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import { formatDate } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
+import { notify } from "@/components/platform/notify";
 import { EmptyNote } from "../ui";
 import { LinkStatusPill, LINK_PILL, useIamCan } from "./kit";
 
@@ -142,7 +143,7 @@ export function GlobalIdLinksView() {
             label: "Open shared record",
             onAction: (l) => {
               if (l.canReadShared) setReading(l);
-              else toast("Nothing is shared on this link");
+              else notify.info("Nothing is shared on this link");
             },
           },
           {
@@ -155,12 +156,12 @@ export function GlobalIdLinksView() {
               confirmLabel: l.status === "approved" ? "End link" : "Withdraw",
             }),
             onAction: async (l) => {
-              if (!l.canWithdraw) return void toast("This link can't be withdrawn");
+              if (!l.canWithdraw) return void notify.danger("This link can't be withdrawn");
               try {
                 await withdraw.mutateAsync({ linkId: l.id });
-                toast.success("Done");
+                notify.success("Done");
               } catch (e) {
-                toast.danger("Couldn't withdraw", { description: errorMessage(e) });
+                notify.danger("Couldn't withdraw", { description: errorMessage(e) });
               }
             },
           },
@@ -334,7 +335,7 @@ function RequestDrawer({ remaining, onDone }: { remaining: number; onDone: () =>
       });
       setFound(r.found);
     } catch (e) {
-      toast.danger("Couldn't look up", { description: errorMessage(e) });
+      notify.danger("Couldn't look up", { description: errorMessage(e) });
     }
   };
   const send = async () => {
@@ -342,10 +343,10 @@ function RequestDrawer({ remaining, onDone }: { remaining: number; onDone: () =>
     if (Object.keys(personLinkRequestForm.validate(values)).length) return;
     try {
       await request.mutateAsync({ ...values, fields: values.fields });
-      toast.success("Request sent — the family decides in the app");
+      notify.success("Request sent — the family decides in the app");
       onDone();
     } catch (e) {
-      toast.danger("Couldn't send", { description: errorMessage(e) });
+      notify.danger("Couldn't send", { description: errorMessage(e) });
     }
   };
 

@@ -8,12 +8,13 @@ import {
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Relationship } from "@academorix/domain";
 import { Envelope, Link as LinkIcon, Megaphone } from "@gravity-ui/icons";
-import { Chip, Input, Label, TextArea, TextField, toast } from "@heroui/react";
+import { Chip, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useQueries } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { notify } from "@/components/platform/notify";
 
 import {
   errorMessage,
@@ -626,11 +627,11 @@ function MessageBody({
     }
     setBusy(false);
     if (ok)
-      toast.success(`Sent to ${plural(ok, "household")}`, {
+      notify.success(`Sent to ${plural(ok, "household")}`, {
         description: "One private thread each.",
       });
     if (failed.length)
-      toast.danger(`${plural(failed.length, "household")} not sent`, {
+      notify.danger(`${plural(failed.length, "household")} not sent`, {
         description: failed.join("\n"),
       });
     if (!failed.length) onClose();
@@ -826,7 +827,7 @@ export function LinkGuardianRoute() {
           isPrimary: v.isPrimary,
           canPickUp: v.canPickUp,
         });
-        toast.success("Guardian linked", {
+        notify.success("Guardian linked", {
           description: `${r.user.firstName} ${r.user.lastName}`,
         });
         return { to: householdId ? `/families/${householdId}` : "/families" };

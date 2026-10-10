@@ -77,38 +77,38 @@ export const saveStudioDrill = api(
             )
               throw APIError.notFound("board not found");
             if (req.id) {
-              const d = await em.findOne(DrillRow, { id: req.id as never, archivedAt: null });
-              if (!d || !canReadDrill(a, d)) throw APIError.notFound("drill not found");
-              if (!canEditDrill(a, d))
+              const drill = await em.findOne(DrillRow, { id: req.id as never, archivedAt: null });
+              if (!drill || !canReadDrill(a, drill)) throw APIError.notFound("drill not found");
+              if (!canEditDrill(a, drill))
                 throw APIError.permissionDenied(
-                  d.source === "template"
+                  drill.source === "template"
                     ? "templates are read-only — make a copy"
                     : "you can't edit this drill",
                 );
               if (req.version === undefined)
                 throw APIError.invalidArgument("a drill update needs its version");
-              if (req.version !== d.version)
+              if (req.version !== drill.version)
                 throw APIError.aborted(
                   "this drill was changed by someone else — reload to see their changes",
                 );
-              Object.assign(d, {
+              Object.assign(drill, {
                 title,
                 category,
                 draft: rest,
                 sportKey: req.sportKey,
-                boardId: req.boardId === undefined ? d.boardId : req.boardId,
-                version: d.version + 1,
+                boardId: req.boardId === undefined ? drill.boardId : req.boardId,
+                version: drill.version + 1,
                 updatedAt: now,
               });
               await em.flush();
-              return d;
+              return drill;
             }
             const source = req.source ?? "own";
             if (source !== "own" && source !== "academy")
               throw APIError.invalidArgument("source is own | academy");
             if (source === "academy" && !isAcademyEditor(a))
               throw APIError.permissionDenied("only owners and admins edit the academy library");
-            const d = em.create(DrillRow, {
+            const newDrill = em.create(DrillRow, {
               id: newPublicId("drill"),
               tenantId: a.tenantID as never,
               sportKey: req.sportKey,
@@ -123,7 +123,7 @@ export const saveStudioDrill = api(
               archivedAt: null,
             });
             await em.flush();
-            return d;
+            return newDrill;
           });
           await recordAudit(a, a.tenantID, {
             action: "drill.saved",
@@ -156,7 +156,7 @@ export const forkStudioDrill = api(
         { tenant: a.tenantID, op: "forkStudioDrill", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const d = await withTenant(orm, a, async (em) => {
+          const drill = await withTenant(orm, a, async (em) => {
             const src = await em.findOne(DrillRow, { id: req.id as never, archivedAt: null });
             if (!src || !canReadDrill(a, src)) throw APIError.notFound("drill not found");
             const now = new Date();
@@ -203,11 +203,11 @@ export const forkStudioDrill = api(
           await recordAudit(a, a.tenantID, {
             action: "drill.saved",
             scopePath: a.grantedPaths[0] ?? "root",
-            target: { type: "drill", id: d.id, label: d.title },
+            target: { type: "drill", id: drill.id, label: drill.title },
             changes: [{ field: "forkedFrom", after: req.id, class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
-          return drillView(a, d);
+          return drillView(a, drill);
         },
       );
     }),

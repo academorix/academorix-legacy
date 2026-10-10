@@ -8,10 +8,12 @@ import {
   useTenancy,
 } from "@academorix/api/react";
 import { ACADEMORIX_SCOPE_TYPES, type Id } from "@academorix/domain";
-import { Button, Input, Label, TextField, toast } from "@heroui/react";
+import { Button, Input, Label, TextField } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+
+import { notify } from "@/components/platform/notify";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import {
@@ -247,11 +249,11 @@ function LevelOff({ board }: { board: RegionsBoard }) {
       });
       if (!r.applied) throw new Error(r.preview.blocked[0] ?? "Couldn't turn it on");
       await qc.invalidateQueries({ queryKey: ["regions"] });
-      toast.success(`${board.pluralLabel} turned on`, {
+      notify.success(`${board.pluralLabel} turned on`, {
         description: `Create a ${board.label.toLowerCase()}, then move branches into it.`,
       });
     } catch (e) {
-      toast.danger("Couldn't change the structure", {
+      notify.danger("Couldn't change the structure", {
         description: e instanceof Error && !("code" in e) ? e.message : errorMessage(e),
       });
     } finally {
@@ -354,7 +356,7 @@ export function RegionCreateRoute() {
           name: v.name.trim(),
           parentId: v.parentId as Id<"scope">,
         });
-        toast.success("Region created", { description: node.name });
+        notify.success("Region created", { description: node.name });
         return { to: `/regions/${node.id}` };
       }}
     />
@@ -380,10 +382,10 @@ export function RegionRoute() {
     if (!row || !name?.trim() || name.trim() === row.node.name) return;
     try {
       await save.mutateAsync({ id: row.node.id, name: name.trim(), parentId: row.node.parentId! });
-      toast.success("Renamed", { description: name.trim() });
+      notify.success("Renamed", { description: name.trim() });
       setName(null);
     } catch (e) {
-      toast.danger("Couldn't rename", { description: errorMessage(e) });
+      notify.danger("Couldn't rename", { description: errorMessage(e) });
     }
   };
   const moveBranch = async (branchId: string, into: boolean) => {
@@ -393,10 +395,10 @@ export function RegionRoute() {
         branchId: branchId as Id<"scope">,
         regionId: into ? row.node.id : null,
       });
-      toast.success(into ? "Branch moved in" : "Branch moved out");
+      notify.success(into ? "Branch moved in" : "Branch moved out");
       setAdding(null);
     } catch (e) {
-      toast.danger("Couldn't move the branch", { description: errorMessage(e) });
+      notify.danger("Couldn't move the branch", { description: errorMessage(e) });
     }
   };
 
@@ -539,10 +541,10 @@ export function RegionRoute() {
           if (!row) return;
           try {
             await archive.mutateAsync({ regionId: row.node.id });
-            toast.success("Region archived");
+            notify.success("Region archived");
             void navigate("/regions");
           } catch (e) {
-            toast.danger("Couldn't archive", { description: errorMessage(e) });
+            notify.danger("Couldn't archive", { description: errorMessage(e) });
           }
         }}
         onOpenChange={setConfirmArchive}

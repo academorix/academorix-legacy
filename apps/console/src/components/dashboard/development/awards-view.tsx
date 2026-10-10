@@ -20,12 +20,13 @@ import {
 } from "@academorix/domain";
 import { awardIssueForm, type AwardIssueValues } from "@academorix/forms/schemas";
 import { Lock, Medal, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, Table, TextArea, TextField, toast } from "@heroui/react";
+import { Button, Card, Chip, TextArea, TextField, toast } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import { KpiStrip, MetricKpi } from "../analytics";
+import { ResourceColumn, ResourceTable, useResource } from "../crud";
 import type { FormField, FormValues } from "../crud/types";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -208,63 +209,90 @@ export function AwardsView() {
   );
 }
 
+const COLUMNS: readonly ResourceColumn<AwardView>[] = [
+  {
+    id: "athlete",
+    header: "Athlete",
+    isPrimary: true,
+    minWidth: 180,
+    value: (r) => r.athleteName,
+    cell: (r) => (
+      <span className={clsx("font-semibold", r.revokedAt && "line-through")}>{r.athleteName}</span>
+    ),
+  },
+  {
+    id: "award",
+    header: "Award",
+    value: (r) => `${r.templateName}${r.level ? ` · ${r.level}` : ""}`,
+    cell: (r) => (
+      <span>
+        {r.templateName}
+        {r.level ? ` · ${r.level}` : ""}
+        {r.period ? <span className="type-small block text-muted">{r.period}</span> : null}
+      </span>
+    ),
+  },
+  {
+    id: "issued",
+    header: "Issued",
+    sortable: true,
+    value: (r) => r.issuedAt,
+    cell: (r) => <span className="whitespace-nowrap">{formatDate(r.issuedAt.slice(0, 10))}</span>,
+  },
+  {
+    id: "issuedBy",
+    header: "By",
+    value: (r) => r.issuedByName,
+  },
+  {
+    id: "sharing",
+    header: "Sharing",
+    value: (r) => (r.revokedAt ? "Revoked" : r.share.allowed ? "Shareable" : "Needs consent"),
+    cell: (r) =>
+      r.revokedAt ? (
+        <Chip color="danger" size="sm" variant="soft">
+          <Chip.Label>Revoked</Chip.Label>
+        </Chip>
+      ) : r.share.allowed ? (
+        <Chip color="success" size="sm" variant="soft">
+          <Chip.Label>{r.share.minor ? "First name only" : "Shareable"}</Chip.Label>
+        </Chip>
+      ) : (
+        <Chip color="warning" size="sm" variant="soft">
+          <Lock aria-hidden className="size-3" />
+          <Chip.Label>Needs consent</Chip.Label>
+        </Chip>
+      ),
+  },
+];
+
 function IssuedTable({ rows }: { rows: readonly AwardView[] }) {
   const navigate = useNavigate();
+  const list = {
+    data: rows,
+    isPending: false,
+    isError: false,
+    error: undefined,
+    isFetching: false,
+    refetch: () => {},
+  };
+  const resource = useResource<AwardView>({
+    noun: "award",
+    plural: "awards",
+    module: "M11",
+    list,
+  });
+
   return (
-    <Table>
-      <Table.ScrollContainer>
-        <Table.Content
-          aria-label="Issued awards"
-          className="min-w-[720px]"
-          onRowAction={(k) => void navigate(String(k))}
-        >
-          <Table.Header>
-            <Table.Column isRowHeader>Athlete</Table.Column>
-            <Table.Column>Award</Table.Column>
-            <Table.Column>Issued</Table.Column>
-            <Table.Column>By</Table.Column>
-            <Table.Column>Sharing</Table.Column>
-          </Table.Header>
-          <Table.Body>
-            {rows.map((a) => (
-              <Table.Row key={a.id} id={a.id}>
-                <Table.Cell>
-                  <span className={clsx("font-semibold", a.revokedAt && "line-through")}>
-                    {a.athleteName}
-                  </span>
-                  <span className="type-small block text-muted">{a.teamName ?? ""}</span>
-                </Table.Cell>
-                <Table.Cell>
-                  {a.templateName}
-                  {a.level ? ` · ${a.level}` : ""}
-                  {a.period ? (
-                    <span className="type-small block text-muted">{a.period}</span>
-                  ) : null}
-                </Table.Cell>
-                <Table.Cell>{formatDate(a.issuedAt.slice(0, 10))}</Table.Cell>
-                <Table.Cell>{a.issuedByName}</Table.Cell>
-                <Table.Cell>
-                  {a.revokedAt ? (
-                    <Chip color="danger" size="sm" variant="soft">
-                      <Chip.Label>Revoked</Chip.Label>
-                    </Chip>
-                  ) : a.share.allowed ? (
-                    <Chip color="success" size="sm" variant="soft">
-                      <Chip.Label>{a.share.minor ? "First name only" : "Shareable"}</Chip.Label>
-                    </Chip>
-                  ) : (
-                    <Chip color="warning" size="sm" variant="soft">
-                      <Lock aria-hidden className="size-3" />
-                      <Chip.Label>Needs consent</Chip.Label>
-                    </Chip>
-                  )}
-                </Table.Cell>
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Content>
-      </Table.ScrollContainer>
-    </Table>
+    <ResourceTable
+      ariaLabel="Issued awards"
+      columns={COLUMNS}
+      csvFilename="awards"
+      getRowId={(r) => r.id}
+      resource={resource}
+      selectable={false}
+      onView={(a) => void navigate(a.id)}
+    />
   );
 }
 

@@ -6,7 +6,7 @@ import {
   useTenantContext,
 } from "@academorix/api/react";
 import { sport, type Id, type SportKey, type TeamLevel } from "@academorix/domain";
-import { toast } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { LEVEL_LABEL } from "../labels";
@@ -152,7 +152,7 @@ export function TeamCreateRoute() {
             ? [{ staffId: v.headCoachStaffId as Id<"staff">, role: "head_coach" }]
             : [],
         });
-        toast.success("Team created", { description: team.name });
+        notify.success("Team created", { description: team.name });
         return { to: "/teams" };
       }}
     />

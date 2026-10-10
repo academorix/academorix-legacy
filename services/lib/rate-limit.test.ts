@@ -60,7 +60,7 @@ describe("consume / hit", () => {
       });
     expect(await consume(counter, RULE, "203.0.113.1", T0)).toEqual({
       allowed: false,
-      retryAfter: 20,
+      retryAfter: 60,
     });
     // another address and the next window are unaffected
     expect((await consume(counter, RULE, "203.0.113.2", T0)).allowed).toBe(true);

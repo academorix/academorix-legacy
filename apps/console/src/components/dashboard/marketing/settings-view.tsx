@@ -25,11 +25,11 @@ import {
   RadioGroup,
   TextArea,
   TextField,
-  toast,
 } from "@heroui/react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { useT } from "@/lib/i18n";
+import { notify } from "@/components/platform/notify";
 
 import { SettingsCard } from "../settings/kit";
 import { ErrorNote, PageHeader, RowsSkeleton } from "../ui";
@@ -165,7 +165,7 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
         frequencyCap: cap,
         approvalThreshold: threshold,
       });
-      toast.success(t("marketing.settings.saved"));
+      notify.success(t("marketing.settings.saved"));
     } catch (err) {
       setServerError(errorText(err));
     }
@@ -362,9 +362,9 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
         accountModel: model,
         sender: sender.trim(),
       });
-      toast.success(t("marketing.sms.saved"));
+      notify.success(t("marketing.sms.saved"));
     } catch (e) {
-      toast.danger(t("marketing.sms.saveFailed"), { description: errorText(e) });
+      notify.danger(t("marketing.sms.saveFailed"), { description: errorText(e) });
     }
   };
   const saveCreds = async (e: FormEvent) => {
@@ -374,9 +374,9 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
       await setCreds.mutateAsync({ provider, values });
       setValues({});
       setReplacing(false);
-      toast.success(t("marketing.sms.credentialsSaved"));
+      notify.success(t("marketing.sms.credentialsSaved"));
     } catch (err) {
-      toast.danger(t("marketing.sms.saveFailed"), { description: errorText(err) });
+      notify.danger(t("marketing.sms.saveFailed"), { description: errorText(err) });
     }
   };
   const runVerify = async () => {
@@ -384,7 +384,7 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
     try {
       setVerifyResult(await verify.mutateAsync({ testNumber: testNumber.trim() }));
     } catch (e) {
-      toast.danger(t("marketing.sms.verifyFailed"), { description: errorText(e) });
+      notify.danger(t("marketing.sms.verifyFailed"), { description: errorText(e) });
     }
   };
 

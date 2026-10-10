@@ -16,11 +16,12 @@ import {
 } from "@academorix/api/react";
 import { sport, type Gender, type Id } from "@academorix/domain";
 import { Calendar } from "@gravity-ui/icons";
-import { Button, Label, TextArea, TextField, toast } from "@heroui/react";
+import { Button, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
+import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { errorMessage } from "../crud";
@@ -301,10 +302,10 @@ export function TrialCandidateRoute() {
   const act = async (fn: () => Promise<unknown>, done: string) => {
     try {
       await fn();
-      toast.success(done);
+      notify.success(done);
       return true;
     } catch (e) {
-      toast.danger("Couldn't save", { description: errorMessage(e) });
+      notify.danger("Couldn't save", { description: errorMessage(e) });
       return false;
     }
   };
@@ -642,7 +643,7 @@ export function TrialInviteRoute() {
           },
           source: v.source || null,
         });
-        toast.success("Invitation sent", { description: `${c.child.firstName} · ${c.teamName}` });
+        notify.success("Invitation sent", { description: `${c.child.firstName} · ${c.teamName}` });
         return { to: `/teams/trials/${c.id}` };
       }}
     />
@@ -734,7 +735,7 @@ export function TrialSlotCreateRoute() {
           capacity: Number(v.capacity),
           venue: v.venue.trim() || null,
         });
-        toast.success("Trial session scheduled", { description: `${s.teamName} · ${when(s)}` });
+        notify.success("Trial session scheduled", { description: `${s.teamName} · ${when(s)}` });
         return { to: "/teams/trials?view=sessions" };
       }}
     />

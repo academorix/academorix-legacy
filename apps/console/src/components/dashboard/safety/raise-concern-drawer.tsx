@@ -6,7 +6,8 @@ import {
   type ConcernSeverity,
   type Id,
 } from "@academorix/domain";
-import { Label, TextArea, TextField, toast } from "@heroui/react";
+import { Label, TextArea, TextField } from "@heroui/react";
+import { notify } from "@/components/platform/notify";
 import { useState } from "react";
 
 import { OverlaySheet, ResourceDrawer } from "../drawer";
@@ -51,7 +52,7 @@ export function RaiseConcernDrawer({
       },
       {
         onSuccess: () => {
-          toast.success("Concern sent to the safeguarding lead", {
+          notify.success("Concern sent to the safeguarding lead", {
             description: "They'll follow it up. You won't see the case — that's by design.",
           });
           setAthleteId(null);
@@ -60,7 +61,7 @@ export function RaiseConcernDrawer({
           onOpenChange(false);
         },
         onError: (e) =>
-          toast.danger("Couldn't send the concern", {
+          notify.danger("Couldn't send the concern", {
             description: e instanceof Error ? e.message : "Try again, or call the DSL.",
           }),
       },

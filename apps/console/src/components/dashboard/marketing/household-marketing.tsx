@@ -16,13 +16,13 @@ import {
   Radio,
   RadioGroup,
   TextField,
-  toast,
 } from "@heroui/react";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { useCanOpen } from "@/lib/access";
 import { useI18n, useT } from "@/lib/i18n";
+import { notify } from "@/components/platform/notify";
 
 import { ErrorNote, RowsSkeleton } from "../ui";
 import type { SingleSendSeed } from "./campaign-wizard";
@@ -114,10 +114,10 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
         textVersion: view.consentText.version,
         evidence: evidence.trim() || null,
       });
-      toast.success(t("marketing.consent.recorded"));
+      notify.success(t("marketing.consent.recorded"));
       reset();
     } catch (e) {
-      toast.danger(t("marketing.consent.recordFailed"), { description: errorText(e) });
+      notify.danger(t("marketing.consent.recordFailed"), { description: errorText(e) });
     }
   };
 

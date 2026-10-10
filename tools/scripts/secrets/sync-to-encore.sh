@@ -27,19 +27,30 @@ grep -q '"id": ""' encore.app && [[ "$encore_types" != "local" ]] && {
 names=$(grep -rhoE 'secret\("[A-Za-z0-9_]+"\)' . --include='*.ts' \
   --exclude-dir=node_modules --exclude-dir=encore.gen | sed -E 's/secret\("(.*)"\)/\1/' | sort -u)
 
+# Names present in the vault (an empty value counts as present: it means "provider off").
+# Encore refuses to provision while any declared secret is undefined, so empties are synced too.
+present=" $(infisical secrets --env="$infisical_env" --path="$vault_path" --silent -o json 2>/dev/null |
+  jq -r '.[].secretKey' | tr '\n' ' ')"
+
 set_count=0
+empty_count=0
 missing=()
 for name in $names; do
-  if ! value="$(infisical secrets get "$name" --env="$infisical_env" --path="$vault_path" --plain --silent 2>/dev/null)" \
-    || [[ -z "$value" ]]; then
+  if [[ "$present" != *" $name "* ]]; then
     missing+=("$name")
     continue
   fi
+  value="$(infisical secrets get "$name" --env="$infisical_env" --path="$vault_path" --plain --silent 2>/dev/null)"
   printf '%s' "$value" | encore secret set --type "$encore_types" "$name" >/dev/null
+  if [[ -z "$value" ]]; then
+    echo "set  $name  ->  encore [$encore_types]  (empty: provider off)"
+    empty_count=$((empty_count + 1))
+  else
+    echo "set  $name  ->  encore [$encore_types]"
+  fi
   unset value
-  echo "set  $name  ->  encore [$encore_types]"
   set_count=$((set_count + 1))
 done
 
-echo "done: $set_count set, ${#missing[@]} missing in Infisical $infisical_env:$vault_path"
+echo "done: $set_count set ($empty_count empty), ${#missing[@]} missing in Infisical $infisical_env:$vault_path"
 for name in "${missing[@]}"; do echo "  missing  $name"; done

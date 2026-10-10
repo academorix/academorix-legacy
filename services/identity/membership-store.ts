@@ -2,6 +2,7 @@ import { fromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { MembershipRow, type Membership } from "./entities";
+import { emailVerified } from "./events";
 import { getOrm } from "./orm";
 
 /*
@@ -38,4 +39,16 @@ export function membershipOf(userID: string, tenantID: string): Promise<Membersh
       status: "active",
     }),
   );
+}
+
+/** Email verified: activate the user's `pending` memberships and tell each academy (people). */
+export async function activatePendingMemberships(userID: string): Promise<void> {
+  const tenants = await withUser(userID, async (em) => {
+    const rows = await em.find(MembershipRow, { userId: userID as never, status: "pending" });
+    for (const r of rows) r.status = "active";
+    await em.flush();
+    return rows.map((r) => r.tenantId as string);
+  });
+  for (const tenantId of tenants)
+    await emailVerified.publish({ version: 1, userId: userID, tenantId });
 }

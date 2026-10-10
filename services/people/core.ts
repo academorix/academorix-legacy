@@ -168,6 +168,8 @@ export async function resolveGuardian(
     password: null,
     givenName: g.firstName.trim(),
     familyName: g.lastName.trim(),
+    // Staff typed this address: it proves nothing until the invitee verifies it.
+    verified: false,
   });
   const existing = await withTenant(orm, { tenantID }, (em) =>
     em.findOne(GuardianRow, { userId: userId as never }),
@@ -492,8 +494,14 @@ export async function afterGuardianLinked(
   userId: string,
   kind: "linked" | "unlinked",
 ): Promise<void> {
-  if (kind === "linked")
-    await identity.addMembership({ userId, tenantId, personas: ["family"] }).catch(() => undefined);
+  if (kind === "linked") {
+    // An unverified address gets no access (membership stays pending, no guardian-linked event,
+    // so no role grant) until identity.email-verified re-runs this (subscriptions.ts).
+    const m = await identity
+      .addMembership({ userId, tenantId, personas: ["family"], requireVerified: true })
+      .catch(() => undefined);
+    if (m && !m.active) return;
+  }
   const orm = await getOrm();
   const childCount = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.count(GuardianLinkRow, { userId: userId as never }),

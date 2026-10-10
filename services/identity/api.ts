@@ -17,6 +17,7 @@ import { CREDENTIAL_REFUSAL, isCredentialRoute, isImpersonatedRequest } from "./
 import { db } from "./db";
 import { MembershipRow, PersonRow } from "./entities";
 import { activeMembershipsOf, membershipOf, withUser } from "./membership-store";
+import { consolePage } from "./mailer";
 import { getOrm } from "./orm";
 
 /** Better Auth, mounted at /auth (sign-in, sign-up, sessions, passkeys, 2FA, magic link, JWKS). */
@@ -165,14 +166,21 @@ interface AddMembershipRequest {
   userId: string;
   tenantId: string;
   personas: string[];
+  /** Grant the membership only if the user's email is verified; else it stays `pending`. */
+  requireVerified?: boolean;
 }
 
 /** Internal: make a user a member of an academy (invites, onboarding, the dev seed). Idempotent. */
 export const addMembership = api(
   { expose: false, method: "POST", path: "/internal/identity/memberships" },
-  async (req: AddMembershipRequest): Promise<{ id: string }> =>
+  async (req: AddMembershipRequest): Promise<{ id: string; active: boolean }> =>
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
+      const u = req.requireVerified
+        ? await db.queryRow<{ emailVerified: boolean }>`
+            SELECT "emailVerified" FROM "user" WHERE id = ${fromPublicId("user", req.userId)}`
+        : null;
+      const pending = req.requireVerified && !u?.emailVerified;
       return withUser(req.userId, async (em) => {
         await em.execute("select set_config('app.tenant_id', ?, true)", [
           fromPublicId("tenant", req.tenantId),
@@ -183,21 +191,22 @@ export const addMembership = api(
         });
         if (existing) {
           existing.personas = [...new Set([...existing.personas, ...req.personas])];
-          existing.status = "active";
+          if (!pending) existing.status = "active";
           await em.flush();
-          return { id: existing.id };
+          return { id: existing.id, active: existing.status === "active" };
         }
         const row = em.create(MembershipRow, {
           id: newPublicId("tenantMember"),
           tenantId: req.tenantId as never,
           userId: req.userId as never,
           personas: req.personas,
-          status: "active",
+          // `pending` is inert: every membership read filters status = 'active'.
+          status: pending ? "pending" : "active",
           lastActiveAt: null,
           createdAt: new Date(),
         });
         await em.flush();
-        return { id: row.id };
+        return { id: row.id, active: !pending };
       });
     }),
 );
@@ -209,9 +218,14 @@ interface CreateUserRequest {
   password?: string | null;
   givenName: string;
   familyName: string;
+  /**
+   * Default true (dev seed, own account). An address typed by staff (a guardian invite) passes
+   * false: the account stays unverified and gets a verification email.
+   */
+  verified?: boolean;
 }
 
-/** Internal: create a verified user + person (the dev seed; invites later). Idempotent on email. */
+/** Internal: create a user + person (the dev seed; invites). Idempotent on email. */
 export const createUser = api(
   { expose: false, method: "POST", path: "/internal/identity/users" },
   async (req: CreateUserRequest): Promise<{ userId: string; personId: string }> =>
@@ -231,7 +245,7 @@ export const createUser = api(
         // Passwordless: the account signs in with a magic link or a passkey.
         uuid = uuidv7();
         await db.exec`INSERT INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
-                      VALUES (${uuid}, ${req.name}, ${email}, true, now(), now())`;
+                      VALUES (${uuid}, ${req.name}, ${email}, ${req.verified !== false}, now(), now())`;
       }
       const orm = await getOrm();
       const person = await orm.em.fork().transactional(async (em) => {
@@ -244,7 +258,16 @@ export const createUser = api(
         await em.flush();
         return p;
       });
-      await db.exec`UPDATE "user" SET "emailVerified" = true, "personId" = ${person.id} WHERE id = ${uuid}`;
+      if (req.verified === false) {
+        await db.exec`UPDATE "user" SET "personId" = ${person.id} WHERE id = ${uuid}`;
+        // A password sign-up already mailed the link; a passwordless account needs one.
+        if (!req.password)
+          await getAuth()
+            .api.sendVerificationEmail({ body: { email, callbackURL: consolePage("/") } })
+            .catch(() => undefined);
+      } else {
+        await db.exec`UPDATE "user" SET "emailVerified" = true, "personId" = ${person.id} WHERE id = ${uuid}`;
+      }
       return { userId: toPublicId("user", uuid), personId: person.id };
     }),
 );

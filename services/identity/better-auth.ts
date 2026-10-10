@@ -1,7 +1,7 @@
 import { dash } from "@better-auth/infra";
 import { passkey } from "@better-auth/passkey";
 import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
-import { uuidv7 } from "@academorix/db";
+import { toPublicId, uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
 import { bearer, jwt, magicLink, twoFactor } from "better-auth/plugins";
 import log from "encore.dev/log";
@@ -11,6 +11,7 @@ import { envConfig } from "../lib/env-config";
 import { authRateLimitStorage, CLIENT_IP_HEADER } from "./auth-rate-limit";
 import { signupAttempts } from "./cache";
 import { db } from "./db";
+import { activatePendingMemberships } from "./membership-store";
 import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
 import { authSecret, dashApiKey, isLocal, socialSecrets } from "./secrets";
 import { passwordPolicyPlugin } from "./password-policy";
@@ -124,6 +125,12 @@ function create() {
           before: async (user) => ({
             data: { ...user, locale: pendingLocaleOf(user.email) },
           }),
+        },
+        // The address was proven (verification link, magic link): release the invites held back.
+        update: {
+          after: async (user) => {
+            if (user?.emailVerified) await activatePendingMemberships(toPublicId("user", user.id));
+          },
         },
       },
       // New-sign-in security alert (identity/sign-in-alert.ts): hashed device label only.

@@ -5,12 +5,13 @@ import {
   invoiceIssuedForRegistration,
   type InvoiceIssuedForRegistrationV1,
 } from "../commerce/events";
+import { emailVerified, type EmailVerifiedV1 } from "../identity/events";
 import { cardUpdated, type CardUpdatedV1 } from "../development/events";
 import { medicalStatusChanged, type MedicalStatusChangedV1 } from "../medical/events";
 import { trialSessionChanged, type TrialSessionChangedV1 } from "../scheduling/events";
 import { scopeChanged } from "../tenancy/events";
-import { rememberRoot } from "./core";
-import { AthleteRow, EnrollmentRow, OfferRow, RegistrationRow } from "./entities";
+import { afterGuardianLinked, rememberRoot } from "./core";
+import { AthleteRow, EnrollmentRow, GuardianLinkRow, OfferRow, RegistrationRow } from "./entities";
 import { applyTrialSession } from "./internal";
 import { getOrm } from "./orm";
 
@@ -152,4 +153,17 @@ export const _cards = new Subscription(cardUpdated, "people-card-mirror", {
 });
 export const _medical = new Subscription(medicalStatusChanged, "people-medical-clearance", {
   handler: onMedicalStatus,
+});
+
+/** The invitee proved their address: grant the guardian access held back at link time. */
+export async function onEmailVerified(msg: EmailVerifiedV1): Promise<void> {
+  const orm = await getOrm();
+  const links = await withTenant(orm, { tenantID: msg.tenantId }, (em) =>
+    em.find(GuardianLinkRow, { userId: msg.userId as never }),
+  );
+  for (const l of links) await afterGuardianLinked(msg.tenantId, l.athleteId, msg.userId, "linked");
+}
+
+export const _emailVerified = new Subscription(emailVerified, "people-guardian-verified", {
+  handler: onEmailVerified,
 });

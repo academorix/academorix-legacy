@@ -173,10 +173,18 @@ export async function onEmailVerified(msg: EmailVerifiedV1): Promise<void> {
   const orm = await getOrm();
   const { links, waiting } = await withTenant(orm, { tenantID: msg.tenantId }, async (em) => ({
     links: await em.find(GuardianLinkRow, { userId: msg.userId as never }),
-    waiting: await em.count(WaitlistEntryRow, { guardianUserId: msg.userId as never }),
+    waiting: await em.count(WaitlistEntryRow, {
+      guardianUserId: msg.userId as never,
+      status: { $in: ["waiting", "offered"] },
+    }),
   }));
   // Only a person with a child (linked or waitlisted) here is admitted; a lone pending row stays inert.
-  for (const l of links) await afterGuardianLinked(msg.tenantId, l.athleteId, msg.userId, "linked");
+  let admitted = true;
+  for (const l of links)
+    admitted =
+      (await afterGuardianLinked(msg.tenantId, l.athleteId, msg.userId, "linked")) && admitted;
+  // Throw so Pub/Sub redelivers: the user is verified, so an inactive membership is an error.
+  if (!admitted) throw new Error("email-verified: membership not active, retrying");
   if (!links.length && waiting)
     await identity.addMembership({
       userId: msg.userId,

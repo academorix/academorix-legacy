@@ -4,6 +4,7 @@ import { identity, tenancy } from "~encore/clients";
 import { authAs } from "../lib/synthetic-auth";
 import { testSlug } from "../lib/testing";
 import { getAuth } from "./better-auth";
+import { reconcilePendingMemberships } from "./pending-reconcile";
 
 /*
  * A staff-typed address: the account is created unverified, the academy membership stays
@@ -80,6 +81,8 @@ describe("invite membership waits for email verification", () => {
       query: { token: new URL(entry!.url).searchParams.get("token")! },
     });
     expect(await tenants()).toEqual([]); // identity publishes email-verified; people decides
+    // The hook's publish is only logged on failure; the hourly reconcile finds this row again.
+    expect((await reconcilePendingMemberships()).republished).toBeGreaterThanOrEqual(1);
     const m = await identity.addMembership({ userId, tenantId, personas: ["family"] });
     expect(m.active).toBe(true);
     expect(await tenants()).toEqual([tenantId]);

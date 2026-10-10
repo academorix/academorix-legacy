@@ -389,7 +389,6 @@ export const acceptStaffInvite = api(
             userId: a.userID,
             tenantId,
             personas: [],
-            requireVerified: false,
           });
           const scopes = await Promise.all(
             inv.scope_ids.map((id) => tenancy.resolveScope({ scopeId: id }, { authData: bound })),

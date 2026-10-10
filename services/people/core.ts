@@ -487,13 +487,16 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
   });
 }
 
-/** Family membership (identity, synchronous) + `guardian-linked` (iam grants the role). */
+/**
+ * Family membership (identity, synchronous) + `guardian-linked` (iam grants the role).
+ * Returns false when nothing was granted (membership not active: unverified or identity error).
+ */
 export async function afterGuardianLinked(
   tenantId: string,
   athleteId: string,
   userId: string,
   kind: "linked" | "unlinked",
-): Promise<void> {
+): Promise<boolean> {
   if (kind === "linked") {
     // An unverified address gets no access (membership stays pending, no guardian-linked event,
     // so no role grant) until identity.email-verified re-runs this (subscriptions.ts).
@@ -502,7 +505,7 @@ export async function afterGuardianLinked(
       .catch(() => undefined);
     // Fail closed: continue only on a confirmed active membership (an identity error retries
     // through the next link or the email-verified event, never grants).
-    if (!m?.active) return;
+    if (!m?.active) return false;
   }
   const orm = await getOrm();
   const childCount = await withTenant(orm, { tenantID: tenantId }, (em) =>
@@ -521,6 +524,7 @@ export async function afterGuardianLinked(
     childCount,
     occurredAt: new Date().toISOString(),
   });
+  return true;
 }
 
 export async function publishRegistered(

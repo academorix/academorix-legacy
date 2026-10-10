@@ -166,7 +166,11 @@ interface AddMembershipRequest {
   userId: string;
   tenantId: string;
   personas: string[];
-  /** Grant the membership only if the user's email is verified; else it stays `pending`. */
+  /**
+   * Default true: the membership is active only if the user's email is verified, else it stays
+   * `pending` (inert). Pass false only when the caller already knows who the user is (the
+   * signed-in owner/staff, the dev seed).
+   */
   requireVerified?: boolean;
 }
 
@@ -176,11 +180,12 @@ export const addMembership = api(
   async (req: AddMembershipRequest): Promise<{ id: string; active: boolean }> =>
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
-      const u = req.requireVerified
+      const mustVerify = req.requireVerified !== false;
+      const u = mustVerify
         ? await db.queryRow<{ emailVerified: boolean }>`
             SELECT "emailVerified" FROM "user" WHERE id = ${fromPublicId("user", req.userId)}`
         : null;
-      const pending = req.requireVerified && !u?.emailVerified;
+      const pending = mustVerify && !u?.emailVerified;
       return withUser(req.userId, async (em) => {
         await em.execute("select set_config('app.tenant_id', ?, true)", [
           fromPublicId("tenant", req.tenantId),
@@ -207,6 +212,25 @@ export const addMembership = api(
         });
         await em.flush();
         return { id: row.id, active: !pending };
+      });
+    }),
+);
+
+/** Internal: drop a still-`pending` membership (the unverified invitee has no child left here). */
+export const removePendingMembership = api(
+  { expose: false, method: "DELETE", path: "/internal/identity/memberships/pending" },
+  async (req: { userId: string; tenantId: string }): Promise<void> =>
+    guard(async () => {
+      fromPublicId("tenant", req.tenantId);
+      await withUser(req.userId, async (em) => {
+        await em.execute("select set_config('app.tenant_id', ?, true)", [
+          fromPublicId("tenant", req.tenantId),
+        ]);
+        await em.nativeDelete(MembershipRow, {
+          userId: req.userId as never,
+          tenantId: req.tenantId as never,
+          status: "pending",
+        });
       });
     }),
 );

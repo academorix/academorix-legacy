@@ -1,4 +1,5 @@
 import { fromPublicId } from "@academorix/db";
+import log from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { MembershipRow, type Membership } from "./entities";
@@ -41,14 +42,31 @@ export function membershipOf(userID: string, tenantID: string): Promise<Membersh
   );
 }
 
-/** Email verified: activate the user's `pending` memberships and tell each academy (people). */
+/**
+ * Email verified: tell each academy holding a `pending` membership (people). The membership is
+ * NOT activated here: people's handler re-runs afterGuardianLinked, whose addMembership activates
+ * it only if the person still has a child there. Nothing is lost on a failed publish (the row
+ * stays pending, inert; at-least-once delivery retries the handler); a failure is logged and
+ * never fails the verify request.
+ */
 export async function activatePendingMemberships(userID: string): Promise<void> {
-  const tenants = await withUser(userID, async (em) => {
-    const rows = await em.find(MembershipRow, { userId: userID as never, status: "pending" });
-    for (const r of rows) r.status = "active";
-    await em.flush();
-    return rows.map((r) => r.tenantId as string);
-  });
-  for (const tenantId of tenants)
-    await emailVerified.publish({ version: 1, userId: userID, tenantId });
+  try {
+    const tenants = await withUser(userID, async (em) =>
+      (await em.find(MembershipRow, { userId: userID as never, status: "pending" })).map(
+        (r) => r.tenantId as string,
+      ),
+    );
+    for (const tenantId of tenants)
+      await emailVerified
+        .publish({
+          version: 1,
+          dedupeKey: `email.verified:${userID}:${tenantId}:${Date.now()}`,
+          userId: userID,
+          tenantId,
+          occurredAt: new Date().toISOString(),
+        })
+        .catch((err) => log.error("email-verified publish failed", { tenantId, err: String(err) }));
+  } catch (err) {
+    log.error("activating pending memberships failed", { err: String(err) });
+  }
 }

@@ -202,7 +202,12 @@ async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<Crea
     branch;
   await publishScope(t.tenantId, active, "activated");
 
-  await identity.addMembership({ userId: a.userID, tenantId: t.tenantId, personas: [] });
+  await identity.addMembership({
+    userId: a.userID,
+    tenantId: t.tenantId,
+    personas: [],
+    requireVerified: false,
+  });
   await iam.grantFounder({ authData: founder });
 
   await recordAudit(founder, t.tenantId, {

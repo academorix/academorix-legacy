@@ -47,22 +47,41 @@ describe("invite membership waits for email verification", () => {
     ).memberships.map((m) => m.tenantId);
 
   it("stays pending (no access) while the address is unverified", async () => {
-    const m = await identity.addMembership({
-      userId,
-      tenantId,
-      personas: ["family"],
-      requireVerified: true,
-    });
+    // No flag: verification is required by default.
+    const m = await identity.addMembership({ userId, tenantId, personas: ["family"] });
     expect(m.active).toBe(false);
     expect(await tenants()).toEqual([]);
   });
 
-  it("activates once the address is verified", async () => {
+  it("an explicit opt-out (signed-in staff, owner, seed) is active at once", async () => {
+    const other = (
+      await identity.createUser({
+        email: `${testSlug("inv2")}@example.test`,
+        name: "Unverified Staff",
+        password: null,
+        givenName: "U",
+        familyName: "S",
+        verified: false,
+      })
+    ).userId;
+    const m = await identity.addMembership({
+      userId: other,
+      tenantId,
+      personas: [],
+      requireVerified: false,
+    });
+    expect(m.active).toBe(true);
+  });
+
+  it("verification alone leaves it pending; people's re-link (default addMembership) activates", async () => {
     const { entry } = await identity.signupOutbox({ email });
     expect(entry?.kind).toBe("verify_email");
     await getAuth().api.verifyEmail({
       query: { token: new URL(entry!.url).searchParams.get("token")! },
     });
+    expect(await tenants()).toEqual([]); // identity publishes email-verified; people decides
+    const m = await identity.addMembership({ userId, tenantId, personas: ["family"] });
+    expect(m.active).toBe(true);
     expect(await tenants()).toEqual([tenantId]);
   });
 });

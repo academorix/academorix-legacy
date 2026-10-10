@@ -43,8 +43,10 @@ export const accountErased = new Topic<AccountErasedV1>("account-erased", {
  */
 export interface EmailVerifiedV1 {
   version: 1;
+  dedupeKey: string;
   userId: string;
   tenantId: string;
+  occurredAt: string;
 }
 
 export const emailVerified = new Topic<EmailVerifiedV1>("email-verified", {

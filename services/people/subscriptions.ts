@@ -1,5 +1,7 @@
 import { withTenant } from "@academorix/db";
+import log from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
+import { identity } from "~encore/clients";
 
 import {
   invoiceIssuedForRegistration,
@@ -11,7 +13,14 @@ import { medicalStatusChanged, type MedicalStatusChangedV1 } from "../medical/ev
 import { trialSessionChanged, type TrialSessionChangedV1 } from "../scheduling/events";
 import { scopeChanged } from "../tenancy/events";
 import { afterGuardianLinked, rememberRoot } from "./core";
-import { AthleteRow, EnrollmentRow, GuardianLinkRow, OfferRow, RegistrationRow } from "./entities";
+import {
+  AthleteRow,
+  EnrollmentRow,
+  GuardianLinkRow,
+  OfferRow,
+  RegistrationRow,
+  WaitlistEntryRow,
+} from "./entities";
 import { applyTrialSession } from "./internal";
 import { getOrm } from "./orm";
 
@@ -157,11 +166,23 @@ export const _medical = new Subscription(medicalStatusChanged, "people-medical-c
 
 /** The invitee proved their address: grant the guardian access held back at link time. */
 export async function onEmailVerified(msg: EmailVerifiedV1): Promise<void> {
+  if (msg.version !== 1) {
+    log.warn("email-verified: unknown version, skipped", { version: msg.version });
+    return;
+  }
   const orm = await getOrm();
-  const links = await withTenant(orm, { tenantID: msg.tenantId }, (em) =>
-    em.find(GuardianLinkRow, { userId: msg.userId as never }),
-  );
+  const { links, waiting } = await withTenant(orm, { tenantID: msg.tenantId }, async (em) => ({
+    links: await em.find(GuardianLinkRow, { userId: msg.userId as never }),
+    waiting: await em.count(WaitlistEntryRow, { guardianUserId: msg.userId as never }),
+  }));
+  // Only a person with a child (linked or waitlisted) here is admitted; a lone pending row stays inert.
   for (const l of links) await afterGuardianLinked(msg.tenantId, l.athleteId, msg.userId, "linked");
+  if (!links.length && waiting)
+    await identity.addMembership({
+      userId: msg.userId,
+      tenantId: msg.tenantId,
+      personas: ["family"],
+    });
 }
 
 export const _emailVerified = new Subscription(emailVerified, "people-guardian-verified", {

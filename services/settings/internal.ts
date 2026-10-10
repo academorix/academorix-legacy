@@ -1,7 +1,15 @@
-import { fromPublicId, newPublicId, uuidv7, withGlobal, withTenant } from "@academorix/db";
+import {
+  fromPublicId,
+  newPublicId,
+  toPublicId,
+  uuidv7,
+  withGlobal,
+  withTenant,
+} from "@academorix/db";
 import { checkValue } from "@academorix/settings";
 import { api, APIError } from "encore.dev/api";
 
+import type { AuthData } from "../lib/auth-data";
 import { caller, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { publishChanged } from "./audit-publish";
@@ -25,6 +33,67 @@ export const effectiveInternal = api(
   async (req: { scope?: string }): Promise<EffectiveSetWire> =>
     guard(async () => effectiveSet(caller(), parseSelector(req.scope))),
 );
+
+export interface TenantValuesRequest {
+  /** ten_… — at most 50 per call. */
+  tenantIds: string[];
+  /** Public keys only (never pii or secret). */
+  keys: string[];
+}
+
+export interface TenantValuesResponse {
+  tenants: { tenantId: string; values: Record<string, unknown> }[];
+}
+
+/**
+ * The academy-scope Effective Values of public keys for several academies, for work that runs
+ * outside a member's request: identity applying each academy's security policy to a person who
+ * belongs to several, and system jobs (crons) of the module that declared the key. The tenant
+ * ids come from the calling service (its own memberships or tenant rows), never from a client;
+ * pii and secret keys are refused here.
+ */
+export const tenantValues = api(
+  { expose: false, method: "POST", path: "/internal/settings/tenant-values" },
+  async (req: TenantValuesRequest): Promise<TenantValuesResponse> =>
+    guard(async () => {
+      if (req.tenantIds.length > 50)
+        throw APIError.invalidArgument("50 academies per call at most");
+      const defs = req.keys.map(definitionOf);
+      for (const d of defs)
+        if (d.sensitivity !== "public")
+          throw APIError.invalidArgument(`${d.key} is not a public setting`);
+      const tenants: TenantValuesResponse["tenants"] = [];
+      for (const tenantId of new Set(req.tenantIds)) {
+        // Server-built reader for one academy's tenant scope: no grants, no user values.
+        const set = await effectiveSet(systemReader(tenantId), { scope: "tenant" });
+        const byKey = new Map(set.entries.map((e) => [e.key, e.value]));
+        tenants.push({
+          tenantId,
+          values: Object.fromEntries(defs.map((d) => [d.key, byKey.get(d.key) ?? d.default])),
+        });
+      }
+      return { tenants };
+    }),
+);
+
+const SYSTEM_READER = "00000000-0000-7000-8000-000000000000";
+
+function systemReader(tenantId: string): AuthData {
+  fromPublicId("tenant", tenantId); // a malformed id answers invalid_argument
+  return {
+    userID: toPublicId("user", SYSTEM_READER),
+    displayName: "system",
+    personID: null,
+    method: "bearer",
+    sessionID: null,
+    tenantID: tenantId,
+    activeScopePath: null,
+    grants: [],
+    grantedPaths: [],
+    permissions: [],
+    grantsVersion: 0,
+  };
+}
 
 interface ReadSecretRequest {
   /** The calling service — must be the module that declared the key. */

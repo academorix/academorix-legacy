@@ -5,6 +5,8 @@ import {
   type PasswordPolicy,
 } from "@academorix/identity";
 import { toPublicId } from "@academorix/db";
+import log from "encore.dev/log";
+import { settings } from "~encore/clients";
 
 import { activeMembershipsOf } from "./membership-store";
 
@@ -13,23 +15,42 @@ import { activeMembershipsOf } from "./membership-store";
  * password minimum and the shortest session lifetime across every active membership.
  *
  * The values are the settings framework's (spec 049) Stricter-Only Keys, declared in
- * `./settings.ts`. Until 049 lands there is no store: every academy answers the Platform
- * Minimum, so the effective rule IS the platform rule — callers already go through the
- * strictest-of path and nothing changes for them when the store arrives.
+ * `./settings.ts` and edited on Settings → Security; identity reads them through the Settings
+ * Service's internal academy read. While the Settings Service can't answer, every academy
+ * answers the Platform Minimum (the rule that applied before any academy tightened it).
  */
 
-/**
- * The Effective Values of the `security.*` keys for each tenant (`ten_…`); a tenant with no
- * academy override is absent from the map.
- */
-// INTEGRATION(049): replace with the batch read from `services/lib/settings-client.ts`
-// (`effectiveValues(tenantIds, ["security.password.minLength", "security.password.breachCheck",
-// "security.session.maxAgeHours"])`) — keys and comparators are declared in ./settings.ts.
+const KEYS = {
+  minLength: "security.password.minLength",
+  breachCheck: "security.password.breachCheck",
+  sessionMaxAgeHours: "security.session.maxAgeHours",
+} as const;
+
+/** The Effective Values of the `security.*` keys for each tenant (`ten_…`). */
 export async function academySecurityValues(
   tenantIds: readonly string[],
 ): Promise<Map<string, AcademySecurityValues>> {
-  void tenantIds;
-  return new Map();
+  const out = new Map<string, AcademySecurityValues>();
+  try {
+    for (let i = 0; i < tenantIds.length; i += 50) {
+      const r = await settings.tenantValues({
+        tenantIds: tenantIds.slice(i, i + 50),
+        keys: Object.values(KEYS),
+      });
+      for (const t of r.tenants)
+        out.set(t.tenantId, {
+          minLength: t.values[KEYS.minLength] as number | null,
+          breachCheck: t.values[KEYS.breachCheck] as boolean | null,
+          sessionMaxAgeHours: t.values[KEYS.sessionMaxAgeHours] as number | null,
+        });
+    }
+  } catch (e) {
+    log.warn("academy security values unavailable; the platform minimum applies", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return new Map();
+  }
+  return out;
 }
 
 /** The values of every academy `userUuid` (Better Auth's user id) is an active member of. */

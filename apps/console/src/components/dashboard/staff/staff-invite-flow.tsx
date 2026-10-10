@@ -89,7 +89,14 @@ function inviteFlow(coaches: boolean) {
 const STAFF_FLOW = inviteFlow(false);
 const COACH_FLOW = inviteFlow(true);
 
-export function StaffInviteRoute({ coaches = false }: { coaches?: boolean }) {
+export function StaffInviteRoute({
+  coaches = false,
+  returnTo,
+}: {
+  coaches?: boolean;
+  /** Where to land after sending (default: the staff / coaches list). */
+  returnTo?: string;
+}) {
   const teams = useAdminTeams();
   const invite = useCreateStaffInvite();
   return (
@@ -107,7 +114,7 @@ export function StaffInviteRoute({ coaches = false }: { coaches?: boolean }) {
           ...(coachRole(role) ? { teamIds: v.teamIds.map((id) => id as Id<"team">) } : {}),
         });
         notify.success("Invite sent", { description: sent.email });
-        return { to: coaches ? "/coaches" : "/staff" };
+        return { to: returnTo ?? (coaches ? "/coaches" : "/staff") };
       }}
     />
   );

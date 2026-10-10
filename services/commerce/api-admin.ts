@@ -1622,6 +1622,9 @@ export const adminDunning = api(
 
 // --- settings + ZATCA ----------------------------------------------------------------------------
 
+/** A document number prefix (INV, CN, ORD): 2–6 capital letters or digits. */
+const DOC_PREFIX = /^[A-Z0-9]{2,6}$/;
+
 /** `GET /commerce/admin/settings` */
 export const commerceSettings = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/settings" },
@@ -1658,6 +1661,15 @@ export const updateCommerceSettings = api(
             throw APIError.invalidArgument("The refund threshold is whole minor units ≥ 0");
           if (next.maxInstalments < 2 || next.maxInstalments > 12)
             throw APIError.invalidArgument("Instalments: 2–12");
+          const n = next.numbering;
+          if (
+            ![n?.invoicePrefix, n?.creditNotePrefix, n?.orderPrefix].every((p) =>
+              DOC_PREFIX.test(p ?? ""),
+            )
+          )
+            throw APIError.invalidArgument(
+              "Document number prefixes are 2–6 capital letters or digits",
+            );
           await saveSettings(tx.em, next);
           await tx.audit({
             action: "settings.updated",

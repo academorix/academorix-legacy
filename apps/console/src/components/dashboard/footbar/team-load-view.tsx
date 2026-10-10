@@ -11,7 +11,7 @@ import { formatShortDate } from "../format";
 import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { WeeklyMiniBars } from "./charts";
 import { ConnectionChip } from "./chips";
-import { formatDistance, formatSpeed } from "./units";
+import { useUnitFormat } from "./use-units";
 import { EntityCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
 
@@ -109,6 +109,7 @@ export function TeamLoadView() {
 }
 
 function LoadTable({ report: r }: { report: TeamLoadReport }) {
+  const { formatDistance, formatSpeed } = useUnitFormat();
   const rows = useMemo(
     () =>
       [...r.rows].sort(

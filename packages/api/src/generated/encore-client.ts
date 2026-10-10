@@ -47,6 +47,7 @@ export default class Client {
     public readonly frontdesk: frontdesk.ServiceClient
     public readonly iam: iam.ServiceClient
     public readonly identity: identity.ServiceClient
+    public readonly live: live.ServiceClient
     public readonly marketing: marketing.ServiceClient
     public readonly medical: medical.ServiceClient
     public readonly messaging: messaging.ServiceClient
@@ -94,6 +95,7 @@ export default class Client {
         this.frontdesk = new frontdesk.ServiceClient(base)
         this.iam = new iam.ServiceClient(base)
         this.identity = new identity.ServiceClient(base)
+        this.live = new live.ServiceClient(base)
         this.marketing = new marketing.ServiceClient(base)
         this.medical = new medical.ServiceClient(base)
         this.messaging = new messaging.ServiceClient(base)
@@ -9411,10 +9413,42 @@ export namespace iam {
  * link, JWT/JWKS, bearer), persons and academy memberships, and the app's single authHandler.
  */
 export namespace identity {
+    export type ApiKeyAccess = "read" | "write"
+
+    export interface ApiKeyList {
+        keys: ApiKeyView[]
+        canManage: boolean
+    }
+
+    export interface ApiKeyView {
+        /**
+         * apk_…
+         */
+        id: string
+
+        name: string
+        /**
+         * The first characters of the key, to recognise it ("amx_k3J9xQ").
+         */
+        prefix: string
+
+        access: ApiKeyAccess
+        createdAt: string
+        createdByName: string
+        lastUsedAt: string | null
+        revokedAt: string | null
+    }
+
     export interface AuthParams {
         authorization?: string
         cookie?: string
         scopePath?: string
+    }
+
+    export interface CreateApiKeyRequest {
+        idempotencyKey: string
+        name: string
+        access: ApiKeyAccess
     }
 
     export interface DemoAccountWire {
@@ -9633,9 +9667,11 @@ export namespace identity {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.betterAuth = this.betterAuth.bind(this)
+            this.createApiKey = this.createApiKey.bind(this)
             this.demoAccounts = this.demoAccounts.bind(this)
             this.devSignIn = this.devSignIn.bind(this)
             this.forgotPassword = this.forgotPassword.bind(this)
+            this.listApiKeys = this.listApiKeys.bind(this)
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
             this.myAppearance = this.myAppearance.bind(this)
@@ -9644,6 +9680,7 @@ export namespace identity {
             this.requestDeletion = this.requestDeletion.bind(this)
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
+            this.revokeApiKey = this.revokeApiKey.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
             this.signupStatus = this.signupStatus.bind(this)
@@ -9655,6 +9692,33 @@ export namespace identity {
          */
         public async betterAuth(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", path: string[], body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/auth/${path.map(encodeURIComponent).join("/")}`, body, options)
+        }
+
+        /**
+         * `POST /identity/api-keys` — the only answer that carries the secret. A replayed
+         * Idempotency-Key never shows it again (`already_exists`): the secret is not kept anywhere.
+         */
+        public async createApiKey(params: CreateApiKeyRequest): Promise<{
+    key: ApiKeyView
+    secret: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                access: params.access,
+                name:   params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/api-keys`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    key: ApiKeyView
+    secret: string
+}
         }
 
         public async demoAccounts(): Promise<DemoAccountsResponse> {
@@ -9673,6 +9737,15 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/forgot`, JSON.stringify(params))
             return await resp.json() as ForgotPasswordResponse
+        }
+
+        /**
+         * `GET /identity/api-keys` — the academy's keys, newest first (revoked ones included).
+         */
+        public async listApiKeys(): Promise<ApiKeyList> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/api-keys`)
+            return await resp.json() as ApiKeyList
         }
 
         /**
@@ -9748,6 +9821,22 @@ export namespace identity {
         }
 
         /**
+         * `PUT /identity/api-keys/:keyId/revoke` — the key stops working on its next request.
+         */
+        public async revokeApiKey(keyId: string, params: {
+    idempotencyKey: string
+}): Promise<ApiKeyView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/identity/api-keys/${encodeURIComponent(keyId)}/revoke`, undefined, {headers})
+            return await resp.json() as ApiKeyView
+        }
+
+        /**
          * `PATCH /identity/me/appearance` — partial update; missing fields keep their stored value.
          */
         public async saveMyAppearance(params: SaveAppearanceRequest): Promise<MyAppearanceResponse> {
@@ -9803,6 +9892,49 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/switch-tenant`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.TenancySnapshotWire
+        }
+    }
+}
+
+/**
+ * live — "this list changed, refetch it" for the apps' tables. Owners publish `record-changed`
+ * v1 (ids only) from their write paths; one authenticated `streamOut` per client
+ * (`/live/changes`) forwards the events of the caller's tenant whose scope sits inside the
+ * caller's granted paths. Fan-out across instances reuses presence's relay (shared cache log).
+ * No database: a change notice is ephemeral, and the client refetches through the owner's API.
+ */
+export namespace live {
+    /**
+     * An outbound frame (flat: Encore parses the stream's message type).
+     */
+    export interface LiveFrame {
+        /**
+         * `hello` on connect, `change` per notice, `ping` as a keep-alive.
+         */
+        t: "hello" | "change" | "ping"
+
+        resource?: string
+        id?: string
+        op?: "create" | "update" | "delete" | "archive"
+        at?: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.changes = this.changes.bind(this)
+        }
+
+        /**
+         * The one change stream: `hello`, then a `change` frame (resource, id, op, at) for each
+         * committed write in the caller's tenant inside the caller's granted paths, and `ping` every
+         * 25 s. Auth is the session (cookie on the console's same-site WebSocket, bearer on mobile);
+         * the tenant and grants are AuthData's — the client sends nothing.
+         */
+        public async changes(): Promise<StreamIn<LiveFrame>> {
+            return await this.baseClient.createStreamIn(`/live/changes`)
         }
     }
 }
@@ -12609,6 +12741,31 @@ export namespace people {
         }[]
     }
 
+    export interface AthleteDataExportWire {
+        generatedAt: string
+        athlete: AthleteWire
+        enrollments: {
+            id: string
+            athleteId: string
+            teamId: string
+            seasonId: string
+            sportKey: string
+            squadRole: string
+            jerseyNumber: number | null
+            startedOn: string
+            endedOn: string | null
+            endReason: string | null
+            transferId: string | null
+            attributeSetVersion: number
+            attributes: { [key: string]: number | string | boolean }
+            team: TeamRefWire
+        }[]
+        guardians: GuardianViewWire[]
+        consents: ConsentSummaryWire
+        documents: DocumentViewWire[]
+        timeline: TimelineEntryWire[]
+    }
+
     export interface AthleteEligibilityWire {
         status: string | null
         medicalClearance: string
@@ -13716,6 +13873,7 @@ export namespace people {
             this.addToRoster = this.addToRoster.bind(this)
             this.adminRosters = this.adminRosters.bind(this)
             this.archiveAthletes = this.archiveAthletes.bind(this)
+            this.athleteDataExport = this.athleteDataExport.bind(this)
             this.athleteProfile = this.athleteProfile.bind(this)
             this.athleteTimeline = this.athleteTimeline.bind(this)
             this.bookTrial = this.bookTrial.bind(this)
@@ -13890,6 +14048,22 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/people/archive/athletes`, JSON.stringify(body), {headers})
             return await resp.json() as ArchiveResultWire
+        }
+
+        /**
+         * `POST /people/athletes/:id/data-export`
+         */
+        public async athleteDataExport(id: string, params: {
+    idempotencyKey: string
+}): Promise<AthleteDataExportWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/athletes/${encodeURIComponent(id)}/data-export`, undefined, {headers})
+            return await resp.json() as AthleteDataExportWire
         }
 
         /**
@@ -20571,6 +20745,36 @@ export namespace tenancy {
         plan: AcademyPlanWire
     }
 
+    export interface CustomDomainList {
+        domains: CustomDomainView[]
+        /**
+         * The CNAME target every custom domain points at.
+         */
+        target: string
+
+        canManage: boolean
+    }
+
+    export interface CustomDomainView {
+        /**
+         * cdo_…
+         */
+        id: string
+
+        hostname: string
+        status: "pending" | "verified"
+        /**
+         * The TXT record to add: name and value.
+         */
+        txtName: string
+
+        txtValue: string
+        lastProblem: DomainProblem | null
+        lastCheckedAt: string | null
+        verifiedAt: string | null
+        createdAt: string
+    }
+
     export interface DemoCoverageSummary {
         /**
          * Tenant-owned tables across every service.
@@ -20715,6 +20919,8 @@ export namespace tenancy {
 
         skipped: string[]
     }
+
+    export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed"
 
     export interface EntityStatusRequest {
         idempotencyKey: string
@@ -20934,6 +21140,7 @@ export namespace tenancy {
          * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
          */
         photoFileId: string | null
+
         sports: string[]
     }
 
@@ -21014,6 +21221,7 @@ export namespace tenancy {
             this.academyPlan = this.academyPlan.bind(this)
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
+            this.addCustomDomain = this.addCustomDomain.bind(this)
             this.adminRegions = this.adminRegions.bind(this)
             this.adminRolloverPreview = this.adminRolloverPreview.bind(this)
             this.adminSeason = this.adminSeason.bind(this)
@@ -21030,9 +21238,11 @@ export namespace tenancy {
             this.createAcademy = this.createAcademy.bind(this)
             this.createBusinessEntity = this.createBusinessEntity.bind(this)
             this.createSeason = this.createSeason.bind(this)
+            this.customDomains = this.customDomains.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
             this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
             this.myTeams = this.myTeams.bind(this)
+            this.removeCustomDomain = this.removeCustomDomain.bind(this)
             this.renameAccount = this.renameAccount.bind(this)
             this.resetDemo = this.resetDemo.bind(this)
             this.rolloverSeason = this.rolloverSeason.bind(this)
@@ -21058,6 +21268,7 @@ export namespace tenancy {
             this.upsertBranch = this.upsertBranch.bind(this)
             this.upsertRegistrationWindow = this.upsertRegistrationWindow.bind(this)
             this.upsertTeam = this.upsertTeam.bind(this)
+            this.verifyCustomDomain = this.verifyCustomDomain.bind(this)
             this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
         }
 
@@ -21090,6 +21301,28 @@ export namespace tenancy {
             return await resp.json() as {
     academies: contracts.AccountAcademyWire[]
 }
+        }
+
+        /**
+         * `POST /tenancy/domains` — add a hostname; it stays pending until its records check out.
+         */
+        public async addCustomDomain(params: {
+    idempotencyKey: string
+    hostname: string
+}): Promise<CustomDomainView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                hostname: params.hostname,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/domains`, JSON.stringify(body), {headers})
+            return await resp.json() as CustomDomainView
         }
 
         /**
@@ -21579,6 +21812,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/domains`
+         */
+        public async customDomains(): Promise<CustomDomainList> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/domains`)
+            return await resp.json() as CustomDomainList
+        }
+
+        /**
          * `POST /dev/expire-trial` — LOCAL ONLY (the `/dev/sign-in` guard, lib/dev-only.ts; `not_found`
          * anywhere but Encore's local cloud). Ends the caller's trial now — tenant from the session,
          * never from input — so the read-only path can be exercised end to end (e2e journey 05). The
@@ -21635,6 +21877,26 @@ export namespace tenancy {
         role: string
         athleteCount: number
     }[]
+}
+        }
+
+        /**
+         * `DELETE /tenancy/domains/:domainId` — the hostname is free for its owner to add again.
+         */
+        public async removeCustomDomain(domainId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    removed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/tenancy/domains/${encodeURIComponent(domainId)}`, undefined, {headers})
+            return await resp.json() as {
+    removed: boolean
 }
         }
 
@@ -21956,6 +22218,11 @@ export namespace tenancy {
         displayName: string
         title: string
         avatarUrl: string | null
+        /**
+         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         */
+        photoFileId: string | null
+
         sports: string[]
         role: string
     }[]
@@ -21973,6 +22240,11 @@ export namespace tenancy {
         displayName: string
         title: string
         avatarUrl: string | null
+        /**
+         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         */
+        photoFileId: string | null
+
         sports: string[]
         role: string
     }[]
@@ -22203,6 +22475,22 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/teams`, JSON.stringify(body), {headers})
             return await resp.json() as TeamWire
+        }
+
+        /**
+         * `PUT /tenancy/domains/:domainId/verify` — check the DNS records now.
+         */
+        public async verifyCustomDomain(domainId: string, params: {
+    idempotencyKey: string
+}): Promise<CustomDomainView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/domains/${encodeURIComponent(domainId)}/verify`, undefined, {headers})
+            return await resp.json() as CustomDomainView
         }
 
         public async workspaceSlugAvailability(params: {

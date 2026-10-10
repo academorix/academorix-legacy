@@ -239,6 +239,11 @@ export const ID_PREFIX = {
   marketingConsent: "mcn",
   /** Marketing: one recipient × channel send of a campaign. */
   marketingSend: "msd",
+  // --- settings (BL 3.1) ---
+  /** Identity: an academy API key (the secret is shown once; only its hash is stored). */
+  apiKey: "apk",
+  /** Tenancy: a custom domain an academy points at its site / console. */
+  customDomain: "cdo",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

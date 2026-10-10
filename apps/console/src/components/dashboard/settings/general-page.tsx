@@ -15,8 +15,9 @@ import type { SettingsValues } from "@academorix/api";
 import type { FieldValue } from "../crud/types";
 import { useConsoleList } from "../refine";
 import { RowsSkeleton } from "../ui";
+import { FrameworkCards } from "./framework/framework-page";
+import { IdFormatsCard } from "./id-formats-card";
 import {
-  ComingSoonCard,
   ContextualSaveBar,
   ReadOnlyNote,
   SettingsCard,
@@ -228,9 +229,8 @@ export function GeneralSettingsPage() {
         </SettingsRows>
       </SettingsCard>
 
-      <ComingSoonCard title={t("console.settings.general.unitsTitle")}>
-        {t("console.settings.general.unitsBody")}
-      </ComingSoonCard>
+      <FrameworkCards page="general" scope="tenant" />
+      <IdFormatsCard />
 
       <ContextualSaveBar
         dirty={dirty}

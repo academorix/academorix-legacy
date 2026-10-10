@@ -900,5 +900,24 @@ describe("wallet adjustments, orders, cards, discounts and settings (fixture par
       { idempotencyKey: idem(), patch: { refundApprovalThreshold: was } },
       { authData: W.owner },
     );
+    // Document numbering (Settings → General): 2–6 capitals / digits, each kind.
+    const numbering = (await commerce.commerceSettings({ authData: W.owner })).numbering;
+    expect(
+      await codeOf(
+        commerce.updateCommerceSettings(
+          { idempotencyKey: idem(), patch: { numbering: { ...numbering, orderPrefix: "o-1" } } },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const renumbered = await commerce.updateCommerceSettings(
+      { idempotencyKey: idem(), patch: { numbering: { ...numbering, invoicePrefix: "ELT" } } },
+      { authData: W.owner },
+    );
+    expect(renumbered.numbering.invoicePrefix).toBe("ELT");
+    await commerce.updateCommerceSettings(
+      { idempotencyKey: idem(), patch: { numbering } },
+      { authData: W.owner },
+    );
   });
 });

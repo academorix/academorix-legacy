@@ -161,6 +161,7 @@ const EntityEdit = named(settings, "EntityEditRoute");
 const AcademyCreate = named(settings, "AcademyCreateRoute");
 const GeneralSettings = named(settings, "GeneralSettingsPage");
 const UsersSettings = named(settings, "UsersSettingsPage");
+const NumberingDrawer = named(settings, "NumberingDrawerRoute");
 const PlanSettings = named(settings, "PlanSettingsPage");
 const BrandingSettings = named(settings, "BrandingSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
@@ -453,8 +454,16 @@ const routes: RouteObject[] = [
                   { path: "academies/new", element: <AcademyCreate /> },
                 ],
               },
-              { path: "general", element: <GeneralSettings /> },
-              { path: "users", element: <UsersSettings /> },
+              {
+                path: "general",
+                element: <GeneralSettings />,
+                children: [{ path: "numbering", element: <NumberingDrawer /> }],
+              },
+              {
+                path: "users",
+                element: <UsersSettings />,
+                children: [{ path: "invite", element: <StaffInvite returnTo="/settings/users" /> }],
+              },
               { path: "plan", element: <PlanSettings /> },
               { path: "branding", element: <BrandingSettings /> },
               { path: "structure", element: <StructureSettings /> },

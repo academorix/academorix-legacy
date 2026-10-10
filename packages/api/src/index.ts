@@ -5,6 +5,7 @@ export * from "./notifications";
 export * from "./tenancy";
 export * from "./settings";
 export * from "./settings-fw";
+export * from "./academy-admin";
 export * from "./generated/settings";
 export * from "./theming";
 export * from "./archive";

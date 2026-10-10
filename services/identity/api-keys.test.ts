@@ -1,0 +1,197 @@
+import { randomBytes } from "node:crypto";
+
+import { beforeAll, describe, expect, it } from "vitest";
+import { iam, identity, tenancy } from "~encore/clients";
+
+import { authAs, grant, idem, testSlug } from "../lib/testing";
+import { resolveAuth } from "./auth";
+import { getAuth } from "./better-auth";
+import { getOrm } from "./orm";
+
+/*
+ * Academy API keys (Settings → Integrations & API, BL 3.1): shown once, hashed at rest, the
+ * authHandler resolves them to the creator inside the key's academy, read keys refuse writes,
+ * revocation is immediate, keys never reach identity's own endpoints, and another academy
+ * sees none of them (RLS).
+ */
+
+const password = randomBytes(18).toString("base64url");
+
+async function provision(label: string) {
+  const t = await tenancy.provisionTenant({
+    accountId: null,
+    accountName: `${label} group`,
+    slug: testSlug(label),
+    name: `${label} academy`,
+    businessType: "academy",
+    brandColor: "#123456",
+    reportingCurrency: "AED",
+    sports: [],
+    flags: {},
+    scopeConfig: { enabled: ["academy", "team"] },
+  });
+  return { ...t, owner: authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] }) };
+}
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+describe("identity: academy API keys", () => {
+  let A: Awaited<ReturnType<typeof provision>>;
+  let B: Awaited<ReturnType<typeof provision>>;
+  let admin: Awaited<ReturnType<typeof resolveAuth>>;
+  let user: { userId: string };
+
+  beforeAll(async () => {
+    A = await provision("ka");
+    B = await provision("kb");
+    const email = `${testSlug("k")}@example.test`;
+    user = await identity.createUser({
+      email,
+      name: "Omar Nasser",
+      password,
+      givenName: "Omar",
+      familyName: "Nasser",
+    });
+    await identity.addMembership({ userId: user.userId, tenantId: A.tenantId, personas: [] });
+    await iam.createGrant(
+      { idempotencyKey: idem(), subjectUserId: user.userId, role: "admin", scopeId: A.rootScopeId },
+      { authData: A.owner },
+    );
+    const { token } = await getAuth().api.signInEmail({ body: { email, password } });
+    const signedIn = await resolveAuth({ authorization: `Bearer ${token}` });
+    await identity.switchTenant(
+      { idempotencyKey: idem(), tenantId: A.tenantId },
+      { authData: signedIn },
+    );
+    admin = await resolveAuth({ authorization: `Bearer ${token}` });
+  });
+
+  it("creates a key whose secret is shown once and resolves to its creator in its academy", async () => {
+    expect(admin.tenantID).toBe(A.tenantId);
+    const key = idem();
+    const made = await identity.createApiKey(
+      { idempotencyKey: key, name: "Website sync", access: "write" },
+      { authData: admin },
+    );
+    expect(made.secret).toMatch(/^amx_[A-Za-z0-9_-]{43}$/);
+    expect(made.key).toMatchObject({ name: "Website sync", access: "write", revokedAt: null });
+    expect(made.secret.startsWith(made.key.prefix)).toBe(true);
+    // A replay never shows the secret again.
+    expect(
+      await code(
+        identity.createApiKey(
+          { idempotencyKey: key, name: "Website sync", access: "write" },
+          { authData: admin },
+        ),
+      ),
+    ).toBe("already_exists");
+
+    const a = await resolveAuth({ authorization: `Bearer ${made.secret}` });
+    expect(a).toMatchObject({
+      method: "api_key",
+      userID: user.userId,
+      tenantID: A.tenantId,
+      sessionID: null,
+      operator: false,
+      apiKeyAccess: "write",
+    });
+    expect(a.grantedPaths).toEqual([A.rootPath]);
+
+    const list = await identity.listApiKeys({ authData: admin });
+    expect(list.canManage).toBe(true);
+    const row = list.keys.find((k) => k.id === made.key.id)!;
+    expect(row.lastUsedAt).not.toBeNull();
+    expect(JSON.stringify(list)).not.toContain(made.secret);
+
+    // Keys never reach identity's own endpoints (no key minting keys).
+    expect(await code(identity.listApiKeys({ authData: a }))).toBe("permission_denied");
+  });
+
+  it("a read key refuses writes on other services; revoking stops it at once", async () => {
+    const made = await identity.createApiKey(
+      { idempotencyKey: idem(), name: "Reporting", access: "read" },
+      { authData: admin },
+    );
+    const a = await resolveAuth({ authorization: `Bearer ${made.secret}` });
+    expect(a.apiKeyAccess).toBe("read");
+    expect(
+      await code(
+        iam.createGrant(
+          {
+            idempotencyKey: idem(),
+            subjectUserId: user.userId,
+            role: "coach",
+            scopeId: A.rootScopeId,
+          },
+          { authData: a },
+        ),
+      ),
+    ).toBe("permission_denied");
+
+    const revoked = await identity.revokeApiKey(
+      { keyId: made.key.id, idempotencyKey: idem() },
+      { authData: admin },
+    );
+    expect(revoked.revokedAt).not.toBeNull();
+    await expect(resolveAuth({ authorization: `Bearer ${made.secret}` })).rejects.toMatchObject({
+      code: "unauthenticated",
+    });
+    // A second revoke is a no-op.
+    const again = await identity.revokeApiKey(
+      { keyId: made.key.id, idempotencyKey: idem() },
+      { authData: admin },
+    );
+    expect(again.revokedAt).toBe(revoked.revokedAt);
+  });
+
+  it("another academy sees none of A's keys; a role without settings.tenant.edit can't manage", async () => {
+    const made = await identity.createApiKey(
+      { idempotencyKey: idem(), name: "Isolation", access: "read" },
+      { authData: admin },
+    );
+    const inB = await identity.listApiKeys({ authData: B.owner });
+    expect(inB.keys.find((k) => k.id === made.key.id)).toBeUndefined();
+    expect(
+      await code(
+        identity.revokeApiKey(
+          { keyId: made.key.id, idempotencyKey: idem() },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    const coach = authAs({ tenantID: A.tenantId, grants: [grant("coach", A.rootPath)] });
+    expect(
+      await code(
+        identity.createApiKey(
+          { idempotencyKey: idem(), name: "Nope", access: "read" },
+          { authData: coach },
+        ),
+      ),
+    ).toBe("permission_denied");
+    expect((await identity.listApiKeys({ authData: coach })).keys).toEqual([]);
+    // RLS fail-closed: no tenant and no hash set → zero rows.
+    const bare = await (
+      await getOrm()
+    ).em
+      .fork()
+      .getConnection()
+      .execute("SELECT count(*)::int AS n FROM api_keys");
+    expect(bare[0]?.n).toBe(0);
+  });
+
+  it("unknown or malformed keys are unauthenticated", async () => {
+    await expect(
+      resolveAuth({ authorization: `Bearer amx_${randomBytes(32).toString("base64url")}` }),
+    ).rejects.toMatchObject({ code: "unauthenticated" });
+    await expect(resolveAuth({ authorization: "Bearer amx_" })).rejects.toMatchObject({
+      code: "unauthenticated",
+    });
+  });
+});

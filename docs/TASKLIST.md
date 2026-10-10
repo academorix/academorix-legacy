@@ -63,9 +63,9 @@ code. Update the status in place; add the PR number when something lands.
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
-| 3.1 | **Translate the whole console** (≈4,000 hard-coded strings): 9 of 10 batch fragments written in `.claude/worktrees/i18n` — merge fragments, finish `ops` batch, Arabic + Russian review, put every clean folder under the i18n checker | P1 | C | [~] stopped at the weekly limit |
+| 3.1 | **Translate the whole console** (≈4,000 hard-coded strings): 9 of 10 batch fragments written in `.claude/worktrees/i18n` — merge fragments, finish `ops` batch, Arabic + Russian review, put every clean folder under the i18n checker | P1 | C | [x] #9 |
 | 3.2 | Settings framework page bodies ("Manage seasons", "Registration defaults", …) still English in AR/RU | P1 | C | [ ] |
-| 3.3 | **File uploads everywhere:** `useFileUpload` + `<FileDropzone>` (HeroUI Pro drop-zone) built in `.claude/worktrees/uploads` (uncommitted); wire 19 surfaces (registration documents step, Documents & Media, branding logos, academy logo, staff photos/credentials, athlete/pickup photos, incidents, medical, expense receipts, message attachments, marketing images, facilities, competition, Studio, imports, support, refund evidence) | P1 | C | [~] foundation done, wiring not started |
+| 3.3 | **File uploads everywhere:** `useFileUpload` + `<FileDropzone>` (HeroUI Pro drop-zone) built in `.claude/worktrees/uploads` (uncommitted); wire 19 surfaces (registration documents step, Documents & Media, branding logos, academy logo, staff photos/credentials, athlete/pickup photos, incidents, medical, expense receipts, message attachments, marketing images, facilities, competition, Studio, imports, support, refund evidence) | P1 | C | [~] #8 (5 surfaces + staff photo; resolving conflicts) |
 | 3.4 | Public assets: academy logo is shown before sign-in and in emails, but the files service is private-only → decide public "brand-assets" purpose/bucket | P1 | Y decide → C | [ ] |
 | 3.5 | Virus scanner is a placeholder (every file "clean") — pick a provider | P0 | Y decide → C | [ ] (BL 1.11) |
 | 3.6 | **Subdomains:** pick `elite.console.academorix.com` (rec., needs Cloudflare Advanced Certificate ~$10/mo) vs `elite.academorix.com` vs `.app`; then switch `workspace-host.ts`, wildcard DNS + Worker route, sign-in page uses the bootstrap `academy` branding (server already returns it) | P1 | Y decide → C | [ ] (BL 3.14) |
@@ -74,23 +74,23 @@ code. Update the status in place; add the PR number when something lands.
 | 3.9 | Page help drawer on every page (3 done) | P2 | G | [ ] |
 | 3.10 | Realtime: add `record-changed` publish to the remaining services (pilot: tenancy, athletes, scheduling) | P2 | G | [ ] |
 | 3.11 | Every button that starts a request must pass `isPending` (spinner CSS is global since #48; audit callers) | P2 | G | [ ] |
-| 3.12 | Coach Studio (staging) and other non-pilot modules: smoke each page, list what is not wired to a backend | P1 | C | [ ] |
+| 3.12 | Coach Studio (staging) and other non-pilot modules: smoke each page, list what is not wired to a backend | P1 | C | [x] #7 (docs/audits/console-wiring.md) |
 | 3.13 | Import errors: say the accepted birth-date range ("U10 Boys accepts 2017-01-01 – 2018-12-31") and offer "use the right age group" | P2 | C | [ ] |
-| 3.14 | Create-flow leftovers: "Picked up where you left off" / "Start over" / "Step x of y" not translated; season create idempotency key regenerates on refresh | P2 | C | [ ] |
+| 3.14 | Create-flow leftovers: "Picked up where you left off" / "Start over" / "Step x of y" not translated; season create idempotency key regenerates on refresh | P2 | C | [x] #9 |
 | 3.15 | Drafts: verify restore on staging (refresh on step 3 / Review) | P2 | C | [ ] |
 
 #### Console UI/UX polish (2026-10-10 review)
 
 | # | Task | P | Owner | Status |
 | --- | --- | --- | --- | --- |
-| U.1 | **Auth + onboarding pages loaded behind the dashboard's table skeleton** (full-width rows on a blank page): they now use a centred spinner; every loading fallback fades in after 300 ms so fast loads show nothing | P1 | C | [x] `fix/route-skeleton` |
+| U.1 | **Auth + onboarding pages loaded behind the dashboard's table skeleton** (full-width rows on a blank page): they now use a centred spinner; every loading fallback fades in after 300 ms so fast loads show nothing | P1 | C | [x] #3 |
 | U.2 | **Skeletons shaped like the page.** One `RowsSkeleton` (avatar + bar rows) is used 234 times, also on dashboards, detail pages, profile and settings forms (coach dashboard, season detail, my profile, order detail, plan, users & access …). Add `KpiSkeleton`, `DetailSkeleton`, `FormSkeleton` and use the one that matches each page | P2 | C → G | [ ] |
-| U.3 | Loading labels are hard-coded English (`label="Loading"`, "Loading teams", ~100 places) — screen readers in AR/RU hear English; move to `t("console.common.loading…")` (fold into 3.1) | P2 | G | [ ] |
+| U.3 | Loading labels are hard-coded English (`label="Loading"`, "Loading teams", ~100 places) — screen readers in AR/RU hear English; move to `t("console.common.loading…")` (fold into 3.1) | P2 | G | [x] #9 |
 | U.4 | Lazy chunks: prefetch the sign-in / dashboard chunks on idle (or on link hover) so first navigation doesn't wait on a network round trip | P3 | C | [ ] |
 | U.5 | Branded loading: the session spinner (`Loading the console`) shows before the academy theme loads — show the academy logo / brand colour once `/bootstrap` answers (ties to 3.6, 3.7) | P3 | C | [ ] |
 | U.6 | 10 pages still render `ComingSoon` / `PlannedModulePage` — each either gets its screen (spec 051 phases) or is hidden from the sidebar for the plan/module that lacks it | P2 | C | [ ] |
 | U.7 | Empty states: every list has an illustrated empty state with a primary action (audit pages that show a bare "No results") | P2 | G | [ ] |
-| U.8 | Error states: a failed query shows the `ApiError` message + Retry inline instead of an endless skeleton (audit queries with no `isError` branch) | P1 | G | [ ] |
+| U.8 | Error states: a failed query shows the `ApiError` message + Retry inline instead of an endless skeleton (audit queries with no `isError` branch) | P1 | G | [x] #10 |
 | U.9 | Mobile web (≤ 640 px): tables scroll horizontally inside their card, sheets go full height, sidebar becomes a drawer — smoke each top-level page at 375 px | P2 | C | [ ] |
 | U.10 | RTL pass (Arabic): icons that point (arrows, chevrons) mirror, number/date alignment, sidebar collapse side — screenshot every top-level page in `ar` | P2 | C | [ ] |
 | U.11 | Dark mode pass: contrast of muted text, chart colours and table row hover on every top-level page | P3 | C | [ ] |
@@ -103,9 +103,9 @@ code. Update the status in place; add the PR number when something lands.
 | M.1 | Android local build failed: broken NDK 27.0.12077973 (replaced) → re-run `eas build --platform android --profile production --local`, upload `.aab` to Play Internal testing | P0 | Y | [ ] |
 | M.2 | iOS production build → attach to 1.0.0 → Add for Review | P0 | Y | [ ] |
 | M.3 | Play Console: save sign-in details (type the review password), then Target audience (ages 6–8 → 18+, Families policy) and Data safety | P0 | Y → C | [ ] |
-| M.4 | Public account-deletion page `academorix.com/legal/delete-account` (EN/AR) — required by Play Data safety | P0 | C | [ ] |
-| M.5 | Block `com.google.android.gms.permission.AD_ID` in `app.json` (matches "no advertising ID" declaration) | P1 | C | [ ] |
-| M.6 | Play store graphics: icon 512, feature graphic 1024×500, phone + 7"/10" tablet screenshots | P1 | C | [ ] |
+| M.4 | Public account-deletion page `academorix.com/legal/delete-account` (EN/AR) — required by Play Data safety | P0 | C | [x] #5 |
+| M.5 | Block `com.google.android.gms.permission.AD_ID` in `app.json` (matches "no advertising ID" declaration) | P1 | C | [x] #4 |
+| M.6 | Play store graphics: icon 512, feature graphic 1024×500, phone + 7"/10" tablet screenshots | P1 | C | [~] #6 icon + feature graphic; screenshots need the app on a device |
 | M.7 | Families policy check for SDKs (PostHog, Sentry) since target audience includes under-13 | P1 | C | [ ] |
 | M.8 | FCM V1 key (push on Android) | P1 | Y | [ ] (BL 4.4) |
 | M.9 | Delete the Play drafts `com.academorix.app`, `com.academorix.coach` | P3 | Y | [ ] |
@@ -115,7 +115,7 @@ code. Update the status in place; add the PR number when something lands.
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
-| W.1 | Russian landing (`landing-ru` GLM run failed: 12 content files untranslated; 42 dirty files in its worktree) | P2 | C/G | [ ] |
+| W.1 | Russian landing (`landing-ru` GLM run failed: 12 content files untranslated; 42 dirty files in its worktree) | P2 | C/G | [~] #12 (review fixes in progress) |
 | W.2 | "Pending legal review" banner on the Arabic legal pages | P1 | C | [ ] |
 | W.3 | Email wordmark as a public PNG of the full wordmark (only the icon PNGs are public today) | P3 | C | [ ] |
 
@@ -135,13 +135,33 @@ Full plan: workflow `athlete-invite-flow-design` result (to be written to `docs/
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
-| 4.1 | **Security fix first:** `identity.createUser` sets `emailVerified=true` on a staff-typed email and `afterGuardianLinked` grants access at once → a typo gives a stranger access to a child. Grant nothing until the invitee proves the email (OTP) | P0 | C | [ ] |
+| 4.1 | **Security fix first:** `identity.createUser` sets `emailVerified=true` on a staff-typed email and `afterGuardianLinked` grants access at once → a typo gives a stranger access to a child. Grant nothing until the invitee proves the email (OTP) | P0 | C | [~] #11 (review findings being fixed) |
 | 4.2 | Quick-add mode in register flow; `guardian_links.status` (`pending_claim`/`pending_confirmation`/`active`/`suspended`); `family_invites` table; access honours `active` only | P1 | C | [ ] |
 | 4.3 | `/join/:token` (web + universal link `app/join/[token].tsx`), email OTP, `/people/invites/mine`, accept (claims all siblings), "This isn't me", new-guardian alert | P1 | C | [ ] |
 | 4.4 | Family checklist screen per child (before first session / within 14 days / optional), reminders as one digest | P1 | C | [ ] |
 | 4.5 | Adult athlete (18+) path: `athlete_self` invite, L1 verification on accept, staff ID-document review → Verified | P1 | C | [ ] |
 | 4.6 | Staff tracker: onboarding chip, "Families to chase" widget, resend / revoke / change email / suspend link / paper-form mode | P2 | C | [ ] |
 | 4.7 | Owner decisions: token lifetime (7 days rec.), invite channels (email first; SMS/WhatsApp later), DOB check as tenant option, co-guardian needs staff approval, age for a child's own login | P1 | Y | [ ] |
+
+## 4b. Walkthroughs, mobile staff mode, app polish (owner decision 2026-10-10)
+
+Inspired by SportEasy's onboarding (story slides per feature, permission priming, post-create checklist). Own illustrations from our real screens — never stock photos; no in-app paywall (academies pay on the web).
+
+| # | Task | P | Owner | Status |
+|---|---|---|---|---|
+| 5.1 | **Spec 053 — walkthrough stories.** One content model (title, body, illustration, CTA, roles, module, locale en/ar/ru) defined once as data; native player on mobile (3–4 slides, progress bars, auto-advance ~5 s, hold to pause, swipe, Skip, last slide = real action) and a carousel dialog on the console | P1 | C | [ ] |
+| 5.2 | Console: story on first visit of each main section, per role + module (hidden when the plan lacks the module); **info / replay icon next to every page title** opens it, then links to the page help drawer (3.9). Reuse the sign-in carousel (`components/auth` Carousel, `SLIDE_INTERVAL_MS`) | P1 | C | [ ] |
+| 5.3 | Mobile: story on first open of each main tab (Home, Schedule, Athletes, Messages, Me) per persona | P1 | C | [ ] |
+| 5.4 | "Seen" stored server-side per user (Member Config / preferences), not per device; Settings → "Replay tours" | P2 | C | [ ] |
+| 5.5 | Notification permission priming screen on mobile before the iOS / Android system prompt (one shot on iOS) | P1 | C | [ ] |
+| 5.6 | Story content for ~18 console sections and 5 mobile tabs per role (GLM drafts from the spec, owner reviews, ar/ru translated) | P2 | G → Y | [ ] |
+| 5.7 | **Spec 054 — mobile staff mode** (after §4): owner / admin / branch manager get today's overview, approvals, alerts, messages, athlete lookup, take payment, incidents; front desk gets check-in + pickup scanner, take payment, register athlete, today's sessions; finance / medical get alerts + approve expense / record clearance. Everything else = "Open in console" deep link to the same record. Console keeps all staff roles; families + athletes stay mobile-only | P1 | C | [ ] |
+| 5.8 | Mobile polish: soft "verify your email" screen with Skip (ties to 4.1), share-your-academy-link sheet (ties to `/join/:token`, 4.3), first-run checklist on mobile (spec 045 journeys) | P2 | C | [ ] |
+| 5.9 | Story analytics: catalogued PostHog events (story shown / completed / skipped / CTA tapped, no personal data) to see which tours help | P3 | C | [ ] |
+| 5.10 | "Explore with sample data" for a new academy (switchable demo teams/sessions, one click to clear) so the first look isn't empty | P2 | C | [ ] |
+| 5.11 | "What's new" sheet in console + app fed from the changelog, once per release | P3 | C | [ ] |
+| 5.12 | WhatsApp as an invite / reminder channel (most GCC families live there) — needs owner decision 4.7 | P2 | Y decide → C | [ ] |
+
 
 ---
 

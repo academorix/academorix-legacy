@@ -1,0 +1,37 @@
+name: Local backend (encore run, seeded)
+description: >
+  Starts the Encore backend on http://localhost:4000 (the console's development API origin) on
+  local infrastructure, unlinked from Encore Cloud (no secrets needed), loads the demo world
+  (`seed:dev`) with a throwaway password generated for this run, and exports it as
+  ACADEMORIX_DEMO_PASSWORD (masked) for the console e2e sign-in. Needs the workspace installed
+  (./.github/actions/setup). Local equivalent: `pnpm ci:local --only e2e-console`.
+runs:
+  using: composite
+  steps:
+    - name: Install the Encore CLI
+      shell: bash
+      run: |
+        curl -fsSL https://encore.dev/install.sh | bash
+        echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
+    - name: encore run (background, unlinked)
+      shell: bash
+      working-directory: services
+      run: |
+        # A linked app makes encore fetch its secrets from Encore Cloud (CI is not logged in).
+        sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
+        nohup encore run --port 4000 > "$RUNNER_TEMP/encore-run.log" 2>&1 &
+        for _ in $(seq 1 120); do
+          if curl -s -o /dev/null http://localhost:4000/__encore/healthz; then exit 0; fi
+          sleep 5
+        done
+        tail -n 80 "$RUNNER_TEMP/encore-run.log"
+        echo "::error::encore run did not answer on :4000 within 10 minutes"
+        exit 1
+    - name: Load the demo world
+      shell: bash
+      run: |
+        # Throwaway, per run: only this job's local database ever holds it.
+        pw="$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-24)"
+        echo "::add-mask::$pw"
+        echo "ACADEMORIX_DEMO_PASSWORD=$pw" >> "$GITHUB_ENV"
+        ACADEMORIX_DEMO_PASSWORD="$pw" pnpm --filter @academorix/backend seed:dev

@@ -353,7 +353,7 @@ export function OrganizationSettingsPage() {
           </div>
           {(["active", "archived"] as const).map((s) => (
             <div key={s} className="pt-2" hidden={s !== tab}>
-              {entitiesList.isError ? (
+              {entitiesList.isError && !entitiesList.data ? (
                 <ErrorNote error={entitiesList.error} onRetry={() => void entitiesList.refetch()} />
               ) : !entitiesList.data ? (
                 <div className="px-4 pb-4">
@@ -382,7 +382,7 @@ export function OrganizationSettingsPage() {
         helper="Academies (workspaces) under this account. Each has its own data, staff and address."
         title="Academies"
       >
-        {academies.isError ? (
+        {academies.isError && !academies.data ? (
           <ErrorNote error={academies.error} onRetry={() => void academies.refetch()} />
         ) : !academies.data ? (
           <div className="px-4 py-4">

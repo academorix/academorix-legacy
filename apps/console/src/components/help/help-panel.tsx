@@ -154,7 +154,7 @@ function HelpHome({
         <h3 className="type-label text-muted" id="help-articles">
           {t("support.help.articles")}
         </h3>
-        {help.isError ? (
+        {help.isError && !help.data ? (
           <ErrorNote error={help.error} onRetry={() => void help.refetch()} />
         ) : help.isPending ? (
           <RowsSkeleton label={t("support.help.articles")} rows={3} />

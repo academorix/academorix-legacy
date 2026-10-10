@@ -100,17 +100,21 @@ export function SeasonsView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={data?.seasons.length}
-        description="Seasons, registration windows and age cut-offs. One active season per organization."
+        description={t("console.seasons.description")}
         help="seasons"
         module="M1"
         primary={
           data?.canManage
-            ? { label: "New season", module: "M1", onPress: () => void navigate("/seasons/new") }
+            ? {
+                label: t("console.seasons.new"),
+                module: "M1",
+                onPress: () => void navigate("/seasons/new"),
+              }
             : undefined
         }
         secondary={data && !data.canManage ? <ViewOnlyNote /> : undefined}
         status="live"
-        title="Seasons"
+        title={t("console.seasons.title")}
       />
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
@@ -147,7 +151,7 @@ export function SeasonsView() {
             rows={resource.rows}
           />
           <ResourceTable
-            ariaLabel="Seasons"
+            ariaLabel={t("console.seasons.title")}
             columns={COLUMNS}
             csvFilename="seasons"
             empty={{

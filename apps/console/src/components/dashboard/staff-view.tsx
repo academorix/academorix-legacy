@@ -140,19 +140,15 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
     <div className="space-y-6">
       <ResourcePageHeader
         count={staff.rows?.length}
-        description={
-          coaches
-            ? "Who coaches which team, and in which sports. Pay, contracts and documents live in Staff."
-            : "Everyone who works at the academy — coaches, front desk and admins."
-        }
+        description={coaches ? t("console.coaches.description") : t("console.staff.description")}
         module={module}
         primary={{
-          label: coaches ? "Invite a coach" : "Invite staff",
+          label: coaches ? t("console.coaches.invite") : t("console.staff.invite"),
           module,
           onPress: () => void navigate(coaches ? "/coaches/invite" : "/staff/invite"),
         }}
         status={coaches ? "partial" : "live"}
-        title={coaches ? "Coaches" : "Staff"}
+        title={coaches ? t("console.coaches.title") : t("console.staff.title")}
       />
       <ResourceKpis
         items={[
@@ -183,7 +179,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         rows={staff.rows}
       />
       <ResourceTable
-        ariaLabel={coaches ? "Coaches" : "Staff"}
+        ariaLabel={coaches ? t("console.coaches.title") : t("console.staff.title")}
         bulkActions={[
           { id: "message", label: "Message", availableIn: "M10" },
           ...(coaches

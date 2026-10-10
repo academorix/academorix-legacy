@@ -44,6 +44,13 @@ const warnMissing = import.meta.env.DEV
 
 export const { useI18n, useT, T } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
 
+/** A message outside React (a toast raised by a plain function): the saved locale, else English. */
+export function plainT(key: AcademorixMessageKey): string {
+  const locale = ACADEMORIX_LOCALES.resolve(read(LOCALE_KEY) ?? navigator.language);
+  const c = ACADEMORIX_CATALOGS as unknown as Record<string, Record<string, string>>;
+  return c[locale]?.[key] ?? c.en?.[key] ?? key;
+}
+
 const DigitsContext = createContext<{ digits: Digits; setDigits: (d: Digits) => void }>({
   digits: "latn",
   setDigits: () => undefined,

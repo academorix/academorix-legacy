@@ -391,12 +391,7 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
           {
             id: "submittedValue",
             label: t("console.finance.expenses.kpi.submittedValue"),
-            value: (r) =>
-              r
-                .filter((x) => x.status === "submitted")
-                .reduce((n, x) => n + x.total.amountMinor, 0),
-            kind: "money",
-            currency: (r) => r[0]?.total.currency,
+            money: (r) => r.filter((x) => x.status === "submitted").map((x) => x.total),
           },
           {
             id: "approved",

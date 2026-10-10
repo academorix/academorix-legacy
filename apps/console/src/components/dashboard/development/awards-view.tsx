@@ -54,10 +54,10 @@ import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
  */
 
 const ACCENT: Record<CertificateAccent, string> = {
-  gold: "from-warning/25 border-warning",
-  silver: "from-muted/25 border-muted",
-  bronze: "from-accent/25 border-accent",
-  navy: "from-foreground/25 border-foreground",
+  gold: "from-certificate-gold/25 border-certificate-gold",
+  silver: "from-certificate-silver/25 border-certificate-silver",
+  bronze: "from-certificate-bronze/25 border-certificate-bronze",
+  navy: "from-certificate-navy/25 border-certificate-navy",
 };
 
 const KIND_LABEL: Record<AwardKind, AcademorixMessageKey> = {

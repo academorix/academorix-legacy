@@ -340,12 +340,7 @@ export function RefundsView() {
           {
             id: "pendingValue",
             label: t("console.commerce.refunds.kpi.pendingValue"),
-            value: (r) =>
-              r
-                .filter((x) => x.status === "pending_approval")
-                .reduce((n, x) => n + x.amount.amountMinor, 0),
-            kind: "money",
-            currency: (r) => r[0]?.amount.currency,
+            money: (r) => r.filter((x) => x.status === "pending_approval").map((x) => x.amount),
           },
           {
             id: "processed",

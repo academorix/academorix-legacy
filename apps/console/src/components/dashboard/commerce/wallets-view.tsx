@@ -318,17 +318,13 @@ export function WalletsView() {
               {
                 id: "balance",
                 label: t("console.commerce.wallets.kpi.balance"),
-                value: (r) => r.reduce((n, x) => n + x.balance.amountMinor, 0),
-                kind: "money",
-                currency: (r) => r[0]?.balance.currency,
+                money: (r) => r.map((x) => x.balance),
               },
               {
                 id: "expiring",
                 label: t("console.commerce.wallets.kpi.expiring"),
                 warn: "warning",
-                value: (r) => r.reduce((n, x) => n + x.expiringSoon.amountMinor, 0),
-                kind: "money",
-                currency: (r) => r[0]?.balance.currency,
+                money: (r) => r.map((x) => x.expiringSoon),
               },
             ]}
             label={t("console.commerce.wallets.kpi.label")}

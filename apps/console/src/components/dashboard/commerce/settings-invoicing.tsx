@@ -1,5 +1,5 @@
 import type { InvoicingEntityView, ZatcaProfile } from "@academorix/api";
-import { notify } from "@/components/platform";
+import { notify, SummaryTable } from "@/components/platform";
 import {
   useAdminOrders,
   useInvoicingSettings,
@@ -433,78 +433,79 @@ function ZatcaPreviewCard() {
                     </div>
                   ))}
                 </dl>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <caption className="type-label pb-1 text-start text-muted">
-                      {t("console.commerce.settings.invoicing.preview.lines")}
-                    </caption>
-                    <thead>
-                      <tr className="type-label text-muted">
-                        <th className="py-1 text-start font-semibold" scope="col">
-                          {t("console.commerce.settings.invoicing.preview.item")}
-                        </th>
-                        <th className="py-1 text-end font-semibold" scope="col">
-                          {t("console.commerce.settings.invoicing.preview.net")}
-                        </th>
-                        <th className="py-1 text-end font-semibold" scope="col">
-                          {t("console.commerce.settings.invoicing.preview.vat")}
-                        </th>
-                        <th className="py-1 text-end font-semibold" scope="col">
-                          {t("console.commerce.settings.invoicing.preview.category")}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="type-data">
-                      {d.lines.map((l) => (
-                        <tr key={l.id} className="border-t border-separator">
-                          <th className="py-1 text-start font-normal" scope="row">
-                            {l.name} × {l.quantity}
-                          </th>
-                          <td className="py-1 text-end">{l.netAmount}</td>
-                          <td className="py-1 text-end">
-                            {l.vatAmount} ({l.vatRate}%)
-                          </td>
-                          <td className="py-1 text-end">{l.vatCategory}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="space-y-1">
+                  <p className="type-label text-muted">
+                    {t("console.commerce.settings.invoicing.preview.lines")}
+                  </p>
+                  <SummaryTable
+                    caption={t("console.commerce.settings.invoicing.preview.lines")}
+                    columns={[
+                      {
+                        id: "item",
+                        header: t("console.commerce.settings.invoicing.preview.item"),
+                        cell: (l) => `${l.name} × ${l.quantity}`,
+                      },
+                      {
+                        id: "net",
+                        header: t("console.commerce.settings.invoicing.preview.net"),
+                        align: "end",
+                        cell: (l) => l.netAmount,
+                      },
+                      {
+                        id: "vat",
+                        header: t("console.commerce.settings.invoicing.preview.vat"),
+                        align: "end",
+                        cell: (l) => `${l.vatAmount} (${l.vatRate}%)`,
+                      },
+                      {
+                        id: "category",
+                        header: t("console.commerce.settings.invoicing.preview.category"),
+                        align: "end",
+                        cell: (l) => l.vatCategory,
+                      },
+                    ]}
+                    getRowId={(l) => String(l.id)}
+                    minWidth={420}
+                    rows={d.lines}
+                  />
                 </div>
                 {qr ? (
-                  <table className="w-full text-sm">
-                    <caption className="type-label pb-1 text-start text-muted">
+                  <div className="space-y-1">
+                    <p className="type-label text-muted">
                       {t("console.commerce.settings.invoicing.preview.qr")}
-                    </caption>
-                    <thead>
-                      <tr className="type-label text-muted">
-                        <th className="py-1 text-start font-semibold" scope="col">
-                          {t("console.commerce.settings.invoicing.preview.tag")}
-                        </th>
-                        <th className="py-1 text-start font-semibold" scope="col">
-                          {t("console.commerce.settings.invoicing.preview.field")}
-                        </th>
-                        <th className="py-1 text-start font-semibold" scope="col">
-                          {t("console.commerce.settings.invoicing.preview.value")}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {qr.map(([tag, value]) => (
-                        <tr key={tag} className="border-t border-separator">
-                          <td className="type-data py-1">{tag}</td>
-                          <td className="py-1">
-                            {TAG_NAME[tag]
+                    </p>
+                    <SummaryTable
+                      caption={t("console.commerce.settings.invoicing.preview.qr")}
+                      columns={[
+                        {
+                          id: "tag",
+                          header: t("console.commerce.settings.invoicing.preview.tag"),
+                          cell: ([tag]) => tag,
+                        },
+                        {
+                          id: "field",
+                          header: t("console.commerce.settings.invoicing.preview.field"),
+                          cell: ([tag]) =>
+                            TAG_NAME[tag]
                               ? t.dynamic(
                                   `console.commerce.settings.invoicing.qrTag.${TAG_NAME[tag][0]}`,
                                   TAG_NAME[tag][1],
                                 )
-                              : t("console.commerce.settings.invoicing.preview.tagN", { tag })}
-                          </td>
-                          <td className="type-data py-1 [overflow-wrap:anywhere]">{value}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                              : t("console.commerce.settings.invoicing.preview.tagN", { tag }),
+                        },
+                        {
+                          id: "value",
+                          header: t("console.commerce.settings.invoicing.preview.value"),
+                          cell: ([, value]) => (
+                            <span className="[overflow-wrap:anywhere]">{value}</span>
+                          ),
+                        },
+                      ]}
+                      getRowId={([tag]) => String(tag)}
+                      minWidth={360}
+                      rows={qr}
+                    />
+                  </div>
                 ) : null}
               </>
             ) : null}
@@ -558,62 +559,57 @@ export function InvoicingSettingsPage() {
         helper={t("console.commerce.settings.invoicing.where.helper")}
         title={t("console.commerce.settings.invoicing.where.title")}
       >
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <caption className="sr-only">
-              {t("console.commerce.settings.invoicing.where.caption")}
-            </caption>
-            <thead>
-              <tr className="type-label text-muted">
-                <th className="px-4 py-2 text-start font-semibold sm:px-5" scope="col">
-                  {t("console.commerce.settings.invoicing.where.scope")}
-                </th>
-                <th className="px-4 py-2 text-start font-semibold" scope="col">
-                  {t("console.commerce.settings.invoicing.where.entity")}
-                </th>
-                <th className="px-4 py-2 text-start font-semibold sm:pe-5" scope="col">
-                  {t("console.commerce.settings.invoicing.where.vat")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {s.scopes.map((sc) => {
+        <SummaryTable
+          caption={t("console.commerce.settings.invoicing.where.caption")}
+          columns={[
+            {
+              id: "scope",
+              header: t("console.commerce.settings.invoicing.where.scope"),
+              cell: (sc) => (
+                <>
+                  <span style={{ paddingInlineStart: `${sc.depth * 16}px` }}>{sc.name}</span>
+                  <span className="type-small ms-2 text-muted">
+                    {t.dynamic(`scope.${sc.kind}.one`, humanize(sc.kind))}
+                  </span>
+                </>
+              ),
+            },
+            {
+              id: "entity",
+              header: t("console.commerce.settings.invoicing.where.entity"),
+              cell: (sc) => {
                 const ent = sc.entityId ? byId.get(sc.entityId) : undefined;
                 return (
-                  <tr key={sc.scopeId} className="border-t border-separator">
-                    <th className="px-4 py-2 text-start font-normal sm:px-5" scope="row">
-                      <span style={{ paddingInlineStart: `${sc.depth * 16}px` }}>{sc.name}</span>
-                      <span className="type-small ms-2 text-muted">
-                        {t.dynamic(`scope.${sc.kind}.one`, humanize(sc.kind))}
+                  <>
+                    {ent ? (
+                      ent.entity.legalName
+                    ) : (
+                      <span className="text-warning">
+                        {t("console.commerce.settings.invoicing.where.none")}
                       </span>
-                    </th>
-                    <td className="px-4 py-2">
-                      {ent ? (
-                        ent.entity.legalName
-                      ) : (
-                        <span className="text-warning">
-                          {t("console.commerce.settings.invoicing.where.none")}
-                        </span>
-                      )}
-                      <span className="type-small block text-muted">
-                        {sc.entityId
-                          ? sc.inheritedFrom
-                            ? t("console.commerce.settings.invoicing.where.inherited", {
-                                from: sc.inheritedFrom,
-                              })
-                            : t("console.commerce.settings.invoicing.where.own")
-                          : t("console.commerce.settings.invoicing.where.noVat")}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2 sm:pe-5">
-                      {sc.regime ? `${sc.regime.name} · ${pct(sc.regime.rateBps)}` : "—"}
-                    </td>
-                  </tr>
+                    )}
+                    <span className="type-small block text-muted">
+                      {sc.entityId
+                        ? sc.inheritedFrom
+                          ? t("console.commerce.settings.invoicing.where.inherited", {
+                              from: sc.inheritedFrom,
+                            })
+                          : t("console.commerce.settings.invoicing.where.own")
+                        : t("console.commerce.settings.invoicing.where.noVat")}
+                    </span>
+                  </>
                 );
-              })}
-            </tbody>
-          </table>
-        </div>
+              },
+            },
+            {
+              id: "vat",
+              header: t("console.commerce.settings.invoicing.where.vat"),
+              cell: (sc) => (sc.regime ? `${sc.regime.name} · ${pct(sc.regime.rateBps)}` : "—"),
+            },
+          ]}
+          getRowId={(sc) => sc.scopeId}
+          rows={s.scopes}
+        />
       </SettingsCard>
       <SettingsCard
         helper={t("console.commerce.settings.invoicing.numbering.helper")}

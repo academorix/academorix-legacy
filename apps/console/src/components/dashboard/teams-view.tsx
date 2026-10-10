@@ -203,11 +203,15 @@ export function TeamsView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={teams.rows?.length}
-        description="Squads and classes this season — sport, branch, coaches and roster capacity."
+        description={t("console.teams.description")}
         module="M3"
-        primary={{ label: "Add team", module: "M3", onPress: () => void navigate("/teams/new") }}
+        primary={{
+          label: t("console.teams.new"),
+          module: "M3",
+          onPress: () => void navigate("/teams/new"),
+        }}
         status="live"
-        title="Teams"
+        title={t("console.teams.title")}
       />
       <ResourceKpis
         items={[
@@ -234,7 +238,7 @@ export function TeamsView() {
         rows={teams.rows}
       />
       <ResourceTable
-        ariaLabel="Teams"
+        ariaLabel={t("console.teams.title")}
         bulkActions={BULK}
         columns={columns}
         csvFilename="teams"

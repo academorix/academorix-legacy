@@ -1,5 +1,6 @@
 import { isApiError } from "@academorix/api";
 import { notify } from "@/components/platform";
+import { plainT } from "@/lib/i18n";
 import { useCallback, useMemo, useRef } from "react";
 
 import { availableIn, type ModuleId } from "../nav";
@@ -51,12 +52,11 @@ export interface Resource<T, V extends FormValues = FormValues> {
 /** A toastable message for any failure; `aborted` means the record changed underneath us. */
 export function errorMessage(e: unknown): string {
   if (isApiError(e)) {
-    if (e.code === "aborted")
-      return "This record changed while you were working — reload and try again.";
-    if (e.code === "permission_denied") return "Your role can't do this.";
+    if (e.code === "aborted") return plainT("console.error.aborted");
+    if (e.code === "permission_denied") return plainT("console.error.permissionDenied");
     return e.message;
   }
-  return "Something went wrong. Try again.";
+  return plainT("console.error.generic");
 }
 
 /** Run a write with success / failure toasts. Resolves to whether it succeeded. */
@@ -66,7 +66,7 @@ export async function runWithToast(fn: () => Promise<unknown>, success: string):
     notify.success(success);
     return true;
   } catch (e) {
-    notify.danger("Couldn't save", { description: errorMessage(e) });
+    notify.danger(plainT("console.error.saveFailed"), { description: errorMessage(e) });
     return false;
   }
 }

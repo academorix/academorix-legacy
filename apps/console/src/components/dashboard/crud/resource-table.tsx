@@ -70,6 +70,8 @@ export interface ResourceTableProps<T extends object> {
     action?: ReactNode;
   };
   csvFilename: string;
+  /** Key of the saved layout (page size, columns). Defaults to `csvFilename`; set it when two tables share a file name. */
+  tableId?: string;
   initialSort?: { column: string; direction: Direction };
   /** The first page size, before the person picks one (10, 20, 50 or 100; default 20). */
   pageSize?: number;
@@ -114,6 +116,7 @@ export function ResourceTable<T extends object>({
   bulkActions = [],
   empty,
   csvFilename,
+  tableId = csvFilename,
   initialSort,
   pageSize: initialPageSize = DEFAULT_PAGE_SIZE,
   selectable = true,
@@ -123,7 +126,6 @@ export function ResourceTable<T extends object>({
   const { query, rows } = resource;
 
   // Per person, per table: rows per page, column visibility / order / names (table-memory).
-  const tableId = csvFilename;
   const [mem, setMem] = useState<TableMemory>(() => readMemory(tableId));
   const remember = (patch: Partial<TableMemory>) =>
     setMem((m) => {
@@ -267,8 +269,9 @@ export function ResourceTable<T extends object>({
       isRowHeader: c === primary,
       allowsSorting: Boolean(c.sortable && c.value),
       align: c.align,
-      width: c.width,
-      minWidth: c.minWidth,
+      width: mem.widths?.[c.id] ?? c.width,
+      minWidth: c.minWidth ?? 80,
+      allowsResizing: true,
       cellClassName: c.align === "end" ? "type-data" : undefined,
       cell: (row) => bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
     }));
@@ -290,6 +293,7 @@ export function ResourceTable<T extends object>({
           compact && "[&_td]:py-1.5 [&_th]:py-1.5",
           query.isFetching && "opacity-70 transition-opacity",
         )}
+        allowsColumnResize
         columns={grid}
         contentClassName="min-w-[720px] [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-[2]"
         data={pageRows}
@@ -312,6 +316,11 @@ export function ResourceTable<T extends object>({
         sortDescriptor={sort}
         variant="secondary"
         renderEmptyState={() => emptyNode}
+        onColumnResizeEnd={(w) => {
+          const widths: Record<string, number> = { ...mem.widths };
+          for (const [id, size] of w) if (typeof size === "number") widths[String(id)] = size;
+          remember({ widths });
+        }}
         onRowAction={
           onView
             ? (key) => {
@@ -440,8 +449,9 @@ export function ResourceTable<T extends object>({
                   visible: !hidden.has(c.id),
                   locked: Boolean(c.isPrimary) || c.hideable === false,
                   renamable: c.renamable !== false && Boolean(c.header),
+                  name: mem.names?.[c.id] ?? "",
                 }))}
-                isCustomized={Boolean(mem.hidden || mem.order || mem.names)}
+                isCustomized={Boolean(mem.hidden || mem.order || mem.names || mem.widths)}
                 onReorder={(id, over) =>
                   remember({
                     order: reorderColumn(
@@ -458,7 +468,12 @@ export function ResourceTable<T extends object>({
                   remember({ names });
                 }}
                 onReset={() => {
-                  remember({ hidden: undefined, order: undefined, names: undefined });
+                  remember({
+                    hidden: undefined,
+                    order: undefined,
+                    names: undefined,
+                    widths: undefined,
+                  });
                 }}
                 onToggle={(id) => {
                   const next = new Set(hidden);

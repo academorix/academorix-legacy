@@ -2,7 +2,8 @@
 /*
  * Platform rules for the console (spec 051 D15, plan §98–100), as a ratchet:
  *
- *   table   a hand-built HeroUI `Table` outside the shared table → use ResourceTable
+ *   table   a hand-built HeroUI `Table` or raw `<table>` outside the shared tables → use
+ *           ResourceTable (a list of records) or SummaryTable (read-only figures)
  *   toast   `toast` imported from @heroui/react outside platform/notify → use notify
  *   hex     a hex colour literal in a .tsx file → use theme tokens
  *   fetch   a direct `fetch(` in a screen → use @academorix/api/react hooks
@@ -24,7 +25,18 @@ const baselinePath = join(here, "scripts/check-platform.baseline.json");
 const update = process.argv.includes("--update");
 
 const allowed = {
-  table: ["src/components/dashboard/crud/", "src/components/platform/summary-table.tsx"],
+  table: [
+    "src/components/dashboard/crud/",
+    "src/components/platform/summary-table.tsx",
+    // Chart companions: the "show as table" data behind a chart, laid out by the chart itself.
+    "src/components/dashboard/footbar/charts.tsx",
+    "src/components/dashboard/reports/report-charts.tsx",
+    "src/components/dashboard/player-card/attribute-radar.tsx",
+    // Data entry and switch matrices: the cells are inputs / toggles, not figures.
+    "src/components/dashboard/development/performance-view.tsx",
+    "src/components/dashboard/notifications/settings-page.tsx",
+    "src/components/onboarding/personal-journey.tsx",
+  ],
   toast: [
     "src/components/platform/notify.ts",
     "src/components/dashboard/refine/notification-provider.tsx",
@@ -41,7 +53,9 @@ const allowed = {
 };
 
 const rules = {
-  table: (s) => /import\s*\{[^}]*\bTable\b[^}]*\}\s*from\s*["']@heroui\/react["']/s.test(s),
+  table: (s) =>
+    /import\s*\{[^}]*\bTable\b[^}]*\}\s*from\s*["']@heroui\/react["']/s.test(s) ||
+    /<table[\s>]/.test(s),
   toast: (s) => /import\s*\{[^}]*\btoast\b[^}]*\}\s*from\s*["']@heroui\/react["']/s.test(s),
   hex: (s) =>
     /(?<![\w&])#[0-9a-fA-F]{6}\b|(?<![\w&])#[0-9a-fA-F]{3}\b(?![\w-])/.test(

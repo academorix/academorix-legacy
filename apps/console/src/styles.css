@@ -67,6 +67,10 @@
   --color-chalk: var(--chalk);
   --color-graphite: var(--graphite);
   --color-mark: var(--mark);
+  --color-certificate-gold: var(--certificate-gold);
+  --color-certificate-silver: var(--certificate-silver);
+  --color-certificate-bronze: var(--certificate-bronze);
+  --color-certificate-navy: var(--certificate-navy);
 
   --color-programme-team: var(--programme-team);
   --color-programme-aquatic: var(--programme-aquatic);

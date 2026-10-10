@@ -2,8 +2,9 @@ import { Copy, CopyCheck } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
+
+import { notify } from "./notify";
 
 /** A labelled value to copy (an API key, a DNS record): always left-to-right, selectable. */
 export function CopyValue({ label, value }: { label: string; value: string }) {

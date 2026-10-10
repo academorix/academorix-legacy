@@ -67,6 +67,8 @@ export function DataExportBody() {
         .toLowerCase()
         .replace(/[^\p{L}\p{N}]+/gu, "-");
       download(`academorix-data-export-${slug}-${doc.generatedAt.slice(0, 10)}.json`, doc);
+      // The export holds medical notes: don't keep it in the mutation cache once saved.
+      exportData.reset();
       notify.success(t("console.settings.privacy.exported"));
     } catch (e) {
       notify.apiError(e);

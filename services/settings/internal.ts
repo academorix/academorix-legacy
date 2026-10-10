@@ -78,6 +78,12 @@ export const tenantValues = api(
 
 const SYSTEM_READER = "00000000-0000-7000-8000-000000000000";
 
+/**
+ * NOT a person: a synthetic caller (fixed all-zero user id, no grants, no session) built only
+ * to run the academy-scope read for `tenantValues`. `method: "bearer"` is there because
+ * AuthData has no system method; it never leaves this function — never pass it to audit,
+ * authz or any client call, and never treat SYSTEM_READER as a real user.
+ */
 function systemReader(tenantId: string): AuthData {
   fromPublicId("tenant", tenantId); // a malformed id answers invalid_argument
   return {

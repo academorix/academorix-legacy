@@ -16,7 +16,8 @@ import { activeMembershipsOf } from "./membership-store";
  *
  * The values are the settings framework's (spec 049) Stricter-Only Keys, declared in
  * `./settings.ts` and edited on Settings → Security; identity reads them through the Settings
- * Service's internal academy read. While the Settings Service can't answer, every academy
+ * Service's internal academy read. While the Settings Service can't answer, an academy answers
+ * the last values this process read for it (up to a day old), and only an academy never read
  * answers the Platform Minimum (the rule that applied before any academy tightened it).
  */
 
@@ -25,6 +26,9 @@ const KEYS = {
   breachCheck: "security.password.breachCheck",
   sessionMaxAgeHours: "security.session.maxAgeHours",
 } as const;
+
+const LAST_KNOWN_TTL_MS = 24 * 3_600_000;
+const lastKnown = new Map<string, { at: number; values: AcademySecurityValues }>();
 
 /** The Effective Values of the `security.*` keys for each tenant (`ten_…`). */
 export async function academySecurityValues(
@@ -37,18 +41,30 @@ export async function academySecurityValues(
         tenantIds: tenantIds.slice(i, i + 50),
         keys: Object.values(KEYS),
       });
-      for (const t of r.tenants)
-        out.set(t.tenantId, {
+      for (const t of r.tenants) {
+        const values: AcademySecurityValues = {
           minLength: t.values[KEYS.minLength] as number | null,
           breachCheck: t.values[KEYS.breachCheck] as boolean | null,
           sessionMaxAgeHours: t.values[KEYS.sessionMaxAgeHours] as number | null,
-        });
+        };
+        out.set(t.tenantId, values);
+        if (lastKnown.size > 10_000) lastKnown.clear();
+        lastKnown.set(t.tenantId, { at: Date.now(), values });
+      }
     }
   } catch (e) {
-    log.warn("academy security values unavailable; the platform minimum applies", {
-      error: e instanceof Error ? e.message : String(e),
-    });
-    return new Map();
+    log.warn(
+      "academy security values unavailable; last known values or the platform minimum apply",
+      {
+        error: e instanceof Error ? e.message : String(e),
+      },
+    );
+    const stale = new Map<string, AcademySecurityValues>();
+    for (const id of tenantIds) {
+      const hit = lastKnown.get(id);
+      if (hit && Date.now() - hit.at < LAST_KNOWN_TTL_MS) stale.set(id, hit.values);
+    }
+    return stale;
   }
   return out;
 }

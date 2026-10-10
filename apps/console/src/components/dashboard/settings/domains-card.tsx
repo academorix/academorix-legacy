@@ -1,21 +1,18 @@
-import { newIdempotencyKey, type CustomDomainView } from "@academorix/api";
+import { isApiError, newIdempotencyKey, type CustomDomainView } from "@academorix/api";
 import {
   useAddCustomDomain,
   useCustomDomains,
   useRemoveCustomDomain,
   useVerifyCustomDomain,
 } from "@academorix/api/react";
-import { CircleCheck, Clock } from "@gravity-ui/icons";
-import { Button, Input, Label, TextField } from "@heroui/react";
+import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { notify } from "@/components/platform/notify";
-import { StatusChip } from "@/components/platform/status";
+import { CopyValue, EmptyState, LifecycleChip, notify } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { CopyValue } from "./copy-value";
 
 /*
  * Settings → Domains → Custom domain (S.12, BL 3.1, TASKLIST 3.6): add a hostname the academy
@@ -31,6 +28,7 @@ export function CustomDomainsBody() {
   const verify = useVerifyCustomDomain();
   const remove = useRemoveCustomDomain();
   const [hostname, setHostname] = useState("");
+  const [hostError, setHostError] = useState<string | null>(null);
   const [idem, setIdem] = useState(newIdempotencyKey);
   const [confirm, setConfirm] = useState<CustomDomainView | null>(null);
   const time = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium", timeStyle: "short" });
@@ -53,7 +51,15 @@ export function CustomDomainsBody() {
       setHostname("");
       setIdem(newIdempotencyKey());
     } catch (e) {
-      notify.apiError(e);
+      // The server names the field (`invalid` / `duplicate`): show it on the input.
+      const field = isApiError(e) ? e.details.find((d) => d.field === "hostname") : undefined;
+      if (field)
+        setHostError(
+          field.message === "duplicate"
+            ? t("console.settings.domains.hostnameDuplicate")
+            : t("console.settings.domains.hostnameInvalid"),
+        );
+      else notify.apiError(e);
     }
   };
 
@@ -74,9 +80,12 @@ export function CustomDomainsBody() {
   return (
     <div className="divide-y divide-separator">
       {list.data.domains.length === 0 ? (
-        <p className="type-small px-4 py-4 text-muted sm:px-5">
-          {t("console.settings.domains.none")}
-        </p>
+        <EmptyState
+          className="py-6"
+          pictogram="venue"
+          title={t("console.settings.domains.none")}
+          why={t("console.settings.domains.noneWhy")}
+        />
       ) : (
         list.data.domains.map((d) => (
           <section key={d.id} aria-label={d.hostname} className="space-y-3 px-4 py-4 sm:px-5">
@@ -85,16 +94,14 @@ export function CustomDomainsBody() {
                 {d.hostname}
               </span>
               {d.status === "verified" ? (
-                <StatusChip
-                  icon={CircleCheck}
+                <LifecycleChip
                   label={t("console.settings.domains.status.verified")}
-                  tone="success"
+                  status="active"
                 />
               ) : (
-                <StatusChip
-                  icon={Clock}
+                <LifecycleChip
                   label={t("console.settings.domains.status.pending")}
-                  tone="warning"
+                  status="pending"
                 />
               )}
             </div>
@@ -159,13 +166,22 @@ export function CustomDomainsBody() {
           if (hostname.trim()) void submit();
         }}
       >
-        <TextField isRequired value={hostname} onChange={setHostname}>
+        <TextField
+          isRequired
+          isInvalid={hostError !== null}
+          value={hostname}
+          onChange={(v) => {
+            setHostname(v);
+            setHostError(null);
+          }}
+        >
           <Label>{t("console.settings.domains.hostname")}</Label>
           <Input
             dir="ltr"
             inputMode="url"
             placeholder={t("console.settings.domains.hostnamePlaceholder")}
           />
+          <FieldError>{hostError}</FieldError>
         </TextField>
         <Button isDisabled={!hostname.trim()} isPending={add.isPending} type="submit">
           {t("console.settings.domains.add")}

@@ -1,13 +1,15 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { withTenant } from "@academorix/db";
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../lib/testing";
 import { checkDomain, normaliseHostname, type Resolver } from "./domains";
+import { getOrm } from "./orm";
 
 /*
  * Custom domains (Settings → Domains, BL 3.1): hostname rules, the DNS check (TXT ownership,
- * then CNAME / flattened routing), add → pending, verify, remove, permissions, one academy per
- * hostname, and tenant isolation.
+ * then CNAME / flattened routing), add → pending, verify, remove, permissions, adding never
+ * blocks another academy (only one can verify), and tenant isolation.
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -109,12 +111,31 @@ describe("custom domains: endpoints", () => {
     expect(checked.lastCheckedAt).not.toBeNull();
   });
 
-  it("one academy per hostname; another academy sees and touches none of A's domains", async () => {
+  it("adding never blocks another academy; only one can verify; isolation holds", async () => {
+    // The same academy can't add a hostname twice.
     expect(
-      await code(tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, B.owner)),
+      await code(tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, A.owner)),
     ).toBe("already_exists");
+    // A pending claim proves nothing, so B (perhaps the real owner) can still add it.
+    const theirs = await tenancy.addCustomDomain(
+      { idempotencyKey: idem(), hostname: host },
+      B.owner,
+    );
+    expect(theirs.status).toBe("pending");
     const mine = (await tenancy.customDomains(A.owner)).domains.find((x) => x.hostname === host)!;
-    expect((await tenancy.customDomains(B.owner)).domains).toEqual([]);
+    expect((await tenancy.customDomains(B.owner)).domains.map((x) => x.id)).toEqual([theirs.id]);
+    // Once B verifies, A's row can never become verified too.
+    const orm = await getOrm();
+    const setVerified = (who: typeof A) =>
+      withTenant(orm, who.owner.authData, (em) =>
+        em.execute(
+          `UPDATE custom_domains SET status = 'verified', verified_at = now() WHERE hostname = ?`,
+          [host],
+        ),
+      );
+    await setVerified(B);
+    expect(await code(setVerified(A))).toBe("23505");
+    await tenancy.removeCustomDomain({ domainId: theirs.id, idempotencyKey: idem() }, B.owner);
     expect(
       await code(
         tenancy.verifyCustomDomain({ domainId: mine.id, idempotencyKey: idem() }, B.owner),

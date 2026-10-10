@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, identity, tenancy } from "~encore/clients";
+import { iam, identity, medical, messaging, safety, support, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../lib/testing";
 import { resolveAuth } from "./auth";
@@ -149,6 +149,34 @@ describe("identity: academy API keys", () => {
       { authData: admin },
     );
     expect(again.revokedAt).toBe(revoked.revokedAt);
+  });
+
+  it("keys never grant support access or read special-category services", async () => {
+    const made = await identity.createApiKey(
+      { idempotencyKey: idem(), name: "Full access", access: "write" },
+      { authData: admin },
+    );
+    const a = await resolveAuth({ authorization: `Bearer ${made.secret}` });
+    // Granting support access is a person's consent act: even a write key is refused.
+    expect(
+      await code(
+        support.createGrant(
+          {
+            idempotencyKey: idem(),
+            scope: "academy",
+            hours: 1,
+            reason: "Integration asked support for help",
+            special: true,
+          },
+          { authData: a },
+        ),
+      ),
+    ).toBe("permission_denied");
+    expect(await code(support.listGrants({ authData: a }))).toBe("permission_denied");
+    // Medical, safeguarding and messages need a human session.
+    expect(await code(medical.medicalRoster({}, { authData: a }))).toBe("permission_denied");
+    expect(await code(safety.safeguardingCases({ authData: a }))).toBe("permission_denied");
+    expect(await code(messaging.messageInbox({}, { authData: a }))).toBe("permission_denied");
   });
 
   it("another academy sees none of A's keys; a role without settings.tenant.edit can't manage", async () => {

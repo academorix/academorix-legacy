@@ -24,8 +24,9 @@ import { getOrm } from "./orm";
  * Ownership is a TXT record `_academorix.<host>` = `academorix-verify=<token>`; routing is a
  * CNAME to `envConfig().customDomainTarget` (an apex flattened by the DNS host passes when its
  * addresses equal the target's). A domain is `verified` only when both hold. Managing domains
- * needs `settings.tenant.edit`; each add / verification / removal is audited. A hostname can
- * belong to one academy only.
+ * needs `settings.tenant.edit`; each add / verification / removal is audited. Any academy may
+ * add a hostname (pending); only one can verify it, and the TXT token decides which. Errors
+ * never say whether another workspace holds a name.
  */
 
 const MAX_DOMAINS = 5;
@@ -206,7 +207,9 @@ export const addCustomDomain = api(
               );
             } catch (e) {
               if (String((e as { code?: string }).code) === "23505")
-                throw APIError.alreadyExists("That domain is already connected to a workspace");
+                throw APIError.alreadyExists("You've already added this domain").withDetails({
+                  fields: [{ field: "hostname", message: "duplicate" }],
+                });
               throw e;
             }
             const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ?`, [id]);
@@ -248,12 +251,19 @@ export const verifyCustomDomain = api(
       );
       const status = problem ? "pending" : "verified";
       const row = await withTenant(orm, a, async (em) => {
-        await em.execute(
-          `UPDATE custom_domains SET status = ?, last_problem = ?, last_checked_at = now(),
-             verified_at = CASE WHEN ? = 'verified' THEN coalesce(verified_at, now()) ELSE NULL END
-           WHERE id = ?`,
-          [status, problem, status, uuid],
-        );
+        try {
+          await em.execute(
+            `UPDATE custom_domains SET status = ?, last_problem = ?, last_checked_at = now(),
+               verified_at = CASE WHEN ? = 'verified' THEN coalesce(verified_at, now()) ELSE NULL END
+             WHERE id = ?`,
+            [status, problem, status, uuid],
+          );
+        } catch (e) {
+          // Another workspace verified this hostname first (custom_domains_verified_host).
+          if (String((e as { code?: string }).code) === "23505")
+            throw APIError.failedPrecondition("This domain can't be verified for this workspace");
+          throw e;
+        }
         const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ?`, [uuid]);
         return r!;
       });

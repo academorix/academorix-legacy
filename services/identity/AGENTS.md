@@ -8,6 +8,14 @@
 - Regenerate `migrations/1_better_auth.up.sql` with `better-auth/db/migration`'s
   `getMigrations()` whenever the plugin set changes, as a NEW migration.
 - Never log a magic link, token, OTP or password.
+- **Academy API keys are not people.** A key (`method: "api_key"`) inherits its creator's
+  grants, so every service whose reads or writes need a human mounts `humanOnly`
+  (`services/lib/read-only.ts`): identity, live, presence, studio-sync, **support** (granting
+  support access is a consent act), **medical**, **safety** (safeguarding, medical card,
+  pickup) and **messaging** (`messages.oversee`). Decision: special-category data is never
+  reachable with a key, rather than reachable-and-stamped in the audit. `api-keys.test.ts`
+  pins each refusal. Every other service mounts `readOnlyGuard`, which refuses writes from a
+  `read` key.
 
 ## PII
 

@@ -30,6 +30,7 @@ export {
   type Lifecycle,
   type StatusTone,
 } from "./status";
+export { CopyValue } from "./copy-value";
 export { EmptyState } from "./empty-state";
 export { ErrorState } from "./error-state";
 export { classifyError, type ErrorAction, type ErrorCategory } from "./errors";

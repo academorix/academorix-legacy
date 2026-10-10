@@ -5,18 +5,16 @@ import {
   type CreatedApiKey,
 } from "@academorix/api";
 import { useApiKeys, useCreateApiKey, useRevokeApiKey } from "@academorix/api/react";
-import { CircleCheck, CircleXmark, TriangleExclamation } from "@gravity-ui/icons";
+import { TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { notify } from "@/components/platform/notify";
-import { StatusChip } from "@/components/platform/status";
+import { CopyValue, EmptyState, LifecycleChip, notify } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { EnumCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { CopyValue } from "./copy-value";
 import { SettingsRow, SettingsRows } from "./kit";
 
 /*
@@ -83,9 +81,11 @@ export function ApiKeysRows() {
       ) : null}
 
       {keys.data.keys.length === 0 ? (
-        <p className="type-small px-4 py-4 text-muted sm:px-5">
-          {t("console.settings.apiKeys.none")}
-        </p>
+        <EmptyState
+          className="py-6"
+          title={t("console.settings.apiKeys.none")}
+          why={t("console.settings.apiKeys.noneWhy")}
+        />
       ) : (
         <SettingsRows>
           {keys.data.keys.map((k) => (
@@ -107,19 +107,17 @@ export function ApiKeysRows() {
                     {k.prefix}…
                   </code>
                   {k.revokedAt ? (
-                    <StatusChip
-                      icon={CircleXmark}
+                    <LifecycleChip
                       label={t("console.settings.apiKeys.revokedOn", {
                         date: when(k.revokedAt) ?? "",
                       })}
-                      tone="default"
+                      status="inactive"
                     />
                   ) : (
                     <>
-                      <StatusChip
-                        icon={CircleCheck}
+                      <LifecycleChip
                         label={t(`console.settings.apiKeys.access.${k.access}`)}
-                        tone={k.access === "write" ? "warning" : "success"}
+                        status="active"
                       />
                       <Button
                         aria-label={t("console.settings.apiKeys.revokeLabel", { name: k.name })}

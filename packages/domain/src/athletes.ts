@@ -26,8 +26,12 @@ import type { AgeRule, Season } from "./tenancy";
 
 const DAY = 86_400_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-export const isIsoDate = (d: string): boolean =>
-  ISO_DATE.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+/** A real calendar date: 2026-02-30 is rejected, not rolled over to 2 March. */
+export const isIsoDate = (d: string): boolean => {
+  if (!ISO_DATE.test(d)) return false;
+  const t = Date.parse(`${d}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().startsWith(d);
+};
 /** `YYYY-MM-DD` of a Date in UTC. */
 export const toIsoDate = (d: Date): IsoDate => d.toISOString().slice(0, 10);
 /** Whole days from `from` to `to` (negative when `to` is earlier). */

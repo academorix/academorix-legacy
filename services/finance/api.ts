@@ -123,6 +123,9 @@ export const updateFinanceSettings = api(
       const a = me();
       requirePermission(a, "expenses.manage", null);
       const p = req.patch;
+      for (const k of ["approvalThresholdMinor", "receiptRequiredOverMinor"] as const)
+        if (p[k] !== undefined && (!Number.isSafeInteger(p[k]) || p[k]! < 0))
+          throw APIError.invalidArgument("Amounts are whole minor units, zero or more");
       if (p.wpsEmployerId && !/^\d{13}$/.test(p.wpsEmployerId))
         throw APIError.invalidArgument("Employer MOL id is 13 digits");
       if (p.wpsEmployerRoutingCode && !/^\d{9}$/.test(p.wpsEmployerRoutingCode))

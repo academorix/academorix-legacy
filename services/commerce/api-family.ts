@@ -3,6 +3,7 @@ import {
   defaultCasePriority,
   freezeBlocker,
   isCardExpired,
+  RETURN_REASONS,
   returnBlocker,
   returnWindowEnd,
   usableCredit,
@@ -608,6 +609,8 @@ export const requestReturn = api(
   async (req: RequestReturnRequest): Promise<ReturnOutWire> =>
     guard(async () => {
       const a = me();
+      if (!RETURN_REASONS.some((r) => r.code === req.reason))
+        throw APIError.invalidArgument("Pick a return reason from the list");
       fromPublicId("order", req.orderId);
       const done = await writeOp(
         userActor(a),

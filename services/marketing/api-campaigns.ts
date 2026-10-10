@@ -76,6 +76,7 @@ function checkChannels(channels: readonly string[]): MarketingChannel[] {
   const out = [...new Set(channels)].filter(isMarketingChannel);
   if (out.length === 0 || out.length !== new Set(channels).size)
     throw APIError.invalidArgument("Pick at least one channel: email, push, in-app or SMS");
+  if (out.length !== channels.length) throw APIError.invalidArgument("List each channel once");
   return out;
 }
 

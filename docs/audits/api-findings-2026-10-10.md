@@ -597,3 +597,30 @@ Total 115: 36 server errors (5xx), 3 tenant isolation, 74 wrong status, 2 schema
   - status 403 `permission_denied`, trace `9etpg7urp8cc4jejhnblco0hnk`, source `?`
   - request: `{}`
   - response: `{"code":"permission_denied","message":"missing permission structure.view","details":null,"internal_message":null}`
+
+## Triage of findings not fixed in this lane (api-validation, PR 36)
+
+Fixed here: the 5xx-to-4xx input validation and permission-before-existence items. The rest of the
+"wrong status" list is not fixed here. Each group below is either a probe-expectation error (the
+server answer is right; the probe's expectation or fixture is wrong) or a product behaviour that
+needs an owner or a service lane. Nothing here was fixed by loosening a check. These groupings come
+from reading the finding text, not from re-running each probe; re-run the e2e probe after the owning
+lane lands to confirm.
+
+| Finding | Class | Owner / next step |
+| --- | --- | --- |
+| attendance: `POST /schedule/sessions` 412 "needs at least one coach" | Probe expectation: the rule is deliberate; the probe creates a session with athletes and no coach | probe fixture adds a coach |
+| audit: `POST /audit/reveal` unknown event should be 404 | Real bug | audit lane: answer `not_found` for a missing event id before the grant check result is shown |
+| commerce: connect/onboarding unknown country; 3 discount creates expected 2xx; refund decide "already decided"; finance `GET admin/returns`; wallet debit below zero; retired plan visible to families; second return expected 2xx | Mixed: wallet debit below zero, "already decided" and the second return are deliberate rules (probe expectation error). Unknown country, retired-plan visibility and finance read of returns are real | commerce lane follow-up |
+| competition: swims on a non-gala | Probe expectation: a swim belongs to a gala, rejecting is correct | probe fixture |
+| config/bootstrap: pre-release version returns 400 | Probe expectation: only released `x.y.z` versions are accepted | probe fixture |
+| development: card-photo file ref, goals created as owner, panel-only scouting note, frontDesk team battery | Real: permission and file-ref rules need a decision on who may do what | development lane |
+| finance: duplicate category code, expense to an archived vendor, edit unknown vendor | Duplicate code and archived vendor are deliberate (probe expectation); unknown vendor should be `not_found` | finance lane |
+| frontdesk: visitor sign-in | Real | frontdesk lane |
+| marketing: audience preview with more than 10 named people; template in an unavailable language | Real: preview must cap names; language fallback is a product decision | marketing lane / owner decision |
+| people: guardian 403 on own child; last guardian of a minor removable; guardian added with no email (5 findings) | Real product bugs (safeguarding): a minor must keep one guardian, a guardian reads their own child | people lane, priority |
+| realtime: notices | Real | realtime lane |
+| safety: pickup list limit | Real: list limit should clamp, not fail | safety lane |
+| scheduling: resource list | Real | scheduling lane |
+| support: exit an unknown session returns 400 | Probe expectation: the probe sends a malformed id, so 400 is right | probe fixture uses a well-formed unknown id |
+| tenancy: frontDesk 403 on `/tenancy/structure` | Real: front desk needs `structure.view` or the console must not call it | owner decision on the role |

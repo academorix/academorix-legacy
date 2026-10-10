@@ -18,7 +18,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router";
 
 import { OverlaySheet } from "@/components/dashboard/drawer";
-import { RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { useI18n } from "@/lib/i18n";
 
 import { ContactSupportForm } from "./contact-form";
@@ -154,7 +154,9 @@ function HelpHome({
         <h3 className="type-label text-muted" id="help-articles">
           {t("support.help.articles")}
         </h3>
-        {help.isPending ? (
+        {help.isError && !help.data ? (
+          <ErrorNote error={help.error} onRetry={() => void help.refetch()} />
+        ) : help.isPending ? (
           <RowsSkeleton label={t("support.help.articles")} rows={3} />
         ) : data && data.articles.length > 0 ? (
           <ul className="space-y-1">

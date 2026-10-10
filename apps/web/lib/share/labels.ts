@@ -66,4 +66,23 @@ export const SHARE_LABELS: Record<Locale, ShareLabels> = {
     achievedOn: "{date}",
     description: "{headline} — تمت مشاركته من تطبيق أكاديموريكس.",
   },
+  ru: {
+    kind: {
+      card: "Карточка игрока",
+      award: "Награда",
+      goal: "Цель достигнута",
+      match: "Результат матча",
+    },
+    unavailableEyebrow: "Отправлено из Academorix",
+    unavailableTitle: "Срок действия ссылки истёк",
+    unavailableBody:
+      "Ссылки перестают работать через некоторое время или когда семья их отключает. Попросите отправителя прислать новую.",
+    privacyNote:
+      "Публикует семья спортсмена или академия. Юных спортсменов мы показываем только по имени и первой букве фамилии — без фото и без указания места.",
+    sharedWith: "Отправлено через Academorix",
+    learnMore: "Узнать об Academorix",
+    getTheApp: "Скачать приложение",
+    achievedOn: "{date}",
+    description: "{headline} — отправлено из приложения Academorix.",
+  },
 };

@@ -18,7 +18,7 @@ export const BRAND_GROUND = { paper: "#f9fbf5", night: "#090b08" } as const;
  * draft (ARABIC-REVIEW.md: "Brand name spelling — Brand System [TBD]") — the same spelling
  * the Arabic wordmark already uses; change both together once the native review signs off.
  */
-const APP_NAME: Record<Locale, string> = { en: SITE_NAME, ar: "أكاديموريكس" };
+const APP_NAME: Record<Locale, string> = { en: SITE_NAME, ar: "أكاديموريكس", ru: SITE_NAME };
 
 /** Icon files in `public/`, copied from the Academorix brand kit (`assets/icons`). */
 export const APP_ICONS: MetadataRoute.Manifest["icons"] = [

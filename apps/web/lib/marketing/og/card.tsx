@@ -89,7 +89,7 @@ export async function renderOgCard(input: OgCardInput): Promise<ImageResponse> {
   const eyebrow = clip(input.eyebrow, 48);
   const row = rtl ? "row-reverse" : "row";
   const start = rtl ? "flex-end" : "flex-start";
-  const body = rtl ? "Tajawal" : "Barlow";
+  const body = rtl ? "Tajawal" : "Barlow, Roboto";
   const wordmarkHeight = rtl ? 56 : 46;
 
   return new ImageResponse(
@@ -205,7 +205,7 @@ export async function renderOgCard(input: OgCardInput): Promise<ImageResponse> {
             text={rtl ? title : title.toUpperCase()}
             rtl={rtl}
             style={{
-              fontFamily: rtl ? "Changa" : "Barlow Condensed",
+              fontFamily: rtl ? "Changa" : "Barlow Condensed, Roboto Condensed",
               fontWeight: 800,
               fontStyle: rtl ? "normal" : "italic",
               fontSize: titleSize(title, rtl),
@@ -247,7 +247,7 @@ export async function renderOgCard(input: OgCardInput): Promise<ImageResponse> {
           <div
             style={{
               display: "flex",
-              fontFamily: "Barlow",
+              fontFamily: "Barlow, Roboto",
               fontSize: 24,
               fontWeight: 500,
               letterSpacing: 1,

@@ -45,6 +45,9 @@ applies. Consequences are listed under §5.
 - Families policy obligations this creates:
   - No ads SDK (none) and no AAID / Android ID collection from children. PostHog generates its own
     random id and is opted out until consent; Sentry is not yet in the Android build.
+  - `com.google.android.gms.permission.AD_ID` is blocked (`android.blockedPermissions` in `app.json`), so the
+    manifest has no advertising-ID access and the Ads ID declaration is "No". No installed SDK
+    (`posthog-react-native`, `expo-*`) is known to collect it; recheck the merged manifest when adding SDKs.
   - Privacy policy must describe children's data (it does).
   - Account creation is by the academy only; no social login.
   - Teacher Approved: not applying.

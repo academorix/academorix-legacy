@@ -16,7 +16,15 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "../crud";
-import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerFacts,
+  DrawerSection,
+  OverlayForm,
+  OverlaySheet,
+  ResourceDrawer,
+  RouteDrawer,
+  useOverlayLayer,
+} from "../drawer";
 import { formatDate } from "../format";
 import { moneyTotals } from "../labels";
 import { EnumCombobox } from "../pickers";
@@ -197,7 +205,7 @@ function MembershipDialogs({
         onOpenChange={close}
       >
         {pending?.kind === "plan" && board ? (
-          <ChangePlan board={board} row={pending.row} run={run} onDone={() => setPending(null)} />
+          <ChangePlan board={board} row={pending.row} run={run} />
         ) : null}
       </OverlaySheet>
     </>
@@ -208,15 +216,17 @@ function ChangePlan({
   board,
   row,
   run,
-  onDone,
 }: {
   board: MembershipsBoard;
   row: MembershipRow;
   run: (row: MembershipRow, change: MembershipChange, done: string) => Promise<MembershipRow>;
-  onDone: () => void;
 }) {
   const t = useT();
-  const [planId, setPlanId] = useState<string | null>(row.pendingPlan?.id ?? null);
+  const layer = useOverlayLayer();
+  const initialPlanId = row.pendingPlan?.id ?? null;
+  const [planId, setPlanId] = useState<string | null>(initialPlanId);
+  // A picked (not yet scheduled) plan: closing asks "Discard unsaved changes?" first.
+  const isDirty = planId !== initialPlanId;
   const [busy, setBusy] = useState(false);
   const options = board.plans
     .filter((p) => p.id !== row.plan.id)
@@ -241,7 +251,8 @@ function ChangePlan({
             { kind: "change_plan", planId: planId as Id<"plan"> },
             t("console.finance.memberships.toast.planScheduled"),
           )
-            .then(onDone)
+            // Scheduled: close without the discard prompt.
+            .then(() => layer.forceClose())
             .catch((e: unknown) =>
               notify.danger(t("console.finance.memberships.toast.planFailed"), {
                 description: errorMessage(e),
@@ -256,7 +267,13 @@ function ChangePlan({
       })}
       title={t("console.finance.memberships.action.changePlan")}
     >
-      <div className="space-y-4">
+      {/* Enter doesn't schedule the change: the primary button is the only submit. */}
+      <OverlayForm
+        className="space-y-4"
+        id="change-plan"
+        isDirty={isDirty}
+        onSubmit={() => undefined}
+      >
         <EnumCombobox
           label={t("console.finance.memberships.plan.newPlan")}
           options={options}
@@ -268,7 +285,7 @@ function ChangePlan({
             ? t("console.finance.memberships.plan.noteDated", { date: formatDate(row.renewalOn) })
             : t("console.finance.memberships.plan.note")}
         </p>
-      </div>
+      </OverlayForm>
     </ResourceDrawer>
   );
 }

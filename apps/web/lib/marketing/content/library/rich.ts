@@ -7,6 +7,7 @@
  * Keys are positional (`b3`, `b3s1`, `b3l0`), so the English and Arabic versions of a document
  * share them.
  */
+import type { Locale } from "../../../i18n/locale";
 import type { LibraryDoc, RichBlock, RichSpan, RichText } from "../schema";
 
 const INLINE = /\*\*(.+?)\*\*|_(.+?)_|\[(.+?)\]\((.+?)\)/g;
@@ -62,7 +63,7 @@ export function rich(source: string): RichText {
     });
 }
 
-type Localized<T> = { en: T; ar: T };
+type Localized<T> = Record<Locale, T>;
 
 /** Per-language fields every library document has. */
 export interface Copy {
@@ -74,8 +75,8 @@ export interface Copy {
 }
 
 /**
- * The English and Arabic documents of one library entry. Shared fields (dates, kinds, urls) go
- * in `shared`; per-language ones in `en` / `ar` (with `extra` for typed per-language fields).
+ * The English, Arabic and Russian documents of one library entry. Shared fields (dates, kinds, urls) go
+ * in `shared`; per-language ones in `en` / `ar` / `ru` (with `extra` for typed per-language fields).
  */
 export function entry<D extends LibraryDoc>(
   type: D["_type"],
@@ -95,5 +96,5 @@ export function entry<D extends LibraryDoc>(
       ...c.extra,
       body: rich(c.body),
     }) as D;
-  return { en: build(copy.en, ""), ar: build(copy.ar, "-ar") };
+  return { en: build(copy.en, ""), ar: build(copy.ar, "-ar"), ru: build(copy.ru, "-ru") };
 }

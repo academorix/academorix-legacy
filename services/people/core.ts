@@ -168,6 +168,8 @@ export async function resolveGuardian(
     password: null,
     givenName: g.firstName.trim(),
     familyName: g.lastName.trim(),
+    // Staff typed this address: it proves nothing until the invitee verifies it.
+    verified: false,
   });
   const existing = await withTenant(orm, { tenantID }, (em) =>
     em.findOne(GuardianRow, { userId: userId as never }),
@@ -492,12 +494,23 @@ export async function afterGuardianLinked(
   userId: string,
   kind: "linked" | "unlinked",
 ): Promise<void> {
-  if (kind === "linked")
-    await identity.addMembership({ userId, tenantId, personas: ["family"] }).catch(() => undefined);
+  if (kind === "linked") {
+    // An unverified address gets no access (membership stays pending, no guardian-linked event,
+    // so no role grant) until identity.email-verified re-runs this (subscriptions.ts).
+    const m = await identity
+      .addMembership({ userId, tenantId, personas: ["family"] })
+      .catch(() => undefined);
+    // Fail closed: continue only on a confirmed active membership (an identity error retries
+    // through the next link or the email-verified event, never grants).
+    if (!m?.active) return;
+  }
   const orm = await getOrm();
   const childCount = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.count(GuardianLinkRow, { userId: userId as never }),
   );
+  // Unverified invitee with no child left: drop the pending membership so verifying admits no one.
+  if (kind === "unlinked" && childCount === 0)
+    await identity.removePendingMembership({ userId, tenantId }).catch(() => undefined);
   await guardianLinked.publish({
     version: 1,
     dedupeKey: `guardian.${kind}:${athleteId}:${userId}:${Date.now()}`,

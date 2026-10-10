@@ -473,10 +473,14 @@ function NodeDrawerBody({ drawer }: { drawer: NodeDrawer }) {
   const save = useSaveScopeNode();
   const notify = useNotification();
   const editing = drawer.mode === "edit" ? drawer.node : null;
-  const [parentId, setParentId] = useState<string | null>(
-    editing ? editing.parentId : drawer.mode === "add" ? drawer.parentId : null,
-  );
-  const [name, setName] = useState(editing?.name ?? "");
+  const initialParentId = editing
+    ? editing.parentId
+    : drawer.mode === "add"
+      ? drawer.parentId
+      : null;
+  const initialName = editing?.name ?? "";
+  const [parentId, setParentId] = useState<string | null>(initialParentId);
+  const [name, setName] = useState(initialName);
   const parent = scopes.find((n) => n.id === parentId) ?? null;
 
   // Levels that may sit under the chosen parent (add); the node's own level (edit).
@@ -490,6 +494,17 @@ function NodeDrawerBody({ drawer }: { drawer: NodeDrawer }) {
   useEffect(() => {
     if (!typeChoices.some((l) => l.key === type)) setType(typeChoices[0]?.key ?? null);
   }, [typeChoices, type]);
+
+  // Closing (×, Cancel, Esc, backdrop) with unsaved edits asks "Discard unsaved changes?".
+  // The level counts only when picked away from its default (the first choice).
+  const defaultType = editing?.type ?? typeChoices[0]?.key ?? null;
+  const isDirty =
+    parentId !== initialParentId ||
+    name.trim() !== initialName.trim() ||
+    (type !== null && type !== defaultType);
+  const { setDirty } = layer;
+  useEffect(() => setDirty(isDirty), [isDirty, setDirty]);
+  useEffect(() => () => setDirty(false), [setDirty]);
 
   if (!levels) return null;
   const issue =

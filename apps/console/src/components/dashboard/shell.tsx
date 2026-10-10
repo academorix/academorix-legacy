@@ -283,13 +283,13 @@ function NavPanel({
     <>
       <Sidebar.Header>
         {rail ? (
-          <div className="flex justify-center pt-1">
+          <div className="flex justify-center pt-2 pb-2">
             <span className="h-6 w-6 overflow-hidden">
               <Wordmark className="h-6 text-[0px]" />
             </span>
           </div>
         ) : (
-          <div className="flex flex-col gap-3 px-2 pt-1">
+          <div className="flex flex-col gap-4 px-2 pt-2 pb-2">
             <Wordmark className="h-5 text-xl" />
             <AcademyHeader />
             <NavSearch value={filter} onChange={onFilter} />
@@ -297,12 +297,12 @@ function NavPanel({
         )}
       </Sidebar.Header>
       <Sidebar.Content>
-        <Sidebar.Group>
+        <Sidebar.Group className="py-2">
           <NavTree filter={filter} />
         </Sidebar.Group>
       </Sidebar.Content>
       {rail ? null : (
-        <Sidebar.Footer>
+        <Sidebar.Footer className="border-t border-separator pt-3">
           <p className="type-caption px-2 text-muted">{t("console.shell.footer")}</p>
           {/* Spec 043, 4.1: the platform stays visible under an academy brand. */}
           <PoweredBy className="px-2 pt-2" />

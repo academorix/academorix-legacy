@@ -1,5 +1,7 @@
 import { withTenant } from "@academorix/db";
 
+import { announce, recordChange } from "../lib/realtime/changes";
+import { recordChanged } from "../live/events";
 import { ResourceRow, TeamRow, type Event } from "./entities";
 import { sessionChanged, trialSessionChanged, type SessionChangedV1 } from "./events";
 import { getOrm } from "./orm";
@@ -47,6 +49,19 @@ export async function publishSessionChanges(
       homeAway: (e.homeAway as "home" | "away" | null) ?? null,
       coachStaffIds: [...e.coachStaffIds],
     });
+    // Live tables: ids only (`live/events.ts`). A reminder changes nothing a table shows.
+    if (kind !== "rsvp_reminder")
+      await announce(
+        recordChanged.publish(
+          recordChange(
+            tenantId,
+            e.scopePath,
+            "event",
+            e.id,
+            kind === "created" ? "create" : "update",
+          ),
+        ),
+      );
   }
   const trials = events.filter((e) => e.kind === "trial");
   if (!trials.length || kind === "rsvp_reminder") return;

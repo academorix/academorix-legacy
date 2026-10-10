@@ -3,7 +3,7 @@ import { useActiveScope, useScopeLabel, useScopeLevels } from "@academorix/tenan
 import { MapPin } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
-import { ComboField } from "./combo-field";
+import { SelectField } from "./select-field";
 import type { PickerFieldProps, PickerOption } from "./types";
 
 /*
@@ -82,14 +82,14 @@ export function ScopeCombobox(props: ScopeComboboxProps | ScopeMultiComboboxProp
   if (options.length === 0) return null;
   if (!props.multiple && options.length === 1 && !showSingle) return null;
   return props.multiple ? (
-    <ComboField
+    <SelectField
       {...(rest as ScopeMultiComboboxProps)}
       multiple
       options={options}
       placeholder={placeholder ?? "Add a scope…"}
     />
   ) : (
-    <ComboField
+    <SelectField
       {...(rest as ScopeComboboxProps)}
       multiple={false}
       options={options}
@@ -129,7 +129,7 @@ export function HeaderScopeCombobox({
   );
   if (options.length < 2) return null;
   return (
-    <ComboField
+    <SelectField
       ariaLabel={label}
       className={className}
       data-testid="header-scope"

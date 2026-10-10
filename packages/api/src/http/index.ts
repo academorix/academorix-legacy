@@ -23,6 +23,14 @@ export {
 export { LOCAL_API_URL, resolveApiMode, type ApiMode } from "./mode";
 export { createUnavailableClient } from "./unavailable";
 export {
+  createChangeFeed,
+  parseLiveFrame,
+  type ChangeFeed,
+  type LiveChange,
+  type LiveChangeListener,
+  type LiveChangeOp,
+} from "./live-changes";
+export {
   createRealtime,
   webSocketOpener,
   wsUrl,

@@ -6,3 +6,6 @@ expo-env.d.ts
 # @end expo-cli
 # Local device builds (xcodebuild -derivedDataPath)
 .xcode-derived/
+# Firebase client config: EAS file env vars in builds, local copies here (app.config.ts)
+google-services.json
+GoogleService-Info.plist

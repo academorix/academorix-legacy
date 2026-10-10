@@ -1,6 +1,5 @@
-import type { FileDraft } from "@academorix/domain";
-
 import { ApiError } from "../errors";
+import { isFileRef, type FileInput } from "../files";
 import type Client from "../generated/encore-client";
 import type { HttpRoutes } from "./routes";
 
@@ -526,8 +525,10 @@ export async function uploadFile(
   enc: Client,
   key: string,
   purpose: "document" | "signature" | "pickup_photo" | "template" | "message" | "card_photo",
-  file: FileDraft,
+  file: FileInput,
 ): Promise<string> {
+  // Already uploaded through `useFileUpload` (the console dropzone): only its id travels.
+  if (isFileRef(file)) return file.id;
   if (!file.url) throw new ApiError("invalid_argument", "Choose a file to upload");
   const slot = await enc.files.requestUpload({
     idempotencyKey: `${key}.upload`,

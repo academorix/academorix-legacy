@@ -396,6 +396,8 @@ export * from "./studio";
 
 // --- collaboration (spec 047: presence Rooms, Live Boards) -----------------------------
 export * from "./collaboration";
+// --- live tables (record-changed → invalidate the lists that show it) -----------------
+export * from "./live";
 
 // --- audit log (viewer, per-record history, reveal, chain check) ---------------------
 export * from "./audit";
@@ -431,6 +433,7 @@ export * from "./shares";
 export * from "./competition";
 export * from "./messaging";
 export * from "./documents";
+export * from "./files";
 export * from "./medical";
 export * from "./player-card";
 // --- console pages: regions, rosters, trials, private sessions, registers, memberships ----

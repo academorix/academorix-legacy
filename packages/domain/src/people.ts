@@ -164,6 +164,8 @@ export interface Staff {
   displayName: string;
   title: StaffTitle;
   avatarUrl: string | null;
+  /** A `profile_photo` file (read via `useFileDownloadUrl`); set with `setStaffPhoto`. */
+  photoFileId?: Id<"file"> | null;
   sports: readonly SportKey[];
 }
 

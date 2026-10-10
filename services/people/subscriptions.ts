@@ -1,16 +1,26 @@
 import { withTenant } from "@academorix/db";
+import log from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
+import { identity } from "~encore/clients";
 
 import {
   invoiceIssuedForRegistration,
   type InvoiceIssuedForRegistrationV1,
 } from "../commerce/events";
+import { emailVerified, type EmailVerifiedV1 } from "../identity/events";
 import { cardUpdated, type CardUpdatedV1 } from "../development/events";
 import { medicalStatusChanged, type MedicalStatusChangedV1 } from "../medical/events";
 import { trialSessionChanged, type TrialSessionChangedV1 } from "../scheduling/events";
 import { scopeChanged } from "../tenancy/events";
-import { rememberRoot } from "./core";
-import { AthleteRow, EnrollmentRow, OfferRow, RegistrationRow } from "./entities";
+import { afterGuardianLinked, rememberRoot } from "./core";
+import {
+  AthleteRow,
+  EnrollmentRow,
+  GuardianLinkRow,
+  OfferRow,
+  RegistrationRow,
+  WaitlistEntryRow,
+} from "./entities";
 import { applyTrialSession } from "./internal";
 import { getOrm } from "./orm";
 
@@ -152,4 +162,29 @@ export const _cards = new Subscription(cardUpdated, "people-card-mirror", {
 });
 export const _medical = new Subscription(medicalStatusChanged, "people-medical-clearance", {
   handler: onMedicalStatus,
+});
+
+/** The invitee proved their address: grant the guardian access held back at link time. */
+export async function onEmailVerified(msg: EmailVerifiedV1): Promise<void> {
+  if (msg.version !== 1) {
+    log.warn("email-verified: unknown version, skipped", { version: msg.version });
+    return;
+  }
+  const orm = await getOrm();
+  const { links, waiting } = await withTenant(orm, { tenantID: msg.tenantId }, async (em) => ({
+    links: await em.find(GuardianLinkRow, { userId: msg.userId as never }),
+    waiting: await em.count(WaitlistEntryRow, { guardianUserId: msg.userId as never }),
+  }));
+  // Only a person with a child (linked or waitlisted) here is admitted; a lone pending row stays inert.
+  for (const l of links) await afterGuardianLinked(msg.tenantId, l.athleteId, msg.userId, "linked");
+  if (!links.length && waiting)
+    await identity.addMembership({
+      userId: msg.userId,
+      tenantId: msg.tenantId,
+      personas: ["family"],
+    });
+}
+
+export const _emailVerified = new Subscription(emailVerified, "people-guardian-verified", {
+  handler: onEmailVerified,
 });

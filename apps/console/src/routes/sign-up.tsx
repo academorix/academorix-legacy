@@ -46,8 +46,11 @@ export default function SignUpPage() {
   const [pending, setPending] = useState<PendingSignup | null>(() =>
     verified ? null : readPending(),
   );
+  // `?step=academy`: signed in and verified but no academy yet (sign-in sends such accounts here),
+  // so sign-up resumes at step 3 instead of asking for an account that already exists.
+  const resumeAcademy = params.get("step") === "academy";
   const [step, setStep] = useState<SignupStepId>(() =>
-    verified || readPending() ? "verify" : "account",
+    resumeAcademy ? "academy" : verified || readPending() ? "verify" : "account",
   );
   const [created, setCreated] = useState<string | null>(null);
   // The password chosen in step 1, kept in memory only (never storage, a URL or a log) so this

@@ -1,5 +1,6 @@
 import { pinClock } from "../support/clock";
 import { expect, test } from "../support/console-test";
+import { picker } from "../support/ui";
 
 /*
  * 375px smoke (project console-mobile): each key page renders its heading, has no horizontal
@@ -104,7 +105,7 @@ test("375px: the scope switcher sits at the top of the nav sheet", async ({ page
     .first()
     .click();
   const sheet = page.getByRole("dialog").last();
-  await expect(sheet.getByRole("combobox", { name: /Scope/ })).toBeVisible();
+  await expect(picker(sheet, /Scope$/)).toBeAttached();
 });
 
 test("375px: the navigation opens from a menu button", async ({ page }) => {

@@ -1,7 +1,10 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce, finance } from "~encore/clients";
+import { commerce, files, finance } from "~encore/clients";
 
+import { onFileUploaded } from "../files/api";
+import { careFiles } from "../files/bucket";
+import type { AuthData } from "../lib/auth-data";
 import { makeWorld, type World } from "../commerce/test-world";
 import { idem } from "../lib/testing";
 import { getOrm } from "./orm";
@@ -54,12 +57,34 @@ beforeAll(async () => {
   ).id;
 });
 
-const receipt = {
-  fileId: "fil_receipt",
-  name: "invoice.pdf",
-  contentType: "application/pdf",
-  sizeBytes: 1234,
-};
+/** A real, clean `expense_receipt` upload by `by` (the service checks purpose, uploader and scan). */
+async function receiptFor(by: AuthData) {
+  const up = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "expense_receipt",
+      name: "invoice.pdf",
+      mime: "application/pdf",
+      sizeBytes: 5,
+    },
+    { authData: by },
+  );
+  const key = `${fromPublicId("tenant", W.tenantId)}/${fromPublicId("file", up.file.id)}`;
+  await careFiles.upload(key, Buffer.from("12345"), { contentType: "application/pdf" });
+  await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
+  await onFileUploaded({
+    version: 1,
+    dedupeKey: up.file.id,
+    tenantId: W.tenantId,
+    fileId: up.file.id,
+    purpose: "expense_receipt",
+    ownerId: null,
+    mime: "application/pdf",
+    sizeBytes: 5,
+    occurredAt: new Date().toISOString(),
+  });
+  return { fileId: up.file.id, name: "invoice.pdf", contentType: "application/pdf", sizeBytes: 5 };
+}
 const today = () => new Date().toISOString().slice(0, 10);
 
 async function submit(by = W.finance, over: Record<string, unknown> = {}) {
@@ -74,7 +99,7 @@ async function submit(by = W.finance, over: Record<string, unknown> = {}) {
       totalMinor: 105_000,
       currency: "AED",
       vatRateBps: 500,
-      receipt,
+      receipt: await receiptFor(by),
       taxInvoice: true,
       ...over,
     },
@@ -180,6 +205,16 @@ describe("expenses", () => {
     const future = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
     for (const over of [{ description: "x" }, { incurredOn: future }, { receipt: null }])
       await expect(submit(W.finance, over)).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("refuses a receipt that isn't the caller's own clean expense_receipt upload", async () => {
+    const theirs = await receiptFor(W.owner);
+    await expect(submit(W.finance, { receipt: theirs })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(
+      submit(W.finance, { receipt: { ...theirs, fileId: newPublicId("file") } }),
+    ).rejects.toMatchObject({ code: "not_found" });
   });
 });
 

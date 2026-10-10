@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import { OverlaySheet, ResourceDrawer } from "../drawer";
+import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { Bound, fieldErrors, money, useCommerceToasts } from "./kit";
 
 /*
@@ -35,12 +35,13 @@ export function TakePaymentSheet({
       size="sm"
       onOpenChange={onOpenChange}
     >
-      {isOpen ? <TakePaymentBody order={order} onDone={() => onOpenChange(false)} /> : null}
+      {isOpen ? <TakePaymentBody order={order} /> : null}
     </OverlaySheet>
   );
 }
 
-function TakePaymentBody({ order, onDone }: { order: OrderView; onDone: () => void }) {
+function TakePaymentBody({ order }: { order: OrderView }) {
+  const layer = useOverlayLayer();
   const t = useT();
   const { toastError } = useCommerceToasts();
   const pay = useRecordDeskPayment();
@@ -49,6 +50,8 @@ function TakePaymentBody({ order, onDone }: { order: OrderView; onDone: () => vo
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [key] = useState(newIdempotencyKey);
   const due = order.invoice?.amountDue ?? order.total;
+  // Closing (×, Cancel, Esc, backdrop) asks first once a method or reference is entered.
+  const isDirty = method !== "card_terminal" || reference.trim() !== "";
 
   const submit = async () => {
     const e: Record<string, string> = {};
@@ -70,7 +73,7 @@ function TakePaymentBody({ order, onDone }: { order: OrderView; onDone: () => vo
             : t("console.commerce.takePayment.terminalLower")
         }`,
       });
-      onDone();
+      layer.forceClose();
     } catch (err) {
       setErrors(fieldErrors(err));
       toastError(err, t("console.commerce.takePayment.error.failed"));
@@ -90,7 +93,13 @@ function TakePaymentBody({ order, onDone }: { order: OrderView; onDone: () => vo
       })}
       title={t("console.commerce.takePayment.title")}
     >
-      <div className="space-y-4">
+      {/* Enter doesn't record a payment: the primary button is the only submit. */}
+      <OverlayForm
+        className="space-y-4"
+        id="take-payment"
+        isDirty={isDirty}
+        onSubmit={() => undefined}
+      >
         <p className="type-small text-muted">{t("console.commerce.takePayment.intro")}</p>
         <Bound
           error={errors.method}
@@ -124,7 +133,7 @@ function TakePaymentBody({ order, onDone }: { order: OrderView; onDone: () => vo
           value={reference}
           onChange={(v) => setReference(String(v ?? ""))}
         />
-      </div>
+      </OverlayForm>
     </ResourceDrawer>
   );
 }

@@ -29,7 +29,12 @@ async function member(tenantId: string, name: string): Promise<string> {
     givenName: name.split(" ")[0]!,
     familyName: name.split(" ")[1] ?? "Test",
   });
-  await identity.addMembership({ userId: u.userId, tenantId, personas: ["staff"] });
+  await identity.addMembership({
+    userId: u.userId,
+    tenantId,
+    personas: ["staff"],
+    requireVerified: false,
+  });
   return u.userId;
 }
 

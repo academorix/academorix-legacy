@@ -26,7 +26,14 @@ import {
   useResource,
   type ResourceColumn,
 } from "../crud";
-import { DrawerSection, OverlaySheet, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerSection,
+  OverlayForm,
+  OverlaySheet,
+  ResourceDrawer,
+  RouteDrawer,
+  useOverlayLayer,
+} from "../drawer";
 import { ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
@@ -624,22 +631,19 @@ function MessageHouseholds({
       size="md"
       onOpenChange={(o) => !o && onClose()}
     >
-      {households ? <MessageBody households={households} onClose={onClose} /> : null}
+      {households ? <MessageBody households={households} /> : null}
     </OverlaySheet>
   );
 }
 
-function MessageBody({
-  households,
-  onClose,
-}: {
-  households: readonly Household[];
-  onClose: () => void;
-}) {
+function MessageBody({ households }: { households: readonly Household[] }) {
   const t = useT();
   const start = useStartThread();
+  const layer = useOverlayLayer();
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+  // A drafted message: closing asks before discarding it.
+  const isDirty = subject.trim() !== "" || body.trim() !== "";
   const [busy, setBusy] = useState(false);
   const recipients = households.reduce((n, h) => n + h.guardians.length, 0);
 
@@ -670,7 +674,8 @@ function MessageBody({
       notify.danger(t("console.athletes.families.notSent", { count: failed.length }), {
         description: failed.join("\n"),
       });
-    if (!failed.length) onClose();
+    // All sent: close without the discard prompt.
+    if (!failed.length) layer.forceClose();
   };
 
   return (
@@ -691,7 +696,13 @@ function MessageBody({
           : t("console.athletes.families.messageHouseholds")
       }
     >
-      <div className="space-y-4">
+      {/* Sending is the footer button only — Enter in the subject never sends. */}
+      <OverlayForm
+        className="space-y-4"
+        id="families-message"
+        isDirty={isDirty}
+        onSubmit={() => undefined}
+      >
         <TextField isRequired value={subject} onChange={setSubject}>
           <Label>{t("console.athletes.families.subject")}</Label>
           <Input maxLength={120} placeholder={t("console.athletes.families.subjectPlaceholder")} />
@@ -701,7 +712,7 @@ function MessageBody({
           <TextArea maxLength={2000} rows={6} />
         </TextField>
         <p className="type-small text-muted">{t("console.athletes.families.deliveryNote")}</p>
-      </div>
+      </OverlayForm>
     </ResourceDrawer>
   );
 }

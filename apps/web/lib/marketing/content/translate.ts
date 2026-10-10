@@ -1,9 +1,9 @@
 /**
  * Applies a translation dictionary to a content value (document, navigation, site settings).
  *
- * Shared by the loader's local fallback and `apps/studio/scripts/seed.ts` (which writes the
- * same translations as `seed/landing-ar-full.ndjson`), so `/ar` reads the same before and after
- * the Arabic import.
+ * Shared by every dictionary locale (`./ar`, `./ru`), the loader's local fallback and
+ * `apps/studio/scripts/seed.ts` (which writes the same translations as
+ * `seed/landing-ar-full.ndjson`), so `/ar` reads the same before and after the Arabic import.
  *
  * Rules:
  * - every string is looked up by its exact English text in `strings`;
@@ -26,6 +26,53 @@ export interface TranslateResult<T> {
   value: T;
   /** English strings that had no translation (paths, for reports). */
   missing: { path: string; text: string }[];
+}
+
+/** One file of a locale's dictionary (`ar/site.ts`, `ru/legal.ts`, …). */
+export interface DictionaryPart {
+  STRINGS: Readonly<Record<string, string>>;
+  MARKS: Readonly<Record<string, string>>;
+}
+
+/** A locale's merged dictionary. A later part never silently overrides an earlier one (`conflicts`). */
+export function mergeParts(parts: readonly DictionaryPart[]): Dictionary {
+  return {
+    strings: Object.assign({}, ...parts.map((p) => p.STRINGS)) as Record<string, string>,
+    marks: Object.assign({}, ...parts.map((p) => p.MARKS)) as Record<string, string>,
+  };
+}
+
+/** Same English text translated differently by two parts (the seed fails on these). */
+export function conflicts(parts: readonly DictionaryPart[]): string[] {
+  const seen = new Map<string, string>();
+  const out: string[] = [];
+  for (const p of parts) {
+    for (const [en, tr] of Object.entries(p.STRINGS)) {
+      const prev = seen.get(en);
+      if (prev !== undefined && prev !== tr) out.push(en);
+      seen.set(en, tr);
+    }
+  }
+  return out;
+}
+
+/**
+ * The translated draft of an English document. Legal documents stay marked `translationPending`
+ * (English prevails) and out of the index; any other document is pending only when a string
+ * had no translation (the English document changed after the dictionary was written).
+ */
+export function draftDoc<D extends { _type: string; translationPending?: boolean; seo: object }>(
+  en: D,
+  dict: Dictionary,
+): TranslateResult<D> {
+  const { value, missing } = translate(en, dict);
+  const isLegal = en._type === "legal";
+  const doc: D = {
+    ...value,
+    translationPending: isLegal || missing.length > 0,
+    seo: isLegal ? { ...value.seo, noIndex: true } : value.seo,
+  };
+  return { value: doc, missing };
 }
 
 /** Never translated, whatever the value. */

@@ -4,9 +4,11 @@ import {
   type FinanceSetup,
   type RecurringExpenseView,
   type VendorView,
+  type FileRef as UploadedFile,
 } from "@academorix/api";
 import {
   useDecideExpenses,
+  useFileUpload,
   useExpenses,
   useFinanceSetup,
   usePayExpenses,
@@ -29,7 +31,7 @@ import {
 } from "@academorix/domain";
 import { CircleCheck, CircleXmark, CreditCard, Paperclip } from "@gravity-ui/icons";
 import { Button, Chip, Tooltip } from "@heroui/react";
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useT } from "@/lib/i18n";
 import {
@@ -40,6 +42,7 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "../crud";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { ALL } from "../filters";
@@ -970,7 +973,7 @@ interface ExpenseValues extends Record<string, unknown> {
 const today = () => new Date().toISOString().slice(0, 10);
 const rateOf = (s: FinanceSetup, id: string) => s.vatRates.find((r) => r.id === id)?.bps ?? 0;
 
-/** The receipt slot: picks a local file and keeps only its reference (upload is platform/files'). */
+/** The receipt slot: uploads straight to the private bucket (purpose `expense_receipt`), keeps only a reference. */
 function ReceiptSlot({
   value,
   onChange,
@@ -981,37 +984,46 @@ function ReceiptSlot({
   error?: string;
 }) {
   const t = useT();
+  const { checkStatus } = useFileUpload({ purpose: "expense_receipt" });
+  // A reopened expense has no local upload row: read the real scan status once (shown as attached
+  // until it answers) instead of claiming "scanning" forever.
+  const [status, setStatus] = useState<UploadedFile["status"]>("clean");
+  const fileId = value?.fileId;
+  useEffect(() => {
+    if (!fileId) return;
+    let live = true;
+    checkStatus(fileId as UploadedFile["id"]).then(
+      (s) => live && setStatus(s),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [fileId, checkStatus]);
   return (
     <div className="space-y-1.5" data-field="receipt">
-      <label className="type-label block" htmlFor="expense-receipt">
-        {t("console.finance.expenses.receipt.label")}
-      </label>
-      <input
-        accept="application/pdf,image/*"
-        aria-describedby="expense-receipt-help"
-        aria-invalid={error ? true : undefined}
-        className="block w-full text-sm file:me-3 file:rounded-md file:border-0 file:bg-surface-secondary file:px-3 file:py-1.5"
-        id="expense-receipt"
-        type="file"
-        onChange={(ev) => {
-          const f = ev.target.files?.[0];
+      <FileDropzone
+        accept={["application/pdf", "image/*"]}
+        description={t("console.finance.expenses.receipt.help")}
+        label={t("console.finance.expenses.receipt.label")}
+        purpose="expense_receipt"
+        value={
+          value
+            ? {
+                id: value.fileId as UploadedFile["id"],
+                name: value.name,
+                mime: value.contentType ?? "application/octet-stream",
+                sizeBytes: value.sizeBytes ?? 0,
+                status,
+              }
+            : null
+        }
+        onChange={(f) =>
           onChange(
-            f
-              ? {
-                  fileId: `fil_local_${Date.now().toString(36)}`,
-                  name: f.name,
-                  contentType: f.type || null,
-                  sizeBytes: f.size,
-                }
-              : null,
-          );
-        }}
+            f ? { fileId: f.id, name: f.name, contentType: f.mime, sizeBytes: f.sizeBytes } : null,
+          )
+        }
       />
-      <p className="type-small text-muted" id="expense-receipt-help">
-        {value
-          ? t("console.finance.expenses.receipt.attached", { name: value.name })
-          : t("console.finance.expenses.receipt.help")}
-      </p>
       {error ? <p className="type-small text-danger">{error}</p> : null}
     </div>
   );

@@ -18,7 +18,13 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { Bound } from "../commerce/kit";
 import { ModuleChip, runWithToast } from "../crud";
-import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerSection,
+  ResourceDrawer,
+  RouteDrawer,
+  RouteOverlayForm,
+  useOverlayLayer,
+} from "../drawer";
 import { formatDate } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
@@ -333,7 +339,7 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
     attachCsv: boolean;
     active: boolean;
   } | null>(null);
-  const d = draft ?? {
+  const initial = {
     savedReportId: existing?.savedReportId ?? params.get("saved") ?? saved.data?.[0]?.id ?? "",
     cadence: existing?.cadence ?? "weekly",
     weekday: existing?.weekday ?? 1,
@@ -343,6 +349,10 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
     attachCsv: existing?.attachCsv ?? false,
     active: existing?.active ?? true,
   };
+  const d = draft ?? initial;
+  /** Unsaved edits: closing (×, Cancel, Esc, backdrop) or navigating away asks first. */
+  const isDirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(initial);
+  const layer = useOverlayLayer();
   const set = (p: Partial<typeof d>) => setDraft({ ...d, ...p });
   const preview = useReportDigestPreview(existing ? existing.id : null);
 
@@ -386,11 +396,11 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
       subtitle={t("console.ops.reports.home.scheduleSubtitle")}
       title={existing ? existing.reportName : t("console.ops.reports.home.scheduleTitle")}
     >
-      <form
+      <RouteOverlayForm
         className="space-y-6"
         id={formId}
-        onSubmit={(e) => {
-          e.preventDefault();
+        isDirty={isDirty}
+        onSubmit={() => {
           void runWithToast(
             () =>
               save.mutateAsync({
@@ -407,7 +417,9 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
             existing
               ? t("console.ops.reports.home.scheduleSaved")
               : t("console.ops.reports.home.scheduleCreated"),
-          );
+          ).then((ok) => {
+            if (ok) layer.forceClose();
+          });
         }}
       >
         <DrawerSection title={t("console.ops.reports.home.whatWhen")}>
@@ -550,7 +562,7 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
             )}
           </DrawerSection>
         ) : null}
-      </form>
+      </RouteOverlayForm>
     </ResourceDrawer>
   );
 }

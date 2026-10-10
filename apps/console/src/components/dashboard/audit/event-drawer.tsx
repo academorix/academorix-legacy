@@ -10,7 +10,7 @@ import { useState } from "react";
 import { useT } from "@/lib/i18n";
 
 import { errorMessage } from "../crud/use-resource";
-import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
+import { DrawerFacts, DrawerSection, OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import {
   actionLabel,
   fieldLabel,
@@ -64,6 +64,7 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
   const doReveal = async () => {
     try {
       setShown(await reveal.mutateAsync({ eventId: event.id, reason: reason.trim() }));
+      setReason("");
       notify.success(t("console.finance.audit.event.revealed"), {
         description: t("console.finance.audit.event.revealedHint"),
       });
@@ -184,10 +185,11 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
         {shown.redacted ? (
           <DrawerSection title={t("console.finance.audit.event.hiddenValues")}>
             {mayReveal ? (
-              <form
+              <OverlayForm
                 className="space-y-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
+                id={`audit-reveal-${event.id}`}
+                isDirty={reason.trim() !== ""}
+                onSubmit={() => {
                   if (reason.trim().length >= 3) void doReveal();
                 }}
               >
@@ -208,7 +210,7 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
                   <Eye aria-hidden className="size-4" />
                   {t("console.finance.audit.event.reveal")}
                 </Button>
-              </form>
+              </OverlayForm>
             ) : (
               <p className="type-small text-muted">
                 {t(

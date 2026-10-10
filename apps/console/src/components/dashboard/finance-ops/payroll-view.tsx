@@ -35,7 +35,13 @@ import { useState, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useT } from "@/lib/i18n";
 import { ModuleChip, ResourceTable, useResource, type ResourceColumn } from "../crud";
-import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerFacts,
+  DrawerSection,
+  ResourceDrawer,
+  RouteDrawer,
+  RouteOverlayForm,
+} from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { notify } from "@/components/platform/notify";
@@ -614,21 +620,32 @@ const ADJ_LABEL = {
   unpaid_leave: "console.finance.payroll.adj.unpaidLeave",
 } as const satisfies Record<PayAdjustmentKind, string>;
 
+interface AdjustmentValues {
+  staffId: string | null;
+  kind: string | null;
+  label: string;
+  amountMinor: number | null;
+}
+
+const EMPTY_ADJUSTMENT: AdjustmentValues = {
+  staffId: null,
+  kind: "bonus",
+  label: "",
+  amountMinor: null,
+};
+
 function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup | undefined }) {
   const t = useT();
   const { toastError } = useCommerceToasts();
   const add = useAddPayAdjustment();
-  const [v, setV] = useState<{
-    staffId: string | null;
-    kind: string | null;
-    label: string;
-    amountMinor: number | null;
-  }>({
-    staffId: null,
-    kind: "bonus",
-    label: "",
-    amountMinor: null,
-  });
+  const [v, setV] = useState<AdjustmentValues>(EMPTY_ADJUSTMENT);
+  // Clean = the empty form, or the form as it was reset after an adjustment was added.
+  const [baseline, setBaseline] = useState<AdjustmentValues>(EMPTY_ADJUSTMENT);
+  const isDirty =
+    v.staffId !== baseline.staffId ||
+    v.kind !== baseline.kind ||
+    v.label !== baseline.label ||
+    v.amountMinor !== baseline.amountMinor;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [key, setKey] = useState(newIdempotencyKey);
   const currency = setup?.currency ?? run.net.currency;
@@ -651,14 +668,21 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
         amountMinor: v.amountMinor!,
       });
       notify.success(t("console.finance.payroll.toast.adjustmentAdded"));
-      setV({ staffId: v.staffId, kind: "bonus", label: "", amountMinor: null });
+      const next = { staffId: v.staffId, kind: "bonus", label: "", amountMinor: null };
+      setV(next);
+      setBaseline(next);
       setKey(newIdempotencyKey());
     } catch (err) {
       toastError(err);
     }
   };
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <RouteOverlayForm
+      className="grid gap-3 sm:grid-cols-2"
+      id={`pay-adjustment-${run.id}`}
+      isDirty={isDirty}
+      onSubmit={() => void submit()}
+    >
       <Bound
         error={errors.staffId}
         field={{
@@ -711,7 +735,7 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
           {t("console.finance.payroll.adjForm.submit")}
         </Button>
       </div>
-    </div>
+    </RouteOverlayForm>
   );
 }
 

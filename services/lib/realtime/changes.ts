@@ -1,0 +1,38 @@
+import log from "encore.dev/log";
+
+import type { RecordChangedV1 } from "../../live/events";
+
+/*
+ * Joining live tables from an owner's write path — one line after the write commits:
+ *
+ *   await announce(recordChanged.publish(recordChange(tenantId, row.scopePath, "athlete", row.id, "update")));
+ *
+ * `recordChanged` is the Topic from `live/events.ts` (the only thing imported from there).
+ * The message carries ids only. A failed publish never fails the write: the change is already
+ * committed, and a missed notice only means a table refreshes on its next fetch instead of now.
+ */
+
+export type RecordChangeOp = RecordChangedV1["op"];
+
+/** A `record-changed` v1 message. `tenantId` from AuthData; `scopePath` from the stored row. */
+export function recordChange(
+  tenantId: string,
+  scopePath: string,
+  resource: string,
+  id: string,
+  op: RecordChangeOp,
+  at: Date = new Date(),
+): RecordChangedV1 {
+  return { version: 1, tenantId, scopePath, resource, id, op, at: at.toISOString() };
+}
+
+/** Await a change-notice publish without letting it fail the request. */
+export async function announce(publish: Promise<unknown>): Promise<void> {
+  try {
+    await publish;
+  } catch (e) {
+    log.warn("record-changed publish failed; tables refresh on their next fetch", {
+      error: String(e),
+    });
+  }
+}

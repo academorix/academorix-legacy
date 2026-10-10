@@ -72,8 +72,10 @@ import {
 import { Button, Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useBlocker, useParams } from "react-router";
 
+import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { DISCARD_SPEC } from "@/components/dashboard/drawer";
 import { PageShell } from "@/components/dashboard/layout";
 import { notify } from "@/components/platform/notify";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
@@ -573,6 +575,14 @@ function BoardEditor({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  // In-app navigation (back link, StudioNav, sidebar, browser Back) away from unsaved edits
+  // asks "Discard unsaved changes?" first — beforeunload only covers reload / tab close.
+  const leaving = useRef(false);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty && currentLocation.pathname !== nextLocation.pathname,
+  );
+
   // --- playback ----------------------------------------------------------------------------
   useEffect(() => {
     if (!playing) return;
@@ -852,14 +862,29 @@ function BoardEditor({
     </>
   );
   const conflictDialog = (
-    <ConflictDialog
-      by={presence.lastChange?.by ?? editingOthers(presence)[0] ?? null}
-      isOpen={conflict}
-      noun="board"
-      onCancel={() => void resolveConflict("cancelled")}
-      onOverwrite={() => void resolveConflict("overwritten")}
-      onReload={() => void resolveConflict("reloaded")}
-    />
+    <>
+      <ConflictDialog
+        by={presence.lastChange?.by ?? editingOthers(presence)[0] ?? null}
+        isOpen={conflict}
+        noun="board"
+        onCancel={() => void resolveConflict("cancelled")}
+        onOverwrite={() => void resolveConflict("overwritten")}
+        onReload={() => void resolveConflict("reloaded")}
+      />
+      <ConfirmDialog
+        isOpen={blocker.state === "blocked"}
+        spec={DISCARD_SPEC}
+        onConfirm={() => {
+          leaving.current = true;
+          blocker.proceed?.();
+        }}
+        onOpenChange={(open) => {
+          if (open) return;
+          if (!leaving.current) blocker.reset?.();
+          leaving.current = false;
+        }}
+      />
+    </>
   );
   const headerActions = (
     <div className="flex flex-wrap items-center gap-1.5">

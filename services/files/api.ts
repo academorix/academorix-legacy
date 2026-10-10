@@ -20,7 +20,9 @@ import { getOrm } from "./orm";
  * to the bucket, then calls `completeUpload`: the object must exist with the declared size; the
  * file moves to `scanning` and `file-uploaded` goes out. The scanner (placeholder) marks it
  * `clean`. Downloads: a signed GET URL (5 minutes) for a clean file, to its uploader, the readers
- * its owning service granted, or staff with `documents.manage` for document files.
+ * its owning service granted, or staff with `documents.manage` for document files (`disputes.manage`
+ * for dispute evidence, `cases.manage` for commerce case attachments, `expenses.view` for expense
+ * receipts and finance documents).
  */
 
 const PURPOSES = [
@@ -30,6 +32,16 @@ const PURPOSES = [
   "pickup_photo",
   "template",
   "card_photo",
+  // safety: a staff credential scan, an incident / return-to-play attachment, safeguarding
+  // evidence (read rules in `downloadUrl`).
+  "staff_credential",
+  "incident_attachment",
+  "safeguarding_evidence",
+  "profile_photo",
+  "dispute_evidence",
+  "commerce_attachment",
+  "expense_receipt",
+  "finance_document",
 ] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
@@ -188,8 +200,32 @@ export const downloadUrl = api(
         !!f &&
         (f.uploadedBy === a.userID ||
           f.readers.includes(a.userID) ||
-          (f.purpose === "document" && can(a, "documents.manage", null)));
-      if (!f || !allowed) throw APIError.notFound("file not found");
+          (f.purpose === "document" && can(a, "documents.manage", null)) ||
+          // Commerce staff read the evidence / case attachments of their academy; the family is
+          // granted per note by commerce (`attachFiles` readers) when a note is visible to them.
+          (f.purpose === "dispute_evidence" && can(a, "disputes.manage", null)) ||
+          (f.purpose === "commerce_attachment" && can(a, "cases.manage", null)) ||
+          // Finance staff read expense receipts and vendor / recurring-expense papers (contract,
+          // lease, trade licence); a submitter without expenses.view reads only their own upload.
+          ((f.purpose === "expense_receipt" || f.purpose === "finance_document") &&
+            can(a, "expenses.view", null)) ||
+          // A staff profile photo, once its owner (tenancy's staff record) attached it, is shown
+          // across the academy — rosters, the family app's coach card, the front desk — so any
+          // member of the tenant may read it (`withTenant` above already bounds the tenant).
+          (f.purpose === "profile_photo" && f.ownerId !== null) ||
+          // Safety staff read credential scans and incident / clearance attachments (special
+          // category: the safety service grants no wider reader).
+          ((f.purpose === "staff_credential" || f.purpose === "incident_attachment") &&
+            can(a, "safety.manage", null)));
+      // Safeguarding evidence has no permission bypass, and once attached to a case it stops
+      // answering its uploader: the raiser can't read the case back. Only the readers the safety
+      // service granted (the DSL rota, readers the DSL adds) can.
+      const sealed =
+        !!f &&
+        f.purpose === "safeguarding_evidence" &&
+        f.ownerId !== null &&
+        !f.readers.includes(a.userID);
+      if (!f || !allowed || sealed) throw APIError.notFound("file not found");
       if (f.status !== "clean")
         throw APIError.failedPrecondition(
           f.status === "infected"

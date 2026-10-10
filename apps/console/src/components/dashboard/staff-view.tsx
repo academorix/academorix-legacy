@@ -17,6 +17,8 @@ import { useConsoleList, type StaffRecord } from "./refine";
 import { COACH_TITLES, STAFF_TITLE, initialsOf } from "./labels";
 import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
+import { useT } from "@/lib/i18n";
+import { StaffPhoto } from "./staff/staff-photo";
 import { InitialsAvatar } from "./ui";
 
 const COLUMNS: readonly ResourceColumn<AdminStaffRow>[] = [
@@ -114,6 +116,7 @@ const COLUMNS: readonly ResourceColumn<AdminStaffRow>[] = [
  * same staff records) share this list; `coaches` narrows it to coaching titles.
  */
 export function StaffView({ coaches = false }: { coaches?: boolean }) {
+  const t = useT();
   const list = useConsoleList<StaffRecord>("staff");
   const module: ModuleId = coaches ? "M3" : "M8";
   const data = useMemo(
@@ -198,6 +201,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
             <InitialsAvatar className="size-8" text={initialsOf(selected.staff.displayName)} />
           }
           sections={[
+            { title: t("files.staffPhoto.title"), content: <StaffPhoto row={selected} /> },
             {
               title: "Contact",
               content: (

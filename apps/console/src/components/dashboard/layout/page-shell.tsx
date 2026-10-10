@@ -11,6 +11,8 @@ import { useCallback, useState, type ComponentType, type ReactNode, type SVGProp
 import { useLocation } from "react-router";
 
 import { useMediaQuery } from "../crud/use-media-query";
+import { PageHelpButton, TitleWithHelp } from "../help/page-help";
+import type { PageHelpId } from "../help/registry";
 import { currentNavItem } from "../nav";
 import { useShellChrome } from "./shell-layout";
 import { ViewSegment } from "./view-segment";
@@ -64,6 +66,8 @@ export interface PageShellProps {
   pageId?: string;
   /** document — a back link or breadcrumb above the title. */
   eyebrow?: ReactNode;
+  /** An ⓘ beside the title that opens the page's help drawer (help/registry.ts). */
+  help?: PageHelpId;
   className?: string;
   children: ReactNode;
 }
@@ -257,6 +261,7 @@ function DocumentLayout({
   description,
   actions,
   eyebrow,
+  help,
   className,
   children,
 }: PageShellProps) {
@@ -269,7 +274,9 @@ function DocumentLayout({
         {eyebrow}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="type-title text-[28px] leading-none italic">{title}</h1>
+            <TitleWithHelp help={help}>
+              <h1 className="type-title text-[28px] leading-none italic">{title}</h1>
+            </TitleWithHelp>
             {description ? <p className="type-small mt-2 text-muted">{description}</p> : null}
           </div>
           {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -287,6 +294,7 @@ function ListLayout({
   search,
   filters,
   filterCount,
+  help,
   className,
   children,
 }: PageShellProps) {
@@ -299,7 +307,9 @@ function ListLayout({
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="me-auto min-w-0">
-            <h1 className="type-title truncate text-2xl leading-tight italic">{title}</h1>
+            <TitleWithHelp help={help}>
+              <h1 className="type-title truncate text-2xl leading-tight italic">{title}</h1>
+            </TitleWithHelp>
           </div>
           {search ? <ToolbarSearch className="order-last sm:order-none" search={search} /> : null}
           {filters ? (
@@ -327,6 +337,7 @@ function CanvasLayout({
   dateNav,
   views,
   pageId,
+  help,
   className,
   children,
 }: PageShellProps & { pageId: string }) {
@@ -354,6 +365,7 @@ function CanvasLayout({
             // A custom title (an editable name, a back link) brings its own heading.
             <div className="min-w-0">{title}</div>
           )}
+          {help ? <PageHelpButton className="self-center" page={help} /> : null}
           {description && wide ? (
             <span className="type-small hidden truncate text-muted 2xl:inline">{description}</span>
           ) : null}

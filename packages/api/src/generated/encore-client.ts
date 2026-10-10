@@ -20930,6 +20930,10 @@ export namespace tenancy {
         displayName: string
         title: string
         avatarUrl: string | null
+        /**
+         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         */
+        photoFileId: string | null
         sports: string[]
     }
 
@@ -21044,6 +21048,7 @@ export namespace tenancy {
             this.setScopeLevels = this.setScopeLevels.bind(this)
             this.setSportEnabled = this.setSportEnabled.bind(this)
             this.setSportTerminology = this.setSportTerminology.bind(this)
+            this.setStaffPhoto = this.setStaffPhoto.bind(this)
             this.teamDetail = this.teamDetail.bind(this)
             this.tenantContext = this.tenantContext.bind(this)
             this.tenantTheme = this.tenantTheme.bind(this)
@@ -21903,6 +21908,38 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/sports/${encodeURIComponent(sportKey)}/terminology`, JSON.stringify(body), {headers})
             return await resp.json() as src.TenantSport
+        }
+
+        /**
+         * `PUT /tenancy/staff/:staffId/photo` — set (`fileId`) or remove (`null`) a staff member's profile
+         * photo (owners / admins, `structure.edit`). The file is a `profile_photo` the caller uploaded;
+         * files attaches it to the staff record, which makes it readable across the academy (rosters, the
+         * family app's coach card, the front desk). A second call with the same value is a no-op. The
+         * audit records that the photo changed, never the file id.
+         */
+        public async setStaffPhoto(staffId: string, params: {
+    idempotencyKey: string
+    fileId: string | null
+}): Promise<{
+    staffId: string
+    photoFileId: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileId: params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/staff/${encodeURIComponent(staffId)}/photo`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    staffId: string
+    photoFileId: string | null
+}
         }
 
         /**

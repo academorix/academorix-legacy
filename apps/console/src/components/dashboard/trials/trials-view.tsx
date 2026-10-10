@@ -24,7 +24,13 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { errorMessage } from "../crud";
-import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerFacts,
+  DrawerSection,
+  ResourceDrawer,
+  RouteDrawer,
+  RouteOverlayForm,
+} from "../drawer";
 import { filterToggle, KpiStrip, MetricKpi } from "../analytics";
 import { FilterSelect, ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -465,7 +471,14 @@ export function TrialCandidateRoute() {
             </DrawerSection>
             <DrawerSection title={t("console.enrollment.trials.outcome")}>
               {c.can.decide ? (
-                <div className="space-y-3">
+                // Reports a drafted outcome / note to the drawer, so closing or navigating
+                // away asks "Discard unsaved changes?" first.
+                <RouteOverlayForm
+                  className="space-y-3"
+                  id="trial-outcome"
+                  isDirty={(decision !== null && decision !== c.decision) || note.trim() !== ""}
+                  onSubmit={() => void saveDecision()}
+                >
                   <div
                     aria-label={t("console.enrollment.trials.outcome")}
                     className="flex flex-wrap gap-2"
@@ -507,7 +520,7 @@ export function TrialCandidateRoute() {
                       </Button>
                     </>
                   ) : null}
-                </div>
+                </RouteOverlayForm>
               ) : (
                 <p className="type-small text-muted">
                   {c.decision

@@ -23,7 +23,13 @@ import { useT } from "@/lib/i18n";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { Field } from "../crud/resource-form";
-import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerFacts,
+  DrawerSection,
+  ResourceDrawer,
+  RouteDrawer,
+  RouteOverlayForm,
+} from "../drawer";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   CaseStatusChip,
@@ -375,6 +381,8 @@ function CaseDetail({ id }: { id: string | null }) {
     : !note.trim() && !assignChanged
       ? t("console.care.safety.safeguarding.addNoteError")
       : null;
+  // Unsaved edits: a changed status, assignee, typed note, or a picked (not yet added) reader.
+  const isDirty = target !== null || assignChanged || note.trim() !== "" || Boolean(reader);
   const readerOptions = people.filter((p) => !c.readers.some((r) => r.userId === p.userId));
 
   const save = async () => {
@@ -507,13 +515,11 @@ function CaseDetail({ id }: { id: string | null }) {
         </DrawerSection>
 
         <DrawerSection title={t("console.care.safety.safeguarding.recordUpdate")}>
-          <form
+          <RouteOverlayForm
             className="space-y-4"
             id={formId}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void save();
-            }}
+            isDirty={isDirty}
+            onSubmit={() => void save()}
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field
@@ -571,7 +577,7 @@ function CaseDetail({ id }: { id: string | null }) {
               onBlur={() => undefined}
               onChange={(v) => setNote(typeof v === "string" ? v : "")}
             />
-          </form>
+          </RouteOverlayForm>
         </DrawerSection>
 
         <DrawerSection

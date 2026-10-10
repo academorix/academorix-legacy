@@ -1,0 +1,200 @@
+import { MODULE_KEYS } from "@academorix/api";
+import { useFlag } from "@academorix/api/react";
+import { useTrack } from "@academorix/analytics/react";
+import { isStoryDue, pickStory, type Viewer } from "@academorix/domain";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useLocation, useNavigate } from "react-router";
+
+import { currentNavItem, groupOf } from "@/components/dashboard/nav";
+import { useCanOpen } from "@/lib/access";
+import { moduleOn } from "@/lib/config";
+import { useConsoleSession } from "@/lib/console-session";
+import { runStoryAction, storyActionAvailable } from "@/walkthroughs/actions";
+import type { ConsoleRoleKey, ConsoleStory, ConsoleSurface } from "@/walkthroughs/model";
+import { CONSOLE_STORIES } from "@/walkthroughs/stories";
+import { useConsoleTours } from "@/walkthroughs/use-console-tours";
+
+import { OPEN_HELP_EVENT } from "./events";
+import { StoryDialog, type StoryEnd } from "./story-dialog";
+
+/*
+ * Walkthrough stories on the console (spec 053), behind the `walkthroughs` flag. The provider
+ * (mounted once in the shell) opens a section's story on the first visit, lets the page-title
+ * info button replay it, and records what happened (Seen Record + analytics).
+ *
+ * A visit opens at most one story per page load, never over another dialog, and a story that is
+ * skipped or finished is not shown again until its `version` is bumped.
+ */
+
+export type StoryTrigger = "first_visit" | "info_button" | "settings";
+
+interface StoriesApi {
+  /** The flag is on: the info button and Preferences → Tours show. */
+  enabled: boolean;
+  /** The story that explains `pathname`'s section for this viewer, or null. */
+  storyFor(pathname: string): ConsoleStory | null;
+  open(story: ConsoleStory, trigger: StoryTrigger): void;
+}
+
+const Ctx = createContext<StoriesApi | null>(null);
+
+/** The stories API, or null outside the shell. */
+export const useStories = () => useContext(Ctx);
+
+const sectionOf = (pathname: string): ConsoleSurface | null => {
+  const item = currentNavItem(pathname);
+  return item ? ((groupOf(item.id) ?? item.id) as ConsoleSurface) : null;
+};
+
+const blocked = () =>
+  document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"]') !== null;
+
+export function StoryProvider({ children }: { children: ReactNode }) {
+  const enabled = useFlag("walkthroughs");
+  const tours = useConsoleTours();
+  const canOpen = useCanOpen();
+  const role = useConsoleSession().me?.consoleRole ?? null;
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const track = useTrack();
+  const [active, setActive] = useState<{
+    story: ConsoleStory;
+    trigger: StoryTrigger;
+    startedAt: number;
+  } | null>(null);
+  const shownThisLoad = useRef(false);
+
+  const viewer = (): Viewer<ConsoleRoleKey, ConsoleStory["module"] & string> => ({
+    roles: role ? [role as ConsoleRoleKey] : [],
+    modulesEnabled: new Set(MODULE_KEYS.filter((k) => moduleOn(k))),
+    canOpen,
+    autoplay: tours.autoplay,
+  });
+
+  const storyFor = useCallback(
+    (path: string) => {
+      const section = sectionOf(path);
+      return enabled && section ? pickStory(CONSOLE_STORIES, section, viewer()) : null;
+    },
+    // viewer() reads the live module set on purpose; role / canOpen / autoplay are its inputs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enabled, role, canOpen, tours.autoplay],
+  );
+
+  const open = useCallback(
+    (story: ConsoleStory, trigger: StoryTrigger) => {
+      setActive({ story, trigger, startedAt: Date.now() });
+      track("story_shown", {
+        story_id: story.id,
+        surface: "console",
+        trigger,
+        version: story.version,
+        slide_count: story.slides.length,
+      });
+    },
+    [track],
+  );
+
+  // First visit to a section: open its story once the page has had a moment to settle.
+  const { ready, seen } = tours;
+  useEffect(() => {
+    if (!enabled || !ready || active || shownThisLoad.current) return;
+    const story = storyFor(pathname);
+    if (!story || !isStoryDue(CONSOLE_STORIES, story, viewer(), seen)) return;
+    const timer = window.setTimeout(() => {
+      if (blocked()) return;
+      shownThisLoad.current = true;
+      open(story, "first_visit");
+    }, 900);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, ready, active, pathname, seen, storyFor, open]);
+
+  // Retry a write that failed earlier, whenever the tab comes back to the front.
+  const { sync } = tours;
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void sync();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [sync]);
+
+  const onEnd = (end: StoryEnd) => {
+    if (!active) return;
+    const { story, trigger, startedAt } = active;
+    setActive(null);
+    const completed = end.method === "done" || end.method === "learn" || end.method === "cta";
+    if (end.method === "skip" || end.method === "close" || end.method === "escape")
+      track("story_skipped", {
+        story_id: story.id,
+        surface: "console",
+        trigger,
+        slide_index: end.slideIndex,
+        method: end.method,
+      });
+    else
+      track("story_completed", {
+        story_id: story.id,
+        surface: "console",
+        trigger,
+        version: story.version,
+        seconds: Math.round((Date.now() - startedAt) / 1000),
+      });
+    // A replay of an already-seen version writes nothing (no history or audit noise).
+    if ((tours.seen[story.id]?.version ?? 0) < story.version)
+      void tours.markSeen(story.id, story.version, completed ? "completed" : "skipped");
+
+    // After the dialog has gone, so focus lands on the destination, not on a closing modal.
+    window.setTimeout(() => {
+      if (end.method === "learn")
+        window.dispatchEvent(new CustomEvent(OPEN_HELP_EVENT, { detail: { category: "story" } }));
+      if (end.method !== "cta") return;
+      const cta = story.slides[end.slideIndex]?.cta;
+      if (!cta) return;
+      track("story_cta_tapped", {
+        story_id: story.id,
+        surface: "console",
+        cta_id: cta.id,
+        cta_kind: cta.kind,
+      });
+      if (cta.kind === "route") void navigate(cta.href);
+      else runStoryAction(cta.action, (path) => void navigate(path));
+    }, 0);
+  };
+
+  const api = useMemo<StoriesApi>(() => ({ enabled, storyFor, open }), [enabled, storyFor, open]);
+
+  return (
+    <Ctx.Provider value={api}>
+      {children}
+      {active ? (
+        <StoryDialog
+          key={active.story.id}
+          ctaAvailable={(c) =>
+            c.kind === "route" ? canOpen(c.href) : storyActionAvailable(c.action, canOpen)
+          }
+          story={active.story}
+          onEnd={onEnd}
+          onSlide={(index, advance) =>
+            track("story_slide_viewed", {
+              story_id: active.story.id,
+              surface: "console",
+              slide_index: index,
+              advance,
+            })
+          }
+        />
+      ) : null}
+    </Ctx.Provider>
+  );
+}

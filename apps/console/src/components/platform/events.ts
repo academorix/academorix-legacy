@@ -1,4 +1,10 @@
 /** Window events platform pieces use to ask each other for something (spec 051). */
 
-/** Ask the help panel (HelpButton) to open, wherever it is mounted. */
+/**
+ * Ask the help panel (HelpButton) to open, wherever it is mounted. The optional `detail`
+ * `{ category }` says where the request came from (default "panel"; "story" from a tour).
+ */
 export const OPEN_HELP_EVENT = "academorix:open-help";
+
+/** Ask the shell to open the command center (⌘K). */
+export const OPEN_PALETTE_EVENT = "academorix:open-palette";

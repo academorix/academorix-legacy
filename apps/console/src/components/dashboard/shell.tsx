@@ -67,6 +67,7 @@ import { Pictogram } from "./pictogram";
 import { SETTINGS_ITEMS, settingsItemAllowed } from "./settings/registry";
 import { rememberRoute } from "./settings/settings-shell";
 import { InitialsAvatar } from "./ui";
+import { OPEN_PALETTE_EVENT, StoryProvider } from "@/components/platform";
 import { ShellLayoutProvider, useShellLayoutState } from "./layout/shell-layout";
 import { Wordmark } from "./wordmark";
 
@@ -667,6 +668,13 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     );
   }, [wanted, openAssistant, setParams]);
 
+  // A tour's "open the command center" button (and anything else) asks by event.
+  useEffect(() => {
+    const open = () => setPaletteOpen(true);
+    window.addEventListener(OPEN_PALETTE_EVENT, open);
+    return () => window.removeEventListener(OPEN_PALETTE_EVENT, open);
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -684,6 +692,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
 
   return (
     <TenantLabels>
+      <StoryProvider>
       <ShellLayoutProvider value={layout}>
         <Sidebar.Provider
           collapsible="icon"
@@ -839,6 +848,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
           <AssistantPanel />
         </Sidebar.Provider>
       </ShellLayoutProvider>
+      </StoryProvider>
     </TenantLabels>
   );
 }

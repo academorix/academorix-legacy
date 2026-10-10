@@ -3,7 +3,7 @@
  * `@/components/platform`; a primitive moves to a package only when a second app needs it.
  */
 export { CommandCenter, type CommandCenterProps } from "./command-center/command-center";
-export { OPEN_HELP_EVENT } from "./events";
+export { OPEN_HELP_EVENT, OPEN_PALETTE_EVENT } from "./events";
 export { rememberRecent, readRecents } from "./command-center/recents";
 export { ShortcutsSheet } from "./command-center/shortcuts-sheet";
 export { LanguageMenu } from "./language-menu";
@@ -42,3 +42,5 @@ export {
 } from "@/components/dashboard/analytics/kpi-strip";
 export { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
 export { SummaryTable, type SummaryColumn } from "./summary-table";
+export { StoryProvider, useStories, type StoryTrigger } from "./story-host";
+export { StoryInfoButton } from "./story-info-button";

@@ -196,8 +196,44 @@ export const ACADEMORIX_EVENTS = defineEvents({
   },
   help_opened: {
     route: p.path(),
-    category: p.enum(["panel", "settings", "profile"]),
+    category: p.enum(["panel", "settings", "profile", "story"]),
   },
+  // --- walkthrough stories (spec 053): coded ids and enums only, no role, no person -------
+  story_shown: {
+    story_id: p.label(),
+    surface: p.enum(["console", "mobile"]),
+    trigger: p.enum(["first_visit", "info_button", "settings"]),
+    version: p.number(),
+    slide_count: p.number(),
+  },
+  story_slide_viewed: {
+    story_id: p.label(),
+    surface: p.enum(["console", "mobile"]),
+    slide_index: p.number(),
+    advance: p.enum(["auto", "tap", "swipe", "key", "button", "a11y"]),
+  },
+  story_completed: {
+    story_id: p.label(),
+    surface: p.enum(["console", "mobile"]),
+    trigger: p.enum(["first_visit", "info_button", "settings"]),
+    version: p.number(),
+    seconds: p.number(),
+  },
+  story_skipped: {
+    story_id: p.label(),
+    surface: p.enum(["console", "mobile"]),
+    trigger: p.enum(["first_visit", "info_button", "settings"]),
+    slide_index: p.number(),
+    method: p.enum(["skip", "close", "escape", "backdrop", "swipe_down"]),
+  },
+  story_cta_tapped: {
+    story_id: p.label(),
+    surface: p.enum(["console", "mobile"]),
+    cta_id: p.label(),
+    cta_kind: p.enum(["route", "action"]),
+  },
+  tours_reset: { surface: p.enum(["console", "mobile"]), scope: p.enum(["all", "one"]) },
+  tours_autoplay_changed: { surface: p.enum(["console", "mobile"]), enabled: p.boolean() },
   help_ticket: {
     route: p.path(),
     category: p.enum(["question", "problem", "billing", "account", "feature_request", "other"]),

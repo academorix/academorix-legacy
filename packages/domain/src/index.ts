@@ -38,3 +38,4 @@ export * from "./signup";
 export * from "./assistant";
 export * from "./onboarding";
 export * from "./marketing";
+export * from "./walkthroughs";

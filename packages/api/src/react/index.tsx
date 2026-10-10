@@ -455,3 +455,4 @@ export * from "./onboarding";
 
 // Identity (account deletion)
 export * from "./identity";
+export * from "./tours";

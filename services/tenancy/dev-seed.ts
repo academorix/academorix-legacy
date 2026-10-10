@@ -254,7 +254,12 @@ export async function seedDemoTenancy(
         const consoleRole = world.consoleRoles.get(u.id) ?? null;
         const staff = world.staff.find((s) => s.userId === u.id);
         if (!personas.length && !consoleRole && !staff) continue;
-        await identity.addMembership({ userId, tenantId, personas: [...personas] });
+        await identity.addMembership({
+          userId,
+          tenantId,
+          personas: [...personas],
+          requireVerified: false,
+        });
         // A coach's console access is their team grants (below) — never a tenant-wide grant,
         // which would put every team inside their `own-teams` reach.
         if (consoleRole && !isTeamScopedConsoleRole(consoleRole)) {
@@ -281,7 +286,12 @@ export async function seedDemoTenancy(
       for (const m of world.tenancy.memberships.filter((x) => x.tenantId === seedTenant.id)) {
         const userId = userIds.get(m.userId);
         if (!userId) continue;
-        await identity.addMembership({ userId, tenantId, personas: [...m.personas] });
+        await identity.addMembership({
+          userId,
+          tenantId,
+          personas: [...m.personas],
+          requireVerified: false,
+        });
         for (const g of m.grants) await give(userId, g.role, g.scopePath);
       }
     }
@@ -389,7 +399,12 @@ export const seedTestAcademy = api(
     });
     for (const n of nodes) await publishScope(t.tenantId, n, "created");
 
-    await identity.addMembership({ userId: owner.userId, tenantId: t.tenantId, personas: [] });
+    await identity.addMembership({
+      userId: owner.userId,
+      tenantId: t.tenantId,
+      personas: [],
+      requireVerified: false,
+    });
     const seeder = authAs({
       tenantID: t.tenantId,
       grants: [grant("owner", t.rootPath)],

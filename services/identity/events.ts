@@ -36,3 +36,19 @@ export interface AccountErasedV1 {
 export const accountErased = new Topic<AccountErasedV1>("account-erased", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `identity.email-verified` v1 — an invitee proved their address; one message per academy whose
+ * `pending` membership just became active. People then grants the guardian access it held back.
+ */
+export interface EmailVerifiedV1 {
+  version: 1;
+  dedupeKey: string;
+  userId: string;
+  tenantId: string;
+  occurredAt: string;
+}
+
+export const emailVerified = new Topic<EmailVerifiedV1>("email-verified", {
+  deliveryGuarantee: "at-least-once",
+});

@@ -156,6 +156,7 @@ export const STRINGS: Record<string, string> = {
     "AI для тех, кто тренирует детей. Запишитесь, чтобы узнать первыми.",
   "Six weeks out, one calendar and a plan families can read.":
     "За шесть недель — один календарь и план, понятный семьям.",
+  "Delete account": "Удалить аккаунт",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

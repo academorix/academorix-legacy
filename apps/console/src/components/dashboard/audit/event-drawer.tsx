@@ -5,7 +5,6 @@ import { Eye, Lock } from "@gravity-ui/icons";
 import { Button, Chip, Input, Label, TextField } from "@heroui/react";
 import { SummaryTable } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
-import { clsx } from "clsx";
 import { useState } from "react";
 
 import { useT } from "@/lib/i18n";

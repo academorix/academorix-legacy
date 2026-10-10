@@ -241,7 +241,7 @@ first (§12, §98); never invent a pattern per page.**
 ### Phase 1 — Foundation (§3–§18, §81–§85)
 
 - [x] 1.1–1.4 Preferences (density, sidebar, date/time format, timezone, language in the header) — §4–§5
-- [x] 1.5 Sidebar preference + ⌘B — §3.2 · open: rail tooltip audit
+- [x] 1.5 Sidebar preference + ⌘B — §3.2 · rail tooltip audit: `platform-rail.spec.ts` (hover tooltips pass; keyboard-focus tooltip is a known gap, see TESTING.md)
 - [x] 1.6 Breadcrumbs — §4
 - [x] 1.7 Command center (Recent, Create, Commands, Help, Shortcuts) — §6 · "Search" group waits for 2.4
 - [x] 1.8 Nav page kinds + create entries — §2 (GLM)
@@ -252,7 +252,7 @@ first (§12, §98); never invent a pattern per page.**
 - [x] 1.13 `notify` (toast policy) — §82
 - [x] 1.14 Page header + KPI group — §8
 - [x] 1.15 `check-platform` ratchet (no new toast/table/hex outside the platform) — §98
-- [~] 1.16 Platform e2e (`tests/e2e/console/platform.spec.ts`) — needs `encore run` + seed
+- [~] 1.16 Platform e2e — runnable against `encore run` + seed (`pnpm --filter @academorix/e2e e2e:platform`); `platform-a11y.spec.ts` (axe, light/dark × ltr/rtl) and `platform-rail.spec.ts` green; `platform.spec.ts` stays red until X.1–X.10 (shell, header, tables) merge
 - [ ] 1.17 Phase 1 gate: `pnpm verify`, e2e green, checklist, screenshots light/dark/RTL/phone — C + Y sign-off
 - [ ] Drawer stack audit against §15–§16 (back, tabs/steps, widths sm–full, Escape, unsaved-change) — partly covered by #60
 - [ ] Forms per §18 (searchable selects done #56; server-error mapping, preserved input audit)

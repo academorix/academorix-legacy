@@ -107,6 +107,20 @@ Writes persist in the local database. Specs use unique names, and sign-up create
 reruns work; `parent-pay-invoice` consumes an open invoice, so re-seed (or issue one with `02-owner-invoice`) before a
 rerun. Run with `--workers=2` if the local backend is slow.
 
+### Console platform gate (spec 051 1.16, 1.5)
+
+```bash
+cd services && encore run                                    # terminal 1, seeded (see Credentials)
+ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/e2e e2e:platform   # builds + serves the console on :4200
+```
+
+`platform.spec.ts` (shell, preferences, ⌘K, shortcuts, table page size), `platform-a11y.spec.ts` (axe on ten
+top-level routes × light/dark × LTR/RTL; fails on any critical violation, `A11Y_FAIL_ON_VIOLATION=1` also on serious)
+and `platform-rail.spec.ts` (rail row names + hover tooltips, EN and AR). Local-only auth origins `:4200` / `:4201`
+are trusted by the dev backend (`services/identity/better-auth.ts`, `services/encore.app`) so the preview build can
+sign in. `E2E_CONSOLE_DEV=1` serves `vite dev` on :4201 instead (slow under load). Known gap pinned with
+`test.fail()`: a keyboard-focused rail item shows no tooltip.
+
 ## What a pass means
 
 - **Journeys:** every spec green or deliberately skipped with a printed reason; no skip because the seed was missing

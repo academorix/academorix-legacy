@@ -3,7 +3,7 @@
  *
  * Every word the landing renders is authored in Sanity and reaches components through the
  * loader (`lib/marketing/content/index.ts`: getPage / getAll / getNavigation / getSiteSettings).
- * The snapshot (`content/local.ts`, `content/docs/*`, `content/navigation.ts`, `content/ar/*`,
+ * The snapshot (`content/local.ts`, `content/docs/*`, `content/navigation.ts`, `content/ar/*`, `content/ru/*`,
  * `content/library/*`)
  * exists only so the loader can fall back and the Studio seed can build its NDJSON. A component
  * importing it directly would render text that editing in Sanity cannot change — the bug this
@@ -36,9 +36,9 @@ const ALLOWED = new Set([
   resolve(APPS, "studio", "scripts", "case-study-drafts.ts"),
 ]);
 
-/** `content/local`, `content/docs/…`, `content/navigation`, `content/ar/…`, `content/library/…` — by alias or relative path. */
+/** `content/local`, `content/docs/…`, `content/navigation`, `content/ar/…`, `content/ru/…`, `content/library/…` — by alias or relative path. */
 const SNAPSHOT =
-  /(?:^|\/)content\/(?:local|docs(?:\/[\w-]+)?|navigation|ar(?:\/[\w-]+)?|library(?:\/[\w-]+)?)(?:\.[jt]sx?)?$/;
+  /(?:^|\/)content\/(?:local|docs(?:\/[\w-]+)?|navigation|ar(?:\/[\w-]+)?|ru(?:\/[\w-]+)?|library(?:\/[\w-]+)?)(?:\.[jt]sx?)?$/;
 const IMPORT =
   /(?:import|export)\s[^'"]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|require\(\s*["']([^"']+)["']\s*\)/g;
 
@@ -87,6 +87,7 @@ test("the guard recognises snapshot imports", () => {
     "@/lib/marketing/content/docs/pricing",
     "@/lib/marketing/content/local",
     "../lib/marketing/content/ar",
+    "../lib/marketing/content/ru/legal",
     "../lib/marketing/content/navigation.ts",
     "@/lib/marketing/content/library",
     "@/lib/marketing/content/library/posts",

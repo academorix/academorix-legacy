@@ -18,5 +18,6 @@ export const previewOrigin = process.env.SANITY_STUDIO_PREVIEW_ORIGIN || "http:/
 export const LANGUAGES = [
   { id: "en", title: "English" },
   { id: "ar", title: "العربية (Arabic)" },
+  { id: "ru", title: "Русский (Russian)" },
 ] as const;
 export const BASE_LANGUAGE = "en";

@@ -41,9 +41,19 @@ const FONT_FILES: { file: string; name: string; weight: Weight; style?: "italic"
   { file: "Changa-ExtraBold.ttf", name: "Changa", weight: 800 },
   { file: "Tajawal-Medium.ttf", name: "Tajawal", weight: 500 },
   { file: "Tajawal-Bold.ttf", name: "Tajawal", weight: 700 },
+  // Cyrillic fallback after Barlow (Barlow has none), as on the site: ACADEMORIX_CYRILLIC_FALLBACK.
+  {
+    file: "RobotoCondensed-ExtraBoldItalic.ttf",
+    name: "Roboto Condensed",
+    weight: 800,
+    style: "italic",
+  },
+  { file: "Roboto-Medium.ttf", name: "Roboto", weight: 500 },
+  { file: "Roboto-Bold.ttf", name: "Roboto", weight: 700 },
 ];
 
 const ARABIC_FAMILIES = new Set(["Changa", "Tajawal"]);
+const CYRILLIC_FAMILIES = new Set(["Roboto Condensed", "Roboto"]);
 
 const svgUri = (svg: string) => {
   let bin = "";
@@ -72,7 +82,10 @@ function bytesOf(b64: string): ArrayBuffer {
 }
 
 function load(locale: Locale): OgAssets {
-  const wanted = FONT_FILES.filter((f) => locale === "ar" || !ARABIC_FAMILIES.has(f.name));
+  // Arabic faces only on /ar; the Cyrillic fallback everywhere else (Latin text never uses it).
+  const wanted = FONT_FILES.filter((f) =>
+    locale === "ar" ? !CYRILLIC_FAMILIES.has(f.name) : !ARABIC_FAMILIES.has(f.name),
+  );
   const wordmark = OG_SVG[`wordmark-${locale === "ar" ? "ar" : "en"}-dark.svg`]!;
   const pattern = OG_SVG["slash-field-night.svg"]!;
   return {

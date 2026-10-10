@@ -23,6 +23,9 @@ const FONT_FILES = [
   "Changa-ExtraBold.ttf",
   "Tajawal-Medium.ttf",
   "Tajawal-Bold.ttf",
+  "RobotoCondensed-ExtraBoldItalic.ttf",
+  "Roboto-Medium.ttf",
+  "Roboto-Bold.ttf",
 ];
 const SVGS = {
   "wordmark-en-dark.svg": join(BRAND, "logos", "wordmark-en-dark.svg"),

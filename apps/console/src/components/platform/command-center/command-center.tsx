@@ -1,322 +1,312 @@
+import type { SearchHit } from "@academorix/api";
+import { useEntitySearch, MIN_SEARCH_LENGTH } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
-import {
-  ArrowRightFromSquare,
-  CircleQuestion,
-  ClockArrowRotateLeft,
-  Gear,
-  Keyboard,
-  LayoutSideContentLeft,
-  Magnifier,
-  Moon,
-  Plus,
-  LayoutRows3,
-  Sparkles,
-} from "@gravity-ui/icons";
+import { useActiveScope, useScopeLabel } from "@academorix/tenancy";
+import { Cube, FileText, MapPin, Person, Persons, Magnifier } from "@gravity-ui/icons";
 import { Kbd } from "@heroui/react";
-import { Command } from "@heroui-pro/react/command";
-import { useMemo, type ReactNode } from "react";
+import { Command as CommandUi } from "@heroui-pro/react/command";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
-import { useAssistant } from "@/components/dashboard/assistant";
-import { MODULES, NAV, NAV_ITEMS, type NavItem } from "@/components/dashboard/nav";
-import { Pictogram } from "@/components/dashboard/pictogram";
-import { SETTINGS_ITEMS, settingsItemAllowed } from "@/components/dashboard/settings/registry";
+import { useDebounced } from "@/components/dashboard/filters";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
-import { useLabel, useT } from "@/lib/i18n";
-import { useTheme } from "@/lib/theme";
+import { useT } from "@/lib/i18n";
 
-import { OPEN_HELP_EVENT } from "../events";
-import { usePreferences, type Density } from "../preferences";
-import { readRecents } from "./recents";
+import { readFrequent, readRecents, rememberFrequent, topFrequent } from "./recents";
+import {
+  usePageCommandGroups,
+  type Command,
+  type CommandGroup,
+  type CommandShortcut,
+} from "./registry";
+import { useBuiltInCommands, type BuiltInHandlers } from "./use-commands";
 
 /*
- * The command center (spec 051 D7, plan §6): ⌘K / Ctrl+K from anywhere. Groups, in order:
- * Recent · Create · the nav sections · Settings · Commands · Help. Entity search (§93 "Global
- * search") is Phase 2 (task 2.4); nothing server-side exists for it yet.
+ * The command center (spec 051 D7, spec 056 §3, X.5): ⌘K / Ctrl+K from anywhere. Raycast-like:
+ * contextual commands of the open page first, then Recent and Frequent (empty input), live
+ * entity search (athletes, guardians, teams, documents from the server; branches from the
+ * caller's scope tree), Create, the nav sections, Settings, Actions and Help. Everything is a
+ * typed `Command` (./registry), so the same list can be offered to the assistant.
  */
 
-const NEXT_DENSITY: Record<Density, Density> = {
-  comfortable: "compact",
-  compact: "dense",
-  dense: "comfortable",
-};
-
-export interface CommandCenterProps {
+export interface CommandCenterProps extends BuiltInHandlers {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  onOpenPreferences: () => void;
-  onOpenShortcuts: () => void;
-  onToggleSidebar: () => void;
 }
 
-function Shortcut({ children }: { children: ReactNode }) {
-  return <Kbd className="ms-auto">{children}</Kbd>;
+/** Entity rows come from the server already matched: the list's own filter must not drop them. */
+const ALWAYS = "\u0001";
+const contains = (text: string, input: string) =>
+  text.startsWith(ALWAYS) || text.toLowerCase().includes(input.trim().toLowerCase());
+
+const GROUP_ORDER: readonly CommandGroup[] = ["create", "navigate", "settings", "action", "help"];
+
+function Shortcut({ shortcut }: { shortcut: CommandShortcut }) {
+  return (
+    <Kbd className="ms-auto">
+      {shortcut.mod ? <Kbd.Abbr keyValue="command" /> : null}
+      <Kbd.Content>{shortcut.key}</Kbd.Content>
+    </Kbd>
+  );
 }
 
-export function CommandCenter({
-  isOpen,
-  onOpenChange,
-  onOpenPreferences,
-  onOpenShortcuts,
-  onToggleSidebar,
-}: CommandCenterProps) {
+const ENTITY_ICON: Record<SearchHit["kind"], ReactNode> = {
+  athlete: <Person aria-hidden className="size-4 shrink-0 text-muted" />,
+  guardian: <Persons aria-hidden className="size-4 shrink-0 text-muted" />,
+  team: <Cube aria-hidden className="size-4 shrink-0 text-muted" />,
+  document: <FileText aria-hidden className="size-4 shrink-0 text-muted" />,
+};
+
+function hitHref(h: SearchHit): string {
+  switch (h.kind) {
+    case "athlete":
+      return `/athletes/${h.id}`;
+    case "guardian":
+      return `/athletes/${h.athleteId}?tab=guardians`;
+    case "document":
+      return `/athletes/${h.athleteId}?tab=documents`;
+    case "team":
+      return `/teams/rosters?team=${h.id}`;
+  }
+}
+
+export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCenterProps) {
   const navigate = useNavigate();
   const track = useTrack();
   const t = useT();
-  const label = useLabel();
   const canOpen = useCanOpen();
-  const assistant = useAssistant();
-  const { me, signOut } = useConsoleSession();
-  const { resolvedTheme, setTheme, modeLocked } = useTheme();
-  const { prefs, setPreference } = usePreferences();
+  const scopeLabel = useScopeLabel();
+  const { me } = useConsoleSession();
+  const { options: scopeOptions, setScope } = useActiveScope();
+  const pageGroups = usePageCommandGroups();
+  const { commands, navHeadings } = useBuiltInCommands(handlers);
   const userId = me?.user.id ?? null;
 
-  // One palette group per nav group (top-level links share "Console"), headings translated.
-  const groups = useMemo(() => {
-    const m = new Map<string, { heading: string; items: NavItem[] }>();
-    for (const e of NAV) {
-      const key = e.kind === "link" ? "" : e.id;
-      const heading =
-        e.kind === "link" ? t("console.palette.console") : label("nav.group", e.id, e.label);
-      const g = m.get(key) ?? { heading, items: [] };
-      g.items.push(...(e.kind === "link" ? [e] : e.items).filter((i) => canOpen(i.href)));
-      m.set(key, g);
-    }
-    return [...m.values()].filter((g) => g.items.length);
-  }, [t, label, canOpen]);
+  const [input, setInput] = useState("");
+  useEffect(() => {
+    if (!isOpen) setInput("");
+  }, [isOpen]);
+  const term = useDebounced(input.trim(), 250);
+  const searching = input.trim().length >= MIN_SEARCH_LENGTH;
+  const entities = useEntitySearch(term, isOpen && canOpen("/athletes"));
 
-  // Recent is read when the palette opens (it changes on every navigation).
+  // Recent and Frequent are read when the palette opens (they change on every run).
+  const [stamp, setStamp] = useState(0);
+  const byId = useMemo(() => new Map(commands.map((c) => [c.id, c])), [commands]);
   const recents = useMemo(
     () =>
       isOpen
         ? readRecents(userId)
-            .map((id) => NAV_ITEMS.find((i) => i.id === id))
-            .filter((i): i is (typeof NAV_ITEMS)[number] => !!i && canOpen(i.href))
+            .map((id) => byId.get(`nav.${id}`))
+            .filter((c): c is Command => !!c)
             .slice(0, 5)
         : [],
-    [isOpen, userId, canOpen],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `stamp` re-reads after a run
+    [isOpen, userId, byId, stamp],
   );
-  const creates = NAV_ITEMS.filter(
-    (i): i is (typeof NAV_ITEMS)[number] & { create: NonNullable<NavItem["create"]> } =>
-      i.create !== undefined && canOpen(i.create.href),
-  );
-  const role = me?.consoleRole ?? null;
-  const settingsItems = SETTINGS_ITEMS.filter(
-    (i) => canOpen(`/settings/${i.id}`) && settingsItemAllowed(i, role),
-  );
+  const frequent = useMemo(() => {
+    if (!isOpen) return [];
+    const recentIds = new Set(recents.map((c) => c.id));
+    return topFrequent(readFrequent(userId), 8)
+      .map((id) => byId.get(id))
+      .filter((c): c is Command => !!c && !recentIds.has(c.id))
+      .slice(0, 4);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `stamp` re-reads after a run
+  }, [isOpen, userId, byId, recents, stamp]);
 
-  const go = (href: string, target: string) => {
-    track("click", { target, area: "palette", href });
-    onOpenChange(false);
-    void navigate(href);
-  };
+  // Entities: server hits plus the branches the caller is granted (a view-scope switch).
+  const hits = useMemo<Command[]>(() => {
+    if (!searching) return [];
+    const needle = input.trim().toLowerCase();
+    const branches = scopeOptions
+      .filter((o) => o.id && o.level === "branch" && o.label.toLowerCase().includes(needle))
+      .slice(0, 5)
+      .map<Command>((o) => ({
+        id: `entity.branch.${o.id}`,
+        title: o.label,
+        description: t("console.palette.entity.switchBranch", { name: o.label }),
+        group: "navigate",
+        hint: o.context ?? undefined,
+        icon: <MapPin aria-hidden className="size-4 shrink-0 text-muted" />,
+        run: () => setScope(o.id),
+      }));
+    const server = (term === input.trim() ? (entities.data ?? []) : []).map<Command>((h) => ({
+      id: `entity.${h.kind}.${h.id}`,
+      title: h.title,
+      description: h.subtitle ?? undefined,
+      group: "navigate",
+      hint:
+        h.kind === "athlete" && h.subtitle
+          ? t.dynamic(`console.athletes.status.${h.subtitle}`, h.subtitle)
+          : (h.subtitle ?? undefined),
+      icon: ENTITY_ICON[h.kind],
+      run: () => void navigate(hitHref(h)),
+    }));
+    return [...server, ...branches];
+  }, [searching, input, term, entities.data, scopeOptions, setScope, navigate, t]);
 
-  const run = (key: string) => {
-    const [kind, id = ""] = key.split(":");
-    switch (kind) {
-      case "nav":
-      case "recent": {
-        const href = NAV_ITEMS.find((i) => i.id === id)?.href;
-        if (href) go(href, `nav.${id}`);
-        return;
-      }
-      case "create": {
-        const href = NAV_ITEMS.find((i) => i.id === id)?.create?.href;
-        if (href) go(href, `create.${id}`);
-        return;
-      }
-      case "settings":
-        go(`/settings/${id}`, `nav.settings.${id}`);
-        return;
+  const entityHeadings: [string, string][] = [
+    ["athlete", t("console.palette.entity.athlete")],
+    ["guardian", t("console.palette.entity.guardian")],
+    ["team", t("console.palette.entity.team")],
+    ["document", t("console.palette.entity.document")],
+    ["branch", scopeLabel("branch", { plural: true })],
+  ];
+
+  const run = (key: string, source: Map<string, Command>) => {
+    const c = source.get(key);
+    if (!c) return;
+    const entity = c.id.startsWith("entity.");
+    track("click", {
+      target: entity ? `palette.${c.id.split(".")[1]}` : `palette.${c.id}`,
+      area: "palette",
+    });
+    if (!entity) {
+      rememberFrequent(userId, c.id);
+      setStamp((s) => s + 1);
     }
     onOpenChange(false);
-    if (key === "assistant") assistant.open();
-    if (key === "cmd:theme") setTheme(resolvedTheme === "dark" ? "light" : "dark");
-    if (key === "cmd:density") setPreference("density", NEXT_DENSITY[prefs.density]);
-    if (key === "cmd:sidebar") onToggleSidebar();
-    if (key === "cmd:preferences") onOpenPreferences();
-    if (key === "cmd:shortcuts") onOpenShortcuts();
-    if (key === "cmd:help") window.dispatchEvent(new Event(OPEN_HELP_EVENT));
-    if (key === "cmd:signOut")
-      void signOut().then(() => navigate("/signed-out", { replace: true }));
+    c.run();
   };
 
-  const navRow = (i: NavItem, id: string, heading: string) => (
-    <Command.Item
-      key={id}
-      id={id}
-      textValue={[label("nav.item", i.id, i.label), heading, i.label, ...(i.keywords ?? [])].join(
-        " ",
-      )}
-    >
-      <Pictogram className="shrink-0 text-muted" name={i.pictogram} size={16} />
-      <span className="flex-1 truncate">{label("nav.item", i.id, i.label)}</span>
-      {i.status === "soon" ? (
-        <span className="type-small text-muted">{t("common.comingSoon")}</span>
-      ) : i.status !== "live" ? (
-        <span className="type-small text-muted tabular-nums">
-          {i.status === "planned"
-            ? t("console.palette.planned", { module: MODULES[i.module].label })
-            : MODULES[i.module].label}
-        </span>
-      ) : null}
-    </Command.Item>
-  );
-
-  const command = (id: string, text: string, icon: ReactNode, kbd?: ReactNode, disabled = false) =>
-    disabled ? null : (
-      <Command.Item key={id} id={id} textValue={text}>
-        {icon}
-        <span className="flex-1 truncate">{text}</span>
-        {kbd}
-      </Command.Item>
+  // One lookup for everything rendered; the item id is `<section>:<command id>`.
+  const lookup = new Map<string, Command>();
+  const row = (section: string, c: Command, extra = "") => {
+    const key = `${section}:${c.id}`;
+    lookup.set(key, c);
+    return (
+      <CommandUi.Item
+        key={key}
+        id={key}
+        textValue={`${extra}${c.title} ${[...(c.keywords ?? []), c.description ?? ""].join(" ")}`}
+      >
+        {c.icon}
+        <span className="flex-1 truncate">{c.title}</span>
+        {c.hint ? <span className="type-small truncate text-muted">{c.hint}</span> : null}
+        {c.shortcut ? <Shortcut shortcut={c.shortcut} /> : null}
+      </CommandUi.Item>
     );
+  };
+  const group = (heading: string, section: string, list: readonly Command[], extra = "") =>
+    list.length ? (
+      <CommandUi.Group key={section} heading={heading}>
+        {list.map((c) => row(section, c, extra))}
+      </CommandUi.Group>
+    ) : null;
 
-  const icon = "size-4 shrink-0 text-muted";
+  const groupHeading: Record<CommandGroup, string> = {
+    page: "",
+    create: t("console.palette.create"),
+    navigate: "",
+    settings: t("console.palette.settings"),
+    action: t("console.palette.commands"),
+    help: t("console.palette.help"),
+  };
+
   return (
-    <Command>
-      <Command.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-        <Command.Container>
-          <Command.Dialog aria-label={t("console.palette.dialog")}>
-            <Command.InputGroup aria-label={t("console.palette.search")}>
-              <Command.InputGroup.Prefix>
+    <CommandUi>
+      <CommandUi.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
+        <CommandUi.Container>
+          <CommandUi.Dialog
+            aria-label={t("console.palette.dialog")}
+            filter={contains}
+            inputValue={input}
+            onInputChange={setInput}
+          >
+            <CommandUi.InputGroup aria-label={t("console.palette.search")}>
+              <CommandUi.InputGroup.Prefix>
                 <Magnifier aria-hidden className="size-4 text-muted" />
-              </Command.InputGroup.Prefix>
-              <Command.InputGroup.Input placeholder={t("console.palette.placeholder")} />
-              <Command.InputGroup.ClearButton />
-            </Command.InputGroup>
-            <Command.List
+              </CommandUi.InputGroup.Prefix>
+              <CommandUi.InputGroup.Input placeholder={t("console.palette.placeholder")} />
+              <CommandUi.InputGroup.ClearButton />
+            </CommandUi.InputGroup>
+            <CommandUi.List
               aria-label={t("console.palette.sections")}
-              renderEmptyState={() => t("console.palette.empty")}
-              onAction={(key) => run(String(key))}
+              renderEmptyState={() =>
+                entities.isFetching && searching
+                  ? t("console.palette.searching")
+                  : t("console.palette.empty")
+              }
+              onAction={(key) => run(String(key), lookup)}
             >
-              {recents.length ? (
-                <Command.Group heading={t("console.palette.recent")}>
-                  {recents.map((i) => (
-                    <Command.Item
-                      key={`recent:${i.id}`}
-                      id={`recent:${i.id}`}
-                      textValue={`${t("console.palette.recent")} ${label("nav.item", i.id, i.label)}`}
-                    >
-                      <ClockArrowRotateLeft aria-hidden className={icon} />
-                      <span className="flex-1 truncate">{label("nav.item", i.id, i.label)}</span>
-                    </Command.Item>
-                  ))}
-                </Command.Group>
+              {pageGroups.map((g, i) => group(g.heading, `page${i}`, g.commands))}
+              {!input ? (
+                <>
+                  {recents.length ? (
+                    <CommandUi.Group heading={t("console.palette.recent")}>
+                      {recents.map((c) => row("recent", c, `${t("console.palette.recent")} `))}
+                    </CommandUi.Group>
+                  ) : null}
+                  {frequent.length ? (
+                    <CommandUi.Group heading={t("console.palette.frequent")}>
+                      {frequent.map((c) => row("frequent", c, `${t("console.palette.frequent")} `))}
+                    </CommandUi.Group>
+                  ) : null}
+                </>
               ) : null}
-              {creates.length ? (
-                <Command.Group heading={t("console.palette.create")}>
-                  {creates.map((i) => {
-                    const text = t.dynamic(`nav.create.${i.id}`, i.create.label);
-                    return (
-                      <Command.Item
-                        key={`create:${i.id}`}
-                        id={`create:${i.id}`}
-                        textValue={`${t("console.palette.create")} ${text} ${i.label}`}
-                      >
-                        <Plus aria-hidden className={icon} />
-                        <span className="flex-1 truncate">{text}</span>
-                      </Command.Item>
-                    );
-                  })}
-                </Command.Group>
-              ) : null}
-              {groups.map(({ heading, items }) => (
-                <Command.Group key={heading} heading={heading}>
-                  {items.map((i) => navRow(i, `nav:${i.id}`, heading))}
-                </Command.Group>
-              ))}
-              {settingsItems.length ? (
-                <Command.Group heading={t("console.palette.settings")}>
-                  {settingsItems.map((i) => (
-                    <Command.Item
-                      key={i.id}
-                      id={`settings:${i.id}`}
-                      textValue={[
-                        t("console.palette.settings"),
-                        label("settings.item", i.id, i.label),
-                        i.label,
-                        i.description,
-                        ...(i.keywords ?? []),
-                      ].join(" ")}
-                    >
-                      <i.icon aria-hidden className={icon} />
-                      <span className="flex-1 truncate">
-                        {label("settings.item", i.id, i.label)}
-                      </span>
-                      <span className="type-small text-muted">
-                        {i.level === "tenant" ? t("scope.academy.one") : t("scope.branch.one")}
-                      </span>
-                    </Command.Item>
-                  ))}
-                </Command.Group>
-              ) : null}
-              <Command.Group heading={t("console.palette.commands")}>
-                {[
-                  command(
-                    "assistant",
-                    t("console.palette.askAssistant"),
-                    <Sparkles aria-hidden className="size-4 shrink-0 text-(--mark)" />,
-                    <Shortcut>
-                      <Kbd.Abbr keyValue="command" />
-                      <Kbd.Content>J</Kbd.Content>
-                    </Shortcut>,
-                  ),
-                  command(
-                    "cmd:preferences",
-                    t("console.palette.cmd.preferences"),
-                    <Gear aria-hidden className={icon} />,
-                  ),
-                  command(
-                    "cmd:theme",
-                    t("console.palette.cmd.theme"),
-                    <Moon aria-hidden className={icon} />,
-                    undefined,
-                    modeLocked,
-                  ),
-                  command(
-                    "cmd:density",
-                    `${t("console.palette.cmd.density")} · ${t.dynamic(`setting.option.density.${NEXT_DENSITY[prefs.density]}`, NEXT_DENSITY[prefs.density])}`,
-                    <LayoutRows3 aria-hidden className={icon} />,
-                  ),
-                  command(
-                    "cmd:sidebar",
-                    t("console.palette.cmd.sidebar"),
-                    <LayoutSideContentLeft aria-hidden className={icon} />,
-                    <Shortcut>
-                      <Kbd.Abbr keyValue="command" />
-                      <Kbd.Content>B</Kbd.Content>
-                    </Shortcut>,
-                  ),
-                  command(
-                    "cmd:signOut",
-                    t("console.palette.cmd.signOut"),
-                    <ArrowRightFromSquare aria-hidden className={`${icon} rtl:-scale-x-100`} />,
-                  ),
-                ]}
-              </Command.Group>
-              <Command.Group heading={t("console.palette.help")}>
-                {[
-                  command(
-                    "cmd:help",
-                    t("console.palette.cmd.helpCenter"),
-                    <CircleQuestion aria-hidden className={icon} />,
-                  ),
-                  command(
-                    "cmd:shortcuts",
-                    t("console.palette.cmd.shortcuts"),
-                    <Keyboard aria-hidden className={icon} />,
-                    <Shortcut>
-                      <Kbd.Content>?</Kbd.Content>
-                    </Shortcut>,
-                  ),
-                ]}
-              </Command.Group>
-            </Command.List>
-          </Command.Dialog>
-        </Command.Container>
-      </Command.Backdrop>
-    </Command>
+              {entityHeadings.map(([kind, heading]) =>
+                group(
+                  heading,
+                  `entity-${kind}`,
+                  hits.filter((h) => h.id.startsWith(`entity.${kind}.`)),
+                  ALWAYS,
+                ),
+              )}
+              {group(
+                groupHeading.create,
+                "create",
+                commands.filter((c) => c.group === "create"),
+              )}
+              {[...new Set(navHeadings.values())].map((heading) =>
+                group(
+                  heading,
+                  `nav-${heading}`,
+                  commands.filter((c) => navHeadings.get(c.id) === heading),
+                  `${heading} `,
+                ),
+              )}
+              {GROUP_ORDER.filter((g) => g !== "create" && g !== "navigate").map((g) =>
+                group(
+                  groupHeading[g],
+                  g,
+                  commands.filter((c) => c.group === g),
+                ),
+              )}
+            </CommandUi.List>
+            <CommandUi.Footer className="flex items-center gap-4">
+              <span aria-live="polite" className="type-small me-auto text-muted" role="status">
+                {searching && entities.isFetching
+                  ? t("console.palette.searching")
+                  : searching && entities.isError
+                    ? t("console.palette.searchError")
+                    : null}
+              </span>
+              <span className="type-small hidden items-center gap-1.5 text-muted sm:flex">
+                <Kbd>
+                  <Kbd.Abbr keyValue="up" />
+                </Kbd>
+                <Kbd>
+                  <Kbd.Abbr keyValue="down" />
+                </Kbd>
+                {t("console.palette.footer.navigate")}
+              </span>
+              <span className="type-small hidden items-center gap-1.5 text-muted sm:flex">
+                <Kbd>
+                  <Kbd.Abbr keyValue="enter" />
+                </Kbd>
+                {t("console.palette.footer.open")}
+              </span>
+              <span className="type-small hidden items-center gap-1.5 text-muted sm:flex">
+                <Kbd>
+                  <Kbd.Abbr keyValue="escape" />
+                </Kbd>
+                {t("console.palette.footer.close")}
+              </span>
+            </CommandUi.Footer>
+          </CommandUi.Dialog>
+        </CommandUi.Container>
+      </CommandUi.Backdrop>
+    </CommandUi>
   );
 }

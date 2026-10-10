@@ -382,8 +382,9 @@ export function CredentialCreateRoute() {
     <CreateFlow
       data={data}
       flow={flow}
-      onSubmit={async (v) => {
+      onSubmit={async (v, { idempotencyKey }) => {
         const row = await save.mutateAsync({
+          idempotencyKey,
           staffId: v.staffId as Id<"staff">,
           kind: v.kind as CredentialKind,
           issuer: v.issuer.trim(),

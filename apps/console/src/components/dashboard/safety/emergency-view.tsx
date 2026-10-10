@@ -338,8 +338,9 @@ export function EmergencyCreateRoute() {
     <CreateFlow
       data={candidates.data}
       flow={flow}
-      onSubmit={async (v) => {
+      onSubmit={async (v, { idempotencyKey }) => {
         const b = await send.mutateAsync({
+          idempotencyKey,
           kind: v.kind as EmergencyKind,
           title: v.title.trim(),
           message: v.message.trim(),

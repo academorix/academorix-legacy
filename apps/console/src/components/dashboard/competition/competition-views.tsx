@@ -1516,9 +1516,10 @@ export function CompetitionCreateRoute() {
     <CreateFlow
       data={data}
       flow={competitionFlow}
-      onSubmit={async (v: CompetitionValues) => {
+      onSubmit={async (v: CompetitionValues, { idempotencyKey }) => {
         const first = new Date(v.firstFixtureAt!).toISOString();
         const d = await create.mutateAsync({
+          idempotencyKey,
           name: v.name,
           format: v.format as CompetitionFormat,
           sportKey: v.sportKey as SportKey,

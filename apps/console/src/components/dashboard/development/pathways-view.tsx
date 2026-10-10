@@ -41,7 +41,8 @@ import {
   Plus,
   StarFill,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, Switch, toast } from "@heroui/react";
+import { Button, Card, Chip, toast } from "@heroui/react";
+import { ToolbarToggle } from "@/components/platform";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -226,12 +227,9 @@ function Board({ board }: { board: PathwayBoard }) {
       </ol>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="type-heading-sm">{t("console.development.pathways.candidates")}</h2>
-        <Switch isSelected={onlyEligible} onChange={setOnlyEligible}>
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content>{t("console.development.pathways.onlyEligible")}</Switch.Content>
-        </Switch>
+        <ToolbarToggle isSelected={onlyEligible} onChange={setOnlyEligible}>
+          {t("console.development.pathways.onlyEligible")}
+        </ToolbarToggle>
       </div>
       {rows.length === 0 ? (
         <Card>
@@ -441,8 +439,9 @@ export function PromoteRoute() {
           ? `${candidate.athleteName} · ${candidate.fromStage.label} → ${candidate.toStage.label}`
           : undefined
       }
-      onSubmit={async (v: PromoteValues) => {
+      onSubmit={async (v: PromoteValues, { idempotencyKey }) => {
         await promote.mutateAsync({
+          idempotencyKey,
           pathwayId: pathwayId as Id<"pathway">,
           athleteId: athleteId as Id<"athlete">,
           toTeamId: v.toTeamId as Id<"team">,
@@ -743,6 +742,7 @@ function WatchListCard({
                   name: e.subject.name,
                   list: w.name,
                 })}
+                isPending={set.isPending}
                 size="sm"
                 variant="ghost"
                 onPress={() =>
@@ -922,13 +922,13 @@ export function ScoutingNoteRoute() {
     <CreateFlow
       data={data}
       flow={noteFlow}
-      onSubmit={async (v: NoteValues) => {
+      onSubmit={async (v: NoteValues, { idempotencyKey }) => {
         const [kind, id] = (v.subject ?? "").split(":");
         const subject: ScoutingSubject =
           kind === "athlete"
             ? { kind: "athlete", athleteId: id as Id<"athlete"> }
             : { kind: "prospect", prospectId: id as Id<"prospect"> };
-        await add.mutateAsync({ subject, ...toScoutingNote(v) });
+        await add.mutateAsync({ idempotencyKey, subject, ...toScoutingNote(v) });
         toast.success(t("console.development.pathways.noteSaved"));
         return { to: "/development/pathways?tab=scouting" };
       }}
@@ -1043,8 +1043,9 @@ export function ProspectCreateRoute() {
     <CreateFlow
       data={data}
       flow={prospectFlow}
-      onSubmit={async (v: ProspectValues) => {
+      onSubmit={async (v: ProspectValues, { idempotencyKey }) => {
         const p = await save.mutateAsync({
+          idempotencyKey,
           firstName: v.firstName,
           lastName: v.lastName,
           birthYear: v.birthYear ? Number(v.birthYear) : null,
@@ -1128,8 +1129,9 @@ export function TrialInviteRoute() {
       data={data}
       flow={inviteFlow}
       subtitle={data?.name}
-      onSubmit={async (v: InviteValues) => {
+      onSubmit={async (v: InviteValues, { idempotencyKey }) => {
         const out = await invite.mutateAsync({
+          idempotencyKey,
           prospectId: prospectId as Id<"prospect">,
           trialOn: v.trialOn,
         });

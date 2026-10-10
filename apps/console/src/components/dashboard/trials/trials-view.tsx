@@ -435,6 +435,7 @@ export function TrialCandidateRoute() {
                   <Button
                     className="min-h-11 sm:min-h-9"
                     isDisabled={c.status === "attended"}
+                    isPending={attend.isPending}
                     variant={c.status === "attended" ? "primary" : "secondary"}
                     onPress={() =>
                       void act(
@@ -448,6 +449,7 @@ export function TrialCandidateRoute() {
                   <Button
                     className="min-h-11 sm:min-h-9"
                     isDisabled={c.status === "no_show"}
+                    isPending={attend.isPending}
                     variant={c.status === "no_show" ? "danger" : "tertiary"}
                     onPress={() =>
                       void act(

@@ -146,7 +146,12 @@ function InvoiceDetail({
               </Button>
             ) : null}
             {can.manage ? (
-              <Button size="sm" variant="secondary" onPress={() => void remind([row])}>
+              <Button
+                isPending={remind.isPending}
+                size="sm"
+                variant="secondary"
+                onPress={() => void remind([row])}
+              >
                 {t("console.finance.invoices.sendReminder")}
               </Button>
             ) : null}

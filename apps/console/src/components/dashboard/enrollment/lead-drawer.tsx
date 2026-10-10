@@ -422,6 +422,7 @@ function TrialSection({ lead: l }: { lead: LeadView }) {
             {t("console.enrollment.leads.attended")}
           </Button>
           <Button
+            isPending={record.isPending}
             variant="ghost"
             onPress={() =>
               void runWithToast(

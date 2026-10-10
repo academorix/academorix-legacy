@@ -10819,5 +10819,16 @@
   "files.staffPhoto.label": "الصورة الشخصية لـ {name}",
   "files.staffPhoto.remove": "إزالة الصورة",
   "files.staffPhoto.removeNamed": "إزالة صورة {name}",
-  "files.staffPhoto.title": "الصورة"
+  "files.staffPhoto.title": "الصورة",
+  "console.athletes.import.ageRange": "تاريخ الميلاد: يقبل {team} المواليد من {from} إلى {to}.",
+  "console.athletes.import.useAgeGroup": "استخدم {team}",
+  "console.form.enterValue": "أدخل قيمة للحقل: {field}.",
+  "console.form.invalidEmail": "أدخل بريدًا إلكترونيًا صالحًا، مثل name@example.com.",
+  "console.form.invalidPhone": "أدخل رقم هاتف مع رمز الدولة.",
+  "console.form.min": "يجب ألا يقل عن {min}.",
+  "console.form.max": "يجب ألا يزيد عن {max}.",
+  "console.form.negativeAmount": "لا يمكن أن يكون المبلغ سالبًا. أدخل 0 أو أكثر.",
+  "console.form.fixBelow": "صحّح الحقول المحددة ثم حاول مجددًا.",
+  "console.form.save": "حفظ",
+  "console.form.cancel": "إلغاء"
 }

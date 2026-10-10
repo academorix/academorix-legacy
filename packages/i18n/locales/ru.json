@@ -10819,5 +10819,16 @@
   "files.staffPhoto.label": "Фото профиля: {name}",
   "files.staffPhoto.remove": "Удалить фото",
   "files.staffPhoto.removeNamed": "Удалить фото: {name}",
-  "files.staffPhoto.title": "Фото"
+  "files.staffPhoto.title": "Фото",
+  "console.athletes.import.ageRange": "Дата рождения: в {team} принимают родившихся с {from} по {to}.",
+  "console.athletes.import.useAgeGroup": "Выбрать {team}",
+  "console.form.enterValue": "Укажите значение: {field}.",
+  "console.form.invalidEmail": "Введите корректный адрес эл. почты, например name@example.com.",
+  "console.form.invalidPhone": "Введите номер телефона с кодом страны, например +973 1234 5678.",
+  "console.form.min": "Не меньше {min}.",
+  "console.form.max": "Не больше {max}.",
+  "console.form.negativeAmount": "Сумма не может быть отрицательной. Введите 0 или больше.",
+  "console.form.fixBelow": "Исправьте выделенные поля и повторите попытку.",
+  "console.form.save": "Сохранить",
+  "console.form.cancel": "Отмена"
 }

@@ -382,7 +382,7 @@ export function useRemind() {
   const t = useT();
   const { bulkToast, toastError } = useCommerceToasts();
   const remind = useRemindInvoices();
-  return async (rows: readonly AdminInvoiceRow[]) => {
+  const send = async (rows: readonly AdminInvoiceRow[]) => {
     try {
       bulkToast(
         await remind.mutateAsync({
@@ -394,4 +394,6 @@ export function useRemind() {
       toastError(e, t("console.commerce.invoices.remind.failed"));
     }
   };
+  // `isPending` lets the button that calls it show its spinner.
+  return Object.assign(send, { isPending: remind.isPending });
 }

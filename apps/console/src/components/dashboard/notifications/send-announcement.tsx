@@ -1,6 +1,5 @@
 import { notify } from "@/components/platform/notify";
 import type { AudienceOptions } from "@academorix/api";
-import { newIdempotencyKey } from "@academorix/api";
 import {
   useAdminAudienceOptions,
   useAudiencePreview,
@@ -15,7 +14,7 @@ import {
 import { Persons } from "@gravity-ui/icons";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { useT } from "@/lib/i18n";
 
@@ -231,19 +230,18 @@ export function SendAnnouncementRoute() {
   const flow = useMemo(() => buildAnnouncementSendFlow(t), [t]);
   const options = useAdminAudienceOptions();
   const send = useSendAnnouncement();
-  const [key] = useState(newIdempotencyKey);
   return (
     <CreateFlow
       data={options.data}
       flow={flow}
-      onSubmit={async (v) => {
+      onSubmit={async (v, { idempotencyKey }) => {
         const channels: NotificationChannel[] = [
           "in_app",
           ...(v.push ? (["push"] as const) : []),
           ...(v.email ? (["email"] as const) : []),
         ];
         const res = await send.mutateAsync({
-          idempotencyKey: key,
+          idempotencyKey,
           audience: audienceOf(v),
           channels,
           title: v.title.trim(),

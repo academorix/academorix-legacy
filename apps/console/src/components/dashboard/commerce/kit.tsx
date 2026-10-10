@@ -1,4 +1,5 @@
 import { isApiError, type CommerceBulkResult } from "@academorix/api";
+import { notify } from "@/components/platform";
 import {
   CASE_CATEGORY_LABELS,
   DISPUTE_REASON_LABELS,
@@ -33,7 +34,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { roleCan } from "@academorix/iam";
-import { Button, Chip, toast, Tooltip } from "@heroui/react";
+import { Button, Chip, Tooltip } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
@@ -199,7 +200,7 @@ export function errorText(e: unknown): string {
 }
 
 export function toastError(e: unknown, title = "Couldn't save") {
-  toast.danger(title, { description: errorText(e) });
+  notify.danger(title, { description: errorText(e) });
 }
 
 /** `invalid_argument` details → `{ field: message }` (first message per field). */
@@ -216,9 +217,9 @@ export function bulkToast(r: CommerceBulkResult, verb: string) {
   const failed = r.failed.length;
   const reasons = [...new Set(r.failed.map((f) => f.message))].join("; ");
   const title = failed ? `${done} ${verb}, ${failed} failed` : `${done} ${verb}`;
-  if (failed && done === 0) toast.danger(title, { description: reasons });
-  else if (failed) toast.warning(title, { description: reasons });
-  else toast.success(title);
+  if (failed && done === 0) notify.danger(title, { description: reasons });
+  else if (failed) notify.warning(title, { description: reasons });
+  else notify.success(title);
   return r;
 }
 
@@ -252,7 +253,7 @@ export function useCommerceToasts() {
       return t("console.commerce.kit.error.generic");
     };
     const toastErrorT = (e: unknown, title?: string) => {
-      toast.danger(title ?? t("console.commerce.kit.error.couldntSave"), {
+      notify.danger(title ?? t("console.commerce.kit.error.couldntSave"), {
         description: errorTextT(e),
       });
     };
@@ -270,9 +271,9 @@ export function useCommerceToasts() {
       const title = failed
         ? t("console.commerce.kit.bulk.withFailed", { done: doneText, failed })
         : doneText;
-      if (failed && done === 0) toast.danger(title, { description: reasons });
-      else if (failed) toast.warning(title, { description: reasons });
-      else toast.success(title);
+      if (failed && done === 0) notify.danger(title, { description: reasons });
+      else if (failed) notify.warning(title, { description: reasons });
+      else notify.success(title);
       return r;
     };
     const runBulkT = async (

@@ -1,3 +1,4 @@
+import { ResourceKpis } from "@/components/platform";
 import {
   newIdempotencyKey,
   type FinanceSetup,
@@ -175,23 +176,49 @@ function RunsTab() {
     list,
   });
   return (
-    <ResourceTable
-      ariaLabel={t("console.finance.payroll.runs.title")}
-      columns={RUN_COLUMNS}
-      csvFilename="pay-runs"
-      empty={{ title: t("console.finance.payroll.runs.empty"), illustration: "payment" }}
-      getRowId={(r) => r.id}
-      initialSort={{ column: "period", direction: "descending" }}
-      resource={resource}
-      rowActions={[
-        {
-          id: "open",
-          label: t("console.finance.payroll.runs.open"),
-          onAction: (r) => void navigate(`${BASE}/runs/${r.id}`),
-        },
-      ]}
-      searchPlaceholder={t("console.finance.payroll.runs.search")}
-    />
+    <div className="space-y-4">
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.finance.payroll.kpi.total"), value: (r) => r.length },
+          {
+            id: "draft",
+            label: t("console.finance.payroll.kpi.draft"),
+            value: (r) => r.filter((x) => x.status === "draft").length,
+          },
+          {
+            id: "approved",
+            label: t("console.finance.payroll.kpi.approved"),
+            value: (r) =>
+              r.filter((x) => x.status === "approved" || x.status === "exported").length,
+          },
+          {
+            id: "warnings",
+            label: t("console.finance.payroll.kpi.warnings"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.warnings > 0).length,
+          },
+        ]}
+        label={t("console.finance.payroll.kpi.label")}
+        rows={resource.rows}
+      />
+      <ResourceTable
+        ariaLabel={t("console.finance.payroll.runs.title")}
+        columns={RUN_COLUMNS}
+        csvFilename="pay-runs"
+        empty={{ title: t("console.finance.payroll.runs.empty"), illustration: "payment" }}
+        getRowId={(r) => r.id}
+        initialSort={{ column: "period", direction: "descending" }}
+        resource={resource}
+        rowActions={[
+          {
+            id: "open",
+            label: t("console.finance.payroll.runs.open"),
+            onAction: (r) => void navigate(`${BASE}/runs/${r.id}`),
+          },
+        ]}
+        searchPlaceholder={t("console.finance.payroll.runs.search")}
+      />
+    </div>
   );
 }
 

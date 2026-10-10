@@ -1,4 +1,5 @@
 import type { InvoicingEntityView, ZatcaProfile } from "@academorix/api";
+import { notify } from "@/components/platform";
 import {
   useAdminOrders,
   useInvoicingSettings,
@@ -7,7 +8,7 @@ import {
 } from "@academorix/api/react";
 import { parseZatcaQr, ZATCA_QR_TAGS, type OrderId } from "@academorix/domain";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
-import { Chip, toast } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { useLabel, useT } from "@/lib/i18n";
@@ -205,13 +206,13 @@ function ZatcaCard({ entity, editable }: { entity: InvoicingEntityView; editable
     try {
       await update.mutateAsync({ profile: fromForm(base, values) });
       setDraft({});
-      toast.success(t("console.commerce.settings.invoicing.toast.saved"));
+      notify.success(t("console.commerce.settings.invoicing.toast.saved"));
     } catch (err) {
       const fe = fieldErrors(err);
       const mapped: Record<string, string> = {};
       for (const [k, m] of Object.entries(fe)) mapped[k.replace(/^address\./, "")] = m;
       setErrors(mapped);
-      toast.danger(t("console.commerce.settings.invoicing.toast.couldntSave"), {
+      notify.danger(t("console.commerce.settings.invoicing.toast.couldntSave"), {
         description: errorText(err),
       });
     }

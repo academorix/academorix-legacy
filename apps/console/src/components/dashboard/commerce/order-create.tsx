@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform";
 import {
   newIdempotencyKey,
   type OrderDraft,
@@ -13,7 +14,7 @@ import {
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Product, type ProductId } from "@academorix/domain";
 import { Plus, TrashBin, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, toast } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useMemo } from "react";
 
 import { useT } from "@/lib/i18n";
@@ -619,7 +620,7 @@ export function OrderCreateRoute() {
           submit: v.issue,
           idempotencyKey: v.idempotencyKey,
         });
-        toast.success(
+        notify.success(
           v.issue
             ? t("console.commerce.orderCreate.toast.created", { number: o.number })
             : t("console.commerce.orderCreate.toast.draft", { number: o.number }),

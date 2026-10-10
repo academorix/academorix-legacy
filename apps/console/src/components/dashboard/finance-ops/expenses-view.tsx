@@ -1,3 +1,4 @@
+import { ResourceKpis } from "@/components/platform";
 import {
   newIdempotencyKey,
   type ExpenseView,
@@ -377,7 +378,40 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
 
   const statuses = ["submitted", "approved", "paid", "rejected"] as const;
   return (
-    <>
+    <div className="space-y-4">
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.finance.expenses.kpi.total"), value: (r) => r.length },
+          {
+            id: "submitted",
+            label: t("console.finance.expenses.kpi.submitted"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.status === "submitted").length,
+          },
+          {
+            id: "submittedValue",
+            label: t("console.finance.expenses.kpi.submittedValue"),
+            value: (r) =>
+              r
+                .filter((x) => x.status === "submitted")
+                .reduce((n, x) => n + x.total.amountMinor, 0),
+            kind: "money",
+            currency: (r) => r[0]?.total.currency,
+          },
+          {
+            id: "approved",
+            label: t("console.finance.expenses.kpi.approved"),
+            value: (r) => r.filter((x) => x.status === "approved").length,
+          },
+          {
+            id: "paid",
+            label: t("console.finance.expenses.kpi.paid"),
+            value: (r) => r.filter((x) => x.status === "paid").length,
+          },
+        ]}
+        label={t("console.finance.expenses.kpi.label")}
+        rows={resource.rows}
+      />
       <ResourceTable
         ariaLabel={t("console.finance.expenses.title")}
         bulkActions={bulkActions}
@@ -443,7 +477,7 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
           )
         }
       />
-    </>
+    </div>
   );
 }
 

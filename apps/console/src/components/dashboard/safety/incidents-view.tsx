@@ -1,3 +1,4 @@
+import { ResourceKpis } from "@/components/platform";
 import type { IncidentView } from "@academorix/api";
 import { useAdminIncidents, useAdvanceRtp, useRecordRtpClearance } from "@academorix/api/react";
 import {
@@ -158,6 +159,31 @@ export function IncidentsView() {
         module="M11"
         status="live"
         title={t("console.care.safety.incidents.title")}
+      />
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.safety.incidents.kpi.total"), value: (r) => r.length },
+          {
+            id: "awaiting",
+            label: t("console.safety.incidents.kpi.awaiting"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.status === "awaiting_sign_off").length,
+          },
+          {
+            id: "concussion",
+            label: t("console.safety.incidents.kpi.concussion"),
+            warn: "danger",
+            value: (r) => r.filter((x) => x.suspectedConcussion).length,
+          },
+          {
+            id: "disputed",
+            label: t("console.safety.incidents.kpi.disputed"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.status === "disputed").length,
+          },
+        ]}
+        label={t("console.safety.incidents.kpi.label")}
+        rows={incidents.rows}
       />
       <ResourceTable
         ariaLabel={t("console.care.safety.incidents.reports")}

@@ -1,4 +1,5 @@
 import type { AwardView } from "@academorix/api";
+import { notify } from "@/components/platform";
 import {
   useAdminAthletes,
   useAwards,
@@ -20,7 +21,7 @@ import {
 import { awardIssueForm, type AwardIssueValues } from "@academorix/forms/schemas";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Lock, Medal, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, TextArea, TextField, toast } from "@heroui/react";
+import { Button, Card, Chip, TextArea, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -53,10 +54,10 @@ import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
  */
 
 const ACCENT: Record<CertificateAccent, string> = {
-  gold: "from-[#c9a227]/25 border-[#c9a227]",
-  silver: "from-[#9aa4ad]/25 border-[#9aa4ad]",
-  bronze: "from-[#b87333]/25 border-[#b87333]",
-  navy: "from-[#1f3a5f]/25 border-[#1f3a5f]",
+  gold: "from-warning/25 border-warning",
+  silver: "from-muted/25 border-muted",
+  bronze: "from-accent/25 border-accent",
+  navy: "from-foreground/25 border-foreground",
 };
 
 const KIND_LABEL: Record<AwardKind, AcademorixMessageKey> = {
@@ -399,11 +400,11 @@ export function AwardDetailRoute() {
                       void revoke
                         .mutateAsync({ awardId: a.id, reason })
                         .then(() => {
-                          toast.success(t("console.development.awards.revokedToast"));
+                          notify.success(t("console.development.awards.revokedToast"));
                           setRevoking(false);
                         })
                         .catch((e: unknown) =>
-                          toast.danger(
+                          notify.danger(
                             e instanceof Error
                               ? e.message
                               : t("console.development.awards.revokeFailed"),
@@ -575,7 +576,7 @@ export function IssueAwardRoute() {
           period: t?.oncePerPeriod ? v.period : null,
           reason: v.reason || null,
         });
-        toast.success(
+        notify.success(
           tr("console.development.awards.issuedToast", {
             award: a.templateName,
             name: a.athleteName,
@@ -728,7 +729,7 @@ export function AwardTemplateCreateRoute() {
             accent: (v.accent ?? "gold") as CertificateAccent,
           },
         });
-        toast.success(tr("console.development.awards.savedToast", { name: t.name }));
+        notify.success(tr("console.development.awards.savedToast", { name: t.name }));
         return { to: "/development/awards?tab=templates" };
       }}
     />

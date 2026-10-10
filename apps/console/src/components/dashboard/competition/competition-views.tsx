@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform";
 import type {
   CompetitionDetail,
   FixtureDetail,
@@ -26,7 +27,7 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { ArrowUpRightFromSquare, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, Input, TextField, toast } from "@heroui/react";
+import { Button, Card, Chip, Input, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -935,7 +936,7 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
           .map(([athleteId, v]) => ({ athleteId: athleteId as Id<"athlete">, count: Number(v) })),
       });
       setSaved(snapshot);
-      toast.success(t("console.rest.competition.saved"), {
+      notify.success(t("console.rest.competition.saved"), {
         description: out.personalBests.length
           ? t("console.rest.competition.savedPbs", { count: out.personalBests.length })
           : t("console.rest.competition.savedHint"),
@@ -1542,7 +1543,7 @@ export function CompetitionCreateRoute() {
           durationMin: v.durationMin ?? 90,
           venue: v.venue,
         });
-        toast.success(t("console.rest.competition.created", { name: d.competition.name }), {
+        notify.success(t("console.rest.competition.created", { name: d.competition.name }), {
           description: t("console.rest.competition.createdHint", {
             count: d.competition.fixtures,
           }),

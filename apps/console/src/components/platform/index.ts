@@ -42,3 +42,5 @@ export {
 } from "@/components/dashboard/analytics/kpi-strip";
 export { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
 export { SummaryTable, type SummaryColumn } from "./summary-table";
+export { ColumnCustomizer, type CustomizableColumn } from "./column-customizer";
+export { ResourceKpis, type KpiSpec } from "./resource-kpis";

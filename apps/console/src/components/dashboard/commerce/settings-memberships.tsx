@@ -1,7 +1,7 @@
 import type { CommerceSettings } from "@academorix/api";
+import { notify } from "@/components/platform";
 import { useCommerceSettings, useUpdateCommerceSettings } from "@academorix/api/react";
 import { ArrowRight } from "@gravity-ui/icons";
-import { toast } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
@@ -146,13 +146,13 @@ export function MembershipsSettingsPage() {
     try {
       await update.mutateAsync({ patch: toPatch(values, s.currency) });
       setDraft({});
-      toast.success(t("console.commerce.settings.memberships.toast.saved"));
+      notify.success(t("console.commerce.settings.memberships.toast.saved"));
     } catch (err) {
       const fe = fieldErrors(err);
       const mapped: Record<string, string> = {};
       for (const [k, m] of Object.entries(fe)) mapped[ERROR_FIELD[k] ?? k] = m;
       setErrors(mapped);
-      toast.danger(t("console.commerce.settings.memberships.toast.couldntSave"), {
+      notify.danger(t("console.commerce.settings.memberships.toast.couldntSave"), {
         description: errorText(err),
       });
     }

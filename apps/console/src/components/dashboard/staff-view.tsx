@@ -17,6 +17,7 @@ import { useConsoleList, type StaffRecord } from "./refine";
 import { COACH_TITLES, STAFF_TITLE, initialsOf } from "./labels";
 import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
+import { ResourceKpis } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 import { StaffPhoto } from "./staff/staff-photo";
 import { InitialsAvatar } from "./ui";
@@ -153,6 +154,34 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         status={coaches ? "partial" : "live"}
         title={coaches ? "Coaches" : "Staff"}
       />
+      <ResourceKpis
+        items={[
+          {
+            id: "total",
+            label: coaches ? t("console.staff.kpi.coaches") : t("console.staff.kpi.total"),
+            value: (r) => r.length,
+          },
+          {
+            id: "coaches",
+            label: t("console.staff.kpi.coachingTitles"),
+            value: (r) => r.filter((x) => COACH_TITLES.has(x.staff.title)).length,
+          },
+          {
+            id: "sports",
+            label: t("console.staff.kpi.sports"),
+            value: (r) => new Set(r.flatMap((x) => x.staff.sports)).size,
+          },
+          {
+            id: "unassigned",
+            label: t("console.staff.kpi.noTeam"),
+            warn: "warning",
+            value: (r) =>
+              r.filter((x) => COACH_TITLES.has(x.staff.title) && x.teams.length === 0).length,
+          },
+        ]}
+        label={t("console.staff.kpi.label")}
+        rows={staff.rows}
+      />
       <ResourceTable
         ariaLabel={coaches ? "Coaches" : "Staff"}
         bulkActions={[
@@ -183,6 +212,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         initialSort={{ column: "name", direction: "ascending" }}
         resource={staff}
         rowActions={standardRowActions(staff, {
+          t,
           label: (r) => r.staff.displayName,
           onView: (r) => setOpenId(r.staff.id),
         })}

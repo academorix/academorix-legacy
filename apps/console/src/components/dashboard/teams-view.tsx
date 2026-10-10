@@ -22,6 +22,8 @@ import { useConsoleList, type TeamRecord } from "./refine";
 import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./format";
 import { LEVEL_LABEL } from "./labels";
 import { SportTag } from "./programme";
+import { ResourceKpis } from "@/components/platform";
+import { useT } from "@/lib/i18n";
 
 type TeamForm = {
   name: string;
@@ -102,6 +104,7 @@ function TeamSummarise({ id, name }: { id: string; name: string }) {
 }
 
 export function TeamsView() {
+  const t = useT();
   const list = useConsoleList<TeamRecord>("teams");
   const overlay = useTenantContext().data?.tenant.sports;
   const teams = useResource<AdminTeamRow, TeamForm>({
@@ -206,6 +209,30 @@ export function TeamsView() {
         status="live"
         title="Teams"
       />
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.teams.kpi.total"), value: (r) => r.length },
+          {
+            id: "active",
+            label: t("console.teams.kpi.active"),
+            value: (r) => r.filter((x) => x.team.status !== "archived").length,
+          },
+          {
+            id: "full",
+            label: t("console.teams.kpi.full"),
+            value: (r) =>
+              r.filter((x) => x.team.capacity !== null && x.athleteCount >= x.team.capacity).length,
+          },
+          {
+            id: "noCoach",
+            label: t("console.teams.kpi.noCoach"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.team.status !== "archived" && !x.headCoach).length,
+          },
+        ]}
+        label={t("console.teams.kpi.label")}
+        rows={teams.rows}
+      />
       <ResourceTable
         ariaLabel="Teams"
         bulkActions={BULK}
@@ -231,6 +258,7 @@ export function TeamsView() {
         initialSort={{ column: "name", direction: "ascending" }}
         resource={teams}
         rowActions={standardRowActions(teams, {
+          t,
           label: (r) => r.team.name,
           onView: (r) => setOpenId(r.team.id),
         })}

@@ -1,3 +1,5 @@
+import { ResourceKpis } from "@/components/platform";
+import { notify } from "@/components/platform";
 import {
   newIdempotencyKey,
   type AdminInvoiceRow,
@@ -20,7 +22,7 @@ import {
   type PaymentPlanStatus,
 } from "@academorix/domain";
 import { CircleXmark } from "@gravity-ui/icons";
-import { ProgressBar, toast } from "@heroui/react";
+import { ProgressBar } from "@heroui/react";
 import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -328,7 +330,35 @@ export function PaymentPlansView() {
           },
         ]}
       >
-        <PageTabs.Panel className="pt-4" id="plans">
+        <PageTabs.Panel className="space-y-4 pt-4" id="plans">
+          <ResourceKpis
+            items={[
+              { id: "total", label: t("console.commerce.plans.kpi.total"), value: (r) => r.length },
+              {
+                id: "active",
+                label: t("console.commerce.plans.kpi.active"),
+                value: (r) => r.filter((x) => x.status === "active").length,
+              },
+              {
+                id: "defaulted",
+                label: t("console.commerce.plans.kpi.defaulted"),
+                warn: "danger",
+                value: (r) => r.filter((x) => x.status === "defaulted").length,
+              },
+              {
+                id: "outstanding",
+                label: t("console.commerce.plans.kpi.outstanding"),
+                value: (r) =>
+                  r
+                    .filter((x) => x.status === "active" || x.status === "defaulted")
+                    .reduce((n, x) => n + x.total.amountMinor - x.paidMinor, 0),
+                kind: "money",
+                currency: (r) => r[0]?.total.currency,
+              },
+            ]}
+            label={t("console.commerce.plans.kpi.label")}
+            rows={plans.rows}
+          />
           <ResourceTable
             ariaLabel={t("console.commerce.plans.title")}
             bulkActions={bulkActions}
@@ -582,7 +612,7 @@ export function PaymentPlanCreateRoute() {
           autopay: v.autopay,
           idempotencyKey: v.idempotencyKey,
         });
-        toast.success(t("console.commerce.plans.toast.created"), {
+        notify.success(t("console.commerce.plans.toast.created"), {
           description: t("console.commerce.plans.toast.createdDescription", {
             count: p.instalments.length,
             payer: p.payer.name,

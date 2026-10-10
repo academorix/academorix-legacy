@@ -1,5 +1,5 @@
 import { isApiError } from "@academorix/api";
-import { toast } from "@heroui/react";
+import { notify } from "@/components/platform";
 import { useCallback, useMemo, useRef } from "react";
 
 import { availableIn, type ModuleId } from "../nav";
@@ -63,10 +63,10 @@ export function errorMessage(e: unknown): string {
 export async function runWithToast(fn: () => Promise<unknown>, success: string): Promise<boolean> {
   try {
     await fn();
-    toast.success(success);
+    notify.success(success);
     return true;
   } catch (e) {
-    toast.danger("Couldn't save", { description: errorMessage(e) });
+    notify.danger("Couldn't save", { description: errorMessage(e) });
     return false;
   }
 }

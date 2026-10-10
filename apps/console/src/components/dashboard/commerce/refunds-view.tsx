@@ -1,3 +1,4 @@
+import { ResourceKpis } from "@/components/platform";
 import type { RefundView } from "@academorix/api";
 import { useAdminOrders, useAdminRefunds, useDecideRefunds } from "@academorix/api/react";
 import type { RefundId, RefundStatus } from "@academorix/domain";
@@ -326,6 +327,39 @@ export function RefundsView() {
         }}
         status="live"
         title={t("console.commerce.refunds.title")}
+      />
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.commerce.refunds.kpi.total"), value: (r) => r.length },
+          {
+            id: "pending",
+            label: t("console.commerce.refunds.kpi.pending"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.status === "pending_approval").length,
+          },
+          {
+            id: "pendingValue",
+            label: t("console.commerce.refunds.kpi.pendingValue"),
+            value: (r) =>
+              r
+                .filter((x) => x.status === "pending_approval")
+                .reduce((n, x) => n + x.amount.amountMinor, 0),
+            kind: "money",
+            currency: (r) => r[0]?.amount.currency,
+          },
+          {
+            id: "processed",
+            label: t("console.commerce.refunds.kpi.processed"),
+            value: (r) => r.filter((x) => x.status === "processed").length,
+          },
+          {
+            id: "rejected",
+            label: t("console.commerce.refunds.kpi.rejected"),
+            value: (r) => r.filter((x) => x.status === "rejected").length,
+          },
+        ]}
+        label={t("console.commerce.refunds.kpi.label")}
+        rows={refunds.rows}
       />
       <ResourceTable
         ariaLabel={t("console.commerce.refunds.title")}

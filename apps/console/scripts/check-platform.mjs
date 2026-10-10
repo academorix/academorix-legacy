@@ -32,9 +32,7 @@ const allowed = {
   // Charts, the Studio canvas and theming/branding surfaces show colour values as data: an
   // academy's chosen brand colour, a palette preview, a swatch. That's content, not chrome.
   hex: [
-    "src/components/dashboard/analytics/",
     "src/components/studio/",
-    "src/components/appearance/",
     "src/components/dashboard/settings/branding-page.tsx",
     "src/components/dashboard/settings/branding-preview.tsx",
     "src/components/onboarding/academy-journey.tsx",

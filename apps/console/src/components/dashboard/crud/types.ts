@@ -21,6 +21,8 @@ export interface ResourceColumn<T> {
   minWidth?: number;
   /** The row header and the card title on small screens. Exactly one column should set it. */
   isPrimary?: boolean;
+  /** May a person rename the column in the customizer? Defaults to true. */
+  renamable?: boolean;
   /** Can the column be hidden from the Columns menu? Defaults to true (never for the primary). */
   hideable?: boolean;
   defaultHidden?: boolean;

@@ -46,6 +46,7 @@ import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 import { useT } from "@/lib/i18n";
 
@@ -237,6 +238,8 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
     }),
   );
   const dirty = snapshot({ title, surfaceId, shared, l }) !== savedAs;
+  // Leaving the page (links, sidebar, Back, tab close) with unsaved edits asks first.
+  const leave = useLeaveGuard(dirty && !readOnly);
 
   const s = surfaceOf(surfaceId);
   const fm = formationOf(l.formationId);
@@ -355,8 +358,11 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                   archive.mutate(
                     { kind: "lineup", id: lineup.id },
                     {
-                      onSuccess: () => void navigate("/studio"),
-                      onError: (err) => toastError(t("console.studio.common.archiveFailed"), err),
+                      onSuccess: () => {
+                        leave.release();
+                        void navigate("/studio");
+                      },
+                      onError: (err) => notify.apiError(err),
                     },
                   )
                 }
@@ -590,6 +596,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
           </span>
         ) : null}
       </DragOverlay>
+      {leave.prompt}
     </DndContext>
   );
 }

@@ -25,9 +25,10 @@ import {
 import { Copy, Pencil, Plus } from "@gravity-ui/icons";
 import { Button, Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ALL, FilterSelect, SearchFilter } from "@/components/dashboard/filters";
 import { notify } from "@/components/platform/notify";
 import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
@@ -101,9 +102,24 @@ function DiagramPreview({ boardId, title }: { boardId: Id<"board">; title: strin
   );
 }
 
-function DrillEditor({ form, onClose }: { form: Form; onClose: () => void }) {
+function DrillEditor({
+  form,
+  onClose,
+  onCancel,
+  onDirtyChange,
+}: {
+  form: Form;
+  /** After a successful save: closes without asking. */
+  onClose: () => void;
+  /** Cancel: the parent asks first when there are unsaved edits. */
+  onCancel: () => void;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
   const t = useT();
   const [f, setF] = useState(form);
+  const dirty = JSON.stringify(f) !== JSON.stringify(form);
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const save = useSaveStudioDrill();
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF({ ...f, [k]: v });
@@ -134,6 +150,7 @@ function DrillEditor({ form, onClose }: { form: Form; onClose: () => void }) {
           notify.success(
             f.id ? t("console.studio.drills.saved") : t("console.studio.drills.added"),
           );
+          onDirtyChange(false);
           onClose();
         },
         onError: (e) => toastError(t("console.studio.drills.saveFailed"), e),
@@ -229,7 +246,7 @@ function DrillEditor({ form, onClose }: { form: Form; onClose: () => void }) {
         <Button isDisabled={save.isPending} size="sm" type="submit">
           {f.id ? t("console.studio.drills.saveDrill") : t("console.studio.drills.addDrill")}
         </Button>
-        <Button size="sm" variant="tertiary" onPress={onClose}>
+        <Button size="sm" variant="tertiary" onPress={onCancel}>
           {t("console.studio.drills.cancel")}
         </Button>
       </div>
@@ -258,6 +275,10 @@ export function DrillLibraryRoute() {
   });
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Form | null>(null);
+  // Cancel, picking another drill, switching the new drill's sport, leaving the page or
+  // closing the tab with unsaved edits in the editor asks first.
+  const [editorDirty, setEditorDirty] = useState(false);
+  const leave = useLeaveGuard(editorDirty);
   const fork = useForkStudioDrill();
   const archive = useArchiveStudioItem();
   const saveBoard = useSaveStudioBoard();
@@ -301,7 +322,7 @@ export function DrillLibraryRoute() {
       <title>{t("console.studio.drills.documentTitle")}</title>
       <PageHeader
         actions={
-          <Button size="sm" onPress={newDrill}>
+          <Button size="sm" onPress={() => leave.guard(newDrill)}>
             <Plus aria-hidden className="size-4" /> {t("console.studio.drills.newDrill")}
           </Button>
         }
@@ -364,10 +385,12 @@ export function DrillLibraryRoute() {
                         : "border-border hover:bg-surface-secondary",
                     )}
                     type="button"
-                    onClick={() => {
-                      setOpenId(d.id);
-                      setEditing(null);
-                    }}
+                    onClick={() =>
+                      leave.guard(() => {
+                        setOpenId(d.id);
+                        setEditing(null);
+                      })
+                    }
                   >
                     <span className="flex flex-wrap items-center gap-1">
                       <Chip size="sm" variant="soft">
@@ -420,13 +443,15 @@ export function DrillLibraryRoute() {
                     label: sport(s).name,
                   }))}
                   value={editing.sportKey}
-                  onChange={(v) => setEditing({ ...editing, sportKey: v })}
+                  onChange={(v) => leave.guard(() => setEditing({ ...editing, sportKey: v }))}
                 />
               ) : null}
               <DrillEditor
                 key={editing.id ?? `new-${editing.sportKey}`}
                 form={editing}
+                onCancel={() => leave.guard(() => setEditing(null))}
                 onClose={() => setEditing(null)}
+                onDirtyChange={setEditorDirty}
               />
             </Card>
           ) : open ? (
@@ -540,6 +565,7 @@ export function DrillLibraryRoute() {
           )}
         </aside>
       </div>
+      {leave.prompt}
     </div>
   );
 }

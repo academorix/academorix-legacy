@@ -30,7 +30,13 @@ import { useT } from "@/lib/i18n";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourceColumn, ResourceTable, useResource } from "../crud";
 import type { FormField, FormValues } from "../crud/types";
-import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerFacts,
+  DrawerSection,
+  ResourceDrawer,
+  RouteDrawer,
+  RouteOverlayForm,
+} from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { PageShell, PageTabs } from "../layout";
@@ -414,7 +420,13 @@ export function AwardDetailRoute() {
           subtitle={`${a.templateName}${a.level ? ` · ${a.level}` : ""}`}
           title={a.athleteName}
         >
-          <div className="space-y-6">
+          {/* A typed revoke reason: closing or navigating away asks first. Enter doesn't revoke. */}
+          <RouteOverlayForm
+            className="space-y-6"
+            id="award-revoke"
+            isDirty={revoking && reason.trim() !== ""}
+            onSubmit={() => undefined}
+          >
             <CertificatePreview c={a.certificate} />
             <DrawerFacts
               items={[
@@ -455,7 +467,7 @@ export function AwardDetailRoute() {
                 />
               </TextField>
             ) : null}
-          </div>
+          </RouteOverlayForm>
         </ResourceDrawer>
       )}
     </RouteDrawer>

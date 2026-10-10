@@ -2,6 +2,7 @@ import type { FieldDef } from "@academorix/forms";
 import { FieldControl } from "@academorix/forms/web";
 import { useEffect, useMemo, useState } from "react";
 
+import { WithFieldHelp } from "../help/field-help";
 import { availableIn, type ModuleId } from "../nav";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { EnumCombobox } from "../pickers";
@@ -191,59 +192,61 @@ export function Field<V extends FormValues>({
   onBlur: () => void;
 }) {
   return (
-    <FieldControl
-      error={error}
-      field={f as unknown as FieldDef<any>}
-      slots={{
-        // Every select / multiselect is a ComboBox (pickers/): type to filter, sections, chips.
-        select: ({ options }) => (
-          <EnumCombobox
-            description={f.description}
-            errorMessage={error}
-            isRequired={f.required}
-            label={f.label}
-            name={f.name}
-            options={options}
-            placeholder={f.placeholder}
-            value={typeof value === "string" ? value : null}
-            onBlur={onBlur}
-            onChange={(v) => onChange(v as FieldValue)}
-          />
-        ),
-        multiselect: ({ options }) => (
-          <EnumCombobox
-            description={f.description}
-            errorMessage={error}
-            isRequired={f.required}
-            label={f.label}
-            multiple
-            name={f.name}
-            options={options}
-            placeholder={f.placeholder}
-            value={Array.isArray(value) ? (value as readonly string[]) : []}
-            onBlur={onBlur}
-            onChange={(v) => onChange(v as FieldValue)}
-          />
-        ),
-        scope: () =>
-          f.kind === "scope" ? (
-            <ScopeField
-              allow={f.allow}
+    <WithFieldHelp help={f.help} label={f.label}>
+      <FieldControl
+        error={error}
+        field={f as unknown as FieldDef<any>}
+        slots={{
+          // Every select / multiselect is a picker (pickers/): select-style trigger, search in the popover for long lists, sections, chips.
+          select: ({ options }) => (
+            <EnumCombobox
               description={f.description}
               errorMessage={error}
               isRequired={f.required}
               label={f.label}
-              multiple={f.multiple}
               name={f.name}
-              value={value as string | readonly string[] | null}
+              options={options}
+              placeholder={f.placeholder}
+              value={typeof value === "string" ? value : null}
               onBlur={onBlur}
-              onChange={onChange}
+              onChange={(v) => onChange(v as FieldValue)}
             />
-          ) : null,
-      }}
-      value={value}
-      onBlur={onBlur}
-      onChange={(v) => onChange(v as FieldValue)}
-    />
+          ),
+          multiselect: ({ options }) => (
+            <EnumCombobox
+              description={f.description}
+              errorMessage={error}
+              isRequired={f.required}
+              label={f.label}
+              multiple
+              name={f.name}
+              options={options}
+              placeholder={f.placeholder}
+              value={Array.isArray(value) ? (value as readonly string[]) : []}
+              onBlur={onBlur}
+              onChange={(v) => onChange(v as FieldValue)}
+            />
+          ),
+          scope: () =>
+            f.kind === "scope" ? (
+              <ScopeField
+                allow={f.allow}
+                description={f.description}
+                errorMessage={error}
+                isRequired={f.required}
+                label={f.label}
+                multiple={f.multiple}
+                name={f.name}
+                value={value as string | readonly string[] | null}
+                onBlur={onBlur}
+                onChange={onChange}
+              />
+            ) : null,
+        }}
+        value={value}
+        onBlur={onBlur}
+        onChange={(v) => onChange(v as FieldValue)}
+      />
+    </WithFieldHelp>
   );
 }

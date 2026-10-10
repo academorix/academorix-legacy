@@ -3,10 +3,10 @@
  * (ADR "not built": no runtime schema/resource engine) — adding a module is one line here.
  *
  *   development  everything on (a local backend, so every screen can be worked on)
- *   staging      the pilot set only
+ *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04)
  *   production   the pilot set only
  *
- * `pilot: true` = wired to the real backend and on in staging / production
+ * `pilot: true` = wired to the real backend and on in production
  * (LAUNCH-PLAN.md §0). A module that is off shows the same "Coming soon" page in the console
  * and is hidden in the mobile app; it never falls back to demo data.
  *
@@ -157,7 +157,7 @@ export function moduleEnabled(
 ): boolean {
   if (keysOf(overrides.off).has(key)) return false;
   if (keysOf(overrides.on).has(key)) return true;
-  return env === "development" || MODULE_FLAGS[key].pilot;
+  return env !== "production" || MODULE_FLAGS[key].pilot;
 }
 
 /**
@@ -179,7 +179,7 @@ export function moduleFlags(
     if (on.has(key)) return true;
     const live = remote?.() ?? null;
     if (live) return live.has(key);
-    return env === "development" || MODULE_FLAGS[key].pilot;
+    return env !== "production" || MODULE_FLAGS[key].pilot;
   };
 }
 
@@ -240,7 +240,7 @@ const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
       label: m.label,
       kind: "module",
       type: "boolean",
-      default: { development: true, staging: m.pilot, production: m.pilot },
+      default: { development: true, staging: true, production: m.pilot },
       tenantOverridable: true,
       userOverridable: false,
       ...(m.note ? { note: m.note } : {}),

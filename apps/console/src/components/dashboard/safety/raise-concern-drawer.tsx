@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import { OverlaySheet, ResourceDrawer } from "../drawer";
+import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { EntityCombobox, EnumCombobox } from "../pickers";
 import { useSafetyLabels } from "./kit";
 
@@ -30,6 +30,22 @@ export function RaiseConcernDrawer({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
+  return (
+    <OverlaySheet
+      ariaLabel={t("console.care.safety.raiseConcern.title")}
+      isOpen={isOpen}
+      size="md"
+      onOpenChange={onOpenChange}
+    >
+      <RaiseConcernForm />
+    </OverlaySheet>
+  );
+}
+
+/** Lives inside the sheet's layer, so a half-written concern asks before it is discarded. */
+function RaiseConcernForm() {
+  const layer = useOverlayLayer();
   const t = useT();
   const labels = useSafetyLabels();
   const severities = useMemo(
@@ -52,6 +68,8 @@ export function RaiseConcernDrawer({
   const [severity, setSeverity] = useState<string | null>("medium");
   const [summary, setSummary] = useState("");
   const ready = Boolean(athleteId && category && severity && summary.trim().length >= 10);
+  const isDirty =
+    athleteId !== null || category !== null || severity !== "medium" || summary.trim() !== "";
 
   const submit = () => {
     if (!ready) return;
@@ -70,8 +88,9 @@ export function RaiseConcernDrawer({
           });
           setAthleteId(null);
           setCategory(null);
+          setSeverity("medium");
           setSummary("");
-          onOpenChange(false);
+          layer.forceClose();
         },
         onError: (e) =>
           notify.danger(t("console.care.safety.raiseConcern.failed"), {
@@ -83,65 +102,63 @@ export function RaiseConcernDrawer({
   };
 
   return (
-    <OverlaySheet
-      ariaLabel={t("console.care.safety.raiseConcern.title")}
-      isOpen={isOpen}
-      size="md"
-      onOpenChange={onOpenChange}
+    <ResourceDrawer
+      primary={{
+        label: t("console.care.safety.raiseConcern.send"),
+        onPress: submit,
+        isDisabled: !ready,
+        isPending: raise.isPending,
+      }}
+      subtitle={t("console.care.safety.raiseConcern.subtitle")}
+      title={t("console.care.safety.raiseConcern.title")}
     >
-      <ResourceDrawer
-        primary={{
-          label: t("console.care.safety.raiseConcern.send"),
-          onPress: submit,
-          isDisabled: !ready,
-          isPending: raise.isPending,
-        }}
-        subtitle={t("console.care.safety.raiseConcern.subtitle")}
-        title={t("console.care.safety.raiseConcern.title")}
+      <OverlayForm
+        className="space-y-4"
+        id="raise-concern-form"
+        isDirty={isDirty}
+        onSubmit={submit}
       >
-        <div className="space-y-4">
-          <EntityCombobox
-            isRequired
-            isLoading={athletes.isPending}
-            label={t("console.care.safety.raiseConcern.athlete")}
-            options={(athletes.data ?? []).map((a) => ({
-              id: a.athlete.id,
-              label: fullName(a.athlete),
-              description: a.teams.map((team) => team.name).join(", "),
-            }))}
-            placeholder={t("console.care.safety.raiseConcern.searchAthletes")}
-            value={athleteId}
-            onChange={setAthleteId}
+        <EntityCombobox
+          isRequired
+          isLoading={athletes.isPending}
+          label={t("console.care.safety.raiseConcern.athlete")}
+          options={(athletes.data ?? []).map((a) => ({
+            id: a.athlete.id,
+            label: fullName(a.athlete),
+            description: a.teams.map((team) => team.name).join(", "),
+          }))}
+          placeholder={t("console.care.safety.raiseConcern.searchAthletes")}
+          value={athleteId}
+          onChange={setAthleteId}
+        />
+        <EnumCombobox
+          isRequired
+          label={t("console.care.safety.raiseConcern.category")}
+          options={(Object.keys(CONCERN_CATEGORIES) as ConcernCategory[]).map((id) => ({
+            id,
+            label: labels.concernCategory(id),
+          }))}
+          value={category}
+          onChange={setCategory}
+        />
+        <EnumCombobox
+          isRequired
+          label={t("console.care.safety.raiseConcern.urgency")}
+          options={severities}
+          value={severity}
+          onChange={setSeverity}
+        />
+        <TextField isRequired value={summary} onChange={setSummary}>
+          <Label>{t("console.care.safety.raiseConcern.whatHappened")}</Label>
+          <TextArea
+            placeholder={t("console.care.safety.raiseConcern.whatHappenedPlaceholder")}
+            rows={5}
           />
-          <EnumCombobox
-            isRequired
-            label={t("console.care.safety.raiseConcern.category")}
-            options={(Object.keys(CONCERN_CATEGORIES) as ConcernCategory[]).map((id) => ({
-              id,
-              label: labels.concernCategory(id),
-            }))}
-            value={category}
-            onChange={setCategory}
-          />
-          <EnumCombobox
-            isRequired
-            label={t("console.care.safety.raiseConcern.urgency")}
-            options={severities}
-            value={severity}
-            onChange={setSeverity}
-          />
-          <TextField isRequired value={summary} onChange={setSummary}>
-            <Label>{t("console.care.safety.raiseConcern.whatHappened")}</Label>
-            <TextArea
-              placeholder={t("console.care.safety.raiseConcern.whatHappenedPlaceholder")}
-              rows={5}
-            />
-          </TextField>
-          <p className="type-small text-muted">
-            {t("console.care.safety.raiseConcern.immediateDanger")}
-          </p>
-        </div>
-      </ResourceDrawer>
-    </OverlaySheet>
+        </TextField>
+        <p className="type-small text-muted">
+          {t("console.care.safety.raiseConcern.immediateDanger")}
+        </p>
+      </OverlayForm>
+    </ResourceDrawer>
   );
 }

@@ -21,7 +21,13 @@ import {
   type BulkAction,
   type ResourceColumn,
 } from "../crud";
-import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerFacts,
+  DrawerSection,
+  ResourceDrawer,
+  RouteDrawer,
+  RouteOverlayForm,
+} from "../drawer";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   Bound,
@@ -437,49 +443,57 @@ function DisputeDetail({ id }: { id: string | undefined }) {
           </DrawerSection>
           {manage.can && open ? (
             <DrawerSection title={t("console.commerce.disputes.addEvidence")}>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Bound
-                  error={errors.kind}
-                  field={{
-                    name: "kind",
-                    label: t("console.commerce.disputes.field.kind"),
-                    kind: "select",
-                    required: true,
-                    options: EVIDENCE_KINDS.map((k) => ({
-                      id: k,
-                      label: d.recommendedEvidence.includes(k)
-                        ? t("console.commerce.disputes.field.kindRecommended", {
-                            kind: L.evidence(k),
-                          })
-                        : L.evidence(k),
-                    })),
-                  }}
-                  value={kind}
-                  onChange={(v) => setKind(typeof v === "string" ? v : null)}
-                />
-                <Bound
-                  error={errors.name}
-                  field={{
-                    name: "name",
-                    label: t("console.commerce.disputes.field.name"),
-                    kind: "text",
-                    required: true,
-                    placeholder: t("console.commerce.disputes.field.namePlaceholder"),
-                    description: t("console.commerce.disputes.field.nameHint"),
-                  }}
-                  value={name}
-                  onChange={(v) => setName(typeof v === "string" ? v : "")}
-                />
-              </div>
-              <PermButton
-                allowed={manage}
-                isPending={add.isPending}
-                size="sm"
-                onPress={() => void addEvidence()}
+              {/* Typed evidence is unsaved work: closing or navigating away asks first. */}
+              <RouteOverlayForm
+                className="space-y-2"
+                id={`dispute-evidence-${d.id}`}
+                isDirty={kind !== null || name.trim() !== ""}
+                onSubmit={() => void addEvidence()}
               >
-                <Plus aria-hidden className="size-4" />
-                {t("console.commerce.disputes.addEvidence")}
-              </PermButton>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Bound
+                    error={errors.kind}
+                    field={{
+                      name: "kind",
+                      label: t("console.commerce.disputes.field.kind"),
+                      kind: "select",
+                      required: true,
+                      options: EVIDENCE_KINDS.map((k) => ({
+                        id: k,
+                        label: d.recommendedEvidence.includes(k)
+                          ? t("console.commerce.disputes.field.kindRecommended", {
+                              kind: L.evidence(k),
+                            })
+                          : L.evidence(k),
+                      })),
+                    }}
+                    value={kind}
+                    onChange={(v) => setKind(typeof v === "string" ? v : null)}
+                  />
+                  <Bound
+                    error={errors.name}
+                    field={{
+                      name: "name",
+                      label: t("console.commerce.disputes.field.name"),
+                      kind: "text",
+                      required: true,
+                      placeholder: t("console.commerce.disputes.field.namePlaceholder"),
+                      description: t("console.commerce.disputes.field.nameHint"),
+                    }}
+                    value={name}
+                    onChange={(v) => setName(typeof v === "string" ? v : "")}
+                  />
+                </div>
+                <PermButton
+                  allowed={manage}
+                  isPending={add.isPending}
+                  size="sm"
+                  onPress={() => void addEvidence()}
+                >
+                  <Plus aria-hidden className="size-4" />
+                  {t("console.commerce.disputes.addEvidence")}
+                </PermButton>
+              </RouteOverlayForm>
             </DrawerSection>
           ) : null}
         </div>

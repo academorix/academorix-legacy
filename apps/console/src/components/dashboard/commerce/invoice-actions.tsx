@@ -16,7 +16,7 @@ import { useT } from "@/lib/i18n";
 
 import { useConsoleList, type InvoiceRecord } from "../refine";
 
-import { OverlaySheet, ResourceDrawer } from "../drawer";
+import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ReasonDialog } from "../reason-dialog";
 import { Bound, fieldErrors, money, useCommerceToasts } from "./kit";
@@ -211,14 +211,13 @@ export function RecordPaymentSheet({
       size="sm"
       onOpenChange={onOpenChange}
     >
-      {isOpen && invoice ? (
-        <RecordPaymentBody invoice={invoice} onDone={() => onOpenChange(false)} />
-      ) : null}
+      {isOpen && invoice ? <RecordPaymentBody invoice={invoice} /> : null}
     </OverlaySheet>
   );
 }
 
-function RecordPaymentBody({ invoice, onDone }: { invoice: AdminInvoiceRow; onDone: () => void }) {
+function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
+  const layer = useOverlayLayer();
   const t = useT();
   const { toastError } = useCommerceToasts();
   const record = useRecordInvoicePayment();
@@ -227,6 +226,9 @@ function RecordPaymentBody({ invoice, onDone }: { invoice: AdminInvoiceRow; onDo
   const [reference, setReference] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [key] = useState(newIdempotencyKey);
+  // Unsaved when anything differs from what the sheet opened with.
+  const isDirty =
+    method !== "transfer" || amount !== invoice.amountDue.amountMinor || reference.trim() !== "";
 
   const submit = async () => {
     const e: Record<string, string> = {};
@@ -254,7 +256,8 @@ function RecordPaymentBody({ invoice, onDone }: { invoice: AdminInvoiceRow; onDo
             : t("console.commerce.invoices.record.transferLower")
         }`,
       });
-      onDone();
+      // Saved: close without the discard prompt.
+      layer.forceClose();
     } catch (err) {
       setErrors(fieldErrors(err));
       toastError(err, t("console.commerce.invoices.record.error.failed"));
@@ -274,7 +277,12 @@ function RecordPaymentBody({ invoice, onDone }: { invoice: AdminInvoiceRow; onDo
       })}
       title={t("console.commerce.invoices.record.title", { number: invoice.number })}
     >
-      <div className="space-y-4">
+      <OverlayForm
+        className="space-y-4"
+        id={`record-payment-${invoice.id}`}
+        isDirty={isDirty}
+        onSubmit={() => void submit()}
+      >
         <p className="type-small text-muted">{t("console.commerce.invoices.record.intro")}</p>
         <Bound
           error={errors.method}
@@ -320,7 +328,7 @@ function RecordPaymentBody({ invoice, onDone }: { invoice: AdminInvoiceRow; onDo
           value={reference}
           onChange={(v) => setReference(String(v ?? ""))}
         />
-      </div>
+      </OverlayForm>
     </ResourceDrawer>
   );
 }

@@ -25,10 +25,10 @@ import {
   type WeeklyHours,
 } from "@academorix/domain";
 import { Button, Checkbox, Input, Label, Switch, TextField } from "@heroui/react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { errorMessage } from "../crud";
-import { DrawerSection, ResourceDrawer } from "../drawer";
+import { DrawerSection, OverlayForm, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { notify } from "@/components/platform/notify";
 import { BlockPill, formatSlot, minor, wallToIso } from "./kit";
 
@@ -119,13 +119,14 @@ function DayChips({
 export function FacilityDrawer({
   facility: f,
   canManage,
-  onClose,
 }: {
   facility: FacilityView;
   canManage: boolean;
+  /** Kept for the host; a successful save closes through the layer (no discard prompt). */
   onClose: () => void;
 }) {
   const update = useUpdateFacility();
+  const layer = useOverlayLayer();
   const r = f.resource;
   const isRoot = r.parentId === null;
   const currency = f.pricing?.currency ?? f.profile.pricing?.currency ?? "AED";
@@ -165,6 +166,28 @@ export function FacilityDrawer({
 
   const [problem, setProblem] = useState<string | null>(null);
 
+  // Unsaved edits (here or in the block / divide sub-forms): closing asks first.
+  const snapshot = JSON.stringify({
+    name,
+    capacity,
+    notes,
+    inheritHours,
+    hours,
+    inheritPricing,
+    hourly,
+    peakOn,
+    peakRate,
+    peakDays,
+    peakFrom,
+    peakTo,
+    pub,
+  });
+  const [initialSnapshot] = useState(snapshot);
+  const [blocksDirty, setBlocksDirty] = useState(false);
+  const [subdivideDirty, setSubdivideDirty] = useState(false);
+  const detailsDirty = canManage && snapshot !== initialSnapshot;
+  const isDirty = detailsDirty || blocksDirty || subdivideDirty;
+
   const buildHours = (): WeeklyHours | null =>
     inheritHours ? null : hours.map((i) => (i ? [i] : []));
   const buildPricing = (): FacilityPricing | null =>
@@ -195,7 +218,7 @@ export function FacilityDrawer({
         publicBooking: pub,
       });
       notify.success(`${name} saved`);
-      onClose();
+      layer.forceClose();
     } catch (e) {
       setProblem(errorMessage(e));
     }
@@ -216,7 +239,15 @@ export function FacilityDrawer({
       subtitle={f.label}
       title={r.name}
     >
-      <div className="grid gap-6">
+      <OverlayForm
+        className="grid gap-6"
+        id={`facility-${r.id}`}
+        isDirty={isDirty}
+        onSubmit={() => {
+          // Enter saves the space — not while a block or division is half entered.
+          if (canManage && !blocksDirty && !subdivideDirty) void save();
+        }}
+      >
         {problem ? (
           <p className="type-small rounded-md bg-danger/10 px-3 py-2 text-danger" role="alert">
             {problem}
@@ -380,18 +411,26 @@ export function FacilityDrawer({
           ) : null}
         </DrawerSection>
 
-        <BlocksSection canManage={canManage} facility={f} />
+        <BlocksSection canManage={canManage} facility={f} onDirtyChange={setBlocksDirty} />
         {canManage && SUBDIVISION_KIND[r.kind as FacilityKind] ? (
-          <SubdivideSection facility={f} />
+          <SubdivideSection facility={f} onDirtyChange={setSubdivideDirty} />
         ) : null}
-      </div>
+      </OverlayForm>
     </ResourceDrawer>
   );
 }
 
 // --- blackouts + maintenance ------------------------------------------------------------------
 
-function BlocksSection({ facility: f, canManage }: { facility: FacilityView; canManage: boolean }) {
+function BlocksSection({
+  facility: f,
+  canManage,
+  onDirtyChange,
+}: {
+  facility: FacilityView;
+  canManage: boolean;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
   const add = useAddFacilityBlock();
   const remove = useRemoveFacilityBlock();
   const tz = f.timeZone;
@@ -402,6 +441,11 @@ function BlocksSection({ facility: f, canManage }: { facility: FacilityView; can
   const [clashes, setClashes] = useState<{ bookings: number; sessions: number } | null>(null);
   const [cancelBookings, setCancelBookings] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // A half-entered block counts as unsaved (the kind alone is just a choice).
+  const isDirty = canManage && (reason.trim() !== "" || start !== "" || end !== "");
+  useEffect(() => onDirtyChange(isDirty), [isDirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
   const input = () => ({
     resourceId: f.resource.id,
@@ -559,7 +603,13 @@ function BlocksSection({ facility: f, canManage }: { facility: FacilityView; can
 
 // --- sub-divisions -----------------------------------------------------------------------------
 
-function SubdivideSection({ facility: f }: { facility: FacilityView }) {
+function SubdivideSection({
+  facility: f,
+  onDirtyChange,
+}: {
+  facility: FacilityView;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
   const split = useSubdivideFacility();
   const kind = SUBDIVISION_KIND[f.resource.kind as FacilityKind]!;
   const [count, setCount] = useState(2);
@@ -567,6 +617,11 @@ function SubdivideSection({ facility: f }: { facility: FacilityView }) {
     suggestSubdivisionNames(f.resource.kind as FacilityKind, 2).join(", "),
   );
   const [error, setError] = useState<string | null>(null);
+  // Clean = the suggested plan, or the plan just divided.
+  const [baseline, setBaseline] = useState({ count, names });
+  const isDirty = count !== baseline.count || names !== baseline.names;
+  useEffect(() => onDirtyChange(isDirty), [isDirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   return (
     <DrawerSection title="Divide into parts">
       <p className="type-small mb-3 text-muted">
@@ -613,6 +668,7 @@ function SubdivideSection({ facility: f }: { facility: FacilityView }) {
             .then(
               (parts) => {
                 setError(null);
+                setBaseline({ count, names });
                 notify.success(`${f.resource.name} divided into ${parts.length}`);
               },
               (e: unknown) => setError(errorMessage(e)),

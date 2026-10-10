@@ -10,9 +10,10 @@ import { useCreateSupportGrant, useRevokeSupportGrant } from "@academorix/api/re
 import { useTrack } from "@academorix/analytics/react";
 import { CircleCheck } from "@gravity-ui/icons";
 import { Button, Description, FieldError, Label, Switch, TextArea, TextField } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
+import { useOptionalOverlayLayer } from "@/components/dashboard/drawer";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useConsoleSession } from "@/lib/console-session";
@@ -41,6 +42,18 @@ export function GrantAccessForm({ onDone }: { onDone?: () => void }) {
   const [confirmSpecial, setConfirmSpecial] = useState(false);
   const [created, setCreated] = useState<SupportGrant | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Unsaved edits: closing the enclosing sheet (×, Back, Esc, backdrop) asks first. Once the
+  // grant exists there is nothing left to lose.
+  const dirty =
+    !created &&
+    (scope !== "account" ||
+      hours !== SUPPORT_GRANT_HOURS[0] ||
+      reason.trim().length > 0 ||
+      special);
+  const setLayerDirty = useOptionalOverlayLayer()?.setDirty;
+  useEffect(() => setLayerDirty?.(dirty), [dirty, setLayerDirty]);
+  useEffect(() => () => setLayerDirty?.(false), [setLayerDirty]);
 
   const length = reason.trim().length;
   const reasonInvalid = length < SUPPORT_REASON_MIN || length > SUPPORT_REASON_MAX;

@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n";
 
 import { SummariseChip, useAssistantContext } from "../assistant";
 import { errorText } from "../commerce/kit";
-import { OverlaySheet, ResourceDrawer } from "../drawer";
+import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { formatShortDate, formatTimeRange } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
 
@@ -58,17 +58,29 @@ export function AttendanceRegisterDrawer({
       size="md"
       onOpenChange={(o) => !o && onClose()}
     >
-      {session ? <Register session={session} onDone={onClose} /> : null}
+      {session ? <Register session={session} /> : null}
     </OverlaySheet>
   );
 }
 
-function Register({ session, onDone }: { session: EventSummary; onDone: () => void }) {
+function sameMarks(
+  a: Record<string, AttendanceStatus>,
+  b: Record<string, AttendanceStatus>,
+): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) if (a[k] !== b[k]) return false;
+  return true;
+}
+
+function Register({ session }: { session: EventSummary }) {
   const t = useT();
   const sheet = useAttendance(session.event.id);
   const team = useTeam(session.team.id);
   const save = useSaveAttendance();
+  const layer = useOverlayLayer();
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>({});
+  /** The marks as last loaded or saved — unsaved edits are a difference from these. */
+  const [baseline, setBaseline] = useState<Record<string, AttendanceStatus>>({});
   useAssistantContext({
     kind: "register",
     recordId: session.event.id,
@@ -77,8 +89,16 @@ function Register({ session, onDone }: { session: EventSummary; onDone: () => vo
 
   useEffect(() => {
     if (!sheet.data) return;
-    setMarks(Object.fromEntries(sheet.data.marks.map((m) => [m.athleteId, m.status])));
+    const loaded = Object.fromEntries(sheet.data.marks.map((m) => [m.athleteId, m.status]));
+    setMarks(loaded);
+    setBaseline(loaded);
   }, [sheet.data]);
+
+  // Closing (×, Esc, backdrop) with unsaved marks asks "Discard unsaved changes?" first.
+  const isDirty = !sameMarks(marks, baseline);
+  const { setDirty } = layer;
+  useEffect(() => setDirty(isDirty), [isDirty, setDirty]);
+  useEffect(() => () => setDirty(false), [setDirty]);
 
   const roster = team.data?.roster ?? [];
   const submitted = sheet.data?.state === "submitted" || sheet.data?.state === "confirmed";
@@ -94,6 +114,7 @@ function Register({ session, onDone }: { session: EventSummary; onDone: () => vo
         method: "manual",
         note: null,
       }));
+    const sent = { ...marks };
     save.mutate(
       {
         idempotencyKey: crypto.randomUUID(),
@@ -109,7 +130,8 @@ function Register({ session, onDone }: { session: EventSummary; onDone: () => vo
               ? t("console.ops.schedule.attendance.submitted")
               : t("console.ops.schedule.attendance.draftSaved"),
           );
-          if (submit) onDone();
+          setBaseline(sent);
+          if (submit) layer.forceClose();
         },
         onError: (e) => notify.danger(errorText(e)),
       },

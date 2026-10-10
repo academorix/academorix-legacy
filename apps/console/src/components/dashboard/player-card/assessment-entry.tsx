@@ -10,16 +10,27 @@ import {
   type Id,
 } from "@academorix/domain";
 import { Button, Input, Label, NumberField, Switch, TextField } from "@heroui/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useBlocker } from "react-router";
 
+import { ConfirmDialog } from "../crud/confirm-dialog";
+import { DISCARD_SPEC, useOptionalOverlayLayer } from "../drawer";
 import { notify } from "@/components/platform/notify";
-
 import { PlayerCardPreview } from "./player-card-preview";
 import { EnumCombobox } from "../pickers";
 import { FromTo } from "../from-to";
 
 type Value = number | string | boolean;
 type Draft = Record<string, Value | undefined>;
+
+/** Order-independent snapshot of a draft (unset values ignored) for the dirty check. */
+const snapshot = (d: Draft) =>
+  JSON.stringify(
+    Object.keys(d)
+      .filter((k) => d[k] !== undefined)
+      .sort()
+      .map((k) => [k, d[k]]),
+  );
 
 export interface AssessmentEnrollment {
   id: Id<"enrollment">;
@@ -78,8 +89,9 @@ export function AssessmentEntry({
   onSaved?: () => void;
 }) {
   const fields = useMemo(() => orderedFields(enrollment.sportKey), [enrollment.sportKey]);
-  const [draft, setDraft] = useState<Draft>(() => ({ ...enrollment.attributes, ...suggested }));
-  const [times, setTimes] = useState<Record<string, string>>(() =>
+  const [initialDraft] = useState<Draft>(() => ({ ...enrollment.attributes, ...suggested }));
+  const [draft, setDraft] = useState<Draft>(initialDraft);
+  const [initialTimes] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       fields
         .filter((f) => f.type === "duration")
@@ -89,6 +101,14 @@ export function AssessmentEntry({
         }),
     ),
   );
+  const [times, setTimes] = useState<Record<string, string>>(initialTimes);
+  // What the form opened with (or last saved): edits against it are unsaved changes.
+  const [baseline, setBaseline] = useState(() => ({
+    draft: snapshot(initialDraft),
+    times: JSON.stringify(initialTimes),
+  }));
+  const unsaved = snapshot(draft) !== baseline.draft || JSON.stringify(times) !== baseline.times;
+  const discardPrompt = useUnsavedAssessmentGuard(canAssess && unsaved);
   const update = useUpdateAttributes();
 
   const values = useMemo(
@@ -133,16 +153,19 @@ export function AssessmentEntry({
 
   const set = (key: string, v: Value | undefined) => setDraft((d) => ({ ...d, [key]: v }));
 
-  const save = () =>
-    update
+  const save = () => {
+    const saved = { draft: snapshot(draft), times: JSON.stringify(times) };
+    return update
       .mutateAsync({ enrollmentId: enrollment.id, values: changed })
       .then(() => {
+        setBaseline(saved);
         notify.success(
           evolution ? `Saved — card evolved to ${evolution.toLabel}` : "Assessment saved",
         );
         onSaved?.();
       })
       .catch((e: unknown) => notify.apiError(e));
+  };
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
@@ -194,7 +217,69 @@ export function AssessmentEntry({
         </div>
       </form>
       <PlayerCardPreview card={preview} />
+      {discardPrompt}
     </div>
+  );
+}
+
+/** Per layer: the assessment cards on it that hold unsaved edits. */
+const dirtyCards = new WeakMap<(dirty: boolean) => void, Set<object>>();
+
+/**
+ * The assessment lives in the athlete drawer's Card tab (a plain form, not a drawer form):
+ * report unsaved edits to the enclosing layer, so ×, Cancel, Esc and backdrop ask "Discard
+ * unsaved changes?", and ask the same before route navigation (sidebar, Back). Each card
+ * registers itself per layer, so the layer is clean only once every card is; an untouched
+ * entry never clears another form's dirty flag on the same layer. Returns the navigation
+ * prompt to render.
+ */
+function useUnsavedAssessmentGuard(dirty: boolean) {
+  const layer = useOptionalOverlayLayer();
+  const setDirty = layer?.setDirty;
+  const [card] = useState(() => ({}));
+  const proceeding = useRef(false);
+
+  useEffect(() => {
+    if (!setDirty) return;
+    let cards = dirtyCards.get(setDirty);
+    if (!cards) dirtyCards.set(setDirty, (cards = new Set()));
+    if (dirty) {
+      cards.add(card);
+      setDirty(true);
+    } else if (cards.delete(card) && cards.size === 0) {
+      setDirty(false);
+    }
+  }, [dirty, setDirty, card]);
+  useEffect(
+    () => () => {
+      if (!setDirty) return;
+      const cards = dirtyCards.get(setDirty);
+      if (cards?.delete(card) && cards.size === 0) setDirty(false);
+    },
+    [setDirty, card],
+  );
+
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    const live = layer ? layer.isDirtyNow() : dirty;
+    return live && currentLocation.pathname !== nextLocation.pathname;
+  });
+
+  return (
+    <ConfirmDialog
+      isOpen={blocker.state === "blocked"}
+      spec={DISCARD_SPEC}
+      onConfirm={() => {
+        proceeding.current = true;
+        if (setDirty) dirtyCards.get(setDirty)?.clear();
+        layer?.setDirty(false);
+        blocker.proceed?.();
+      }}
+      onOpenChange={(open) => {
+        if (open) return;
+        if (!proceeding.current) blocker.reset?.();
+        proceeding.current = false;
+      }}
+    />
   );
 }
 

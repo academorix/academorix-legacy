@@ -24,6 +24,8 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { can, requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
+import { announce, recordChange } from "../lib/realtime/changes";
+import { recordChanged } from "../live/events";
 import {
   athleteReach,
   coachesOneOf,
@@ -663,6 +665,11 @@ export async function afterCreate(
   if (enrollment) await publishEnrollment(tenantId, enrollment, "started");
   for (const g of guardians) await afterGuardianLinked(tenantId, athlete.id, g.userId, "linked");
   await publishAthleteUpdated(tenantId, athlete.id);
+  await announce(
+    recordChanged.publish(
+      recordChange(tenantId, athlete.scopePath, "athlete", athlete.id, "create"),
+    ),
+  );
   if (a && o.audit !== false)
     await recordAudit(a, tenantId, {
       action: "athlete.created",
@@ -765,6 +772,11 @@ export const updateAthlete = api(
             idempotencyKey: req.idempotencyKey,
           });
           await publishAthleteUpdated(a.tenantID, athlete.id);
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, athlete.scopePath, "athlete", athlete.id, "update"),
+            ),
+          );
           return after;
         },
       );
@@ -842,6 +854,10 @@ async function afterStatus(
   idempotencyKey: string | null,
 ) {
   for (const e of ended) await publishEnrollment(a.tenantID, e, "ended");
+  const op = athlete.status === "archived" ? "archive" : "update";
+  await announce(
+    recordChanged.publish(recordChange(a.tenantID, athlete.scopePath, "athlete", athlete.id, op)),
+  );
   await recordAudit(a, a.tenantID, {
     action: "athlete.status_changed",
     scopePath: athlete.scopePath,

@@ -70,7 +70,7 @@ function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () =>
       <NavLink
         className={({ isActive }) =>
           clsx(
-            "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm",
+            "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm",
             "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus",
             isActive ? "bg-surface-secondary font-semibold" : "text-foreground/90",
           )
@@ -149,7 +149,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
     <div
       className={clsx(
         "flex min-h-0 flex-1 flex-col",
-        variant === "sidebar" ? "gap-3 p-3" : "gap-4",
+        variant === "sidebar" ? "gap-5 px-3 py-4" : "gap-4",
       )}
     >
       <Link
@@ -199,7 +199,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
               </span>
             </span>
           </div>
-          <List className={variant === "sidebar" ? "space-y-0.5" : undefined}>
+          <List className={variant === "sidebar" ? "space-y-1" : undefined}>
             {tenantItems.map((i) => (
               <Row key={i.id} item={i} />
             ))}
@@ -241,7 +241,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
             />
           ) : null}
         </div>
-        <List className={variant === "sidebar" ? "space-y-0.5" : undefined}>
+        <List className={variant === "sidebar" ? "space-y-1" : undefined}>
           {scopeItems.map((i) => (
             <Row key={i.id} item={i} />
           ))}
@@ -275,18 +275,24 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
         <p className="type-small px-2 text-muted">{t("console.settings.noMatch", { filter })}</p>
       ) : null}
 
-      {variant === "sidebar" ? <div className="flex-1" /> : null}
-      {me ? (
-        <div className="flex items-center gap-2.5 border-t border-separator px-1.5 pt-3">
-          <InitialsAvatar text={initialsOf(`${me.user.firstName} ${me.user.lastName}`)} />
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold">
-              {me.user.firstName} {me.user.lastName}
-            </span>
-            <span className="type-caption block truncate text-muted">{me.user.email}</span>
-          </span>
-        </div>
-      ) : null}
+      {variant === "index" ? <SettingsUser /> : null}
+    </div>
+  );
+}
+
+/** The signed-in person, under the settings nav (sidebar footer, or the end of the index). */
+function SettingsUser() {
+  const { me } = useConsoleSession();
+  if (!me) return null;
+  return (
+    <div className="flex min-w-0 items-center gap-3 px-1.5">
+      <InitialsAvatar text={initialsOf(`${me.user.firstName} ${me.user.lastName}`)} />
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-semibold">
+          {me.user.firstName} {me.user.lastName}
+        </span>
+        <span className="type-caption block truncate text-muted">{me.user.email}</span>
+      </span>
     </div>
   );
 }
@@ -327,11 +333,16 @@ export function SettingsLayout() {
         <div className="flex min-h-0 flex-1">
           <aside
             aria-label={t("console.settings.title")}
-            className="sticky top-14 flex max-h-[calc(100dvh-3.5rem)] w-60 shrink-0 flex-col overflow-y-auto border-e border-separator"
+            className="sticky top-14 flex max-h-[calc(100dvh-3.5rem)] w-64 shrink-0 flex-col border-e border-separator"
           >
-            <SettingsNav variant="sidebar" />
-            <div className="mt-auto p-3">
+            {/* Only the nav scrolls; the footer (setup card + user) is pinned below it, so a
+                long nav can never run underneath it. */}
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+              <SettingsNav variant="sidebar" />
+            </div>
+            <div className="flex shrink-0 flex-col gap-4 border-t border-separator p-3">
               <OnboardingResumeCard always compact />
+              <SettingsUser />
             </div>
           </aside>
           <div className="min-w-0 flex-1">

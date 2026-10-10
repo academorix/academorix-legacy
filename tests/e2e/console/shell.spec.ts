@@ -1,4 +1,5 @@
 import { expect, openConsole, test } from "../support/console-test";
+import { picker } from "../support/ui";
 
 test.describe("console shell (owner)", () => {
   test("Privacy choices in the account menu reopens the consent preferences", async ({ page }) => {
@@ -61,12 +62,13 @@ test.describe("families & guardians (owner)", () => {
   });
 });
 
-test.describe("pickers are comboboxes", () => {
-  test("the header scope switcher is a searchable combobox", async ({ page }) => {
+test.describe("pickers are select-style triggers", () => {
+  test("the header scope switcher opens a list of scopes", async ({ page }) => {
     await openConsole(page, "/athletes");
-    const scope = page.getByRole("combobox", { name: /Scope/ }).first();
-    await expect(scope).toBeVisible();
-    await scope.click();
+    const scope = picker(page, /Scope$/).first();
+    await expect(scope).toBeAttached();
+    await scope.focus();
+    await scope.press("ArrowDown");
     const list = page.getByRole("listbox").last();
     await expect(list).toBeVisible();
     await expect(list.getByRole("option").first()).toBeVisible();

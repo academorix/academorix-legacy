@@ -40,6 +40,7 @@ import {
   DrawerFacts,
   DrawerSection,
   OverlayForm,
+  RouteOverlayForm,
   OverlaySheet,
   ResourceDrawer,
   RouteDrawer,
@@ -624,6 +625,19 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
 
   const moves = c.nextStatuses.filter((s) => s !== "resolved");
 
+  const addNote = async () => {
+    if (body.trim().length < 2) return setNoteError(t("console.commerce.cases.writeFirst"));
+    if (
+      await patch(
+        { caseId: c.id, note: { body: body.trim(), internal } },
+        internal
+          ? t("console.commerce.cases.toast.internalAdded")
+          : t("console.commerce.cases.toast.replySent"),
+      )
+    )
+      setBody("");
+  };
+
   return (
     <>
       <ResourceDrawer
@@ -788,49 +802,49 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
           </DrawerSection>
           {manage.can && !closed ? (
             <DrawerSection title={t("console.commerce.cases.addNote")}>
-              <Bound
-                error={noteError}
-                field={{ name: "body", label: t("console.commerce.cases.note"), kind: "textarea" }}
-                value={body}
-                onChange={(v) => {
-                  setBody(typeof v === "string" ? v : "");
-                  setNoteError(undefined);
-                }}
-              />
-              <Bound
-                field={{
-                  name: "internal",
-                  label: t("console.commerce.cases.internalSwitch"),
-                  kind: "switch",
-                  description: internal
-                    ? t("console.commerce.cases.internalHint")
-                    : t("console.commerce.cases.publicHint"),
-                }}
-                value={internal}
-                onChange={(v) => setInternal(v === true)}
-              />
-              <PermButton
-                allowed={manage}
-                isPending={update.isPending && Boolean(update.variables?.note)}
-                size="sm"
-                onPress={async () => {
-                  if (body.trim().length < 2)
-                    return setNoteError(t("console.commerce.cases.writeFirst"));
-                  if (
-                    await patch(
-                      { caseId: c.id, note: { body: body.trim(), internal } },
-                      internal
-                        ? t("console.commerce.cases.toast.internalAdded")
-                        : t("console.commerce.cases.toast.replySent"),
-                    )
-                  )
-                    setBody("");
-                }}
+              {/* A typed note is unsaved work: closing or navigating away asks first. */}
+              <RouteOverlayForm
+                className="space-y-2"
+                id={`case-note-${c.id}`}
+                isDirty={body.trim() !== ""}
+                onSubmit={() => void addNote()}
               >
-                {internal
-                  ? t("console.commerce.cases.addInternal")
-                  : t("console.commerce.cases.sendToFamily")}
-              </PermButton>
+                <Bound
+                  error={noteError}
+                  field={{
+                    name: "body",
+                    label: t("console.commerce.cases.note"),
+                    kind: "textarea",
+                  }}
+                  value={body}
+                  onChange={(v) => {
+                    setBody(typeof v === "string" ? v : "");
+                    setNoteError(undefined);
+                  }}
+                />
+                <Bound
+                  field={{
+                    name: "internal",
+                    label: t("console.commerce.cases.internalSwitch"),
+                    kind: "switch",
+                    description: internal
+                      ? t("console.commerce.cases.internalHint")
+                      : t("console.commerce.cases.publicHint"),
+                  }}
+                  value={internal}
+                  onChange={(v) => setInternal(v === true)}
+                />
+                <PermButton
+                  allowed={manage}
+                  isPending={update.isPending && Boolean(update.variables?.note)}
+                  size="sm"
+                  onPress={addNote}
+                >
+                  {internal
+                    ? t("console.commerce.cases.addInternal")
+                    : t("console.commerce.cases.sendToFamily")}
+                </PermButton>
+              </RouteOverlayForm>
             </DrawerSection>
           ) : null}
         </div>

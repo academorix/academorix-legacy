@@ -33,7 +33,13 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { SummaryTable } from "@/components/platform/summary-table";
 import { KpiStrip, MetricKpi } from "../analytics";
-import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerFacts,
+  DrawerSection,
+  ResourceDrawer,
+  RouteDrawer,
+  RouteOverlayForm,
+} from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ALL, FilterSelect } from "../filters";
 import { formatDate, formatTime } from "../format";
@@ -857,6 +863,12 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
   );
   const [error, setError] = useState<string | null>(null);
 
+  // Unsaved result entry: closing the drawer or navigating away asks first. Blank cells
+  // don't count, so an untouched (or cleared back) form stays clean.
+  const snapshot = resultSnapshot({ home, away, dHome, dAway, setRows, scorers, swims });
+  const [saved, setSaved] = useState(snapshot);
+  const isDirty = canEnter && snapshot !== saved;
+
   const ourEntry = f.home.ours ? f.home.entryId : f.away?.ours ? f.away.entryId : null;
   const level = home !== "" && home === away;
 
@@ -922,6 +934,7 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
           .filter(([, v]) => Number(v) > 0)
           .map(([athleteId, v]) => ({ athleteId: athleteId as Id<"athlete">, count: Number(v) })),
       });
+      setSaved(snapshot);
       toast.success(t("console.rest.competition.saved"), {
         description: out.personalBests.length
           ? t("console.rest.competition.savedPbs", { count: out.personalBests.length })
@@ -964,7 +977,13 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
           : `${f.competitionName} — ${f.roundLabel}`
       }
     >
-      <div className="space-y-6">
+      {/* Enter doesn't save: the primary button is the only submit. */}
+      <RouteOverlayForm
+        className="space-y-6"
+        id="fixture-result"
+        isDirty={isDirty}
+        onSubmit={() => undefined}
+      >
         <DrawerFacts
           items={[
             { label: t("console.rest.competition.col.venue"), value: f.venue },
@@ -1144,9 +1163,35 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
             {error}
           </p>
         ) : null}
-      </div>
+      </RouteOverlayForm>
     </ResourceDrawer>
   );
+}
+
+/** A comparable view of the result entry: trimmed, blanks dropped, keys sorted. */
+function resultSnapshot(v: {
+  home: string;
+  away: string;
+  dHome: string;
+  dAway: string;
+  setRows: string[][];
+  scorers: Record<string, string>;
+  swims: Record<string, string>;
+}): string {
+  const filled = (r: Record<string, string>) =>
+    Object.entries(r)
+      .map(([k, x]) => [k, x.trim()] as const)
+      .filter(([, x]) => x !== "")
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return JSON.stringify([
+    v.home.trim(),
+    v.away.trim(),
+    v.dHome.trim(),
+    v.dAway.trim(),
+    v.setRows.map((r) => r.map((x) => x.trim())),
+    filled(v.scorers),
+    filled(v.swims),
+  ]);
 }
 
 /** "31.42", "1:04.10" → seconds; undefined when unreadable. */

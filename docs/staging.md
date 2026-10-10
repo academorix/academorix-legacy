@@ -55,6 +55,94 @@ sign-in and calendar client ids, the person-registry gate) lives in code in
 are set by a human. Still to provide there: the Google / Microsoft / Apple sign-in and the Google /
 Microsoft calendar client ids (empty = provider off), and the production Footbar client id.
 
+### Local CI (`pnpm ci:local`, act)
+
+When GitHub Actions can't run (minutes, billing), the same checks run on a laptop.
+
+**`pnpm ci:local`** (`tools/ci/ci-local.mjs`) runs the checks of `.github/workflows/*.yml`
+natively, in CI's order, printing **PASS / FAIL / SKIP** per step and a summary with timings; it
+exits 1 if any step failed. It needs **no secret**: it assumes `pnpm install` already ran here (the
+paid packages need `HEROUI_AUTH_TOKEN` / `UNIWIND_AUTH_TOKEN` only at install time). The console
+e2e signs in with a throwaway demo password generated for the run and loaded into the local seed;
+it is never printed or written to a file.
+
+| Step | What runs (same as the workflow) | Needs |
+| --- | --- | --- |
+| `format` | `pnpm format:check` (verify › Lint & Typecheck) | — |
+| `lint` | `pnpm lint` | — |
+| `typecheck` | `pnpm typecheck` | Encore CLI (`encore gen wrappers`) |
+| `unit` | `turbo run test --filter=!@academorix/backend` (verify › Unit Tests) | — |
+| `backend` *(heavy)* | `encore test` in `services/`, app unlinked for the step (restored after), `SEED_COVERAGE=1` (backend.yml) | Encore CLI, Docker (OrbStack) |
+| `build` *(heavy)* | `pnpm build` (verify › Build) | — |
+| `bundle-size` *(heavy)* | console staging build + `pnpm budget:console` (verify › Bundle Size Budgets) | — |
+| `console-size` *(heavy)* | console production build + `pnpm budget:console` (Console Bundle Size Check) | — |
+| `e2e-landing` *(heavy)* | `pnpm e2e:landing` (`next build` + `next start` on **:4100**) | port 4100 free |
+| `lighthouse` *(heavy)* | web build + `lhci autorun` (`next start` :4100); the report stays in `.cache/ci-local/lhci` (CI uploads to temporary public storage) | port 4100 free |
+| `e2e-console` *(heavy)* | `encore run` on **:4000** + `seed:dev`, then `pnpm e2e:console` and the axe scan `--project=console console/a11y.spec.ts` (verify › E2E Console, Accessibility Audit; Console Accessibility Audit) | Encore CLI, Docker, ports 4000 + 4200 free |
+| `a11y-lint` | `<img>` without `alt` in `apps/console/src` (warns, like the workflow) | — |
+
+```bash
+pnpm ci:local                         # everything
+pnpm ci:local --fast                  # no heavy steps: format, lint, typecheck, unit, a11y-lint
+pnpm ci:local --only lint,unit        # just these (repeatable or comma-separated)
+pnpm ci:local --skip backend          # all but these
+pnpm ci:local --bail                  # stop at the first failure
+pnpm ci:local --list                  # the steps
+```
+
+Servers the script starts are stopped when the step ends (also on Ctrl-C); the dev servers on
+:3100 / :3200 are never touched. Background logs: `.cache/ci-local/*.log` (ignored by version
+control). A step whose fixed port is taken fails with the port named
+(`lsof -nP -iTCP:<port> -sTCP:LISTEN`). The backend suite is flaky when another `encore test` shares
+the machine's database cluster: run it alone, and rerun a failing file on its own
+(`cd services && encore test <dir>/<file>.test.ts`) before calling a failure real.
+
+**Google Fonts offline.** `apps/web/components/site/fonts.ts` loads nine `next/font/google`
+families at build time, and this machine's route to `fonts.googleapis.com` is flaky (one family
+timing out fails the build). Every web build in `ci:local` therefore runs under
+`node tools/ci/google-fonts-mock.cjs --run -- <command>`: it derives the exact stylesheet URLs from
+`fonts.ts` with Next's own helpers, downloads each stylesheet and font file **once** (curl with the
+default family, `-6`, `-4`, then Node's fetch) into `.cache/ci-local/google-fonts/`, serves the font
+files from a loopback port (Turbopack fetches font files over HTTP even when the stylesheets are
+mocked), writes the responses module and runs the command with `NEXT_FONT_GOOGLE_MOCKED_RESPONSES`
+pointing at it. Any local web build can use it, e.g. the staging Worker build:
+
+```bash
+ACADEMORIX_APP_ENV=staging ACADEMORIX_API_URL=https://staging.api.academorix.com \
+NEXT_PUBLIC_SITE_URL=https://staging.academorix.com NEXT_PUBLIC_CONSOLE_URL=https://staging.console.academorix.com \
+NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
+node tools/ci/google-fonts-mock.cjs --run -- pnpm --filter @academorix/web build:cf
+```
+
+`CI_LOCAL_FONTS=live pnpm ci:local …` builds against Google instead; delete the cache folder to
+refetch; a new family in `fonts.ts` is picked up automatically. Real CI never uses the mock: the
+workflows download the fonts normally.
+
+**act — the workflows themselves in Docker.** `brew install act`. `.actrc` pins the runner image
+(`catthehacker/ubuntu:act-latest`) and `--container-architecture linux/amd64` (Apple silicon:
+slower under emulation, but the same binaries as GitHub's runners).
+
+```bash
+act -l                                                                    # every job, per workflow and event
+act -j a11y-lint -W .github/workflows/console-a11y.yml                    # a real run (no install, no secret)
+act pull_request -e .github/act/pull_request.json -n -W .github/workflows/preview.yml   # dry run: the plan only
+act workflow_dispatch -n -W .github/workflows/deploy-staging.yml          # deploy / release: ONLY ever -n
+```
+
+`act pull_request` needs an event payload (`-e .github/act/pull_request.json`). CI gets its
+secrets from Infisical `/ci` through OIDC, which act can't do: under act the vault step is a no-op
+(`vars.INFISICAL_IDENTITY_ID` unset), so jobs that install the workspace get the stub builds of the
+paid packages and `build` / `typecheck` fail there for that reason alone. Inject names for one
+command only — `infisical run --env staging --path /ci -- act -j <job> -W <workflow> -s NAME` (`-s
+NAME` with no value reads `NAME` from the environment; secrets only reach `${{ secrets.NAME }}`,
+not a step's env). Never create `.secrets`, `.env.act` or any file with a value, and never run a
+deploy or release job without `-n`. The backend suite and the e2e jobs need Docker-in-Docker and
+local ports: run them with `pnpm ci:local`.
+
+**Not runnable locally:** `Mobile E2E (Maestro)` needs a macOS runner with Xcode and a booted
+simulator plus Metro on :8082 (runs on push to `main` only); the deploy / preview / release jobs
+touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry runs (`act -n`).
+
 ## One-time owner setup
 
 1. **Encore GitHub integration:** Encore Cloud, app `academorix-xt52`, connect GitHub repo

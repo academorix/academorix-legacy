@@ -6,6 +6,9 @@ import {
   validateAgeRule,
   registrationState,
   parseId,
+  parseIsoDate,
+  parseIsoDateTime,
+  requireMaxLength,
 } from "@academorix/domain";
 import type { Id, IsoDate, Iso, WindowScope } from "@academorix/domain";
 import { can, requirePermission, tenantCaller } from "../lib/authz";
@@ -147,6 +150,10 @@ export const createSeason = api(
 
       const orm = await getOrm();
       const orgScopeId = parseId("scope", req.organizationScopeId);
+      requireMaxLength(req.name, 120, "name");
+      parseIsoDate(req.startsOn, "startsOn");
+      parseIsoDate(req.endsOn, "endsOn");
+      parseIsoDate(req.ageCutoff, "ageCutoff");
 
       return idempotent(
         idempotencyStore,
@@ -314,6 +321,9 @@ export const upsertRegistrationWindow = api(
       const orm = await getOrm();
       const seasonId = parseId("season", req.seasonId);
       const teamId = req.teamId ? parseId("team", req.teamId) : null;
+      requireMaxLength(req.name, 120, "name");
+      parseIsoDateTime(req.opensAt, "opensAt");
+      parseIsoDateTime(req.closesAt, "closesAt");
       if (req.scope !== undefined && req.scope !== "team" && req.scope !== "season")
         throw APIError.invalidArgument(`unknown window scope "${req.scope}"`);
       if (req.scope === "team" && !teamId)
@@ -452,6 +462,8 @@ export const upsertAgeRule = api(
 
       const orm = await getOrm();
       const seasonId = parseId("season", req.seasonId);
+      requireMaxLength(req.ageGroup, 40, "ageGroup");
+      parseIsoDate(req.cutoff, "cutoff");
 
       return idempotent(
         idempotencyStore,

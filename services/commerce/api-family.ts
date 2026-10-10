@@ -9,6 +9,7 @@ import {
   validateCardSetup,
   extendForFreeze,
   freezeDays,
+  parseIsoDate,
   type PaymentMethodBrand,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
@@ -867,6 +868,8 @@ export const freezeMembership = api(
   async (req: FreezeRequest): Promise<MembershipWire> =>
     guard(async () => {
       const a = me();
+      parseIsoDate(req.from, "from");
+      parseIsoDate(req.until, "until");
       return writeOp(
         userActor(a),
         { op: "freezeMembership", key: req.idempotencyKey, request: req },

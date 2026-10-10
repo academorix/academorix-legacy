@@ -1,4 +1,4 @@
-import type { DemoAccount } from "@academorix/api";
+import { isApiError, type DemoAccount } from "@academorix/api";
 import { useTrack } from "@academorix/analytics/react";
 import { themingKeys, useApi, useDemoAccounts } from "@academorix/api/react";
 import { isIdentityError, routeLookup, validateTenantSwitch } from "@academorix/identity";
@@ -140,7 +140,18 @@ export default function SignInPage() {
 
   /** The session exists: check membership of the chosen academy, then go to `next`. */
   async function enter(target: Chosen) {
-    const me = await api.me();
+    let me: Awaited<ReturnType<typeof api.me>>;
+    try {
+      me = await api.me();
+    } catch (e) {
+      // Signed in, but no academy yet: a trial sign-up that stopped after verifying the email
+      // (step 3, "create your academy", never ran). Finish sign-up instead of a dead end.
+      if (isApiError(e, "permission_denied")) {
+        void navigate("/sign-up?step=academy", { replace: true });
+        return;
+      }
+      throw e;
+    }
     const chosen = target.workspace;
     if (chosen) {
       try {

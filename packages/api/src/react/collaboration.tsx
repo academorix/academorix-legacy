@@ -37,6 +37,11 @@ export function RealtimeProvider({
   return <RealtimeContext.Provider value={{ realtime }}>{children}</RealtimeContext.Provider>;
 }
 
+/** The app's realtime connection, or null (fixture builds, tests, no provider). */
+export function useRealtime(): Realtime | null {
+  return useContext(RealtimeContext).realtime;
+}
+
 /** The `collaboration.liveBoards` flag (spec 042 catalogue) and a realtime connection. */
 export function useLiveBoardsEnabled(): boolean {
   const c = useContext(RealtimeContext);

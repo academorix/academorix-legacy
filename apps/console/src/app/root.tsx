@@ -19,6 +19,7 @@ import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
+import { PreferencesSync } from "@/components/platform";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
@@ -119,6 +120,7 @@ export function ConsoleGate() {
       <ConsoleTenancy>
         {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
         <ThemeSync />
+        <PreferencesSync />
         <AssistantProvider>
           {/* A new account's journey opens before the home screen (spec 045). */}
           <JourneyAutoOpen />

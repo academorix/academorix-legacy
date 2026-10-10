@@ -12,6 +12,7 @@ export {
   PREFERENCE_KEYS,
   PreferencesProvider,
   PreferencesSync,
+  resolveSidebarOpen,
   usePreferences,
   type DateFormat,
   type Density,
@@ -19,7 +20,8 @@ export {
   type SidebarMode,
   type TimeFormat,
 } from "./preferences";
-export { PreferencesDialog } from "./preferences-dialog";
+export { PreferencesDrawer } from "./preferences-drawer";
+export { OPEN_PREFERENCES_EVENT } from "./events";
 export {
   AttentionChip,
   EligibilityChip,

@@ -1,9 +1,11 @@
+import { fromPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { authAs } from "../lib/synthetic-auth";
 import { testSlug } from "../lib/testing";
 import { getAuth } from "./better-auth";
+import { db } from "./db";
 import { reconcilePendingMemberships } from "./pending-reconcile";
 
 /*
@@ -74,6 +76,25 @@ describe("invite membership waits for email verification", () => {
     expect(m.active).toBe(true);
   });
 
+  it("the reconcile re-publishes email-verified for a verified user's pending row", async () => {
+    // Verified by SQL, so the hook never published: this row is exactly what the cron must find.
+    const lost = (
+      await identity.createUser({
+        email: `${testSlug("inv3")}@example.test`,
+        name: "Lost Publish",
+        password: null,
+        givenName: "L",
+        familyName: "P",
+        verified: false,
+      })
+    ).userId;
+    expect((await identity.addMembership({ userId: lost, tenantId, personas: [] })).active).toBe(
+      false,
+    );
+    await db.exec`UPDATE "user" SET "emailVerified" = true WHERE id = ${fromPublicId("user", lost)}`;
+    expect((await reconcilePendingMemberships()).republished).toBeGreaterThanOrEqual(1);
+  });
+
   it("verification alone leaves it pending; people's re-link (default addMembership) activates", async () => {
     const { entry } = await identity.signupOutbox({ email });
     expect(entry?.kind).toBe("verify_email");
@@ -81,8 +102,6 @@ describe("invite membership waits for email verification", () => {
       query: { token: new URL(entry!.url).searchParams.get("token")! },
     });
     expect(await tenants()).toEqual([]); // identity publishes email-verified; people decides
-    // The hook's publish is only logged on failure; the hourly reconcile finds this row again.
-    expect((await reconcilePendingMemberships()).republished).toBeGreaterThanOrEqual(1);
     const m = await identity.addMembership({ userId, tenantId, personas: ["family"] });
     expect(m.active).toBe(true);
     expect(await tenants()).toEqual([tenantId]);

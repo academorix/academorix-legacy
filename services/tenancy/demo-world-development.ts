@@ -9,6 +9,7 @@ import {
   roundTestValue,
   sport,
 } from "@academorix/domain";
+import { BOARD_SHAPE, Y, docFromJson, toBase64 } from "@academorix/collaboration";
 import { development, people, studio, tenancy, wearables } from "~encore/clients";
 
 import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
@@ -805,6 +806,21 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
         omar,
       );
       made.push("1 board");
+    }
+
+    // The board's Live Board document (spec 047), saved as studio-sync would.
+    if (rows("board_documents") === 0) {
+      const board = (await studio.studioBoards({ teamId: u10.id }, omar)).boards[0];
+      if (!board) throw new Error("no U10 board to open live");
+      const full = await studio.studioBoard({ id: board.id }, omar);
+      await studio.saveStudioBoardDocument(
+        {
+          id: board.id,
+          update: toBase64(Y.encodeStateAsUpdate(docFromJson(BOARD_SHAPE, full.content))),
+        },
+        omar,
+      );
+      made.push("1 live board document");
     }
 
     if (rows("session_plans") === 0) {

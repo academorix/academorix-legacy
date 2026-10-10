@@ -679,9 +679,13 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
         },
         owner,
       );
-      request = (await documents.signatureRequests({}, sara)).requests.find(
-        (r) => r.effectiveStatus === "pending",
-      );
+      // Requests fan out to guardians from events: give them a moment to land.
+      for (let i = 0; i < 10 && !request; i++) {
+        request = (await documents.signatureRequests({}, sara)).requests.find(
+          (r) => r.effectiveStatus === "pending",
+        );
+        if (!request) await new Promise((r) => setTimeout(r, 2_000));
+      }
     }
     if (!request) throw new Error("no pending signature request for Sara");
     await documents.signDocument(
@@ -756,16 +760,24 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
       const subject2 = "Regional gala — 200m freestyle";
       const zainUser = ctx.userId("zain@student.elite.academy");
       if (zainUser && !linaInbox.threads.some((t) => t.subject === subject2)) {
-        const t2 = await messaging.startThread(
-          {
-            idempotencyKey: ctx.key("care-thread", "zain"),
-            subject: subject2,
-            userIds: [zainUser],
-            athleteId: zain.athleteId,
-            body: "Zain, you're entered in the 200m free at the regional gala. Taper starts Monday.",
-          },
-          lina,
-        );
+        // Contacts come from read models that events fill: retry "person not found" a while.
+        const start = () =>
+          messaging.startThread(
+            {
+              idempotencyKey: ctx.key("care-thread", "zain"),
+              subject: subject2,
+              userIds: [zainUser],
+              athleteId: zain.athleteId,
+              body: "Zain, you're entered in the 200m free at the regional gala. Taper starts Monday.",
+            },
+            lina,
+          );
+        let t2 = await start().catch((e) => e);
+        for (let i = 0; i < 10 && t2 instanceof Error; i++) {
+          await new Promise((r) => setTimeout(r, 2_000));
+          t2 = await start().catch((e) => e);
+        }
+        if (t2 instanceof Error) throw t2;
         await messaging.sendMessage(
           {
             idempotencyKey: ctx.key("care-msg", "zain-reply"),

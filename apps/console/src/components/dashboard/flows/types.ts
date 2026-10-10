@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { FormField, FormValues } from "../crud/types";
+import type { FieldHelpRef } from "../help/registry";
 import type { ModuleId } from "../nav";
 
 /*
@@ -44,6 +45,8 @@ export interface FlowStep<V extends FlowValues, D> {
   id: string;
   title: string;
   description?: string;
+  /** An ⓘ beside the step title (for custom steps: windows, rules) — `fieldHelp(…)`. */
+  help?: FieldHelpRef;
   /** Coded fields for this step (the same Field components as every form). */
   fields?: (data: D, values: V) => readonly FormField<FormValues>[];
   /** A custom step body (a repeatable list, a preview) — instead of or after `fields`. */

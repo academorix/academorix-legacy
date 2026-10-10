@@ -6,6 +6,8 @@ import { useLocation } from "react-router";
 
 import { useShellChrome } from "../layout/shell-layout";
 
+import { PageHelpButton } from "../help/page-help";
+import type { PageHelpId } from "../help/registry";
 import { MODULES, type ModuleId, type NavStatus } from "../nav";
 import { GatedButton } from "./gated-button";
 
@@ -45,9 +47,12 @@ export function ResourcePageHeader({
   status,
   primary,
   secondary,
+  help,
   children,
 }: {
   title: string;
+  /** An ⓘ beside the title that opens the page's help drawer. */
+  help?: PageHelpId;
   count?: number | null;
   description?: ReactNode;
   module?: ModuleId;
@@ -73,6 +78,7 @@ export function ResourcePageHeader({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="type-title text-[26px] leading-none italic sm:text-[28px]">{title}</h1>
+            {help ? <PageHelpButton className="-ms-1" page={help} /> : null}
             {count !== undefined && count !== null ? (
               <span className="type-data rounded-sm bg-surface-secondary px-1.5 py-0.5 text-sm text-muted">
                 {count}

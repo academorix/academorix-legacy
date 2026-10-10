@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 
 import { useT } from "@/lib/i18n";
 
+import { TitleWithHelp } from "./help/page-help";
+import type { PageHelpId } from "./help/registry";
 import { isHttpError } from "./refine/http-error";
 import { SpotIllustration, type SpotName } from "./spot-illustration";
 
@@ -14,15 +16,20 @@ export function PageHeader({
   title,
   description,
   actions,
+  help,
 }: {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
+  /** An ⓘ beside the title that opens the page's help drawer. */
+  help?: PageHelpId;
 }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="type-title text-[28px] leading-none italic">{title}</h1>
+        <TitleWithHelp help={help}>
+          <h1 className="type-title text-[28px] leading-none italic">{title}</h1>
+        </TitleWithHelp>
         {description ? <p className="type-small mt-2 text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

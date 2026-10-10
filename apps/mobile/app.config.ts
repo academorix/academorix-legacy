@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 /**
@@ -9,8 +11,30 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
  * That build uses its own bundle id so it never claims `app.academorix.mobile` for a personal
  * team. Every other build (EAS, simulators, CI) gets `app.json` unchanged.
  */
+/**
+ * Firebase client config (FCM on Android; project `academorix`). Not a secret, but kept out of
+ * git: EAS builds get it from the file env vars GOOGLE_SERVICES_JSON / GOOGLE_SERVICE_INFO_PLIST,
+ * local builds from copies next to this file (gitignored).
+ */
+const firebaseFile = (fromEnv: string | undefined, local: string) =>
+  fromEnv ?? (existsSync(local) ? local : undefined);
+
 export default ({ config }: ConfigContext): ExpoConfig => {
-  const base = config as ExpoConfig;
+  const app = config as ExpoConfig;
+  const base: ExpoConfig = {
+    ...app,
+    ios: {
+      ...app.ios,
+      googleServicesFile: firebaseFile(
+        process.env.GOOGLE_SERVICE_INFO_PLIST,
+        "./GoogleService-Info.plist",
+      ),
+    },
+    android: {
+      ...app.android,
+      googleServicesFile: firebaseFile(process.env.GOOGLE_SERVICES_JSON, "./google-services.json"),
+    },
+  };
   if (process.env.ACADEMORIX_SIGNING !== "personal") return base;
 
   return {

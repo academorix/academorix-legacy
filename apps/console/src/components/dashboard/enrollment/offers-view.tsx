@@ -5,12 +5,7 @@ import {
   useRespondOffer,
   useWithdrawOffer,
 } from "@academorix/api/react";
-import {
-  formatMoney,
-  OFFER_STATUS_LABELS,
-  type OfferId,
-  type OfferStatus,
-} from "@academorix/domain";
+import { formatMoney, type OfferId, type OfferStatus } from "@academorix/domain";
 import { useState, useMemo } from "react";
 import { useI18n } from "@/lib/i18n";
 import { NotePrompt } from "../commerce/kit";

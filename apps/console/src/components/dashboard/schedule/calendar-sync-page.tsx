@@ -12,7 +12,6 @@ import { useSearchParams } from "react-router";
 
 import { useI18n, useT } from "@/lib/i18n";
 
-import { describeError } from "../refine/http-error";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../settings/kit";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { useScheduleCommand, useSync } from "./data";

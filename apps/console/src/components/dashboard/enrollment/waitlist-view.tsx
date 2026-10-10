@@ -6,7 +6,7 @@ import {
   useRunWaitlist,
   useSendOffer,
 } from "@academorix/api/react";
-import { WAITLIST_PRIORITY_LABELS, type WaitlistEntryId } from "@academorix/domain";
+import { type WaitlistEntryId } from "@academorix/domain";
 import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";

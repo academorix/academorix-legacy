@@ -28,7 +28,7 @@ import {
   type VendorId,
 } from "@academorix/domain";
 import { CircleCheck, CircleXmark, CreditCard, Paperclip } from "@gravity-ui/icons";
-import { Button, Chip, Tabs, Tooltip } from "@heroui/react";
+import { Button, Chip, Tooltip } from "@heroui/react";
 import { useState, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useT } from "@/lib/i18n";

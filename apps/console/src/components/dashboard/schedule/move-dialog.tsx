@@ -17,7 +17,6 @@ import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import { describeError } from "../refine/http-error";
 import { useMovePreview, useScheduleCommand } from "./data";
 import { formatClockRange, formatDay } from "./time";
 import { FromTo } from "../from-to";

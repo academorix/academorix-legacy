@@ -23,7 +23,7 @@ import {
   type TemplateKind,
 } from "@academorix/domain";
 import { Bell, CircleCheck, CircleXmark, FileText } from "@gravity-ui/icons";
-import { Button, Card, Chip, Tabs } from "@heroui/react";
+import { Button, Card, Chip } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -31,7 +31,7 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
-import { Bound, errorText, Facts, NoAccess, NotePrompt } from "../commerce/kit";
+import { Bound, Facts, NoAccess, NotePrompt } from "../commerce/kit";
 import { ResourceTable, useResource, type ResourceColumn, type RowAction } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { KpiStrip, MetricKpi } from "../analytics";

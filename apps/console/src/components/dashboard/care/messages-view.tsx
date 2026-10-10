@@ -21,7 +21,7 @@ import { useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
-import { Bound, errorText, NotePrompt } from "../commerce/kit";
+import { Bound, NotePrompt } from "../commerce/kit";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { PageShell, ViewSwitcher } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";

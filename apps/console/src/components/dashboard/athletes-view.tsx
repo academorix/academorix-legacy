@@ -38,7 +38,7 @@ import {
   Skeleton,
   TextField,
 } from "@heroui/react";
-import { errorSentence, notify } from "@/components/platform/notify";
+import { notify } from "@/components/platform/notify";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { clsx } from "clsx";

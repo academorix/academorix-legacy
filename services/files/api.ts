@@ -42,6 +42,8 @@ const PURPOSES = [
   "commerce_attachment",
   "expense_receipt",
   "finance_document",
+  // activity (spec 056 §14): a comment's attachment, read by the academy workspace.
+  "activity_attachment",
 ] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
@@ -216,7 +218,11 @@ export const downloadUrl = api(
           // Safety staff read credential scans and incident / clearance attachments (special
           // category: the safety service grants no wider reader).
           ((f.purpose === "staff_credential" || f.purpose === "incident_attachment") &&
-            can(a, "safety.manage", null)));
+            can(a, "safety.manage", null)) ||
+          // Activity attachments, once on a comment, are read by whoever reads the activity.
+          (f.purpose === "activity_attachment" &&
+            f.ownerId !== null &&
+            can(a, "console.workspace", null)));
       // Safeguarding evidence has no permission bypass, and once attached to a case it stops
       // answering its uploader: the raiser can't read the case back. Only the readers the safety
       // service granted (the DSL rota, readers the DSL adds) can.

@@ -1,0 +1,45 @@
+# activity
+
+Record identity and collaboration for every record type (spec 056 §14, §16; decisions D8, D10).
+A record is `type + public id` (`athlete` + `ath_…`); this service never reads the record
+itself — the owning screen decides who opens it. Record types and display-id codes live in
+`@academorix/domain` (`RECORD_TYPES`): athlete `ATH`, team `TEM`, session `SES`, document
+`DOC`, invoice `INV`, order `ORD`, staff (and coaches) `STF`, season `SEA`.
+
+| Endpoint                                               | Contract method          | Who                 |
+| ------------------------------------------------------ | ------------------------ | ------------------- |
+| `PUT /records/refs`                                    | `recordRefs`             | `console.access`    |
+| `GET /records/refs/:displayId`                         | `resolveRecordRef`       | `console.access`    |
+| `GET /records/qr-tokens?publicId=`                     | `recordQrTokens`         | `console.workspace` |
+| `POST /records/qr-tokens`                              | `issueRecordQr`          | `console.workspace` |
+| `PUT /records/qr-tokens/:id/revoke`                    | `revokeRecordQr`         | `console.workspace` |
+| `POST /records/qr-resolve`                             | `resolveRecordQr`        | `console.access`    |
+| `GET /activity/records/:entityType/:entityId`          | `recordActivity`         | `console.workspace` |
+| `POST /activity/records/:entityType/:entityId/comments`| `addActivityComment`     | `console.workspace` |
+| `PATCH /activity/comments/:id`                         | `editActivityComment`    | the author          |
+| `PUT /activity/comments/:id/state`                     | `setActivityCommentState`| see below           |
+| `PUT /activity/comments/:id/reactions`                 | `setActivityReaction`    | `console.workspace` |
+| `GET /activity/mentionable`                            | `activityMentionable`    | `console.workspace` |
+
+- **Display ids** (`ATH-000123`): a per-tenant, per-type sequence, assigned the first time a
+  record is shown (an advisory lock per tenant × type keeps it gap-free), never reused. Another
+  academy numbers the same id in its own sequence.
+- **QR tokens**: `<rqr id>.<HMAC>` keyed by the application secret `RecordQrSigningKey` (set by
+  a human per environment; local / test use a fixed development key). No record id, no personal
+  data; revocable; a token resolves only inside the academy that issued it.
+- **Comments**: one level of replies; mentions written `@[Name](usr_…)` and kept only for
+  members holding `console.workspace` (they get an in-app notice naming the author and the
+  display id — never the body); up to 5 attachments uploaded with purpose
+  `activity_attachment` (files reads them for `console.workspace`); reactions from a fixed set
+  (`ACTIVITY_REACTIONS`). Edit: the author. Delete (soft — the body is cleared): the author or
+  an owner / admin (`settings.tenant.edit`). Resolve / reopen / pin / unpin: anyone who reads.
+- Audited (`comment.*`, `record_qr.*`) with ids and counts only; the audit target's `parent` is
+  the record, so the record's history shows them. Reactions are not audited.
+- Writes take an `Idempotency-Key`; setting a reaction and assigning display ids are idempotent
+  by nature.
+- Tables: `activity_comments`, `activity_reactions`, `record_refs`, `record_qr_tokens` —
+  tenant-owned, RLS ENABLE + FORCE.
+
+```bash
+encore test activity/
+```

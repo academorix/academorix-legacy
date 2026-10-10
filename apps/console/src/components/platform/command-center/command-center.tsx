@@ -1,4 +1,6 @@
 import { useTrack } from "@academorix/analytics/react";
+import { useResolveRecord } from "@academorix/api/react";
+import { parseDisplayId } from "@academorix/domain";
 import {
   ArrowRightFromSquare,
   CircleQuestion,
@@ -7,6 +9,7 @@ import {
   Keyboard,
   LayoutSideContentLeft,
   Magnifier,
+  Hashtag,
   Moon,
   Plus,
   LayoutRows3,
@@ -14,7 +17,7 @@ import {
 } from "@gravity-ui/icons";
 import { Kbd } from "@heroui/react";
 import { Command } from "@heroui-pro/react/command";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { useAssistant } from "@/components/dashboard/assistant";
@@ -27,6 +30,8 @@ import { useLabel, useT } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 
 import { OPEN_HELP_EVENT } from "../events";
+import { notify } from "../notify";
+import { recordHref } from "../records/record-links";
 import { usePreferences, type Density } from "../preferences";
 import { readRecents } from "./recents";
 
@@ -71,6 +76,10 @@ export function CommandCenter({
   const { resolvedTheme, setTheme, modeLocked } = useTheme();
   const { prefs, setPreference } = usePreferences();
   const userId = me?.user.id ?? null;
+  // A display id typed or pasted (ATH-000123) opens that record (spec 056 §16).
+  const [query, setQuery] = useState("");
+  const displayId = parseDisplayId(query) ? query.trim().toUpperCase() : null;
+  const resolve = useResolveRecord();
 
   // One palette group per nav group (top-level links share "Console"), headings translated.
   const groups = useMemo(() => {
@@ -113,6 +122,13 @@ export function CommandCenter({
   };
 
   const run = (key: string) => {
+    if (key === "record" && displayId) {
+      resolve.mutate(displayId, {
+        onSuccess: (r) => go(recordHref(r.type, r.publicId), "record"),
+        onError: (e) => notify.apiError(e),
+      });
+      return;
+    }
     const [kind, id = ""] = key.split(":");
     switch (kind) {
       case "nav":
@@ -178,7 +194,11 @@ export function CommandCenter({
     <Command>
       <Command.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
         <Command.Container>
-          <Command.Dialog aria-label={t("console.palette.dialog")}>
+          <Command.Dialog
+            aria-label={t("console.palette.dialog")}
+            inputValue={query}
+            onInputChange={setQuery}
+          >
             <Command.InputGroup aria-label={t("console.palette.search")}>
               <Command.InputGroup.Prefix>
                 <Magnifier aria-hidden className="size-4 text-muted" />
@@ -191,6 +211,16 @@ export function CommandCenter({
               renderEmptyState={() => t("console.palette.empty")}
               onAction={(key) => run(String(key))}
             >
+              {displayId ? (
+                <Command.Group heading={t("console.palette.records")}>
+                  <Command.Item id="record" textValue={query}>
+                    <Hashtag aria-hidden className="size-4 shrink-0 text-muted" />
+                    <span className="flex-1 truncate">
+                      {t("console.palette.openRecord", { id: displayId })}
+                    </span>
+                  </Command.Item>
+                </Command.Group>
+              ) : null}
               {recents.length ? (
                 <Command.Group heading={t("console.palette.recent")}>
                   {recents.map((i) => (

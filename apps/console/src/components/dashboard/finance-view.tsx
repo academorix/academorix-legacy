@@ -2,7 +2,7 @@ import type { AdminInvoiceRow } from "@academorix/api";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
 import { Bell, CircleXmark, CreditCard } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
@@ -16,7 +16,6 @@ import {
   type RowAction,
 } from "./crud";
 import { useConsoleList, type InvoiceRecord } from "./refine";
-import { HistoryTab } from "./audit";
 import { formatDate } from "./format";
 import { moneyTotals } from "./labels";
 import { INVOICE_LABEL, InvoiceChip } from "./status";
@@ -240,11 +239,8 @@ function InvoiceDetail({
             </table>
           ),
         },
-        {
-          title: t("console.finance.invoices.detail.history"),
-          content: <HistoryTab id={row.id} limit={8} targetType="invoice" />,
-        },
       ]}
+      record={{ type: "invoice", id: row.id, history: "invoice" }}
       subtitle={`${row.athleteName} · ${row.payerName}`}
       title={t("console.finance.invoices.detail.title", { number: row.number })}
       onOpenChange={(o) => !o && onClose()}
@@ -308,7 +304,9 @@ export function FinanceView() {
   const navigate = useNavigate();
   const can = useInvoiceCan();
   const remind = useRemind();
-  const [openId, setOpenId] = useState<string | null>(null);
+  // `?open=<invoice id>` opens an invoice's drawer (record links, ⌘K, QR codes).
+  const [params] = useSearchParams();
+  const [openId, setOpenId] = useState<string | null>(() => params.get("open"));
   const [paying, setPaying] = useState<AdminInvoiceRow | null>(null);
   const [voiding, setVoiding] = useState<readonly AdminInvoiceRow[]>([]);
   const [status, setStatus] = useState<string>(ALL);

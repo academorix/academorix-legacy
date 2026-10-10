@@ -32,7 +32,13 @@ import { useNavigate, useSearchParams } from "react-router";
 import { useT } from "@/lib/i18n";
 
 import { Bound, Facts, NoAccess, NotePrompt } from "../commerce/kit";
-import { ResourceTable, useResource, type ResourceColumn, type RowAction } from "../crud";
+import {
+  ResourceDetail,
+  ResourceTable,
+  useResource,
+  type ResourceColumn,
+  type RowAction,
+} from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ALL } from "../filters";
@@ -222,6 +228,10 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
   const reject = useRejectDocument();
   const reminders = useRunExpiryReminders();
   const [rejecting, setRejecting] = useState<QueueDocument | null>(null);
+  // A document's display id + Activity (spec 056); `?open=<document id>` opens it from a link.
+  const [params] = useSearchParams();
+  const [openId, setOpenId] = useState<string | null>(() => params.get("open"));
+  const opened = rows.data?.find((d) => d.id === openId) ?? null;
   const actions: RowAction<QueueDocument>[] = [
     {
       id: "verify",
@@ -250,6 +260,11 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
       id: "open",
       label: t("console.care.care.documents.openAthlete"),
       onAction: (d) => void navigate(`/athletes/${d.athleteId}`),
+    },
+    {
+      id: "activity",
+      label: t("console.activity.open"),
+      onAction: (d) => setOpenId(d.id),
     },
   ];
   return (
@@ -319,6 +334,30 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
         searchPlaceholder={t("console.care.care.documents.searchQueue")}
         onView={(d) => void navigate(`/athletes/${d.athleteId}`)}
       />
+      {opened ? (
+        <ResourceDetail
+          isOpen
+          record={{ type: "document", id: opened.id, history: "document" }}
+          sections={[
+            {
+              title: t("console.care.care.documents.colDocument"),
+              fields: [
+                {
+                  label: t("console.care.care.documents.colReview"),
+                  value: labels.reviewState(opened.state),
+                },
+                {
+                  label: t("console.care.care.documents.colAddedBy"),
+                  value: opened.uploadedByName,
+                },
+              ],
+            },
+          ]}
+          subtitle={opened.athleteName}
+          title={opened.label ?? opened.typeLabel}
+          onOpenChange={(o) => !o && setOpenId(null)}
+        />
+      ) : null}
       <NotePrompt
         required
         confirmLabel={t("console.care.care.documents.returnToFamily")}

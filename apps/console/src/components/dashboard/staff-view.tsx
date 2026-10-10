@@ -2,7 +2,7 @@ import type { AdminStaffRow } from "@academorix/api";
 import { sport } from "@academorix/domain";
 import { Envelope, Handset } from "@gravity-ui/icons";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import {
   GatedButton,
@@ -130,7 +130,9 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
     list: { ...list, data },
   });
   const navigate = useNavigate();
-  const [openId, setOpenId] = useState<string | null>(null);
+  // `?open=<staff id>` opens a staff member's drawer (record links, ⌘K, QR codes).
+  const [params] = useSearchParams();
+  const [openId, setOpenId] = useState<string | null>(() => params.get("open"));
   const selected = staff.rows?.find((r) => r.staff.id === openId) ?? null;
   const titles = [...new Set((staff.rows ?? []).map((r) => r.staff.title))];
   const sports = [...new Set((staff.rows ?? []).flatMap((r) => r.staff.sports))];
@@ -257,6 +259,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
               ),
             },
           ]}
+          record={{ type: "staff", id: selected.staff.id }}
           subtitle={STAFF_TITLE[selected.staff.title]}
           title={selected.staff.displayName}
           onOpenChange={(o) => !o && setOpenId(null)}

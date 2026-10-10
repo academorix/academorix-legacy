@@ -6,6 +6,8 @@ import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
+import { ActivityPanel } from "@/components/platform/records/activity-panel";
+import { DisplayId } from "@/components/platform/records/display-id";
 
 import { useT } from "@/lib/i18n";
 
@@ -17,7 +19,6 @@ import {
   useStackedOverlay,
   type DrawerAction,
 } from "../drawer";
-import { HistoryTab } from "../audit";
 import { formatDate } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
@@ -113,6 +114,7 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
         cancelLabel={t("console.commerce.orders.detail.close")}
         meta={
           <>
+            <DisplayId publicId={o.id} />
             <OrderStatusPill status={o.status} />
             {[...new Set(o.lines.map((l) => l.kind))].map((k) => (
               <Chip key={k} size="sm" variant="soft">
@@ -328,8 +330,9 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
               <p className="type-small text-muted">{t("console.commerce.orders.detail.noCases")}</p>
             )}
           </DrawerSection>
-          <DrawerSection title={t("console.commerce.orders.detail.history")}>
-            <HistoryTab id={o.id} limit={8} targetType="order" />
+          {/* Activity (spec 056 §14): comments + the order's history in one timeline. */}
+          <DrawerSection title={t("console.activity.title")}>
+            <ActivityPanel history="order" id={o.id} type="order" />
           </DrawerSection>
         </div>
       </ResourceDrawer>

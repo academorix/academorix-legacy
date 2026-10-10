@@ -5,7 +5,7 @@ import { Bell, PersonPlus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import {
   GatedButton,
@@ -110,7 +110,9 @@ export function TeamsView() {
     module: "M3",
     list,
   });
-  const [openId, setOpenId] = useState<string | null>(null);
+  // `?open=<team id>` opens a team's drawer (record links, ⌘K, QR codes).
+  const [params] = useSearchParams();
+  const [openId, setOpenId] = useState<string | null>(() => params.get("open"));
   const navigate = useNavigate();
   const selected = teams.rows?.find((r) => r.team.id === openId) ?? null;
 
@@ -288,6 +290,7 @@ export function TeamsView() {
               ),
             },
           ]}
+          record={{ type: "team", id: selected.team.id, history: "team" }}
           subtitle={`${selected.team.ageGroup} · ${selected.branchName}`}
           title={selected.team.name}
           onOpenChange={(o) => !o && setOpenId(null)}

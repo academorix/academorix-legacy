@@ -1,4 +1,6 @@
 import { notify } from "@/components/platform/notify";
+import { ActivityPanel } from "@/components/platform/records/activity-panel";
+import { DisplayId } from "@/components/platform/records/display-id";
 import type { AdminAthleteDetail } from "@academorix/api";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
@@ -89,6 +91,7 @@ const TAB_IDS = [
   "timeline",
   "billing",
   "history",
+  "activity",
 ] as const;
 type TabId = (typeof TAB_IDS)[number];
 
@@ -170,6 +173,8 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
       ? []
       : [{ id: "billing" as const, label: tr("console.athletes.profile.tab.billing") }]),
     { id: "history", label: tr("console.athletes.profile.tab.history") },
+    // Activity (spec 056 §14): staff comments; a coach's console has no workspace Activity.
+    ...(coach ? [] : [{ id: "activity" as const, label: tr("console.activity.title") }]),
   ];
 
   return (
@@ -217,6 +222,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         }
         meta={
           <>
+            <DisplayId publicId={d.athlete.id} />
             <AthleteStatusChip status={d.athlete.status} />
             <EligibilityBadge status={d.eligibility.status} />
             {coach ? null : <MembershipChip status={d.membership?.status ?? null} />}
@@ -293,6 +299,11 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         <Tabs.Panel id="history">
           <HistoryTab detail={d} />
         </Tabs.Panel>
+        {coach ? null : (
+          <Tabs.Panel id="activity">
+            <ActivityPanel id={d.athlete.id} type="athlete" />
+          </Tabs.Panel>
+        )}
       </ResourceDrawer>
 
       <StatusActionDialog

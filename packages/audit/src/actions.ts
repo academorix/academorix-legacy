@@ -110,7 +110,10 @@ export type AuditTargetType =
   | "audience"
   | "marketing_template"
   | "marketing_consent"
-  | "provider_config";
+  | "provider_config"
+  // activity + record identity (spec 056)
+  | "comment"
+  | "record_qr";
 
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_grant: "Support access",
@@ -208,6 +211,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   marketing_template: "Marketing template",
   marketing_consent: "Marketing consent",
   provider_config: "Messaging provider",
+  comment: "Comment",
+  record_qr: "Record QR code",
 };
 
 /** Which area of the product an action belongs to (the viewer's module filter). */
@@ -874,6 +879,17 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "view",
     "security",
   ),
+  // activity (spec 056 §14): ids only — a comment body never enters the audit log
+  "comment.created": a("Comment added", "communication", "comment", "create"),
+  "comment.updated": a("Comment edited", "communication", "comment", "update"),
+  "comment.deleted": a("Comment deleted", "communication", "comment", "delete"),
+  "comment.resolved": a("Comment resolved", "communication", "comment", "transition"),
+  "comment.reopened": a("Comment reopened", "communication", "comment", "transition"),
+  "comment.pinned": a("Comment pinned", "communication", "comment", "transition"),
+  "comment.unpinned": a("Comment unpinned", "communication", "comment", "transition"),
+  // record identity (spec 056 §16): QR tokens for a record
+  "record_qr.issued": a("Record QR code issued", "access", "record_qr", "create"),
+  "record_qr.revoked": a("Record QR code revoked", "access", "record_qr", "transition"),
   // access (reads of sensitive records — the "who viewed" projection)
   "record.viewed": a("Record viewed", "access", "athlete", "view", "access"),
   "record.exported": a("Record exported", "access", "athlete", "export", "access"),

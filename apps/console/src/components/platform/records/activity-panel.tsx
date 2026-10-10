@@ -1,0 +1,623 @@
+import type { ActivityComment, AuditEventView, FileRef } from "@academorix/api";
+import { isApiError } from "@academorix/api";
+import {
+  useActivityMentionable,
+  useAddActivityComment,
+  useEditActivityComment,
+  useFileDownloadUrl,
+  useRecordActivity,
+  useRecordHistory,
+  useSetActivityCommentState,
+  useSetActivityReaction,
+} from "@academorix/api/react";
+import type { AuditTargetType } from "@academorix/audit";
+import {
+  ACTIVITY_MAX_BODY,
+  ACTIVITY_REACTIONS,
+  type ActivityReaction,
+  type Id,
+  type RecordType,
+} from "@academorix/domain";
+import {
+  ArrowShapeTurnUpLeft,
+  CircleCheck,
+  Ellipsis,
+  FaceSmile,
+  Paperclip,
+  Pin,
+} from "@gravity-ui/icons";
+import { EmojiReactionButton } from "@heroui-pro/react/emoji-reaction-button";
+import { Timeline } from "@heroui-pro/react/timeline";
+import {
+  Button,
+  Chip,
+  Dropdown,
+  Label,
+  Skeleton,
+  Switch,
+  TextArea,
+  TextField,
+} from "@heroui/react";
+import { useMemo, useState, type ReactNode } from "react";
+
+import { AuditEventDrawer } from "@/components/dashboard/audit/event-drawer";
+import { actionLabel, changeSummary, roleLabel } from "@/components/dashboard/audit/kit";
+import { EntityCombobox } from "@/components/dashboard/pickers";
+import { useI18n } from "@/lib/i18n";
+
+import { FileDropzone } from "../files/file-dropzone";
+import { notify } from "../notify";
+
+/*
+ * <ActivityPanel type id history /> — a record's Activity (spec 056 §14, D10): one HeroUI Pro
+ * Timeline of its comments and its audit history, newest first. Comments take one level of
+ * replies, mentions (picked from the people who can read Activity), attachments (private files),
+ * reactions, edit / delete / resolve / pin. Mounted on athlete, team, session, document,
+ * invoice, order, staff and coach records. Readers without access get a quiet note.
+ */
+
+const TOKEN = /@\[([^\]\n]{1,80})\]\((usr_[A-Za-z0-9]+)\)/g;
+
+const tokenOf = (p: { userId: string; name: string }) =>
+  `@[${p.name.replace(/[[\]\n]/g, "")}](${p.userId})`;
+const stripTokens = (body: string) => body.replace(TOKEN, "").replace(/^\s+/, "");
+
+function Body({ body }: { body: string }) {
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const m of body.matchAll(TOKEN)) {
+    if (m.index > at) parts.push(body.slice(at, m.index));
+    parts.push(
+      <span key={m.index} className="rounded bg-accent-soft px-0.5 font-medium text-accent">
+        @<bdi>{m[1]}</bdi>
+      </span>,
+    );
+    at = m.index + m[0].length;
+  }
+  parts.push(body.slice(at));
+  return <p className="whitespace-pre-wrap break-words text-sm">{parts}</p>;
+}
+
+type Entry =
+  | { kind: "comment"; at: string; comment: ActivityComment }
+  | { kind: "event"; at: string; event: AuditEventView };
+
+export function ActivityPanel({
+  type,
+  id,
+  history,
+}: {
+  type: RecordType;
+  id: string;
+  /** The audit target type whose history joins the timeline; omit for comments only. */
+  history?: AuditTargetType;
+}) {
+  const { t } = useI18n();
+  const q = useRecordActivity(type, id);
+  const [withHistory, setWithHistory] = useState(true);
+  const h = useRecordHistory(history ?? "athlete", history && withHistory ? id : null);
+  const [openEvent, setOpenEvent] = useState<AuditEventView | null>(null);
+
+  const pages = useMemo(() => q.data?.pages ?? [], [q.data]);
+  const first = pages[0];
+  const replies = useMemo(() => {
+    const m = new Map<string, ActivityComment[]>();
+    for (const p of pages)
+      for (const r of p.replies) m.set(r.parentId!, [...(m.get(r.parentId!) ?? []), r]);
+    for (const [k, v] of m) m.set(k, [...new Map(v.map((c) => [c.id, c])).values()]);
+    return m;
+  }, [pages]);
+  const entries = useMemo<Entry[]>(() => {
+    const comments = pages.flatMap((p) => p.comments);
+    const out: Entry[] = comments.map((c) => ({ kind: "comment", at: c.createdAt, comment: c }));
+    if (history && withHistory && h.data)
+      for (const e of h.data.items)
+        if (!e.action.startsWith("comment."))
+          out.push({ kind: "event", at: e.occurredAt, event: e });
+    return out.sort((a, b) => b.at.localeCompare(a.at));
+  }, [pages, h.data, history, withHistory]);
+
+  if (q.isPending)
+    return (
+      <div aria-busy className="space-y-2" aria-label={t("console.activity.loading")}>
+        <Skeleton className="h-20 w-full rounded-lg" />
+        <Skeleton className="h-12 w-full rounded-lg" />
+      </div>
+    );
+  if (q.isError)
+    return (
+      <p className="type-small text-muted" role="status">
+        {isApiError(q.error) && q.error.code === "permission_denied"
+          ? t("console.activity.denied")
+          : t("console.activity.failed")}
+      </p>
+    );
+
+  return (
+    <section aria-label={t("console.activity.title")} className="space-y-4">
+      <Composer entityId={id} entityType={type} />
+      {first?.pinned.length ? (
+        <div className="space-y-2">
+          <h4 className="type-label flex items-center gap-1 text-muted">
+            <Pin aria-hidden className="size-3.5" />
+            {t("console.activity.pinned")}
+          </h4>
+          {first.pinned.map((c) => (
+            <div key={c.id} className="rounded-lg border border-separator bg-surface-secondary p-3">
+              <CommentView comment={c} replies={replies.get(c.id) ?? []} />
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <div className="flex items-center justify-between gap-2">
+        <span className="type-small text-muted">
+          {t("console.activity.count", {
+            count: entries.filter((e) => e.kind === "comment").length,
+          })}
+        </span>
+        {history ? (
+          <Switch isSelected={withHistory} size="sm" onChange={setWithHistory}>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <Label className="type-small">{t("console.activity.showHistory")}</Label>
+          </Switch>
+        ) : null}
+      </div>
+      {entries.length ? (
+        <Timeline aria-label={t("console.activity.timeline")} density="compact" size="sm">
+          {entries.map((e) =>
+            e.kind === "comment" ? (
+              <Timeline.Item
+                key={e.comment.id}
+                status={e.comment.resolvedAt ? "success" : e.comment.deleted ? "muted" : "current"}
+              >
+                <Timeline.Rail>
+                  <Timeline.Marker />
+                  <Timeline.Connector />
+                </Timeline.Rail>
+                <Timeline.Content>
+                  <CommentView comment={e.comment} replies={replies.get(e.comment.id) ?? []} />
+                </Timeline.Content>
+              </Timeline.Item>
+            ) : (
+              <Timeline.Item key={e.event.id} status="muted">
+                <Timeline.Rail>
+                  <Timeline.Marker />
+                  <Timeline.Connector />
+                </Timeline.Rail>
+                <Timeline.Content>
+                  <button
+                    className="w-full rounded-md px-2 py-1 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+                    type="button"
+                    onClick={() => setOpenEvent(e.event)}
+                  >
+                    <span className="block text-sm font-medium">{actionLabel(e.event)}</span>
+                    <span className="type-small block text-muted">
+                      <bdi>{e.event.actor.name}</bdi> · {roleLabel(t, e.event.actor.role)} ·{" "}
+                      <When iso={e.event.occurredAt} />
+                    </span>
+                    <span className="type-small line-clamp-2 block">
+                      {changeSummary(t, e.event)}
+                    </span>
+                  </button>
+                </Timeline.Content>
+              </Timeline.Item>
+            ),
+          )}
+        </Timeline>
+      ) : (
+        <p className="type-small text-muted">{t("console.activity.empty")}</p>
+      )}
+      {q.hasNextPage ? (
+        <Button
+          isPending={q.isFetchingNextPage}
+          size="sm"
+          variant="secondary"
+          onPress={() => void q.fetchNextPage()}
+        >
+          {t("console.activity.older")}
+        </Button>
+      ) : null}
+      {h.data ? (
+        <AuditEventDrawer
+          canReveal={h.data.canReveal}
+          event={openEvent}
+          onOpenChange={(o) => !o && setOpenEvent(null)}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function When({ iso }: { iso: string }) {
+  const { format } = useI18n();
+  return (
+    <time dateTime={iso} title={format.dateTime(iso)}>
+      {format.relative(iso)}
+    </time>
+  );
+}
+
+function CommentView({
+  comment: c,
+  replies,
+}: {
+  comment: ActivityComment;
+  replies: readonly ActivityComment[];
+}) {
+  const { t } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const [replying, setReplying] = useState(false);
+  const state = useSetActivityCommentState();
+  const act = (action: "resolve" | "reopen" | "pin" | "unpin" | "delete") =>
+    state.mutate(
+      { id: c.id, action },
+      {
+        onSuccess: () => notify.success(done[action]),
+        onError: (e) => notify.apiError(e),
+      },
+    );
+  const top = !c.parentId;
+  const done = {
+    resolve: t("console.activity.done.resolve"),
+    reopen: t("console.activity.done.reopen"),
+    pin: t("console.activity.done.pin"),
+    unpin: t("console.activity.done.unpin"),
+    delete: t("console.activity.done.delete"),
+  };
+  return (
+    <article
+      aria-label={t("console.activity.commentBy", { name: c.author.name })}
+      className="space-y-1.5"
+    >
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-sm font-semibold">
+          <bdi>{c.author.name}</bdi>
+        </span>
+        <span className="type-small text-muted">
+          <When iso={c.createdAt} />
+          {c.editedAt ? ` · ${t("console.activity.edited")}` : ""}
+        </span>
+        {c.resolvedAt ? (
+          <Chip color="success" size="sm" variant="soft">
+            <CircleCheck aria-hidden className="size-3" />
+            {t("console.activity.resolvedBy", { name: c.resolvedBy ?? "" })}
+          </Chip>
+        ) : null}
+        {c.pinnedAt ? (
+          <Chip size="sm" variant="soft">
+            <Pin aria-hidden className="size-3" />
+            {t("console.activity.pinnedBy", { name: c.pinnedBy ?? "" })}
+          </Chip>
+        ) : null}
+        {!c.deleted ? (
+          <Dropdown>
+            <Button
+              isIconOnly
+              aria-label={t("console.activity.actions")}
+              className="ms-auto"
+              size="sm"
+              variant="ghost"
+            >
+              <Ellipsis aria-hidden className="size-4" />
+            </Button>
+            <Dropdown.Popover placement="bottom end">
+              <Dropdown.Menu
+                aria-label={t("console.activity.actions")}
+                onAction={(k) => {
+                  if (k === "edit") setEditing(true);
+                  else act(k as "resolve" | "reopen" | "pin" | "unpin" | "delete");
+                }}
+              >
+                {[
+                  ...(c.canEdit ? [{ id: "edit", label: t("console.activity.edit") }] : []),
+                  ...(top
+                    ? [
+                        c.pinnedAt
+                          ? { id: "unpin", label: t("console.activity.unpin") }
+                          : { id: "pin", label: t("console.activity.pin") },
+                        c.resolvedAt
+                          ? { id: "reopen", label: t("console.activity.reopen") }
+                          : { id: "resolve", label: t("console.activity.resolve") },
+                      ]
+                    : []),
+                  ...(c.canDelete ? [{ id: "delete", label: t("console.activity.delete") }] : []),
+                ].map((i) => (
+                  <Dropdown.Item
+                    key={i.id}
+                    id={i.id}
+                    textValue={i.label}
+                    variant={i.id === "delete" ? "danger" : undefined}
+                  >
+                    <Label>{i.label}</Label>
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Menu>
+            </Dropdown.Popover>
+          </Dropdown>
+        ) : null}
+      </header>
+      {c.deleted ? (
+        <p className="type-small italic text-muted">{t("console.activity.deleted")}</p>
+      ) : editing ? (
+        <Composer
+          entityId={c.entityId}
+          entityType={c.entityType}
+          initial={c}
+          onDone={() => setEditing(false)}
+        />
+      ) : (
+        <Body body={c.body} />
+      )}
+      {!c.deleted && c.attachments.length ? (
+        <ul aria-label={t("console.activity.attachments")} className="flex flex-wrap gap-2">
+          {c.attachments.map((f) => (
+            <li key={f.id}>
+              <Attachment id={f.id as Id<"file">} name={f.name} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {!c.deleted ? <Reactions comment={c} /> : null}
+      {top && !c.deleted ? (
+        <Button size="sm" variant="ghost" onPress={() => setReplying((r) => !r)}>
+          <ArrowShapeTurnUpLeft aria-hidden className="size-3.5" />
+          {t("console.activity.reply")}
+        </Button>
+      ) : null}
+      {replies.length ? (
+        <ol
+          aria-label={t("console.activity.replies")}
+          className="space-y-3 border-s border-separator ps-3"
+        >
+          {replies.map((r) => (
+            <li key={r.id}>
+              <CommentView comment={r} replies={[]} />
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {replying ? (
+        <div className="ps-3">
+          <Composer
+            entityId={c.entityId}
+            entityType={c.entityType}
+            parentId={c.id}
+            onDone={() => setReplying(false)}
+          />
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+function Attachment({ id, name }: { id: Id<"file">; name: string }) {
+  const { t } = useI18n();
+  const url = useFileDownloadUrl(id);
+  const label = (
+    <>
+      <Paperclip aria-hidden className="size-3.5 shrink-0" />
+      <bdi className="truncate">{name}</bdi>
+    </>
+  );
+  const cls =
+    "inline-flex max-w-[16rem] items-center gap-1 rounded-md border border-separator px-2 py-1 text-xs";
+  return url.data ? (
+    <a
+      aria-label={t("console.activity.openFile", { name })}
+      className={`${cls} hover:bg-surface-secondary`}
+      href={url.data.url}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      {label}
+    </a>
+  ) : (
+    <span className={`${cls} text-muted`} title={t("console.activity.fileChecking")}>
+      {label}
+    </span>
+  );
+}
+
+function Reactions({ comment: c }: { comment: ActivityComment }) {
+  const { t } = useI18n();
+  const react = useSetActivityReaction();
+  const set = (emoji: ActivityReaction, on: boolean) =>
+    react.mutate({ id: c.id, emoji, on }, { onError: (e) => notify.apiError(e) });
+  const used = new Map(c.reactions.map((r) => [r.emoji, r]));
+  const unused = ACTIVITY_REACTIONS.filter((e) => !used.has(e));
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {c.reactions.map((r) => (
+        <EmojiReactionButton
+          key={r.emoji}
+          aria-label={t("console.activity.reaction", { emoji: r.emoji, count: r.count })}
+          isSelected={r.mine}
+          size="sm"
+          onChange={(on) => set(r.emoji, on)}
+        >
+          <EmojiReactionButton.Emoji>{r.emoji}</EmojiReactionButton.Emoji>
+          <EmojiReactionButton.Count>{r.count}</EmojiReactionButton.Count>
+        </EmojiReactionButton>
+      ))}
+      {unused.length ? (
+        <Dropdown>
+          <Button
+            isIconOnly
+            aria-label={t("console.activity.addReaction")}
+            size="sm"
+            variant="ghost"
+          >
+            <FaceSmile aria-hidden className="size-4" />
+          </Button>
+          <Dropdown.Popover placement="bottom start">
+            <Dropdown.Menu
+              aria-label={t("console.activity.addReaction")}
+              className="flex flex-row"
+              onAction={(k) => set(String(k) as ActivityReaction, true)}
+            >
+              {unused.map((e) => (
+                <Dropdown.Item key={e} id={e} textValue={e}>
+                  <span className="text-lg">{e}</span>
+                </Dropdown.Item>
+              ))}
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
+      ) : null}
+    </div>
+  );
+}
+
+function Composer({
+  entityType,
+  entityId,
+  parentId,
+  initial,
+  onDone,
+}: {
+  entityType: RecordType;
+  entityId: string;
+  parentId?: string;
+  initial?: ActivityComment;
+  onDone?: () => void;
+}) {
+  const { t } = useI18n();
+  const [text, setText] = useState(() => (initial ? stripTokens(initial.body) : ""));
+  const [mentions, setMentions] = useState<string[]>(
+    () => initial?.mentions.map((m) => m.userId) ?? [],
+  );
+  const [files, setFiles] = useState<FileRef[]>([]);
+  const [attaching, setAttaching] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const people = useActivityMentionable();
+  const add = useAddActivityComment();
+  const edit = useEditActivityComment();
+  const options = useMemo(
+    () => (people.data ?? []).map((p) => ({ id: p.userId, label: p.name })),
+    [people.data],
+  );
+  const busy = add.isPending || edit.isPending;
+  const tooLong = text.length > ACTIVITY_MAX_BODY;
+
+  const submit = () => {
+    const picked = mentions
+      .map(
+        (m) =>
+          people.data?.find((p) => p.userId === m) ?? initial?.mentions.find((x) => x.userId === m),
+      )
+      .filter((p): p is { userId: string; name: string } => !!p);
+    const body = [...picked.map(tokenOf), text.trim()].join(" ").trim();
+    if (!text.trim() || tooLong) return;
+    const done = () => {
+      setText("");
+      setMentions([]);
+      setFiles([]);
+      setAttaching(false);
+      onDone?.();
+    };
+    if (initial)
+      edit.mutate(
+        { id: initial.id, body },
+        { onSuccess: done, onError: (e) => notify.apiError(e) },
+      );
+    else
+      add.mutate(
+        {
+          entityType,
+          entityId,
+          body,
+          ...(parentId ? { parentId } : {}),
+          ...(files.length ? { attachments: files.map((f) => f.id) } : {}),
+        },
+        { onSuccess: done, onError: (e) => notify.apiError(e) },
+      );
+  };
+
+  const label = initial
+    ? t("console.activity.editLabel")
+    : parentId
+      ? t("console.activity.replyLabel")
+      : t("console.activity.commentLabel");
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <TextField
+        className="w-full"
+        isInvalid={tooLong}
+        name="comment"
+        value={text}
+        onChange={setText}
+      >
+        <Label className="sr-only">{label}</Label>
+        <TextArea
+          className="w-full"
+          placeholder={label}
+          rows={parentId || initial ? 2 : 3}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+        />
+        {tooLong ? (
+          <p className="type-small text-danger" role="alert">
+            {t("console.activity.tooLong", { max: ACTIVITY_MAX_BODY })}
+          </p>
+        ) : null}
+      </TextField>
+      {people.data?.length ? (
+        <EntityCombobox
+          multiple
+          label={t("console.activity.mention")}
+          options={options}
+          placeholder={t("console.activity.mentionPlaceholder")}
+          value={mentions}
+          onChange={setMentions}
+        />
+      ) : null}
+      {attaching && !initial ? (
+        <FileDropzone
+          multiple
+          maxFiles={5}
+          purpose="activity_attachment"
+          value={files}
+          onBusyChange={setUploading}
+          onChange={setFiles}
+        />
+      ) : null}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {!initial && !attaching ? (
+          <Button size="sm" variant="ghost" onPress={() => setAttaching(true)}>
+            <Paperclip aria-hidden className="size-3.5" />
+            {t("console.activity.attach")}
+          </Button>
+        ) : null}
+        {onDone ? (
+          <Button size="sm" variant="tertiary" onPress={onDone}>
+            {t("console.records.cancel")}
+          </Button>
+        ) : null}
+        <Button
+          isDisabled={!text.trim() || tooLong || uploading}
+          isPending={busy}
+          size="sm"
+          type="submit"
+        >
+          {initial
+            ? t("console.activity.save")
+            : parentId
+              ? t("console.activity.reply")
+              : t("console.activity.post")}
+        </Button>
+      </div>
+    </form>
+  );
+}

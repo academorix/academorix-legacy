@@ -2,14 +2,17 @@ import type { Id } from "@academorix/domain";
 import { Calendar, MapPin, Plus } from "@gravity-ui/icons";
 import { useAgenda, type AgendaView, type UseAgendaReturn } from "@heroui-pro/react/agenda";
 import { Button, Label, Switch } from "@heroui/react";
+import { useEvent } from "@academorix/api/react";
 import {
   type CalendarDate,
   CalendarDateTime,
   getLocalTimeZone,
+  parseAbsolute,
   startOfWeek,
+  toCalendarDate,
   today,
 } from "@internationalized/date";
-import { useCallback, useMemo, useRef, useState, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
@@ -89,7 +92,8 @@ export function SchedulePage() {
   const [coach, setCoach] = useState(ALL);
   const [venue, setVenue] = useState(ALL);
   const [showBusy, setShowBusy] = useState(true);
-  const [selected, setSelected] = useState<string | null>(null);
+  // `?open=<event id>` (record links, ⌘K, QR codes) selects that session.
+  const [selected, setSelected] = useState<string | null>(() => params.get("open"));
   const [mapVenue, setMapVenue] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingChange | null>(null);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
@@ -290,6 +294,11 @@ export function SchedulePage() {
           : `${r.name} (${t.dynamic(`console.ops.schedule.resource.kind.${r.kind}`, r.kind)})`,
     }));
   const selectedSession = selected ? byId.get(selected) : undefined;
+  // A linked session outside the visible range: move the board to its day once.
+  const [jumped, setJumped] = useState(false);
+  const linked = params.get("open");
+  const jumpTo =
+    linked && !jumped && data && selected === linked && !selectedSession ? linked : null;
   const closeSession = useCallback(() => setSelected(null), []);
   const sessions = data?.sessions ?? [];
   const conflicted = sessions.filter((s) => s.conflicts.some((c) => c.severity === "block")).length;
@@ -494,6 +503,16 @@ export function SchedulePage() {
               </p>
             ) : null}
           </div>
+          {jumpTo ? (
+            <JumpToSession
+              id={jumpTo as Id<"event">}
+              tz={tz}
+              onDate={(d) => {
+                setJumped(true);
+                setDate(d);
+              }}
+            />
+          ) : null}
           <SessionDrawer
             board={data}
             session={selectedSession}
@@ -512,4 +531,22 @@ export function SchedulePage() {
       <SubscribeDrawer isOpen={subscribeOpen} onOpenChange={setSubscribeOpen} />
     </PageShell>
   );
+}
+
+/** Reads a linked session's start and hands back its calendar day in the board's time zone. */
+function JumpToSession({
+  id,
+  tz,
+  onDate,
+}: {
+  id: Id<"event">;
+  tz: string;
+  onDate: (d: CalendarDate) => void;
+}) {
+  const ev = useEvent(id);
+  const startsAt = ev.data?.event.startsAt;
+  useEffect(() => {
+    if (startsAt) onDate(toCalendarDate(parseAbsolute(startsAt, tz)));
+  }, [startsAt, tz, onDate]);
+  return null;
 }

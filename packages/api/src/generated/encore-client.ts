@@ -32,6 +32,7 @@ const BROWSER = typeof globalThis === "object" && ("window" in globalThis);
  * Client is an API client for the academorix Encore application.
  */
 export default class Client {
+    public readonly activity: activity.ServiceClient
     public readonly assistant: assistant.ServiceClient
     public readonly attendance: attendance.ServiceClient
     public readonly audit: audit.ServiceClient
@@ -47,6 +48,7 @@ export default class Client {
     public readonly frontdesk: frontdesk.ServiceClient
     public readonly iam: iam.ServiceClient
     public readonly identity: identity.ServiceClient
+    public readonly live: live.ServiceClient
     public readonly marketing: marketing.ServiceClient
     public readonly medical: medical.ServiceClient
     public readonly messaging: messaging.ServiceClient
@@ -79,6 +81,7 @@ export default class Client {
         this.target = target
         this.options = options ?? {}
         const base = new BaseClient(this.target, this.options)
+        this.activity = new activity.ServiceClient(base)
         this.assistant = new assistant.ServiceClient(base)
         this.attendance = new attendance.ServiceClient(base)
         this.audit = new audit.ServiceClient(base)
@@ -94,6 +97,7 @@ export default class Client {
         this.frontdesk = new frontdesk.ServiceClient(base)
         this.iam = new iam.ServiceClient(base)
         this.identity = new identity.ServiceClient(base)
+        this.live = new live.ServiceClient(base)
         this.marketing = new marketing.ServiceClient(base)
         this.medical = new medical.ServiceClient(base)
         this.messaging = new messaging.ServiceClient(base)
@@ -147,6 +151,305 @@ export interface ClientOptions {
      * a function which returns a new object for each request.
      */
     auth?: identity.AuthParams | AuthDataGenerator
+}
+
+/**
+ * activity — record identity and collaboration (spec 056 §14, §16; D8, D10), product-agnostic:
+ * the human display id of a record (ATH-000123, per-tenant sequence), revocable QR tokens that
+ * resolve to a record, and the Activity of a record — comments with replies, mentions,
+ * attachments, reactions, edit / delete / resolve / pin. It never reads another service's
+ * records: a record is its type + public id; the owning screen decides who opens it.
+ */
+export namespace activity {
+    export interface ActivityPageWire {
+        displayId: string
+        /**
+         * Pinned top-level comments (first page only), whatever their age.
+         */
+        pinned: CommentWire[]
+
+        /**
+         * Top-level comments, newest first, each followed by nothing — replies are in `replies`.
+         */
+        comments: CommentWire[]
+
+        /**
+         * Replies to the comments on this page (and to the pinned ones), oldest first.
+         */
+        replies: CommentWire[]
+
+        nextCursor: string | null
+        canModerate: boolean
+    }
+
+    export interface AttachmentJson {
+        id: string
+        name: string
+        mime: string
+        sizeBytes: number
+    }
+
+    export interface CommentWire {
+        id: string
+        entityType: string
+        entityId: string
+        parentId: string | null
+        author: {
+            userId: string
+            name: string
+        }
+        /**
+         * '' once deleted. Mentions are written `@[Name](usr_…)`.
+         */
+        body: string
+
+        mentions: MentionablePerson[]
+        attachments: AttachmentJson[]
+        reactions: {
+            emoji: string
+            count: number
+            mine: boolean
+        }[]
+        pinnedAt: string | null
+        pinnedBy: string | null
+        resolvedAt: string | null
+        resolvedBy: string | null
+        editedAt: string | null
+        deleted: boolean
+        createdAt: string
+        canEdit: boolean
+        canDelete: boolean
+    }
+
+    export interface MentionablePerson {
+        userId: string
+        name: string
+    }
+
+    export interface RecordQrWire {
+        id: string
+        /**
+         * What the QR code encodes. Opaque: no record id, no personal data.
+         */
+        token: string
+
+        type: string
+        publicId: string
+        displayId: string
+        createdAt: string
+        createdByName: string
+    }
+
+    export interface RecordRefWire {
+        type: string
+        publicId: string
+        displayId: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.addComment = this.addComment.bind(this)
+            this.editComment = this.editComment.bind(this)
+            this.issueRecordQr = this.issueRecordQr.bind(this)
+            this.mentionable = this.mentionable.bind(this)
+            this.recordActivity = this.recordActivity.bind(this)
+            this.recordQrTokens = this.recordQrTokens.bind(this)
+            this.recordRefs = this.recordRefs.bind(this)
+            this.resolveRecordQr = this.resolveRecordQr.bind(this)
+            this.resolveRecordRef = this.resolveRecordRef.bind(this)
+            this.revokeRecordQr = this.revokeRecordQr.bind(this)
+            this.setCommentState = this.setCommentState.bind(this)
+            this.setReaction = this.setReaction.bind(this)
+        }
+
+        public async addComment(entityType: string, entityId: string, params: {
+    idempotencyKey: string
+    body: string
+    parentId?: string | null
+    /**
+     * File ids uploaded with purpose `activity_attachment` (≤ 5).
+     */
+    attachments?: string[]
+}): Promise<CommentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                attachments: params.attachments,
+                body:        params.body,
+                parentId:    params.parentId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/activity/records/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}/comments`, JSON.stringify(body), {headers})
+            return await resp.json() as CommentWire
+        }
+
+        public async editComment(id: string, params: {
+    idempotencyKey: string
+    body: string
+}): Promise<CommentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body: params.body,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/activity/comments/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as CommentWire
+        }
+
+        public async issueRecordQr(params: {
+    idempotencyKey: string
+    publicId: string
+}): Promise<RecordQrWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                publicId: params.publicId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/records/qr-tokens`, JSON.stringify(body), {headers})
+            return await resp.json() as RecordQrWire
+        }
+
+        public async mentionable(): Promise<{
+    people: MentionablePerson[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/activity/mentionable`)
+            return await resp.json() as {
+    people: MentionablePerson[]
+}
+        }
+
+        public async recordActivity(entityType: string, entityId: string, params: {
+    cursor?: string
+    limit?: number
+}): Promise<ActivityPageWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/activity/records/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}`, undefined, {query})
+            return await resp.json() as ActivityPageWire
+        }
+
+        public async recordQrTokens(params: {
+    publicId: string
+}): Promise<{
+    tokens: RecordQrWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                publicId: params.publicId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/records/qr-tokens`, undefined, {query})
+            return await resp.json() as {
+    tokens: RecordQrWire[]
+}
+        }
+
+        public async recordRefs(params: {
+    publicIds: string[]
+}): Promise<{
+    refs: RecordRefWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/records/refs`, JSON.stringify(params))
+            return await resp.json() as {
+    refs: RecordRefWire[]
+}
+        }
+
+        public async resolveRecordQr(params: {
+    token: string
+}): Promise<RecordRefWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/records/qr-resolve`, JSON.stringify(params))
+            return await resp.json() as RecordRefWire
+        }
+
+        public async resolveRecordRef(displayId: string): Promise<RecordRefWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/records/refs/${encodeURIComponent(displayId)}`)
+            return await resp.json() as RecordRefWire
+        }
+
+        public async revokeRecordQr(id: string, params: {
+    idempotencyKey: string
+}): Promise<RecordQrWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/records/qr-tokens/${encodeURIComponent(id)}/revoke`, undefined, {headers})
+            return await resp.json() as RecordQrWire
+        }
+
+        public async setCommentState(id: string, params: {
+    idempotencyKey: string
+    action: string
+}): Promise<CommentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                action: params.action,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/activity/comments/${encodeURIComponent(id)}/state`, JSON.stringify(body), {headers})
+            return await resp.json() as CommentWire
+        }
+
+        public async setReaction(id: string, params: {
+    idempotencyKey: string
+    emoji: string
+    on: boolean
+}): Promise<CommentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                emoji: params.emoji,
+                on:    params.on,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/activity/comments/${encodeURIComponent(id)}/reactions`, JSON.stringify(body), {headers})
+            return await resp.json() as CommentWire
+        }
+    }
 }
 
 /**
@@ -9803,6 +10106,49 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/switch-tenant`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.TenancySnapshotWire
+        }
+    }
+}
+
+/**
+ * live — "this list changed, refetch it" for the apps' tables. Owners publish `record-changed`
+ * v1 (ids only) from their write paths; one authenticated `streamOut` per client
+ * (`/live/changes`) forwards the events of the caller's tenant whose scope sits inside the
+ * caller's granted paths. Fan-out across instances reuses presence's relay (shared cache log).
+ * No database: a change notice is ephemeral, and the client refetches through the owner's API.
+ */
+export namespace live {
+    /**
+     * An outbound frame (flat: Encore parses the stream's message type).
+     */
+    export interface LiveFrame {
+        /**
+         * `hello` on connect, `change` per notice, `ping` as a keep-alive.
+         */
+        t: "hello" | "change" | "ping"
+
+        resource?: string
+        id?: string
+        op?: "create" | "update" | "delete" | "archive"
+        at?: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.changes = this.changes.bind(this)
+        }
+
+        /**
+         * The one change stream: `hello`, then a `change` frame (resource, id, op, at) for each
+         * committed write in the caller's tenant inside the caller's granted paths, and `ping` every
+         * 25 s. Auth is the session (cookie on the console's same-site WebSocket, bearer on mobile);
+         * the tenant and grants are AuthData's — the client sends nothing.
+         */
+        public async changes(): Promise<StreamIn<LiveFrame>> {
+            return await this.baseClient.createStreamIn(`/live/changes`)
         }
     }
 }
@@ -20934,6 +21280,7 @@ export namespace tenancy {
          * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
          */
         photoFileId: string | null
+
         sports: string[]
     }
 
@@ -21956,6 +22303,11 @@ export namespace tenancy {
         displayName: string
         title: string
         avatarUrl: string | null
+        /**
+         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         */
+        photoFileId: string | null
+
         sports: string[]
         role: string
     }[]
@@ -21973,6 +22325,11 @@ export namespace tenancy {
         displayName: string
         title: string
         avatarUrl: string | null
+        /**
+         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         */
+        photoFileId: string | null
+
         sports: string[]
         role: string
     }[]

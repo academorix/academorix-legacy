@@ -3,6 +3,8 @@ import { resourceAncestors } from "@academorix/domain";
 import { clsx } from "clsx";
 import { useMemo } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { LazyVenueMap, type VenuePin } from "../map";
 import { colorOf, SessionMarks } from "./agenda-board";
 import { formatClockRange, formatDay } from "./time";
@@ -47,6 +49,7 @@ export function MapView({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  const t = useT();
   const byVenue = useMemo(() => sessionsByVenue(board, sessions), [board, sessions]);
   const branchCity = (scopeId: string) => board.branches.find((b) => b.scopeId === scopeId)?.name;
   const pins = useMemo<VenuePin[]>(
@@ -59,9 +62,9 @@ export function MapView({
           location: r.location!,
           kind: "branch" as const,
           count: byVenue.get(r.id)?.length ?? 0,
-          detail: `${byVenue.get(r.id)?.length ?? 0} sessions in view`,
+          detail: t("console.ops.schedule.map.inView", { count: byVenue.get(r.id)?.length ?? 0 }),
         })),
-    [board.resources, byVenue],
+    [board.resources, byVenue, t],
   );
   const current = venueId ?? pins[0]?.id ?? null;
   const venue = board.resources.find((r) => r.id === current);
@@ -73,29 +76,35 @@ export function MapView({
     <div className="flex h-full min-h-0 flex-col md:flex-row" data-slot="schedule-map">
       <div className="h-[45%] min-h-56 min-w-0 md:h-full md:flex-1">
         <LazyVenueMap
-          ariaLabel="Venues on the map"
+          ariaLabel={t("console.ops.schedule.map.venues")}
           pins={pins}
           selectedId={current}
           onSelect={onVenue}
         />
       </div>
       <section
-        aria-label={venue ? `Sessions at ${venue.name}` : "Sessions"}
+        aria-label={
+          venue
+            ? t("console.ops.schedule.map.sessionsAt", { venue: venue.name })
+            : t("console.ops.schedule.map.sessions")
+        }
         className="flex min-h-0 flex-1 flex-col border-t border-separator md:w-80 md:flex-none md:border-t-0 md:border-s"
       >
         <header className="border-b border-separator px-4 py-3">
-          <h2 className="type-h3 truncate">{venue?.name ?? "Pick a venue"}</h2>
+          <h2 className="type-h3 truncate">
+            {venue?.name ?? t("console.ops.schedule.map.pickVenue")}
+          </h2>
           <p className="type-small text-muted">
             {venue
-              ? `${branchCity(venue.branchScopeId) ?? ""} · ${list.length} session${list.length === 1 ? "" : "s"} in view`
+              ? `${branchCity(venue.branchScopeId) ?? ""} · ${t("console.ops.schedule.map.inView", { count: list.length })}`
               : " "}
-            {unmapped ? ` · ${unmapped} venue${unmapped === 1 ? "" : "s"} without a location` : ""}
+            {unmapped ? ` · ${t("console.ops.schedule.map.unmapped", { count: unmapped })}` : ""}
           </p>
         </header>
         <ul className="min-h-0 flex-1 divide-y divide-separator overflow-y-auto">
           {list.length === 0 ? (
             <li className="type-small px-4 py-6 text-center text-muted">
-              Nothing scheduled here in this range.
+              {t("console.ops.schedule.map.emptyHere")}
             </li>
           ) : (
             list.map((s) => (

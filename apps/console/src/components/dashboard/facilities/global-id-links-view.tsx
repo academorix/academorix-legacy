@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { isNotAvailable, type PersonLinkView } from "@academorix/api";
 import {
   useLookupAcademorixId,
@@ -412,6 +413,7 @@ function RequestDrawer({ remaining, onDone }: { remaining: number; onDone: () =>
 // --- shared record ---------------------------------------------------------------------------------
 
 function SharedDrawer({ link }: { link: PersonLinkView }) {
+  const t = useT();
   const rec = useSharedPersonRecord(link.id as Id<"personLink">);
   const r = rec.data;
   return (
@@ -422,7 +424,7 @@ function SharedDrawer({ link }: { link: PersonLinkView }) {
       title={r?.name ? `${r.name.firstName} ${r.name.lastName}` : "Shared record"}
     >
       {rec.isPending ? (
-        <p className="type-small text-muted">Loading…</p>
+        <p className="type-small text-muted">{t("console.common.loading.ellipsis")}</p>
       ) : rec.isError ? (
         <p className="type-small text-danger">{errorMessage(rec.error)}</p>
       ) : r ? (

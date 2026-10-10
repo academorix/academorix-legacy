@@ -36,7 +36,12 @@ import { Grip, Plus, TrashBin } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { NumberInput, SelectInput, TextInput } from "./studio-kit";
+
+/** Swim-set notation the parser reads — kept in English in every language. */
+const SWIM_SET_EXAMPLE = "8x50 free on 1:00 EN2";
 
 const uid = (prefix: string, used: readonly { id: string }[]) => {
   let n = used.length + 1;
@@ -56,6 +61,7 @@ export function SwimSetBuilder({
   readOnly: boolean;
   exec: (cmd: BoardCommand, coalesceKey?: string) => void;
 }) {
+  const t = useT();
   const plan = content.swim!;
   const set = (next: SwimPlan, key?: string) =>
     exec({ type: "replace", content: { ...content, swim: next } }, key);
@@ -68,7 +74,10 @@ export function SwimSetBuilder({
     const text = drafts[blockId]?.trim() ?? "";
     const parsed = parseSwimSet(text, uid("s", allSets));
     if (!parsed) {
-      setError({ ...error, [blockId]: "Write it like 8x50 free on 1:00 EN2" });
+      setError({
+        ...error,
+        [blockId]: t("console.studio.sets.parseError", { example: SWIM_SET_EXAMPLE }),
+      });
       return;
     }
     setError({ ...error, [blockId]: "" });
@@ -88,7 +97,7 @@ export function SwimSetBuilder({
               <TextInput
                 className="flex-1"
                 disabled={readOnly}
-                label="Block"
+                label={t("console.studio.sets.block")}
                 value={b.title}
                 onChange={(v) =>
                   v &&
@@ -104,7 +113,7 @@ export function SwimSetBuilder({
               <NumberInput
                 className="w-24"
                 disabled={readOnly}
-                label="Rounds"
+                label={t("console.studio.sets.rounds")}
                 max={20}
                 min={1}
                 suffix="×"
@@ -129,7 +138,7 @@ export function SwimSetBuilder({
                     hideLabel
                     className="w-40"
                     disabled={readOnly}
-                    label="Zone"
+                    label={t("console.studio.sets.zone")}
                     options={SWIM_ZONES.map((z) => ({
                       id: z,
                       label: `${z} · ${SWIM_ZONE_LABEL[z]}`,
@@ -152,7 +161,7 @@ export function SwimSetBuilder({
                   {!readOnly ? (
                     <Button
                       isIconOnly
-                      aria-label={`Remove ${formatSwimSet(s)}`}
+                      aria-label={t("console.studio.sets.removeSet", { set: formatSwimSet(s) })}
                       size="sm"
                       variant="ghost"
                       onPress={() =>
@@ -169,7 +178,9 @@ export function SwimSetBuilder({
                   ) : null}
                 </li>
               ))}
-              {!b.sets.length ? <li className="type-small py-2 text-muted">No sets yet.</li> : null}
+              {!b.sets.length ? (
+                <li className="type-small py-2 text-muted">{t("console.studio.sets.noSets")}</li>
+              ) : null}
             </ul>
             {!readOnly ? (
               <form
@@ -181,13 +192,13 @@ export function SwimSetBuilder({
               >
                 <TextInput
                   className="flex-1"
-                  label="Add a set"
-                  placeholder="8x50 free on 1:00 EN2"
+                  label={t("console.studio.sets.addSet")}
+                  placeholder={SWIM_SET_EXAMPLE}
                   value={drafts[b.id] ?? ""}
                   onChange={(v) => setDrafts({ ...drafts, [b.id]: v })}
                 />
                 <Button size="sm" type="submit">
-                  <Plus aria-hidden className="size-4" /> Add
+                  <Plus aria-hidden className="size-4" /> {t("console.studio.sets.add")}
                 </Button>
                 {error[b.id] ? (
                   <p className="type-small w-full text-danger" role="alert">
@@ -207,23 +218,31 @@ export function SwimSetBuilder({
                 ...plan,
                 blocks: [
                   ...plan.blocks,
-                  { id: uid("b", plan.blocks), title: "New block", rounds: 1, sets: [] },
+                  {
+                    id: uid("b", plan.blocks),
+                    title: t("console.studio.sets.newBlock"),
+                    rounds: 1,
+                    sets: [],
+                  },
                 ],
               })
             }
           >
-            <Plus aria-hidden className="size-4" /> Add block
+            <Plus aria-hidden className="size-4" /> {t("console.studio.sets.addBlock")}
           </Button>
         ) : null}
       </div>
       <aside className="space-y-3">
         <Card className="gap-1 p-3">
-          <p className="type-label text-muted">Totals</p>
+          <p className="type-label text-muted">{t("console.studio.sets.totals")}</p>
           <p className="text-2xl font-semibold tabular-nums">
             {totals.distance.toLocaleString()} m
           </p>
           <p className="type-small text-muted">
-            ≈ {formatSendOff(totals.seconds)} in the water (fastest lane) · {plan.poolLength} m pool
+            {t("console.studio.sets.inWater", {
+              time: formatSendOff(totals.seconds),
+              pool: plan.poolLength,
+            })}
           </p>
           <ul className="mt-2 space-y-1">
             {SWIM_ZONES.filter((z) => totals.byZone[z] > 0).map((z) => (
@@ -242,7 +261,7 @@ export function SwimSetBuilder({
           <SelectInput
             className="mt-2"
             disabled={readOnly}
-            label="Pool"
+            label={t("console.studio.sets.pool")}
             options={[
               { id: "25", label: "25 m" },
               { id: "50", label: "50 m" },
@@ -252,17 +271,23 @@ export function SwimSetBuilder({
           />
         </Card>
         <Card className="gap-2 p-3">
-          <p className="type-label text-muted">Lanes</p>
+          <p className="type-label text-muted">{t("console.studio.sets.lanes")}</p>
           {plan.lanes.map((l) => (
             <div key={l.id} className="space-y-1">
               <p className="text-sm font-semibold">
                 {l.name}{" "}
-                <span className="type-small text-muted">+{l.intervalOffsetSec}s send-off</span>
+                <span className="type-small text-muted">
+                  {t("console.studio.sets.sendOff", { sec: l.intervalOffsetSec })}
+                </span>
               </p>
               <p className="type-small text-muted">
                 {l.athleteIds
-                  .map((id) => squad.find((p) => p.athleteId === id)?.name ?? "Swimmer")
-                  .join(", ") || "Nobody yet"}
+                  .map(
+                    (id) =>
+                      squad.find((p) => p.athleteId === id)?.name ??
+                      t("console.studio.sets.swimmer"),
+                  )
+                  .join(", ") || t("console.studio.sets.nobody")}
               </p>
             </div>
           ))}
@@ -275,7 +300,7 @@ export function SwimSetBuilder({
                     key={p.athleteId}
                     label={p.name}
                     options={[
-                      { id: "", label: "No lane" },
+                      { id: "", label: t("console.studio.sets.noLane") },
                       ...plan.lanes.map((l) => ({ id: l.id, label: l.name })),
                     ]}
                     value={lane?.id ?? ""}
@@ -307,7 +332,7 @@ export function SwimSetBuilder({
                     ...plan.lanes,
                     {
                       id: uid("l", plan.lanes),
-                      name: `Lane ${plan.lanes.length + 1}`,
+                      name: t("console.studio.sets.laneName", { n: plan.lanes.length + 1 }),
                       intervalOffsetSec: plan.lanes.length * 5,
                       athleteIds: [],
                     },
@@ -315,7 +340,7 @@ export function SwimSetBuilder({
                 })
               }
             >
-              <Plus aria-hidden className="size-4" /> Add lane
+              <Plus aria-hidden className="size-4" /> {t("console.studio.sets.addLane")}
             </Button>
           ) : null}
         </Card>
@@ -337,6 +362,7 @@ function SortableStep({
   onChange: (s: TechniqueStep) => void;
   onRemove: () => void;
 }) {
+  const t = useT();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: step.id,
     disabled: readOnly,
@@ -353,7 +379,7 @@ function SortableStep({
     >
       {!readOnly ? (
         <button
-          aria-label={`Reorder step ${index + 1}`}
+          aria-label={t("console.studio.sets.reorderStep", { n: index + 1 })}
           className="cursor-grab self-center p-1 text-muted"
           type="button"
           {...attributes}
@@ -366,10 +392,10 @@ function SortableStep({
       <SelectInput
         className="min-w-52 flex-1"
         disabled={readOnly}
-        label="Technique"
+        label={t("console.studio.sets.technique")}
         options={[
-          ...TECHNIQUES.map((t) => ({ id: t.key, label: t.name })),
-          ...(TECHNIQUES.some((t) => t.key === step.technique)
+          ...TECHNIQUES.map((tq) => ({ id: tq.key, label: tq.name })),
+          ...(TECHNIQUES.some((tq) => tq.key === step.technique)
             ? []
             : [{ id: step.technique, label: step.technique }]),
         ]}
@@ -379,12 +405,12 @@ function SortableStep({
       <SelectInput
         className="w-28"
         disabled={readOnly}
-        label="Side"
+        label={t("console.studio.sets.side")}
         options={[
           { id: "", label: "—" },
-          { id: "left", label: "Left" },
-          { id: "right", label: "Right" },
-          { id: "both", label: "Both" },
+          { id: "left", label: t("console.studio.sets.left") },
+          { id: "right", label: t("console.studio.sets.right") },
+          { id: "both", label: t("console.studio.sets.both") },
         ]}
         value={step.side ?? ""}
         onChange={(v) => onChange({ ...step, side: v ? (v as "left" | "right" | "both") : null })}
@@ -392,7 +418,7 @@ function SortableStep({
       <NumberInput
         className="w-20"
         disabled={readOnly}
-        label="Reps"
+        label={t("console.studio.sets.reps")}
         max={200}
         min={1}
         value={step.reps}
@@ -401,7 +427,7 @@ function SortableStep({
       <TextInput
         className="min-w-40 flex-1"
         disabled={readOnly}
-        label="Cue"
+        label={t("console.studio.sets.cue")}
         maxLength={140}
         value={step.cue ?? ""}
         onChange={(v) => onChange({ ...step, cue: v || null })}
@@ -409,7 +435,7 @@ function SortableStep({
       {!readOnly ? (
         <Button
           isIconOnly
-          aria-label={`Remove step ${index + 1}`}
+          aria-label={t("console.studio.sets.removeStep", { n: index + 1 })}
           size="sm"
           variant="ghost"
           onPress={onRemove}
@@ -431,6 +457,7 @@ export function SequenceBuilder({
   readOnly: boolean;
   exec: (cmd: BoardCommand, coalesceKey?: string) => void;
 }) {
+  const t = useT();
   const seq = content.sequence!;
   const set = (next: TechniqueSequence, key?: string) =>
     exec({ type: "replace", content: { ...content, sequence: next } }, key);
@@ -450,21 +477,21 @@ export function SequenceBuilder({
         <TextInput
           className="min-w-60 flex-1"
           disabled={readOnly}
-          label="Sequence"
+          label={t("console.studio.sets.sequence")}
           value={seq.title}
           onChange={(v) => v && set({ ...seq, title: v }, "seq-title")}
         />
         <TextInput
           className="w-40"
           disabled={readOnly}
-          label="From belt"
+          label={t("console.studio.sets.fromBelt")}
           value={seq.beltLevel ?? ""}
           onChange={(v) => set({ ...seq, beltLevel: v || null }, "seq-belt")}
         />
         <NumberInput
           className="w-28"
           disabled={readOnly}
-          label="Tempo"
+          label={t("console.studio.sets.tempo")}
           max={30}
           min={0.5}
           step={0.5}
@@ -473,7 +500,7 @@ export function SequenceBuilder({
           onChange={(v) => set({ ...seq, tempoSec: Math.max(0.5, Math.min(30, v)) })}
         />
         <p className="type-small ms-auto text-muted">
-          One pass ≈{" "}
+          {t("console.studio.sets.onePass")}{" "}
           <span className="font-semibold text-foreground tabular-nums">
             {formatSendOff(sequenceSeconds(seq))}
           </span>{" "}
@@ -487,7 +514,7 @@ export function SequenceBuilder({
       </div>
       <DndContext collisionDetection={closestCenter} sensors={sensors} onDragEnd={onDragEnd}>
         <SortableContext items={seq.steps.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-          <ol aria-label="Steps" className="space-y-1.5">
+          <ol aria-label={t("console.studio.timeline.steps")} className="space-y-1.5">
             {seq.steps.map((s, i) => (
               <SortableStep
                 key={s.id}
@@ -507,7 +534,7 @@ export function SequenceBuilder({
         </SortableContext>
       </DndContext>
       {!seq.steps.length ? (
-        <p className="type-small text-muted">No steps yet — add the first technique.</p>
+        <p className="type-small text-muted">{t("console.studio.sets.noSteps")}</p>
       ) : null}
       {!readOnly ? (
         <Button
@@ -531,7 +558,7 @@ export function SequenceBuilder({
             })
           }
         >
-          <Plus aria-hidden className="size-4" /> Add step
+          <Plus aria-hidden className="size-4" /> {t("console.studio.sets.addStep")}
         </Button>
       ) : null}
     </div>

@@ -28,15 +28,16 @@ import {
 import { settingsItem } from "./registry";
 import { useScopeKey } from "./settings-shell";
 import { useSettingsScope } from "./scope";
-import { SETTINGS_SPECS, type SpecContext } from "./specs";
+import { settingsSpecs, type SpecContext } from "./specs";
 
 /** /settings/:page — a coded settings page (specs.tsx). */
 export function SpecSettingsPage() {
   const { page = "" } = useParams();
-  const spec = SETTINGS_SPECS[page];
+  const t = useT();
+  const specs = useMemo(() => settingsSpecs(t), [t]);
+  const spec = specs[page];
   const item = settingsItem(page);
   const level = item?.level ?? "scope";
-  const t = useT();
   const me = useConsoleSession().me;
   const role = me?.consoleRole ?? null;
   const activeSlug =
@@ -58,7 +59,8 @@ export function SpecSettingsPage() {
   );
   const draft = useSettingsDraft(spec && structure ? key : null, defaults);
 
-  if (!spec || !item) return <SettingsPage title="Not found">{null}</SettingsPage>;
+  if (!spec || !item)
+    return <SettingsPage title={t("console.settings.spec.notFound")}>{null}</SettingsPage>;
   // Plan and Billing are the owner's (`settings.billing.manage`): admins and others get a note.
   if (item.requires && !roleMayHave(role, item.requires))
     return (
@@ -75,13 +77,13 @@ export function SpecSettingsPage() {
   if (level === "tenant" && tenantRead.data && !tenantRead.data.can)
     return (
       <SettingsPage title={spec.title}>
-        <ReadOnlyNote>Only owners and admins can see academy settings.</ReadOnlyNote>
+        <ReadOnlyNote>{t("console.settings.spec.ownersOnly")}</ReadOnlyNote>
       </SettingsPage>
     );
   if (!structure || !draft.loaded)
     return (
       <SettingsPage description={spec.description} title={spec.title}>
-        <RowsSkeleton label="Loading settings" rows={5} />
+        <RowsSkeleton label={t("console.settings.loading")} rows={5} />
       </SettingsPage>
     );
   if (draft.isError)
@@ -99,7 +101,9 @@ export function SpecSettingsPage() {
         <>
           {spec.description}
           {level === "scope" && scope ? (
-            <span className="block">Applies to {scope.name}.</span>
+            <span className="block">
+              {t("console.settings.spec.appliesTo", { name: scope.name })}
+            </span>
           ) : null}
         </>
       }
@@ -164,7 +168,7 @@ export function SpecSettingsPage() {
         dirty={draft.dirty}
         saving={draft.saving}
         onDiscard={draft.discard}
-        onSave={() => void draft.save(`${spec.title} saved`)}
+        onSave={() => void draft.save(t("console.settings.spec.saved", { title: spec.title }))}
       />
       <Outlet />
     </SettingsPage>
@@ -174,7 +178,9 @@ export function SpecSettingsPage() {
 /** /settings/:page/:row — the row's drawer, saving into the same page's values. */
 export function SpecRowDrawer() {
   const { page = "", row = "" } = useParams();
-  const spec = SETTINGS_SPECS[page];
+  const t = useT();
+  const specs = useMemo(() => settingsSpecs(t), [t]);
+  const spec = specs[page];
   const level = settingsItem(page)?.level ?? "scope";
   const { structure, scope } = useSettingsScope();
   const key = useScopeKey(page, level);
@@ -196,9 +202,9 @@ export function SpecRowDrawer() {
         draft: false,
         tier: "drawer",
         module: "M1",
-        title: rowSpec?.drawer?.title ?? "Settings",
+        title: rowSpec?.drawer?.title ?? t("console.settings.title"),
         description: rowSpec?.drawer?.description,
-        submitLabel: "Save",
+        submitLabel: t("console.settings.kit.save"),
         review: false,
         initialValues: (v) =>
           Object.fromEntries(
@@ -211,7 +217,7 @@ export function SpecRowDrawer() {
           { id: "row", title: rowSpec?.label ?? "", fields: () => rowSpec?.drawer?.fields ?? [] },
         ],
       }),
-    [page, row, rowSpec],
+    [page, row, rowSpec, t],
   );
 
   return (
@@ -226,7 +232,9 @@ export function SpecRowDrawer() {
           values: { values: values as SettingsValues },
           successNotification: () => ({
             type: "success",
-            message: `${rowSpec?.label ?? "Settings"} saved`,
+            message: t("console.settings.spec.saved", {
+              title: rowSpec?.label ?? t("console.settings.title"),
+            }),
           }),
           errorNotification: false,
         });

@@ -3,10 +3,12 @@ import { useAdminAccessLog } from "@academorix/api/react";
 import { ACCESS_RESOURCE_LABELS, type AccessResource, type Id } from "@academorix/domain";
 import { useMemo, useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ALL } from "../filters";
 import { ROLE_LABEL } from "../workspace/labels";
-import { formatWhen } from "./kit";
+import { formatWhen, useSafetyLabels } from "./kit";
 
 /*
  * Access log (/health/access-log): every staff read of a child's profile, medical card,
@@ -14,16 +16,20 @@ import { formatWhen } from "./kit";
  * slice in the family app ("Who viewed my child's data"). Filters go to the server.
  */
 
-const ACTION_LABEL: Record<AdminAccessLogRow["action"], string> = {
-  view: "Viewed",
-  edit: "Edited",
-  export: "Exported",
-};
+type Translate = ReturnType<typeof useT>;
+type Labels = ReturnType<typeof useSafetyLabels>;
 
-const COLUMNS: readonly ResourceColumn<AdminAccessLogRow>[] = [
+const actionLabel = (t: Translate, a: AdminAccessLogRow["action"]) =>
+  ({
+    view: t("console.care.safety.accessLog.viewed"),
+    edit: t("console.care.safety.accessLog.edited"),
+    export: t("console.care.safety.accessLog.exported"),
+  })[a];
+
+const columns = (t: Translate, labels: Labels): readonly ResourceColumn<AdminAccessLogRow>[] => [
   {
     id: "at",
-    header: "Time",
+    header: t("console.care.safety.accessLog.time"),
     sortable: true,
     card: "subtitle",
     value: (r) => r.at,
@@ -35,7 +41,7 @@ const COLUMNS: readonly ResourceColumn<AdminAccessLogRow>[] = [
   },
   {
     id: "actor",
-    header: "Who",
+    header: t("console.care.safety.accessLog.who"),
     isPrimary: true,
     sortable: true,
     minWidth: 180,
@@ -51,27 +57,27 @@ const COLUMNS: readonly ResourceColumn<AdminAccessLogRow>[] = [
   },
   {
     id: "athlete",
-    header: "Athlete",
+    header: t("console.care.safety.accessLog.athlete"),
     sortable: true,
     card: "field",
     value: (r) => r.athleteName,
   },
   {
     id: "resource",
-    header: "Record",
+    header: t("console.care.safety.accessLog.record"),
     sortable: true,
     card: "field",
-    value: (r) => ACCESS_RESOURCE_LABELS[r.resource],
+    value: (r) => labels.accessResource(r.resource),
   },
   {
     id: "action",
-    header: "Action",
+    header: t("console.care.safety.accessLog.action"),
     card: "field",
-    value: (r) => ACTION_LABEL[r.action],
+    value: (r) => actionLabel(t, r.action),
   },
   {
     id: "reason",
-    header: "Reason",
+    header: t("console.care.safety.accessLog.reason"),
     minWidth: 220,
     value: (r) => r.reason,
     cell: (r) => r.reason || <span className="text-muted">—</span>,
@@ -79,6 +85,9 @@ const COLUMNS: readonly ResourceColumn<AdminAccessLogRow>[] = [
 ];
 
 export function AccessLogView() {
+  const t = useT();
+  const labels = useSafetyLabels();
+  const cols = useMemo(() => columns(t, labels), [t, labels]);
   const [athlete, setAthlete] = useState(ALL);
   const [actor, setActor] = useState(ALL);
   const [resourceKind, setResourceKind] = useState(ALL);
@@ -117,38 +126,41 @@ export function AccessLogView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={list.data?.length}
-        description="Every staff read of a child's sensitive records, with the reason given. Medical cards, incidents and safeguarding records always need a reason. Guardians see their own child's entries."
+        description={t("console.care.safety.accessLog.description")}
         module="M11"
         status="live"
-        title="Access log"
+        title={t("console.care.safety.accessLog.title")}
       />
       <ResourceTable
-        ariaLabel="Access log"
-        columns={COLUMNS}
+        ariaLabel={t("console.care.safety.accessLog.title")}
+        columns={cols}
         csvFilename="access-log"
-        empty={{ title: "Nothing logged yet" }}
+        empty={{ title: t("console.care.safety.accessLog.empty") }}
         filters={[
           {
             id: "athlete",
-            label: "Athlete",
-            allLabel: "All athletes",
+            label: t("console.care.safety.accessLog.athlete"),
+            allLabel: t("console.care.safety.accessLog.allAthletes"),
             options: options.athletes,
             value: athlete,
             onChange: setAthlete,
           },
           {
             id: "actor",
-            label: "Who",
-            allLabel: "Everyone",
+            label: t("console.care.safety.accessLog.who"),
+            allLabel: t("console.care.safety.accessLog.everyone"),
             options: options.actors,
             value: actor,
             onChange: setActor,
           },
           {
             id: "resource",
-            label: "Record",
-            allLabel: "All records",
-            options: Object.entries(ACCESS_RESOURCE_LABELS).map(([id, label]) => ({ id, label })),
+            label: t("console.care.safety.accessLog.record"),
+            allLabel: t("console.care.safety.accessLog.allRecords"),
+            options: (Object.keys(ACCESS_RESOURCE_LABELS) as AccessResource[]).map((id) => ({
+              id,
+              label: labels.accessResource(id),
+            })),
             value: resourceKind,
             onChange: setResourceKind,
           },
@@ -156,7 +168,7 @@ export function AccessLogView() {
         getRowId={(r) => r.id}
         initialSort={{ column: "at", direction: "descending" }}
         resource={log}
-        searchPlaceholder="Name, record or reason"
+        searchPlaceholder={t("console.care.safety.accessLog.searchPlaceholder")}
       />
     </div>
   );

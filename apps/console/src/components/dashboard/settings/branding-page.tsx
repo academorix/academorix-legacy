@@ -226,7 +226,11 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
               onChange={(v) => set({ logo: { ...draft.logo, [m]: v.trim() || null } })}
             >
               <Label>{t(`theming.branding.logo.${m}`)}</Label>
-              <Input dir="ltr" inputMode="url" placeholder="https://" />
+              <Input
+                dir="ltr"
+                inputMode="url"
+                placeholder="https://" /* i18n-ignore: URL scheme */
+              />
               <Description>
                 {m === "dark" && output.logo.darkDerived
                   ? t("theming.branding.logo.derived")

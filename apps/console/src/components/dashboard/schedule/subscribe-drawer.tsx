@@ -5,6 +5,8 @@ import { Button, Description } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { useFeeds, useScheduleCommand } from "./data";
@@ -19,6 +21,7 @@ import { EntityCombobox } from "../pickers";
 const ownerKey = (o: FeedOwner) => JSON.stringify(o);
 
 function CopyField({ label, value }: { label: string; value: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-1">
@@ -29,16 +32,20 @@ function CopyField({ label, value }: { label: string; value: string }) {
         </code>
         <Button
           isIconOnly
-          aria-label={copied ? `${label} copied` : `Copy ${label}`}
+          aria-label={
+            copied
+              ? t("console.ops.schedule.feed.copied", { label })
+              : t("console.ops.schedule.feed.copy", { label })
+          }
           size="sm"
           variant="ghost"
           onPress={async () => {
             try {
               await navigator.clipboard.writeText(value);
               setCopied(true);
-              notify.success("Link copied");
+              notify.success(t("console.ops.schedule.feed.linkCopied"));
             } catch {
-              notify.danger("Couldn't copy — select the link and copy it");
+              notify.danger(t("console.ops.schedule.feed.copyFailed"));
             }
           }}
         >
@@ -60,6 +67,7 @@ export function SubscribeDrawer({
   isOpen: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
+  const t = useT();
   const feeds = useFeeds(isOpen);
   const command = useScheduleCommand<CalendarFeedCreated>();
   const [choice, setChoice] = useState<string | null>(null);
@@ -97,7 +105,7 @@ export function SubscribeDrawer({
         errorNotification: false,
       });
       if (created?.feed.id === feedId) setCreated(null);
-      notify.success("Link revoked — calendars using it stop updating");
+      notify.success(t("console.ops.schedule.feed.revoked"));
     } catch (e) {
       notify.apiError(e);
     }
@@ -105,7 +113,7 @@ export function SubscribeDrawer({
 
   return (
     <OverlaySheet
-      ariaLabel="Subscribe to calendar"
+      ariaLabel={t("console.ops.schedule.subscribe")}
       isOpen={isOpen}
       size="md"
       onOpenChange={onOpenChange}
@@ -114,31 +122,33 @@ export function SubscribeDrawer({
       <ResourceDrawer
         primary={
           created
-            ? { label: "Done", onPress: () => onOpenChange(false) }
+            ? { label: t("console.ops.schedule.feed.done"), onPress: () => onOpenChange(false) }
             : {
-                label: selected?.feedId ? "Create a new link" : "Create link",
+                label: selected?.feedId
+                  ? t("console.ops.schedule.feed.createNew")
+                  : t("console.ops.schedule.feed.create"),
                 onPress: () => void create(),
                 isPending: command.mutation.isPending,
                 isDisabled: !selected,
               }
         }
-        subtitle="Sessions appear in Google Calendar, Apple Calendar or Outlook and update on their own."
-        title="Subscribe to calendar"
+        subtitle={t("console.ops.schedule.feed.subtitle")}
+        title={t("console.ops.schedule.subscribe")}
       >
         {feeds.isError ? (
           <ErrorNote error={feeds.error} onRetry={() => void feeds.refetch()} />
         ) : !feeds.data ? (
-          <RowsSkeleton label="Loading calendars" rows={3} />
+          <RowsSkeleton label={t("console.ops.schedule.feed.loading")} rows={3} />
         ) : created ? (
           <div className="space-y-4">
             <p className="text-sm">
-              <strong>{created.feed.label}</strong> is ready. Copy the link now — for your security
-              it isn't shown again.
+              {t("console.ops.schedule.feed.ready", { label: created.feed.label })}
             </p>
-            <CopyField label="Calendar link (any app)" value={created.url} />
+            <CopyField label={t("console.ops.schedule.feed.linkLabel")} value={created.url} />
             <div className="flex flex-wrap gap-2">
               <a className="button button--secondary button--sm" href={created.webcalUrl}>
-                <LinkIcon aria-hidden className="size-4" /> Open in Apple / Outlook
+                <LinkIcon aria-hidden className="size-4" />{" "}
+                {t("console.ops.schedule.feed.openApple")}
               </a>
               <a
                 className="button button--secondary button--sm"
@@ -146,39 +156,37 @@ export function SubscribeDrawer({
                 rel="noreferrer"
                 target="_blank"
               >
-                <LinkIcon aria-hidden className="size-4" /> Add to Google Calendar
+                <LinkIcon aria-hidden className="size-4" />{" "}
+                {t("console.ops.schedule.feed.addGoogle")}
               </a>
             </div>
-            <Description>
-              Anyone with the link can see these sessions (times, team and venue — never athletes'
-              names). Revoke it here if it's shared by mistake.
-            </Description>
+            <Description>{t("console.ops.schedule.feed.privacy")}</Description>
           </div>
         ) : (
           <div className="space-y-4">
             <EntityCombobox
               clearable={false}
-              label="Calendar"
+              label={t("console.ops.schedule.sync.calendar")}
               options={options.map((o) => ({
                 id: ownerKey(o.owner),
                 label: o.label,
-                description: o.feedId ? "Subscribed" : undefined,
+                description: o.feedId ? t("console.ops.schedule.feed.subscribed") : undefined,
               }))}
               value={selected ? ownerKey(selected.owner) : null}
               onChange={setChoice}
             />
             {selected?.feedId ? (
-              <Description>
-                You already have a link for this calendar. A new link replaces it — the old one
-                stops working.
-              </Description>
+              <Description>{t("console.ops.schedule.feed.replaceWarning")}</Description>
             ) : null}
           </div>
         )}
 
         {feeds.data && feeds.data.feeds.length > 0 ? (
-          <section className="mt-6 space-y-2" aria-label="Your calendar links">
-            <h3 className="text-sm font-semibold">Your links</h3>
+          <section
+            className="mt-6 space-y-2"
+            aria-label={t("console.ops.schedule.feed.yourLinksLabel")}
+          >
+            <h3 className="text-sm font-semibold">{t("console.ops.schedule.feed.yourLinks")}</h3>
             <ul className="divide-y divide-separator rounded-lg border border-separator">
               {feeds.data.feeds.map((f) => (
                 <li key={f.id} className="flex items-center gap-3 px-3 py-2 text-sm">
@@ -186,12 +194,16 @@ export function SubscribeDrawer({
                     <span className="block truncate font-medium">{f.label}</span>
                     <span className="type-data block text-xs text-muted">
                       ••••{f.tokenHint} ·{" "}
-                      {f.active ? (f.lastFetchedAt ? "in use" : "not opened yet") : "revoked"}
+                      {f.active
+                        ? f.lastFetchedAt
+                          ? t("console.ops.schedule.feed.inUse")
+                          : t("console.ops.schedule.feed.notOpened")
+                        : t("console.ops.schedule.feed.revokedState")}
                     </span>
                   </span>
                   {f.active ? (
                     <Button size="sm" variant="danger-soft" onPress={() => void revoke(f.id)}>
-                      Revoke
+                      {t("console.ops.schedule.feed.revoke")}
                     </Button>
                   ) : null}
                 </li>

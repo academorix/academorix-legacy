@@ -6,6 +6,7 @@ import { clsx } from "clsx";
 
 import { formatShortDate } from "@/components/dashboard/format";
 import { InitialsAvatar } from "@/components/dashboard/ui";
+import { useT } from "@/lib/i18n";
 
 import { PlayerStatus, SelectInput, useTeamSessions } from "./studio-kit";
 
@@ -26,6 +27,7 @@ export function DraggablePlayer({
   disabled?: boolean;
   idPrefix?: string;
 }) {
+  const t = useT();
   // The DragOverlay renders the moving copy; the list item stays put (dimmed).
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `${idPrefix}:${player.athleteId}`,
@@ -43,7 +45,9 @@ export function DraggablePlayer({
       )}
       {...attributes}
       {...listeners}
-      aria-label={`${player.name}${player.number !== null ? `, number ${player.number}` : ""}${onBoard ? ", on the board" : ""}. Drag onto the board.`}
+      aria-label={t("console.studio.roster.dragLabel", {
+        player: `${player.name}${player.number !== null ? t("console.studio.roster.numberSuffix", { n: player.number }) : ""}${onBoard ? t("console.studio.roster.onBoardSuffix") : ""}`,
+      })}
     >
       {!disabled ? <Grip aria-hidden className="size-3.5 shrink-0 text-muted" /> : null}
       <InitialsAvatar
@@ -66,7 +70,11 @@ export function DraggablePlayer({
           {player.position ? (
             <span className="type-small text-muted">{player.position}</span>
           ) : null}
-          {onBoard ? <span className="type-small font-semibold text-success">On board</span> : null}
+          {onBoard ? (
+            <span className="type-small font-semibold text-success">
+              {t("console.studio.roster.onBoard")}
+            </span>
+          ) : null}
           <PlayerStatus compact p={player} />
         </span>
       </span>
@@ -92,19 +100,16 @@ export function RosterPanel({
   readOnly: boolean;
   loading: boolean;
 }) {
+  const t = useT();
   const { sessions } = useTeamSessions(teamId);
   if (!teamId)
-    return (
-      <p className="type-small p-3 text-muted">
-        This board isn't linked to a team. Pick a team in board settings to drag your squad on.
-      </p>
-    );
+    return <p className="type-small p-3 text-muted">{t("console.studio.roster.noTeam")}</p>;
   return (
     <div className="flex min-h-0 flex-col gap-2">
       <SelectInput
-        label="Show RSVPs for"
+        label={t("console.studio.roster.showRsvpsFor")}
         options={[
-          { id: "", label: "No session (availability only)" },
+          { id: "", label: t("console.studio.roster.noSession") },
           ...sessions.map((s) => ({
             id: s.id as string,
             label: `${formatShortDate(s.startsAt)} · ${s.title}`,
@@ -114,9 +119,12 @@ export function RosterPanel({
         onChange={(v) => onEventChange(v ? (v as Id<"event">) : null)}
       />
       {loading ? (
-        <p className="type-small text-muted">Loading squad…</p>
+        <p className="type-small text-muted">{t("console.studio.roster.loadingSquad")}</p>
       ) : (
-        <ul aria-label="Squad" className="-mx-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto">
+        <ul
+          aria-label={t("console.studio.roster.squad")}
+          className="-mx-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto"
+        >
           {players.map((p) => (
             <DraggablePlayer
               key={p.athleteId}

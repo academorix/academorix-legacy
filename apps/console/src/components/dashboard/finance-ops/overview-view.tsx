@@ -5,12 +5,14 @@ import { BarChart } from "@heroui-pro/react/bar-chart";
 import { Chip } from "@heroui/react";
 import { useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip } from "../crud";
 import { PageShell, ViewSwitcher } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { Bound, NoAccess } from "../commerce/kit";
-import { monthLabel, useFinanceCan } from "./kit";
+import { useFinanceCan, useMonthLabel } from "./kit";
 
 /*
  * /finance/overview — a P&L-style view per branch and period, read straight off the
@@ -33,13 +35,15 @@ function range(p: Preset, now = new Date()): { from: string; to: string } {
 }
 
 const SERIES = [
-  { key: "revenue", label: "Revenue", color: "var(--chart-3)" },
-  { key: "refunds", label: "Refunds", color: "var(--warning)" },
-  { key: "expenses", label: "Expenses", color: "var(--muted)" },
-  { key: "payroll", label: "Payroll", color: "var(--chart-1)" },
+  { key: "revenue", label: "console.finance.overview.revenue", color: "var(--chart-3)" },
+  { key: "refunds", label: "console.finance.overview.refunds", color: "var(--warning)" },
+  { key: "expenses", label: "console.finance.overview.expenses", color: "var(--muted)" },
+  { key: "payroll", label: "console.finance.overview.payroll", color: "var(--chart-1)" },
 ] as const;
 
 export function FinanceOverviewView() {
+  const t = useT();
+  const monthLabel = useMonthLabel();
   const allowed = useFinanceCan("finance.manage");
   const setup = useFinanceSetup();
   const [preset, setPreset] = useState<Preset>("quarter");
@@ -48,8 +52,8 @@ export function FinanceOverviewView() {
 
   if (!allowed.can)
     return (
-      <PageShell title="Finance overview" variant="list">
-        <NoAccess what="finance reports" />
+      <PageShell title={t("console.finance.overview.title")} variant="list">
+        <NoAccess what={t("console.finance.overview.noAccessWhat")} />
       </PageShell>
     );
 
@@ -57,21 +61,21 @@ export function FinanceOverviewView() {
   const cur = o?.report.currency ?? setup.data?.currency ?? "AED";
   const m = (n: number) => formatMoney({ amountMinor: n, currency: cur });
   const major = (n: number) => n / 10 ** currencyExponent(cur);
-  const t = o?.report.total;
+  const total = o?.report.total;
 
   return (
     <PageShell
       actions={<ModuleChip module="M11" status="live" />}
-      description="Revenue − refunds − expenses − payroll, per branch and month, from the double-entry ledger."
+      description={t("console.finance.overview.description")}
       filters={
         <div className="w-64">
           <Bound
             field={{
               name: "branch",
-              label: "Branch",
+              label: t("console.finance.overview.branch"),
               kind: "select",
               options: [
-                { id: "", label: "All branches" },
+                { id: "", label: t("console.finance.overview.allBranches") },
                 ...(setup.data?.branches ?? []).map((b) => ({ id: b.id, label: b.name })),
               ],
             }}
@@ -81,18 +85,18 @@ export function FinanceOverviewView() {
         </div>
       }
       filterCount={branch ? 1 : 0}
-      title="Finance overview"
+      title={t("console.finance.overview.title")}
       variant="list"
     >
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <ViewSwitcher
-            ariaLabel="Period"
+            ariaLabel={t("console.finance.overview.period")}
             options={[
-              { id: "month", label: "This month" },
-              { id: "last", label: "Last month" },
-              { id: "quarter", label: "3 months" },
-              { id: "ytd", label: "Year to date" },
+              { id: "month", label: t("console.finance.overview.preset.month") },
+              { id: "last", label: t("console.finance.overview.preset.last") },
+              { id: "quarter", label: t("console.finance.overview.preset.quarter") },
+              { id: "ytd", label: t("console.finance.overview.preset.ytd") },
             ]}
             value={preset}
             onChange={(v: string) => setPreset(v as Preset)}
@@ -100,8 +104,10 @@ export function FinanceOverviewView() {
           {o ? (
             <Chip color={o.ledgerBalanced ? "success" : "danger"} size="sm" variant="soft">
               <Chip.Label>
-                {o.ledgerBalanced ? "Ledger balanced" : "Ledger out of balance"} · {o.transactions}{" "}
-                transactions
+                {o.ledgerBalanced
+                  ? t("console.finance.overview.ledgerBalanced")
+                  : t("console.finance.overview.ledgerUnbalanced")}{" "}
+                · {t("console.finance.overview.transactions", { count: o.transactions })}
               </Chip.Label>
             </Chip>
           ) : null}
@@ -109,43 +115,64 @@ export function FinanceOverviewView() {
 
         {q.isError ? (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : !o || !t ? (
-          <RowsSkeleton label="Loading the P&L" rows={8} />
+        ) : !o || !total ? (
+          <RowsSkeleton label={t("console.finance.overview.loading")} rows={8} />
         ) : (
           <>
-            <KpiStrip label="P&L figures">
+            <KpiStrip label={t("console.finance.overview.kpiLabel")}>
               <MetricKpi
                 currency={cur}
                 kind="money"
-                label="Revenue"
-                value={t.revenueMinor}
-                detail="Net of VAT and discounts"
+                label={t("console.finance.overview.revenue")}
+                value={total.revenueMinor}
+                detail={t("console.finance.overview.revenueDetail")}
               />
-              <MetricKpi currency={cur} kind="money" label="Refunds" value={t.refundsMinor} />
               <MetricKpi
                 currency={cur}
                 kind="money"
-                label="Expenses"
-                value={t.expensesMinor}
-                detail={o.pendingApproval ? `${o.pendingApproval} awaiting approval` : undefined}
+                label={t("console.finance.overview.refunds")}
+                value={total.refundsMinor}
+              />
+              <MetricKpi
+                currency={cur}
+                kind="money"
+                label={t("console.finance.overview.expenses")}
+                value={total.expensesMinor}
+                detail={
+                  o.pendingApproval
+                    ? t("console.finance.overview.awaitingApproval", { count: o.pendingApproval })
+                    : undefined
+                }
                 tone={o.pendingApproval ? "warning" : undefined}
               />
-              <MetricKpi currency={cur} kind="money" label="Payroll" value={t.payrollMinor} />
               <MetricKpi
                 currency={cur}
                 kind="money"
-                label="Net"
-                value={t.netMinor}
-                tone={t.netMinor < 0 ? "danger" : undefined}
-                detail={t.netMinor < 0 ? "Loss" : "Profit"}
+                label={t("console.finance.overview.payroll")}
+                value={total.payrollMinor}
+              />
+              <MetricKpi
+                currency={cur}
+                kind="money"
+                label={t("console.finance.overview.net")}
+                value={total.netMinor}
+                tone={total.netMinor < 0 ? "danger" : undefined}
+                detail={
+                  total.netMinor < 0
+                    ? t("console.finance.overview.loss")
+                    : t("console.finance.overview.profit")
+                }
               />
             </KpiStrip>
 
-            <Panel description="Per month, in the reporting currency." title="Revenue and costs">
+            <Panel
+              description={t("console.finance.overview.chartDescription")}
+              title={t("console.finance.overview.chartTitle")}
+            >
               {o.report.months.length ? (
                 <>
                   <BarChart
-                    aria-label="Revenue, refunds, expenses and payroll per month"
+                    aria-label={t("console.finance.overview.chartAria")}
                     data={o.report.months.map((x) => ({
                       month: monthLabel(x.month),
                       revenue: major(x.revenueMinor),
@@ -163,7 +190,7 @@ export function FinanceOverviewView() {
                         key={s.key}
                         dataKey={s.key}
                         fill={s.color}
-                        name={s.label}
+                        name={t(s.label)}
                         radius={[4, 4, 0, 0]}
                       />
                     ))}
@@ -187,13 +214,13 @@ export function FinanceOverviewView() {
                           className="inline-block size-2.5 rounded-sm"
                           style={{ background: s.color }}
                         />
-                        {s.label}
+                        {t(s.label)}
                       </li>
                     ))}
                   </ul>
                   <PnlTable
-                    caption="Per month"
-                    first="Month"
+                    caption={t("console.finance.overview.perMonth")}
+                    first={t("console.finance.overview.month")}
                     m={m}
                     rows={o.report.months.map((x) => ({
                       key: x.month,
@@ -203,29 +230,31 @@ export function FinanceOverviewView() {
                   />
                 </>
               ) : (
-                <p className="text-muted">No postings in this period.</p>
+                <p className="text-muted">{t("console.finance.overview.noPostings")}</p>
               )}
             </Panel>
 
             <div className="grid gap-6 lg:grid-cols-3">
               <Panel
                 className="lg:col-span-2"
-                description="Unattributed = postings whose branch can't be resolved."
-                title="By branch"
+                description={t("console.finance.overview.byBranchDescription")}
+                title={t("console.finance.overview.byBranch")}
               >
                 <PnlTable
-                  caption="Per branch"
-                  first="Branch"
+                  caption={t("console.finance.overview.perBranch")}
+                  first={t("console.finance.overview.branch")}
                   m={m}
                   rows={o.report.branches.map((b) => ({
                     key: b.branchId ?? "none",
-                    label: b.branchId ? (o.branchNames[b.branchId] ?? b.branchId) : "Unattributed",
+                    label: b.branchId
+                      ? (o.branchNames[b.branchId] ?? b.branchId)
+                      : t("console.finance.overview.unattributed"),
                     f: b,
                   }))}
                   visible
                 />
               </Panel>
-              <Panel title="Expenses by category">
+              <Panel title={t("console.finance.overview.byCategory")}>
                 {o.report.expensesByCategory.length ? (
                   <ul className="space-y-1.5">
                     {o.report.expensesByCategory.map((c) => (
@@ -239,19 +268,19 @@ export function FinanceOverviewView() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-muted">No expenses in this period.</p>
+                  <p className="text-muted">{t("console.finance.overview.noExpenses")}</p>
                 )}
                 <dl className="type-small mt-4 space-y-1 border-t border-separator pt-3">
                   <div className="flex justify-between">
-                    <dt className="text-muted">Owed to vendors & staff</dt>
+                    <dt className="text-muted">{t("console.finance.overview.payables")}</dt>
                     <dd className="type-data">{m(o.payables.amountMinor)}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-muted">Wages payable</dt>
+                    <dt className="text-muted">{t("console.finance.overview.wagesPayable")}</dt>
                     <dd className="type-data">{m(o.wagesPayable.amountMinor)}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-muted">Input VAT to reclaim</dt>
+                    <dt className="text-muted">{t("console.finance.overview.vatInput")}</dt>
                     <dd className="type-data">{m(o.vatInput.amountMinor)}</dd>
                   </div>
                 </dl>
@@ -282,13 +311,21 @@ function PnlTable({
   m: (n: number) => string;
   visible?: boolean;
 }) {
+  const t = useT();
   const table = (
     <div className="overflow-x-auto">
       <table className="type-data mt-2 w-full min-w-[520px] text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="text-xs text-muted">
-            {[first, "Revenue", "Refunds", "Expenses", "Payroll", "Net"].map((h, i) => (
+            {[
+              first,
+              t("console.finance.overview.revenue"),
+              t("console.finance.overview.refunds"),
+              t("console.finance.overview.expenses"),
+              t("console.finance.overview.payroll"),
+              t("console.finance.overview.net"),
+            ].map((h, i) => (
               <th
                 key={h}
                 className={i ? "py-1 text-end font-semibold" : "py-1 text-start font-semibold"}
@@ -327,7 +364,9 @@ function PnlTable({
   if (visible) return table;
   return (
     <details className="mt-2 text-sm">
-      <summary className="type-small cursor-pointer text-muted select-none">Show as table</summary>
+      <summary className="type-small cursor-pointer text-muted select-none">
+        {t("console.finance.overview.showTable")}
+      </summary>
       {table}
     </details>
   );

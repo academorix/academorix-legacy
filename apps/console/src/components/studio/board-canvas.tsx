@@ -46,6 +46,8 @@ import {
   Transformer,
 } from "react-konva";
 
+import { useT } from "@/lib/i18n";
+
 import {
   ARROW_PAINT,
   EQUIPMENT_PAINT,
@@ -142,6 +144,8 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
     const s = surfaceOf(content.surfaceId);
     const vb = s.viewBox;
     const r = tokenRadius(s.field.w);
+    // `t` names tokens throughout this file, so the translator is `translate`.
+    const translate = useT();
 
     const wrapRef = useRef<HTMLDivElement>(null);
     const stageRef = useRef<Konva.Stage>(null);
@@ -810,7 +814,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
     return (
       <div
         ref={wrapRef}
-        aria-label="Board canvas. Use the toolbar or keyboard shortcuts to add and move elements."
+        aria-label={translate("console.studio.canvas.label")}
         className="absolute inset-0 overflow-hidden rounded-xl bg-[#1d3b2a] select-none"
         role="application"
         style={{ cursor }}

@@ -1,8 +1,10 @@
 import type { ExpenseStatus, FinanceOpsPermission, PayRunStatus } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
 import { CircleCheck, CircleInfo, CircleXmark, Clock, CreditCard } from "@gravity-ui/icons";
+import { useCallback } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { Pill } from "../commerce/kit";
 
@@ -17,46 +19,82 @@ export interface FinanceAllowed {
   reason: string;
 }
 
-const VERB: Record<FinanceOpsPermission | "finance.manage", string> = {
-  "expenses.view": "see expenses",
-  "expenses.submit": "submit expenses",
-  "expenses.approve": "approve expenses",
-  "expenses.approve_large": "approve expenses over the threshold",
-  "expenses.pay": "pay expenses",
-  "expenses.manage": "manage vendors, categories and recurring expenses",
-  "payroll.view": "see payroll",
-  "payroll.prepare": "prepare payroll",
-  "payroll.approve": "approve payroll",
-  "payroll.export": "export payroll files",
-  "payroll.manage": "manage pay profiles",
-  "finance.manage": "see finance reports",
-};
+type Translate = ReturnType<typeof useT>;
+
+/** The "Your role can't …" sentence for each gated permission. */
+const DENIED = {
+  "expenses.view": "console.finance.ops.denied.expensesView",
+  "expenses.submit": "console.finance.ops.denied.expensesSubmit",
+  "expenses.approve": "console.finance.ops.denied.expensesApprove",
+  "expenses.approve_large": "console.finance.ops.denied.expensesApproveLarge",
+  "expenses.pay": "console.finance.ops.denied.expensesPay",
+  "expenses.manage": "console.finance.ops.denied.expensesManage",
+  "payroll.view": "console.finance.ops.denied.payrollView",
+  "payroll.prepare": "console.finance.ops.denied.payrollPrepare",
+  "payroll.approve": "console.finance.ops.denied.payrollApprove",
+  "payroll.export": "console.finance.ops.denied.payrollExport",
+  "payroll.manage": "console.finance.ops.denied.payrollManage",
+  "finance.manage": "console.finance.ops.denied.financeManage",
+} as const satisfies Record<FinanceOpsPermission | "finance.manage", string>;
 
 export function useFinanceCan(p: FinanceOpsPermission | "finance.manage"): FinanceAllowed {
   const { me } = useConsoleSession();
+  const t = useT();
   const can = roleCan(me?.consoleRole ?? null, p);
-  return { can, reason: can ? "" : `Your role can't ${VERB[p]}.` };
+  return { can, reason: can ? "" : t(DENIED[p]) };
 }
 
-export const EXPENSE_STATUS: Record<ExpenseStatus, Parameters<typeof Pill>[0]> = {
-  submitted: { tone: "warning", icon: Clock, label: "Awaiting approval" },
-  approved: { tone: "accent", icon: CircleCheck, label: "Approved · unpaid" },
-  rejected: { tone: "danger", icon: CircleXmark, label: "Rejected" },
-  paid: { tone: "success", icon: CreditCard, label: "Paid" },
-};
-export const ExpenseStatusPill = ({ status }: { status: ExpenseStatus }) => (
-  <Pill {...EXPENSE_STATUS[status]} />
-);
+type PillStyle = Omit<Parameters<typeof Pill>[0], "label">;
 
-export const PAY_RUN_STATUS: Record<PayRunStatus, Parameters<typeof Pill>[0]> = {
-  draft: { tone: "default", icon: CircleInfo, label: "Draft" },
-  approved: { tone: "accent", icon: CircleCheck, label: "Approved" },
-  exported: { tone: "warning", icon: Clock, label: "Sent to bank" },
-  paid: { tone: "success", icon: CreditCard, label: "Paid" },
+const EXPENSE_STATUS_STYLE: Record<ExpenseStatus, PillStyle> = {
+  submitted: { tone: "warning", icon: Clock },
+  approved: { tone: "accent", icon: CircleCheck },
+  rejected: { tone: "danger", icon: CircleXmark },
+  paid: { tone: "success", icon: CreditCard },
 };
-export const PayRunStatusPill = ({ status }: { status: PayRunStatus }) => (
-  <Pill {...PAY_RUN_STATUS[status]} />
-);
+const EXPENSE_STATUS_KEY = {
+  submitted: "console.finance.ops.expenseStatus.submitted",
+  approved: "console.finance.ops.expenseStatus.approved",
+  rejected: "console.finance.ops.expenseStatus.rejected",
+  paid: "console.finance.ops.expenseStatus.paid",
+} as const satisfies Record<ExpenseStatus, string>;
+
+/** The expense status word ("Awaiting approval", "Approved · unpaid" …). */
+export const expenseStatusLabel = (t: Translate, status: ExpenseStatus) =>
+  t(EXPENSE_STATUS_KEY[status]);
+
+export const ExpenseStatusPill = ({ status }: { status: ExpenseStatus }) => {
+  const t = useT();
+  return <Pill {...EXPENSE_STATUS_STYLE[status]} label={expenseStatusLabel(t, status)} />;
+};
+
+const PAY_RUN_STATUS_STYLE: Record<PayRunStatus, PillStyle> = {
+  draft: { tone: "default", icon: CircleInfo },
+  approved: { tone: "accent", icon: CircleCheck },
+  exported: { tone: "warning", icon: Clock },
+  paid: { tone: "success", icon: CreditCard },
+};
+const PAY_RUN_STATUS_KEY = {
+  draft: "console.finance.ops.payRunStatus.draft",
+  approved: "console.finance.ops.payRunStatus.approved",
+  exported: "console.finance.ops.payRunStatus.exported",
+  paid: "console.finance.ops.payRunStatus.paid",
+} as const satisfies Record<PayRunStatus, string>;
+
+/** The pay-run status word ("Draft", "Sent to bank" …). */
+export const payRunStatusLabel = (t: Translate, status: PayRunStatus) =>
+  t(PAY_RUN_STATUS_KEY[status]);
+
+export const PayRunStatusPill = ({ status }: { status: PayRunStatus }) => {
+  const t = useT();
+  return <Pill {...PAY_RUN_STATUS_STYLE[status]} label={payRunStatusLabel(t, status)} />;
+};
+
+/** `monthLabel` in the console's display locale ("September 2026", "сентябрь 2026 г."). */
+export function useMonthLabel() {
+  const { formatLocale } = useI18n();
+  return useCallback((yyyyMm: string) => monthLabel(yyyyMm, formatLocale), [formatLocale]);
+}
 
 export const percentBps = (bps: number) =>
   `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
@@ -81,8 +119,8 @@ export function recentMonths(n: number, from = new Date()): string[] {
   });
 }
 
-export const monthLabel = (yyyyMm: string) =>
-  new Date(`${yyyyMm}-01T00:00:00Z`).toLocaleDateString("en", {
+export const monthLabel = (yyyyMm: string, locale = "en") =>
+  new Date(`${yyyyMm}-01T00:00:00Z`).toLocaleDateString(locale, {
     month: "long",
     year: "numeric",
     timeZone: "UTC",

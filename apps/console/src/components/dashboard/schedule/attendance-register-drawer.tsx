@@ -6,6 +6,8 @@ import { notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
 import { useEffect, useState } from "react";
 
+import { useT } from "@/lib/i18n";
+
 import { SummariseChip, useAssistantContext } from "../assistant";
 import { errorText } from "../commerce/kit";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
@@ -18,12 +20,28 @@ import { ErrorNote, RowsSkeleton } from "../ui";
  * checks `attendance.take` with the own-teams condition).
  */
 
-const STATUSES: readonly { id: AttendanceStatus; label: string; short: string }[] = [
-  { id: "present", label: "Present", short: "P" },
-  { id: "late", label: "Late", short: "L" },
-  { id: "absent", label: "Absent", short: "A" },
-  { id: "excused", label: "Excused", short: "E" },
-];
+const STATUSES = [
+  {
+    id: "present",
+    label: "console.ops.schedule.attendance.present",
+    short: "console.ops.schedule.attendance.presentShort",
+  },
+  {
+    id: "late",
+    label: "console.ops.schedule.attendance.late",
+    short: "console.ops.schedule.attendance.lateShort",
+  },
+  {
+    id: "absent",
+    label: "console.ops.schedule.attendance.absent",
+    short: "console.ops.schedule.attendance.absentShort",
+  },
+  {
+    id: "excused",
+    label: "console.ops.schedule.attendance.excused",
+    short: "console.ops.schedule.attendance.excusedShort",
+  },
+] as const satisfies readonly { id: AttendanceStatus; label: string; short: string }[];
 
 export function AttendanceRegisterDrawer({
   session,
@@ -32,9 +50,10 @@ export function AttendanceRegisterDrawer({
   session: EventSummary | null;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <OverlaySheet
-      ariaLabel="Attendance register"
+      ariaLabel={t("console.ops.schedule.attendance.register")}
       isOpen={session !== null}
       size="md"
       onOpenChange={(o) => !o && onClose()}
@@ -45,6 +64,7 @@ export function AttendanceRegisterDrawer({
 }
 
 function Register({ session, onDone }: { session: EventSummary; onDone: () => void }) {
+  const t = useT();
   const sheet = useAttendance(session.event.id);
   const team = useTeam(session.team.id);
   const save = useSaveAttendance();
@@ -84,7 +104,11 @@ function Register({ session, onDone }: { session: EventSummary; onDone: () => vo
       },
       {
         onSuccess: () => {
-          notify.success(submit ? "Register submitted" : "Draft saved");
+          notify.success(
+            submit
+              ? t("console.ops.schedule.attendance.submitted")
+              : t("console.ops.schedule.attendance.draftSaved"),
+          );
           if (submit) onDone();
         },
         onError: (e) => notify.danger(errorText(e)),
@@ -95,32 +119,32 @@ function Register({ session, onDone }: { session: EventSummary; onDone: () => vo
   const error = sheet.error ?? team.error;
   return (
     <ResourceDrawer
-      meta={<SummariseChip prompt="Summarise this session's attendance" />}
+      meta={<SummariseChip prompt={t("console.ops.schedule.attendance.summarise")} />}
       primary={{
-        label: "Submit register",
+        label: t("console.ops.schedule.attendance.submit"),
         onPress: () => write(true),
         isPending: save.isPending,
         isDisabled: submitted || !roster.length || done < roster.length,
       }}
       secondary={[
         {
-          label: "Save draft",
+          label: t("console.ops.schedule.attendance.saveDraft"),
           onPress: () => write(false),
           isDisabled: submitted || save.isPending,
         },
       ]}
-      subtitle={`${formatShortDate(session.event.startsAt)} · ${formatTimeRange(session.event.startsAt, session.event.endsAt)} · ${done}/${roster.length} marked`}
-      title={`${session.team.name} — register`}
+      subtitle={`${formatShortDate(session.event.startsAt)} · ${formatTimeRange(session.event.startsAt, session.event.endsAt)} · ${t("console.ops.schedule.attendance.marked", { done, total: roster.length })}`}
+      title={t("console.ops.schedule.attendance.title", { team: session.team.name })}
     >
       {error ? (
         <ErrorNote error={error} />
       ) : !sheet.data || !team.data ? (
-        <RowsSkeleton label="Loading the register" rows={6} />
+        <RowsSkeleton label={t("console.ops.schedule.attendance.loading")} rows={6} />
       ) : (
         <div className="space-y-3">
           {submitted ? (
             <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
-              This register was submitted. Ask an admin to reopen it for changes.
+              {t("console.ops.schedule.attendance.locked")}
             </p>
           ) : (
             <Button
@@ -134,10 +158,13 @@ function Register({ session, onDone }: { session: EventSummary; onDone: () => vo
                 }))
               }
             >
-              Mark the rest present
+              {t("console.ops.schedule.attendance.markRest")}
             </Button>
           )}
-          <ul className="divide-y divide-separator" aria-label="Athletes">
+          <ul
+            className="divide-y divide-separator"
+            aria-label={t("console.ops.schedule.attendance.athletes")}
+          >
             {roster.map((r) => {
               const name = fullName(r.athlete);
               return (
@@ -146,13 +173,17 @@ function Register({ session, onDone }: { session: EventSummary; onDone: () => vo
                   className="flex flex-wrap items-center justify-between gap-2 py-2"
                 >
                   <span className="min-w-0 truncate font-medium">{name}</span>
-                  <div aria-label={`Attendance for ${name}`} className="flex gap-1" role="group">
+                  <div
+                    aria-label={t("console.ops.schedule.attendance.for", { name })}
+                    className="flex gap-1"
+                    role="group"
+                  >
                     {STATUSES.map((s) => {
                       const on = marks[r.athlete.id] === s.id;
                       return (
                         <button
                           key={s.id}
-                          aria-label={`${s.label}: ${name}`}
+                          aria-label={`${t(s.label)}: ${name}`}
                           aria-pressed={on}
                           className={clsx(
                             "grid size-11 place-items-center rounded-md border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:size-9",
@@ -162,11 +193,11 @@ function Register({ session, onDone }: { session: EventSummary; onDone: () => vo
                             submitted && "opacity-60",
                           )}
                           disabled={submitted}
-                          title={s.label}
+                          title={t(s.label)}
                           type="button"
                           onClick={() => setMarks((m) => ({ ...m, [r.athlete.id]: s.id }))}
                         >
-                          {s.short}
+                          {t(s.short)}
                         </button>
                       );
                     })}

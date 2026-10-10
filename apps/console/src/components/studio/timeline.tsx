@@ -9,6 +9,8 @@ import { PauseFill, PlayFill, Plus, TrashBin } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 
+import { useT } from "@/lib/i18n";
+
 import { compactFieldClass } from "./studio-kit";
 
 /**
@@ -38,6 +40,7 @@ export function Timeline({
   exec: (cmd: BoardCommand) => void;
   newFrameId: () => string;
 }) {
+  const t = useT();
   const total = totalDuration(content);
   const times = keyframeTimes(content.frames);
   const setFrames = (frames: BoardFrame[]) =>
@@ -69,12 +72,17 @@ export function Timeline({
   const activeFrame = active > 0 ? content.frames[active - 1] : undefined;
 
   return (
-    <section aria-label="Timeline" className="rounded-xl border border-border bg-surface p-2.5">
+    <section
+      aria-label={t("console.studio.timeline.timeline")}
+      className="rounded-xl border border-border bg-surface p-2.5"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <Button
           isDisabled={!content.frames.length}
           isIconOnly
-          aria-label={playing ? "Pause (Enter)" : "Play (Enter)"}
+          aria-label={
+            playing ? t("console.studio.timeline.pause") : t("console.studio.timeline.play")
+          }
           size="sm"
           variant={playing ? "secondary" : "primary"}
           onPress={onPlay}
@@ -85,7 +93,10 @@ export function Timeline({
             <PlayFill aria-hidden className="size-4" />
           )}
         </Button>
-        <ol aria-label="Steps" className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+        <ol
+          aria-label={t("console.studio.timeline.steps")}
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-1"
+        >
           {[0, ...content.frames.map((_, i) => i + 1)].map((k) => {
             const f = k > 0 ? content.frames[k - 1] : undefined;
             return (
@@ -101,7 +112,9 @@ export function Timeline({
                   type="button"
                   onClick={() => onActive(k)}
                 >
-                  {k === 0 ? "Start" : (f?.label ?? `Step ${k}`)}
+                  {k === 0
+                    ? t("console.studio.timeline.start")
+                    : (f?.label ?? t("console.studio.timeline.step", { n: k }))}
                 </button>
               </li>
             );
@@ -109,7 +122,7 @@ export function Timeline({
           {!readOnly ? (
             <li>
               <Button size="sm" variant="ghost" onPress={addStep}>
-                <Plus aria-hidden className="size-4" /> Step{" "}
+                <Plus aria-hidden className="size-4" /> {t("console.studio.timeline.addStep")}{" "}
                 <kbd className="ms-1 text-[10px] text-muted">K</kbd>
               </Button>
             </li>
@@ -118,7 +131,7 @@ export function Timeline({
       </div>
       <div className="mt-2 flex items-center gap-2">
         <label className="sr-only" htmlFor="studio-scrub">
-          Playback position
+          {t("console.studio.timeline.playbackPosition")}
         </label>
         <input
           className="h-1.5 flex-1 accent-(--accent)"
@@ -138,11 +151,13 @@ export function Timeline({
       {activeFrame && !readOnly ? (
         <div className="mt-2 flex flex-wrap items-end gap-2 border-t border-border pt-2">
           <p className="type-small me-auto text-muted">
-            Step {active} starts at {(times[active - 1]! / 1000).toFixed(1)} s. Drag players to
-            where they move in this step.
+            {t("console.studio.timeline.stepHint", {
+              n: active,
+              start: (times[active - 1]! / 1000).toFixed(1),
+            })}
           </p>
           <label className="flex items-center gap-1 text-xs">
-            <span className="text-muted">Label</span>
+            <span className="text-muted">{t("console.studio.timeline.label")}</span>
             <input
               className={`w-32 ${compactFieldClass}`}
               maxLength={40}
@@ -151,7 +166,7 @@ export function Timeline({
             />
           </label>
           <label className="flex items-center gap-1 text-xs">
-            <span className="text-muted">Duration</span>
+            <span className="text-muted">{t("console.studio.timeline.duration")}</span>
             <input
               className={`w-16 tabular-nums ${compactFieldClass}`}
               max={20}
@@ -170,7 +185,7 @@ export function Timeline({
             <span className="text-muted">s</span>
           </label>
           <Button size="sm" variant="danger-soft" onPress={() => removeStep(active)}>
-            <TrashBin aria-hidden className="size-4" /> Remove step
+            <TrashBin aria-hidden className="size-4" /> {t("console.studio.timeline.removeStep")}
           </Button>
         </div>
       ) : null}

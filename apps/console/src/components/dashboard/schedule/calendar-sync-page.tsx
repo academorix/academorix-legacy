@@ -10,6 +10,9 @@ import { notify } from "@/components/platform/notify";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
+import { useI18n, useT } from "@/lib/i18n";
+
+import { describeError } from "../refine/http-error";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../settings/kit";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { useScheduleCommand, useSync } from "./data";
@@ -30,12 +33,14 @@ import { SubscribeDrawer } from "./subscribe-drawer";
  */
 
 /** Why a provider round trip came back without a connection, in words. */
-function returnError(code: string): string {
-  if (code === "access_denied" || code === "cancelled") return "You cancelled the connection.";
-  return "The calendar couldn't be connected. Try again.";
+function returnError(code: string, t: ReturnType<typeof useT>): string {
+  if (code === "access_denied" || code === "cancelled")
+    return t("console.ops.schedule.sync.cancelled");
+  return t("console.ops.schedule.sync.connectFailed");
 }
 
 function useOAuthReturn(onReturn: () => void) {
+  const t = useT();
   const [params, setParams] = useSearchParams();
   const provider = params.get("provider");
   const error = params.get("error");
@@ -43,9 +48,9 @@ function useOAuthReturn(onReturn: () => void) {
   useEffect(() => {
     if (!returned) return;
     const known = CALENDAR_PROVIDERS.find((x) => x === provider);
-    const label = known ? PROVIDER_LABEL[known] : "Calendar";
-    if (error) notify.danger(`${label}: ${returnError(error)}`);
-    else notify.success(`${label} connected`);
+    const label = known ? PROVIDER_LABEL[known] : t("console.ops.schedule.sync.calendar");
+    if (error) notify.danger(`${label}: ${returnError(error, t)}`);
+    else notify.success(t("console.ops.schedule.sync.connected", { provider: label }));
     onReturn();
     setParams(
       (p) => {
@@ -55,7 +60,7 @@ function useOAuthReturn(onReturn: () => void) {
       },
       { replace: true },
     );
-  }, [returned, provider, error, onReturn, setParams]);
+  }, [returned, provider, error, onReturn, setParams, t]);
 }
 
 function SyncSwitch({
@@ -82,6 +87,7 @@ function SyncSwitch({
 }
 
 export function CalendarSyncSettingsPage() {
+  const { t, format } = useI18n();
   const sync = useSync();
   const command = useScheduleCommand<CalendarSyncState>();
   const [subscribe, setSubscribe] = useState(false);
@@ -113,29 +119,29 @@ export function CalendarSyncSettingsPage() {
 
   return (
     <SettingsPage
-      description="Put sessions in the calendars people already use, and check coaches' availability before booking."
-      title="Calendar sync"
+      description={t("console.ops.schedule.sync.description")}
+      title={t("console.ops.schedule.sync.title")}
     >
       <SettingsCard
         action={
           <Button size="sm" variant="secondary" onPress={() => setSubscribe(true)}>
-            Subscribe to calendar
+            {t("console.ops.schedule.subscribe")}
           </Button>
         }
-        helper="One-way links for Google, Apple and Outlook. Each link has its own secret and can be revoked. Feeds carry team, time and venue — never athletes' names beyond a family's own children's first names."
-        title="Calendar links (iCal)"
+        helper={t("console.ops.schedule.sync.linksHint")}
+        title={t("console.ops.schedule.sync.linksTitle")}
       />
 
       {sync.isError ? (
         <ErrorNote error={sync.error} onRetry={() => void sync.refetch()} />
       ) : !s ? (
-        <RowsSkeleton label="Loading calendar sync" rows={3} />
+        <RowsSkeleton label={t("console.ops.schedule.sync.loading")} rows={3} />
       ) : (
         <>
           <SettingsCard
             flush
-            helper="Coaches connect their own calendar. We add their sessions to it and read free/busy only — event titles and attendees never leave their calendar."
-            title="Staff calendars (two-way)"
+            helper={t("console.ops.schedule.sync.staffHint")}
+            title={t("console.ops.schedule.sync.staffTitle")}
           >
             <SettingsRows>
               {s.providers.map(({ provider, label }) => {
@@ -146,9 +152,11 @@ export function CalendarSyncSettingsPage() {
                     description={
                       s.canConnect
                         ? mine?.status === "connected"
-                          ? `Connected as ${mine.accountHint}`
-                          : "Connect your own calendar"
-                        : "Only staff with a coaching profile connect a calendar"
+                          ? t("console.ops.schedule.sync.connectedAs", {
+                              account: mine.accountHint,
+                            })
+                          : t("console.ops.schedule.sync.connectOwn")
+                        : t("console.ops.schedule.sync.coachesOnly")
                     }
                     label={label}
                     trailing={
@@ -161,11 +169,11 @@ export function CalendarSyncSettingsPage() {
                               void run(
                                 "schedule/sync/disconnect",
                                 { linkId: mine.id },
-                                `${label} disconnected`,
+                                t("console.ops.schedule.sync.disconnected", { provider: label }),
                               )
                             }
                           >
-                            Disconnect
+                            {t("console.ops.schedule.sync.disconnect")}
                           </Button>
                         ) : (
                           <Button
@@ -175,11 +183,11 @@ export function CalendarSyncSettingsPage() {
                               void run(
                                 "schedule/sync/connect",
                                 { provider: provider as CalendarProvider },
-                                `${label} connected`,
+                                t("console.ops.schedule.sync.connected", { provider: label }),
                               )
                             }
                           >
-                            Connect
+                            {t("console.ops.schedule.sync.connect")}
                           </Button>
                         )
                       ) : null
@@ -192,20 +200,20 @@ export function CalendarSyncSettingsPage() {
 
           <SettingsCard
             flush
-            helper="Who shares availability. Accounts are masked."
-            title="Connected coaches"
+            helper={t("console.ops.schedule.sync.coachesHint")}
+            title={t("console.ops.schedule.sync.coachesTitle")}
           >
             <SettingsRows>
               {s.links.length === 0 ? (
                 <SettingsRow
-                  description="No coach has connected a calendar yet."
-                  label="Nobody yet"
+                  description={t("console.ops.schedule.sync.nobodyHint")}
+                  label={t("console.ops.schedule.sync.nobody")}
                 />
               ) : (
                 s.links.map((l) => (
                   <SettingsRow
                     key={l.id}
-                    description={`${PROVIDER_LABEL[l.provider]} · ${l.accountHint}${l.lastSyncedAt ? ` · synced ${new Date(l.lastSyncedAt).toLocaleString()}` : ""}`}
+                    description={`${PROVIDER_LABEL[l.provider]} · ${l.accountHint}${l.lastSyncedAt ? ` · ${t("console.ops.schedule.sync.syncedAt", { time: format.dateTime(l.lastSyncedAt) })}` : ""}`}
                     label={l.staffName}
                     trailing={
                       <span className="flex flex-wrap items-center gap-2">
@@ -222,33 +230,37 @@ export function CalendarSyncSettingsPage() {
                         >
                           <Chip.Label>
                             {l.status === "connected"
-                              ? "Connected"
+                              ? t("console.ops.schedule.sync.statusConnected")
                               : l.status === "needs_reauth"
-                                ? "Reconnect"
-                                : "Off"}
+                                ? t("console.ops.schedule.sync.statusReconnect")
+                                : t("console.ops.schedule.sync.statusOff")}
                           </Chip.Label>
                         </Chip>
                         {s.canConnect && l.status === "connected" ? (
                           <>
                             <SyncSwitch
                               isSelected={l.pushSessions}
-                              label="Add sessions"
+                              label={t("console.ops.schedule.sync.addSessions")}
                               onChange={(v) =>
                                 void run(
                                   "schedule/sync/prefs",
                                   { linkId: l.id as Id<"calendarLink">, pushSessions: v },
-                                  v ? "Sessions will be added" : "Sessions won't be added",
+                                  v
+                                    ? t("console.ops.schedule.sync.sessionsOn")
+                                    : t("console.ops.schedule.sync.sessionsOff"),
                                 )
                               }
                             />
                             <SyncSwitch
                               isSelected={l.readFreeBusy}
-                              label="Share free/busy"
+                              label={t("console.ops.schedule.sync.shareFreeBusy")}
                               onChange={(v) =>
                                 void run(
                                   "schedule/sync/prefs",
                                   { linkId: l.id as Id<"calendarLink">, readFreeBusy: v },
-                                  v ? "Availability shared" : "Availability hidden",
+                                  v
+                                    ? t("console.ops.schedule.sync.availabilityOn")
+                                    : t("console.ops.schedule.sync.availabilityOff"),
                                 )
                               }
                             />
@@ -266,18 +278,20 @@ export function CalendarSyncSettingsPage() {
             action={
               <SyncSwitch
                 isSelected={s.overlayEnabled}
-                label="Show on the schedule"
+                label={t("console.ops.schedule.sync.showOnSchedule")}
                 onChange={(v) =>
                   void run(
                     "schedule/sync/prefs",
                     { overlayEnabled: v },
-                    v ? "Availability overlay on" : "Availability overlay off",
+                    v
+                      ? t("console.ops.schedule.sync.overlayOn")
+                      : t("console.ops.schedule.sync.overlayOff"),
                   )
                 }
               />
             }
-            helper="Shows connected coaches' busy times as hatched blocks on the Schedule (coach filter and resource lanes), and warns when a session lands on one."
-            title="Free/busy overlay"
+            helper={t("console.ops.schedule.sync.overlayHint")}
+            title={t("console.ops.schedule.sync.overlayTitle")}
           />
         </>
       )}

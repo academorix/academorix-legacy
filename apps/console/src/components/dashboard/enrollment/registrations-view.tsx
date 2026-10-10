@@ -7,15 +7,17 @@ import {
 import {
   formatMoney,
   REGISTRATION_CHANNEL_LABELS,
-  REGISTRATION_STATUS_LABELS,
+  type RegistrationChannel,
   type RegistrationDecision,
   type RegistrationId,
   type RegistrationStatus,
 } from "@academorix/domain";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import { Checkbox, Chip, Label, Radio, RadioGroup } from "@heroui/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+
+import { useI18n } from "@/lib/i18n";
 
 import { NotePrompt } from "../commerce/kit";
 import {
@@ -36,7 +38,13 @@ import {
 import { ALL } from "../filters";
 import { formatDate } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { formatDateTime, programmeName, RegistrationChip, StatusChip } from "./kit";
+import {
+  formatDateTime,
+  programmeName,
+  RegistrationChip,
+  StatusChip,
+  useEnrollmentLabels,
+} from "./kit";
 
 /*
  * /enrollment/registrations — requests for a place from the family app, the academy's
@@ -55,87 +63,104 @@ const STATUSES: readonly RegistrationStatus[] = [
   "withdrawn",
 ];
 
-const COLUMNS: readonly ResourceColumn<RegistrationView>[] = [
-  {
-    id: "child",
-    header: "Child",
-    isPrimary: true,
-    sortable: true,
-    value: (r) => `${r.child.firstName} ${r.child.lastName}`,
-    cell: (r) => (
-      <span>
-        <span className="font-medium">
-          {r.child.firstName} {r.child.lastName}
-        </span>
-        <span className="type-small block text-muted">
-          Age {r.age} · born {r.child.dateOfBirth.slice(0, 4)}
-        </span>
-      </span>
-    ),
-  },
-  {
-    id: "programme",
-    header: "Programme",
-    sortable: true,
-    card: "subtitle",
-    value: (r) => `${programmeName(r.sportKey)} ${r.preferredTeamName ?? ""}`,
-    cell: (r) => (
-      <span>
-        {programmeName(r.sportKey)}
-        <span className="type-small block text-muted">
-          {r.resultTeamName ?? r.preferredTeamName ?? "Any team"}
-        </span>
-      </span>
-    ),
-  },
-  {
-    id: "guardian",
-    header: "Guardian",
-    sortable: true,
-    value: (r) => `${r.guardian.firstName} ${r.guardian.lastName}`,
-    cell: (r) => (
-      <span>
-        {r.guardian.firstName} {r.guardian.lastName}
-        <span className="type-small block text-muted">
-          {r.guardian.userId ? "Family account" : "No account yet"}
-        </span>
-      </span>
-    ),
-  },
-  {
-    id: "channel",
-    header: "From",
-    sortable: true,
-    value: (r) => REGISTRATION_CHANNEL_LABELS[r.channel],
-  },
-  {
-    id: "submitted",
-    header: "Received",
-    sortable: true,
-    card: "field",
-    value: (r) => r.submittedAt,
-    cell: (r) => (
-      <span className="type-data whitespace-nowrap">{formatDateTime(r.submittedAt)}</span>
-    ),
-  },
-  {
-    id: "status",
-    header: "Status",
-    sortable: true,
-    card: "status",
-    value: (r) => REGISTRATION_STATUS_LABELS[r.status],
-    cell: (r) => (
-      <span className="inline-flex items-center gap-1.5">
-        <RegistrationChip status={r.status} />
-        {r.waitlistPosition ? (
-          <span className="type-small text-muted">#{r.waitlistPosition}</span>
-        ) : null}
-      </span>
-    ),
-  },
-];
+function useColumns(): readonly ResourceColumn<RegistrationView>[] {
+  const { t } = useI18n();
+  const labels = useEnrollmentLabels();
+  return useMemo(
+    () => [
+      {
+        id: "child",
+        header: t("console.enrollment.registrations.child"),
+        isPrimary: true,
+        sortable: true,
+        value: (r) => `${r.child.firstName} ${r.child.lastName}`,
+        cell: (r) => (
+          <span>
+            <span className="font-medium">
+              {r.child.firstName} {r.child.lastName}
+            </span>
+            <span className="type-small block text-muted">
+              {t("console.enrollment.registrations.ageBorn", {
+                age: r.age,
+                year: r.child.dateOfBirth.slice(0, 4),
+              })}
+            </span>
+          </span>
+        ),
+      },
+      {
+        id: "programme",
+        header: t("console.enrollment.registrations.programme"),
+        sortable: true,
+        card: "subtitle",
+        value: (r) => `${programmeName(r.sportKey)} ${r.preferredTeamName ?? ""}`,
+        cell: (r) => (
+          <span>
+            {programmeName(r.sportKey)}
+            <span className="type-small block text-muted">
+              {r.resultTeamName ??
+                r.preferredTeamName ??
+                t("console.enrollment.registrations.anyTeam")}
+            </span>
+          </span>
+        ),
+      },
+      {
+        id: "guardian",
+        header: t("console.enrollment.registrations.guardian"),
+        sortable: true,
+        value: (r) => `${r.guardian.firstName} ${r.guardian.lastName}`,
+        cell: (r) => (
+          <span>
+            {r.guardian.firstName} {r.guardian.lastName}
+            <span className="type-small block text-muted">
+              {r.guardian.userId
+                ? t("console.enrollment.registrations.familyAccount")
+                : t("console.enrollment.registrations.noAccount")}
+            </span>
+          </span>
+        ),
+      },
+      {
+        id: "channel",
+        header: t("console.enrollment.registrations.from"),
+        sortable: true,
+        value: (r) => labels.registrationChannel(r.channel),
+      },
+      {
+        id: "submitted",
+        header: t("console.enrollment.registrations.received"),
+        sortable: true,
+        card: "field",
+        value: (r) => r.submittedAt,
+        cell: (r) => (
+          <span className="type-data whitespace-nowrap">{formatDateTime(r.submittedAt)}</span>
+        ),
+      },
+      {
+        id: "status",
+        header: t("console.enrollment.registrations.status"),
+        sortable: true,
+        card: "status",
+        value: (r) => labels.registrationStatus(r.status),
+        cell: (r) => (
+          <span className="inline-flex items-center gap-1.5">
+            <RegistrationChip status={r.status} />
+            {r.waitlistPosition ? (
+              <span className="type-small text-muted">#{r.waitlistPosition}</span>
+            ) : null}
+          </span>
+        ),
+      },
+    ],
+    [t, labels],
+  );
+}
 
 export function RegistrationsView() {
+  const { t } = useI18n();
+  const labels = useEnrollmentLabels();
+  const columns = useColumns();
   const navigate = useNavigate();
   const list = useAdminRegistrations();
   const rows = useResource<RegistrationView>({
@@ -154,31 +179,33 @@ export function RegistrationsView() {
         count={rows.rows?.length}
         description={
           <>
-            Requests for a place from the family app and the academy&apos;s public registration
-            link. {open ? `${open} waiting for review.` : "Nothing waiting for review."}
+            {t("console.enrollment.registrations.description")}{" "}
+            {open
+              ? t("console.enrollment.registrations.waitingReview", { count: open })
+              : t("console.enrollment.registrations.nothingWaiting")}
           </>
         }
         module="M4"
         status="live"
-        title="Registrations"
+        title={t("console.enrollment.registrations.title")}
       />
       <ResourceTable
-        ariaLabel="Registrations"
-        columns={COLUMNS}
+        ariaLabel={t("console.enrollment.registrations.title")}
+        columns={columns}
         csvFilename="registrations"
         empty={{
-          title: "No registrations yet",
-          description: "Requests from the family app and the public link land here.",
+          title: t("console.enrollment.registrations.empty"),
+          description: t("console.enrollment.registrations.emptyHint"),
           pictogram: "exam",
         }}
         filters={[
           {
             id: "status",
-            label: "Status",
-            allLabel: "All requests",
+            label: t("console.enrollment.registrations.status"),
+            allLabel: t("console.enrollment.registrations.allRequests"),
             options: [
-              { id: "open", label: "Open (to review or waitlisted)" },
-              ...STATUSES.map((s) => ({ id: s, label: REGISTRATION_STATUS_LABELS[s] })),
+              { id: "open", label: t("console.enrollment.registrations.openFilter") },
+              ...STATUSES.map((s) => ({ id: s, label: labels.registrationStatus(s) })),
             ],
             value: status,
             onChange: setStatus,
@@ -190,20 +217,18 @@ export function RegistrationsView() {
           },
           {
             id: "channel",
-            label: "From",
-            allLabel: "Every channel",
-            options: (
-              Object.keys(
-                REGISTRATION_CHANNEL_LABELS,
-              ) as (keyof typeof REGISTRATION_CHANNEL_LABELS)[]
-            ).map((c) => ({ id: c, label: REGISTRATION_CHANNEL_LABELS[c] })),
+            label: t("console.enrollment.registrations.from"),
+            allLabel: t("console.enrollment.registrations.everyChannel"),
+            options: (Object.keys(REGISTRATION_CHANNEL_LABELS) as RegistrationChannel[]).map(
+              (c) => ({ id: c, label: labels.registrationChannel(c) }),
+            ),
             match: (r, v) => v === ALL || r.channel === v,
           },
         ]}
         getRowId={(r) => r.id}
         initialSort={{ column: "submitted", direction: "descending" }}
         resource={rows}
-        searchPlaceholder="Child, guardian or team"
+        searchPlaceholder={t("console.enrollment.registrations.searchPlaceholder")}
         selectable={false}
         onView={(r) => void navigate(r.id)}
       />
@@ -215,14 +240,16 @@ export function RegistrationsView() {
 
 export function RegistrationDetailRoute() {
   const { id } = useParams();
+  const { t } = useI18n();
   return (
-    <RouteDrawer ariaLabel="Registration" size="lg">
+    <RouteDrawer ariaLabel={t("console.enrollment.registrations.registration")} size="lg">
       <RegistrationReview id={id as RegistrationId} />
     </RouteDrawer>
   );
 }
 
 function PlacementRow({ p, preferred }: { p: PlacementOption; preferred: boolean }) {
+  const { t } = useI18n();
   return (
     <Radio
       className="w-full items-start rounded-md border border-separator p-3 data-[selected=true]:border-accent"
@@ -236,32 +263,52 @@ function PlacementRow({ p, preferred }: { p: PlacementOption; preferred: boolean
           {p.teamName}
           {preferred ? (
             <Chip size="sm" variant="soft">
-              <Chip.Label>Asked for</Chip.Label>
+              <Chip.Label>{t("console.enrollment.registrations.askedFor")}</Chip.Label>
             </Chip>
           ) : null}
           {p.free > 0 ? (
-            <StatusChip icon={CircleCheck} label={`${p.free} free`} tone="success" />
+            <StatusChip
+              icon={CircleCheck}
+              label={t("console.enrollment.registrations.free", { count: p.free })}
+              tone="success"
+            />
           ) : (
             <StatusChip
               icon={TriangleExclamation}
-              label={p.waiting ? `Full · ${p.waiting} waiting` : "Full"}
+              label={
+                p.waiting
+                  ? t("console.enrollment.registrations.fullWaiting", { count: p.waiting })
+                  : t("console.enrollment.registrations.full")
+              }
               tone="warning"
             />
           )}
-          {!p.eligible ? <StatusChip icon={TriangleExclamation} label="Age" tone="danger" /> : null}
+          {!p.eligible ? (
+            <StatusChip
+              icon={TriangleExclamation}
+              label={t("console.enrollment.registrations.age")}
+              tone="danger"
+            />
+          ) : null}
         </Label>
         <p className="type-small text-muted">
           {p.branchName} · {p.ageGroup} · <span className="type-data">{p.enrolled}</span>/
-          <span className="type-data">{p.capacity}</span> enrolled
-          {p.openOffers ? ` · ${p.openOffers} held by offers` : ""}
+          <span className="type-data">{p.capacity}</span>{" "}
+          {t("console.enrollment.registrations.enrolled")}
+          {p.openOffers
+            ? ` · ${t("console.enrollment.registrations.heldByOffers", { count: p.openOffers })}`
+            : ""}
           {p.window
-            ? ` · ${p.window.name}${p.window.remaining !== null ? ` (${p.window.remaining} left)` : ""}`
+            ? ` · ${p.window.name}${p.window.remaining !== null ? ` (${t("console.enrollment.registrations.left", { count: p.window.remaining })})` : ""}`
             : ""}
         </p>
         {p.ageNote ? <p className="type-small text-danger">{p.ageNote}</p> : null}
         {p.plan ? (
           <p className="type-small text-muted">
-            First invoice: {p.plan.name} · {formatMoney(p.plan.price)} + VAT
+            {t("console.enrollment.registrations.firstInvoicePlan", {
+              plan: p.plan.name,
+              price: formatMoney(p.plan.price),
+            })}
           </p>
         ) : null}
       </Radio.Content>
@@ -270,6 +317,8 @@ function PlacementRow({ p, preferred }: { p: PlacementOption; preferred: boolean
 }
 
 function RegistrationReview({ id }: { id: RegistrationId }) {
+  const { t } = useI18n();
+  const labels = useEnrollmentLabels();
   const q = useAdminRegistration(id);
   const decide = useDecideRegistration();
   const overlay = useRouteOverlay();
@@ -279,13 +328,13 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
 
   if (q.isPending)
     return (
-      <ResourceDrawer title="Registration">
-        <RowsSkeleton label="Loading the request" />
+      <ResourceDrawer title={t("console.enrollment.registrations.registration")}>
+        <RowsSkeleton label={t("console.enrollment.registrations.loading")} />
       </ResourceDrawer>
     );
   if (q.isError)
     return (
-      <ResourceDrawer title="Registration">
+      <ResourceDrawer title={t("console.enrollment.registrations.registration")}>
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </ResourceDrawer>
     );
@@ -308,12 +357,19 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
           ageOverride: override || undefined,
         }),
       decision === "accept"
-        ? `${r.child.firstName} registered on ${chosen?.teamName} — first invoice sent to ${r.guardian.firstName}`
+        ? t("console.enrollment.registrations.accepted", {
+            child: r.child.firstName,
+            team: chosen?.teamName ?? "",
+            guardian: r.guardian.firstName,
+          })
         : decision === "waitlist"
-          ? `${r.child.firstName} added to the ${chosen?.teamName} waitlist`
+          ? t("console.enrollment.registrations.waitlisted", {
+              child: r.child.firstName,
+              team: chosen?.teamName ?? "",
+            })
           : decision === "decline"
-            ? "Registration declined"
-            : "Marked as in review",
+            ? t("console.enrollment.registrations.declined")
+            : t("console.enrollment.registrations.markedInReview"),
     ).then((ok) => {
       if (ok && decision !== "start_review") overlay.handleSuccess();
       return ok;
@@ -324,14 +380,14 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
       ? undefined
       : chosen.free > 0
         ? {
-            label: `Accept into ${chosen.teamName}`,
+            label: t("console.enrollment.registrations.acceptInto", { team: chosen.teamName }),
             onPress: () => void act("accept"),
             isPending: decide.isPending,
             isDisabled: !chosen.eligible && !override,
             access: { resource: "registrations", action: "approve" },
           }
         : {
-            label: "Add to waitlist",
+            label: t("console.enrollment.registrations.addToWaitlist"),
             onPress: () => void act("waitlist"),
             isPending: decide.isPending,
             access: { resource: "registrations", action: "edit" },
@@ -343,11 +399,15 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
         <>
           <RegistrationChip status={r.status} />
           <Chip size="sm" variant="soft">
-            <Chip.Label>{REGISTRATION_CHANNEL_LABELS[r.channel]}</Chip.Label>
+            <Chip.Label>{labels.registrationChannel(r.channel)}</Chip.Label>
           </Chip>
           {r.waitlistPosition ? (
             <Chip size="sm" variant="soft">
-              <Chip.Label>#{r.waitlistPosition} on the waitlist</Chip.Label>
+              <Chip.Label>
+                {t("console.enrollment.registrations.waitlistPosition", {
+                  position: r.waitlistPosition,
+                })}
+              </Chip.Label>
             </Chip>
           ) : null}
         </>
@@ -359,21 +419,21 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
               ...(r.status === "submitted"
                 ? [
                     {
-                      label: "Mark in review",
+                      label: t("console.enrollment.registrations.markInReview"),
                       onPress: () => void act("start_review"),
                       variant: "secondary" as const,
                     },
                   ]
                 : []),
               {
-                label: "Decline",
+                label: t("console.enrollment.registrations.decline"),
                 onPress: () => setDeclining(true),
                 variant: "danger-soft" as const,
               },
             ]
           : []
       }
-      subtitle={`${programmeName(r.sportKey)} · received ${formatDateTime(r.submittedAt)}`}
+      subtitle={`${programmeName(r.sportKey)} · ${t("console.enrollment.registrations.receivedOn", { date: formatDateTime(r.submittedAt) })}`}
       title={`${r.child.firstName} ${r.child.lastName}`}
     >
       <div className="space-y-6">
@@ -381,63 +441,102 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
           <p className="flex items-start gap-2 rounded-md bg-warning/10 p-3 text-sm" role="note">
             <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
             <span>
-              <strong>Possible duplicate:</strong> {duplicateOf.name} is already an athlete with the
-              same date of birth. Accepting will be refused — enroll the existing athlete from their
-              profile instead.
+              <strong>{t("console.enrollment.registrations.duplicateTitle")}</strong>{" "}
+              {t("console.enrollment.registrations.duplicateBody", { name: duplicateOf.name })}
             </span>
           </p>
         ) : null}
-        <DrawerSection title="Child">
+        <DrawerSection title={t("console.enrollment.registrations.child")}>
           <DrawerFacts
             items={[
               {
-                label: "Date of birth",
-                value: `${formatDate(r.child.dateOfBirth)} (age ${r.age})`,
+                label: t("console.enrollment.registrations.dob"),
+                value: t("console.enrollment.registrations.dobValue", {
+                  date: formatDate(r.child.dateOfBirth),
+                  age: r.age,
+                }),
               },
-              { label: "Gender", value: r.child.gender === "female" ? "Girl" : "Boy" },
+              {
+                label: t("console.enrollment.registrations.gender"),
+                value:
+                  r.child.gender === "female"
+                    ? t("console.enrollment.registrations.girl")
+                    : t("console.enrollment.registrations.boy"),
+              },
               ...(r.child.medicalNotes
-                ? [{ label: "Medical notes", value: r.child.medicalNotes, wide: true }]
+                ? [
+                    {
+                      label: t("console.enrollment.registrations.medicalNotes"),
+                      value: r.child.medicalNotes,
+                      wide: true,
+                    },
+                  ]
                 : []),
               ...(r.message
-                ? [{ label: "Message from the family", value: r.message, wide: true }]
+                ? [
+                    {
+                      label: t("console.enrollment.registrations.familyMessage"),
+                      value: r.message,
+                      wide: true,
+                    },
+                  ]
                 : []),
             ]}
           />
         </DrawerSection>
-        <DrawerSection title="Guardian">
+        <DrawerSection title={t("console.enrollment.registrations.guardian")}>
           <DrawerFacts
             items={[
-              { label: "Name", value: `${r.guardian.firstName} ${r.guardian.lastName}` },
               {
-                label: "Account",
-                value: r.guardian.userId ? "Family account" : "Created when accepted or waitlisted",
+                label: t("console.enrollment.registrations.name"),
+                value: `${r.guardian.firstName} ${r.guardian.lastName}`,
               },
-              { label: "Email", value: r.guardian.email },
-              { label: "Phone", value: r.guardian.phone ?? "—" },
               {
-                label: "Marketing",
-                value: r.marketingConsent ? "Consented" : "No consent — service messages only",
+                label: t("console.enrollment.registrations.account"),
+                value: r.guardian.userId
+                  ? t("console.enrollment.registrations.familyAccount")
+                  : t("console.enrollment.registrations.accountLater"),
+              },
+              { label: t("console.enrollment.registrations.email"), value: r.guardian.email },
+              {
+                label: t("console.enrollment.registrations.phone"),
+                value: r.guardian.phone ?? "—",
+              },
+              {
+                label: t("console.enrollment.registrations.marketing"),
+                value: r.marketingConsent
+                  ? t("console.enrollment.registrations.consented")
+                  : t("console.enrollment.registrations.noConsent"),
               },
               ...(lead
-                ? [{ label: "Lead", value: `From the CRM (${lead.stage.replace("_", " ")})` }]
+                ? [
+                    {
+                      label: t("console.enrollment.registrations.lead"),
+                      value: t("console.enrollment.registrations.fromCrm", {
+                        stage: labels.leadStage(lead.stage),
+                      }),
+                    },
+                  ]
                 : []),
             ]}
           />
         </DrawerSection>
         {r.status === "declined" && r.declineReason ? (
-          <DrawerSection title="Declined">
+          <DrawerSection title={t("console.enrollment.registrations.declinedSection")}>
             <p className="text-sm">{r.declineReason}</p>
           </DrawerSection>
         ) : null}
         {reviewable ? (
-          <DrawerSection title="Place on a team">
+          <DrawerSection title={t("console.enrollment.registrations.placeOnTeam")}>
             {placements.length === 0 ? (
               <p className="type-small text-muted">
-                No {programmeName(r.sportKey)} team takes registrations this season.
+                {t("console.enrollment.registrations.noTeams", {
+                  programme: programmeName(r.sportKey),
+                })}
               </p>
             ) : (
               <RadioGroup
-                aria-label="Team"
+                aria-label={t("console.enrollment.registrations.team")}
                 className="gap-2"
                 value={chosen?.teamId ?? null}
                 onChange={(v) => {
@@ -456,7 +555,7 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
                   <Checkbox.Indicator />
                 </Checkbox.Control>
                 <Checkbox.Content>
-                  <Label>Enroll outside the age group (owner or admin only)</Label>
+                  <Label>{t("console.enrollment.registrations.ageOverride")}</Label>
                 </Checkbox.Content>
               </Checkbox>
             ) : null}
@@ -467,15 +566,23 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
             ) : null}
           </DrawerSection>
         ) : r.result?.teamId ? (
-          <DrawerSection title="Outcome">
+          <DrawerSection title={t("console.enrollment.registrations.outcome")}>
             <DrawerFacts
               items={[
-                { label: "Team", value: r.resultTeamName ?? "—" },
                 {
-                  label: "Athlete",
-                  value: r.result.athleteId ? "Created" : "Not yet — on the waitlist",
+                  label: t("console.enrollment.registrations.team"),
+                  value: r.resultTeamName ?? "—",
                 },
-                { label: "First invoice", value: r.result.invoiceId ?? "—" },
+                {
+                  label: t("console.enrollment.registrations.athlete"),
+                  value: r.result.athleteId
+                    ? t("console.enrollment.registrations.created")
+                    : t("console.enrollment.registrations.notYet"),
+                },
+                {
+                  label: t("console.enrollment.registrations.firstInvoice"),
+                  value: r.result.invoiceId ?? "—",
+                },
               ]}
             />
           </DrawerSection>
@@ -483,11 +590,11 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
       </div>
       <NotePrompt
         required
-        confirmLabel="Decline registration"
-        description="The family sees this reason. Suggest another programme or team if there is one."
+        confirmLabel={t("console.enrollment.registrations.declineRegistration")}
+        description={t("console.enrollment.registrations.declineHint")}
         isOpen={declining}
-        label="Reason"
-        title={`Decline ${r.child.firstName}'s registration`}
+        label={t("console.enrollment.registrations.reason")}
+        title={t("console.enrollment.registrations.declineTitle", { child: r.child.firstName })}
         tone="danger"
         onOpenChange={setDeclining}
         onSubmit={(reason) => act("decline", reason)}

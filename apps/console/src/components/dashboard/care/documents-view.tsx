@@ -16,7 +16,6 @@ import {
 } from "@academorix/api/react";
 import {
   REJECTION_REASONS,
-  REVIEW_STATE_LABELS,
   TEMPLATE_KINDS,
   validateTemplate,
   type DocumentReviewState,
@@ -27,8 +26,10 @@ import { Bell, CircleCheck, CircleXmark, FileText } from "@gravity-ui/icons";
 import { Button, Card, Chip, Tabs } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import { Bound, errorText, Facts, NoAccess, NotePrompt } from "../commerce/kit";
 import { ResourceTable, useResource, type ResourceColumn, type RowAction } from "../crud";
@@ -36,7 +37,9 @@ import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ALL } from "../filters";
 import { PageShell, PageTabs } from "../layout";
-import { formatWhen, ReviewPill, SignaturePill, useCareCan } from "./kit";
+import { formatWhen, ReviewPill, SignaturePill, useCareCan, useCareLabels } from "./kit";
+
+type Translate = ReturnType<typeof useT>;
 
 /*
  * /documents — Documents & forms. Tabs:
@@ -51,6 +54,7 @@ import { formatWhen, ReviewPill, SignaturePill, useCareCan } from "./kit";
 type Tab = "queue" | "expiring" | "signatures" | "templates";
 
 export function DocumentsView() {
+  const t = useT();
   const [params, setParams] = useSearchParams();
   const tab = (params.get("tab") as Tab | null) ?? "queue";
   const canReview = useCareCan("documents.manage");
@@ -61,40 +65,44 @@ export function DocumentsView() {
 
   if (!canReview && !canSend)
     return (
-      <PageShell title="Documents & forms" variant="list">
-        <NoAccess what="documents" />
+      <PageShell title={t("console.care.care.documents.title")} variant="list">
+        <NoAccess what={t("console.care.care.documents.noAccessWhat")} />
       </PageShell>
     );
 
   return (
     <PageShell
-      description="Verify uploads, chase expiring documents, and collect e-signatures on waivers and consent forms."
-      title="Documents & forms"
+      description={t("console.care.care.documents.description")}
+      title={t("console.care.care.documents.title")}
       variant="list"
     >
       {c ? (
-        <KpiStrip className="mb-4" label="Documents & forms figures">
-          <MetricKpi label="Waiting for review" value={c.pending} />
-          <MetricKpi label="Returned to families" value={c.rejected} />
-          <MetricKpi label="Verified" value={c.verified} />
+        <KpiStrip className="mb-4" label={t("console.care.care.documents.figures")}>
+          <MetricKpi label={t("console.care.care.documents.kpiPending")} value={c.pending} />
+          <MetricKpi label={t("console.care.care.documents.kpiRejected")} value={c.rejected} />
+          <MetricKpi label={t("console.care.care.documents.kpiVerified")} value={c.verified} />
           <MetricKpi
-            detail={c.expiring ? "within 30 days" : undefined}
-            label="Expiring"
+            detail={c.expiring ? t("console.care.care.documents.within30Days") : undefined}
+            label={t("console.care.care.documents.kpiExpiring")}
             tone={c.expiring ? "warning" : undefined}
             value={c.expiring}
           />
-          <MetricKpi label="Expired" tone={c.expired ? "danger" : undefined} value={c.expired} />
+          <MetricKpi
+            label={t("console.care.care.documents.kpiExpired")}
+            tone={c.expired ? "danger" : undefined}
+            value={c.expired}
+          />
         </KpiStrip>
       ) : null}
       <PageTabs
-        ariaLabel="Documents views"
+        ariaLabel={t("console.care.care.documents.views")}
         value={tab}
         onChange={(k) => setParams(k === "queue" ? {} : { tab: String(k) }, { replace: true })}
         tabs={[
-          { id: "queue", label: "Verification queue" },
-          { id: "expiring", label: "Expiring" },
-          { id: "signatures", label: "Signatures" },
-          { id: "templates", label: "Templates" },
+          { id: "queue", label: t("console.care.care.documents.tabQueue") },
+          { id: "expiring", label: t("console.care.care.documents.tabExpiring") },
+          { id: "signatures", label: t("console.care.care.documents.tabSignatures") },
+          { id: "templates", label: t("console.care.care.documents.tabTemplates") },
         ]}
       >
         {canReview ? (
@@ -120,10 +128,10 @@ export function DocumentsView() {
 
 // --- verification queue ---------------------------------------------------------------------
 
-const QUEUE_COLUMNS: readonly ResourceColumn<QueueDocument>[] = [
+const queueColumns = (t: Translate): readonly ResourceColumn<QueueDocument>[] => [
   {
     id: "doc",
-    header: "Document",
+    header: t("console.care.care.documents.colDocument"),
     isPrimary: true,
     value: (d) => `${d.athleteName} ${d.label ?? d.typeLabel}`,
     cell: (d) => (
@@ -132,14 +140,14 @@ const QUEUE_COLUMNS: readonly ResourceColumn<QueueDocument>[] = [
         <span className="type-small block text-muted">
           {d.athleteName}
           {d.numberMasked ? ` · ${d.numberMasked}` : ""}
-          {d.file ? ` · ${d.file.name}` : " · no file yet"}
+          {d.file ? ` · ${d.file.name}` : ` · ${t("console.care.care.documents.noFileYet")}`}
         </span>
       </span>
     ),
   },
   {
     id: "state",
-    header: "Review",
+    header: t("console.care.care.documents.colReview"),
     card: "status",
     sortable: true,
     value: (d) => d.state,
@@ -147,7 +155,7 @@ const QUEUE_COLUMNS: readonly ResourceColumn<QueueDocument>[] = [
   },
   {
     id: "expiry",
-    header: "Expires",
+    header: t("console.care.care.documents.colExpires"),
     sortable: true,
     value: (d) => d.expiresOn ?? "",
     cell: (d) =>
@@ -159,25 +167,33 @@ const QUEUE_COLUMNS: readonly ResourceColumn<QueueDocument>[] = [
         >
           {d.expiresOn}
           {d.daysToExpiry !== null && d.daysToExpiry <= 30
-            ? ` (${d.daysToExpiry < 0 ? "expired" : `${d.daysToExpiry}d`})`
+            ? ` (${d.daysToExpiry < 0 ? t("console.care.care.documents.expiredShort") : t("console.care.care.documents.daysShort", { count: d.daysToExpiry })})`
             : ""}
         </span>
       ) : (
         <span className="text-muted">—</span>
       ),
   },
-  { id: "uploaded", header: "Added by", card: "field", value: (d) => d.uploadedByName },
+  {
+    id: "uploaded",
+    header: t("console.care.care.documents.colAddedBy"),
+    card: "field",
+    value: (d) => d.uploadedByName,
+  },
   {
     id: "note",
-    header: "Note",
+    header: t("console.care.care.documents.colNote"),
     value: (d) =>
-      d.rejection?.reason ?? (d.verifiedByName ? `Verified by ${d.verifiedByName}` : ""),
+      d.rejection?.reason ??
+      (d.verifiedByName
+        ? t("console.care.care.documents.verifiedBy", { name: d.verifiedByName })
+        : ""),
     cell: (d) => (
       <span className="type-small text-muted">
         {d.rejection
           ? `${d.rejection.reason} — ${d.rejectedByName}`
           : d.verifiedByName
-            ? `Verified by ${d.verifiedByName}`
+            ? t("console.care.care.documents.verifiedBy", { name: d.verifiedByName })
             : "—"}
       </span>
     ),
@@ -185,6 +201,9 @@ const QUEUE_COLUMNS: readonly ResourceColumn<QueueDocument>[] = [
 ];
 
 function QueueTab({ expiring = false }: { expiring?: boolean }) {
+  const t = useT();
+  const labels = useCareLabels();
+  const columns = useMemo(() => queueColumns(t), [t]);
   const navigate = useNavigate();
   const [state, setState] = useState<string>(expiring ? ALL : "pending");
   const api = useApi();
@@ -206,13 +225,15 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
   const actions: RowAction<QueueDocument>[] = [
     {
       id: "verify",
-      label: "Verify",
+      label: t("console.care.care.documents.verify"),
       icon: <CircleCheck aria-hidden className="size-4" />,
       onAction: async (d) => {
         if (d.state === "verified") return;
         try {
           await verify.mutateAsync({ documentId: d.id });
-          notify.success(`${d.label ?? d.typeLabel} verified`);
+          notify.success(
+            t("console.care.care.documents.verifiedToast", { document: d.label ?? d.typeLabel }),
+          );
         } catch (e) {
           notify.apiError(e);
         }
@@ -220,14 +241,14 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
     },
     {
       id: "reject",
-      label: "Reject…",
+      label: t("console.care.care.documents.reject"),
       tone: "danger",
       icon: <CircleXmark aria-hidden className="size-4" />,
       onAction: (d) => setRejecting(d),
     },
     {
       id: "open",
-      label: "Open athlete",
+      label: t("console.care.care.documents.openAthlete"),
       onAction: (d) => void navigate(`/athletes/${d.athleteId}`),
     },
   ];
@@ -236,7 +257,7 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
       {expiring ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="type-small text-muted">
-            Guardians are reminded 30, 14 and 7 days before expiry and on the day — once each.
+            {t("console.care.care.documents.reminderSchedule")}
           </p>
           <Button
             isPending={reminders.isPending}
@@ -247,8 +268,11 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
                 const r = await reminders.mutateAsync({});
                 notify.success(
                   r.sent
-                    ? `${r.sent} reminder${r.sent === 1 ? "" : "s"} sent for ${r.documents} document${r.documents === 1 ? "" : "s"}`
-                    : "No reminders due today",
+                    ? t("console.care.care.documents.remindersSent", {
+                        sent: r.sent,
+                        documents: r.documents,
+                      })
+                    : t("console.care.care.documents.noRemindersDue"),
                 );
               } catch (e) {
                 notify.apiError(e);
@@ -256,27 +280,33 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
             }}
           >
             <Bell aria-hidden className="size-4" />
-            Send reminders now
+            {t("console.care.care.documents.sendRemindersNow")}
           </Button>
         </div>
       ) : null}
       <ResourceTable
-        ariaLabel={expiring ? "Expiring documents" : "Document verification queue"}
-        columns={QUEUE_COLUMNS}
+        ariaLabel={
+          expiring
+            ? t("console.care.care.documents.expiringTable")
+            : t("console.care.care.documents.queueTable")
+        }
+        columns={columns}
         csvFilename={expiring ? "expiring-documents" : "document-queue"}
         empty={{
-          title: expiring ? "Nothing expiring" : "Nothing to review",
-          description: "You're all caught up.",
+          title: expiring
+            ? t("console.care.care.documents.nothingExpiring")
+            : t("console.care.care.documents.nothingToReview"),
+          description: t("console.care.care.documents.caughtUp"),
           pictogram: "attendance",
         }}
         filters={[
           {
             id: "state",
-            label: "Review",
-            allLabel: "Any state",
+            label: t("console.care.care.documents.colReview"),
+            allLabel: t("console.care.care.documents.anyState"),
             options: (["pending", "rejected", "verified"] as DocumentReviewState[]).map((s) => ({
               id: s,
-              label: REVIEW_STATE_LABELS[s],
+              label: labels.reviewState(s),
             })),
             value: state,
             onChange: setState,
@@ -286,27 +316,28 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
         getRowId={(d) => d.id}
         resource={resource}
         rowActions={actions}
-        searchPlaceholder="Athlete or document"
+        searchPlaceholder={t("console.care.care.documents.searchQueue")}
         onView={(d) => void navigate(`/athletes/${d.athleteId}`)}
       />
       <NotePrompt
         required
-        confirmLabel="Return to the family"
-        description={
-          <>
-            The family sees this reason and uploads a new copy in the app. Common reasons:{" "}
-            {REJECTION_REASONS.slice(0, 3).join("; ")}.
-          </>
-        }
+        confirmLabel={t("console.care.care.documents.returnToFamily")}
+        description={t("console.care.care.documents.rejectHint", {
+          reasons: REJECTION_REASONS.slice(0, 3).join("; "),
+        })}
         isOpen={rejecting !== null}
-        label="Why is it rejected?"
-        title={`Reject ${rejecting ? (rejecting.label ?? rejecting.typeLabel).toLowerCase() : "document"}`}
+        label={t("console.care.care.documents.whyRejected")}
+        title={t("console.care.care.documents.rejectTitle", {
+          document: rejecting
+            ? (rejecting.label ?? rejecting.typeLabel).toLowerCase()
+            : t("console.care.care.documents.documentWord"),
+        })}
         tone="danger"
         onOpenChange={(o) => !o && setRejecting(null)}
         onSubmit={async (reason) => {
           try {
             await reject.mutateAsync({ documentId: rejecting!.id, reason });
-            notify.success("Returned to the family");
+            notify.success(t("console.care.care.documents.returnedToast"));
           } catch (e) {
             notify.apiError(e);
           }
@@ -318,10 +349,10 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
 
 // --- signatures ------------------------------------------------------------------------------
 
-const SIG_COLUMNS: readonly ResourceColumn<SignatureRequestView>[] = [
+const sigColumns = (t: Translate): readonly ResourceColumn<SignatureRequestView>[] => [
   {
     id: "form",
-    header: "Form",
+    header: t("console.care.care.documents.colForm"),
     isPrimary: true,
     value: (r) => `${r.templateTitle} ${r.athleteName}`,
     cell: (r) => (
@@ -335,16 +366,21 @@ const SIG_COLUMNS: readonly ResourceColumn<SignatureRequestView>[] = [
   },
   {
     id: "status",
-    header: "Status",
+    header: t("console.care.care.documents.colStatus"),
     card: "status",
     sortable: true,
     value: (r) => r.effectiveStatus,
     cell: (r) => <SignaturePill status={r.effectiveStatus} />,
   },
-  { id: "signers", header: "Signers", card: "field", value: (r) => r.signerNames.join(", ") },
+  {
+    id: "signers",
+    header: t("console.care.care.documents.colSigners"),
+    card: "field",
+    value: (r) => r.signerNames.join(", "),
+  },
   {
     id: "signed",
-    header: "Signed",
+    header: t("console.care.care.documents.colSigned"),
     sortable: true,
     value: (r) => r.signature?.signedAt ?? "",
     cell: (r) =>
@@ -352,7 +388,7 @@ const SIG_COLUMNS: readonly ResourceColumn<SignatureRequestView>[] = [
   },
   {
     id: "sent",
-    header: "Sent",
+    header: t("console.care.care.documents.colSent"),
     sortable: true,
     value: (r) => r.requestedAt,
     cell: (r) => formatWhen(r.requestedAt),
@@ -360,6 +396,8 @@ const SIG_COLUMNS: readonly ResourceColumn<SignatureRequestView>[] = [
 ];
 
 function SignaturesTab({ canSend }: { canSend: boolean }) {
+  const t = useT();
+  const columns = useMemo(() => sigColumns(t), [t]);
   const [status, setStatus] = useState<string>(ALL);
   const list = useSignatureRequests({});
   const resource = useResource<SignatureRequestView>({
@@ -376,23 +414,26 @@ function SignaturesTab({ canSend }: { canSend: boolean }) {
       {canSend ? (
         <div className="flex justify-end">
           <Button size="sm" variant="primary" onPress={() => setSending(true)}>
-            Send for signature
+            {t("console.care.care.documents.sendForSignature")}
           </Button>
         </div>
       ) : null}
       <ResourceTable
-        ariaLabel="Signature requests"
-        columns={SIG_COLUMNS}
+        ariaLabel={t("console.care.care.documents.signatureRequests")}
+        columns={columns}
         csvFilename="signature-requests"
-        empty={{ title: "No forms sent yet", pictogram: "report" }}
+        empty={{ title: t("console.care.care.documents.noFormsSent"), pictogram: "report" }}
         filters={[
           {
             id: "status",
-            label: "Status",
-            allLabel: "Any status",
+            label: t("console.care.care.documents.colStatus"),
+            allLabel: t("console.care.care.documents.anyStatus"),
             options: ["pending", "signed", "declined", "expired", "cancelled"].map((s) => ({
               id: s,
-              label: s[0]!.toUpperCase() + s.slice(1),
+              label: t.dynamic(
+                `console.care.care.documents.status.${s}`,
+                s[0]!.toUpperCase() + s.slice(1),
+              ),
             })),
             value: status,
             onChange: setStatus,
@@ -402,33 +443,40 @@ function SignaturesTab({ canSend }: { canSend: boolean }) {
         getRowId={(r) => r.id}
         resource={resource}
         rowActions={[
-          { id: "view", label: "View", onAction: (r) => setViewing(r.id) },
+          {
+            id: "view",
+            label: t("console.care.care.documents.view"),
+            onAction: (r) => setViewing(r.id),
+          },
           {
             id: "cancel",
-            label: "Cancel request",
+            label: t("console.care.care.documents.cancelRequest"),
             tone: "danger",
             confirm: (r) => ({
-              title: "Cancel this request?",
-              body: `${r.templateTitle} for ${r.athleteName}. The family can no longer sign it.`,
-              confirmLabel: "Cancel request",
+              title: t("console.care.care.documents.cancelTitle"),
+              body: t("console.care.care.documents.cancelBody", {
+                form: r.templateTitle,
+                athlete: r.athleteName,
+              }),
+              confirmLabel: t("console.care.care.documents.cancelRequest"),
               tone: "danger",
             }),
             onAction: async (r) => {
               try {
                 await cancel.mutateAsync({ requestId: r.id });
-                notify.success("Request cancelled");
+                notify.success(t("console.care.care.documents.requestCancelled"));
               } catch (e) {
                 notify.apiError(e);
               }
             },
           },
         ]}
-        searchPlaceholder="Form or athlete"
+        searchPlaceholder={t("console.care.care.documents.searchSignatures")}
         onView={(r) => setViewing(r.id)}
       />
       <SendDrawer isOpen={sending} onDone={() => setSending(false)} />
       <OverlaySheet
-        ariaLabel="Signature"
+        ariaLabel={t("console.care.care.documents.signature")}
         isOpen={viewing !== null}
         size="lg"
         onOpenChange={(o) => !o && setViewing(null)}
@@ -440,38 +488,63 @@ function SignaturesTab({ canSend }: { canSend: boolean }) {
 }
 
 function SignatureDetail({ id }: { id: Id<"signatureRequest"> }) {
+  const t = useT();
   const q = useSignatureRequest(id);
   const d = q.data;
   return (
     <ResourceDrawer
-      cancelLabel="Close"
+      cancelLabel={t("console.care.care.documents.close")}
       meta={d ? <SignaturePill status={d.effectiveStatus} /> : null}
-      subtitle={d ? `${d.athleteName} · version ${d.templateVersion}` : undefined}
-      title={d?.templateTitle ?? "Form"}
+      subtitle={
+        d
+          ? t("console.care.care.documents.athleteVersion", {
+              athlete: d.athleteName,
+              version: d.templateVersion,
+            })
+          : undefined
+      }
+      title={d?.templateTitle ?? t("console.care.care.documents.colForm")}
     >
       {d ? (
         <div className="space-y-5">
           <Facts
             items={[
-              { label: "Sent by", value: `${d.requestedByName} · ${formatWhen(d.requestedAt)}` },
-              { label: "Signers", value: d.signerNames.join(", ") },
-              { label: "Due", value: d.dueOn ?? "—" },
               {
-                label: "Valid until",
-                value: d.validUntil ?? (d.signature ? "Until the form changes" : "—"),
+                label: t("console.care.care.documents.sentBy"),
+                value: `${d.requestedByName} · ${formatWhen(d.requestedAt)}`,
               },
               {
-                label: "Document fingerprint (SHA-256)",
+                label: t("console.care.care.documents.colSigners"),
+                value: d.signerNames.join(", "),
+              },
+              { label: t("console.care.care.documents.due"), value: d.dueOn ?? "—" },
+              {
+                label: t("console.care.care.documents.validUntil"),
+                value:
+                  d.validUntil ??
+                  (d.signature ? t("console.care.care.documents.untilFormChanges") : "—"),
+              },
+              {
+                label: t("console.care.care.documents.fingerprint"),
                 value: <code className="text-xs [overflow-wrap:anywhere]">{d.documentHash}</code>,
               },
-              ...(d.declineReason ? [{ label: "Declined because", value: d.declineReason }] : []),
+              ...(d.declineReason
+                ? [
+                    {
+                      label: t("console.care.care.documents.declinedBecause"),
+                      value: d.declineReason,
+                    },
+                  ]
+                : []),
             ]}
           />
           {d.signature ? (
             <Card className="space-y-2 p-4">
-              <p className="type-label text-muted">Signature</p>
+              <p className="type-label text-muted">{t("console.care.care.documents.signature")}</p>
               <svg
-                aria-label={`Signature of ${d.signature.signerName}`}
+                aria-label={t("console.care.care.documents.signatureOf", {
+                  name: d.signature.signerName,
+                })}
                 className="h-24 w-full"
                 preserveAspectRatio="xMinYMid meet"
                 role="img"
@@ -485,13 +558,15 @@ function SignatureDetail({ id }: { id: Id<"signatureRequest"> }) {
                 />
               </svg>
               <p className="type-small">
-                Typed name “{d.signature.typedName}” · {d.signature.signerName} ·{" "}
-                {formatWhen(d.signature.signedAt)}
+                {t("console.care.care.documents.typedName", { name: d.signature.typedName })} ·{" "}
+                {d.signature.signerName} · {formatWhen(d.signature.signedAt)}
               </p>
             </Card>
           ) : null}
           <div>
-            <p className="type-label mb-1 text-muted">Text signed</p>
+            <p className="type-label mb-1 text-muted">
+              {t("console.care.care.documents.textSigned")}
+            </p>
             <p className="whitespace-pre-wrap text-sm">{d.text}</p>
           </div>
         </div>
@@ -501,9 +576,10 @@ function SignatureDetail({ id }: { id: Id<"signatureRequest"> }) {
 }
 
 function SendDrawer({ isOpen, onDone }: { isOpen: boolean; onDone: () => void }) {
+  const t = useT();
   return (
     <OverlaySheet
-      ariaLabel="Send for signature"
+      ariaLabel={t("console.care.care.documents.sendForSignature")}
       isOpen={isOpen}
       size="md"
       onOpenChange={(o) => !o && onDone()}
@@ -514,6 +590,7 @@ function SendDrawer({ isOpen, onDone }: { isOpen: boolean; onDone: () => void })
 }
 
 function SendBody({ onDone }: { onDone: () => void }) {
+  const t = useT();
   const templates = useDocumentTemplates();
   const athletes = useAdminAthletes();
   const send = useSendForSignature();
@@ -522,16 +599,20 @@ function SendBody({ onDone }: { onDone: () => void }) {
   const [dueOn, setDueOn] = useState("");
   const [shown, setShown] = useState(false);
   const error = !templateId
-    ? "Choose a form"
+    ? t("console.care.care.documents.chooseForm")
     : athleteIds.length === 0
-      ? "Choose at least one athlete"
+      ? t("console.care.care.documents.chooseAthlete")
       : undefined;
   const id = "send-for-signature";
   return (
     <ResourceDrawer
-      primary={{ label: "Send", form: id, isPending: send.isPending }}
-      subtitle="Each athlete's guardians get it in the app; any one of them can sign."
-      title="Send for signature"
+      primary={{
+        label: t("console.care.care.documents.send"),
+        form: id,
+        isPending: send.isPending,
+      }}
+      subtitle={t("console.care.care.documents.sendSubtitle")}
+      title={t("console.care.care.documents.sendForSignature")}
     >
       <OverlayForm
         id={id}
@@ -546,7 +627,7 @@ function SendBody({ onDone }: { onDone: () => void }) {
               dueOn: dueOn || null,
             });
             notify.success(
-              `Sent to ${r.sent.length} famil${r.sent.length === 1 ? "y" : "ies"}${r.skipped.length ? ` · ${r.skipped.length} skipped (${r.skipped[0]!.reason.toLowerCase()})` : ""}`,
+              `${t("console.care.care.documents.sentToFamilies", { count: r.sent.length })}${r.skipped.length ? ` · ${t("console.care.care.documents.skipped", { count: r.skipped.length, reason: r.skipped[0]!.reason.toLowerCase() })}` : ""}`,
             );
             onDone();
           } catch (e) {
@@ -558,12 +639,12 @@ function SendBody({ onDone }: { onDone: () => void }) {
           <Bound
             field={{
               name: "template",
-              label: "Form",
+              label: t("console.care.care.documents.colForm"),
               kind: "select",
               required: true,
-              options: (templates.data ?? []).map((t) => ({
-                id: t.id,
-                label: `${t.title} (v${t.version})`,
+              options: (templates.data ?? []).map((tpl) => ({
+                id: tpl.id,
+                label: `${tpl.title} (v${tpl.version})`,
               })),
             }}
             value={templateId}
@@ -573,7 +654,7 @@ function SendBody({ onDone }: { onDone: () => void }) {
             error={shown ? error : undefined}
             field={{
               name: "athletes",
-              label: "Athletes",
+              label: t("console.care.care.documents.athletes"),
               kind: "multiselect",
               required: true,
               options: (athletes.data ?? []).map((a) => ({
@@ -585,7 +666,7 @@ function SendBody({ onDone }: { onDone: () => void }) {
             onChange={(v) => setAthleteIds(Array.isArray(v) ? (v as string[]) : [])}
           />
           <Bound
-            field={{ name: "due", label: "Sign by (optional)", kind: "date" }}
+            field={{ name: "due", label: t("console.care.care.documents.signBy"), kind: "date" }}
             value={dueOn}
             onChange={(v) => setDueOn(String(v ?? ""))}
           />
@@ -598,6 +679,7 @@ function SendBody({ onDone }: { onDone: () => void }) {
 // --- templates -------------------------------------------------------------------------------
 
 function TemplatesTab({ canEdit }: { canEdit: boolean }) {
+  const tr = useT();
   const templates = useDocumentTemplates(true);
   const [editing, setEditing] = useState<TemplateView | "new" | null>(null);
   return (
@@ -605,7 +687,7 @@ function TemplatesTab({ canEdit }: { canEdit: boolean }) {
       {canEdit ? (
         <div className="flex justify-end">
           <Button size="sm" variant="primary" onPress={() => setEditing("new")}>
-            New template
+            {tr("console.care.care.documents.newTemplate")}
           </Button>
         </div>
       ) : null}
@@ -616,8 +698,14 @@ function TemplatesTab({ canEdit }: { canEdit: boolean }) {
               <div>
                 <p className="font-medium">{t.title}</p>
                 <p className="type-small text-muted">
-                  {TEMPLATE_KINDS[t.kind].label} · v{t.version} ·{" "}
-                  {t.validForMonths ? `valid ${t.validForMonths} months` : "valid until changed"}
+                  {tr.dynamic(
+                    `console.care.care.documents.templateKind.${t.kind}`,
+                    TEMPLATE_KINDS[t.kind].label,
+                  )}{" "}
+                  · v{t.version} ·{" "}
+                  {t.validForMonths
+                    ? tr("console.care.care.documents.validMonths", { count: t.validForMonths })
+                    : tr("console.care.care.documents.validUntilChanged")}
                 </p>
               </div>
               <FileText aria-hidden className="size-4 text-muted" />
@@ -626,30 +714,35 @@ function TemplatesTab({ canEdit }: { canEdit: boolean }) {
             <div className="flex flex-wrap gap-1.5">
               {t.requiredForRegistration ? (
                 <Chip size="sm" variant="soft">
-                  <Chip.Label>Required at registration</Chip.Label>
+                  <Chip.Label>
+                    {tr("console.care.care.documents.requiredAtRegistration")}
+                  </Chip.Label>
                 </Chip>
               ) : null}
               {t.status === "archived" ? (
                 <Chip size="sm" variant="soft">
-                  <Chip.Label>Archived</Chip.Label>
+                  <Chip.Label>{tr("console.care.care.documents.archived")}</Chip.Label>
                 </Chip>
               ) : null}
               <Chip size="sm" variant="soft">
                 <Chip.Label>
-                  {t.stats.signed}/{t.stats.sent} signed
+                  {tr("console.care.care.documents.signedOfSent", {
+                    signed: t.stats.signed,
+                    sent: t.stats.sent,
+                  })}
                 </Chip.Label>
               </Chip>
             </div>
             {t.canEdit ? (
               <Button size="sm" variant="secondary" onPress={() => setEditing(t)}>
-                Edit
+                {tr("console.care.care.documents.edit")}
               </Button>
             ) : null}
           </Card>
         ))}
       </div>
       <OverlaySheet
-        ariaLabel="Template"
+        ariaLabel={tr("console.care.care.documents.template")}
         isOpen={editing !== null}
         size="md"
         onOpenChange={(o) => !o && setEditing(null)}
@@ -663,6 +756,7 @@ function TemplatesTab({ canEdit }: { canEdit: boolean }) {
 }
 
 function TemplateForm({ t, onDone }: { t: TemplateView | null; onDone: () => void }) {
+  const tr = useT();
   const save = useSaveDocumentTemplate();
   const [kind, setKind] = useState<TemplateKind>(t?.kind ?? "waiver");
   const [title, setTitle] = useState(t?.title ?? "");
@@ -682,13 +776,26 @@ function TemplateForm({ t, onDone }: { t: TemplateView | null; onDone: () => voi
   const id = "template-form";
   return (
     <ResourceDrawer
-      primary={{ label: t ? "Save" : "Create", form: id, isPending: save.isPending }}
+      primary={{
+        label: t
+          ? tr("console.care.care.documents.save")
+          : tr("console.care.care.documents.create"),
+        form: id,
+        isPending: save.isPending,
+      }}
       subtitle={
         t
-          ? "Changing the title or text makes a new version; signed copies keep theirs."
-          : "Use {athlete} and {academy} — they're filled in when a guardian signs."
+          ? tr("console.care.care.documents.editSubtitle")
+          : tr("console.care.care.documents.newSubtitle", {
+              athlete: "{athlete}",
+              academy: "{academy}",
+            })
       }
-      title={t ? `Edit ${t.title}` : "New template"}
+      title={
+        t
+          ? tr("console.care.care.documents.editTitle", { title: t.title })
+          : tr("console.care.care.documents.newTemplate")
+      }
     >
       <OverlayForm
         id={id}
@@ -703,7 +810,9 @@ function TemplateForm({ t, onDone }: { t: TemplateView | null; onDone: () => voi
               status: archived ? "archived" : "active",
             });
             notify.success(
-              t && r.version > t.version ? `Saved as version ${r.version}` : "Template saved",
+              t && r.version > t.version
+                ? tr("console.care.care.documents.savedAsVersion", { version: r.version })
+                : tr("console.care.care.documents.templateSaved"),
             );
             onDone();
           } catch (e) {
@@ -715,46 +824,67 @@ function TemplateForm({ t, onDone }: { t: TemplateView | null; onDone: () => voi
           <Bound
             field={{
               name: "kind",
-              label: "Kind",
+              label: tr("console.care.care.documents.kind"),
               kind: "select",
               options: (Object.keys(TEMPLATE_KINDS) as TemplateKind[]).map((k) => ({
                 id: k,
-                label: TEMPLATE_KINDS[k].label,
+                label: tr.dynamic(
+                  `console.care.care.documents.templateKind.${k}`,
+                  TEMPLATE_KINDS[k].label,
+                ),
               })),
             }}
             value={kind}
             onChange={(v) => setKind((v as TemplateKind) ?? "waiver")}
           />
           <Bound
-            field={{ name: "title", label: "Title", kind: "text", required: true }}
+            field={{
+              name: "title",
+              label: tr("console.care.care.documents.titleField"),
+              kind: "text",
+              required: true,
+            }}
             value={title}
             onChange={(v) => setTitle(String(v ?? ""))}
           />
           <Bound
-            field={{ name: "body", label: "Text", kind: "textarea", required: true }}
+            field={{
+              name: "body",
+              label: tr("console.care.care.documents.textField"),
+              kind: "textarea",
+              required: true,
+            }}
             value={body}
             onChange={(v) => setBody(String(v ?? ""))}
           />
           <Bound
             field={{
               name: "months",
-              label: "Valid for (months)",
+              label: tr("console.care.care.documents.validFor"),
               kind: "number",
               min: 1,
               max: 60,
-              description: "Leave empty: valid until the form changes.",
+              description: tr("console.care.care.documents.validForHint"),
             }}
             value={months}
             onChange={(v) => setMonths(v === null || v === undefined ? "" : String(v))}
           />
           <Bound
-            field={{ name: "required", label: "Required at registration", kind: "switch" }}
+            field={{
+              name: "required",
+              label: tr("console.care.care.documents.requiredAtRegistration"),
+              kind: "switch",
+            }}
             value={required}
             onChange={(v) => setRequired(!!v)}
           />
           {t ? (
             <Bound
-              field={{ name: "archived", label: "Archived", kind: "switch" }}
+              field={{
+                name: "archived",
+                label: tr("console.care.care.documents.archived"),
+                kind: "switch",
+              }}
               value={archived}
               onChange={(v) => setArchived(!!v)}
             />

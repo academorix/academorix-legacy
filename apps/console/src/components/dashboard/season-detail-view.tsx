@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { newIdempotencyKey, type AdminSeasonDetail, type RolloverResult } from "@academorix/api";
 import type { Id, SeasonStatus } from "@academorix/domain";
 import { ArrowLeft, ArrowRight, CircleCheck, CircleInfo, Pencil, Plus } from "@gravity-ui/icons";
@@ -48,6 +49,7 @@ export function SeasonDetailPage() {
 }
 
 export function SeasonDetailView({ id }: { id: string }) {
+  const t = useT();
   const q = useSeasonDetail(id);
   const d = q.data;
   const navigate = useNavigate();
@@ -119,7 +121,7 @@ export function SeasonDetailView({ id }: { id: string }) {
             </span>
           </span>
         ) : (
-          "Loading season"
+          t("console.common.loading.season")
         )
       }
       title={d ? `Season ${d.season.name}` : "Season"}
@@ -154,7 +156,7 @@ export function SeasonDetailView({ id }: { id: string }) {
       >
         {!d ? (
           <div className="px-4 pb-4">
-            <RowsSkeleton rows={3} label="Loading windows" />
+            <RowsSkeleton rows={3} label={t("console.common.loading.windows")} />
           </div>
         ) : (
           <WindowsTable
@@ -181,7 +183,7 @@ export function SeasonDetailView({ id }: { id: string }) {
         >
           {!d ? (
             <div className="px-4 pb-4">
-              <RowsSkeleton rows={3} label="Loading age rules" />
+              <RowsSkeleton rows={3} label={t("console.common.loading.ageRules")} />
             </div>
           ) : (
             <RulesTable
@@ -195,7 +197,7 @@ export function SeasonDetailView({ id }: { id: string }) {
         <Panel bodyClassName="px-0 pb-0" title="Teams">
           {!d ? (
             <div className="px-4 pb-4">
-              <RowsSkeleton rows={4} label="Loading teams" />
+              <RowsSkeleton rows={4} label={t("console.common.loading.teams")} />
             </div>
           ) : d.teams.length === 0 ? (
             <EmptyNote title="No teams in this season">

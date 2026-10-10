@@ -19,6 +19,8 @@ import { useRef, useState } from "react";
 import { SummariseChip, useAssistantContext } from "../assistant";
 import { useSearchParams } from "react-router";
 
+import { useT } from "@/lib/i18n";
+
 import { Bound, errorText, NotePrompt } from "../commerce/kit";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { PageShell, ViewSwitcher } from "../layout";
@@ -32,6 +34,7 @@ import { fileToDraft, formatWhen } from "./kit";
  * gets an "Oversight" view of every thread — each read is logged.
  */
 export function MessagesView() {
+  const tr = useT();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<"mine" | "oversight">("mine");
@@ -46,22 +49,22 @@ export function MessagesView() {
       actions={
         inbox.data?.canCompose ? (
           <Button size="sm" variant="primary" onPress={() => setComposing(true)}>
-            New message
+            {tr("console.care.care.messages.newMessage")}
           </Button>
         ) : undefined
       }
-      description="Families and adult athletes. Guardians are copied on every thread with an athlete under 18; messages are kept for safeguarding."
+      description={tr("console.care.care.messages.description")}
       pageId="messages"
-      search={{ value: q, onChange: setQ, label: "Search messages" }}
-      title="Messages"
+      search={{ value: q, onChange: setQ, label: tr("console.care.care.messages.search") }}
+      title={tr("console.care.care.messages.title")}
       variant="canvas"
       views={
         inbox.data?.canOversee ? (
           <ViewSwitcher
-            ariaLabel="Whose threads"
+            ariaLabel={tr("console.care.care.messages.whoseThreads")}
             options={[
-              { id: "mine", label: "My threads" },
-              { id: "oversight", label: "Oversight (DSL)" },
+              { id: "mine", label: tr("console.care.care.messages.myThreads") },
+              { id: "oversight", label: tr("console.care.care.messages.oversight") },
             ]}
             value={scope}
             onChange={setScope}
@@ -71,15 +74,19 @@ export function MessagesView() {
     >
       <div className="grid h-full min-h-0 grid-cols-1 gap-4 md:grid-cols-[320px_1fr]">
         <aside
-          aria-label="Conversations"
+          aria-label={tr("console.care.care.messages.conversations")}
           className="min-h-0 overflow-y-auto rounded-md border border-border bg-surface"
         >
           {inbox.isError ? (
             <ErrorNote error={inbox.error} onRetry={() => void inbox.refetch()} />
           ) : null}
-          {!inbox.data ? <RowsSkeleton label="Loading conversations" rows={6} /> : null}
+          {!inbox.data ? (
+            <RowsSkeleton label={tr("console.care.care.messages.loadingConversations")} rows={6} />
+          ) : null}
           {inbox.data?.threads.length === 0 ? (
-            <p className="type-small p-4 text-muted">No conversations yet.</p>
+            <p className="type-small p-4 text-muted">
+              {tr("console.care.care.messages.noConversations")}
+            </p>
           ) : null}
           <ul>
             {inbox.data?.threads.map((t) => (
@@ -88,13 +95,15 @@ export function MessagesView() {
           </ul>
         </aside>
         <section
-          aria-label="Conversation"
+          aria-label={tr("console.care.care.messages.conversation")}
           className="flex min-h-0 flex-col rounded-md border border-border bg-surface"
         >
           {selected ? (
             <ThreadPane id={selected} />
           ) : (
-            <p className="type-small p-6 text-muted">Choose a conversation.</p>
+            <p className="type-small p-6 text-muted">
+              {tr("console.care.care.messages.chooseConversation")}
+            </p>
           )}
         </section>
       </div>
@@ -119,6 +128,7 @@ function ThreadItem({
   active: boolean;
   onOpen: () => void;
 }) {
+  const tr = useT();
   return (
     <li className="border-b border-border last:border-b-0">
       <button
@@ -141,7 +151,9 @@ function ThreadItem({
           </span>
           {t.unread ? (
             <Chip color="accent" size="sm" variant="soft">
-              <Chip.Label>{t.unread} new</Chip.Label>
+              <Chip.Label>
+                {tr("console.care.care.messages.unreadNew", { count: t.unread })}
+              </Chip.Label>
             </Chip>
           ) : null}
         </span>
@@ -159,13 +171,16 @@ function ThreadItem({
 }
 
 function ThreadPane({ id }: { id: Id<"thread"> }) {
+  const tr = useT();
   const q = useMessageThread(id);
   if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  if (!q.data) return <RowsSkeleton label="Loading conversation" rows={6} />;
+  if (!q.data)
+    return <RowsSkeleton label={tr("console.care.care.messages.loadingConversation")} rows={6} />;
   return <Conversation t={q.data} />;
 }
 
 function Conversation({ t }: { t: ThreadDetail }) {
+  const tr = useT();
   const send = useSendMessage();
   const report = useReportMessage();
   const [body, setBody] = useState("");
@@ -188,7 +203,9 @@ function Conversation({ t }: { t: ThreadDetail }) {
       <header className="space-y-2 border-b border-border px-5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="type-h4 font-semibold">{t.subject}</h2>
-          {t.oversight ? null : <SummariseChip prompt="Summarise this conversation" />}
+          {t.oversight ? null : (
+            <SummariseChip prompt={tr("console.care.care.messages.summarise")} />
+          )}
         </div>
         <div className="flex flex-wrap gap-1.5">
           {t.members.map((m) => (
@@ -196,7 +213,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
               {m.copied ? <ShieldCheck aria-hidden className="size-3" /> : null}
               <Chip.Label>
                 {m.name} · {m.detail}
-                {m.copied ? " (copied)" : ""}
+                {m.copied ? ` ${tr("console.care.care.messages.copied")}` : ""}
               </Chip.Label>
             </Chip>
           ))}
@@ -204,11 +221,14 @@ function Conversation({ t }: { t: ThreadDetail }) {
         {t.notice ? <p className="type-small text-muted">{t.notice}</p> : null}
         {t.oversight ? (
           <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
-            You're reading this through safeguarding oversight. This read is logged.
+            {tr("console.care.care.messages.oversightNotice")}
           </p>
         ) : null}
       </header>
-      <ol aria-label="Messages" className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
+      <ol
+        aria-label={tr("console.care.care.messages.title")}
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4"
+      >
         {t.messages.map((m) => (
           <li key={m.id} className={clsx("flex", m.mine ? "justify-end" : "justify-start")}>
             <div
@@ -244,12 +264,14 @@ function Conversation({ t }: { t: ThreadDetail }) {
                 <span>{formatWhen(m.sentAt)}</span>
                 {m.receiptSummary ? <span>· {m.receiptSummary}</span> : null}
                 {m.reportCount ? (
-                  <span className="text-warning">· reported {m.reportCount}×</span>
+                  <span className="text-warning">
+                    · {tr("console.care.care.messages.reportedTimes", { count: m.reportCount })}
+                  </span>
                 ) : null}
                 {m.canReport && !m.reportedByMe ? (
                   <button className="text-link" type="button" onClick={() => setReporting(m)}>
                     <Flag aria-hidden className="me-1 inline size-3" />
-                    Report
+                    {tr("console.care.care.messages.report")}
                   </button>
                 ) : null}
               </p>
@@ -265,7 +287,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
                 <Chip key={`${f.name}-${i}`} size="sm" variant="soft">
                   <Chip.Label>{f.name}</Chip.Label>
                   <button
-                    aria-label={`Remove ${f.name}`}
+                    aria-label={tr("console.care.care.messages.remove", { name: f.name })}
                     className="ms-1"
                     type="button"
                     onClick={() => setFiles((xs) => xs.filter((_, j) => j !== i))}
@@ -293,7 +315,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
             />
             <Button
               isIconOnly
-              aria-label="Attach a file"
+              aria-label={tr("console.care.care.messages.attachFile")}
               size="sm"
               variant="ghost"
               onPress={() => input.current?.click()}
@@ -301,9 +323,9 @@ function Conversation({ t }: { t: ThreadDetail }) {
               <Paperclip aria-hidden className="size-4" />
             </Button>
             <TextArea
-              aria-label="Message"
+              aria-label={tr("console.care.care.messages.message")}
               className="min-h-10 flex-1"
-              placeholder="Write a message"
+              placeholder={tr("console.care.care.messages.writeMessage")}
               rows={2}
               value={body}
               onChange={(e) => setBody(e.target.value)}
@@ -313,7 +335,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
               variant="primary"
               onPress={() => void submit()}
             >
-              Send
+              {tr("console.care.care.messages.send")}
             </Button>
           </div>
         </footer>
@@ -321,11 +343,11 @@ function Conversation({ t }: { t: ThreadDetail }) {
         <p className="type-small border-t border-border px-5 py-3 text-muted">{t.postBlocked}</p>
       )}
       <NotePrompt
-        confirmLabel="Report to the safeguarding lead"
-        description="The message is quoted to the Designated Safeguarding Lead. You'll get a reference; you can't read the case back."
+        confirmLabel={tr("console.care.care.messages.reportConfirm")}
+        description={tr("console.care.care.messages.reportDescription")}
         isOpen={reporting !== null}
-        label="What worried you?"
-        title="Report this message"
+        label={tr("console.care.care.messages.reportLabel")}
+        title={tr("console.care.care.messages.reportTitle")}
         tone="danger"
         onOpenChange={(o) => !o && setReporting(null)}
         onSubmit={async (note) => {
@@ -350,9 +372,10 @@ function Compose({
   onDone: (threadId: string | null) => void;
   broadcastTargets: readonly { teamId: string; label: string; recipients: number }[];
 }) {
+  const tr = useT();
   return (
     <OverlaySheet
-      ariaLabel="New message"
+      ariaLabel={tr("console.care.care.messages.newMessage")}
       isOpen={isOpen}
       size="md"
       onOpenChange={(o) => !o && onDone(null)}
@@ -369,6 +392,7 @@ function ComposeBody({
   onDone: (threadId: string | null) => void;
   broadcastTargets: readonly { teamId: string; label: string; recipients: number }[];
 }) {
+  const tr = useT();
   const [mode, setMode] = useState<"people" | "team">("people");
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<MessageContact[]>([]);
@@ -383,22 +407,22 @@ function ComposeBody({
   const busy = start.isPending || broadcast.isPending;
   const error =
     mode === "people" && !picked.length
-      ? "Choose who to message"
+      ? tr("console.care.care.messages.chooseRecipients")
       : mode === "team" && !teamId
-        ? "Choose a team"
+        ? tr("console.care.care.messages.chooseTeam")
         : subject.trim().length < 2
-          ? "Add a subject"
+          ? tr("console.care.care.messages.addSubject")
           : !body.trim()
-            ? "Write a message"
+            ? tr("console.care.care.messages.writeMessage")
             : preview.data && !preview.data.ok
-              ? (preview.data.reason ?? "Not allowed")
+              ? (preview.data.reason ?? tr("console.care.care.messages.notAllowed"))
               : undefined;
   const id = "compose-message";
   return (
     <ResourceDrawer
-      primary={{ label: "Send", form: id, isPending: busy }}
-      subtitle="Messages are kept for safeguarding."
-      title="New message"
+      primary={{ label: tr("console.care.care.messages.send"), form: id, isPending: busy }}
+      subtitle={tr("console.care.care.messages.keptForSafeguarding")}
+      title={tr("console.care.care.messages.newMessage")}
     >
       <OverlayForm
         id={id}
@@ -420,10 +444,10 @@ function ComposeBody({
         <div className="space-y-4">
           {broadcastTargets.length ? (
             <ViewSwitcher
-              ariaLabel="Send to"
+              ariaLabel={tr("console.care.care.messages.sendTo")}
               options={[
-                { id: "people", label: "People" },
-                { id: "team", label: "Whole team" },
+                { id: "people", label: tr("console.care.care.messages.people") },
+                { id: "team", label: tr("console.care.care.messages.wholeTeam") },
               ]}
               value={mode}
               onChange={setMode}
@@ -433,14 +457,13 @@ function ComposeBody({
             <Bound
               field={{
                 name: "team",
-                label: "Team",
+                label: tr("console.care.care.messages.team"),
                 kind: "select",
                 options: broadcastTargets.map((t) => ({
                   id: t.teamId,
-                  label: `${t.label} · ${t.recipients} recipients`,
+                  label: `${t.label} · ${tr("console.care.care.messages.recipients", { count: t.recipients })}`,
                 })),
-                description:
-                  "Guardians of athletes under 18 and adult athletes. Replies come to you privately.",
+                description: tr("console.care.care.messages.teamHint"),
               }}
               value={teamId}
               onChange={(v) => setTeamId(String(v ?? ""))}
@@ -450,9 +473,9 @@ function ComposeBody({
               <Bound
                 field={{
                   name: "to",
-                  label: "To",
+                  label: tr("console.care.care.messages.to"),
                   kind: "text",
-                  placeholder: "Search families and athletes",
+                  placeholder: tr("console.care.care.messages.searchContacts"),
                 }}
                 value={q}
                 onChange={(v) => setQ(String(v ?? ""))}
@@ -463,7 +486,7 @@ function ComposeBody({
                     <Chip key={p.userId} size="sm" variant="soft">
                       <Chip.Label>{p.name}</Chip.Label>
                       <button
-                        aria-label={`Remove ${p.name}`}
+                        aria-label={tr("console.care.care.messages.remove", { name: p.name })}
                         className="ms-1"
                         type="button"
                         onClick={() => setPicked((xs) => xs.filter((x) => x.userId !== p.userId))}
@@ -500,13 +523,23 @@ function ComposeBody({
             </div>
           )}
           <Bound
-            field={{ name: "subject", label: "Subject", kind: "text", required: true }}
+            field={{
+              name: "subject",
+              label: tr("console.care.care.messages.subject"),
+              kind: "text",
+              required: true,
+            }}
             value={subject}
             onChange={(v) => setSubject(String(v ?? ""))}
           />
           <Bound
             error={shown ? error : undefined}
-            field={{ name: "body", label: "Message", kind: "textarea", required: true }}
+            field={{
+              name: "body",
+              label: tr("console.care.care.messages.message"),
+              kind: "textarea",
+              required: true,
+            }}
             value={body}
             onChange={(v) => setBody(String(v ?? ""))}
           />

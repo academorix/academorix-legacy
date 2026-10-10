@@ -1,4 +1,5 @@
-import type { WaitlistEntryView, WaitlistTeamView } from "@academorix/api";
+import { notify } from "@/components/platform/notify";
+import { type WaitlistEntryView, type WaitlistTeamView } from "@academorix/api";
 import {
   useAdminWaitlist,
   useRemoveFromWaitlist,
@@ -8,16 +9,13 @@ import {
 import { WAITLIST_PRIORITY_LABELS, type WaitlistEntryId } from "@academorix/domain";
 import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
-
+import { useI18n } from "@/lib/i18n";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { NotePrompt } from "../commerce/kit";
 import { errorMessage, ResourcePageHeader, runWithToast } from "../crud";
 import { formatDate } from "../format";
-import { plural } from "../labels";
-import { notify } from "@/components/platform/notify";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
-import { Countdown, WaitlistChip } from "./kit";
-
+import { Countdown, useEnrollmentLabels, WaitlistChip } from "./kit";
 /*
  * /enrollment/waitlist — one queue per team. Places are the team's capacity (further capped
  * by the open registration window); an open offer holds its place. The server's sweep
@@ -26,6 +24,7 @@ import { Countdown, WaitlistChip } from "./kit";
  */
 
 export function WaitlistView() {
+  const { t } = useI18n();
   const q = useAdminWaitlist();
   const run = useRunWaitlist();
   const offer = useSendOffer();
@@ -35,20 +34,24 @@ export function WaitlistView() {
 
   const teams = q.data?.teams ?? [];
   const manage = q.data?.can.manage ?? false;
-  const waiting = teams.reduce((n, t) => n + t.waiting, 0);
-  const openOffers = teams.reduce((n, t) => n + t.openOffers, 0);
+  const waiting = teams.reduce((n, x) => n + x.waiting, 0);
+  const openOffers = teams.reduce((n, x) => n + x.openOffers, 0);
   // Only places a waiting child could take — a team with nobody queued isn't a waitlist problem.
-  const free = teams.filter((t) => t.waiting > 0).reduce((n, t) => n + t.free, 0);
-  const queued = teams.filter((t) => t.entries.length > 0);
+  const free = teams.filter((x) => x.waiting > 0).reduce((n, x) => n + x.free, 0);
+  const queued = teams.filter((x) => x.entries.length > 0);
 
   const runNow = async () => {
     try {
       const r = await run.mutateAsync({});
       const parts = [
-        r.offered.length ? `${plural(r.offered.length, "place")} offered` : null,
-        r.expired.length ? `${plural(r.expired.length, "offer")} expired` : null,
+        r.offered.length
+          ? t("console.enrollment.waitlist.placesOffered", { count: r.offered.length })
+          : null,
+        r.expired.length
+          ? t("console.enrollment.waitlist.offersExpired", { count: r.expired.length })
+          : null,
       ].filter(Boolean);
-      notify.success(parts.length ? parts.join(" · ") : "Every queue is up to date");
+      notify.success(parts.length ? parts.join(" · ") : t("console.enrollment.waitlist.upToDate"));
     } catch (e) {
       notify.danger(errorMessage(e));
     }
@@ -57,58 +60,67 @@ export function WaitlistView() {
   const offerNow = (e: WaitlistEntryView, reason?: string) =>
     runWithToast(
       () => offer.mutateAsync({ entryId: e.id as WaitlistEntryId, reason }),
-      `Place offered to ${e.child.firstName} — ${e.guardianName} has 72 hours to accept`,
+      t("console.enrollment.waitlist.offered", {
+        child: e.child.firstName,
+        guardian: e.guardianName,
+      }),
     );
 
   return (
     <div className="space-y-6">
       <ResourcePageHeader
-        description="Per-team queues. Siblings of current athletes go first, then returning athletes, then everyone in the order they joined. When a place frees up, the next child gets an offer with a deadline."
+        description={t("console.enrollment.waitlist.description")}
         module="M4"
         primary={
           manage
-            ? { label: "Run auto-offers", module: "M4", onPress: () => void runNow() }
+            ? {
+                label: t("console.enrollment.waitlist.runAutoOffers"),
+                module: "M4",
+                onPress: () => void runNow(),
+              }
             : undefined
         }
         status="live"
-        title="Waitlist"
+        title={t("console.enrollment.waitlist.title")}
       />
       {q.isPending ? (
-        <RowsSkeleton label="Loading waitlists" />
+        <RowsSkeleton label={t("console.enrollment.waitlist.loading")} />
       ) : q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : (
         <>
-          <KpiStrip label="Waitlist figures">
+          <KpiStrip label={t("console.enrollment.waitlist.figures")}>
             <MetricKpi
-              label="Children waiting"
+              label={t("console.enrollment.waitlist.childrenWaiting")}
               value={waiting}
-              detail={`across ${plural(queued.length, "team")}`}
+              detail={t("console.enrollment.waitlist.acrossTeams", { count: queued.length })}
             />
             <MetricKpi
-              label="Open offers"
+              label={t("console.enrollment.waitlist.openOffers")}
               value={openOffers}
-              detail="each holds a place until answered"
+              detail={t("console.enrollment.waitlist.openOffersDetail")}
             />
             <MetricKpi
-              label="Free places with a queue"
+              label={t("console.enrollment.waitlist.freePlaces")}
               value={free}
               detail={
-                free > 0 && waiting > 0 ? "Run auto-offers to fill them" : "after open offers"
+                free > 0 && waiting > 0
+                  ? t("console.enrollment.waitlist.runToFill")
+                  : t("console.enrollment.waitlist.afterOpenOffers")
               }
               tone={free > 0 && waiting > 0 ? "warning" : undefined}
             />
           </KpiStrip>
           {queued.length === 0 ? (
-            <EmptyNote title="Nobody is waiting">
-              Children join a waitlist when a registration is reviewed for a full team.
+            <EmptyNote title={t("console.enrollment.waitlist.empty")}>
+              {t("console.enrollment.waitlist.emptyHint")}
             </EmptyNote>
           ) : (
-            queued.map((t) => (
+            queued.map((x) => (
               <TeamQueue
-                key={t.team.id}
+                key={x.team.id}
                 manage={manage}
-                team={t}
+                team={x}
                 onOffer={(e) => (e.position === 1 ? void offerNow(e) : setSkipping(e))}
                 onRemove={setRemoving}
               />
@@ -118,27 +130,32 @@ export function WaitlistView() {
       )}
       <NotePrompt
         required
-        confirmLabel="Remove from waitlist"
-        description="Any open offer is withdrawn and the place goes to the next child."
+        confirmLabel={t("console.enrollment.waitlist.removeConfirm")}
+        description={t("console.enrollment.waitlist.removeHint")}
         isOpen={removing !== null}
-        label="Why?"
-        title={`Remove ${removing?.child.firstName ?? ""}`}
+        label={t("console.enrollment.waitlist.why")}
+        title={t("console.enrollment.waitlist.removeTitle", {
+          child: removing?.child.firstName ?? "",
+        })}
         tone="danger"
         onOpenChange={(v) => !v && setRemoving(null)}
         onSubmit={(reason) =>
           runWithToast(
             () => remove.mutateAsync({ entryId: removing!.id as WaitlistEntryId, reason }),
-            "Removed from the waitlist",
+            t("console.enrollment.waitlist.removed"),
           )
         }
       />
       <NotePrompt
         required
-        confirmLabel="Offer the place"
-        description={`${skipping?.child.firstName ?? "This child"} is #${skipping?.position ?? "?"} in line. Say why they go before the others — it's kept in the audit log.`}
+        confirmLabel={t("console.enrollment.waitlist.offerThePlace")}
+        description={t("console.enrollment.waitlist.skipHint", {
+          child: skipping?.child.firstName ?? t("console.enrollment.waitlist.thisChild"),
+          position: skipping?.position ?? "?",
+        })}
         isOpen={skipping !== null}
-        label="Reason for offering out of turn"
-        title="Offer out of turn"
+        label={t("console.enrollment.waitlist.skipReason")}
+        title={t("console.enrollment.waitlist.offerOutOfTurn")}
         onOpenChange={(v) => !v && setSkipping(null)}
         onSubmit={(reason) => offerNow(skipping!, reason)}
       />
@@ -157,6 +174,8 @@ function TeamQueue({
   onOffer: (e: WaitlistEntryView) => void;
   onRemove: (e: WaitlistEntryView) => void;
 }) {
+  const { t: tr } = useI18n();
+  const labels = useEnrollmentLabels();
   const [showHistory, setShowHistory] = useState(false);
   const live = t.entries.filter((e) => e.status === "waiting" || e.status === "offered");
   const history = t.entries.filter((e) => e.status !== "waiting" && e.status !== "offered");
@@ -165,17 +184,24 @@ function TeamQueue({
     <Panel
       action={
         <Chip color={t.free > 0 ? "warning" : "default"} size="sm" variant="soft">
-          <Chip.Label>{t.free > 0 ? `${plural(t.free, "free place")}` : "Full"}</Chip.Label>
+          <Chip.Label>
+            {t.free > 0
+              ? tr("console.enrollment.waitlist.freePlacesCount", { count: t.free })
+              : tr("console.enrollment.waitlist.full")}
+          </Chip.Label>
         </Chip>
       }
       bodyClassName="px-0 pb-2"
       description={
         <>
-          {t.team.branchName} · <span className="type-data">{t.enrolled}</span> of{" "}
-          <span className="type-data">{t.capacity}</span> enrolled
-          {t.openOffers ? ` · ${plural(t.openOffers, "place")} held by offers` : ""}
+          {t.team.branchName} · <span className="type-data">{t.enrolled}</span>{" "}
+          {tr("console.enrollment.waitlist.of")} <span className="type-data">{t.capacity}</span>{" "}
+          {tr("console.enrollment.waitlist.enrolled")}
+          {t.openOffers
+            ? ` · ${tr("console.enrollment.waitlist.heldByOffers", { count: t.openOffers })}`
+            : ""}
           {t.window
-            ? ` · ${t.window.name}${t.window.remaining !== null ? `: ${t.window.remaining} left` : ""}`
+            ? ` · ${t.window.name}${t.window.remaining !== null ? `: ${tr("console.enrollment.waitlist.left", { count: t.window.remaining })}` : ""}`
             : ""}
         </>
       }
@@ -183,32 +209,34 @@ function TeamQueue({
     >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">
-          <caption className="sr-only">{t.team.name} waitlist</caption>
+          <caption className="sr-only">
+            {tr("console.enrollment.waitlist.caption", { team: t.team.name })}
+          </caption>
           <thead>
             <tr className="type-label border-b border-separator text-start text-muted">
               <th className="px-4 py-2 text-start font-normal" scope="col">
                 #
               </th>
               <th className="px-2 py-2 text-start font-normal" scope="col">
-                Child
+                {tr("console.enrollment.waitlist.child")}
               </th>
               <th className="px-2 py-2 text-start font-normal" scope="col">
-                Guardian
+                {tr("console.enrollment.waitlist.guardian")}
               </th>
               <th className="px-2 py-2 text-start font-normal" scope="col">
-                Priority
+                {tr("console.enrollment.waitlist.priority")}
               </th>
               <th className="px-2 py-2 text-start font-normal" scope="col">
-                Joined
+                {tr("console.enrollment.waitlist.joined")}
               </th>
               <th className="px-2 py-2 text-start font-normal" scope="col">
-                Status
+                {tr("console.enrollment.waitlist.status")}
               </th>
               <th className="px-2 py-2 text-start font-normal" scope="col">
-                Offer
+                {tr("console.enrollment.waitlist.offer")}
               </th>
               <th className="px-4 py-2 text-end font-normal" scope="col">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{tr("console.enrollment.waitlist.actions")}</span>
               </th>
             </tr>
           </thead>
@@ -218,10 +246,12 @@ function TeamQueue({
                 <td className="type-data px-4 py-2.5 font-semibold">{e.position ?? "—"}</td>
                 <th className="px-2 py-2.5 text-start font-medium" scope="row">
                   {e.child.firstName} {e.child.lastName}
-                  <span className="type-small block font-normal text-muted">Age {e.age}</span>
+                  <span className="type-small block font-normal text-muted">
+                    {tr("console.enrollment.waitlist.age", { age: e.age })}
+                  </span>
                 </th>
                 <td className="px-2 py-2.5">{e.guardianName}</td>
-                <td className="px-2 py-2.5">{WAITLIST_PRIORITY_LABELS[e.priority]}</td>
+                <td className="px-2 py-2.5">{labels.waitlistPriority(e.priority)}</td>
                 <td className="type-data px-2 py-2.5 whitespace-nowrap">
                   {formatDate(e.joinedAt.slice(0, 10))}
                 </td>
@@ -239,7 +269,9 @@ function TeamQueue({
                       variant="secondary"
                       onPress={() => onOffer(e)}
                     >
-                      {e.position === 1 ? "Offer place" : "Offer out of turn"}
+                      {e.position === 1
+                        ? tr("console.enrollment.waitlist.offerPlace")
+                        : tr("console.enrollment.waitlist.offerOutOfTurn")}
                     </Button>
                   ) : null}
                   {manage && (e.status === "waiting" || e.status === "offered") ? (
@@ -249,7 +281,7 @@ function TeamQueue({
                       variant="ghost"
                       onPress={() => onRemove(e)}
                     >
-                      Remove
+                      {tr("console.enrollment.waitlist.remove")}
                     </Button>
                   ) : null}
                 </td>
@@ -261,7 +293,9 @@ function TeamQueue({
       {history.length ? (
         <div className="px-4 pt-2">
           <Button size="sm" variant="ghost" onPress={() => setShowHistory((v) => !v)}>
-            {showHistory ? "Hide history" : `Show history (${history.length})`}
+            {showHistory
+              ? tr("console.enrollment.waitlist.hideHistory")
+              : tr("console.enrollment.waitlist.showHistory", { count: history.length })}
           </Button>
         </div>
       ) : null}

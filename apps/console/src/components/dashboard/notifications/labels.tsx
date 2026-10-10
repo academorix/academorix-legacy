@@ -9,9 +9,9 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
+import { useMemo } from "react";
 
-export const categoryLabel = (c: NotificationCategory) => CATEGORY_INFO[c].label;
-export const channelLabel = (c: NotificationChannel) => CHANNEL_INFO[c].label;
+import { useI18n } from "@/lib/i18n";
 
 const STATUS: Record<
   DeliveryStatus,
@@ -21,35 +21,53 @@ const STATUS: Record<
     label: string;
   }
 > = {
-  queued: { tone: "default", icon: Clock, label: "Queued" },
-  sent: { tone: "accent", icon: PaperPlane, label: "Sent" },
-  delivered: { tone: "success", icon: CircleCheck, label: "Delivered" },
-  failed: { tone: "warning", icon: TriangleExclamation, label: "Failed" },
-  bounced: { tone: "danger", icon: CircleExclamation, label: "Bounced" },
+  queued: { tone: "default", icon: Clock, label: "Queued" }, // i18n-ignore: fallback for t.dynamic
+  sent: { tone: "accent", icon: PaperPlane, label: "Sent" }, // i18n-ignore: fallback for t.dynamic
+  delivered: { tone: "success", icon: CircleCheck, label: "Delivered" }, // i18n-ignore: fallback for t.dynamic
+  failed: { tone: "warning", icon: TriangleExclamation, label: "Failed" }, // i18n-ignore: fallback for t.dynamic
+  bounced: { tone: "danger", icon: CircleExclamation, label: "Bounced" }, // i18n-ignore: fallback for t.dynamic
 };
 
-export const deliveryStatusLabel = (s: DeliveryStatus) => STATUS[s].label;
+/**
+ * Category, channel and delivery-status words from the catalog (English from the domain as
+ * the fallback), plus relative and absolute timestamps in the UI language.
+ */
+export function useNotificationLabels() {
+  const { t, formatLocale } = useI18n();
+  return useMemo(() => {
+    const rtf = new Intl.RelativeTimeFormat(formatLocale, { numeric: "auto", style: "short" });
+    const stamp = new Intl.DateTimeFormat(formatLocale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+    return {
+      category: (c: NotificationCategory) =>
+        t.dynamic(`notifications.category.${c}`, CATEGORY_INFO[c].label),
+      channel: (c: NotificationChannel) =>
+        t.dynamic(`console.ops.notifications.channel.${c}`, CHANNEL_INFO[c].label),
+      status: (s: DeliveryStatus) =>
+        t.dynamic(`console.ops.notifications.status.${s}`, STATUS[s].label),
+      relative(iso: string, now = Date.now()): string {
+        const mins = Math.round((new Date(iso).getTime() - now) / 60_000);
+        const abs = Math.abs(mins);
+        if (abs < 1) return t("console.ops.notifications.justNow");
+        if (abs < 60) return rtf.format(mins, "minute");
+        if (abs < 1440) return rtf.format(Math.round(mins / 60), "hour");
+        return rtf.format(Math.round(mins / 1440), "day");
+      },
+      stamp: (iso: string) => stamp.format(new Date(iso)),
+    };
+  }, [t, formatLocale]);
+}
 
 /** Icon + word, so the state never relies on colour. */
 export function DeliveryStatusChip({ status }: { status: DeliveryStatus }) {
   const s = STATUS[status];
+  const labels = useNotificationLabels();
   return (
     <Chip color={s.tone} size="sm" variant="soft">
       <s.icon aria-hidden className="size-3" />
-      <Chip.Label>{s.label}</Chip.Label>
+      <Chip.Label>{labels.status(status)}</Chip.Label>
     </Chip>
   );
 }
-
-const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto", style: "short" });
-export function relativeTime(iso: string, now = Date.now()): string {
-  const mins = Math.round((new Date(iso).getTime() - now) / 60_000);
-  const abs = Math.abs(mins);
-  if (abs < 1) return "just now";
-  if (abs < 60) return rtf.format(mins, "minute");
-  if (abs < 1440) return rtf.format(Math.round(mins / 60), "hour");
-  return rtf.format(Math.round(mins / 1440), "day");
-}
-
-const stamp = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
-export const formatStamp = (iso: string) => stamp.format(new Date(iso));

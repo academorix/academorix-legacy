@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { newIdempotencyKey } from "@academorix/api";
 import type { Branch, Id, SportKey } from "@academorix/domain";
 import { ArrowRight, MapPin, Pencil } from "@gravity-ui/icons";
@@ -97,6 +98,7 @@ export function BranchDetailRoute() {
 }
 
 function BranchDetail({ id }: { id: string | undefined }) {
+  const tr = useT();
   const navigate = useNavigate();
   const stack = useStackedOverlay();
   const { query, branch: node } = useBranch(id);
@@ -110,7 +112,7 @@ function BranchDetail({ id }: { id: string | undefined }) {
   if (!node)
     return (
       <ResourceDrawer cancelLabel="Close" title="Branch">
-        <RowsSkeleton label="Loading branch" rows={6} />
+        <RowsSkeleton label={tr("console.common.loading.branch")} rows={6} />
       </ResourceDrawer>
     );
 

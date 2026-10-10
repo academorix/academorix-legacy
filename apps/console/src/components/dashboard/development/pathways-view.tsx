@@ -18,12 +18,12 @@ import {
 } from "@academorix/api/react";
 import {
   PERFORMANCE_TESTS,
-  SCOUTING_VISIBILITY_LABEL,
   sport,
   REGISTRY_SPORTS,
   type Id,
   type PromotionCriteria,
   type ScoutingSubject,
+  type ScoutingVisibility,
 } from "@academorix/domain";
 import {
   scoutingNoteForm,
@@ -31,6 +31,7 @@ import {
   toScoutingNote,
   type ScoutingNoteValues,
 } from "@academorix/forms/schemas";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   ArrowUpRightFromSquare,
   CircleCheck,
@@ -44,6 +45,8 @@ import { Button, Card, Chip, Switch, toast } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { ResourceColumn, ResourceTable, useResource } from "../crud";
@@ -69,18 +72,37 @@ import { FromTo } from "../from-to";
 
 const testLabel = (k: string) => PERFORMANCE_TESTS[k as keyof typeof PERFORMANCE_TESTS]?.label ?? k;
 
-function criteriaText(c: PromotionCriteria): string[] {
+type Tr = ReturnType<typeof useT>;
+
+const VISIBILITY_LABEL: Record<ScoutingVisibility, AcademorixMessageKey> = {
+  private: "console.development.pathways.visibility.private",
+  coaches: "console.development.pathways.visibility.coaches",
+  panel: "console.development.pathways.visibility.panel",
+};
+
+function criteriaText(c: PromotionCriteria, t: Tr): string[] {
   const out: string[] = [];
-  if (c.minAge !== undefined) out.push(`Age ${c.minAge}+`);
-  if (c.minMonthsInStage !== undefined) out.push(`${c.minMonthsInStage}+ months in stage`);
-  if (c.minAttendancePct !== undefined) out.push(`Attendance ${c.minAttendancePct}%+`);
-  for (const t of c.tests ?? []) out.push(`${testLabel(t.testKey)} ≥ P${t.minPercentile}`);
-  if (c.minOverall !== undefined) out.push(`Card overall ${c.minOverall}+`);
-  if (c.coachRecommendation) out.push("Coach recommendation");
+  if (c.minAge !== undefined)
+    out.push(t("console.development.pathways.criteria.age", { age: c.minAge }));
+  if (c.minMonthsInStage !== undefined)
+    out.push(t("console.development.pathways.criteria.months", { count: c.minMonthsInStage }));
+  if (c.minAttendancePct !== undefined)
+    out.push(t("console.development.pathways.criteria.attendance", { pct: c.minAttendancePct }));
+  for (const x of c.tests ?? [])
+    out.push(
+      t("console.development.pathways.criteria.test", {
+        test: testLabel(x.testKey),
+        percentile: x.minPercentile,
+      }),
+    );
+  if (c.minOverall !== undefined)
+    out.push(t("console.development.pathways.criteria.overall", { overall: c.minOverall }));
+  if (c.coachRecommendation) out.push(t("console.development.pathways.criteria.coach"));
   return out;
 }
 
 export function PathwaysView() {
+  const t = useT();
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "scouting" ? "scouting" : "pathways";
   const navigate = useNavigate();
@@ -90,26 +112,26 @@ export function PathwaysView() {
         tab === "scouting" ? (
           <Button onPress={() => void navigate("prospects/new")}>
             <Plus aria-hidden className="size-4" />
-            Add prospect
+            {t("console.development.pathways.addProspect")}
           </Button>
         ) : undefined
       }
-      description="Stages from grassroots to the elite squad, promotion criteria checked against attendance, tests and the player card — and restricted scouting notes and watch lists."
-      title="Pathways & scouting"
+      description={t("console.development.pathways.description")}
+      title={t("console.development.pathways.title")}
       variant="list"
     >
       <PageTabs
-        ariaLabel="Pathways views"
+        ariaLabel={t("console.development.pathways.views")}
         value={tab}
         onChange={(k) => setParams(k === "scouting" ? { tab: "scouting" } : {}, { replace: true })}
         tabs={[
-          { id: "pathways", label: "Pathways" },
+          { id: "pathways", label: t("console.development.pathways.tabPathways") },
           {
             id: "scouting",
             label: (
               <>
                 <Lock aria-hidden className="me-1 size-3.5" />
-                Scouting
+                {t("console.development.pathways.tabScouting")}
               </>
             ),
           },
@@ -129,16 +151,18 @@ export function PathwaysView() {
 // --- pathways -----------------------------------------------------------------------------------
 
 function Pathways() {
+  const t = useT();
   const list = usePathways();
   const [params, setParams] = useSearchParams();
   const id = (params.get("pathway") ?? list.data?.[0]?.id ?? null) as Id<"pathway"> | null;
   const board = usePathwayBoard(id);
   if (list.isError) return <ErrorNote error={list.error} onRetry={() => void list.refetch()} />;
-  if (list.isPending) return <RowsSkeleton label="Loading pathways" rows={5} />;
+  if (list.isPending)
+    return <RowsSkeleton label={t("console.development.pathways.loadingPathways")} rows={5} />;
   return (
     <div className="space-y-5">
       <PickSelect
-        label="Pathway"
+        label={t("console.development.pathways.pathway")}
         options={list.data.map((p) => ({ id: p.id, label: `${p.name}` }))}
         value={id}
         onChange={(v) => {
@@ -150,7 +174,7 @@ function Pathways() {
       {board.isError ? (
         <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
       ) : board.isPending ? (
-        <RowsSkeleton label="Loading stages" rows={6} />
+        <RowsSkeleton label={t("console.development.pathways.loadingStages")} rows={6} />
       ) : (
         <Board board={board.data} />
       )}
@@ -159,53 +183,60 @@ function Pathways() {
 }
 
 function Board({ board }: { board: PathwayBoard }) {
+  const t = useT();
   const p = board.pathway;
   const [onlyEligible, setOnlyEligible] = useState(false);
   const rows = board.candidates.filter((c) => !onlyEligible || c.evaluation.eligible);
   return (
     <div className="space-y-5">
       <ol
-        aria-label="Stages"
+        aria-label={t("console.development.pathways.stages")}
         className="grid gap-3 md:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]"
       >
         {p.stages.map((s, i) => (
           <li key={s.key}>
             <Card className="h-full space-y-2 p-4">
-              <p className="type-label text-muted">Stage {i + 1}</p>
+              <p className="type-label text-muted">
+                {t("console.development.pathways.stage", { n: i + 1 })}
+              </p>
               <p className="font-semibold">{s.label}</p>
               <p className="type-small text-muted">
-                {s.teams.length ? s.teams.map((t) => t.name).join(", ") : "No team yet"} ·{" "}
-                {s.athleteCount} athletes
+                {s.teams.length
+                  ? s.teams.map((x) => x.name).join(", ")
+                  : t("console.development.pathways.noTeamYet")}{" "}
+                · {t("console.development.pathways.athleteCount", { count: s.athleteCount })}
               </p>
               {i < p.stages.length - 1 ? (
                 <ul className="type-small space-y-0.5">
-                  {criteriaText(s.criteria).map((c) => (
+                  {criteriaText(s.criteria, t).map((c) => (
                     <li key={c}>• {c}</li>
                   ))}
-                  {criteriaText(s.criteria).length === 0 ? (
-                    <li className="text-muted">No criteria set</li>
+                  {criteriaText(s.criteria, t).length === 0 ? (
+                    <li className="text-muted">{t("console.development.pathways.noCriteria")}</li>
                   ) : null}
                 </ul>
               ) : (
-                <p className="type-small text-muted">Top stage</p>
+                <p className="type-small text-muted">
+                  {t("console.development.pathways.topStage")}
+                </p>
               )}
             </Card>
           </li>
         ))}
       </ol>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="type-heading-sm">Promotion candidates</h2>
+        <h2 className="type-heading-sm">{t("console.development.pathways.candidates")}</h2>
         <Switch isSelected={onlyEligible} onChange={setOnlyEligible}>
           <Switch.Control>
             <Switch.Thumb />
           </Switch.Control>
-          <Switch.Content>Only athletes meeting every criterion</Switch.Content>
+          <Switch.Content>{t("console.development.pathways.onlyEligible")}</Switch.Content>
         </Switch>
       </div>
       {rows.length === 0 ? (
         <Card>
-          <EmptyNote title="No candidates">
-            Athletes in a stage below the top appear here.
+          <EmptyNote title={t("console.development.pathways.noCandidates")}>
+            {t("console.development.pathways.noCandidatesBody")}
           </EmptyNote>
         </Card>
       ) : (
@@ -228,6 +259,7 @@ function CandidateRow({
   canPromote: boolean;
   pathwayId: Id<"pathway">;
 }) {
+  const t = useT();
   const recommend = useRecommendForPromotion();
   const navigate = useNavigate();
   const noTeam = c.toStage.teams.length === 0;
@@ -242,7 +274,10 @@ function CandidateRow({
                 {c.age} · <FromTo from={c.team.name} to={c.toStage.label} />
               </span>
             </p>
-            <ul aria-label="Criteria" className="mt-2 flex flex-wrap gap-1.5">
+            <ul
+              aria-label={t("console.development.pathways.criteria")}
+              className="mt-2 flex flex-wrap gap-1.5"
+            >
               {c.evaluation.checks.map((k) => (
                 <li key={k.key}>
                   <Chip
@@ -266,11 +301,14 @@ function CandidateRow({
           <div className="flex flex-wrap items-center gap-2">
             {c.evaluation.eligible ? (
               <Chip color="success" size="sm" variant="soft">
-                <Chip.Label>Meets criteria</Chip.Label>
+                <Chip.Label>{t("console.development.pathways.meetsCriteria")}</Chip.Label>
               </Chip>
             ) : (
               <span className="type-small text-muted tabular-nums">
-                {c.evaluation.metCount}/{c.evaluation.checks.length} met
+                {t("console.development.pathways.metCount", {
+                  met: c.evaluation.metCount,
+                  total: c.evaluation.checks.length,
+                })}
               </span>
             )}
             <Button
@@ -281,15 +319,19 @@ function CandidateRow({
                 void recommend
                   .mutateAsync({ pathwayId, athleteId: c.athleteId, recommended: !c.recommended })
                   .catch((e: unknown) =>
-                    toast.danger(e instanceof Error ? e.message : "Couldn't save"),
+                    toast.danger(
+                      e instanceof Error ? e.message : t("console.development.pathways.saveFailed"),
+                    ),
                   )
               }
             >
-              {c.recommended ? "Recommended ✓" : "Recommend"}
+              {c.recommended
+                ? t("console.development.pathways.recommended")
+                : t("console.development.pathways.recommend")}
             </Button>
             {c.pendingTransfer ? (
               <Chip size="sm" variant="soft">
-                <Chip.Label>Transfer open</Chip.Label>
+                <Chip.Label>{t("console.development.pathways.transferOpen")}</Chip.Label>
               </Chip>
             ) : (
               <Button
@@ -298,7 +340,9 @@ function CandidateRow({
                 variant="secondary"
                 onPress={() => void navigate(`${pathwayId}/promote/${c.athleteId}`)}
               >
-                {noTeam ? "No team in next stage" : "Promote"}
+                {noTeam
+                  ? t("console.development.pathways.noTeamNext")
+                  : t("console.development.pathways.promote")}
               </Button>
             )}
           </div>
@@ -317,55 +361,72 @@ interface PromoteData {
   candidate: PromotionCandidate;
 }
 
-const promoteFlow = defineCreateFlow<PromoteValues, PromoteData>({
-  id: "development.promote",
-  resource: "pathways",
-  tier: "drawer",
-  module: "M11",
-  title: "Promote athlete",
-  description:
-    "Promotion opens a team transfer; it takes effect once approved in Athletes → Transfers.",
-  submitLabel: "Open transfer",
-  review: false,
-  draft: false,
-  initialValues: (d) => ({
-    toTeamId: d.candidate.toStage.teams[0]?.id ?? null,
-    effectiveOn: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
-    overrideReason: "",
-  }),
-  steps: [
-    {
-      id: "promote",
-      title: "Promotion",
-      fields: (d) => [
-        {
-          kind: "select",
-          name: "toTeamId",
-          label: `Team in ${d.candidate.toStage.label}`,
-          required: true,
-          options: d.candidate.toStage.teams.map((t) => ({ id: t.id, label: t.name })),
-        },
-        { kind: "date", name: "effectiveOn", label: "Effective from", required: true },
-        ...(d.candidate.evaluation.eligible
-          ? []
-          : [
+function usePromoteFlow() {
+  const t = useT();
+  return useMemo(
+    () =>
+      defineCreateFlow<PromoteValues, PromoteData>({
+        id: "development.promote",
+        resource: "pathways",
+        tier: "drawer",
+        module: "M11",
+        title: t("console.development.pathways.promoteTitle"),
+        description: t("console.development.pathways.promoteDescription"),
+        submitLabel: t("console.development.pathways.openTransfer"),
+        review: false,
+        draft: false,
+        initialValues: (d) => ({
+          toTeamId: d.candidate.toStage.teams[0]?.id ?? null,
+          effectiveOn: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
+          overrideReason: "",
+        }),
+        steps: [
+          {
+            id: "promote",
+            title: t("console.development.pathways.promotion"),
+            fields: (d) => [
               {
-                kind: "textarea" as const,
-                name: "overrideReason",
-                label: "Why promote anyway",
+                kind: "select",
+                name: "toTeamId",
+                label: t("console.development.pathways.teamIn", {
+                  stage: d.candidate.toStage.label,
+                }),
                 required: true,
-                description: `Not met: ${d.candidate.evaluation.checks
-                  .filter((c) => c.met !== true)
-                  .map((c) => c.label)
-                  .join(", ")}`,
+                options: d.candidate.toStage.teams.map((x) => ({ id: x.id, label: x.name })),
               },
-            ]),
-      ],
-    },
-  ],
-});
+              {
+                kind: "date",
+                name: "effectiveOn",
+                label: t("console.development.pathways.effectiveFrom"),
+                required: true,
+              },
+              ...(d.candidate.evaluation.eligible
+                ? []
+                : [
+                    {
+                      kind: "textarea" as const,
+                      name: "overrideReason",
+                      label: t("console.development.pathways.whyAnyway"),
+                      required: true,
+                      description: t("console.development.pathways.notMet", {
+                        list: d.candidate.evaluation.checks
+                          .filter((c) => c.met !== true)
+                          .map((c) => c.label)
+                          .join(", "),
+                      }),
+                    },
+                  ]),
+            ],
+          },
+        ],
+      }),
+    [t],
+  );
+}
 
 export function PromoteRoute() {
+  const t = useT();
+  const promoteFlow = usePromoteFlow();
   const { pathwayId, athleteId } = useParams();
   const board = usePathwayBoard(pathwayId as Id<"pathway">);
   const promote = usePromoteAthlete();
@@ -388,9 +449,12 @@ export function PromoteRoute() {
           effectiveOn: v.effectiveOn!,
           overrideReason: v.overrideReason.trim() || undefined,
         });
-        toast.success(`Transfer opened for ${candidate?.athleteName ?? "the athlete"}`, {
-          description: "Approve it in Athletes → Transfers.",
-        });
+        toast.success(
+          candidate
+            ? t("console.development.pathways.transferOpened", { name: candidate.athleteName })
+            : t("console.development.pathways.transferOpenedGeneric"),
+          { description: t("console.development.pathways.approveInTransfers") },
+        );
         return { to: `/development/pathways?pathway=${pathwayId}` };
       }}
     />
@@ -400,9 +464,11 @@ export function PromoteRoute() {
 // --- scouting -----------------------------------------------------------------------------------
 
 function Scouting() {
+  const t = useT();
   const q = useScoutingOverview();
   if (q.isError) return <ErrorNote error={q.error} />;
-  if (q.isPending) return <RowsSkeleton label="Loading scouting" rows={6} />;
+  if (q.isPending)
+    return <RowsSkeleton label={t("console.development.pathways.loadingScouting")} rows={6} />;
   return <ScoutingBody o={q.data} />;
 }
 
@@ -412,10 +478,11 @@ const crmNavLive = () =>
   );
 
 function Stars({ value }: { value: number | null }) {
+  const t = useT();
   if (value === null) return <span className="type-small text-muted">—</span>;
   return (
     <span
-      aria-label={`${value} out of 5`}
+      aria-label={t("console.development.pathways.outOf5", { value })}
       className="inline-flex items-center gap-0.5 tabular-nums"
     >
       <StarFill aria-hidden className="size-3.5 text-warning" />
@@ -427,73 +494,88 @@ function Stars({ value }: { value: number | null }) {
 const subjectPath = (s: ScoutingSubject) =>
   s.kind === "athlete" ? `subjects/athlete/${s.athleteId}` : `subjects/prospect/${s.prospectId}`;
 
-const PROSPECT_COLUMNS: readonly ResourceColumn<ProspectView>[] = [
-  {
-    id: "player",
-    header: "Player",
-    isPrimary: true,
-    minWidth: 200,
-    value: (r) => `${r.firstName} ${r.lastName}`,
-    cell: (r) => (
-      <span>
-        <Link
-          className="font-semibold hover:underline"
-          to={subjectPath({ kind: "prospect", prospectId: r.id })}
-        >
-          {r.firstName} {r.lastName}
-        </Link>
-        <span className="type-small block text-muted">
-          {sport(r.sportKey).name}
-          {r.position ? ` · ${r.position}` : ""}
-          {r.age !== null ? ` · ${r.age}` : ""} · {r.notes} note
-          {r.notes === 1 ? "" : "s"}
-        </span>
-      </span>
-    ),
-  },
-  {
-    id: "club",
-    header: "Club",
-    value: (r) => r.currentClub ?? "—",
-  },
-  {
-    id: "potential",
-    header: "Potential",
-    align: "end",
-    value: (r) => r.avgRating ?? 0,
-    cell: (r) => <Stars value={r.avgRating} />,
-  },
-  {
-    id: "watchLists",
-    header: "Watch lists",
-    value: (r) => r.watchLists.join(", ") || "—",
-  },
-  {
-    id: "trial",
-    header: "Trial",
-    minWidth: 140,
-    value: (r) => (r.invite ? "Invited" : "Not invited"),
-    cell: (r) =>
-      r.invite ? (
-        <span className="flex flex-col items-start gap-1">
-          <span className="type-small">
-            Invited{r.invite.trialOn ? ` · ${formatDate(r.invite.trialOn)}` : ""}
-          </span>
-          {r.invite.leadHref ? (
+function useProspectColumns(): readonly ResourceColumn<ProspectView>[] {
+  const t = useT();
+  return useMemo(
+    () => [
+      {
+        id: "player",
+        header: t("console.development.pathways.colPlayer"),
+        isPrimary: true,
+        minWidth: 200,
+        value: (r) => `${r.firstName} ${r.lastName}`,
+        cell: (r) => (
+          <span>
             <Link
-              className="type-small inline-flex items-center gap-1 text-accent hover:underline"
-              to={r.invite.leadHref}
+              className="font-semibold hover:underline"
+              to={subjectPath({ kind: "prospect", prospectId: r.id })}
             >
-              CRM lead
-              <ArrowUpRightFromSquare aria-hidden className="size-3 rtl:-scale-x-100" />
+              {r.firstName} {r.lastName}
             </Link>
-          ) : null}
-        </span>
-      ) : (
-        <span className="type-small text-muted">Not invited</span>
-      ),
-  },
-];
+            <span className="type-small block text-muted">
+              {sport(r.sportKey).name}
+              {r.position ? ` · ${r.position}` : ""}
+              {r.age !== null ? ` · ${r.age}` : ""} ·{" "}
+              {t("console.development.pathways.noteCount", { count: r.notes })}
+            </span>
+          </span>
+        ),
+      },
+      {
+        id: "club",
+        header: t("console.development.pathways.colClub"),
+        value: (r) => r.currentClub ?? "—",
+      },
+      {
+        id: "potential",
+        header: t("console.development.pathways.colPotential"),
+        align: "end",
+        value: (r) => r.avgRating ?? 0,
+        cell: (r) => <Stars value={r.avgRating} />,
+      },
+      {
+        id: "watchLists",
+        header: t("console.development.pathways.watchLists"),
+        value: (r) => r.watchLists.join(", ") || "—",
+      },
+      {
+        id: "trial",
+        header: t("console.development.pathways.colTrial"),
+        minWidth: 140,
+        value: (r) =>
+          r.invite
+            ? t("console.development.pathways.invited")
+            : t("console.development.pathways.notInvited"),
+        cell: (r) =>
+          r.invite ? (
+            <span className="flex flex-col items-start gap-1">
+              <span className="type-small">
+                {r.invite.trialOn
+                  ? t("console.development.pathways.invitedOn", {
+                      date: formatDate(r.invite.trialOn),
+                    })
+                  : t("console.development.pathways.invited")}
+              </span>
+              {r.invite.leadHref ? (
+                <Link
+                  className="type-small inline-flex items-center gap-1 text-accent hover:underline"
+                  to={r.invite.leadHref}
+                >
+                  {t("console.development.pathways.crmLead")}
+                  <ArrowUpRightFromSquare aria-hidden className="size-3 rtl:-scale-x-100" />
+                </Link>
+              ) : null}
+            </span>
+          ) : (
+            <span className="type-small text-muted">
+              {t("console.development.pathways.notInvited")}
+            </span>
+          ),
+      },
+    ],
+    [t],
+  );
+}
 
 function ProspectsTable({
   o,
@@ -502,6 +584,8 @@ function ProspectsTable({
   o: ScoutingOverview;
   navigate: (path: string) => void;
 }) {
+  const t = useT();
+  const columns = useProspectColumns();
   const list = {
     data: o.prospects,
     isPending: false,
@@ -518,11 +602,11 @@ function ProspectsTable({
   });
 
   return (
-    <section aria-label="Prospects" className="space-y-2">
-      <h2 className="type-heading-sm">Prospects</h2>
+    <section aria-label={t("console.development.pathways.prospects")} className="space-y-2">
+      <h2 className="type-heading-sm">{t("console.development.pathways.prospects")}</h2>
       <ResourceTable
-        ariaLabel="Prospects"
-        columns={PROSPECT_COLUMNS}
+        ariaLabel={t("console.development.pathways.prospects")}
+        columns={columns}
         csvFilename="prospects"
         getRowId={(r) => r.id}
         resource={resource}
@@ -530,7 +614,7 @@ function ProspectsTable({
         rowActions={[
           {
             id: "add-note",
-            label: "Add note",
+            label: t("console.development.pathways.addNote"),
             availableIn: o.can.write ? undefined : "M11",
             onAction: o.can.write ? (p) => void navigate(`notes/new?prospect=${p.id}`) : undefined,
           },
@@ -538,7 +622,7 @@ function ProspectsTable({
             ? [
                 {
                   id: "invite",
-                  label: "Invite to trial",
+                  label: t("console.development.pathways.inviteTrial"),
                   onAction: (p: ProspectView) => void navigate(`prospects/${p.id}/invite`),
                 },
               ]
@@ -550,32 +634,33 @@ function ProspectsTable({
 }
 
 function ScoutingBody({ o }: { o: ScoutingOverview }) {
+  const t = useT();
   const navigate = useNavigate();
   return (
     <div className="space-y-6">
       <p className="type-small flex items-start gap-1.5 text-muted">
         <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-        Restricted: scouting is never shown to athletes or families. Each note says who can read it.
+        {t("console.development.pathways.restricted")}
       </p>
       <ProspectsTable o={o} navigate={navigate} />
       {!o.crm || !crmNavLive() ? (
-        <p className="type-small text-muted">
-          Trial invites are recorded here; CRM leads are created once Enrollment & CRM is live.
-        </p>
+        <p className="type-small text-muted">{t("console.development.pathways.crmNote")}</p>
       ) : null}
 
-      <section aria-label="Watch lists" className="space-y-2">
-        <h2 className="type-heading-sm">Watch lists</h2>
+      <section aria-label={t("console.development.pathways.watchLists")} className="space-y-2">
+        <h2 className="type-heading-sm">{t("console.development.pathways.watchLists")}</h2>
         <div className="grid gap-3 md:grid-cols-2">
           {o.watchLists.map((w) => (
             <WatchListCard key={w.id} canWrite={o.can.write} w={w} />
           ))}
-          {o.watchLists.length === 0 ? <EmptyNote title="No watch lists you can see" /> : null}
+          {o.watchLists.length === 0 ? (
+            <EmptyNote title={t("console.development.pathways.noWatchLists")} />
+          ) : null}
         </div>
       </section>
 
-      <section aria-label="Recent notes" className="space-y-2">
-        <h2 className="type-heading-sm">Recent notes</h2>
+      <section aria-label={t("console.development.pathways.recentNotes")} className="space-y-2">
+        <h2 className="type-heading-sm">{t("console.development.pathways.recentNotes")}</h2>
         <ul className="space-y-2">
           {o.recentNotes.map((n) => (
             <li key={n.id}>
@@ -595,7 +680,7 @@ function ScoutingBody({ o }: { o: ScoutingOverview }) {
                     ) : (
                       <Eye aria-hidden className="size-3" />
                     )}
-                    <Chip.Label>{SCOUTING_VISIBILITY_LABEL[n.visibility]}</Chip.Label>
+                    <Chip.Label>{t(VISIBILITY_LABEL[n.visibility])}</Chip.Label>
                   </Chip>
                 </p>
                 <p className="max-w-prose text-sm">{n.body}</p>
@@ -620,13 +705,18 @@ function WatchListCard({
   w: ScoutingOverview["watchLists"][number];
   canWrite: boolean;
 }) {
+  const t = useT();
   const set = useSetWatchListEntry();
   return (
     <Card className="space-y-2 p-4">
       <p className="flex items-center gap-2 font-semibold">
         {w.name}
         <Chip size="sm" variant="soft">
-          <Chip.Label>{w.visibility === "private" ? "Private" : "Shared with coaches"}</Chip.Label>
+          <Chip.Label>
+            {w.visibility === "private"
+              ? t("console.development.pathways.private")
+              : t("console.development.pathways.sharedCoaches")}
+          </Chip.Label>
         </Chip>
       </p>
       <p className="type-small text-muted">
@@ -649,23 +739,34 @@ function WatchListCard({
             <Stars value={e.avgRating} />
             {canWrite ? (
               <Button
-                aria-label={`Remove ${e.subject.name} from ${w.name}`}
+                aria-label={t("console.development.pathways.removeFrom", {
+                  name: e.subject.name,
+                  list: w.name,
+                })}
                 size="sm"
                 variant="ghost"
                 onPress={() =>
                   void set
                     .mutateAsync({ watchListId: w.id, subject: e.subject.subject, on: false })
                     .catch((err: unknown) =>
-                      toast.danger(err instanceof Error ? err.message : "Couldn't save"),
+                      toast.danger(
+                        err instanceof Error
+                          ? err.message
+                          : t("console.development.pathways.saveFailed"),
+                      ),
                     )
                 }
               >
-                Remove
+                {t("console.development.pathways.remove")}
               </Button>
             ) : null}
           </li>
         ))}
-        {w.entries.length === 0 ? <li className="type-small py-1.5 text-muted">Empty</li> : null}
+        {w.entries.length === 0 ? (
+          <li className="type-small py-1.5 text-muted">
+            {t("console.development.pathways.empty")}
+          </li>
+        ) : null}
       </ul>
     </Card>
   );
@@ -674,6 +775,7 @@ function WatchListCard({
 // --- one player's notes (drawer) ------------------------------------------------------------------
 
 export function ScoutingSubjectRoute() {
+  const t = useT();
   const { kind, id } = useParams();
   const navigate = useNavigate();
   const subject: ScoutingSubject | null =
@@ -683,13 +785,13 @@ export function ScoutingSubjectRoute() {
         ? { kind: "prospect", prospectId: id as Id<"prospect"> }
         : null;
   const q = useScoutingNotes(subject);
-  const name = q.data?.[0]?.subject.name ?? "Scouting notes";
+  const name = q.data?.[0]?.subject.name ?? t("console.development.pathways.scoutingNotes");
   return (
-    <RouteDrawer ariaLabel="Scouting notes" size="lg">
+    <RouteDrawer ariaLabel={t("console.development.pathways.scoutingNotes")} size="lg">
       <ResourceDrawer
-        cancelLabel="Close"
+        cancelLabel={t("console.development.pathways.close")}
         primary={{
-          label: "Add note",
+          label: t("console.development.pathways.addNote"),
           access: { resource: "scouting", action: "create" },
           onPress: () =>
             void navigate(
@@ -702,9 +804,9 @@ export function ScoutingSubjectRoute() {
         {q.isError ? (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : q.isPending ? (
-          <RowsSkeleton label="Loading notes" rows={4} />
+          <RowsSkeleton label={t("console.development.pathways.loadingNotes")} rows={4} />
         ) : q.data.length === 0 ? (
-          <EmptyNote title="No notes you can read" />
+          <EmptyNote title={t("console.development.pathways.noNotes")} />
         ) : (
           <div className="space-y-4">
             {q.data.map((n) => (
@@ -715,7 +817,7 @@ export function ScoutingSubjectRoute() {
                 <p className="flex flex-wrap items-center gap-2">
                   <Stars value={n.rating} />
                   <Chip size="sm" variant="soft">
-                    <Chip.Label>{SCOUTING_VISIBILITY_LABEL[n.visibility]}</Chip.Label>
+                    <Chip.Label>{t(VISIBILITY_LABEL[n.visibility])}</Chip.Label>
                   </Chip>
                   {n.context ? <span className="type-small text-muted">{n.context}</span> : null}
                 </p>
@@ -741,37 +843,52 @@ interface NoteData {
   preset: string | null;
 }
 
-const noteFlow = defineCreateFlow<NoteValues, NoteData>({
-  id: "development.scouting-note",
-  resource: "scouting",
-  tier: "drawer",
-  module: "M11",
-  title: "Add scouting note",
-  description: "Restricted — never visible to athletes or families.",
-  submitLabel: "Save note",
-  review: false,
-  draft: false,
-  initialValues: (d) => ({ ...SCOUTING_NOTE_EMPTY, subject: d.preset }),
-  steps: [
-    {
-      id: "note",
-      title: "Note",
-      fields: (d) => [
-        { kind: "select", name: "subject", label: "Player", required: true, options: d.subjects },
-        // The note fields + rules are @academorix/forms' `scoutingNoteForm` (same as mobile).
-        ...(scoutingNoteForm.fieldsFor({
-          isPanel: d.isPanel,
-        }) as unknown as readonly FormField<FormValues>[]),
-      ],
-      validate: (v, d) => {
-        const { subject: _subject, ...note } = v;
-        return scoutingNoteForm.validate(note, { isPanel: d.isPanel });
-      },
-    },
-  ],
-});
+function useNoteFlow() {
+  const t = useT();
+  return useMemo(
+    () =>
+      defineCreateFlow<NoteValues, NoteData>({
+        id: "development.scouting-note",
+        resource: "scouting",
+        tier: "drawer",
+        module: "M11",
+        title: t("console.development.pathways.addScoutingNote"),
+        description: t("console.development.pathways.noteDescription"),
+        submitLabel: t("console.development.pathways.saveNote"),
+        review: false,
+        draft: false,
+        initialValues: (d) => ({ ...SCOUTING_NOTE_EMPTY, subject: d.preset }),
+        steps: [
+          {
+            id: "note",
+            title: t("console.development.pathways.note"),
+            fields: (d) => [
+              {
+                kind: "select",
+                name: "subject",
+                label: t("console.development.pathways.colPlayer"),
+                required: true,
+                options: d.subjects,
+              },
+              // The note fields + rules are @academorix/forms' `scoutingNoteForm` (same as mobile).
+              ...(scoutingNoteForm.fieldsFor({
+                isPanel: d.isPanel,
+              }) as unknown as readonly FormField<FormValues>[]),
+            ],
+            validate: (v, d) => {
+              const { subject: _subject, ...note } = v;
+              return scoutingNoteForm.validate(note, { isPanel: d.isPanel });
+            },
+          },
+        ],
+      }),
+    [t],
+  );
+}
 
 export function ScoutingNoteRoute() {
+  const t = useT();
+  const noteFlow = useNoteFlow();
   const o = useScoutingOverview();
   const add = useAddScoutingNote();
   const [params] = useSearchParams();
@@ -780,7 +897,7 @@ export function ScoutingNoteRoute() {
     const subjects = [
       ...o.data.prospects.map((p) => ({
         id: `prospect:${p.id}`,
-        label: `${p.firstName} ${p.lastName} · ${p.currentClub ?? "prospect"}`,
+        label: `${p.firstName} ${p.lastName} · ${p.currentClub ?? t("console.development.pathways.prospectWord")}`,
       })),
       ...o.data.watchLists
         .flatMap((w) => w.entries)
@@ -794,13 +911,13 @@ export function ScoutingNoteRoute() {
     const prospect = params.get("prospect");
     const preset = athlete ? `athlete:${athlete}` : prospect ? `prospect:${prospect}` : null;
     if (athlete && !subjects.some((s) => s.id === preset))
-      subjects.push({ id: preset!, label: "This athlete" });
+      subjects.push({ id: preset!, label: t("console.development.pathways.thisAthlete") });
     return {
       subjects: [...new Map(subjects.map((s) => [s.id, s])).values()],
       isPanel: o.data.can.panel,
       preset,
     };
-  }, [o.data, params]);
+  }, [o.data, params, t]);
   return (
     <CreateFlow
       data={data}
@@ -812,7 +929,7 @@ export function ScoutingNoteRoute() {
             ? { kind: "athlete", athleteId: id as Id<"athlete"> }
             : { kind: "prospect", prospectId: id as Id<"prospect"> };
         await add.mutateAsync({ subject, ...toScoutingNote(v) });
-        toast.success("Note saved");
+        toast.success(t("console.development.pathways.noteSaved"));
         return { to: "/development/pathways?tab=scouting" };
       }}
     />
@@ -832,67 +949,94 @@ type ProspectValues = {
   contactEmail: string;
 };
 
-const prospectFlow = defineCreateFlow<ProspectValues, { thisYear: number }>({
-  id: "development.prospect",
-  resource: "scouting",
-  tier: "drawer",
-  module: "M11",
-  title: "Add prospect",
-  description: "An external player you're watching. Year of birth only — no full date of birth.",
-  submitLabel: "Save prospect",
-  review: false,
-  draft: false,
-  initialValues: () => ({
-    firstName: "",
-    lastName: "",
-    birthYear: "",
-    sportKey: "football",
-    currentClub: "",
-    position: "",
-    contactName: "",
-    contactEmail: "",
-  }),
-  steps: [
-    {
-      id: "prospect",
-      title: "Prospect",
-      fields: (d) => [
-        { kind: "text", name: "firstName", label: "First name", required: true },
-        { kind: "text", name: "lastName", label: "Last name", required: true },
-        {
-          kind: "text",
-          name: "birthYear",
-          label: "Year of birth",
-          placeholder: String(d.thisYear - 10),
-          validate: (v) =>
-            typeof v === "string" &&
-            v &&
-            (!/^\d{4}$/.test(v) || Number(v) > d.thisYear - 3 || Number(v) < d.thisYear - 30)
-              ? "Enter a year like 2016"
-              : null,
-        },
-        {
-          kind: "select",
-          name: "sportKey",
-          label: "Sport",
-          required: true,
-          options: REGISTRY_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
-        },
-        { kind: "text", name: "currentClub", label: "Current club" },
-        { kind: "text", name: "position", label: "Position / stroke" },
-        {
-          kind: "text",
-          name: "contactName",
-          label: "Guardian name",
-          description: "Needed for a trial invite.",
-        },
-        { kind: "email", name: "contactEmail", label: "Guardian email" },
-      ],
-    },
-  ],
-});
+function useProspectFlow() {
+  const t = useT();
+  return useMemo(
+    () =>
+      defineCreateFlow<ProspectValues, { thisYear: number }>({
+        id: "development.prospect",
+        resource: "scouting",
+        tier: "drawer",
+        module: "M11",
+        title: t("console.development.pathways.addProspect"),
+        description: t("console.development.pathways.prospectDescription"),
+        submitLabel: t("console.development.pathways.saveProspect"),
+        review: false,
+        draft: false,
+        initialValues: () => ({
+          firstName: "",
+          lastName: "",
+          birthYear: "",
+          sportKey: "football",
+          currentClub: "",
+          position: "",
+          contactName: "",
+          contactEmail: "",
+        }),
+        steps: [
+          {
+            id: "prospect",
+            title: t("console.development.pathways.prospect"),
+            fields: (d) => [
+              {
+                kind: "text",
+                name: "firstName",
+                label: t("console.development.pathways.firstName"),
+                required: true,
+              },
+              {
+                kind: "text",
+                name: "lastName",
+                label: t("console.development.pathways.lastName"),
+                required: true,
+              },
+              {
+                kind: "text",
+                name: "birthYear",
+                label: t("console.development.pathways.birthYear"),
+                placeholder: String(d.thisYear - 10),
+                validate: (v) =>
+                  typeof v === "string" &&
+                  v &&
+                  (!/^\d{4}$/.test(v) || Number(v) > d.thisYear - 3 || Number(v) < d.thisYear - 30)
+                    ? t("console.development.pathways.birthYearError")
+                    : null,
+              },
+              {
+                kind: "select",
+                name: "sportKey",
+                label: t("console.development.pathways.sport"),
+                required: true,
+                options: REGISTRY_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
+              },
+              {
+                kind: "text",
+                name: "currentClub",
+                label: t("console.development.pathways.currentClub"),
+              },
+              { kind: "text", name: "position", label: t("console.development.pathways.position") },
+              {
+                kind: "text",
+                name: "contactName",
+                label: t("console.development.pathways.guardianName"),
+                description: t("console.development.pathways.guardianNameHint"),
+              },
+              {
+                kind: "email",
+                name: "contactEmail",
+                label: t("console.development.pathways.guardianEmail"),
+              },
+            ],
+          },
+        ],
+      }),
+    [t],
+  );
+}
 
 export function ProspectCreateRoute() {
+  const t = useT();
+  const prospectFlow = useProspectFlow();
   const save = useSaveProspect();
   const data = useMemo(() => ({ thisYear: new Date().getFullYear() }), []);
   return (
@@ -910,7 +1054,9 @@ export function ProspectCreateRoute() {
           contactName: v.contactName || null,
           contactEmail: v.contactEmail || null,
         });
-        toast.success(`${p.firstName} ${p.lastName} added`);
+        toast.success(
+          t("console.development.pathways.prospectAdded", { name: `${p.firstName} ${p.lastName}` }),
+        );
         return { to: "/development/pathways?tab=scouting" };
       }}
     />
@@ -919,41 +1065,49 @@ export function ProspectCreateRoute() {
 
 type InviteValues = { trialOn: string | null };
 
-const inviteFlow = defineCreateFlow<
-  InviteValues,
-  { name: string; contact: string | null; today: string }
->({
-  id: "development.trial-invite",
-  resource: "scouting",
-  tier: "drawer",
-  module: "M11",
-  title: "Invite to a trial",
-  description:
-    "Records the invite and, where Enrollment & CRM is available, creates a lead for the front desk.",
-  submitLabel: "Send invite",
-  review: false,
-  draft: false,
-  initialValues: () => ({ trialOn: null }),
-  steps: [
-    {
-      id: "invite",
-      title: "Trial",
-      fields: (d) => [
-        {
-          kind: "date",
-          name: "trialOn",
-          label: "Trial date",
-          description: d.contact
-            ? `Invite goes to ${d.contact}.`
-            : "Add a guardian email to the prospect first.",
-          validate: (v) => (typeof v === "string" && v < d.today ? "Pick a future date" : null),
-        },
-      ],
-    },
-  ],
-});
+function useInviteFlow() {
+  const t = useT();
+  return useMemo(
+    () =>
+      defineCreateFlow<InviteValues, { name: string; contact: string | null; today: string }>({
+        id: "development.trial-invite",
+        resource: "scouting",
+        tier: "drawer",
+        module: "M11",
+        title: t("console.development.pathways.inviteTitle"),
+        description: t("console.development.pathways.inviteDescription"),
+        submitLabel: t("console.development.pathways.sendInvite"),
+        review: false,
+        draft: false,
+        initialValues: () => ({ trialOn: null }),
+        steps: [
+          {
+            id: "invite",
+            title: t("console.development.pathways.colTrial"),
+            fields: (d) => [
+              {
+                kind: "date",
+                name: "trialOn",
+                label: t("console.development.pathways.trialDate"),
+                description: d.contact
+                  ? t("console.development.pathways.inviteGoesTo", { contact: d.contact })
+                  : t("console.development.pathways.addGuardianEmail"),
+                validate: (v) =>
+                  typeof v === "string" && v < d.today
+                    ? t("console.development.pathways.pickFuture")
+                    : null,
+              },
+            ],
+          },
+        ],
+      }),
+    [t],
+  );
+}
 
 export function TrialInviteRoute() {
+  const t = useT();
+  const inviteFlow = useInviteFlow();
   const { prospectId } = useParams();
   const o = useScoutingOverview();
   const invite = useInviteProspectToTrial();
@@ -979,9 +1133,9 @@ export function TrialInviteRoute() {
           prospectId: prospectId as Id<"prospect">,
           trialOn: v.trialOn,
         });
-        toast.success(`${out.firstName} invited`, {
+        toast.success(t("console.development.pathways.invitedToast", { name: out.firstName }), {
           description: out.invite?.leadHref
-            ? "A CRM lead was created for the follow-up."
+            ? t("console.development.pathways.leadCreated")
             : undefined,
         });
         return { to: "/development/pathways?tab=scouting" };

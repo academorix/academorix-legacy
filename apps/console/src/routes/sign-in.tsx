@@ -94,7 +94,17 @@ export default function SignInPage() {
   const [code, setCode] = useState("");
   const [trust, setTrust] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Better Auth returns to errorCallbackURL with ?error= when the provider denied or no account exists.
+  const returned = params.get("error");
+  const [error, setError] = useState<string | null>(
+    returned
+      ? t(
+          returned === "signup_disabled"
+            ? "auth.signIn.error.socialNoAccount"
+            : "auth.signIn.error.socialDenied",
+        )
+      : null,
+  );
   const [appOnly, setAppOnly] = useState<string | null>(null);
   /** Social providers the server has configured (from the lookup). */
   const [providers, setProviders] = useState<readonly SocialProvider[]>([]);
@@ -278,6 +288,7 @@ export default function SignInPage() {
     try {
       const r = await identity.signInSocial({
         provider,
+        errorCallbackURL: `${window.location.origin}/sign-in`,
         // Back to this page with the same destination, like the magic link.
         callbackURL: `${window.location.origin}/sign-in${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`,
       });

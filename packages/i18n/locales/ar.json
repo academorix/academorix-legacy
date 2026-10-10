@@ -1277,6 +1277,8 @@
   "auth.signIn.google": "المتابعة مع Google",
   "auth.signIn.apple": "المتابعة مع Apple",
   "auth.signIn.error.social": "تعذّر بدء تسجيل الدخول هذا. أعد المحاولة أو استخدم طريقة أخرى.",
+  "auth.signIn.error.socialDenied": "تم إلغاء تسجيل الدخول هذا أو رفضه. أعد المحاولة أو استخدم طريقة أخرى.",
+  "auth.signIn.error.socialNoAccount": "لا يوجد حساب مطابق لهذا الدخول. أنشئ أكاديميتك أولاً ثم اربط الحساب.",
   "auth.signIn.chooseAcademy": "اختر أكاديمية",
   "auth.signIn.findAcademyHint": "نسيت عنوان أكاديميتك؟ سجّل الدخول ببريدك المهني. وبعد الدخول تعرض لك المنصّة كل الأكاديميات التي ينتمي إليها حسابك.",
   "auth.signIn.appOnlyTitle": "مرحبًا {name}، يستخدم هذا الحساب تطبيق الجوال.",

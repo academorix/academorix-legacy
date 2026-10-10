@@ -1277,6 +1277,8 @@
   "auth.signIn.google": "Continue with Google",
   "auth.signIn.apple": "Continue with Apple",
   "auth.signIn.error.social": "We couldn't start that sign-in. Try again or use another method.",
+  "auth.signIn.error.socialDenied": "That sign-in was cancelled or denied. Try again or use another method.",
+  "auth.signIn.error.socialNoAccount": "No account matches that sign-in. Create your academy first, then connect it.",
   "auth.signIn.chooseAcademy": "Choose an academy",
   "auth.signIn.findAcademyHint": "Forgot your academy's address? Sign in with your work email. Once you're in, the console lists every academy your account belongs to.",
   "auth.signIn.appOnlyTitle": "Hi {name}, this account uses the mobile app.",

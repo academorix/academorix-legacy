@@ -66,14 +66,24 @@ export function resetPageURL(): string {
   return url;
 }
 
+// disableImplicitSignUp: a social sign-in never creates an account (sign-up and its academy are their own flow).
 function socialProviders() {
   const s = socialSecrets();
-  const out: Record<string, { clientId: string; clientSecret: string }> = {};
+  const out: Record<
+    string,
+    { clientId: string; clientSecret: string; disableImplicitSignUp: true }
+  > = {};
   const ids = envConfig().signIn;
-  if (s.google && ids.google) out.google = { clientId: ids.google, clientSecret: s.google };
-  if (s.apple && ids.apple) out.apple = { clientId: ids.apple, clientSecret: s.apple };
+  if (s.google && ids.google)
+    out.google = { clientId: ids.google, clientSecret: s.google, disableImplicitSignUp: true };
+  if (s.apple && ids.apple)
+    out.apple = { clientId: ids.apple, clientSecret: s.apple, disableImplicitSignUp: true };
   if (s.microsoft && ids.microsoft)
-    out.microsoft = { clientId: ids.microsoft, clientSecret: s.microsoft };
+    out.microsoft = {
+      clientId: ids.microsoft,
+      clientSecret: s.microsoft,
+      disableImplicitSignUp: true,
+    };
   return out;
 }
 

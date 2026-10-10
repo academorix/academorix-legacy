@@ -77,10 +77,13 @@ export const lookup = api(
         throw APIError.invalidArgument("enter a valid email address");
       await hitIp(signupAttempts, LOOKUP_LIMITS.ip);
       await hit(signupAttempts, LOOKUP_LIMITS.email, email);
+      const social = enabledSocialProviders();
       return {
         email,
-        methods: ["password", "passkey", "magic_link"],
-        socialProviders: enabledSocialProviders(),
+        methods: social.length
+          ? ["password", "passkey", "magic_link", "social"]
+          : ["password", "passkey", "magic_link"],
+        socialProviders: social,
         workspaces: [],
         audience: "unknown",
         firstName: null,

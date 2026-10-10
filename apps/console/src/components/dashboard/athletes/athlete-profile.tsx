@@ -96,7 +96,11 @@ export function AthleteProfileRoute() {
   const { id } = useParams();
   const t = useT();
   return (
-    <RouteDrawer ariaLabel={t("console.athletes.profile.athlete")} prev="/athletes" size="xl">
+    <RouteDrawer
+      ariaLabel={t("console.athletes.profile.athlete")}
+      prev="/people/athletes"
+      size="xl"
+    >
       <AthleteProfile id={(id ?? null) as Id<"athlete"> | null} />
       {/* athletes/:id/transfer renders here — nested over this drawer. */}
       <Outlet />

@@ -12,21 +12,21 @@ import { moduleOn } from "./config";
  */
 const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] = [
   // academy
-  ["/structure", "structure"],
-  ["/regions", "regions"],
-  ["/seasons", "seasons"],
+  ["/academy/organizations", "structure"],
+  ["/academy/regions", "regions"],
+  ["/academy/seasons", "seasons"],
   ["/settings/sports", "sports"],
-  ["/facilities", "facilities"],
-  ["/schedule/bookings", "bookings"],
+  ["/academy/facilities", "facilities"],
+  ["/schedule/facility-bookings", "bookings"],
   ["/schedule/private-sessions", "privateSessions"],
   ["/schedule", "schedule"],
   // people
-  ["/athletes", "athletes"],
-  ["/families", "families"],
-  ["/staff", "staff"],
-  ["/coaches", "coaches"],
-  ["/people/links", "globalIds"],
-  ["/documents", "documents"],
+  ["/people/athletes", "athletes"],
+  ["/people/guardians", "families"],
+  ["/people/staff", "staff"],
+  ["/people/coaches", "coaches"],
+  ["/people/global-id", "globalIds"],
+  ["/people/documents", "documents"],
   // teams
   ["/teams/rosters", "rosters"],
   ["/teams/trials", "trials"],

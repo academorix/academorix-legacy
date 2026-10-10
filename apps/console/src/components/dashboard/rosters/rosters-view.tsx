@@ -152,7 +152,7 @@ export function RostersView() {
           <span className="block min-w-0">
             <Link
               className="block truncate font-semibold text-link"
-              to={`/athletes/${r.athleteId}`}
+              to={`/people/athletes/${r.athleteId}`}
             >
               {r.name}
             </Link>
@@ -301,7 +301,7 @@ export function RostersView() {
         search={(r) => `${r.name} ${r.team.name} ${r.position ?? ""} ${r.jerseyNumber ?? ""}`}
         searchPlaceholder={t("console.athletes.rosters.searchPlaceholder")}
         selectable={false}
-        onView={(r) => void navigate(`/athletes/${r.athleteId}`)}
+        onView={(r) => void navigate(`/people/athletes/${r.athleteId}`)}
       />
       <OverlaySheet
         ariaLabel={t("console.athletes.rosters.details")}

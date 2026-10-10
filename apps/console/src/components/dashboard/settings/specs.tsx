@@ -259,7 +259,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               id: "open",
               label: t("console.settings.specs.seasons.manage"),
               description: t("console.settings.specs.seasons.manageDescription"),
-              to: "/seasons",
+              to: "/academy/seasons",
             },
           ],
         },
@@ -531,7 +531,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
                   b.branch.capacity
                     ? t("console.settings.specs.locations.capacity", { count: b.branch.capacity })
                     : "—",
-                to: `/structure/branches/${b.branch.scopeId}`,
+                to: `/academy/organizations/branches/${b.branch.scopeId}`,
               })),
         },
       ],

@@ -15,7 +15,12 @@ import { expect, openConsole, test } from "../support/console-test";
  */
 
 const PAGES = [
-  { path: "/regions", heading: "Regions", slug: "regions", ready: /part of your structure yet/ },
+  {
+    path: "/academy/regions",
+    heading: "Regions",
+    slug: "regions",
+    ready: /part of your structure yet/,
+  },
   { path: "/teams/rosters", heading: "Rosters", slug: "rosters", ready: "grid:Roster" },
   { path: "/teams/trials", heading: "Trials", slug: "trials", ready: "cards:Invited trialists" },
   {
@@ -126,7 +131,7 @@ test.describe("console pages — owner", () => {
       });
 
   test("regions: turn the level on, open a region", async ({ page }) => {
-    await openConsole(page, "/regions");
+    await openConsole(page, "/academy/regions");
     await page.getByRole("button", { name: "Turn on regions" }).click();
     const grid = page.getByRole("grid", { name: "Regions" });
     const sport = grid.getByRole("row").filter({ hasText: "Elite Sport region" });
@@ -312,7 +317,7 @@ test.describe("console pages — coach", () => {
     );
   });
 
-  for (const path of ["/regions", "/finance/memberships"])
+  for (const path of ["/academy/regions", "/finance/memberships"])
     test(`can't open ${path}`, async ({ page }) => {
       await openConsole(page, path);
       await expect(page.getByText(/Your role can.t see/)).toBeVisible();

@@ -148,7 +148,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         primary={{
           label: coaches ? "Invite a coach" : "Invite staff",
           module,
-          onPress: () => void navigate(coaches ? "/coaches/invite" : "/staff/invite"),
+          onPress: () => void navigate(coaches ? "/people/coaches/invite" : "/people/staff/invite"),
         }}
         status={coaches ? "partial" : "live"}
         title={coaches ? "Coaches" : "Staff"}

@@ -9,9 +9,9 @@ test.use({ persona: "consoleCoach" });
 
 const ALLOWED: readonly [string, RegExp][] = [
   ["/", /Hello, Daniel/],
-  ["/schedule", /Schedule/],
+  ["/schedule/calendar", /Schedule/],
   ["/teams", /Teams/],
-  ["/athletes", /Athletes/],
+  ["/people/athletes", /Athletes/],
   ["/development/performance", /Performance/],
   ["/studio", /Studio|Boards/],
   ["/messages", /Messages/],
@@ -28,7 +28,7 @@ const GATED = [
   "/health/medical",
   "/enrollment/leads",
   "/front-desk",
-  "/structure",
+  "/academy/organizations",
   "/reports",
 ];
 
@@ -84,7 +84,7 @@ test.describe("coach console (Daniel)", () => {
   });
 
   test("athletes are his teams' only", async ({ page }) => {
-    await openConsole(page, "/athletes");
+    await openConsole(page, "/people/athletes");
     await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
     // Zain swims in Lina's squad — not one of Daniel's teams.
     await expect(page.getByText("Zain Rahman")).toHaveCount(0);

@@ -99,7 +99,7 @@ export function SeasonCreateRoute() {
             ...quiet,
           });
         open?.({ type: "success", message: `${season.name} created — it starts as upcoming` });
-        return { to: `/seasons/${season.id}` };
+        return { to: `/academy/seasons/${season.id}` };
       }}
     />
   );

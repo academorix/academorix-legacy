@@ -8,9 +8,9 @@ import { picker } from "../support/ui";
  */
 const pages: { path: string; heading: string }[] = [
   { path: "/", heading: "Overview" },
-  { path: "/athletes", heading: "Athletes" },
+  { path: "/people/athletes", heading: "Athletes" },
   { path: "/teams", heading: "Teams" },
-  { path: "/schedule", heading: "Schedule" },
+  { path: "/schedule/calendar", heading: "Schedule" },
   { path: "/finance", heading: "Invoices" },
   { path: "/refunds", heading: "Refunds" },
   { path: "/wallets", heading: "Wallets" },
@@ -60,7 +60,7 @@ for (const { path, heading } of pages) {
 test("375px: the header — mark, title, search, bell, avatar; ≥ 44px targets; no clipping", async ({
   page,
 }) => {
-  await page.goto("/athletes");
+  await page.goto("/people/athletes");
   await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
   const header = page.locator("header").first();
   await expect(header.getByTestId("header-title")).toHaveText("Athletes");

@@ -338,7 +338,7 @@ function PlayersCard({
                   <th className="px-4 py-2.5 text-start font-normal sm:px-5" scope="row">
                     <Link
                       className="font-medium underline-offset-4 hover:underline"
-                      to={`/athletes/${c.athleteId}`}
+                      to={`/people/athletes/${c.athleteId}`}
                     >
                       {c.athleteName}
                     </Link>

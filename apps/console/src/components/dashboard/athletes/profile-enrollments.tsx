@@ -39,7 +39,7 @@ import { StepNote, today } from "./register-flow";
 
 /*
  * Profile tab: Enrollments & transfers. Active placements first; "Request transfer"
- * opens the stepped transfer flow (/athletes/:id/transfer); approvers approve / reject
+ * opens the stepped transfer flow (/people/athletes/:id/transfer); approvers approve / reject
  * (note required) and complete once the effective date arrives; the requester or an
  * approver can cancel. Enroll in another team (multi-sport) and end an enrollment are
  * stacked drawers. The server's `can` / `canDecide` / `completeBlockedReason` decide.

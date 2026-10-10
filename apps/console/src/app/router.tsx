@@ -1,5 +1,13 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
-import { createBrowserRouter, Navigate, useParams, type RouteObject } from "react-router";
+import {
+  createBrowserRouter,
+  Navigate,
+  useLocation,
+  useParams,
+  type RouteObject,
+} from "react-router";
+
+import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/lib/legacy-routes";
 
 import { AppRoot, ConsoleGate, OnboardingGate, PageSkeleton, RouteError, RoutePage } from "./root";
 
@@ -381,6 +389,17 @@ function AiRedirect() {
   return <Navigate replace to={`${from}?assistant=${kind}`} />;
 }
 
+/** A pre-§88 URL: replace it with its canonical one (`legacy-routes.ts`), keeping query + hash. */
+function LegacyRedirect() {
+  const { pathname, search, hash } = useLocation();
+  return <Navigate replace to={(canonicalPath(pathname, search) ?? "/") + hash} />;
+}
+
+const legacyRedirectRoutes: RouteObject[] = LEGACY_ROUTE_PATHS.map((path) => ({
+  path,
+  element: <LegacyRedirect />,
+}));
+
 const routes: RouteObject[] = [
   {
     element: <AppRoot />,
@@ -409,7 +428,7 @@ const routes: RouteObject[] = [
         children: [
           { index: true, element: page("Overview", <Overview />) },
           {
-            path: "structure",
+            path: "academy/organizations",
             element: page("Structure", <Structure />),
             children: [
               { path: "branches/new", element: <BranchCreate /> },
@@ -421,12 +440,12 @@ const routes: RouteObject[] = [
             ],
           },
           {
-            path: "seasons",
+            path: "academy/seasons",
             element: page("Seasons", <Seasons />),
             children: [{ path: "new", element: <SeasonCreate /> }],
           },
           {
-            path: "seasons/:id",
+            path: "academy/seasons/:id",
             element: page("Season", <SeasonDetail />),
             children: [
               { path: "windows/new", element: <WindowForm /> },
@@ -481,7 +500,7 @@ const routes: RouteObject[] = [
             ],
           },
           {
-            path: "athletes",
+            path: "people/athletes",
             element: page("Athletes", <Athletes />),
             children: [
               { path: "new", element: <RegisterAthlete /> },
@@ -494,22 +513,22 @@ const routes: RouteObject[] = [
             ],
           },
           {
-            path: "families",
+            path: "people/guardians",
             element: page("Families & guardians", <Families />),
             children: [
               { path: "link", element: <LinkGuardian /> },
               { path: ":householdId", element: <Household /> },
             ],
           },
-          // Old nav target: training is the schedule's list view.
-          { path: "schedule/training", element: <Navigate replace to="/schedule?view=list" /> },
+          // Training is the schedule's list view, on its own URL.
+          { path: "schedule/training", element: page("Training", <Schedule view="list" />) },
           {
             path: "schedule/matches",
             element: page("Matches", <Matches />),
             children: [{ path: "new", element: <NewSession /> }],
           },
           {
-            path: "staff",
+            path: "people/staff",
             element: page("Staff", <Staff />),
             children: [{ path: "invite", element: <StaffInvite /> }],
           },
@@ -563,13 +582,16 @@ const routes: RouteObject[] = [
           },
           { path: "competition/standings", element: page("Standings", <Standings />) },
           {
-            path: "coaches",
+            path: "people/coaches",
             element: page("Coaches", <Staff coaches />),
             children: [{ path: "invite", element: <StaffInvite coaches /> }],
           },
-          { path: "facilities", element: page("Facilities & resources", <Facilities />) },
-          { path: "schedule/bookings", element: page("Facility bookings", <FacilityBookings />) },
-          { path: "people/links", element: page("Global ID links", <GlobalIdLinks />) },
+          { path: "academy/facilities", element: page("Facilities & resources", <Facilities />) },
+          {
+            path: "schedule/facility-bookings",
+            element: page("Facility bookings", <FacilityBookings />),
+          },
+          { path: "people/global-id", element: page("Global ID links", <GlobalIdLinks />) },
           {
             path: "teams",
             element: page("Teams", <Teams />),
@@ -604,7 +626,7 @@ const routes: RouteObject[] = [
             children: [{ path: ":membershipId", element: <MembershipDetail /> }],
           },
           {
-            path: "regions",
+            path: "academy/regions",
             element: page("Regions", <Regions />),
             children: [
               { path: "new", element: <RegionCreate /> },
@@ -612,7 +634,7 @@ const routes: RouteObject[] = [
             ],
           },
           {
-            path: "schedule",
+            path: "schedule/calendar",
             element: page("Schedule", <Schedule />),
             children: [{ path: "new", element: <NewSession /> }],
           },
@@ -760,7 +782,7 @@ const routes: RouteObject[] = [
             element: page("Marketing settings", <MarketingSettings />),
           },
           { path: "messages", element: page("Messages", <Messages />) },
-          { path: "documents", element: page("Documents & forms", <Documents />) },
+          { path: "people/documents", element: page("Documents & forms", <Documents />) },
           { path: "health/medical", element: page("Medical & clearances", <Medical />) },
           {
             path: "health/safeguarding",
@@ -851,6 +873,7 @@ const routes: RouteObject[] = [
             ],
           },
           { path: "front-desk/approvals", element: page("Approvals", <Approvals />) },
+          ...legacyRedirectRoutes,
           {
             path: "*",
             element: (

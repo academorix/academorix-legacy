@@ -478,7 +478,7 @@ async function seedAssistant(ctx: DemoSeedContext): Promise<string | null> {
   await assistant.assistantInterest(
     {
       idempotencyKey: ctx.key("assistant", "u10-absences"),
-      context: { route: "/athletes" },
+      context: { route: "/people/athletes" },
       prompt,
       assistant: "academy",
       notify: true,

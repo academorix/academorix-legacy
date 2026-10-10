@@ -39,9 +39,9 @@ export type RelatedId =
 
 /** Console routes the Related tab links to. */
 export const RELATED_ROUTES: Readonly<Record<RelatedId, string>> = {
-  seasons: "/seasons",
-  regions: "/regions",
-  structure: "/structure",
+  seasons: "/academy/seasons",
+  regions: "/academy/regions",
+  structure: "/academy/organizations",
   structureSettings: "/settings/structure",
   sportsSettings: "/settings/sports",
   teams: "/teams",

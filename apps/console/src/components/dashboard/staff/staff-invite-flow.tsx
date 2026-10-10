@@ -6,7 +6,7 @@ import { notify } from "@/components/platform/notify";
 import { CreateFlow, defineCreateFlow } from "../flows";
 
 /*
- * Staff → Invite (`/staff/invite`, `/coaches/invite`): a real `createStaffInvite`. An owner /
+ * Staff → Invite (`/people/staff/invite`, `/people/coaches/invite`): a real `createStaffInvite`. An owner /
  * admin invites a coach or head coach (on their teams) or a front-desk member by email; the
  * invitee signs in with that address and accepts (`/invite/accept?token=…`), which gives the
  * membership, the role and their staff record. Open invites count against the plan's staff
@@ -107,7 +107,7 @@ export function StaffInviteRoute({ coaches = false }: { coaches?: boolean }) {
           ...(coachRole(role) ? { teamIds: v.teamIds.map((id) => id as Id<"team">) } : {}),
         });
         notify.success("Invite sent", { description: sent.email });
-        return { to: coaches ? "/coaches" : "/staff" };
+        return { to: coaches ? "/people/coaches" : "/people/staff" };
       }}
     />
   );

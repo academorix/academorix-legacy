@@ -97,7 +97,7 @@ export function FacilitiesView() {
               </Switch.Content>
             </Switch>
           ) : null}
-          <Button variant="primary" onPress={() => void navigate("/schedule/bookings")}>
+          <Button variant="primary" onPress={() => void navigate("/schedule/facility-bookings")}>
             {t("console.rest.facilities.bookings")}
           </Button>
         </div>

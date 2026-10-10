@@ -89,8 +89,8 @@ import { EnumCombobox } from "./pickers";
  * /athletes — the M2 athletes list. Server-paged (cursor) through `useAdminAthletePage`;
  * search and every filter run in the API. Saved views (built-in + your own), row
  * selection across pages with the HeroUI Pro ActionBar (suspend, reactivate, archive,
- * export CSV, message guardians), and row → the profile drawer (/athletes/:id).
- * Register (/athletes/new) and Import (/athletes/import) are route overlays.
+ * export CSV, message guardians), and row → the profile drawer (/people/athletes/:id).
+ * Register (/people/athletes/new) and Import (/people/athletes/import) are route overlays.
  * Buttons follow the role matrix (useCan); the server still decides every write.
  */
 

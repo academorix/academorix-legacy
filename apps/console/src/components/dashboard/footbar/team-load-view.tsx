@@ -182,7 +182,7 @@ function LoadTable({ report: r }: { report: TeamLoadReport }) {
                     <th className="px-4 py-2.5 text-start font-normal" scope="row">
                       <Link
                         className="font-medium underline-offset-4 hover:underline"
-                        to={`/athletes/${p.athleteId}`}
+                        to={`/people/athletes/${p.athleteId}`}
                       >
                         {p.athleteName}
                       </Link>

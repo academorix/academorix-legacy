@@ -155,7 +155,7 @@ test.describe("academy B sees nothing of academy A", () => {
         await api.post("/identity/switch-tenant", { tenantId: aceId ?? "" }),
         "switch to Ace",
       );
-      await openConsole(page, "/athletes");
+      await openConsole(page, "/people/athletes");
       await expect(
         page.getByText(/Adam Al Mansoori|Layla Al Mansoori|Zain Rahman|Yousef Haddad/),
       ).toHaveCount(0);

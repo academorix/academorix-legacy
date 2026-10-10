@@ -102,7 +102,7 @@ export function SeasonsView() {
       <PageHeader
         actions={
           data?.canManage ? (
-            <Button onPress={() => void navigate("/seasons/new")}>
+            <Button onPress={() => void navigate("/academy/seasons/new")}>
               <Plus aria-hidden className="size-4" />
               New season
             </Button>
@@ -147,7 +147,7 @@ export function SeasonsView() {
             getRowId={(r) => r.season.id}
             resource={resource}
             selectable={false}
-            onView={(r) => void navigate(`/seasons/${r.season.id}`)}
+            onView={(r) => void navigate(`/academy/seasons/${r.season.id}`)}
           />
         )}
       </Panel>

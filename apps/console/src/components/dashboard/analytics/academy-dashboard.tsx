@@ -93,7 +93,7 @@ export function AcademyDashboard() {
         <KpiStrip label={t("console.analytics.overview.kpis")}>
           <MetricKpi
             comparison={t("console.analytics.vs30dAgo")}
-            href="/athletes"
+            href="/people/athletes"
             label={t("console.analytics.kpi.activeAthletes")}
             previous={k.activeAthletes.previous}
             value={k.activeAthletes.value}
@@ -244,7 +244,7 @@ export function AcademyDashboard() {
         ) : null}
         <Panel
           action={
-            <Link className={link} to="/schedule">
+            <Link className={link} to="/schedule/calendar">
               {t("console.analytics.overview.schedule")}
             </Link>
           }

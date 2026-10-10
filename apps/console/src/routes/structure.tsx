@@ -70,7 +70,7 @@ export function BranchCreateRoute() {
           successNotification: () => ({ type: "success", message: `${v.name.trim()} added` }),
           errorNotification: false,
         });
-        return { to: `/structure/branches/${data.scopeId}` };
+        return { to: `/academy/organizations/branches/${data.scopeId}` };
       }}
     />
   );

@@ -221,7 +221,7 @@ export function GeneralSettingsPage() {
           {scope.kind === "branch" ? (
             <SettingsRow
               label={t("console.settings.general.editBranch")}
-              to={`/structure/branches/${scope.id}/edit`}
+              to={`/academy/organizations/branches/${scope.id}/edit`}
               value={t("console.settings.general.editBranchValue")}
             />
           ) : null}

@@ -27,8 +27,16 @@ export function markReadInInbox<T>(
     return { ...p, items, counts: local.length ? countsAfterRead(p.counts, local) : p.counts };
   };
   const d = data as unknown;
-  if (d && typeof d === "object" && "pages" in d)
-    return { data: { ...d, pages: (d as InfinitePages).pages.map(page) } as T, newlyRead };
+  if (d && typeof d === "object" && "pages" in d) {
+    const src = (d as InfinitePages).pages;
+    const pages = src.map(page);
+    // Every page carries the same totals, so each moves by all the newly read items.
+    const moved = pages.map((p, i) => ({
+      ...p,
+      counts: countsAfterRead(src[i].counts, newlyRead),
+    }));
+    return { data: { ...d, pages: newlyRead.length ? moved : pages } as T, newlyRead };
+  }
   if (d && typeof d === "object" && "items" in d)
     return { data: page(d as NotificationPage) as unknown as T, newlyRead };
   return { data, newlyRead };

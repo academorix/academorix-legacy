@@ -20,7 +20,7 @@ import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
-import { KpiSkeleton } from "@/components/dashboard/ui";
+import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { useAuthAcademy } from "@/lib/auth-branding";
 import { useT } from "@/lib/i18n";
@@ -185,11 +185,18 @@ export function OnboardingGate() {
   );
 }
 
-export function PageSkeleton() {
+/** The route fallback, shaped like the page that replaces it: a list (default), the home KPIs, or a form. */
+export function PageSkeleton({ shape = "list" }: { shape?: "list" | "kpi" | "form" }) {
   return (
-    <div className="space-y-6">
+    <div className="loading-delayed space-y-6">
       <div className="h-9 w-56 animate-pulse rounded-md bg-surface-secondary" />
-      <KpiSkeleton rows={8} />
+      {shape === "kpi" ? (
+        <KpiSkeleton rows={8} />
+      ) : shape === "form" ? (
+        <FormSkeleton />
+      ) : (
+        <RowsSkeleton rows={8} />
+      )}
     </div>
   );
 }
@@ -202,16 +209,18 @@ export function PageSkeleton() {
 export function RoutePage({
   title,
   fullScreen = false,
+  shape,
   children,
 }: {
   title?: string;
   fullScreen?: boolean;
+  shape?: "list" | "kpi" | "form";
   children: ReactNode;
 }) {
   return (
     <>
       {title ? <title>{`${title} · Academorix Console`}</title> : null}
-      <Suspense fallback={fullScreen ? <FullScreenSpinner /> : <PageSkeleton />}>
+      <Suspense fallback={fullScreen ? <FullScreenSpinner /> : <PageSkeleton shape={shape} />}>
         {children}
       </Suspense>
       {/* Child routes (drawers, focus sheets) render over the page. */}

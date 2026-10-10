@@ -363,7 +363,11 @@ const MarketingSettings = named(
   "MarketingSettingsPage",
 );
 
-const page = (title: string, el: ReactNode) => <RoutePage title={title}>{el}</RoutePage>;
+const page = (title: string, el: ReactNode, shape?: "list" | "kpi" | "form") => (
+  <RoutePage shape={shape} title={title}>
+    {el}
+  </RoutePage>
+);
 /** A page outside the shell (auth, onboarding): loads behind a spinner, not a table skeleton. */
 const fullPage = (title: string | undefined, el: ReactNode) => (
   <RoutePage fullScreen title={title}>
@@ -391,7 +395,7 @@ function AiRedirect() {
   return <Navigate replace to={`${from}?assistant=${kind}`} />;
 }
 
-const routes: RouteObject[] = [
+export const routes: RouteObject[] = [
   {
     element: <AppRoot />,
     errorElement: <RouteError />,
@@ -417,7 +421,7 @@ const routes: RouteObject[] = [
       {
         element: <ConsoleGate />,
         children: [
-          { index: true, element: page("Overview", <Overview />) },
+          { index: true, element: page("Overview", <Overview />, "kpi") },
           {
             path: "structure",
             element: page("Structure", <Structure />),
@@ -449,7 +453,7 @@ const routes: RouteObject[] = [
             path: "settings",
             // The layout renders its own <Outlet /> (secondary sidebar + content column).
             element: (
-              <Suspense fallback={<PageSkeleton />}>
+              <Suspense fallback={<PageSkeleton shape="form" />}>
                 <SettingsLayout />
               </Suspense>
             ),
@@ -877,10 +881,11 @@ const routes: RouteObject[] = [
 
 export const router = createBrowserRouter(routes);
 
+// shortcut: one Set entry per visited path (dynamic ids included), bounded by a session's browsing.
 const prefetched = new Set<string>();
 
-/** The `.preload` of every lazy page in an element tree (RoutePage > Suspense > Page …). */
-function preloaders(node: ReactNode, depth = 0): Array<() => Promise<unknown>> {
+/** The `.preload` of every lazy page in an element tree (depth 4, `children` only — router.test.tsx pins this) (RoutePage > Suspense > Page …). */
+export function preloaders(node: ReactNode, depth = 0): Array<() => Promise<unknown>> {
   if (!isValidElement(node) || depth > 4) return [];
   const type = node.type as Preloadable;
   const own = typeof type.preload === "function" ? [type.preload] : [];

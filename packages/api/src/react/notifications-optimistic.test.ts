@@ -28,6 +28,7 @@ describe("markReadInInbox", () => {
     const r = markReadInInbox(d, new Set(["b"]), "now");
     expect(r.data.pages[1]!.items[0]!.readAt).toBe("now");
     expect(r.data.pages[0]!.items[0]!.readAt).toBeNull();
+    expect(r.data.pages[0]!.counts.read).toBe(1); // the first page's totals move too
   });
 });
 

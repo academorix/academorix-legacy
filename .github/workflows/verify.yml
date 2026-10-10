@@ -21,6 +21,7 @@ env:
   CI: "1"
   NODE_VERSION: "24" # same as .github/actions/setup (the deploy workflows)
   PNPM_VERSION: "10.12.4"
+  STAGING_API_URL: https://staging.api.academorix.com
 
 jobs:
   lint-and-typecheck:

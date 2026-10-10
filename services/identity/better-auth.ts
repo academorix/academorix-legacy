@@ -77,6 +77,11 @@ function socialProviders() {
   return out;
 }
 
+/** The providers that are fully configured (id + secret): what the sign-in screen may offer. */
+export function enabledSocialProviders(): ("google" | "apple" | "microsoft")[] {
+  return Object.keys(socialProviders()) as ("google" | "apple" | "microsoft")[];
+}
+
 function create() {
   const dashKey = dashApiKey();
   const plan = ACADEMORIX_AUTH_SERVER;

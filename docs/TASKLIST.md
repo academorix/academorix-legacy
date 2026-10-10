@@ -369,7 +369,7 @@ Owner: C unless noted. Everything ships working end to end — no stubs or "comi
 | X.18 | Forms: ComboBox for every select with real option volume; grouped sections instead of toggle lists; toggle labels on the same line; info popovers | P0 | C | [ ] |
 | X.19 | Error messages: backend-authoritative, actionable, translated (en/ar/ru), mapped to fields; audit every message | P1 | C | [ ] |
 | X.20 | Performance pass: interaction latency, DOM size, re-renders, waterfalls, caching / invalidation, optimistic updates — no refresh ever needed | P0 | C | [ ] |
-| X.21 | Auth refinement: academy discovery layout, card hierarchy, back button consistency, magic link / Google / Apple / passkeys where available | P1 | C | [ ] |
+| X.21 | Auth refinement: academy discovery layout, card hierarchy, back button consistency, magic link / Google / Apple / passkeys where available | P1 | C | [x] |
 | X.22 | Help & support centre: FAQ, topics, tutorials, getting started, contact (phone / email / WhatsApp), contextual help, banners + illustrations; data-driven library (100–150 topics) managed in Studio | P2 | C → G content | [ ] |
 | X.23 | Dashboard Studio per role: widget library, add / remove / reorder / resize / configure, saved layouts | P1 | C | [ ] |
 | X.24 | Fix broken interactions found in review: non-working toggles (athlete), squad drag / sort, summary shifting | P0 | C | [ ] |

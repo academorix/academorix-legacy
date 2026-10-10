@@ -29,7 +29,7 @@ import {
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { commerce, scheduling, tenancy } from "~encore/clients";
+import { commerce, files, scheduling, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
@@ -459,6 +459,19 @@ export const submitExpense = api(
       fromPublicId("scope", req.branchScopeId);
       const scope = await tenancy.resolveScope({ scopeId: req.branchScopeId });
       requirePermission(a, "expenses.submit", scope.path);
+      if (req.receipt) {
+        // A receipt is a real upload by the caller: right purpose, clean, then attached to the expense.
+        const [f] = (await files.fileInfo({ fileIds: [req.receipt.fileId] })).files;
+        if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+        if (f.purpose !== "expense_receipt")
+          throw APIError.invalidArgument("Choose a file uploaded as an expense receipt");
+        if (f.status !== "clean")
+          throw APIError.failedPrecondition(
+            f.status === "infected"
+              ? "This file failed the virus scan"
+              : "The receipt is still being checked; try again in a moment",
+          );
+      }
       const d = await loadDirectory();
       const payee: ExpensePayee =
         req.payee.kind === "vendor"
@@ -523,6 +536,12 @@ export const submitExpense = api(
             submittedBy: a.userID,
             submittedAt: tx.now,
           });
+          if (req.receipt)
+            await files.attachFiles({
+              fileIds: [req.receipt.fileId],
+              ownerId: e.id as string,
+              readers: [],
+            });
           return e.id as string;
         },
       );

@@ -1,4 +1,4 @@
-import { isApiError, type AdminTeamRow } from "@academorix/api";
+import { isApiError, type AdminTeamRow, type FileRef as UploadedFile } from "@academorix/api";
 import { useAdminAthletes, useAdminEligibilityPreview } from "@academorix/api/react";
 import {
   channelLabel,
@@ -31,6 +31,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import type { MutableRefObject, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { useT } from "@/lib/i18n";
 
 import { Field } from "../crud/resource-form";
@@ -118,6 +119,10 @@ export interface DocumentEntry {
   number: string;
   issuedOn: string | null;
   expiresOn: string | null;
+  /** The scan, uploaded to the private bucket while the form is open; attached after register. */
+  file?: UploadedFile | null;
+  /** True while that scan is uploading (not sent): blocks the step. */
+  busy?: boolean;
 }
 
 export interface RegisterValues {
@@ -858,6 +863,14 @@ function DocumentsStep({
             value={d}
             onChange={(p) => update(d.key, p)}
           />
+          <FileDropzone
+            className="mt-3"
+            label={t("files.document.label", { name: DOCUMENT_TYPES[d.type].label })}
+            purpose="document"
+            value={d.file ?? null}
+            onBusyChange={(busy) => d.busy !== busy && update(d.key, { busy })}
+            onChange={(file) => update(d.key, { file })}
+          />
         </fieldset>
       ))}
       <Button
@@ -1169,7 +1182,10 @@ export function buildRegisterFlow(
         title: t("console.athletes.profile.tab.documents"),
         description: t("console.athletes.register.step.documentsHint"),
         render: (p) => <DocumentsStep {...p} />,
-        validate: (v) => withServer("documents", v),
+        validate: (v) => ({
+          ...withServer("documents", v),
+          ...(v.documents.some((d) => d.busy) ? { documents: t("files.register.waitUpload") } : {}),
+        }),
         summarize: (v) =>
           v.documents.map((d) => ({
             label: DOCUMENT_TYPES[d.type].label,

@@ -1,6 +1,11 @@
 import { ApiError, isApiError } from "@academorix/api";
-import { useAdminPlans, useAdminTeams, useCreateAthlete } from "@academorix/api/react";
-import { fullName, type FieldError } from "@academorix/domain";
+import {
+  useAdminPlans,
+  useAdminTeams,
+  useAttachDocumentFile,
+  useCreateAthlete,
+} from "@academorix/api/react";
+import { fullName, maskDocumentNumber, type FieldError } from "@academorix/domain";
 import { useMemo, useRef } from "react";
 
 import { AthleteProfileRoute } from "@/components/dashboard/athletes/athlete-profile";
@@ -24,8 +29,9 @@ export { AthleteProfileRoute, ImportAthletesRoute, TransferRoute };
 export function RegisterAthleteRoute() {
   const teams = useAdminTeams();
   const plans = useAdminPlans();
-  const create = useCreateAthlete();
   const t = useT();
+  const create = useCreateAthlete();
+  const attach = useAttachDocumentFile();
   // The last server `invalid_argument` details + the draft they were for.
   const serverErrors = useRef<{ sig: string; errors: readonly FieldError[] }>({
     sig: "",
@@ -47,6 +53,32 @@ export function RegisterAthleteRoute() {
             // One key per registration: a retry after a network failure can't register twice.
             idempotencyKey: v.idempotencyKey,
           });
+          // The scans are already in the private bucket; attach each to the record just created.
+          // The server returns documents sorted by expiry, not in draft order, so match on the
+          // fields the draft sent (type, masked number, dates), each record used once. A failure
+          // here must not undo the registration.
+          const free = [...r.documents];
+          const attached = await Promise.allSettled(
+            draft.documents.map((dd, i) => {
+              const file = v.documents[i]?.file;
+              if (!file) return Promise.resolve(null);
+              const masked = maskDocumentNumber(dd.number ?? null);
+              const at = free.findIndex(
+                (x) =>
+                  x.type === dd.type &&
+                  x.numberMasked === masked &&
+                  (x.issuedOn ?? null) === (dd.issuedOn ?? null) &&
+                  (x.expiresOn ?? null) === (dd.expiresOn ?? null),
+              );
+              if (at < 0) return Promise.reject(new Error("document record not found"));
+              const [doc] = free.splice(at, 1);
+              return attach.mutateAsync({ documentId: doc!.id, file });
+            }),
+          );
+          if (attached.some((a) => a.status === "rejected"))
+            notify.warning(t("files.register.notAttached"), {
+              description: t("files.register.notAttachedHelp"),
+            });
           notify.success(t("console.athletes.register.registered", { name: fullName(r.athlete) }), {
             description: r.invoice
               ? t("console.athletes.register.invoiceIssued", { number: r.invoice.number })

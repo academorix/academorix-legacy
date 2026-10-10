@@ -252,6 +252,17 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  setStaffPhoto: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/staff/:staffId/photo",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.setStaffPhoto(i.staffId, {
+          idempotencyKey: i.idempotencyKey,
+          fileId: i.fileId,
+        }),
+      ),
+  },
   adminStaff: {
     service: "tenancy",
     endpoint: "GET /tenancy/staff",

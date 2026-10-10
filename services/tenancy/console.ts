@@ -20,7 +20,7 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
-import { people, tenancy } from "~encore/clients";
+import { files, people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../lib/authz";
@@ -145,6 +145,8 @@ export interface StaffWire {
   displayName: string;
   title: string;
   avatarUrl: string | null;
+  /** The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`). */
+  photoFileId: string | null;
   sports: string[];
 }
 
@@ -181,6 +183,8 @@ interface StaffProfile {
   email: string | null;
   office: boolean;
   status: "active" | "left";
+  /** Set by `setStaffPhoto`; upserts merge the profile so a save never drops it. */
+  photoFileId?: string | null;
 }
 
 export interface Academy {
@@ -1468,6 +1472,7 @@ const staffWire = (s: StaffProfile, x: Academy): StaffWire => ({
   displayName: s.name,
   title: staffTitle(s.title),
   avatarUrl: null,
+  photoFileId: s.photoFileId ?? null,
   sports: [
     ...new Set(
       x.teams
@@ -1517,6 +1522,65 @@ export const adminStaff = api(
               }),
           })),
       };
+    }),
+);
+
+/**
+ * `PUT /tenancy/staff/:staffId/photo` — set (`fileId`) or remove (`null`) a staff member's profile
+ * photo (owners / admins, `structure.edit`). The file is a `profile_photo` the caller uploaded;
+ * files attaches it to the staff record, which makes it readable across the academy (rosters, the
+ * family app's coach card, the front desk). A second call with the same value is a no-op. The
+ * audit records that the photo changed, never the file id.
+ */
+export const setStaffPhoto = api(
+  { expose: true, auth: true, method: "PUT", path: "/tenancy/staff/:staffId/photo" },
+  async (
+    req: Idem & { staffId: string; fileId: string | null },
+  ): Promise<{ staffId: string; photoFileId: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", null);
+      fromPublicId("staff", req.staffId);
+      if (req.fileId !== null) fromPublicId("file", req.fileId);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "setStaffPhoto", key: req.idempotencyKey },
+        async () => {
+          const x = await read(a, (_em, x) => x);
+          const s = x.staff.find((z) => z.staffId === req.staffId && z.status === "active");
+          if (!s) throw APIError.notFound("staff member not found");
+          const before = s.photoFileId ?? null;
+          if (before === req.fileId) return { staffId: s.staffId, photoFileId: before };
+          if (req.fileId !== null) {
+            // Check the purpose before attaching: attaching is what makes it academy-readable.
+            const [f] = (await files.fileInfo({ fileIds: [req.fileId] })).files;
+            if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+            if (f.purpose !== "profile_photo" || !f.mime.startsWith("image/"))
+              throw APIError.invalidArgument("Choose a photo uploaded as a profile photo");
+            await files.attachFiles({ fileIds: [req.fileId], ownerId: s.staffId, readers: [] });
+          }
+          await withTenant(await getOrm(), a, async (em) => {
+            await em.execute(
+              `UPDATE structure_staff
+                  SET profile = profile || jsonb_build_object('photoFileId', ?::text),
+                      revision = revision + 1, updated_at = now()
+                WHERE tenant_id = ?::uuid AND staff_id = ?`,
+              [req.fileId, fromPublicId("tenant", a.tenantID), fromPublicId("staff", s.staffId)],
+            );
+            await publishStaff(a.tenantID, em, s.staffId);
+          });
+          await recordAudit(a, a.tenantID, {
+            action: req.fileId ? "staff.photo_set" : "staff.photo_removed",
+            scopePath: x.root.path,
+            target: { type: "staff", id: s.staffId, label: s.name },
+            changes: [
+              { field: "photo", before: before !== null, after: req.fileId !== null, class: "pii" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { staffId: s.staffId, photoFileId: req.fileId };
+        },
+      );
     }),
 );
 
@@ -1651,7 +1715,7 @@ export const joinStaff = api(
           `INSERT INTO structure_staff (tenant_id, staff_id, profile, revision, updated_at)
            VALUES (${TENANT}, ?, ?::jsonb, 1, now())
            ON CONFLICT (tenant_id, staff_id) DO UPDATE
-             SET profile = EXCLUDED.profile, revision = structure_staff.revision + 1, updated_at = now()`,
+             SET profile = structure_staff.profile || EXCLUDED.profile, revision = structure_staff.revision + 1, updated_at = now()`,
           [fromPublicId("staff", staffId), JSON.stringify(profile)],
         );
         await publishStaff(a.tenantID, em, staffId);

@@ -1,0 +1,541 @@
+import {
+  checkUploadFile,
+  isApiError,
+  isUploadAborted,
+  mimeAccepted,
+  mimeOf,
+  UPLOAD_ACCEPTED_MIME,
+  UPLOAD_MAX_BYTES,
+  UPLOAD_MAX_FILES,
+  type FileRef,
+  type FileStatus,
+  type UploadPurpose,
+  type UploadRejection,
+} from "@academorix/api";
+import { useFileDownloadUrl, useFileUpload } from "@academorix/api/react";
+import {
+  ArrowRotateLeft,
+  CircleCheckFill,
+  CircleExclamationFill,
+  CloudArrowUpIn,
+  ShieldExclamation,
+} from "@gravity-ui/icons";
+import { DropZone } from "@heroui-pro/react/drop-zone";
+import { clsx } from "clsx";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+import { useI18n } from "@/lib/i18n";
+
+/*
+ * <FileDropzone> — the one upload field of the console (README.md next to this file).
+ * Built on the HeroUI Pro DropZone; every byte goes through `useFileUpload` (services/files:
+ * signed PUT to the private bucket, then the virus scan). The form only ever holds FileRefs.
+ */
+
+type Phase = "preparing" | "uploading" | "scanning" | "clean" | "infected" | "failed";
+
+interface Upload {
+  key: string;
+  /** The picked file — kept for retry and the local preview. */
+  file: File;
+  name: string;
+  mime: string;
+  size: number;
+  phase: Phase;
+  progress: number;
+  error: string | null;
+  /** Set once completeUpload answered; the ref is then in `value`. */
+  refId: string | null;
+  /** Local object URL for an image preview (revoked on remove / unmount). */
+  previewUrl: string | null;
+}
+
+interface Common {
+  /** What the file is for — the service's allow-list (`UPLOAD_PURPOSES`). */
+  purpose: UploadPurpose;
+  /** The field's visible label (defaults to "Drag files here…"). */
+  label?: string;
+  /** Helper text under the label (defaults to "PDF or JPEG… up to 10 MB each"). */
+  description?: string;
+  /** MIME types (or `image/*`), narrowed to what the service accepts. */
+  accept?: readonly string[];
+  /** Per-file limit in bytes; never above the service's 10 MB. */
+  maxSizeBytes?: number;
+  isRequired?: boolean;
+  isDisabled?: boolean;
+  /** True while any file is still preparing / uploading — block the form's submit. */
+  onBusyChange?: (busy: boolean) => void;
+  className?: string;
+}
+
+export type FileDropzoneProps = Common &
+  (
+    | {
+        multiple: true;
+        value: readonly FileRef[];
+        onChange: (value: FileRef[]) => void;
+        /** Most files the field takes (defaults to the service's 5). */
+        maxFiles?: number;
+      }
+    | {
+        multiple?: false;
+        value: FileRef | null;
+        onChange: (value: FileRef | null) => void;
+        maxFiles?: never;
+      }
+  );
+
+type DropEvent = Parameters<NonNullable<DropZone["AreaProps"]["onDrop"]>>[0];
+
+const PREVIEWABLE = ["image/jpeg", "image/png", "image/webp"];
+
+const FORMAT_LABEL: Readonly<Record<string, string>> = {
+  "application/pdf": "PDF",
+  "image/jpeg": "JPEG",
+  "image/png": "PNG",
+  "image/heic": "HEIC",
+  "image/webp": "WebP",
+};
+const FORMAT_COLOR: Readonly<Record<string, "red" | "blue" | "green" | "purple" | "gray">> = {
+  "application/pdf": "red",
+  "image/jpeg": "blue",
+  "image/png": "green",
+  "image/heic": "purple",
+  "image/webp": "green",
+};
+
+const toPhase = (s: FileStatus): Phase => (s === "pending" ? "uploading" : s);
+const itemStatus = (p: Phase): "uploading" | "complete" | "failed" =>
+  p === "clean" ? "complete" : p === "failed" || p === "infected" ? "failed" : "uploading";
+
+let seq = 0;
+const nextKey = () => `u${++seq}`;
+
+export function FileDropzone(props: FileDropzoneProps) {
+  const { purpose, isDisabled, isRequired, onBusyChange, className } = props;
+  const multiple = props.multiple === true;
+  const { t, format } = useI18n();
+  const uploader = useFileUpload({ purpose });
+  const fieldId = useId();
+
+  // --- limits -------------------------------------------------------------------------------
+  const accept = useMemo(
+    () => UPLOAD_ACCEPTED_MIME.filter((m) => !props.accept || mimeAccepted(m, props.accept)),
+    [props.accept],
+  );
+  const maxSizeBytes = Math.min(props.maxSizeBytes ?? UPLOAD_MAX_BYTES, UPLOAD_MAX_BYTES);
+  const maxFiles = multiple ? Math.max(1, props.maxFiles ?? UPLOAD_MAX_FILES) : 1;
+
+  const sizeLabel = useCallback(
+    (bytes: number) =>
+      bytes >= 1024 * 1024
+        ? format.number(bytes / (1024 * 1024), {
+            style: "unit",
+            unit: "megabyte",
+            maximumFractionDigits: 1,
+          })
+        : format.number(Math.max(1, Math.round(bytes / 1024)), {
+            style: "unit",
+            unit: "kilobyte",
+          }),
+    [format],
+  );
+  const typesLabel = useMemo(
+    () =>
+      format.list(
+        accept.map((m) => FORMAT_LABEL[m] ?? m),
+        "disjunction",
+      ),
+    [accept, format],
+  );
+
+  // --- value (always handled as a list) ------------------------------------------------------
+  const refs: readonly FileRef[] = useMemo(
+    () => (props.multiple ? props.value : props.value ? [props.value] : []),
+    [props.multiple, props.value],
+  );
+  // Async upload steps read the latest value / onChange through refs (synced after render).
+  const refsRef = useRef(refs);
+  const onChangeRef = useRef(props.onChange);
+  useLayoutEffect(() => {
+    refsRef.current = refs;
+    onChangeRef.current = props.onChange;
+  });
+  const emit = useCallback(
+    (next: FileRef[]) => {
+      if (multiple) (onChangeRef.current as (v: FileRef[]) => void)(next);
+      else (onChangeRef.current as (v: FileRef | null) => void)(next[next.length - 1] ?? null);
+    },
+    [multiple],
+  );
+
+  // --- local uploads -------------------------------------------------------------------------
+  const [uploads, setUploads] = useState<Upload[]>([]);
+  const [errors, setErrors] = useState<string[]>([]);
+  const controllers = useRef(new Map<string, AbortController>());
+  const previews = useRef(new Set<string>());
+
+  const patch = useCallback((key: string, p: Partial<Upload>) => {
+    setUploads((prev) => prev.map((u) => (u.key === key ? { ...u, ...p } : u)));
+  }, []);
+
+  // Abort in-flight work and free previews on unmount.
+  useEffect(() => {
+    const ctl = controllers.current;
+    const urls = previews.current;
+    return () => {
+      for (const c of ctl.values()) c.abort();
+      for (const u of urls) URL.revokeObjectURL(u);
+    };
+  }, []);
+
+  const busy = uploads.some((u) => u.phase === "preparing" || u.phase === "uploading");
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
+
+  const run = useCallback(
+    async (u: Upload) => {
+      const ctl = new AbortController();
+      controllers.current.set(u.key, ctl);
+      patch(u.key, { phase: "preparing", progress: 0, error: null });
+      try {
+        const ref = await uploader.upload(u.file, {
+          signal: ctl.signal,
+          onProgress: (f) => patch(u.key, { phase: "uploading", progress: f }),
+        });
+        const base = multiple ? refsRef.current.filter((r) => r.id !== ref.id) : [];
+        emit([...base, ref]);
+        patch(u.key, { refId: ref.id, phase: toPhase(ref.status), progress: 1 });
+        if (ref.status === "scanning" || ref.status === "pending") {
+          const status = await uploader.pollStatus(ref.id, { signal: ctl.signal });
+          if (status === "infected") {
+            // Never leave an infected file in the form: drop the ref, keep the row to explain.
+            emit(refsRef.current.filter((r) => r.id !== ref.id));
+            patch(u.key, { refId: null, phase: "infected" });
+          } else {
+            emit(refsRef.current.map((r) => (r.id === ref.id ? { ...r, status } : r)));
+            patch(u.key, { phase: toPhase(status) });
+          }
+        }
+      } catch (e) {
+        if (isUploadAborted(e)) return;
+        patch(u.key, {
+          phase: "failed",
+          error: isApiError(e) ? e.message : t("files.error.generic"),
+        });
+      } finally {
+        controllers.current.delete(u.key);
+      }
+    },
+    [emit, multiple, patch, t, uploader],
+  );
+
+  const removeUpload = useCallback((u: Upload) => {
+    controllers.current.get(u.key)?.abort();
+    controllers.current.delete(u.key);
+    if (u.previewUrl) {
+      URL.revokeObjectURL(u.previewUrl);
+      previews.current.delete(u.previewUrl);
+    }
+    setUploads((prev) => prev.filter((x) => x.key !== u.key));
+  }, []);
+
+  const removeRef = useCallback(
+    (id: string) => {
+      const local = uploads.find((u) => u.refId === id);
+      if (local) removeUpload(local);
+      emit(refsRef.current.filter((r) => r.id !== id));
+    },
+    [emit, removeUpload, uploads],
+  );
+
+  const rejectionMessage = useCallback(
+    (why: UploadRejection, name: string) => {
+      switch (why) {
+        case "type":
+          return t("files.error.type", { name, types: typesLabel });
+        case "size":
+          return t("files.error.size", { name, size: sizeLabel(maxSizeBytes) });
+        case "empty":
+          return t("files.error.empty", { name });
+        case "name":
+          return t("files.error.name", { name });
+      }
+    },
+    [maxSizeBytes, sizeLabel, t, typesLabel],
+  );
+
+  const addFiles = useCallback(
+    (incoming: File[]) => {
+      if (isDisabled || incoming.length === 0) return;
+      const problems: string[] = [];
+      const ok: File[] = [];
+      for (const f of incoming) {
+        const why = checkUploadFile(f, { accept, maxSizeBytes });
+        if (why) problems.push(rejectionMessage(why, f.name));
+        else ok.push(f);
+      }
+      let picked = ok;
+      if (multiple) {
+        const inFlight = uploads.filter((u) => u.refId === null && u.phase !== "infected").length;
+        const room = Math.max(0, maxFiles - refs.length - inFlight);
+        if (picked.length > room) {
+          problems.push(t("files.error.count", { count: maxFiles }));
+          picked = picked.slice(0, room);
+        }
+      } else if (picked.length > 0) {
+        // Single: the newest file replaces whatever was there.
+        if (incoming.length > 1) problems.push(t("files.error.count", { count: 1 }));
+        picked = picked.slice(0, 1);
+        for (const u of uploads) removeUpload(u);
+        if (refs.length) emit([]);
+      }
+      setErrors(problems);
+      const fresh = picked.map((file): Upload => {
+        const mime = mimeOf(file);
+        const previewUrl = PREVIEWABLE.includes(mime) ? URL.createObjectURL(file) : null;
+        if (previewUrl) previews.current.add(previewUrl);
+        return {
+          key: nextKey(),
+          file,
+          name: file.name,
+          mime,
+          size: file.size,
+          phase: "preparing",
+          progress: 0,
+          error: null,
+          refId: null,
+          previewUrl,
+        };
+      });
+      if (!fresh.length) return;
+      setUploads((prev) => [...prev, ...fresh]);
+      for (const u of fresh) void run(u);
+    },
+    [
+      accept,
+      emit,
+      isDisabled,
+      maxFiles,
+      maxSizeBytes,
+      multiple,
+      refs.length,
+      rejectionMessage,
+      removeUpload,
+      run,
+      t,
+      uploads,
+    ],
+  );
+
+  const onDrop = useCallback(
+    async (e: DropEvent) => {
+      const files: File[] = [];
+      for (const item of e.items) if (item.kind === "file") files.push(await item.getFile());
+      addFiles(files);
+    },
+    [addFiles],
+  );
+
+  // --- rows: the value's refs (with their local upload, if any), then uploads not in the value --
+  const rows = useMemo(() => {
+    const byRef = new Map(uploads.filter((u) => u.refId).map((u) => [u.refId!, u]));
+    const fromValue = refs.map((r) => ({ ref: r, upload: byRef.get(r.id) ?? null }));
+    const loose = uploads
+      .filter((u) => !u.refId || !refs.some((r) => r.id === u.refId))
+      .map((u) => ({ ref: null, upload: u }));
+    return [...fromValue, ...loose];
+  }, [refs, uploads]);
+
+  const hasValue = refs.length > 0;
+  const labelText =
+    props.label ?? (multiple ? t("files.dropzone.label") : t("files.dropzone.labelSingle"));
+  const descriptionText =
+    props.description ??
+    t("files.dropzone.description", { types: typesLabel, size: sizeLabel(maxSizeBytes) });
+  const triggerText = multiple
+    ? t("files.dropzone.browse")
+    : hasValue
+      ? t("files.dropzone.replace")
+      : t("files.dropzone.browseSingle");
+
+  return (
+    <DropZone
+      className={clsx("w-full", className)}
+      data-busy={busy || undefined}
+      aria-busy={busy || undefined}
+    >
+      <DropZone.Area
+        aria-describedby={`${fieldId}-desc`}
+        isDisabled={isDisabled}
+        onDrop={(e) => void onDrop(e)}
+      >
+        <DropZone.Icon>
+          <CloudArrowUpIn aria-hidden />
+        </DropZone.Icon>
+        <DropZone.Label>
+          {labelText}
+          {isRequired ? (
+            <span className="ms-1 text-danger" aria-label={t("files.dropzone.required")}>
+              *
+            </span>
+          ) : null}
+        </DropZone.Label>
+        <DropZone.Description id={`${fieldId}-desc`}>{descriptionText}</DropZone.Description>
+        <DropZone.Trigger isDisabled={isDisabled}>{triggerText}</DropZone.Trigger>
+      </DropZone.Area>
+      <DropZone.Input
+        accept={accept.join(",")}
+        aria-label={labelText}
+        disabled={isDisabled}
+        multiple={multiple}
+        onSelect={(list) => addFiles(Array.from(list))}
+      />
+
+      {errors.length > 0 ? (
+        <ul className="m-0 list-none space-y-1 p-0 text-sm text-danger" role="alert">
+          {errors.map((msg, i) => (
+            <li key={i} className="flex items-start gap-1.5">
+              <CircleExclamationFill aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+              <span>{msg}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {rows.length > 0 ? (
+        <DropZone.FileList aria-label={t("files.dropzone.list")} role="list">
+          {rows.map(({ ref, upload }) => (
+            <FileRow
+              key={upload?.key ?? ref!.id}
+              fileRef={ref}
+              upload={upload}
+              sizeLabel={sizeLabel}
+              isDisabled={isDisabled}
+              onRemove={() => (ref ? removeRef(ref.id) : upload && removeUpload(upload))}
+              onRetry={upload ? () => void run(upload) : undefined}
+            />
+          ))}
+        </DropZone.FileList>
+      ) : null}
+
+      {busy ? (
+        <span className="sr-only" aria-live="polite">
+          {t("files.dropzone.busy")}
+        </span>
+      ) : null}
+    </DropZone>
+  );
+}
+
+function FileRow({
+  fileRef,
+  upload,
+  sizeLabel,
+  isDisabled,
+  onRemove,
+  onRetry,
+}: {
+  fileRef: FileRef | null;
+  upload: Upload | null;
+  sizeLabel: (bytes: number) => string;
+  isDisabled?: boolean;
+  onRemove: () => void;
+  onRetry?: () => void;
+}) {
+  const { t, format } = useI18n();
+  const name = upload?.name ?? fileRef?.name ?? "";
+  const mime = upload?.mime ?? fileRef?.mime ?? "";
+  const size = upload?.size ?? fileRef?.sizeBytes ?? 0;
+  const phase: Phase = upload?.phase ?? toPhase(fileRef?.status ?? "clean");
+
+  // A saved image (no local file): a short-lived signed URL, only once it is clean.
+  const remote = useFileDownloadUrl(
+    !upload?.previewUrl && fileRef && fileRef.status === "clean" && PREVIEWABLE.includes(mime)
+      ? fileRef.id
+      : null,
+  );
+  const preview = upload?.previewUrl ?? remote.data?.url ?? null;
+
+  const statusText =
+    phase === "preparing"
+      ? t("files.status.preparing")
+      : phase === "uploading"
+        ? t("files.status.uploading", { percent: format.percent(upload?.progress ?? 0) })
+        : phase === "scanning"
+          ? t("files.status.scanning")
+          : phase === "clean"
+            ? t("files.status.clean")
+            : phase === "infected"
+              ? t("files.status.infected")
+              : (upload?.error ?? t("files.status.failed"));
+
+  return (
+    <DropZone.FileItem role="listitem" status={itemStatus(phase)}>
+      {preview ? (
+        <img
+          alt={t("files.preview.alt", { name })}
+          className="size-10 shrink-0 rounded-md border border-separator object-cover"
+          src={preview}
+        />
+      ) : (
+        <DropZone.FileFormatIcon
+          aria-hidden
+          color={FORMAT_COLOR[mime] ?? "gray"}
+          format={FORMAT_LABEL[mime] ?? ""}
+        />
+      )}
+      <DropZone.FileInfo>
+        <DropZone.FileName title={name}>
+          <bdi>{name}</bdi>
+        </DropZone.FileName>
+        <DropZone.FileMeta>
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <span>{sizeLabel(size)}</span>
+            <span aria-hidden>·</span>
+            <span
+              aria-live="polite"
+              className={clsx(
+                "inline-flex items-center gap-1",
+                phase === "clean" && "text-success",
+                (phase === "failed" || phase === "infected") && "text-danger",
+              )}
+            >
+              {phase === "clean" ? <CircleCheckFill aria-hidden className="size-3" /> : null}
+              {phase === "infected" ? <ShieldExclamation aria-hidden className="size-3" /> : null}
+              {phase === "failed" ? <CircleExclamationFill aria-hidden className="size-3" /> : null}
+              {statusText}
+            </span>
+          </span>
+        </DropZone.FileMeta>
+        {phase === "preparing" || phase === "uploading" || phase === "scanning" ? (
+          <DropZone.FileProgress
+            aria-label={statusText}
+            isIndeterminate={phase !== "uploading"}
+            value={Math.round((upload?.progress ?? 0) * 100)}
+          >
+            <DropZone.FileProgressTrack>
+              <DropZone.FileProgressFill />
+            </DropZone.FileProgressTrack>
+          </DropZone.FileProgress>
+        ) : null}
+      </DropZone.FileInfo>
+      {phase === "failed" && onRetry ? (
+        <DropZone.FileRetryTrigger
+          aria-label={t("files.action.retryNamed", { name })}
+          isDisabled={isDisabled}
+          onPress={onRetry}
+        >
+          <ArrowRotateLeft aria-hidden className="size-4" />
+          <span className="sr-only sm:not-sr-only sm:ms-1">{t("files.action.retry")}</span>
+        </DropZone.FileRetryTrigger>
+      ) : null}
+      <DropZone.FileRemoveTrigger
+        aria-label={t("files.action.remove", { name })}
+        isDisabled={isDisabled}
+        onPress={onRemove}
+      />
+    </DropZone.FileItem>
+  );
+}

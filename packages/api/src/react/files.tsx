@@ -1,0 +1,106 @@
+import type { Id } from "@academorix/domain";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+
+import {
+  fileStatusVia,
+  pollFileStatusVia,
+  UPLOAD_ACCEPTED_MIME,
+  UPLOAD_MAX_BYTES,
+  UPLOAD_MAX_FILES,
+  uploadFileVia,
+  type FileRef,
+  type FileStatus,
+  type UploadPurpose,
+  type UploadSource,
+} from "../files";
+import { useApi } from "./api-context";
+
+/*
+ * Upload hooks (services/files). `useFileUpload` gives a screen an `upload(file)` that runs the
+ * whole signed-URL flow for one file (hash → slot → PUT with progress → complete) and a
+ * `pollStatus(fileId)` that follows the virus scan. Nothing here is cached: a FileRef lives in
+ * the form that uploaded it until the owning service attaches it to a record.
+ */
+
+export const filesKeys = {
+  download: (fileId: string) => ["files", "download", fileId] as const,
+};
+
+export interface FileUploadLimits {
+  /** MIME types the service accepts. */
+  accept: readonly string[];
+  /** Bytes per file. */
+  maxSizeBytes: number;
+  /** Files per record (message attachments). */
+  maxFiles: number;
+}
+
+export interface UseFileUpload {
+  purpose: UploadPurpose;
+  limits: FileUploadLimits;
+  /**
+   * Upload one file. Resolves with its FileRef (normally `scanning`); rejects with an `ApiError`
+   * (show its message), or `UploadAbortedError` when `signal` aborted it (`isUploadAborted`).
+   */
+  upload(
+    file: UploadSource,
+    opts?: {
+      onProgress?: (fraction: number) => void;
+      signal?: AbortSignal;
+      idempotencyKey?: string;
+    },
+  ): Promise<FileRef>;
+  /** One status read (clean / scanning / infected). */
+  checkStatus(fileId: Id<"file">): Promise<FileStatus>;
+  /** Follow the scan with back-off (~30 s); answers the first settled status, else `scanning`. */
+  pollStatus(fileId: Id<"file">, opts?: { signal?: AbortSignal }): Promise<FileStatus>;
+}
+
+export function useFileUpload({ purpose }: { purpose: UploadPurpose }): UseFileUpload {
+  const api = useApi();
+
+  const upload = useCallback<UseFileUpload["upload"]>(
+    (file, opts = {}) => uploadFileVia(api, file, { purpose, ...opts }),
+    [api, purpose],
+  );
+  const checkStatus = useCallback((fileId: Id<"file">) => fileStatusVia(api, fileId), [api]);
+  const pollStatus = useCallback<UseFileUpload["pollStatus"]>(
+    (fileId, opts) => pollFileStatusVia(api, fileId, opts),
+    [api],
+  );
+
+  return useMemo(
+    () => ({
+      purpose,
+      limits: {
+        accept: UPLOAD_ACCEPTED_MIME,
+        maxSizeBytes: UPLOAD_MAX_BYTES,
+        maxFiles: UPLOAD_MAX_FILES,
+      },
+      upload,
+      checkStatus,
+      pollStatus,
+    }),
+    [purpose, upload, checkStatus, pollStatus],
+  );
+}
+
+/**
+ * A short-lived signed GET URL for a clean file (5 min on the server; refreshed after 4). Not
+ * kept once unused (`gcTime: 0`) and never retried — `failed_precondition` means still scanning
+ * or infected, `not_found` means the caller may not read it.
+ */
+export const useFileDownloadUrl = (fileId: Id<"file"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: filesKeys.download(fileId ?? ""),
+    queryFn: () => api.downloadUrl(fileId!),
+    enabled: !!fileId,
+    staleTime: 4 * 60_000,
+    refetchInterval: 4 * 60_000,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+};

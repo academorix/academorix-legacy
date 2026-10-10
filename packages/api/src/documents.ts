@@ -17,7 +17,6 @@ import type {
   DocumentRejection,
   DocumentReviewState,
   DocumentTemplate,
-  FileDraft,
   Id,
   Iso,
   IsoDate,
@@ -28,6 +27,7 @@ import type {
 } from "@academorix/domain";
 
 import type { DocumentView } from "./client";
+import type { FileInput } from "./files";
 
 interface Idempotent {
   idempotencyKey: string;
@@ -114,7 +114,7 @@ export interface DocumentsApi {
   ): Promise<QueueDocument>;
   /** Fill the record's file slot (guardian for their child, or staff); clears a rejection. */
   attachDocumentFile(
-    input: Idempotent & { documentId: Id<"document">; file: FileDraft },
+    input: Idempotent & { documentId: Id<"document">; file: FileInput },
   ): Promise<QueueDocument>;
   /** Guardian: their children's documents and forms to sign. */
   myDocuments(): Promise<FamilyDocuments>;

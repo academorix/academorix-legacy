@@ -365,3 +365,16 @@ body {
     row-gap: var(--density-stack);
   }
 }
+
+/* Loading fallbacks appear only after 300ms, so a fast chunk or session load never flashes. */
+@keyframes loading-delayed-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.loading-delayed {
+  animation: loading-delayed-in 150ms ease-out 300ms both;
+}

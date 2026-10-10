@@ -79,6 +79,23 @@ code. Update the status in place; add the PR number when something lands.
 | 3.14 | Create-flow leftovers: "Picked up where you left off" / "Start over" / "Step x of y" not translated; season create idempotency key regenerates on refresh | P2 | C | [ ] |
 | 3.15 | Drafts: verify restore on staging (refresh on step 3 / Review) | P2 | C | [ ] |
 
+#### Console UI/UX polish (2026-10-10 review)
+
+| # | Task | P | Owner | Status |
+| --- | --- | --- | --- | --- |
+| U.1 | **Auth + onboarding pages loaded behind the dashboard's table skeleton** (full-width rows on a blank page): they now use a centred spinner; every loading fallback fades in after 300 ms so fast loads show nothing | P1 | C | [x] `fix/route-skeleton` |
+| U.2 | **Skeletons shaped like the page.** One `RowsSkeleton` (avatar + bar rows) is used 234 times, also on dashboards, detail pages, profile and settings forms (coach dashboard, season detail, my profile, order detail, plan, users & access …). Add `KpiSkeleton`, `DetailSkeleton`, `FormSkeleton` and use the one that matches each page | P2 | C → G | [ ] |
+| U.3 | Loading labels are hard-coded English (`label="Loading"`, "Loading teams", ~100 places) — screen readers in AR/RU hear English; move to `t("console.common.loading…")` (fold into 3.1) | P2 | G | [ ] |
+| U.4 | Lazy chunks: prefetch the sign-in / dashboard chunks on idle (or on link hover) so first navigation doesn't wait on a network round trip | P3 | C | [ ] |
+| U.5 | Branded loading: the session spinner (`Loading the console`) shows before the academy theme loads — show the academy logo / brand colour once `/bootstrap` answers (ties to 3.6, 3.7) | P3 | C | [ ] |
+| U.6 | 10 pages still render `ComingSoon` / `PlannedModulePage` — each either gets its screen (spec 051 phases) or is hidden from the sidebar for the plan/module that lacks it | P2 | C | [ ] |
+| U.7 | Empty states: every list has an illustrated empty state with a primary action (audit pages that show a bare "No results") | P2 | G | [ ] |
+| U.8 | Error states: a failed query shows the `ApiError` message + Retry inline instead of an endless skeleton (audit queries with no `isError` branch) | P1 | G | [ ] |
+| U.9 | Mobile web (≤ 640 px): tables scroll horizontally inside their card, sheets go full height, sidebar becomes a drawer — smoke each top-level page at 375 px | P2 | C | [ ] |
+| U.10 | RTL pass (Arabic): icons that point (arrows, chevrons) mirror, number/date alignment, sidebar collapse side — screenshot every top-level page in `ar` | P2 | C | [ ] |
+| U.11 | Dark mode pass: contrast of muted text, chart colours and table row hover on every top-level page | P3 | C | [ ] |
+| U.12 | Earlier feedback, done — keep as regression checks: sidebar spacing / user menu / collapse (#47), button spinners (#48, see 3.11), table row corners, searchable dropdowns, unsaved-change prompt on sheets, Arabic brand fonts, help popovers (#59) | — | C | [x] |
+
 ### Mobile
 
 | # | Task | P | Owner | Status |

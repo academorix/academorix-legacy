@@ -80,7 +80,11 @@ function ConfiguredRoot() {
 
 function FullScreenSpinner({ label }: { label: string }) {
   return (
-    <div aria-busy="true" className="grid min-h-dvh place-items-center bg-background" role="status">
+    <div
+      aria-busy="true"
+      className="loading-delayed grid min-h-dvh place-items-center bg-background"
+      role="status"
+    >
       <Spinner aria-label={label} />
     </div>
   );
@@ -150,19 +154,33 @@ export function OnboardingGate() {
 
 export function PageSkeleton() {
   return (
-    <div className="space-y-6">
+    <div className="loading-delayed space-y-6">
       <div className="h-9 w-56 animate-pulse rounded-md bg-surface-secondary" />
       <RowsSkeleton label="Loading" rows={8} />
     </div>
   );
 }
 
-/** A lazily loaded page: document title, its own suspense boundary, and the overlay outlet. */
-export function RoutePage({ title, children }: { title?: string; children: ReactNode }) {
+/**
+ * A lazily loaded page: document title, its own suspense boundary, and the overlay outlet.
+ * `fullScreen` pages (auth, onboarding) have no shell, so they load behind a centred spinner,
+ * not the shell's table skeleton.
+ */
+export function RoutePage({
+  title,
+  fullScreen = false,
+  children,
+}: {
+  title?: string;
+  fullScreen?: boolean;
+  children: ReactNode;
+}) {
   return (
     <>
       {title ? <title>{`${title} · Academorix Console`}</title> : null}
-      <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+      <Suspense fallback={fullScreen ? <FullScreenSpinner label="Loading" /> : <PageSkeleton />}>
+        {children}
+      </Suspense>
       {/* Child routes (drawers, focus sheets) render over the page. */}
       <Suspense fallback={null}>
         <Outlet />

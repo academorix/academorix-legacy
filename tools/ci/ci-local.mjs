@@ -350,6 +350,23 @@ const steps = [
     },
   },
   {
+    id: "api-e2e",
+    heavy: true,
+    title: "api-e2e: inventory check + tools/scripts/api-e2e.sh (local Encore :4000, seeded)",
+    async run() {
+      run("node", ["tools/scripts/api-inventory.mjs", "--check"]);
+      await requirePorts([4000], "api-e2e starts `encore run` there");
+      unlinkEncoreApp();
+      run("tools/scripts/api-e2e.sh", [], {
+        env: {
+          CI: "1",
+          API_URL: "http://localhost:4000",
+          ACADEMORIX_DEMO_PASSWORD: randomBytes(18).toString("base64url"),
+        },
+      });
+    },
+  },
+  {
     id: "a11y-lint",
     title: "Console Accessibility Audit › a11y-lint (<img> without alt in apps/console/src)",
     async run() {

@@ -14,6 +14,9 @@ import {
 } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { useT } from "@/lib/i18n";
+import type { StatusDimension, StatusTone } from "./status-tokens";
+
+export type { StatusDimension, StatusTone };
 
 export type Lifecycle =
   | "active"
@@ -29,8 +32,6 @@ export type Lifecycle =
 export type Eligibility = "eligible" | "ineligible" | "partial" | "unknown";
 
 export type Attention = "action_required" | "review" | "warning" | "blocked";
-
-export type StatusTone = "default" | "accent" | "success" | "warning" | "danger";
 
 const LIFECYCLE_TONES: Record<Lifecycle, StatusTone> = {
   active: "success",
@@ -84,12 +85,10 @@ const ATTENTION_ICONS: Record<Attention, typeof CircleInfo> = {
   blocked: Ban,
 };
 
-export type StatusDimension = "status" | "eligibility" | "attention";
-
 /*
  * Three separate token sets (spec 056 §9), told apart by shape as well as colour:
  * status = soft fill, pill; eligibility = outlined, squarer; attention = solid fill, bold.
- * `status-tokens.ts` lists the colour pairs each set uses (pinned by status-tokens.test.ts).
+ * `status-tokens.ts` lists the colour pairs each set uses (pinned by packages/theming/test/status-contrast.test.ts).
  */
 const DIMENSION_STYLE: Record<
   StatusDimension,

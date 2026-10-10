@@ -1,4 +1,5 @@
-import type { StatusDimension, StatusTone } from "./status";
+export type StatusTone = "default" | "accent" | "success" | "warning" | "danger";
+export type StatusDimension = "status" | "eligibility" | "attention";
 
 /** A foreground/background pair of theme tokens (names as in @academorix/theming). */
 export interface TokenPair {
@@ -10,6 +11,8 @@ export interface TokenPair {
 /** The colour pairs each status dimension paints; the contrast test gates every one. */
 export function dimensionPair(dimension: StatusDimension, tone: StatusTone): TokenPair {
   if (tone === "default") {
+    // HeroUI paints .chip--default.chip--soft as default-soft-foreground (= default-foreground) on default-soft (default at 50% over the card).
+    if (dimension === "status") return { fg: "default-foreground", bg: "default-soft", min: 4.5 };
     return {
       fg: "default-foreground",
       bg: dimension === "eligibility" ? "surface" : "default",

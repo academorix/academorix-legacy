@@ -13,7 +13,11 @@ const DIMENSIONS = ["status", "eligibility", "attention"] as const;
 describe("spec 056 §9: status, eligibility, attention and toasts meet WCAG AA in both modes", () => {
   for (const mode of MODES) {
     const t = baselineTokens(mode);
-    const c = (name: string) => toOklch(t[name as keyof typeof t]);
+    // HeroUI derives default-soft as 50% default over the card; every other name is a theme token.
+    const c = (name: string) =>
+      name === "default-soft"
+        ? mixOklab(toOklch(t.default), 50, toOklch(t.surface), 50)
+        : toOklch(t[name as keyof typeof t]);
     const ratio = (fg: string, bg: string) => contrastRatio(c(fg), c(bg), c("background"));
 
     for (const dimension of DIMENSIONS) {

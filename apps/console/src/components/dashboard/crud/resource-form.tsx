@@ -197,7 +197,7 @@ export function Field<V extends FormValues>({
         error={error}
         field={f as unknown as FieldDef<any>}
         slots={{
-          // Every select / multiselect is a ComboBox (pickers/): type to filter, sections, chips.
+          // Every select / multiselect is a picker (pickers/): select-style trigger, search in the popover for long lists, sections, chips.
           select: ({ options }) => (
             <EnumCombobox
               description={f.description}

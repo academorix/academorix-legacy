@@ -1,9 +1,10 @@
+import { useMe } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
 import { ArrowLeft, ClockArrowRotateLeft, TriangleExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useTrack } from "@academorix/analytics/react";
 import { clsx } from "clsx";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Field, validateField } from "../crud/resource-form";
 import { ScopeNames } from "../tenancy/scope-picker";
@@ -26,6 +27,14 @@ import { formatDate } from "../format";
 import { FieldHelp } from "../help/field-help";
 import { isPlanLimitFailure, isReadOnlyFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { describeError } from "../refine/http-error";
+import {
+  browserDraftStorage,
+  draftOwner,
+  draftStorageKey,
+  dropLegacyDraft,
+  readDraft,
+  writeDraft,
+} from "./flow-draft";
 import type { CreateFlowDefinition, FlowStep, FlowValues, SummaryRow } from "./types";
 
 /*
@@ -59,27 +68,6 @@ export interface CreateFlowProps<V extends FlowValues, D> {
   secondary?: readonly DrawerAction[];
   /** Header subtitle override (e.g. the record being edited). */
   subtitle?: ReactNode;
-}
-
-// --- draft -------------------------------------------------------------------------
-
-const DRAFT_PREFIX = "academorix.draft.";
-
-function readDraft<V>(key: string): V | null {
-  try {
-    const raw = window.localStorage.getItem(DRAFT_PREFIX + key);
-    return raw ? (JSON.parse(raw) as V) : null;
-  } catch {
-    return null;
-  }
-}
-function writeDraft(key: string, values: unknown | null) {
-  try {
-    if (values === null) window.localStorage.removeItem(DRAFT_PREFIX + key);
-    else window.localStorage.setItem(DRAFT_PREFIX + key, JSON.stringify(values));
-  } catch {
-    /* storage blocked: the flow works, it just won't resume */
-  }
 }
 
 // --- review formatting ---------------------------------------------------------------
@@ -137,26 +125,43 @@ function FlowBody<V extends FlowValues, D>({
   onDone,
   secondary,
   subtitle,
-}: CreateFlowProps<V, D> & { mode: FlowMode; data: D }) {
+  owner,
+}: CreateFlowProps<V, D> & { mode: FlowMode; data: D; owner: string | null }) {
   const layer = useOverlayLayer();
   const routeOverlay = useOptionalRouteOverlay();
   const route = mode.kind === "route" ? routeOverlay : null;
   const action = flow.action ?? "create";
   const useDraft = flow.draft ?? action === "create";
-  const draftKey = draftScope ? `${flow.id}.${draftScope}` : flow.id;
-
-  // Frozen at open: a background refetch must not move the "unchanged" baseline.
-  const [initial] = useState(() => flow.initialValues(data));
-  const [restored] = useState(() => (useDraft ? readDraft<V>(draftKey) : null));
-  const [values, setValues] = useState<V>(() => (restored ? { ...initial, ...restored } : initial));
-  const [showRestored, setShowRestored] = useState(Boolean(restored));
+  // One academy × one user (null until both are known: no draft is read or written then).
+  const draftKey = useDraft ? draftStorageKey(owner, flow.id, draftScope) : null;
+  const storage = useMemo(() => browserDraftStorage(), []);
 
   const steps = useMemo(() => {
     const all: FlowStep<V, D>[] = [...flow.steps];
     if (flow.review) all.push({ id: "review", title: "Review" });
     return all;
   }, [flow]);
-  const [index, setIndex] = useState(0);
+
+  // Frozen at open: a background refetch must not move the "unchanged" baseline.
+  const [initial] = useState(() => flow.initialValues(data));
+  const [restored] = useState(() => {
+    if (!useDraft) return null;
+    dropLegacyDraft(storage, flow.id, draftScope);
+    const draft = readDraft<V>(storage, draftKey, steps.length);
+    if (!draft) return null;
+    // Restored values sit over today's initial values (a field added since keeps its default).
+    const merged = { ...initial, ...draft.values };
+    // Nothing typed and still on step one: nothing to pick up.
+    const changed = JSON.stringify(merged) !== JSON.stringify(initial);
+    return changed || draft.stepIndex > 0 ? { ...draft, values: merged } : null;
+  });
+  const [values, setValues] = useState<V>(() => restored?.values ?? initial);
+  const [showRestored, setShowRestored] = useState(Boolean(restored));
+
+  const freshStatus = () =>
+    steps.map((_, i): ProgressStatus => (i === 0 ? "in-progress" : "not-started"));
+  // Resume on the step they were on, with the steps they had passed marked complete.
+  const [index, setIndex] = useState(() => restored?.stepIndex ?? 0);
   // Analytics: step start / complete / error and the submit outcome — ids and field NAMES only.
   const track = useTrack();
   const stepIds = { form_id: flow.id, step_id: steps[index]?.id ?? "", step_index: index };
@@ -167,9 +172,19 @@ function FlowBody<V extends FlowValues, D>({
       step_index: index,
     });
   }, [track, flow.id, steps, index]);
-  const [status, setStatus] = useState<ProgressStatus[]>(() =>
-    steps.map((_, i) => (i === 0 ? "in-progress" : "not-started")),
-  );
+  const [status, setStatus] = useState<ProgressStatus[]>(() => {
+    if (!restored) return freshStatus();
+    const completed = new Set(restored.completed);
+    return steps.map((_, i) =>
+      i === restored.stepIndex
+        ? "in-progress"
+        : completed.has(i)
+          ? "completed"
+          : i < restored.stepIndex
+            ? "in-progress"
+            : "not-started",
+    );
+  });
   const [submitted, setSubmitted] = useState<ReadonlySet<number>>(new Set());
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -181,12 +196,42 @@ function FlowBody<V extends FlowValues, D>({
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   const done = useRef(false);
 
-  // The local draft: kept while editing, cleared on success or "Start over".
+  // The local draft: kept while editing (values, the current step, the steps passed),
+  // cleared on success or "Start over". Writes are debounced; the pending one is flushed
+  // when the page is hidden or unloads and when the flow closes, so a refresh straight
+  // after typing keeps the last edit.
+  const pending = useRef<(() => void) | null>(null);
+  const flush = useCallback(() => {
+    const write = pending.current;
+    pending.current = null;
+    write?.();
+  }, []);
   useEffect(() => {
-    if (done.current || !useDraft) return;
-    const t = setTimeout(() => writeDraft(draftKey, dirty ? values : null), 250);
+    if (done.current || !draftKey) return;
+    const completed = status.flatMap((s, i) => (s === "completed" ? [i] : []));
+    // Worth keeping once something was typed or a step was passed.
+    const keep = dirty || index > 0;
+    pending.current = () =>
+      writeDraft(storage, draftKey, keep ? { values, stepIndex: index, completed } : null);
+    const t = setTimeout(flush, 250);
     return () => clearTimeout(t);
-  }, [draftKey, values, dirty, useDraft]);
+  }, [draftKey, storage, values, dirty, index, status, flush]);
+  useEffect(() => {
+    if (!draftKey) return;
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", flush);
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("beforeunload", flush);
+      document.removeEventListener("visibilitychange", onHidden);
+      // Closing the flow keeps the draft for next time — unless it was just submitted.
+      if (!done.current) flush();
+    };
+  }, [draftKey, flush]);
 
   const step = steps[index]!;
   const isReview = flow.review && index === steps.length - 1;
@@ -225,7 +270,8 @@ function FlowBody<V extends FlowValues, D>({
       const result = await onSubmit(values);
       track("form_submitted", { form_id: flow.id });
       done.current = true;
-      writeDraft(draftKey, null);
+      pending.current = null;
+      writeDraft(storage, draftKey, null);
       onDone?.(values);
       if (route) route.handleSuccess(result?.to);
       else layer.forceClose();
@@ -337,10 +383,11 @@ function FlowBody<V extends FlowValues, D>({
               variant="ghost"
               onPress={() => {
                 setValues(initial);
-                writeDraft(draftKey, null);
+                pending.current = null;
+                writeDraft(storage, draftKey, null);
                 setShowRestored(false);
                 setSubmitted(new Set());
-                setStatus(steps.map((_, i) => (i === 0 ? "in-progress" : "not-started")));
+                setStatus(freshStatus());
                 setIndex(0);
               }}
             >
@@ -486,11 +533,14 @@ function Review<V extends FlowValues, D>({
  */
 export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>) {
   const mode = props.mode ?? { kind: "route" };
+  // Drafts belong to one academy × one user; wait for the session so the right one is read.
+  const me = useMe();
+  const owner = draftOwner(me.data?.activeTenantId, me.data?.user.id);
   const body =
-    props.data === undefined ? (
+    props.data === undefined || (me.isLoading && !me.data) ? (
       <FlowLoading title={props.flow.title} />
     ) : (
-      <FlowBody {...props} data={props.data} mode={mode} />
+      <FlowBody key={owner ?? ""} {...props} data={props.data} mode={mode} owner={owner} />
     );
   if (mode.kind === "stacked")
     return props.flow.tier === "focus" ? (

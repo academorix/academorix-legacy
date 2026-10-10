@@ -1,0 +1,191 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+
+import { useRealtime } from "./collaboration";
+
+/*
+ * Live tables. The server's `/live/changes` feed says "resource X, id Y changed" (ids only,
+ * already filtered to the caller's tenant and granted scopes); this maps the resource to the
+ * react-query key prefixes that show it and invalidates them, debounced. react-query refetches
+ * only the queries on screen and marks the rest stale, so every list built on these hooks
+ * updates without per-table work.
+ *
+ *   useLiveInvalidation(tenantId)   mount once, inside the signed-in app (null = off)
+ *
+ * Without a realtime connection (fixture builds, tests) it does nothing.
+ */
+
+/** Query-key prefixes to refresh, per resource key of `record-changed` v1 (services/live). */
+export type LiveResourceKeys = Readonly<Record<string, readonly (readonly string[])[]>>;
+
+export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
+  athlete: [
+    ["admin", "athletes"],
+    ["admin", "athletePage"],
+    ["admin", "athlete"],
+    ["admin", "households"],
+    ["admin", "overview"],
+    ["athlete"],
+    ["family"],
+    ["rosters"],
+    ["data"],
+  ],
+  event: [
+    ["schedule", "board"],
+    ["events"],
+    ["event"],
+    ["admin", "events"],
+    ["admin", "overview"],
+    ["coachToday"],
+    ["team"],
+    ["data"],
+  ],
+  season: [
+    ["admin", "seasons"],
+    ["admin", "season"],
+    ["admin", "structure"],
+    ["admin", "rollover"],
+    ["tenant"],
+    ["tenancy"],
+    ["rosters"],
+    ["data"],
+  ],
+  scope: [
+    ["tenancy"],
+    ["tenant"],
+    ["regions"],
+    ["admin", "structure"],
+    ["admin", "overview"],
+    ["data"],
+  ],
+  team: [
+    ["admin", "teams"],
+    ["admin", "structure"],
+    ["team"],
+    ["myTeams"],
+    ["rosters"],
+    ["tenancy"],
+    ["data"],
+  ],
+};
+
+/** The distinct key prefixes for `resources` (unknown resources contribute nothing). */
+export function liveKeysFor(
+  resources: Iterable<string>,
+  map: LiveResourceKeys = LIVE_RESOURCE_KEYS,
+): string[][] {
+  const seen = new Map<string, string[]>();
+  for (const r of resources) {
+    if (!Object.hasOwn(map, r)) continue;
+    for (const k of map[r]!) {
+      const id = JSON.stringify(k);
+      if (!seen.has(id)) seen.set(id, [...k]);
+    }
+  }
+  return [...seen.values()];
+}
+
+export interface InvalidationBatcher {
+  /** One resource changed. */
+  add(resource: string): void;
+  /** Everything the map knows may have changed (after a reconnect). */
+  addAll(): void;
+  /** Drop anything pending and stop. */
+  dispose(): void;
+}
+
+export interface BatcherOptions {
+  flush(keys: string[][]): void;
+  map?: LiveResourceKeys;
+  /** Quiet period before a flush. */
+  delayMs?: number;
+  /** A burst never holds a flush back longer than this. */
+  maxWaitMs?: number;
+  setTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (t: unknown) => void;
+  now?: () => number;
+}
+
+/**
+ * Collects changed resources and flushes their key prefixes once the burst is quiet for
+ * `delayMs` (default 400 ms), or at the latest `maxWaitMs` (2 s) after the first change.
+ */
+export function createInvalidationBatcher(o: BatcherOptions): InvalidationBatcher {
+  const map = o.map ?? LIVE_RESOURCE_KEYS;
+  const delay = o.delayMs ?? 400;
+  const maxWait = o.maxWaitMs ?? 2_000;
+  const set = o.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
+  const clear = o.clearTimer ?? ((t) => clearTimeout(t as ReturnType<typeof setTimeout>));
+  const now = o.now ?? Date.now;
+  const pending = new Set<string>();
+  let timer: unknown = null;
+  let burstStart = 0;
+  let disposed = false;
+
+  const flush = () => {
+    timer = null;
+    const keys = liveKeysFor(pending, map);
+    pending.clear();
+    if (keys.length) o.flush(keys);
+  };
+  // Each change restarts the quiet period, but never past `maxWait` from the burst's first.
+  const arm = () => {
+    const t = now();
+    if (timer === null) burstStart = t;
+    else clear(timer);
+    timer = set(flush, Math.max(0, Math.min(delay, burstStart + maxWait - t)));
+  };
+
+  return {
+    add(resource) {
+      if (disposed || !Object.hasOwn(map, resource)) return;
+      pending.add(resource);
+      arm();
+    },
+    addAll() {
+      if (disposed) return;
+      for (const r of Object.keys(map)) pending.add(r);
+      arm();
+    },
+    dispose() {
+      disposed = true;
+      if (timer !== null) clear(timer);
+      timer = null;
+      pending.clear();
+    },
+  };
+}
+
+/**
+ * Invalidate the queries a change touches, while `tenantId` is set and a realtime connection
+ * exists. Switching tenant reopens the feed (the server reads the tenant from the session).
+ */
+export function useLiveInvalidation(
+  tenantId: string | null | undefined,
+  map: LiveResourceKeys = LIVE_RESOURCE_KEYS,
+): void {
+  const realtime = useRealtime();
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!realtime || !tenantId) return;
+    const batcher = createInvalidationBatcher({
+      map,
+      flush: (keys) => {
+        for (const queryKey of keys) void qc.invalidateQueries({ queryKey });
+      },
+    });
+    let off: () => void = () => undefined;
+    try {
+      off = realtime.changes().subscribe({
+        change: (c) => batcher.add(c.resource),
+        reconnected: () => batcher.addAll(),
+      });
+    } catch {
+      // no live feed on this build: tables refresh on their own fetches
+    }
+    return () => {
+      off();
+      batcher.dispose();
+    };
+  }, [realtime, tenantId, qc, map]);
+}

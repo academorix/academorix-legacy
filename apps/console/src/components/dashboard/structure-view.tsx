@@ -54,6 +54,7 @@ export function StructureView() {
   return (
     <PageShell
       variant="list"
+      help="structure"
       actions={
         <>
           {pins.length ? (

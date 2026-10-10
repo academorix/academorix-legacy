@@ -37,6 +37,7 @@ export function SeasonsView() {
             "Seasons, registration windows and age cut-offs"
           )
         }
+        help="seasons"
         title="Seasons"
       />
 

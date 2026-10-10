@@ -1,6 +1,7 @@
 import type { ScopeNode } from "@academorix/domain";
 import type { ReactNode } from "react";
 
+import type { FieldHelpRef } from "../help/registry";
 import type { ModuleId } from "../nav";
 
 /*
@@ -94,6 +95,8 @@ interface FieldBase<V extends FormValues> {
   wide?: boolean;
   /** Hide (and skip validating) the field for these values — e.g. "Team" only when scope = team. */
   hidden?: (values: V) => boolean;
+  /** An ⓘ beside the label with `help.field.<flow>.<field>` — `fieldHelp(…)` from ../help. */
+  help?: FieldHelpRef;
 }
 
 export type FormField<V extends FormValues = FormValues> = FieldBase<V> &

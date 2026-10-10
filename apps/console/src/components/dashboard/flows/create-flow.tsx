@@ -24,6 +24,7 @@ import {
   type ProgressStatus,
 } from "../drawer";
 import { formatDate } from "../format";
+import { FieldHelp } from "../help/field-help";
 import { isPlanLimitFailure, isReadOnlyFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { describeError } from "../refine/http-error";
 import {
@@ -407,7 +408,10 @@ function FlowBody<V extends FlowValues, D>({
         ) : null}
 
         <div>
-          <h2 className="type-h3">{step.title}</h2>
+          <div className="flex items-center gap-1">
+            <h2 className="type-h3">{step.title}</h2>
+            {step.help ? <FieldHelp help={step.help} label={step.title} /> : null}
+          </div>
           {step.description ? (
             <p className="type-small mt-0.5 text-muted">{step.description}</p>
           ) : null}

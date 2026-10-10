@@ -72,13 +72,14 @@ it is never printed or written to a file.
 | `lint` | `pnpm lint` | — |
 | `typecheck` | `pnpm typecheck` | Encore CLI (`encore gen wrappers`) |
 | `unit` | `turbo run test --filter=!@academorix/backend` (verify › Unit Tests) | — |
-| `backend` *(heavy)* | `encore test` in `services/`, app unlinked for the step (restored after), `SEED_COVERAGE=1` (backend.yml) | Encore CLI, Docker (OrbStack) |
+| `backend` *(heavy)* | `encore test` in `services/`, then `SEED_COVERAGE=1 encore test lib/seed/coverage.test.ts` alone (it resets every table); app unlinked for the step, restored after (backend.yml). `CI_LOCAL_ENCORE_TEST="dir/file.test.ts …"` reruns just those | Encore CLI, Docker (OrbStack) |
 | `build` *(heavy)* | `pnpm build` (verify › Build) | — |
 | `bundle-size` *(heavy)* | console staging build + `pnpm budget:console` (verify › Bundle Size Budgets) | — |
 | `console-size` *(heavy)* | console production build + `pnpm budget:console` (Console Bundle Size Check) | — |
 | `e2e-landing` *(heavy)* | `pnpm e2e:landing` (`next build` + `next start` on **:4100**) | port 4100 free |
 | `lighthouse` *(heavy)* | web build + `lhci autorun` (`next start` :4100); the report stays in `.cache/ci-local/lhci` (CI uploads to temporary public storage) | port 4100 free |
 | `e2e-console` *(heavy)* | `encore run` on **:4000** + `seed:dev`, then `pnpm e2e:console` and the axe scan `--project=console console/a11y.spec.ts` (verify › E2E Console, Accessibility Audit; Console Accessibility Audit) | Encore CLI, Docker, ports 4000 + 4200 free |
+| `api-e2e` *(heavy)* | `api-inventory.mjs --check`, then `tools/scripts/api-e2e.sh` (starts `encore run` on :4000, seeds, runs the generated API sweeps) (api-e2e.yml) | Encore CLI, Docker, port 4000 free |
 | `a11y-lint` | `<img>` without `alt` in `apps/console/src` (warns, like the workflow) | — |
 
 ```bash

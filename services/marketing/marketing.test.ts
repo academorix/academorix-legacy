@@ -608,7 +608,18 @@ describe("automations (S.2: joins audience → wait → message)", () => {
     expect(waiting.enrolled).toBe(1);
     expect(waiting.waiting).toBe(1);
 
-    const t2 = new Date(t1.getTime() + 86_400_000 + 60_000);
+    // A longer wait re-times people still waiting: a day later nothing has gone out.
+    await marketing.updateAutomation(
+      { idempotencyKey: idem(), automationId: draftA.id, delayDays: 2 },
+      { authData: W.owner },
+    );
+    await dispatchTenant(W.tenantId, new Date(t1.getTime() + 86_400_000 + 60_000));
+    const stillWaiting = (await marketing.automations({ authData: W.owner })).items.find(
+      (x) => x.id === draftA.id,
+    )!;
+    expect(stillWaiting.waiting).toBe(1);
+
+    const t2 = new Date(t1.getTime() + 2 * 86_400_000 + 60_000);
     await dispatchTenant(W.tenantId, t2);
     await dispatchTenant(W.tenantId, t2); // re-run: no second message
     const done = await until(

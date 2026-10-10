@@ -17,7 +17,7 @@ import {
   type MarketingContent,
 } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
-import { Input, Label, NumberField, TextField, Description } from "@heroui/react";
+import { Button, Description, Input, Label, NumberField, TextField } from "@heroui/react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -104,6 +104,7 @@ function AutomationEditor({
   const [delayDays, setDelayDays] = useState(initial.delayDays);
   const [channels, setChannels] = useState<MarketingChannel[]>(initial.channels);
   const [content, setContent] = useState<MarketingContent>(initial.content);
+  const [confirmArchive, setConfirmArchive] = useState(false);
 
   const editable = existing ? existing.can.edit : true;
   const pending = create.isPending || update.isPending || setStatus.isPending;
@@ -183,16 +184,6 @@ function AutomationEditor({
           },
         ]
       : []),
-    ...(can.archive
-      ? [
-          {
-            label: t("marketing.automation.archive"),
-            variant: "danger-soft" as const,
-            onPress: () => void switchTo("archived"),
-            isDisabled: pending,
-          },
-        ]
-      : []),
   ];
 
   const audienceOptions = (audiences.data?.items ?? []).map((a) => ({ id: a.id, label: a.name }));
@@ -212,6 +203,18 @@ function AutomationEditor({
             }
           : undefined
       }
+      footerStart={
+        // Archive is final and cancels queued messages: it sits apart and asks first.
+        can.archive && !confirmArchive ? (
+          <Button
+            isDisabled={pending}
+            variant="danger-soft"
+            onPress={() => setConfirmArchive(true)}
+          >
+            {t("marketing.automation.archive")}
+          </Button>
+        ) : null
+      }
       secondary={secondary}
       subtitle={t("marketing.automation.editorSubtitle")}
       title={existing ? existing.name : t("marketing.automation.new")}
@@ -224,6 +227,37 @@ function AutomationEditor({
           if (valid && !pending && editable) void save();
         }}
       >
+        {confirmArchive ? (
+          <div
+            aria-label={t("marketing.automation.archiveConfirmTitle")}
+            className="flex flex-wrap items-center gap-3 rounded-md border border-danger bg-danger-soft px-4 py-3 text-danger-soft-foreground"
+            role="alertdialog"
+          >
+            <p className="min-w-0 flex-1 text-sm">{t("marketing.automation.archiveConfirm")}</p>
+            {/* Focus moves here when the footer button that opened it goes away. */}
+            <Button
+              autoFocus
+              size="sm"
+              variant="secondary"
+              onPress={() => setConfirmArchive(false)}
+            >
+              {t("marketing.automation.keep")}
+            </Button>
+            <Button
+              isPending={setStatus.isPending}
+              size="sm"
+              variant="danger"
+              onPress={() => void switchTo("archived")}
+            >
+              {t("marketing.automation.archiveConfirmAction")}
+            </Button>
+          </div>
+        ) : null}
+        {existing?.status === "paused" ? (
+          <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">
+            {t("marketing.automation.pausedNote")}
+          </p>
+        ) : null}
         {existing ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Metric label={t("marketing.automation.enrolled")} value={n(existing.enrolled)} />

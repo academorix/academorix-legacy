@@ -707,6 +707,7 @@ async function runAutomations(tenantId: string, now: Date): Promise<void> {
         now,
       );
       const at = nextAllowedSendAt(now, settings);
+      const reached = new Set<string>();
       for (const p of pairs) {
         const capped = !underFrequencyCap(
           recent.get(`${p.recipient.userId}:${p.channel}`) ?? [],
@@ -729,13 +730,19 @@ async function runAutomations(tenantId: string, now: Date): Promise<void> {
             at.toISOString(),
           ],
         );
+        // Only a send that will go out counts: someone capped on every channel is 'skipped'.
+        if (!capped) reached.add(fromPublicId("user", p.recipient.userId));
       }
-      const reached = [...new Set(pairs.map((p) => fromPublicId("user", p.recipient.userId)))];
       await em.execute(
         `UPDATE automation_enrolments
             SET state = CASE WHEN user_id = ANY(?::uuid[]) THEN 'sent' ELSE 'skipped' END
           WHERE tenant_id = ?::uuid AND automation_id = ? AND user_id = ANY(?::uuid[])`,
-        [`{${reached.join(",")}}`, tid(em), a.id, `{${dueRows.map((r) => r.user_id).join(",")}}`],
+        [
+          `{${[...reached].join(",")}}`,
+          tid(em),
+          a.id,
+          `{${dueRows.map((r) => r.user_id).join(",")}}`,
+        ],
       );
     }
   });

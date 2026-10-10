@@ -229,8 +229,8 @@ interface AutomationPatchWire extends Idem, Partial<AutomationFields> {
 }
 
 /**
- * `PATCH /marketing/automations/:automationId` — edits apply to messages not yet handed over.
- * A new audience is looked at afresh: the people already in it are recorded, not messaged.
+ * `PATCH /marketing/automations/:automationId` — edits apply to messages not yet handed over;
+ * a new wait re-times people still waiting (from when they joined). A new audience is looked at afresh: the people already in it are recorded, not messaged.
  */
 export const updateAutomation = api(
   { expose: true, auth: true, method: "PATCH", path: "/marketing/automations/:automationId" },
@@ -274,6 +274,14 @@ export const updateAutomation = api(
                 tid(em),
               ],
             );
+            // A new wait re-times everyone still waiting, counted from when they joined.
+            if (f.delayDays !== cur.delay_days)
+              await em.execute(
+                `UPDATE automation_enrolments
+                    SET due_at = enrolled_at + ?::int * interval '1 day'
+                  WHERE tenant_id = ?::uuid AND automation_id = ? AND state = 'waiting'`,
+                [f.delayDays, tid(em), cur.id],
+              );
             await recordAudit(a, a.tenantID, {
               action: "marketing_automation.saved",
               scopePath: rootOf(a),

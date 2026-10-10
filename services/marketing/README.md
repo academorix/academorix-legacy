@@ -35,8 +35,13 @@ each active automation's audience at most every 5 minutes: the first look record
 there (`automation_enrolments.state = existing`, never messaged); anyone seen later is enrolled
 `waiting` and, once due, gets one send per channel through the same `sends` pipeline
 (`campaign_id` = the automation, `occurrence = 'automation'`), so consent, the CRM blocker, quiet
-hours and the frequency cap apply, and a person is messaged at most once per automation. Pausing
-holds queued sends; archiving skips them. Changing the audience looks at the new one afresh.
+hours and the frequency cap apply, and a person is messaged at most once per automation; someone
+held back by the frequency cap on every channel is enrolled `skipped`, not `sent`. Pausing enrols
+nobody and hands nothing over: queued sends and people still waiting go out after it is switched
+back on (late, by design — the message was already promised), and people who joined while it was
+paused are enrolled then. Archiving skips queued sends and is final. Changing the wait re-times
+everyone still waiting (`due_at = enrolled_at + new wait`). Changing the audience looks at the new
+one afresh.
 
 ## Endpoints
 

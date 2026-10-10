@@ -31,7 +31,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
         <Label>{label}</Label>
         {hint ? <Description>{hint}</Description> : null}
       </div>
-      <div className="max-w-full overflow-x-auto">{children}</div>
+      <div className="max-w-full">{children}</div>
     </div>
   );
 }
@@ -138,16 +138,13 @@ export function PreferencesDrawer({
             />
           </Row>
           <Row label={t("setting.appearance.locale")}>
-            <ViewSegment<AcademorixLocale>
-              ariaLabel={t("setting.appearance.locale")}
-              options={languages.map((l) => ({
-                id: l.code as AcademorixLocale,
-                label: <span lang={l.pseudo ? undefined : l.code}>{l.nativeLabel}</span>,
-                textValue: l.nativeLabel,
-              }))}
-              size="sm"
+            <EnumCombobox
+              className="w-full"
+              hideLabel
+              label={t("setting.appearance.locale")}
+              options={languages.map((l) => ({ id: l.code, label: l.nativeLabel }))}
               value={locale}
-              onChange={(v) => setLocale(v)}
+              onChange={(id) => id && setLocale(id as AcademorixLocale)}
             />
           </Row>
           <Row label={t("setting.appearance.digits")}>
@@ -163,15 +160,16 @@ export function PreferencesDrawer({
             />
           </Row>
           <Row label={t("setting.locale.dateFormat")}>
-            <ViewSegment<DateFormat>
-              ariaLabel={t("setting.locale.dateFormat")}
+            <EnumCombobox
+              className="w-full"
+              hideLabel
+              label={t("setting.locale.dateFormat")}
               options={(["locale", "dmy", "mdy", "ymd"] as const).map((id) => ({
                 id,
                 label: opt(`setting.option.dateFormat.${id}`, id),
               }))}
-              size="sm"
               value={prefs.dateFormat}
-              onChange={(v) => setPreference("dateFormat", v)}
+              onChange={(v) => setPreference("dateFormat", (v ?? "locale") as DateFormat)}
             />
           </Row>
           <Row label={t("setting.locale.timeFormat")}>

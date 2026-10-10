@@ -33,6 +33,7 @@ import {
   OPEN_PREFERENCES_EVENT,
   PreferencesDrawer,
   resolveSidebarOpen,
+  type SidebarMode,
   usePreferences,
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
@@ -49,6 +50,7 @@ import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 
 import { AssistantPanel, useAssistant } from "./assistant";
 import { useMediaQuery } from "./crud/use-media-query";
+import { OverlaySheet, ResourceDrawer } from "./drawer";
 import {
   MODULES,
   NAV,
@@ -492,7 +494,8 @@ function AssistantButton({ wide }: { wide: boolean }) {
 
 /** The account menu: account things only (spec 056 §2). Language and display choices live in
  * the header language switcher and the Preferences drawer. */
-function UserMenu() {
+function UserMenu({ phone }: { phone: boolean }) {
+  const [sheetOpen, setSheetOpen] = useState(false);
   const { me, signOut } = useConsoleSession();
   const navigate = useNavigate();
   const t = useT();
@@ -502,65 +505,130 @@ function UserMenu() {
   const operator = support?.operator === true && !support.actingFor;
   if (!me) return null;
   const name = fullName(me.user);
+  const run = (key: string) => {
+    if (key === "preferences") window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
+    if (key === "profile") void navigate("/me");
+    if (key === "operator") void navigate("/operator");
+    if (key === "privacy") openPrivacyChoices();
+    if (key === "sign-out") void signOut().then(() => navigate("/signed-out", { replace: true }));
+  };
+  const entries = [
+    {
+      id: "profile",
+      label: t("console.shell.myProfile"),
+      icon: <Person aria-hidden className="size-4" />,
+    },
+    {
+      id: "preferences",
+      label: t("console.prefs.title"),
+      icon: <Sliders aria-hidden className="size-4" />,
+    },
+    {
+      id: "privacy",
+      label: t("console.shell.privacyChoices"),
+      icon: <Shield aria-hidden className="size-4" />,
+    },
+    ...(operator
+      ? [
+          {
+            id: "operator",
+            label: t("support.operator.title"),
+            icon: <ShieldKeyhole aria-hidden className="size-4" />,
+          },
+        ]
+      : []),
+    {
+      id: "sign-out",
+      label: t("console.shell.signOut"),
+      icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
+    },
+  ];
+  const trigger = (
+    <Button
+      aria-label={t("console.shell.accountOf", { name })}
+      className="h-11 min-w-11 gap-2 px-1.5 sm:h-9 sm:min-w-9"
+      size="sm"
+      variant="ghost"
+      onPress={phone ? () => setSheetOpen(true) : undefined}
+    >
+      <InitialsAvatar className="size-7" text={initials(me.user)} />
+      <span className="hidden text-start lg:block">
+        <span className="block text-sm leading-tight font-semibold">{name}</span>
+        <span className="block text-xs leading-tight text-muted">
+          {me.consoleRole
+            ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
+            : ""}
+        </span>
+      </span>
+    </Button>
+  );
+  // Phones get a bottom sheet instead of a popover (spec 056 §2).
+  if (phone)
+    return (
+      <>
+        {trigger}
+        <OverlaySheet
+          ariaLabel={t("console.shell.account")}
+          isOpen={sheetOpen}
+          size="sm"
+          onOpenChange={setSheetOpen}
+        >
+          <ResourceDrawer hideCancel subtitle={me.user.email} title={name}>
+            <ul className="flex flex-col gap-1">
+              {entries.map((e) => (
+                <li key={e.id}>
+                  <Button
+                    className={`h-11 w-full justify-start gap-3 ${e.id === "sign-out" ? "text-danger" : ""}`}
+                    variant="ghost"
+                    onPress={() => {
+                      setSheetOpen(false);
+                      run(e.id);
+                    }}
+                  >
+                    {e.icon}
+                    {e.label}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </ResourceDrawer>
+        </OverlaySheet>
+      </>
+    );
   return (
     <Dropdown>
-      <Button
-        aria-label={t("console.shell.accountOf", { name })}
-        className="h-11 min-w-11 gap-2 px-1.5 sm:h-9 sm:min-w-9"
-        size="sm"
-        variant="ghost"
-      >
-        <InitialsAvatar className="size-7" text={initials(me.user)} />
-        <span className="hidden text-start lg:block">
-          <span className="block text-sm leading-tight font-semibold">{name}</span>
-          <span className="block text-xs leading-tight text-muted">
-            {me.consoleRole
-              ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
-              : ""}
-          </span>
-        </span>
-      </Button>
+      {trigger}
       <Dropdown.Popover placement="bottom end">
         <div className="px-3 pt-2 pb-1">
           <p className="text-sm font-semibold">{name}</p>
           <p className="text-xs text-muted">{me.user.email}</p>
         </div>
-        <Dropdown.Menu
-          aria-label={t("console.shell.account")}
-          onAction={(key) => {
-            if (key === "preferences") window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
-            if (key === "profile") void navigate("/me");
-            if (key === "operator") void navigate("/operator");
-            if (key === "privacy") openPrivacyChoices();
-            if (key === "sign-out")
-              void signOut().then(() => navigate("/signed-out", { replace: true }));
-          }}
-        >
+        <Dropdown.Menu aria-label={t("console.shell.account")} onAction={(key) => run(String(key))}>
           <Dropdown.Section>
-            <Dropdown.Item id="profile" textValue={t("console.shell.myProfile")}>
-              <Person aria-hidden className="size-4" />
-              <Label>{t("console.shell.myProfile")}</Label>
-            </Dropdown.Item>
-            <Dropdown.Item id="preferences" textValue={t("console.prefs.title")}>
-              <Sliders aria-hidden className="size-4" />
-              <Label>{t("console.prefs.title")}</Label>
-            </Dropdown.Item>
-            <Dropdown.Item id="privacy" textValue={t("console.shell.privacyChoices")}>
-              <Shield aria-hidden className="size-4" />
-              <Label>{t("console.shell.privacyChoices")}</Label>
-            </Dropdown.Item>
+            {entries
+              .filter((e) => e.id !== "sign-out" && e.id !== "operator")
+              .map((e) => (
+                <Dropdown.Item key={e.id} id={e.id} textValue={e.label}>
+                  {e.icon}
+                  <Label>{e.label}</Label>
+                </Dropdown.Item>
+              ))}
           </Dropdown.Section>
           {operator ? (
             <Dropdown.Section>
-              <Dropdown.Item id="operator" textValue={t("support.operator.title")}>
-                <ShieldKeyhole aria-hidden className="size-4" />
-                <Label>{t("support.operator.title")}</Label>
-              </Dropdown.Item>
+              {entries
+                .filter((e) => e.id === "operator")
+                .map((e) => (
+                  <Dropdown.Item key={e.id} id={e.id} textValue={e.label}>
+                    {e.icon}
+                    <Label>{e.label}</Label>
+                  </Dropdown.Item>
+                ))}
             </Dropdown.Section>
           ) : null}
           <Dropdown.Section>
             <Dropdown.Item id="sign-out" textValue={t("console.shell.signOut")} variant="danger">
-              <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+              {entries[entries.length - 1]!.icon}
               <Label>{t("console.shell.signOut")}</Label>
             </Dropdown.Item>
           </Dropdown.Section>
@@ -611,10 +679,15 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   // Sidebar mode (spec 056 §2): expanded / collapsed are the person's choice; auto folds the
   // sidebar to its icon rail below 1280px. Settings and a page's Focus rail it regardless.
   const xl = useMediaQuery("(min-width: 1280px)");
-  const { prefs, setPreference } = usePreferences();
-  const sidebarOpen = resolveSidebarOpen(prefs.sidebar, xl);
-  const toggleSidebar = () => setPreference("sidebar", sidebarOpen ? "collapsed" : "expanded");
-  const railed = wide && (inSettings || layout.focus || !sidebarOpen);
+  const { prefs } = usePreferences();
+  // The header toggle is a session-only override: it never overwrites the stored mode (so Auto
+  // keeps folding at < 1280px); picking a mode in Preferences clears it.
+  const [override, setOverride] = useState<{ open: boolean; mode: SidebarMode } | null>(null);
+  const sidebarOpen =
+    override?.mode === prefs.sidebar ? override.open : resolveSidebarOpen(prefs.sidebar, xl);
+  const toggleSidebar = () => setOverride({ open: !sidebarOpen, mode: prefs.sidebar });
+  const sidebarForced = inSettings || layout.focus;
+  const railed = wide && (sidebarForced || !sidebarOpen);
   const [prefsOpen, setPrefsOpen] = useState(false);
   useEffect(() => {
     const open = () => setPrefsOpen(true);
@@ -686,16 +759,17 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               <div className="flex min-h-14 items-center gap-1 border-b border-separator ps-1.5 pe-1.5 sm:gap-1.5 sm:px-4">
                 <Button
                   isIconOnly
-                  aria-expanded={wide ? sidebarOpen : sheetOpen}
+                  aria-expanded={wide ? !railed : sheetOpen}
                   aria-label={
                     wide
-                      ? sidebarOpen
+                      ? !railed
                         ? t("console.shell.collapseSidebar")
                         : t("console.shell.expandSidebar")
                       : t("console.shell.openNavigation")
                   }
                   className="size-11 shrink-0 sm:size-9"
                   data-testid="sidebar-toggle"
+                  isDisabled={wide && sidebarForced}
                   size="sm"
                   variant="ghost"
                   onPress={() => (wide ? toggleSidebar() : setSheetOpen(true))}
@@ -772,7 +846,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 {/* The language switcher lives in the header (spec 056 §2); phones keep it in
                     the Preferences sheet to leave room for the title. */}
                 {sm ? <LanguageMenu /> : null}
-                <UserMenu />
+                <UserMenu phone={!sm} />
               </div>
             </div>
           }

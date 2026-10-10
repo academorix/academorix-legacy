@@ -178,7 +178,12 @@ export async function onEmailVerified(msg: EmailVerifiedV1): Promise<void> {
       status: { $in: ["waiting", "offered"] },
     }),
   }));
-  // Only a person with a child (linked or waitlisted) here is admitted; a lone pending row stays inert.
+  // Only a person with a child (linked or waitlisted) here is admitted. A verified user with
+  // none holds a dead pending row: delete it so the identity reconcile stops republishing it.
+  if (!links.length && !waiting) {
+    await identity.removePendingMembership({ userId: msg.userId, tenantId: msg.tenantId });
+    return;
+  }
   let admitted = true;
   for (const l of links)
     admitted =

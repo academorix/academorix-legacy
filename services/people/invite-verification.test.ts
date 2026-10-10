@@ -129,5 +129,7 @@ describe("guardian invite needs a verified email", () => {
       occurredAt: new Date().toISOString(),
     });
     expect(await tenantsOf()).toEqual([W.tenantId]);
+    // Positive control: the spy does see publishes, so the empty assertions above mean something.
+    expect(publishedFor(guardianUserId)).not.toEqual([]);
   });
 });

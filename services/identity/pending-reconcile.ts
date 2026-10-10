@@ -16,7 +16,7 @@ export async function reconcilePendingMemberships(): Promise<{ republished: numb
     await em.execute("select set_config('app.reconcile', 'on', true)");
     return em.execute<{ user_id: string; tenant_id: string }[]>(
       `SELECT m.user_id, m.tenant_id FROM memberships m JOIN "user" u ON u.id = m.user_id::text
-        WHERE m.status = 'pending' AND u."emailVerified" LIMIT 200`,
+        WHERE m.status = 'pending' AND u."emailVerified" ORDER BY m.created_at, m.id LIMIT 200`,
     );
   });
   let republished = 0;

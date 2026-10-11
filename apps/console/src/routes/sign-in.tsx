@@ -1,7 +1,12 @@
 import { isApiError, type DemoAccount } from "@academorix/api";
 import { useTrack } from "@academorix/analytics/react";
 import { themingKeys, useApi, useDemoAccounts } from "@academorix/api/react";
-import { isIdentityError, routeLookup, validateTenantSwitch } from "@academorix/identity";
+import {
+  isIdentityError,
+  routeLookup,
+  validateTenantSwitch,
+  type SocialProvider,
+} from "@academorix/identity";
 import { readTenantTheme } from "@academorix/theming";
 import { ArrowLeft, ArrowRight, Envelope, Fingerprint, Smartphone } from "@gravity-ui/icons";
 import { Button, Card, Checkbox, FieldError, Input, Label, Link, TextField } from "@heroui/react";
@@ -54,7 +59,14 @@ type Step =
   | { kind: "find" };
 
 type StepScreen = "email" | "workspace" | "method" | "magic_sent" | "two_factor" | "backup_code";
-type StepMethod = "password" | "passkey" | "magic_link" | "totp" | "backup_code" | "none";
+type StepMethod =
+  | "password"
+  | "passkey"
+  | "magic_link"
+  | "social"
+  | "totp"
+  | "backup_code"
+  | "none";
 
 const RESEND_AFTER_S = 30;
 
@@ -82,8 +94,20 @@ export default function SignInPage() {
   const [code, setCode] = useState("");
   const [trust, setTrust] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Better Auth returns to errorCallbackURL with ?error= when the provider denied or no account exists.
+  const returned = params.get("error");
+  const [error, setError] = useState<string | null>(
+    returned
+      ? t(
+          returned === "signup_disabled"
+            ? "auth.signIn.error.socialNoAccount"
+            : "auth.signIn.error.socialDenied",
+        )
+      : null,
+  );
   const [appOnly, setAppOnly] = useState<string | null>(null);
+  /** Social providers the server has configured (from the lookup). */
+  const [providers, setProviders] = useState<readonly SocialProvider[]>([]);
   const emailRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
 
@@ -119,6 +143,7 @@ export default function SignInPage() {
     try {
       const result = await lookupWorkspaces(address);
       const workspaces = result.workspaces;
+      setProviders(result.socialProviders.filter((p) => p === "google" || p === "apple"));
       const route = routeLookup(result, { surface: "console", hint });
       step$("email", "none", "success");
       if (route.next === "app_only" && route.firstName) setAppOnly(route.firstName);
@@ -158,7 +183,7 @@ export default function SignInPage() {
         validateTenantSwitch(me.memberships, chosen.tenantId);
       } catch (e) {
         if (!isIdentityError(e, "not_a_member")) throw e;
-        setError(`You're not a member of ${chosen.name}.`);
+        setError(t("auth.signIn.notMember", { name: chosen.name }));
         return;
       }
     }
@@ -206,7 +231,7 @@ export default function SignInPage() {
         // Spec 044, 4.3: a closed passkey prompt falls back to the method step.
         setError(t("auth.signIn.error.passkeyCancelled"));
       } else if (r.reason === "network") setError(t("auth.error.network"));
-      else if (r.reason === "no_console") setError(`${r.name} uses the mobile app.`);
+      else if (r.reason === "no_console") setError(t("auth.signIn.useMobile", { name: r.name }));
       else if (r.reason === "unknown_account") setError(t("auth.signIn.error.credentials"));
       else setError("message" in r ? r.message : t("auth.signIn.error.generic"));
       return;
@@ -230,7 +255,7 @@ export default function SignInPage() {
           : r.reason === "invalid_code"
             ? t("auth.twoFactor.invalid")
             : r.reason === "no_console"
-              ? `${r.name} uses the mobile app.`
+              ? t("auth.signIn.useMobile", { name: r.name })
               : r.reason === "network"
                 ? t("auth.error.network")
                 : t("auth.signIn.error.generic"),
@@ -254,6 +279,26 @@ export default function SignInPage() {
     } catch (e) {
       step$("method", "magic_link", "failure");
       setError(t(isNetworkFailure(e) ? "auth.error.network" : "auth.signIn.error.magicLink"));
+    }
+  }
+
+  async function signInSocial(provider: SocialProvider) {
+    setBusy(provider);
+    setError(null);
+    try {
+      const r = await identity.signInSocial({
+        provider,
+        errorCallbackURL: `${window.location.origin}/sign-in`,
+        // Back to this page with the same destination, like the magic link.
+        callbackURL: `${window.location.origin}/sign-in${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`,
+      });
+      if (r.status !== "redirect") throw new Error("no redirect");
+      step$("method", "social", "shown");
+      window.location.assign(r.url);
+    } catch (e) {
+      step$("method", "social", "failure");
+      setBusy(null);
+      setError(t(isNetworkFailure(e) ? "auth.error.network" : "auth.signIn.error.social"));
     }
   }
 
@@ -296,14 +341,14 @@ export default function SignInPage() {
   if (step.kind === "workspace")
     return frame(
       <Card className="space-y-4 p-5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="space-y-2">
+          {back({ kind: "identify" })}
           <div>
-            <h2 className="type-h3">Choose an academy</h2>
+            <h2 className="type-h3">{t("auth.signIn.chooseAcademy")}</h2>
             <p className="type-small text-muted" dir="ltr">
               {step.email}
             </p>
           </div>
-          {back({ kind: "identify" })}
         </div>
         <WorkspacePicker
           workspaces={step.workspaces}
@@ -328,7 +373,8 @@ export default function SignInPage() {
     const totp = step.factor === "totp";
     return frame(
       <Card className="space-y-5 p-5" data-testid="two-factor">
-        <div className="flex items-start justify-between gap-2">
+        <div className="space-y-3">
+          {back({ kind: "method", ...chosen })}
           <div className="min-w-0">
             <h2 className="type-h3">
               {t(totp ? "auth.twoFactor.title" : "auth.twoFactor.backupTitle")}
@@ -337,7 +383,6 @@ export default function SignInPage() {
               {t(totp ? "auth.twoFactor.body" : "auth.twoFactor.backupBody")}
             </p>
           </div>
-          {back({ kind: "method", ...chosen })}
         </div>
         <form
           noValidate
@@ -394,7 +439,12 @@ export default function SignInPage() {
     const chosen: Chosen = { email: step.email, workspace: w, workspaces: step.workspaces };
     return frame(
       <Card className="space-y-5 p-5">
-        <div className="flex items-start justify-between gap-2">
+        <div className="space-y-3">
+          {back(
+            step.workspaces.length > 1
+              ? { kind: "workspace", email: step.email, workspaces: step.workspaces }
+              : { kind: "identify" },
+          )}
           {w ? (
             <div className="flex min-w-0 items-center gap-3">
               <WorkspaceLogo size={36} workspace={w} />
@@ -412,11 +462,6 @@ export default function SignInPage() {
                 {step.email}
               </p>
             </div>
-          )}
-          {back(
-            step.workspaces.length > 1
-              ? { kind: "workspace", email: step.email, workspaces: step.workspaces }
-              : { kind: "identify" },
           )}
         </div>
 
@@ -482,6 +527,16 @@ export default function SignInPage() {
                 <Envelope aria-hidden className="size-4" />
                 {t("auth.signIn.magicLink")}
               </Button>
+              {providers.map((p) => (
+                <Button
+                  key={p}
+                  isPending={busy === p}
+                  variant="secondary"
+                  onPress={() => void signInSocial(p)}
+                >
+                  {t(p === "google" ? "auth.signIn.google" : "auth.signIn.apple")}
+                </Button>
+              ))}
             </div>
           </>
         )}
@@ -543,10 +598,9 @@ export default function SignInPage() {
             <Smartphone aria-hidden className="mt-0.5 size-5 shrink-0" />
             <p className="type-small">
               <span className="font-semibold">
-                Hi {appOnly} — this account uses the mobile app.
+                {t("auth.signIn.appOnlyTitle", { name: appOnly })}
               </span>{" "}
-              The console is for academy staff. Open Academorix on your phone to see your schedule,
-              teams and payments.
+              {t("auth.signIn.appOnlyBody")}
             </p>
           </div>
         ) : null}
@@ -654,12 +708,12 @@ function FindYourAcademy({
   const [error, setError] = useState<string | null>(null);
   return (
     <Card className="space-y-4 p-5">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="type-h3">{t("auth.signIn.findAcademy")}</h2>
+      <div className="space-y-2">
         <Button size="sm" variant="ghost" onPress={onBack}>
           <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
           {t("auth.signIn.back")}
         </Button>
+        <h2 className="type-h3">{t("auth.signIn.findAcademy")}</h2>
       </div>
       <form
         noValidate
@@ -671,10 +725,7 @@ function FindYourAcademy({
           onFind(email.trim());
         }}
       >
-        <p className="type-small text-muted">
-          Forgot your academy&apos;s address? Sign in with your work email — once you&apos;re in,
-          the console lists every academy your account belongs to.
-        </p>
+        <p className="type-small text-muted">{t("auth.signIn.findAcademyHint")}</p>
         <TextField
           fullWidth
           isInvalid={Boolean(error)}

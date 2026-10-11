@@ -5,6 +5,7 @@ import { formatMoney, REFUND_REASONS, type OrderId, type OrderStatus } from "@ac
 import { useEffect, useMemo } from "react";
 
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { CreateFlow, defineCreateFlow, type FlowMode } from "../flows";
 import { money, useCommerceLabels } from "./kit";
@@ -92,6 +93,7 @@ function RefundableNote({
 function useRefundFlow() {
   const t = useT();
   const L = useCommerceLabels();
+  const { currency: academyCurrency } = useAcademyDefaults();
   return useMemo(
     () =>
       defineCreateFlow<RefundFlowValues, RefundFlowData>({
@@ -123,7 +125,9 @@ function useRefundFlow() {
             title: t("console.commerce.refunds.flow.step"),
             fields: (d, v) => {
               const currency =
-                v.currency ?? d.orders.find((o) => o.id === v.orderId)?.total.currency ?? "AED";
+                v.currency ??
+                d.orders.find((o) => o.id === v.orderId)?.total.currency ??
+                academyCurrency;
               return [
                 ...(d.presetOrderId
                   ? []
@@ -199,7 +203,7 @@ function useRefundFlow() {
                 e.amountMinor = t("console.commerce.refunds.flow.error.atMost", {
                   amount: formatMoney({
                     amountMinor: v.refundableMinor,
-                    currency: v.currency ?? "AED",
+                    currency: v.currency ?? academyCurrency,
                   }),
                 });
               if (v.note.trim().length < 3) e.note = t("console.commerce.refunds.flow.error.note");
@@ -212,7 +216,7 @@ function useRefundFlow() {
                       label: t("console.commerce.refunds.flow.stillRefundable"),
                       value: money({
                         amountMinor: v.refundableMinor,
-                        currency: v.currency ?? "AED",
+                        currency: v.currency ?? academyCurrency,
                       }),
                     },
                   ]
@@ -220,7 +224,7 @@ function useRefundFlow() {
           },
         ],
       }),
-    [t, L],
+    [t, L, academyCurrency],
   );
 }
 

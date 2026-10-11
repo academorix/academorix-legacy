@@ -13,7 +13,7 @@ import { useChannelList, useFormatDateTime, useMayManageMarketing } from "./shar
 
 /*
  * /marketing/templates — reusable marketing copy (3.3). A row opens the editor drawer
- * (/marketing/templates/:templateId); languages written are listed (Russian is planned).
+ * (/marketing/templates/:templateId); the languages written (English, Arabic, Russian) are listed.
  */
 export function TemplatesView() {
   const t = useT();

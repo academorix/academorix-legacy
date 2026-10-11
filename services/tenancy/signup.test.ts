@@ -97,6 +97,14 @@ describe("POST /signup/academy", () => {
     });
   });
 
+  it("counts plan usage from people (athletes) and iam (staff logins) (S.68)", async () => {
+    const plan = await tenancy.academyPlan({
+      authData: authAs({ tenantID: created.tenantId, userID: founder.userId }),
+    });
+    // The founder's owner grant is the one staff login; no athletes yet.
+    expect(plan.usage).toEqual({ branches: 1, athletes: 0, staffLogins: 1 });
+  });
+
   it("makes the founder a member and the owner of the root", async () => {
     const { memberships } = await identity.myMemberships({ authData: founder.auth });
     expect(memberships.map((m) => m.tenantId)).toContain(created.tenantId);

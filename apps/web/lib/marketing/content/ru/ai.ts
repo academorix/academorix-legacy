@@ -88,8 +88,8 @@ export const STRINGS: Record<string, string> = {
     "Эти принципы действуют на каждом этапе и в каждом тарифе. Академия также может полностью отключить движок — всё остальное продолжит работать.",
   "Child data minimised: only what a request needs":
     "Минимум данных о детях: только то, что нужно для запроса",
-  "Hosted in the UAE; AI providers listed as sub-processors first":
-    "Размещение в ОАЭ; поставщики ИИ заранее указываются как субобработчики",
+  "Hosted in the EU; AI providers listed as sub-processors first":
+    "Размещение в ЕС; поставщики ИИ заранее указываются как субобработчики",
   "Never used to train third-party models":
     "Никогда не используются для обучения сторонних моделей",
   "Every use recorded in the audit log": "Каждое использование записывается в журнал аудита",

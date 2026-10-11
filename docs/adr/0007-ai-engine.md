@@ -1,0 +1,64 @@
+# 0007 — The AI engine: `services/ai` (os tier) on the Vercel AI SDK core, Bedrock by default; capabilities in `services/assistant`
+
+- Status: Accepted
+- Date: 2026-10-11
+- Deciders: the owner ("implement all" AI entry points, TASKLIST §8 row 14 / S.39, S.36, S.91)
+- Refines: `docs/AI.md` §2 (the plan). Follows Basalt ADR-0083 / ADR-0090: the engine is `os/ai` on Encore + AI SDK core + Bedrock / Anthropic as providers — no AI gateway, no Python/LangGraph, no Mastra.
+
+## Context
+
+Every AI surface shipped "coming soon": the console Assistant recorded interest only
+(`services/assistant`), and eleven mobile ✨ entry points described what they would do. The owner
+decided on 2026-10-11 to build the engine before launch rather than ship without the surfaces.
+`docs/AI.md` placed the whole engine in one product service; the module-boundary rule puts the
+reusable part (providers, keys, metering, limits, redaction, audit) below the product, where a
+second Figentra product could use it verbatim, and keeps coaches, athletes and families above it.
+
+## Decision
+
+1. **Two services, one Encore app.**
+   - `services/ai` — **os tier, product-agnostic.** `ai.generate` (internal unary) and `ai.stream`
+     (internal `streamInOut`) take a capability name, a system prompt and a prompt. They check the
+     academy's switch (`ai_settings`, off until an admin turns it on), the provider's secret, per-user
+     (20/min) and per-academy (600/h) rate limits and the optional monthly cap; redact e-mails,
+     phone / document / card numbers and IBANs; call the provider; write one `ai_usage` row and one
+     `audit.recorded` (ids + counts, never text). `GET/PUT /ai/settings` is the kill switch, provider
+     choice and cap (`settings.tenant.view` / `settings.tenant.edit`).
+   - `services/assistant` — **product tier.** The capabilities behind the entry points (coach brief,
+     player at-a-glance, session-notes draft, assessment suggestion, athlete progress, drill
+     suggestions, family weekly summary, thread summarise, thread translate) and the console chat
+     (`/assistant/chat`, `streamInOut`). Each builds its context by calling the owning services
+     through `~encore/clients` **as the caller**, copying an explicit field allow-list
+     (`services/assistant/context.ts`). `ai` never calls `assistant` back.
+2. **Vercel AI SDK core** (`ai`, `@ai-sdk/amazon-bedrock`, `@ai-sdk/anthropic`, exact versions in
+   `services/package.json`). Amazon Bedrock is the default provider (`BEDROCK_REGION`, Claude model id
+   in `services/ai/config.ts`); Anthropic is the alternative per academy. Keys are Encore secrets —
+   `BedrockApiKey`, `AnthropicApiKey` — set by a human; an unset key is a clear "not configured"
+   state naming the secret.
+3. **No special-category data reaches a model.** Context is allow-listed field by field (no medical
+   notes, injuries, safeguarding, consents, documents, contact details, exact dates of birth, register /
+   RSVP notes, attachments); safeguarding / medical record kinds are refused (`isDeniedAssistantKind`);
+   thread summaries require thread membership (oversight reads are refused). The system prompt also
+   forbids the topics.
+4. **Drafts, not writes.** Outputs are labelled AI-generated and shown as editable drafts; the person
+   copies or applies them (assessment suggestions are validated against `sport(key)` and pre-fill the
+   sheet, which the coach still saves). Nothing in the engine writes to a product record.
+5. **Tests use a deterministic fake engine**, selected only by `appMeta().environment.type === "test"`;
+   it echoes what it was sent so tests assert exactly what a provider would see. Tests need no secret.
+
+## Consequences
+
+- New vendors: Amazon Bedrock (AWS, existing account) and Anthropic as sub-processors once enabled —
+  the DPA / privacy-policy rows in `docs/AI.md` §7 apply; the DPO review (PENDING #68) stays open.
+- Residency: `BEDROCK_REGION` is `eu-west-1`, where the backend runs (OWNER-ACTIONS.md §9, decision
+  13). Claude is served there only through the EU geo cross-region inference profile
+  (`eu.anthropic.claude-sonnet-5-5`), so inference stays in EU Bedrock regions. Moving to
+  `me-central-1` follows the backend's move (`docs/AI.md` §2.8).
+- Not built yet from `docs/AI.md`: the citation verifier and Haiku check pass (§2.6), per-athlete AI
+  consent (§7.3 — needs a consent kind in `people`), drafts/feedback tables and the Sunday family batch.
+  The family summary is generated on demand for the guardian who asks, from their own children's data.
+
+## Revival trigger
+
+Revisit placement if a second product needs capabilities that are not product-specific (move them
+into `ai`), or if per-academy provider/region choice (Enterprise) needs more than `ai_settings.provider`.

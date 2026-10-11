@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, files, finance } from "~encore/clients";
 
-import { onFileUploaded } from "../files/api";
+import { onFileUploaded } from "../files/scan";
 import { careFiles } from "../files/bucket";
 import type { AuthData } from "../lib/auth-data";
 import { makeWorld, type World } from "../commerce/test-world";
@@ -215,6 +215,37 @@ describe("expenses", () => {
     await expect(
       submit(W.finance, { receipt: { ...theirs, fileId: newPublicId("file") } }),
     ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("a create never takes over another category's code; an archived vendor takes no new bills", async () => {
+    await expect(
+      finance.saveCategory(
+        { idempotencyKey: idem(), code: "pitch_hire", name: "Imposter", vatReclaimable: false },
+        { authData: W.owner },
+      ),
+    ).rejects.toMatchObject({ code: "already_exists" });
+    const cats = (await finance.categories({ authData: W.owner })).categories;
+    expect(cats.find((c) => c.code === "pitch_hire")?.name).toBe("Pitch hire");
+
+    const gone = (
+      await finance.saveVendor(
+        { idempotencyKey: idem(), name: "Closed Supplier LLC", taxNumber: null },
+        { authData: W.owner },
+      )
+    ).id;
+    await finance.saveVendor(
+      {
+        idempotencyKey: idem(),
+        id: gone,
+        name: "Closed Supplier LLC",
+        taxNumber: null,
+        archived: true,
+      },
+      { authData: W.owner },
+    );
+    await expect(
+      submit(W.finance, { payee: { kind: "vendor", vendorId: gone } }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
   });
 });
 

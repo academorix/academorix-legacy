@@ -2,7 +2,10 @@ import { fromPublicId, newPublicId, toPublicId, withGlobal } from "@academorix/d
 import { api } from "encore.dev/api";
 import log from "encore.dev/log";
 
+import { payoutEntries, platformFeeEntries } from "@academorix/domain";
+
 import { applyPayment, invoiceEvent } from "./billing";
+import { post } from "./ledger";
 import { DisputeRow, InvoiceRow, PaymentIntentRow, PaymentMethodRow } from "./entities";
 import { systemActor, tenantRoot, writeOp } from "./op";
 import { getOrm } from "./orm";
@@ -50,6 +53,8 @@ interface StripeObject {
 export interface StripeEvent {
   id: string;
   type: string;
+  /** Connect: the connected account (`acct_…`) the event happened on. */
+  account?: string;
   created?: number;
   livemode?: boolean;
   data: { object: StripeObject };
@@ -59,10 +64,11 @@ export type WebhookOutcome =
   | { status: 400 | 503; error: string }
   | { status: 200; outcome: "applied" | "duplicate" | "ignored" | "unknown_tenant" };
 
-async function tenantFor(obj: StripeObject): Promise<string | null> {
+async function tenantFor(obj: StripeObject, account?: string): Promise<string | null> {
   const meta = obj.metadata?.tenant_id;
   if (meta?.startsWith("ten_")) return meta;
-  const ref = obj.payment_intent ?? obj.id;
+  // Objects on a connected account (payouts) belong to the academy that owns the account.
+  const ref = obj.object === "payout" && account ? account : (obj.payment_intent ?? obj.id);
   const orm = await getOrm();
   const rows = await withGlobal(orm, (em) =>
     em.execute<{ tenant_id: string }[]>(
@@ -92,7 +98,7 @@ export async function handleStripeWebhook(
   if (!event?.id || !event.type || !event.data?.object)
     return { status: 400, error: "not an event" };
 
-  const tenant = await tenantFor(event.data.object);
+  const tenant = await tenantFor(event.data.object, event.account);
   const orm = await getOrm();
   const fresh = await withGlobal(orm, (em) =>
     em.execute<{ event_id: string }[]>(
@@ -157,6 +163,49 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             { kind: "card", providerRef: obj.id },
             `card_payment:${obj.id}`,
           );
+          // Academorix Pay: the application fee Stripe kept from the academy's balance.
+          if (pi && pi.applicationFeeMinor > 0)
+            await post(em, {
+              kind: "platform_fee",
+              memo: `Academorix Pay fee · ${inv.number}`,
+              entries: platformFeeEntries(pi.applicationFeeMinor, inv.currency),
+              ref: { invoiceId: inv.id },
+              key: `platform_fee:${obj.id}`,
+            });
+          return "applied";
+        }
+        case "payout.paid":
+        case "payout.failed": {
+          // Connect: Stripe paid the academy's balance out to its bank (or the payout came back).
+          if (obj.object !== "payout" || !obj.id.startsWith("po_") || !event.account)
+            return "ignored";
+          const row = await connectRow(em);
+          if (!row || row.account_ref !== event.account || !obj.amount || !obj.currency)
+            return "ignored";
+          const currency = obj.currency.toUpperCase();
+          if (event.type === "payout.paid") {
+            await post(em, {
+              kind: "payout",
+              memo: `Payout ${obj.id}`,
+              entries: payoutEntries(obj.amount, currency),
+              key: `payout:${obj.id}`,
+            });
+            return "applied";
+          }
+          // A failed payout only reverses one we booked as paid.
+          const paid = await em.execute<{ n: number }[]>(
+            `SELECT 1 AS n FROM ledger_transactions
+              WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+                AND idempotency_key = ?`,
+            [`payout:${obj.id}`],
+          );
+          if (!paid.length) return "ignored";
+          await post(em, {
+            kind: "payout_reversed",
+            memo: `Payout ${obj.id} failed`,
+            entries: payoutEntries(obj.amount, currency, true),
+            key: `payout_failed:${obj.id}`,
+          });
           return "applied";
         }
         case "payment_intent.payment_failed": {
@@ -388,7 +437,7 @@ export const stripeWebhook = api.raw(
 
 /**
  * `POST /webhooks/stripe/connect` — PUBLIC (Stripe → us): events on connected accounts
- * (`account.updated`), signed with `StripeConnectWebhookSecret`; same verification, dedupe and
+ * (`account.updated`, `payout.paid`, `payout.failed`), signed with `StripeConnectWebhookSecret`; same verification, dedupe and
  * handling as the platform endpoint.
  */
 export const stripeConnectWebhook = api.raw(

@@ -598,35 +598,101 @@ Total 115: 36 server errors (5xx), 3 tenant isolation, 74 wrong status, 2 schema
   - request: `{}`
   - response: `{"code":"permission_denied","message":"missing permission structure.view","details":null,"internal_message":null}`
 
-## Triage of findings not fixed in this lane (api-validation, PR 36)
+## Status of every finding (lane api-rest, 2026-10-11)
 
-Fixed here: the 5xx-to-4xx input validation and permission-before-existence items. The rest of the
-"wrong status" list is not fixed here. Each group below is either a probe-expectation error (the
-server answer is right; the probe's expectation or fixture is wrong) or a product behaviour that
-needs an owner or a service lane. Nothing here was fixed by loosening a check. These groupings come
-from reading the finding text, not from re-running each probe; re-run the e2e probe after the owning
-lane lands to confirm.
+Re-run on 2026-10-11 against `main` after PRs #35 (5xx), #36 (validation) and #37 (isolation)
+were merged: `tools/scripts/api-e2e.sh` (2276 tests, `encore run` + `POST /dev/seed`) reported
+**42** findings, down from 115. With this PR, the full scenario run (`playwright test --project=api api/scenarios
+api/isolation.spec.ts api/personas.spec.ts`, 424 tests) reported 4 findings. Three were fixed
+and confirmed by re-running the development, notifications and scheduling specs. The fourth,
+the iam row below, was fixed by its follow-up lane (50afec14). Every row below was then fixed in the server, fixed in the probe
+(the server answer was right and the probe's expectation or fixture was wrong), or is correct
+as-is with the reason. "This PR" = branch `fix/api-findings-rest`. The triage table that PR #36
+left here is replaced by this one. Nothing was fixed by loosening a check.
 
-| Finding | Class | Owner / next step |
-| --- | --- | --- |
-| attendance: `POST /schedule/sessions` 412 "needs at least one coach" | Probe expectation: the rule is deliberate; the probe creates a session with athletes and no coach | probe fixture adds a coach |
-| audit: `POST /audit/reveal` unknown event should be 404 | Real bug | audit lane: answer `not_found` for a missing event id before the grant check result is shown |
-| commerce: connect/onboarding unknown country; 3 discount creates expected 2xx; refund decide "already decided"; finance `GET admin/returns`; wallet debit below zero; retired plan visible to families; second return expected 2xx | Mixed: wallet debit below zero, "already decided" and the second return are deliberate rules (probe expectation error). Unknown country, retired-plan visibility and finance read of returns are real | commerce lane follow-up |
-| competition: swims on a non-gala | Probe expectation: a swim belongs to a gala, rejecting is correct | probe fixture |
-| config/bootstrap: pre-release version returns 400 | Probe expectation: only released `x.y.z` versions are accepted | probe fixture |
-| development: card-photo file ref, goals created as owner, panel-only scouting note, frontDesk team battery | Real: permission and file-ref rules need a decision on who may do what | development lane |
-| finance: duplicate category code, expense to an archived vendor, edit unknown vendor | Duplicate code and archived vendor are deliberate (probe expectation); unknown vendor should be `not_found` | finance lane |
-| frontdesk: visitor sign-in | Real | frontdesk lane |
-| marketing: audience preview with more than 10 named people; template in an unavailable language | Real: preview must cap names; language fallback is a product decision | marketing lane / owner decision |
-| people: guardian 403 on own child; last guardian of a minor removable; guardian added with no email (5 findings) | Real product bugs (safeguarding): a minor must keep one guardian, a guardian reads their own child | people lane, priority |
-| realtime: notices | Real | realtime lane |
-| safety: pickup list limit | Real: list limit should clamp, not fail | safety lane |
-| scheduling: resource list | Real | scheduling lane |
-| support: exit an unknown session returns 400 | Probe expectation: the probe sends a malformed id, so 400 is right | probe fixture uses a well-formed unknown id |
-| tenancy: frontDesk 403 on `/tenancy/structure` | Real: front desk needs `structure.view` or the console must not call it | owner decision on the role |
+| Service | Finding | Status | Where |
+| --- | --- | --- | --- |
+| attendance | `GET /attendance/athletes/:id` cross-tenant read | Fixed | #37 |
+| attendance | `POST /schedule/sessions` 412 "needs at least one coach" | Probe fixture: the rule is deliberate; the probe now books the team's own coach | this PR, `attendance.spec.ts` |
+| audit | `GET /audit/log` invalid cursor → 500 | Fixed | #35 |
+| audit | admin: special value not masked | Fixed (not reproduced) | #36 / #37 |
+| audit | `GET /audit/history/:targetType/:targetId` accepts malformed ids (8) | Fixed: known target types, bounded ids | #36 |
+| audit | `POST /audit/reveal` unknown event → 400 | Probe: it sent an `evt_` id; an audit event is `aud_`. A well-formed unknown id answers 404 | this PR, `audit.spec.ts` |
+| commerce | `POST /commerce/admin/cases` "Invalid time value" 500; unknown category, blank subject, unknown priority accepted | Fixed | #35, #36 |
+| commerce | `POST /commerce/admin/discounts` 500 on a schema-valid / oversize body | Fixed | #35 |
+| commerce | `PUT /commerce/memberships/:id/freeze` 500 on non-dates | Fixed | #35 |
+| commerce | `POST /webhooks/stripe`, `/webhooks/stripe/connect` → 503 | Correct as-is: 503 "webhook not configured" is the documented state until a human sets `StripeWebhookSecret` / `StripeConnectWebhookSecret` (Stripe retries meanwhile). The probe no longer reports it as a crash | this PR, `commerce.spec.ts` |
+| commerce | `POST /commerce/admin/connect/onboarding` unknown country accepted | Fixed: the country must be one the academy can operate in (AE, SA, BH, KW, OM, QA) | this PR, `api-connect.ts` |
+| commerce | `POST /commerce/admin/discounts` 400 "Pick at least one item type" (3) | Probe: `appliesTo: []` is invalid by rule; the probe names the item types | this PR, `commerce.spec.ts` |
+| commerce | `POST /commerce/admin/invoices/void` bulk upper bound | Fixed | #36 |
+| commerce | desk payment and staff refunds: 404 instead of 403 for coach, guardian, athlete, medical (11) | Fixed: permission before existence | #36 |
+| commerce | `POST /commerce/admin/orders/quote` 200 with problems (6) | Fixed: shape problems are 400; price and stock problems stay in `problems` for the form | #36 |
+| commerce | payment plan with a past first due date; plan with a blank name; wallet expiry not a date; lower-case currency; unknown return reason | Fixed | #36 |
+| commerce | `POST /commerce/admin/refunds/decide` "already decided" | Probe: "the rest" of the order was under the approval threshold, so it was processed at once; the order is now sized so it waits for the decision | this PR, `commerce.spec.ts` |
+| commerce | finance `GET /commerce/admin/returns` → 403 | Fixed: readable with `returns.manage` or `invoices.refund` (a return ends in the refund finance issues); moving a return still needs `returns.manage` | this PR, `api-admin.ts` |
+| commerce | wallet debit below zero → 400 (probe wanted 412) | Correct as-is: the wallet rules answer `invalid_argument`, pinned by `services/commerce/commerce.test.ts`; the probe expects 400 | this PR, `commerce.spec.ts` |
+| commerce | `GET /commerce/plans` shows a retired plan to families | Fixed: families see active plans; staff with `discounts.manage` or `orders.manage` see all | this PR, `api-admin.ts` |
+| commerce | `POST /commerce/returns` second return 412 | Not reproduced on re-run | #36 / #37 |
+| competition | swims on a non-gala accepted | Fixed: `invalid_argument` "Swims are entered on a gala" | this PR, `competition/api.ts` |
+| config | `GET /config/bootstrap` pre-release version `1.2.3-beta.1+build` → 400 | Fixed: versions take a pre-release and/or build metadata suffix | this PR, `packages/api/src/config.ts` (+ test) |
+| development | card photo accepts `https://…` | Fixed: a device URI (`file:`, `content:`, `ph:`, `blob:`) or a storage key only; never a web or data URL | this PR, `api-player-card.ts` (+ test) |
+| development | award template unknown kind | Fixed | #36 |
+| development | `POST /development/goals` as owner → 412 "limit is 1" | Probe: the tenant's active-goal limit (tenant state) was 1 and the seeded athlete already held a goal. The matrix and isolation tests now raise the limit for their run and restore it, and drop each goal at once | this PR, `development.spec.ts` |
+| development | plain coach writes a panel-only scouting note | Correct as-is: the seeded coach is a head coach, and `head_coach` holds `scouting.panel` (`packages/iam/src/academorix/roles.ts`). The probe checks the refusal only when `can.panel` is false | this PR, `development.spec.ts` |
+| development | front desk reads a team battery | Correct as-is: the battery is the sport's test catalogue (no athlete data), gated by `teams.view`, which the front desk holds | this PR, `development.spec.ts` |
+| facilities | `POST /facilities/bookings/preview` "Invalid time value" (5) | Fixed | #35 |
+| files | `POST /files/uploads` fractional size accepted | Fixed | #36 |
+| finance | `POST /finance/pay-profiles` 500 on a non-date | Fixed | #35 |
+| finance | duplicate category code accepted (the create silently renamed the existing category) | Fixed: a create with a taken code is 409 `already_exists`; the dev seed reuses the existing category on a re-seed | this PR, `finance/api.ts`, `tenancy/dev-seed-world.ts` (+ test) |
+| finance | expense to an archived vendor accepted | Fixed: 412 "This vendor is archived" | this PR, `finance/api.ts` (+ test) |
+| finance | negative / fractional approval threshold, negative receipt limit | Fixed | #35 / #36 |
+| finance | edit an unknown vendor → 400 | Probe: it sent an invalid TRN, and validation runs before the lookup. With a valid body the answer is 404 | this PR, `finance.spec.ts` |
+| frontdesk | `POST /front-desk/visitors` 400 "no phone or ID numbers" | Probe: the random hex suffix sometimes held 5+ digits, which the minimal-PII name rule refuses; the probe uses letters | this PR, `front-desk.spec.ts` |
+| iam | `PATCH /iam/grants/:id` bad expiry → 500 | Fixed | #35 |
+| identity | guardian switches to an academy they don't belong to → 200 | Fixed (not reproduced) | #37 |
+| marketing | audience preview with more than 10 named people → 200 | Probe: it sent the same id 11 times, which collapses to one person; with 11 distinct ids the cap answers 400 | this PR, `marketing.spec.ts` |
+| marketing | campaign with duplicate channels | Fixed | #36 |
+| marketing | template in an unavailable language (`fr`) → 200 | Correct as-is: `fr` is not a key of `MarketingContent`, so Encore's boundary decoder drops it and nothing is stored; the probe asserts that | this PR, `marketing.spec.ts` |
+| notifications | malformed cursors, `sendAt` not a date → 500 (3) | Fixed | #35 |
+| notifications | unknown delivery mode accepted | Fixed | #36 |
+| notifications | `GET /notifications/admin/providers/sms` provider/sender schema gap | Probe: both are `null` until SMS is configured | #37 |
+| people | guardian `GET /people/athletes/:id` → 403 | Correct as-is: that is the staff console page. A family reads `GET /people/athletes/:id/profile` (guardians, consents, documents, `can.editConsents`); the probe uses it | this PR, `people.spec.ts` |
+| people | new guardian with no email linked | Fixed: a new guardian needs a first and last name and a valid email (it becomes an account) | this PR, `people/guardians.ts` |
+| people | last guardian of a minor removable | Fixed: a cascade of the row above; the email-less link was a third guardian, so the "last" one wasn't. The removal rule (`checkGuardianRemoval`) was right | this PR |
+| people | `PUT /people/offers/:id/extend` unknown offer → 400 | Probe: it sent an `off_` id; an offer is `ofr_` | this PR, `enrollment.spec.ts` |
+| people | branch manager schedules a trial → 404 "team not found" | Probe: it used the owner's first team, outside the manager's branch; each persona now uses a team from its own board | this PR, `enrollment.spec.ts` |
+| realtime | `/live/changes`: two notices for one write | Probe: the seeded athlete is written by tests running alongside; the probe creates its own athlete | this PR, `realtime.spec.ts` |
+| reports | `coach_utilisation` 500; saved report insert 500 | Fixed | #35 |
+| safety | add pickup person → 412 "Up to 10 people" | Probe: the 10-person test filled the seeded child's list while other tests ran alongside, and an accepted oversize name was never revoked. The pickup tests now run serially and clear e2e leftovers; the server caps the name at 100 characters | this PR, `safety.spec.ts`, `packages/domain/src/safety/pickup.ts` (+ test) |
+| scheduling | new resource not listed on its branch | Probe: it read `resources`, the endpoint returns `items`. Also fixed: a resource name is capped at 80 characters (a sweep had renamed a seeded pitch to 300 characters) | this PR, `scheduling.spec.ts`, `scheduling/api.ts` |
+| settings | `GET /settings/effective` `etagHeader` missing | Probe: a `Header<>` field travels as the `ETag` header | #37 |
+| structure | 17 × 500 on unparseable ids | Fixed | #35 |
+| support | exit an unknown session → 400 | Probe: it sent an `sps_` id; an impersonation session is `ims_` | this PR, `support.spec.ts` |
+| tenancy | front desk `GET /tenancy/structure` → 403 | Correct as-is: `front_desk` holds no `structure.view` | #37 |
 
-## Found on the 2026-10-11 re-run
+### Found on the 2026-10-11 re-run (not in the list above)
 
-| Service | Finding | Status |
-| --- | --- | --- |
-| iam | `POST /iam/grants` accepted a `subjectUserId` that is not an active member of the caller's academy (probe "a grant for someone who is not a member of the academy is refused", expects 400/404). The grant was inert, since the active tenant comes from identity memberships | Fixed: `createGrant` calls `identity.memberCheck` before writing and answers `404 not_found` "user not found" (no existence leak); test in `services/iam/grants.test.ts` |
+| Service | Finding | Status | Where |
+| --- | --- | --- | --- |
+| audit | `GET /audit/log` unparseable `from` / `to` → 500 | Fixed: ISO date-times only, else 400 | this PR, `audit/api.ts` |
+| audit | medical staff read an athlete's record history | Correct as-is: `medical` holds `athletes.view` across its scope, so every athlete there is theirs; the probe checks guardian and athlete | this PR, `audit.spec.ts` |
+| commerce | `POST /commerce/admin/returns/advance` to an unknown status → 200 with per-row failures | Fixed: 400 before any row is touched | this PR, `api-admin.ts` |
+| development | award template with the `volt` accent accepted | Fixed: gold, silver, bronze or navy | this PR, `packages/domain/src/development/awards.ts` |
+| finance | expense with a receipt → 404 "file not found" (2) | Probe: it invented a file id; the receipt is now a real clean `expense_receipt` upload by the submitter | this PR, `finance.spec.ts` |
+| frontdesk | declining a leave request without a note succeeds | Correct as-is: leave requests have `noteRequiredToReject: false` (`services/front-desk/approvals.ts`); the probe follows the row's flag | this PR, `front-desk.spec.ts` |
+| iam | `POST /iam/grants` to a user who is not a member → 200 | Fixed: `createGrant` calls `identity.memberCheck` before writing and answers 404 "user not found" (no existence leak); test in `services/iam/grants.test.ts` | 50afec14 (follow-up lane) |
+| marketing | approve replay → 409; schedule over the threshold → 412 "No one … has opted in" | Probe: the file's tests share the seeded guardians' consent and the approval threshold, and ran side by side, so one test's opt-out cleanup landed inside another's send. The file now runs in one worker, in order | this PR, `marketing.spec.ts` |
+| notifications | announcement to an unknown persona, or with no channel at all; preference for an unknown channel | Fixed: 400 | this PR, `notifications/api.ts` (+ test) |
+| reports | custom period that ends before it starts | Fixed: real dates, `from` ≤ `to` | this PR, `reports/engine.ts` |
+| tenancy | branch manager archives a team → 200 with per-row "not found" | Fixed: permission before existence (`structure.edit` somewhere, else 403) | this PR, `tenancy/tenant-context.ts` |
+| attendance, frontdesk, scheduling | `POST /schedule/sessions` 412 "needs at least one coach" / "The coach is coaching …" | Probe: the coach must be free; the probe tries the team's coaches, then the others on the board | this PR, `attendance.spec.ts`, `front-desk.spec.ts` |
+| commerce | tenant B assigns A's case → 400 "Assign to a console user who handles cases" | Probe: the assignee was A's guardian, and the body is validated before the lookup; with one of B's assignees the case is a per-row miss | this PR, `commerce.spec.ts` |
+| commerce | percent discount `value: 101` accepted | Probe: percent values are basis points (10 000 = 100%); 10 001 is refused | this PR, `commerce.spec.ts` |
+| commerce | quote with an unknown, inactive or below-minimum promo code → 200 | Correct as-is: the quote is the order form's live preview; it prices the order and reports `promo.applied: false` with the reason | this PR, `commerce.spec.ts` |
+| safety | pickup verify for an athlete "not on the roster" → 200 | Probe: the athlete it picked was on that session's roster; it now picks one who is not (the server refuses an athlete off the roster) | this PR, `safety.spec.ts` |
+| scheduling | replaying a resource create "found 0" | Probe: the same `resources` / `items` key mistake as above | this PR, `scheduling.spec.ts` |
+| scheduling | session preview of a bad draft → 200 | Correct as-is: the preview is the form's live check and reports the reason in `invalid` with nothing scheduled; the create is the 4xx. The probe checks that | this PR, `scheduling.spec.ts` |
+| scheduling | cancel "following" reported 3 cancellations for 2 sessions | Fixed: an occurrence already cancelled on its own (scope "this") is no longer reported, or announced, again when the series is split | this PR, `scheduling/sessions.ts` (+ `board.test.ts`) |
+| scheduling | tenant B revokes an unknown calendar feed → 400 | Probe: it sent a `cfd_` id; a feed is `cal_` | this PR, `scheduling.spec.ts` |
+| notifications | another persona "sees the guardian's notifications" | Probe: the loop included the guardian, who is the recipient | this PR, `notifications.spec.ts` |
+| tenancy | branch with a blank facility → 200 | Correct as-is: blank facilities are trimmed away, pinned by `services/tenancy/console-rules.test.ts`; the probe case is removed | this PR, `tenancy.spec.ts` |

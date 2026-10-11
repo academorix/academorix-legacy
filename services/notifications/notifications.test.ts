@@ -446,6 +446,14 @@ describe("inbox ownership, preferences, sends and the delivery log (fixture pari
         ),
       ),
     ).toBe("invalid_argument");
+    expect(
+      await codeOf(
+        notifications.updateNotificationPreferences(
+          { idempotencyKey: idem(), patch: { matrix: { marketing: { telepathy: true } } } },
+          { authData: W.family },
+        ),
+      ),
+    ).toBe("invalid_argument");
     const prefs = await notifications.notificationPreferences({ authData: W.family });
     expect(prefs.categories.find((c) => c.category === "account")?.locked).toEqual(
       expect.arrayContaining(["in_app", "push", "email"]),
@@ -476,6 +484,15 @@ describe("inbox ownership, preferences, sends and the delivery log (fixture pari
         ),
       ),
     ).toBe("invalid_argument");
+    for (const bad of [{ channels: [] }, { audience: { ...base.audience, personas: ["martian"] } }])
+      expect(
+        await codeOf(
+          notifications.sendAnnouncement(
+            { ...base, idempotencyKey: idem(), ...bad },
+            { authData: W.owner },
+          ),
+        ),
+      ).toBe("invalid_argument");
     expect(await codeOf(notifications.adminDeliveryLog({}, { authData: W.family }))).toBe(
       "permission_denied",
     );

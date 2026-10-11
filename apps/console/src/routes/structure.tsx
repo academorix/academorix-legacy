@@ -354,12 +354,9 @@ export function BranchEditRoute() {
           {
             id: "branch",
             title: t("console.analytics.branches.branch"),
-            // The create flow's fields, minus the organization (moving a branch re-homes its
-            // scope subtree — refused by the API).
-            fields: (n, v) =>
-              createFlow.steps
-                .flatMap((s) => s.fields?.(n.structure, v) ?? [])
-                .filter((f) => f.name !== "organizationScopeId"),
+            // The create flow's fields. A new organization moves the branch with its teams (the
+            // API rewrites every scope path below it).
+            fields: (n, v) => createFlow.steps.flatMap((s) => s.fields?.(n.structure, v) ?? []),
           },
         ],
       }),

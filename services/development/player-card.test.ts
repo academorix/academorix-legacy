@@ -126,6 +126,16 @@ describe("player card extras", () => {
       { authData: W.otherGuardian },
     );
     expect(x.portrait).toEqual({ kind: "cutout", uri: "files/fil_cutout" });
+    // A web or data URL is not a stored reference: a child's photo never points off-platform.
+    for (const photoUri of ["https://evil.example/x.png", "data:image/png;base64,AA"])
+      expect(
+        await code(
+          development.setCardPhoto(
+            { idempotencyKey: idem(), athleteId: kid, photoUri, cutoutUri: null },
+            { authData: W.otherGuardian },
+          ),
+        ),
+      ).toBe("invalid_argument");
 
     const noConsent = W.u10.athletes[0]!;
     const y = await development.playerCardExtras(

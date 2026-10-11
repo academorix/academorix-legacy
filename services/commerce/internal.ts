@@ -29,6 +29,7 @@ import { getOrm } from "./orm";
 import { walkInPayerOf } from "./walk-in";
 import { knownTenants } from "./outbox";
 import { loadSettings } from "./settings";
+import { chargeDestination } from "./api-connect";
 import { paymentProvider } from "./stripe";
 import { planWire } from "./views";
 import { expireCredit } from "./wallet";
@@ -361,10 +362,12 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
               ),
             });
           else if (step.action === "retry" && card) {
+            const destination = await chargeDestination(em, due);
             const created = await paymentProvider().createPaymentIntent({
               amountMinor: due,
               currency: inv.currency,
               paymentMethodRef: card.providerRef,
+              destination,
               metadata: {
                 tenant_id: tenantId,
                 invoice_id: inv.id,
@@ -383,6 +386,8 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
               currency: inv.currency,
               status: created.status,
               paymentMethodId: card.id as never,
+              destinationRef: destination?.accountRef ?? null,
+              applicationFeeMinor: destination?.applicationFeeMinor ?? 0,
               createdAt: tx.now,
               updatedAt: tx.now,
             });

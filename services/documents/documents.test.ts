@@ -5,7 +5,7 @@ import { documents, files, people, safety } from "~encore/clients";
 import type { AuthData } from "../lib/auth-data";
 import { idem } from "../lib/testing";
 import { careFiles } from "../files/bucket";
-import { onFileUploaded } from "../files/api";
+import { onFileUploaded } from "../files/scan";
 import { buildTestWorld, draft, type TestWorld } from "../people/testing";
 import { onDocumentChanged } from "./api";
 import { DocRow, SignatureRow } from "./entities";

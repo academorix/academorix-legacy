@@ -2212,6 +2212,18 @@ export type Facts = {
   }>;
 };
 
+export type AppBeta = {
+  _type: "appBeta";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  points: Array<string>;
+};
+
 export type DemoBooking = {
   _type: "demoBooking";
   eyebrow?: string;
@@ -2806,6 +2818,31 @@ export type SiteSettings = {
         consent: string;
       };
     };
+    beta: {
+      role: string;
+      roles: Array<{
+        id: string;
+        label: string;
+        _type: "labeledOption";
+        _key: string;
+      }>;
+      platforms: string;
+      platformOptions: Array<{
+        id: string;
+        label: string;
+        _type: "labeledOption";
+        _key: string;
+      }>;
+      consent: string;
+      submit: string;
+      successTitle: string;
+      successBody: string;
+      errors: {
+        role: string;
+        platforms: string;
+        consent: string;
+      };
+    };
     dpa: {
       formLabel: string;
       organisation: string;
@@ -2852,6 +2889,8 @@ export type SiteSettings = {
       playLine: string;
       googlePlay: string;
       playLabel: string;
+      appStoreBetaLabel: string;
+      playBetaLabel: string;
     };
     pricing: {
       perMonth: string;
@@ -3306,6 +3345,9 @@ export type Legal = {
       } & DemoBooking)
     | ({
         _key: string;
+      } & AppBeta)
+    | ({
+        _key: string;
       } & Facts)
     | ({
         _key: string;
@@ -3528,6 +3570,9 @@ export type Resource = {
     | ({
         _key: string;
       } & DemoBooking)
+    | ({
+        _key: string;
+      } & AppBeta)
     | ({
         _key: string;
       } & Facts)
@@ -3784,6 +3829,9 @@ export type Solution = {
     | ({
         _key: string;
       } & DemoBooking)
+    | ({
+        _key: string;
+      } & AppBeta)
     | ({
         _key: string;
       } & Facts)
@@ -4045,6 +4093,9 @@ export type Sport = {
       } & DemoBooking)
     | ({
         _key: string;
+      } & AppBeta)
+    | ({
+        _key: string;
       } & Facts)
     | ({
         _key: string;
@@ -4266,6 +4317,9 @@ export type Page = {
     | ({
         _key: string;
       } & DemoBooking)
+    | ({
+        _key: string;
+      } & AppBeta)
     | ({
         _key: string;
       } & Facts)
@@ -4663,6 +4717,7 @@ export type AllSanitySchemaTypes =
   | AudienceGrid
   | FeatureGrid
   | Facts
+  | AppBeta
   | DemoBooking
   | AnchorNav
   | Hero
@@ -4758,6 +4813,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppBeta)
           | ({
               _key: string;
             } & AppShowcase)
@@ -4982,6 +5040,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AppBeta)
+          | ({
+              _key: string;
             } & AppShowcase)
           | ({
               _key: string;
@@ -5203,6 +5264,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppBeta)
           | ({
               _key: string;
             } & AppShowcase)
@@ -5458,6 +5522,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppBeta)
           | ({
               _key: string;
             } & AppShowcase)
@@ -5716,6 +5783,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppBeta)
           | ({
               _key: string;
             } & AppShowcase)
@@ -5951,6 +6021,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AppBeta)
+          | ({
+              _key: string;
             } & AppShowcase)
           | ({
               _key: string;
@@ -6171,6 +6244,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppBeta)
           | ({
               _key: string;
             } & AppShowcase)
@@ -6394,6 +6470,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppBeta)
           | ({
               _key: string;
             } & AppShowcase)
@@ -6649,6 +6728,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppBeta)
           | ({
               _key: string;
             } & AppShowcase)
@@ -6907,6 +6989,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppBeta)
           | ({
               _key: string;
             } & AppShowcase)
@@ -7394,6 +7479,31 @@ export type SITE_SETTINGS_QUERY_RESULT = {
         consent: string;
       };
     };
+    beta: {
+      role: string;
+      roles: Array<{
+        id: string;
+        label: string;
+        _type: "labeledOption";
+        _key: string;
+      }>;
+      platforms: string;
+      platformOptions: Array<{
+        id: string;
+        label: string;
+        _type: "labeledOption";
+        _key: string;
+      }>;
+      consent: string;
+      submit: string;
+      successTitle: string;
+      successBody: string;
+      errors: {
+        role: string;
+        platforms: string;
+        consent: string;
+      };
+    };
     dpa: {
       formLabel: string;
       organisation: string;
@@ -7440,6 +7550,8 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       playLine: string;
       googlePlay: string;
       playLabel: string;
+      appStoreBetaLabel: string;
+      playBetaLabel: string;
     };
     pricing: {
       perMonth: string;

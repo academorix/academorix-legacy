@@ -17,7 +17,7 @@ const UPDATED = "2026-09-29";
 
 /** Owner decisions (2026-09-29) and the placeholders still open (listed in the drafting report). */
 const CONTACT_EMAIL = "legal@academorix.com";
-const REGION = "the United Arab Emirates (Amazon Web Services, me-central-1 region)";
+const REGION = "the European Union (Encore Cloud, Ireland region)";
 const EFFECTIVE = "[effective date — to be set on approval]";
 
 const ENTITY =
@@ -119,8 +119,8 @@ const SUB_PROCESSORS = [
   "Resend — delivery of transactional email.",
   "Sanity — content management for our website. No academy data.",
   "Cloudflare — website hosting, content delivery and protection against attacks.",
-  "Encore Cloud — application hosting and deployment, running on our AWS account in the UAE.",
-  "Amazon Web Services (AWS) — infrastructure for the application, databases, file storage and backups, in the me-central-1 region (UAE).",
+  "Encore Cloud — application hosting, deployment and file storage, in its Ireland region (EU).",
+  "Neon — the application's databases and their backups, provisioned through Encore Cloud.",
   "PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.",
   "Google Analytics 4 — website analytics on academorix.com only, only with consent. No academy data.",
   "Expo — delivery of push notifications to the mobile apps.",

@@ -7,6 +7,7 @@ import {
   type AuditEvent,
   type RevealGrant,
 } from "@academorix/audit";
+import { parseIsoDateTime } from "@academorix/domain";
 import { assertLtreePath, fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { raw } from "@mikro-orm/core";
@@ -67,6 +68,8 @@ export const auditLog = api(
         scopePath = scopeWithinGrants(a, assertLtreePath(req.scopePath));
         if (!scopePath) throw APIError.invalidArgument("scopePath is outside your access");
       }
+      if (req.from) parseIsoDateTime(req.from, "from");
+      if (req.to) parseIsoDateTime(req.to, "to");
       const limit = Math.max(1, Math.min(100, Math.trunc(req.limit ?? 50)));
       const before = req.cursor ? decodeCursor(req.cursor) : null;
       if (req.cursor && before === null) throw APIError.invalidArgument("invalid cursor");

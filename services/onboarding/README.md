@@ -39,7 +39,7 @@ The journeys are coded in `@academorix/domain` (`onboarding.ts`). The clients ru
   - Accounts that never get a run (seeded demo accounts, for example) are not interrupted. They can start from Settings.
 - **Drafts are newest-wins by `updatedAt`.** Times ahead of the server clock by more than a minute are clamped.
 - **"Finish later"** keeps the run `in_progress` and sets `deferredAt`, so it stops auto-opening. The next step the member finishes clears it.
-- **The sample engine is a stub** (`sample-engine.ts`, INTEGRATION(seed)). It follows `docs/staging.md` → "Plan: per-tenant sample data". Until the engine lands, loads are recorded with zero rows and `engineStub: true`.
+- **Sample data** is created and removed by tenancy (`tenancy/sample.ts`): a sample branch, squads, season, plan, adult athletes, sessions and a register, every id in `tenancy.sample_records`; removal deletes every row referencing those ids in every service (`services/lib/seed/sample-data.ts`).
 
 ```bash
 encore test onboarding/runs.test.ts onboarding/isolation.test.ts onboarding/migrations.test.ts

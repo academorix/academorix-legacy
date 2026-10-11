@@ -292,6 +292,21 @@ export const HTTP_ROUTES: HttpRoutes = {
     impl: (c) => (input) =>
       wire(c.enc.tenancy.choosePlan({ idempotencyKey: input.idempotencyKey, plan: input.plan })),
   },
+  academyBilling: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/billing",
+    impl: (c) => () => wire(c.enc.tenancy.academyBilling()),
+  },
+  subscribeAcademyPlan: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing/subscribe",
+    impl: (c) => (input) => wire(c.enc.tenancy.subscribeAcademyPlan({ ...input })),
+  },
+  academyBillingPortal: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing/portal",
+    impl: (c) => (input) => wire(c.enc.tenancy.billingPortal({ returnUrl: input.returnUrl })),
+  },
   // --- access grants (services/iam/api.ts) — Settings → Users & access ------------------
   accessGrants: {
     service: "iam",

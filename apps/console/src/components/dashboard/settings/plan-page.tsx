@@ -1,15 +1,26 @@
 import { isApiError, type AcademyPlanView } from "@academorix/api";
-import { useAcademyPlan, useChooseAcademyPlan } from "@academorix/api/react";
+import {
+  useAcademyBilling,
+  useAcademyPlan,
+  useChooseAcademyPlan,
+  useSubscribeAcademyPlan,
+} from "@academorix/api/react";
 import {
   ACADEMY_PLANS,
   MOST_POPULAR_PLAN,
   SELF_SERVE_PLANS,
+  ACADEMY_PLAN_CURRENCY,
   academyPlanMonthlyPrice,
+  academyPlanPeriodPriceMinor,
   formatMoney,
+  money,
   type AcademyPlanId,
+  type BillingInterval,
 } from "@academorix/domain";
 import { roleMayHave } from "@academorix/iam";
 import { Button, Chip, Link } from "@heroui/react";
+import { useState } from "react";
+import { Label, Radio, RadioGroup } from "react-aria-components";
 import { notify } from "@/components/platform/notify";
 
 import { useConsoleSession } from "@/lib/console-session";
@@ -23,8 +34,11 @@ import { ReadOnlyNote, SettingsCard, SettingsPage, SettingsRow, SettingsRows } f
 /*
  * Settings → Plan: the academy's REAL Academorix plan (`GET /tenancy/plan`, the tenant's
  * `tenant_plans` row) — its status (15-day trial with days left, read-only after the trial,
- * or active), its limits and what the academy uses today — and the plans to choose from
- * (`POST /tenancy/plan/choose`, which also works while read-only). Prices come from
+ * or active), its limits and what the academy uses today — and the plans to choose from, paid
+ * monthly or yearly through Stripe Billing (`POST /tenancy/billing/subscribe`: Stripe Checkout
+ * the first time, then an in-place change with proration; both work while read-only). Where the
+ * environment has no Stripe key, `POST /tenancy/plan/choose` records the choice and the billing
+ * team invoices it. Prices come from
  * `ACADEMY_PLANS` (integer fils, formatted with formatMoney). Owner-only
  * (`settings.billing.manage`). A number the server doesn't count yet says so.
  */
@@ -132,19 +146,64 @@ function PlanBody({ view }: { view: AcademyPlanView }) {
   );
 }
 
+const LIVE = new Set(["active", "trialing", "past_due"]);
+
 function ChoosePlan({ view }: { view: AcademyPlanView }) {
   const { t, locale } = useI18n();
   const choose = useChooseAcademyPlan();
-  const current = view.status === "active" ? view.plan : null;
-  const pick = (plan: AcademyPlanId) =>
-    choose.mutate(
-      { plan },
+  const subscribe = useSubscribeAcademyPlan();
+  const billing = useAcademyBilling();
+  const sub = billing.data?.subscription ?? null;
+  const live = !!sub?.status && LIVE.has(sub.status);
+  const [interval, setInterval] = useState<BillingInterval>(sub?.interval ?? "month");
+  const paid = billing.data?.configured ?? false;
+  const current = live
+    ? sub!.interval === interval
+      ? sub!.plan
+      : null
+    : view.status === "active"
+      ? view.plan
+      : null;
+  const pending = choose.isPending || subscribe.isPending;
+  const failed = (e: unknown) =>
+    notify.danger(isApiError(e) ? e.message : t("console.plan.page.changeBody"));
+  const pick = (plan: AcademyPlanId) => {
+    if (!paid)
+      return choose.mutate(
+        { plan },
+        {
+          onSuccess: (v) => notify.success(t("console.plan.page.chosen", { plan: v.name })),
+          onError: failed,
+        },
+      );
+    const origin = window.location.origin;
+    subscribe.mutate(
       {
-        onSuccess: (v) => notify.success(t("console.plan.page.chosen", { plan: v.name })),
-        onError: (e) =>
-          notify.danger(isApiError(e) ? e.message : t("console.plan.page.changeBody")),
+        plan,
+        interval,
+        successUrl: `${origin}/settings/billing?checkout=done`,
+        cancelUrl: `${origin}/settings/plan`,
+      },
+      {
+        onSuccess: (r) => {
+          if (r.checkoutUrl) window.location.assign(r.checkoutUrl);
+          else notify.success(t("console.plan.page.chosen", { plan: r.plan.name }));
+        },
+        onError: failed,
       },
     );
+  };
+  const priceOf = (id: AcademyPlanId) =>
+    interval === "year"
+      ? t("console.plan.page.perYear", {
+          price: formatMoney(
+            money(academyPlanPeriodPriceMinor(id, "year"), ACADEMY_PLAN_CURRENCY),
+            locale,
+          ),
+        })
+      : t("console.plan.page.perMonth", {
+          price: formatMoney(academyPlanMonthlyPrice(id), locale),
+        });
   const limitsOf = (id: AcademyPlanId) => {
     const l = ACADEMY_PLANS[id].limits;
     return t("console.plan.page.limits", {
@@ -160,7 +219,29 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
     });
   };
   return (
-    <SettingsCard helper={t("console.plan.page.changeBody")} title={t("console.plan.page.choose")}>
+    <SettingsCard
+      helper={paid ? t("console.plan.page.changeBodyBilling") : t("console.plan.page.changeBody")}
+      title={t("console.plan.page.choose")}
+    >
+      {paid ? (
+        <RadioGroup
+          className="mb-3 flex flex-wrap items-center gap-2"
+          orientation="horizontal"
+          value={interval}
+          onChange={(v) => setInterval(v === "year" ? "year" : "month")}
+        >
+          <Label className="type-small me-1 text-muted">{t("console.plan.page.billedLabel")}</Label>
+          {(["month", "year"] as const).map((i) => (
+            <Radio
+              key={i}
+              className="cursor-pointer rounded-full border border-separator px-3 py-1 text-sm outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus data-[selected]:border-accent data-[selected]:bg-accent-soft data-[selected]:text-accent-soft-foreground"
+              value={i}
+            >
+              {i === "month" ? t("console.plan.page.monthly") : t("console.plan.page.yearly")}
+            </Radio>
+          ))}
+        </RadioGroup>
+      ) : null}
       <ul className="grid gap-3" data-testid="plan-choices">
         {SELF_SERVE_PLANS.map((id) => {
           const def = ACADEMY_PLANS[id];
@@ -179,16 +260,12 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
                     </Chip>
                   ) : null}
                 </p>
-                <p className="type-small">
-                  {t("console.plan.page.perMonth", {
-                    price: formatMoney(academyPlanMonthlyPrice(id), locale),
-                  })}
-                </p>
+                <p className="type-small">{priceOf(id)}</p>
                 <p className="type-small text-muted">{limitsOf(id)}</p>
               </div>
               <Button
                 aria-label={t("console.plan.page.select", { plan: def.name })}
-                isDisabled={isCurrent || choose.isPending}
+                isDisabled={isCurrent || pending}
                 size="sm"
                 variant={
                   isCurrent ? "secondary" : id === MOST_POPULAR_PLAN ? "primary" : "secondary"

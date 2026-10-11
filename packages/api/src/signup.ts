@@ -4,7 +4,9 @@ import {
   type AcademyPlanId,
   type AcademyPlanLimits,
   type AcademyPlanStatus,
+  type BillingInterval,
   type Id,
+  type Money,
   type PlanLimitKind,
   type SignupCountry,
   type SignupLanguage,
@@ -117,6 +119,52 @@ export interface AcademyPlanView {
   limits: AcademyPlanLimits | null;
   /** What the academy uses today, where the server can count it cheaply (null = not counted). */
   usage: { branches: number; athletes: number | null; staffLogins: number | null };
+  /**
+   * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried);
+   * null before the academy subscribed.
+   */
+  billingStatus: string | null;
+}
+
+/** The academy's Academorix subscription (Stripe Billing on the platform account). */
+export interface AcademySubscription {
+  plan: string | null;
+  interval: BillingInterval | null;
+  /** Stripe's status: trialing | active | past_due | unpaid | canceled | incomplete | … */
+  status: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  trialEnd: string | null;
+  /** The last renewal failed and Stripe is retrying. */
+  paymentFailed: boolean;
+}
+
+export interface AcademyBillingInvoice {
+  id: string;
+  number: string | null;
+  status: string;
+  amountDue: Money;
+  amountPaid: Money;
+  createdAt: string;
+  /** Stripe-hosted invoice page / PDF. */
+  hostedUrl: string | null;
+  pdfUrl: string | null;
+}
+
+export interface AcademyBillingView {
+  /** false: this environment has no Stripe key, so plans can't be paid for here yet. */
+  configured: boolean;
+  canManage: boolean;
+  subscription: AcademySubscription | null;
+  /** Newest first; only for `settings.billing.manage`. */
+  invoices: readonly AcademyBillingInvoice[];
+}
+
+export interface SubscribeAcademyPlanResult {
+  /** Open this Stripe Checkout page to finish; null when the plan changed in place. */
+  checkoutUrl: string | null;
+  billing: AcademyBillingView;
+  plan: AcademyPlanView;
 }
 
 export interface CreatedAcademy {
@@ -182,6 +230,22 @@ export interface SignupApi {
     idempotencyKey: string;
     plan: AcademyPlanId;
   }): Promise<AcademyPlanView>;
+  /** `GET /tenancy/billing` — the Academorix subscription and its invoices. */
+  academyBilling(): Promise<AcademyBillingView>;
+  /**
+   * `POST /tenancy/billing/subscribe` — the first time a Stripe Checkout link (the rest of the
+   * trial carries over); afterwards the plan changes in place (upgrades invoiced now with
+   * proration, downgrades credited). `settings.billing.manage`; works while read-only.
+   */
+  subscribeAcademyPlan(input: {
+    idempotencyKey: string;
+    plan: AcademyPlanId;
+    interval: BillingInterval;
+    successUrl: string;
+    cancelUrl: string;
+  }): Promise<SubscribeAcademyPlanResult>;
+  /** `POST /tenancy/billing/portal` — Stripe's hosted portal (card, invoices, cancel). */
+  academyBillingPortal(input: { returnUrl: string }): Promise<{ url: string }>;
 }
 
 /** A write refused because the academy is read-only (trial ended, no plan chosen yet). */

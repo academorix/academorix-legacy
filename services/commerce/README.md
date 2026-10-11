@@ -80,8 +80,9 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `createCardSetup`                                             | POST             | `/commerce/card-setup`                                                                               | self; Stripe Customer + SetupIntent; `setup_intent.succeeded` saves the card                              |
 | `adminWallets` / `adminWalletActivity` / `adminWallet`        | GET              | `/commerce/admin/wallets`, `/commerce/admin/wallet-activity`, `/commerce/admin/wallets/:payerUserId` | finance.manage                                                                                            |
 | `adminPayers`                                                 | GET              | `/commerce/admin/payers`                                                                             | orders.manage                                                                                             |
-| `connectStatus` / `startConnectOnboarding` / `connectPayouts` | GET / POST / GET | `/commerce/admin/connect[/onboarding, /payouts]`                                                     | finance.manage; Connect skeleton                                                                          |
-| `stripeConnectWebhook`                                        | POST (raw)       | `/webhooks/stripe/connect`                                                                           | **public**: `StripeConnectWebhookSecret`; `account.updated`                                               |
+| `connectStatus` / `startConnectOnboarding` / `connectPayouts` | GET / POST / GET | `/commerce/admin/connect[/onboarding, /payouts]`                                                     | finance.manage; Academorix Pay (Connect Express)                                                          |
+| `connectBalance`                                              | GET              | `/commerce/admin/connect/balance`                                                                    | finance.manage; merchant wallet per currency, derived from the ledger (`cash`, `platform_fees`)           |
+| `stripeConnectWebhook`                                        | POST (raw)       | `/webhooks/stripe/connect`                                                                           | **public**: `StripeConnectWebhookSecret`; `account.updated`, `payout.paid`, `payout.failed`               |
 | `seedCommerce`                                                | POST             | `/dev/seed-commerce`                                                                                 | **local only** (not_found elsewhere): products, promo, credit, a kit order + return + refund, a test card |
 
 Names come from people (`/internal/people/billing-names`) and identity (`/internal/identity/contacts`)
@@ -124,10 +125,14 @@ accepted (a live key is refused); with no key in local / test a fake provider an
 The tenant comes from the intent's own metadata or the `provider_refs` map.
 Saving a card: `createCardSetup` makes the payer's Stripe Customer (`stripe_customers`) and a
 SetupIntent; the device's sheet confirms it and `setup_intent.succeeded` stores brand / last 4 /
-expiry + `pm_…`. Saved-card PaymentIntents carry the Customer. Connect (skeleton): one Express
-account per academy (`connect_accounts`), hosted onboarding links, status refreshed from Stripe or
-the Connect webhook (`StripeConnectWebhookSecret`, a separate endpoint), payouts read from Stripe.
-Charging through the connected account (destination charges + `application_fee_amount`) is next.
+expiry + `pm_…`. Saved-card PaymentIntents carry the Customer. Academorix Pay (ADR 0006, D6): one
+Express account per academy (`connect_accounts`), hosted onboarding links, status refreshed from
+Stripe or the Connect webhook (`StripeConnectWebhookSecret`, a separate endpoint). Once the account
+has `charges_enabled`, card payments are destination charges on it with Academorix's
+`application_fee_amount` (`ACADEMORIX_PAY_FEE_BPS`, stored on `payment_intents`); the fee posts as
+`platform_fee` when the payment succeeds, refunds use `reverse_transfer`, and `payout.paid` /
+`payout.failed` post `payout` / `payout_reversed`. The merchant wallet is the ledger's `cash`
+account (`GET /commerce/admin/connect/balance`); payouts are listed from Stripe.
 
 ## Cross-service
 

@@ -35,6 +35,7 @@ import { orderWire } from "./orders";
 import { createRefund, refundView } from "./refunds";
 import { loadSettings, nextNumber } from "./settings";
 import { holds, me, read, today } from "./shared";
+import { chargeDestination } from "./api-connect";
 import { paymentProvider } from "./stripe";
 import { walletView } from "./wallet";
 import { customerRefOf } from "./stripe-customers";
@@ -477,6 +478,7 @@ export const payWithSplit = api(
           }
           let intent: PaymentResultWire["paymentIntent"] = null;
           if (card > 0) {
+            const destination = await chargeDestination(em, card);
             const row = em.create(PaymentIntentRow, {
               id: newPublicId("paymentIntent"),
               tenantId: tx.tenantID as never,
@@ -488,6 +490,8 @@ export const payWithSplit = api(
               currency: inv.currency,
               status: "creating",
               paymentMethodId: (pm?.id ?? null) as never,
+              destinationRef: destination?.accountRef ?? null,
+              applicationFeeMinor: destination?.applicationFeeMinor ?? 0,
               createdAt: tx.now,
               updatedAt: tx.now,
             });
@@ -498,6 +502,7 @@ export const payWithSplit = api(
               currency: inv.currency,
               paymentMethodRef: pm?.providerRef ?? null,
               customerRef: await customerRefOf(em, a.userID),
+              destination,
               metadata: {
                 tenant_id: tx.tenantID,
                 invoice_id: inv.id,

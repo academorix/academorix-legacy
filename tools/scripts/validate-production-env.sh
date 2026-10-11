@@ -40,6 +40,7 @@ BACKEND_SECRETS=(
     "StripeSecretKey"
     "StripeWebhookSecret"
     "StripeConnectWebhookSecret"
+    "StripeBillingWebhookSecret"
     "ResendApiKey"
     "ExpoAccessToken"
 )

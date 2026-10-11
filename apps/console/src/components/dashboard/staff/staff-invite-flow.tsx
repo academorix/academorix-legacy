@@ -4,6 +4,7 @@ import type { Id } from "@academorix/domain";
 import { notify } from "@/components/platform/notify";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
+import { fieldHelp } from "../help/registry";
 
 /*
  * Staff → Invite (`/people/staff/invite`, `/people/coaches/invite`): a real `createStaffInvite`. An owner /
@@ -58,6 +59,7 @@ function inviteFlow(coaches: boolean) {
           { name: "email", label: "Email", kind: "email", required: true },
           {
             name: "role",
+            help: fieldHelp("inviteStaff", "role"),
             label: "Role",
             kind: "select",
             required: true,
@@ -65,6 +67,7 @@ function inviteFlow(coaches: boolean) {
           },
           {
             name: "teamIds",
+            help: fieldHelp("inviteStaff", "teams"),
             label: "Teams",
             kind: "multiselect",
             description: "The teams they coach — their access is limited to these.",

@@ -1,6 +1,7 @@
 import { validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
+import log from "encore.dev/log";
 
 import { can, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
@@ -11,7 +12,7 @@ import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
 import { fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
-import { enqueueScan } from "./scan";
+import { dequeueScan, enqueueScan } from "./scan";
 
 /*
  * Uploads: `requestUpload` checks type (PDF / images) and size (≤ 10 MB) against the domain rule,
@@ -321,10 +322,12 @@ export const removeOwnedFiles = api(
       const a = tenantCaller();
       return withTenant(await getOrm(), a, async (em) => {
         const rows = await em.find(FileRow, { ownerId: req.ownerId, purpose: req.purpose });
-        for (const f of rows)
+        for (const f of rows) {
           await careFiles
             .remove(f.objectKey)
             .catch((e) => log.warn("files: remove failed", { fileId: f.id, error: String(e) }));
+          await dequeueScan(f.objectKey);
+        }
         if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
         return { removed: rows.length };
       });

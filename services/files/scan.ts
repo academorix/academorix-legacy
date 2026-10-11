@@ -168,7 +168,8 @@ export async function enqueueScan(tenantId: string, fileId: string, objectKey: s
   );
 }
 
-async function dequeue(objectKey: string) {
+/** Drop a queued object (a verdict landed, or the file was deleted). */
+export async function dequeueScan(objectKey: string) {
   await withGlobal(await getOrm(), (em) =>
     em.execute("DELETE FROM scan_queue WHERE object_key = ?", [objectKey]),
   );
@@ -198,7 +199,7 @@ export async function applyVerdict(
   if (!done) return null;
   const { f } = done;
   if (!done.fresh) {
-    await dequeue(f.objectKey);
+    await dequeueScan(f.objectKey);
     return done.status;
   }
   if (verdict !== "clean")
@@ -226,7 +227,7 @@ export async function applyVerdict(
       occurredAt: new Date().toISOString(),
     });
   }
-  await dequeue(f.objectKey);
+  await dequeueScan(f.objectKey);
   return verdict;
 }
 

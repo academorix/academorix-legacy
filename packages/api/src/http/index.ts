@@ -31,6 +31,12 @@ export {
   type LiveChangeOp,
 } from "./live-changes";
 export {
+  createAssistantChat,
+  type AssistantChat,
+  type AssistantChatAsk,
+  type AssistantChatHandlers,
+} from "./assistant-chat";
+export {
   createRealtime,
   webSocketOpener,
   wsUrl,

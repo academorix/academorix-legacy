@@ -34,16 +34,18 @@ function ProgressBody({ athleteId }: { athleteId: Id<"athlete"> }) {
       {(a) => (
         <Screen onRefresh={q.refetch} contentContainerStyle={readable}>
           <AthleteProgress detail={a} />
-          {/* Academorix AI (coming soon): each card opens the assistant; no answers yet. */}
+          {/* Academorix AI: each card opens the assistant, which drafts from this record. */}
           <AiCard
             topic="athlete.progress"
             title={t("mobile.athlete.progress.title")}
             description={t("mobile.athlete.progress.description")}
+            record={{ kind: "athlete", id: athleteId, label: a.athlete.firstName }}
           />
           <AiCard
             topic="athlete.drill"
             title={t("mobile.athlete.progress.drillTitle")}
             description={t("mobile.athlete.progress.drillDescription")}
+            record={{ kind: "athlete", id: athleteId, label: a.athlete.firstName }}
           />
         </Screen>
       )}

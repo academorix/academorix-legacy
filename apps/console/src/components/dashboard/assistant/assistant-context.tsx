@@ -2,7 +2,6 @@ import {
   createAssistantContextRegistry,
   type AssistantContext,
   type AssistantContextInput,
-  type AssistantKind,
 } from "@academorix/api";
 import {
   createContext,
@@ -46,7 +45,6 @@ export function useCurrentAssistantContext(): AssistantContext {
 export interface OpenAssistantOptions {
   /** A prompt to put in the composer (a "✨ Summarise" chip). */
   prompt?: string;
-  assistant?: AssistantKind;
   /** Send the prompt straight away (the chip's own prompt). */
   send?: boolean;
 }

@@ -11,7 +11,9 @@ import log from "encore.dev/log";
  */
 
 export const DECLARED_SECRET_NAMES: readonly string[] = [
+  "AnthropicApiKey",
   "AppleClientSecret",
+  "BedrockApiKey",
   "BetterAuthApiKey",
   "BetterAuthSecret",
   "CalendarTokenEncryptionKey",

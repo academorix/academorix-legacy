@@ -4,13 +4,21 @@ import type { ReactNode } from "react";
 
 import type { FormField, FormValues } from "../crud/types";
 import type { useT } from "@/lib/i18n";
+import { workspaceHost } from "@/lib/workspace-host";
+
 import type { SettingsScope } from "./scope";
+import { ApiKeysRows } from "./api-keys-card";
+import { BillingRequest, SubscriptionRows } from "./billing-cards";
+import { StripeConnectRows } from "./connect-card";
+import { CustomDomainsBody } from "./domains-card";
+import { DataExportBody, RetentionRows } from "./privacy-cards";
 
 /*
  * Coded settings pages: each is cards of inline fields and clickable rows (a row with a
  * `drawer` opens a route drawer with its own fields). Values save to the settings store
  * (Refine `scope-settings` → the settings API). Pages with real domain data draw on it
- * (region, branch, sports, terminology); everything else is stated as what it will be.
+ * (region, branch, sports, terminology); cards with their own endpoints render a component
+ * (Stripe Connect, billing, API keys, custom domains, data export).
  */
 
 type F = FormField<FormValues>;
@@ -38,11 +46,11 @@ export interface CardSpec {
   id: string;
   title: string;
   helper?: string;
-  /** Not built yet: the card shows this line and "Coming soon" instead of any control. */
-  comingSoon?: string;
   fields?: (ctx: SpecContext) => readonly F[];
   rows?: (ctx: SpecContext) => readonly RowSpec[];
   render?: (ctx: SpecContext) => ReactNode;
+  /** Edge-to-edge body (a `render` that draws its own rows). */
+  flush?: boolean;
   /**
    * An entitlement (spec 042): the card's controls show only when the academy's Member Config
    * includes this capability (plan ∩ flags); otherwise `capabilityNote`. Display guidance — the
@@ -57,8 +65,6 @@ export interface PageSpec {
   title: string;
   description?: string;
   defaults?: (ctx: Omit<SpecContext, "values">) => SettingsValues;
-  /** The whole page isn't built yet (its controls would save values nothing reads). */
-  comingSoon?: string;
   cards: readonly CardSpec[];
 }
 
@@ -172,8 +178,21 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
       id: "billing",
       title: t("console.settings.specs.billing.title"),
       description: t("console.settings.specs.billing.description"),
-      comingSoon: t("console.settings.specs.billing.comingSoon"),
-      cards: [],
+      cards: [
+        {
+          id: "subscription",
+          title: t("console.settings.billing.subscriptionTitle"),
+          flush: true,
+          render: () => <SubscriptionRows />,
+        },
+        {
+          id: "requests",
+          title: t("console.settings.billing.requestsTitle"),
+          helper: t("console.settings.billing.requestsHelper"),
+          flush: true,
+          render: () => <BillingRequest />,
+        },
+      ],
     },
     domains: {
       id: "domains",
@@ -189,7 +208,9 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               id: "slug",
               label: t("console.settings.specs.domains.address"),
               value: () => (
-                <span className="font-mono">{slug ? `${slug}.academorix.app` : "—"}</span>
+                <span className="font-mono" dir="ltr">
+                  {slug ? workspaceHost(slug) : "—"}
+                </span>
               ),
             },
           ],
@@ -197,23 +218,48 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         {
           id: "custom",
           title: t("console.settings.specs.domains.customTitle"),
-          comingSoon: t("console.settings.specs.domains.customComingSoon"),
+          helper: t("console.settings.domains.helper"),
+          flush: true,
+          render: () => <CustomDomainsBody />,
         },
       ],
-    },
-    security: {
-      id: "security",
-      title: t("console.settings.specs.security.title"),
-      description: t("console.settings.specs.security.description"),
-      comingSoon: t("console.settings.specs.security.comingSoon"),
-      cards: [],
     },
     privacy: {
       id: "privacy",
       title: t("console.settings.specs.privacy.title"),
       description: t("console.settings.specs.privacy.description"),
-      comingSoon: t("console.settings.specs.privacy.comingSoon"),
-      cards: [],
+      cards: [
+        {
+          id: "retention",
+          title: t("console.settings.privacy.retentionTitle"),
+          helper: t("console.settings.privacy.retentionHelper"),
+          flush: true,
+          render: () => <RetentionRows />,
+        },
+        {
+          id: "export",
+          title: t("console.settings.privacy.exportTitle"),
+          render: () => <DataExportBody />,
+        },
+        {
+          id: "consents",
+          title: t("console.settings.privacy.consentsTitle"),
+          rows: () => [
+            {
+              id: "registration",
+              label: t("console.settings.privacy.consentsRow"),
+              description: t("console.settings.privacy.consentsRowBody"),
+              to: "/settings/documents",
+            },
+            {
+              id: "audit",
+              label: t("console.settings.privacy.auditRow"),
+              description: t("console.settings.privacy.auditRowBody"),
+              to: "/settings/audit",
+            },
+          ],
+        },
+      ],
     },
     integrations: {
       id: "integrations",
@@ -241,7 +287,9 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         {
           id: "api",
           title: t("console.settings.specs.integrations.apiTitle"),
-          comingSoon: t("console.settings.specs.integrations.apiComingSoon"),
+          helper: t("console.settings.apiKeys.helper"),
+          flush: true,
+          render: () => <ApiKeysRows />,
         },
       ],
     },
@@ -285,14 +333,8 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           id: "stripe",
           title: "Stripe", // i18n-ignore: product name
           helper: t("console.settings.specs.payments.stripeHelper"),
-          rows: () => [
-            {
-              id: "connect",
-              label: t("console.settings.specs.payments.stripeAccount"),
-              value: () => t("common.comingSoon"),
-              description: t("console.settings.specs.payments.stripeAccountDescription"),
-            },
-          ],
+          flush: true,
+          render: () => <StripeConnectRows />,
         },
         {
           id: "methods",

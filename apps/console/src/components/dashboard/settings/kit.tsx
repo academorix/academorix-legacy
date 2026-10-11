@@ -1,5 +1,5 @@
 import { ChevronRight, CircleInfo } from "@gravity-ui/icons";
-import { Button, Card, Chip } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { useOne, useUpdate, type HttpError } from "@refinedev/core";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -78,24 +78,6 @@ export function SettingsCard({
         <div className={flush ? "border-t border-separator" : "px-4 pb-4 sm:px-5"}>{children}</div>
       ) : null}
     </Card>
-  );
-}
-
-/**
- * A section that isn't built yet: the honest state, in place of controls that save values
- * nothing reads. Never shows sample data.
- */
-export function ComingSoonCard({ title, children }: { title: string; children?: ReactNode }) {
-  const t = useT();
-  return (
-    <SettingsCard title={title}>
-      <div className="flex items-start gap-3" data-testid="settings-coming-soon">
-        <Chip size="sm" variant="soft">
-          <Chip.Label>{t("common.comingSoon")}</Chip.Label>
-        </Chip>
-        {children ? <p className="type-small min-w-0 flex-1 text-muted">{children}</p> : null}
-      </div>
-    </SettingsCard>
   );
 }
 

@@ -39,7 +39,7 @@ import { useI18n, useT } from "@/lib/i18n";
  * business entities that invoice (legal name, country, type, masked VAT / CR, how many
  * scopes use each, a warning when tax details are missing) and the academies under the
  * account. Entities open in drawers: entities/new, entities/:entityId; "Create academy"
- * is a drawer stub (academies/new).
+ * (academies/new) creates a new academy through `POST /signup/academy` and switches into it.
  */
 
 const COUNTRIES = ["AE", "SA", "BH", "OM", "QA", "KW", "GB"] as const;

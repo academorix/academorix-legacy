@@ -43,6 +43,9 @@ export type AuditTargetType =
   | "grant"
   | "sport"
   | "settings"
+  // Settings → Integrations & API and Domains (BL 3.1)
+  | "api_key"
+  | "custom_domain"
   | "setting"
   | "medical_card"
   | "pickup_person"
@@ -149,6 +152,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   sport: "Sport",
   settings: "Settings",
   setting: "Setting",
+  api_key: "API key",
+  custom_domain: "Custom domain",
   medical_card: "Medical card",
   pickup_person: "Pickup person",
   incident: "Incident report",
@@ -504,6 +509,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "emergency.sent": a("Emergency broadcast sent", "safety", "emergency", "create", "safeguarding"),
   // settings
   "settings.updated": a("Settings changed", "settings", "settings", "update"),
+  // Settings → Integrations & API: tenant API keys (shown once, hashed at rest)
+  "api_key.created": a("API key created", "settings", "api_key", "create", "security"),
+  "api_key.revoked": a("API key revoked", "settings", "api_key", "delete", "security"),
+  // Settings → Domains: a custom domain, its DNS check and removal
+  "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
+  "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
+  "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),
   "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),

@@ -451,6 +451,7 @@ export * from "./config";
 
 // Settings framework (spec 049): effective values per scope, save / reset, the scope switcher.
 export * from "./settings-fw";
+export * from "./academy-admin";
 export * from "./theming";
 export * from "./onboarding";
 

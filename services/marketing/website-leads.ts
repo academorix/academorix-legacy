@@ -39,6 +39,8 @@ const SUBJECT: Record<LeadKind, string> = {
 /** Per caller IP, and for everyone together (the landing Worker forwards the visitor's IP). */
 const IP_LIMIT = { bucket: "website-lead-ip", max: 10, windowMs: 600_000 };
 const ALL_LIMIT = { bucket: "website-lead-all", max: 300, windowMs: 3_600_000 };
+/** Per submitted email (L.6): one inbox can't be flooded from many networks. */
+export const EMAIL_LIMIT = { bucket: "website-lead-email", max: 5, windowMs: 3_600_000 };
 
 export interface WebsiteLeadField {
   name: string & MinLen<1> & MaxLen<40>;
@@ -145,6 +147,7 @@ export const submitWebsiteLead = api(
     if (!skipIp(ip)) await hit(sendLimits, IP_LIMIT, ip);
     await hit(sendLimits, ALL_LIMIT, "all");
     if ((req.website ?? "") !== "") return { ok: true, delivered: false };
+    await hit(sendLimits, EMAIL_LIMIT, req.email.trim().toLowerCase());
 
     const db = await conn();
     const rows = await db.execute<LeadRow[]>(

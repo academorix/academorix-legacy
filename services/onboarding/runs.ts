@@ -1,11 +1,16 @@
 import {
+  arrivalStepsFor,
   isStepOf,
   JOURNEY_STEPS,
+  newArrivalRun,
+  newRun,
   reduceRun,
   RunTransitionError,
   shouldAutoOpen,
   type DraftEnvelope,
+  type ArrivalStepId,
   type JourneyId,
+  type Role,
   type RunAction,
   type RunState,
   type RunStatus,
@@ -25,7 +30,8 @@ import { getOrm } from "./orm";
 
 /*
  * Journey runs: load-or-create, access, the domain reducer applied under a row lock, and the
- * wire shape. Personal runs belong to (tenant, user) and only that user reads or writes them;
+ * wire shape. Personal and arrival runs belong to (tenant, user) and only that user reads or
+ * writes them;
  * the academy run belongs to the tenant and needs `settings.tenant.edit`. Anything else is
  * `not_found` (no existence leak).
  */
@@ -119,9 +125,18 @@ export function toWire(row: JourneyRun): JourneyRunWire {
   };
 }
 
+/** Personal and arrival runs are per member; the academy run is the tenant's. */
+const perUser = (journey: string) => journey === "personal" || journey === "arrival";
+
+/** The arrival steps the caller's grants call for (presentation; each screen re-checks). */
+export const arrivalStepsOf = (a: Pick<AuthData, "grants" | "permissions">): ArrivalStepId[] =>
+  arrivalStepsFor({
+    roles: a.grants.flatMap((g) => (g.role ? [g.role as Role] : [])),
+    permissions: a.permissions,
+  });
+
 function assertAccess(a: AuthData, row: JourneyRun): void {
-  const ok =
-    row.journey === "personal" ? row.userId === a.userID : can(a, "settings.tenant.edit", null);
+  const ok = perUser(row.journey) ? row.userId === a.userID : can(a, "settings.tenant.edit", null);
   if (!ok) throw APIError.notFound("journey run not found");
 }
 
@@ -131,7 +146,7 @@ export function assertMayStart(a: AuthData, journey: JourneyId): void {
 }
 
 const ownerFilter = (a: { userID: string }, journey: JourneyId) =>
-  journey === "personal" ? { journey, userId: a.userID } : { journey, userId: null };
+  perUser(journey) ? { journey, userId: a.userID } : { journey, userId: null };
 
 export async function findRun(
   em: EntityManager,
@@ -150,15 +165,16 @@ export async function startRun(a: AuthData & { tenantID: string }, journey: Jour
       const existing = await findRun(em, a, journey);
       if (existing) return toWire(existing);
       const now = new Date();
+      const init = journey === "arrival" ? newArrivalRun(arrivalStepsOf(a)) : newRun(journey);
       const row = em.create(JourneyRunRow, {
         id: newPublicId("onboardingRun"),
         tenantId: a.tenantID,
-        userId: journey === "personal" ? a.userID : null,
+        userId: perUser(journey) ? a.userID : null,
         journey,
         status: "not_started",
-        currentStep: JOURNEY_STEPS[journey][0] ?? null,
+        currentStep: init.currentStep,
         completedSteps: [],
-        skippedSteps: [],
+        skippedSteps: [...init.skipped],
         answers: {},
         draft: null,
         deferredAt: null,

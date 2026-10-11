@@ -1,10 +1,19 @@
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
+// Test-only: the verification link is a Better Auth call (raw `/auth/*`, no typed client).
+import { getAuth } from "../identity/better-auth";
 import { authAs, grant, idem, testSlug } from "../lib/testing";
 import { devInviteToken } from "./invites";
 import { getOrm } from "./orm";
+import { onInviteeVerified } from "./subscriptions";
+
+/** The token of the verification email identity's dev outbox holds for `email`. */
+const verifyToken = async (email: string) => {
+  const { entry } = await identity.signupOutbox({ email });
+  return new URL(entry!.url).searchParams.get("token")!;
+};
 
 /*
  * Staff invites: owner invites → the invitee (matching email) accepts → membership, role grant
@@ -107,7 +116,7 @@ describe("staff invites", () => {
       { idempotencyKey: idem(), token },
       { authData: authAs({ tenantID: null, userID: invitee.userId, name: "Daniel Coach" }) },
     );
-    expect(r).toEqual({ tenantId: A.tenantId, role: "coach" });
+    expect(r).toEqual({ tenantId: A.tenantId, role: "coach", active: true });
     const grants = await iam.listGrants({ subjectUserId: invitee.userId }, { authData: A.owner });
     expect(grants.items.map((g) => g.role)).toEqual(["coach"]);
     const staff = await tenancy.adminStaff({ authData: A.owner });
@@ -123,6 +132,52 @@ describe("staff invites", () => {
     ).toBe("not_found");
     const list = await iam.staffInvites({ authData: A.owner });
     expect(list.invites.find((x) => x.id === inv.id)?.status).toBe("accepted");
+  });
+
+  it("a brand-new, unverified invitee accepts; verifying the email activates the membership", async () => {
+    const email = `${testSlug("newbie")}@example.test`;
+    await iam.createStaffInvite(
+      { idempotencyKey: idem(), email, name: "Nadia New", role: "coach", teamIds: [teamId] },
+      { authData: A.owner },
+    );
+    const token = devInviteToken(email)!;
+    // A password sign-up: the account exists, its address isn't proven yet.
+    const invitee = await identity.createUser({
+      email,
+      name: "Nadia New",
+      password: null,
+      givenName: "Nadia",
+      familyName: "New",
+      verified: false,
+    });
+    const me = authAs({ tenantID: null, userID: invitee.userId, name: "Nadia New" });
+    const memberships = async () =>
+      (await identity.myMemberships({ authData: me })).memberships.map((m) => m.tenantId);
+
+    const r = await iam.acceptStaffInvite({ idempotencyKey: idem(), token }, { authData: me });
+    expect(r).toEqual({ tenantId: A.tenantId, role: "coach", active: false });
+    // Spent, granted, but inert: no academy until the address is proven (spec 4.1).
+    expect(await memberships()).toEqual([]);
+    const grants = await iam.listGrants({ subjectUserId: invitee.userId }, { authData: A.owner });
+    expect(grants.items.map((g) => g.role)).toEqual(["coach"]);
+    expect(
+      (await iam.staffInvites({ authData: A.owner })).invites.find((x) => x.email === email)
+        ?.status,
+    ).toBe("accepted");
+
+    // The verification link: Better Auth's hook publishes email-verified; iam activates.
+    await getAuth().api.verifyEmail({
+      query: { token: await verifyToken(email) },
+    });
+    await expect.poll(memberships, { timeout: 10_000 }).toEqual([A.tenantId]);
+    // An unrelated event for that user in another academy changes nothing.
+    await onInviteeVerified({
+      version: 1,
+      dedupeKey: "x",
+      userId: invitee.userId,
+      tenantId: newPublicId("tenant"),
+      occurredAt: new Date().toISOString(),
+    });
   });
 
   it("revoke; a coach can't invite; front desk needs no team", async () => {

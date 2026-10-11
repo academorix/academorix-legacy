@@ -1,0 +1,57 @@
+# Family first run (spec 057 §6.3, V.35-V.36) - Sara (guardian): the arrival journey shows
+# profile -> children; a child is confirmed ("This is my child"), the medical-card and pickup
+# links are present, then done -> Home.
+# SCAFFOLD - written, not yet run (release CI).
+appId: app.academorix.mobile
+name: family first run - profile, then confirm each child (medical card / pickup links)
+tags: [journey, first-run, family]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Sara Al Mansoori
+      EMAIL: '${typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : ""}'
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: "arrival.screen|first-run.checklist"
+    timeout: 30000
+    label: "neither the arrival journey nor the home checklist showed after sign-in"
+# If a shared subflow put the arrival journey off ("Finish later"), reopen it from the checklist.
+- runFlow:
+    when:
+      notVisible:
+        id: "arrival.screen"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "first-run.item.arrival"
+          direction: DOWN
+          timeout: 20000
+      - tapOn:
+          id: "first-run.item.arrival"
+- extendedWaitUntil:
+    visible:
+      id: "arrival.step.profile"
+    timeout: 20000
+- tapOn:
+    id: "arrival.continue"
+- extendedWaitUntil:
+    visible:
+      id: "arrival.step.children"
+    timeout: 20000
+- assertVisible: "Medical card"
+- assertVisible: "Pickup people"
+- tapOn: "This is my child"
+- assertVisible: "Confirmed"
+- tapOn:
+    id: "arrival.continue"
+- extendedWaitUntil:
+    visible:
+      id: "arrival.done"
+    timeout: 20000
+- tapOn:
+    id: "arrival.done"
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000

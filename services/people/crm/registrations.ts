@@ -369,7 +369,7 @@ export const submitPublicRegistration = api(
   async (req: SubmitRequest & { tenantId: string }): Promise<{ id: string }> =>
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
-      await limitPublic(req.tenantId, "submit");
+      await limitPublic(req.tenantId, "submit", { email: req.guardian?.email });
       await academyName(req.tenantId);
       return idempotent(
         idempotencyStore,

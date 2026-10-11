@@ -49,6 +49,8 @@ export function PasswordField({
   showToggle = true,
 }: PasswordFieldProps) {
   const [own, setOwn] = useState(false);
+  const { t } = useI18n();
+  const [caps, setCaps] = useState(false);
   const visible = controlled ?? own;
   const setVisible = (v: boolean) => {
     if (controlled === undefined) setOwn(v);
@@ -74,6 +76,9 @@ export function PasswordField({
           dir="ltr"
           maxLength={maxLength}
           spellCheck={false}
+          onBlur={() => setCaps(false)}
+          onKeyDown={(e) => setCaps(e.getModifierState("CapsLock"))}
+          onKeyUp={(e) => setCaps(e.getModifierState("CapsLock"))}
         />
         {showToggle ? (
           <InputGroup.Suffix>
@@ -82,6 +87,10 @@ export function PasswordField({
         ) : null}
       </InputGroup>
       {description ? <Description>{description}</Description> : null}
+      {/* Always mounted (empty when off) so a live region announces it and nothing shifts. */}
+      <p aria-live="polite" className="min-h-0 text-sm text-warning empty:hidden" role="status">
+        {caps ? t("auth.password.capsLock") : null}
+      </p>
       <FieldError>{errorMessage}</FieldError>
     </TextField>
   );

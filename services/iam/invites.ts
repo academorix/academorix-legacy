@@ -355,7 +355,7 @@ export const inviteAcademy = api(
  */
 export const acceptStaffInvite = api(
   { expose: true, auth: true, method: "POST", path: "/iam/invites/accept", sensitive: true },
-  async (req: Idem & { token: string }): Promise<{ tenantId: string; role: string }> =>
+  async (req: Idem & { token: string }): Promise<{ tenantId: string; role: string; active: boolean }> =>
     guard(async () => {
       const a = caller();
       const [tenantPart, secret] = req.token.split(".");
@@ -390,8 +390,10 @@ export const acceptStaffInvite = api(
             tenantId,
             personas: [],
           });
-          if (!joined.active)
-            throw APIError.failedPrecondition("Verify your email to accept this invite");
+          // An unverified account (a new invitee who signed up with a password) gets a `pending`
+          // membership: the grants below are inert until the address is proven, when
+          // `onInviteeVerified` activates it (spec 4.1). Refusing here instead stranded them:
+          // the invite was never spent, and the console refuses a session with no academy.
           const scopes = await Promise.all(
             inv.scope_ids.map((id) => tenancy.resolveScope({ scopeId: id }, { authData: bound })),
           );
@@ -480,7 +482,7 @@ export const acceptStaffInvite = api(
               { authData: withRole },
             )
             .catch((e) => log.warn("staff record not created", { error: String(e) }));
-          return { tenantId, role: inv.role };
+          return { tenantId, role: inv.role, active: joined.active };
         },
       );
     }),

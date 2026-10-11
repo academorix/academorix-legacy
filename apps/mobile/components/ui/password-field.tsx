@@ -24,6 +24,7 @@ export interface PasswordFieldProps {
   onSubmitEditing?: TextInputProps["onSubmitEditing"];
   /** Rendered under the input (a FieldError / Description). */
   children?: ReactNode;
+  testID?: string;
 }
 
 export function PasswordField({
@@ -35,6 +36,7 @@ export function PasswordField({
   returnKeyType,
   onSubmitEditing,
   children,
+  testID,
 }: PasswordFieldProps) {
   const t = useT();
   const [visible, setVisible] = useState(false);
@@ -44,6 +46,7 @@ export function PasswordField({
       <Label className="font-body-semibold">{label}</Label>
       <InputGroup>
         <InputGroup.Input
+          testID={testID}
           value={value}
           onChangeText={onChangeText}
           secureTextEntry={!visible}

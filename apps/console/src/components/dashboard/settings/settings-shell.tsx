@@ -15,7 +15,7 @@ import { useMediaQuery } from "../crud/use-media-query";
 import { initialsOf } from "../labels";
 import { TitleWithHelp } from "../help/page-help";
 import { InitialsAvatar, FormSkeleton } from "../ui";
-import { SETTINGS_ITEMS, type SettingsItem } from "./registry";
+import { SETTINGS_ITEMS, useSettingsFlags, type SettingsItem } from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
 import { EnumCombobox } from "../pickers";
 import { FRAMEWORK_PAGES, searchSettings } from "./framework/model";
@@ -121,9 +121,10 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
   const label = useLabel();
   const showTenant = tenantAccess.data?.can ?? false;
   const canOpen = useCanOpen();
-  // Sections of a module switched off here, or whose reads need a permission the person
-  // lacks (the shared map in @academorix/iam's CONSOLE_AREAS), aren't listed.
-  const visible = SETTINGS_ITEMS.filter((i) => canOpen(`/settings/${i.id}`));
+  const flagOn = useSettingsFlags();
+  // Sections of a module switched off here, whose reads need a permission the person lacks
+  // (the shared map in @academorix/iam's CONSOLE_AREAS), or whose plan capability is off.
+  const visible = SETTINGS_ITEMS.filter((i) => canOpen(`/settings/${i.id}`) && flagOn(i));
   const tenantItems = visible.filter((i) => i.level === "tenant" && matches(i, q, label));
   const scopeItems = visible.filter((i) => i.level === "scope" && matches(i, q, label));
   const branchCount = structure?.organizations.reduce((n, o) => n + o.branches.length, 0) ?? 0;

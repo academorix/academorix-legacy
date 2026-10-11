@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
+import type { ServerResponse } from "node:http";
 
 import { appMeta, currentRequest } from "encore.dev";
-import { APIError } from "encore.dev/api";
+import { APIError, HandlerResponse, middleware } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 
@@ -96,8 +97,28 @@ export async function consume(
     return { allowed: true, retryAfter: 0 };
   }
   if (n <= rule.max) return { allowed: true, retryAfter: 0 };
+  return { allowed: false, retryAfter: secondsLeft(rule, now) };
+}
+
+/** Seconds until `rule`'s current window ends (at least 1). */
+export function secondsLeft(rule: RateLimitRule, now = Date.now()): number {
   const windowEnd = (Math.floor(now / rule.windowMs) + 1) * rule.windowMs;
-  return { allowed: false, retryAfter: Math.max(1, Math.ceil((windowEnd - now) / 1000)) };
+  return Math.max(1, Math.ceil((windowEnd - now) / 1000));
+}
+
+/**
+ * The error every public limit throws: `resource_exhausted` with the stable message and the
+ * seconds to wait in `details.retryAfter`, which `retryAfterHeader` turns into a 429 +
+ * `Retry-After` for the HTTP caller.
+ */
+export const rateLimited = (retryAfter: number) =>
+  APIError.resourceExhausted(RATE_LIMITED).withDetails({ retryAfter });
+
+/** The `Retry-After` seconds a rate-limit error carries, or null for any other error. */
+export function retryAfterOf(e: unknown): number | null {
+  if (!(e instanceof APIError) || e.code !== "resource_exhausted") return null;
+  const s = (e.details as { retryAfter?: unknown } | undefined)?.retryAfter;
+  return typeof s === "number" && s > 0 ? Math.ceil(s) : null;
 }
 
 /** Count one hit on `value` under `rule`; `resource_exhausted` over the limit (fails open). */
@@ -107,8 +128,65 @@ export async function hit(
   value: string,
   now = Date.now(),
 ): Promise<void> {
-  if (!(await consume(counter, rule, value, now)).allowed)
-    throw APIError.resourceExhausted(RATE_LIMITED);
+  const d = await consume(counter, rule, value, now);
+  if (!d.allowed) throw rateLimited(d.retryAfter);
+}
+
+/**
+ * The HTTP answer for a rate-limit error, or null to rethrow: 429 + `Retry-After`. Encore drops
+ * a body that doesn't fit the endpoint's response type, so clients key off the 429 status (the
+ * API client maps it to `resource_exhausted`).
+ */
+export function rateLimitedResponse(e: unknown): HandlerResponse | null {
+  const s = retryAfterOf(e);
+  if (s === null) return null;
+  const r = new HandlerResponse({ code: "resource_exhausted", message: RATE_LIMITED, details: null });
+  r.status = 429;
+  r.header.set("Retry-After", String(s));
+  return r;
+}
+
+/**
+ * Service middleware: a typed endpoint's rate-limit error goes out as 429 + `Retry-After`
+ * (an APIError alone can't carry a header). Under `encore test` the error is rethrown so direct
+ * calls still reject; `rateLimitedResponse` is unit-tested instead.
+ */
+export const retryAfterHeader = middleware(async (req, next) => {
+  try {
+    return await next(req);
+  } catch (e) {
+    const r = appMeta().environment.type === "test" ? null : rateLimitedResponse(e);
+    if (r) return r;
+    throw e;
+  }
+});
+
+/**
+ * For an `api.raw` handler: count one hit for the request's address under `rule` and, over the
+ * limit, answer 429 (`writeRateLimited`) and return true — the handler then stops.
+ */
+export async function refusedRaw(
+  counter: IntKeyspace<RateLimitKey>,
+  rule: RateLimitRule,
+  headers: HeaderBag,
+  resp: ServerResponse,
+  now = Date.now(),
+): Promise<boolean> {
+  const ip = clientIpFrom(headers);
+  if (skipIp(ip)) return false;
+  const d = await consume(counter, rule, ip, now);
+  if (d.allowed) return false;
+  writeRateLimited(resp, d.retryAfter);
+  return true;
+}
+
+/** 429 + `Retry-After` + the error JSON, on a raw endpoint's response. */
+export function writeRateLimited(resp: ServerResponse, retryAfter: number): void {
+  resp.statusCode = 429;
+  resp.setHeader("Retry-After", String(Math.max(1, Math.ceil(retryAfter))));
+  resp.setHeader("Content-Type", "application/json");
+  resp.setHeader("Cache-Control", "no-store");
+  resp.end(JSON.stringify({ code: "resource_exhausted", message: RATE_LIMITED, details: null }));
 }
 
 /**

@@ -48,16 +48,13 @@ tags: [journey, session]
     when:
       true: ${typeof EMAIL_ZAIN !== "undefined" && EMAIL_ZAIN !== ""}
     commands:
-      - tapOn: "Email"
+      - tapOn:
+          id: "signIn.email"
       - eraseText
       - inputText: ${EMAIL_ZAIN}
-- scrollUntilVisible:
-    element: "Password"
-    direction: UP
-- tapOn: "Password"
-- inputText: ${DEMO_PASSWORD}
-- hideKeyboard
-- tapOn: "Continue"
+      - tapOn:
+          id: "signIn.continue"
+- runFlow: ../subflows/password-step.yaml
 - runFlow: ../subflows/skip-onboarding.yaml
 - extendedWaitUntil:
     visible: "Home"
@@ -88,16 +85,13 @@ tags: [journey, session]
     when:
       true: ${typeof EMAIL_SARA !== "undefined" && EMAIL_SARA !== ""}
     commands:
-      - tapOn: "Email"
+      - tapOn:
+          id: "signIn.email"
       - eraseText
       - inputText: ${EMAIL_SARA}
-- scrollUntilVisible:
-    element: "Password"
-    direction: UP
-- tapOn: "Password"
-- inputText: ${DEMO_PASSWORD}
-- hideKeyboard
-- tapOn: "Continue"
+      - tapOn:
+          id: "signIn.continue"
+- runFlow: ../subflows/password-step.yaml
 - runFlow: ../subflows/skip-onboarding.yaml
 - extendedWaitUntil:
     visible: "Home"

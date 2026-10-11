@@ -33,6 +33,8 @@ import {
  * Each item is a route: /settings/<id>.
  */
 
+import { useFlag } from "@academorix/api/react";
+
 export type SettingsLevel = "tenant" | "scope";
 
 export interface SettingsItem {
@@ -42,6 +44,8 @@ export interface SettingsItem {
   icon: typeof Gear;
   description: string;
   keywords?: readonly string[];
+  /** Hidden while this plan capability (spec 042) is off. */
+  flag?: "academyBranding";
 }
 
 export const SETTINGS_ITEMS: readonly SettingsItem[] = [
@@ -63,8 +67,9 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     keywords: ["name", "currency"],
   },
   {
-    // Spec 043. Branding ships on every plan; INTEGRATION(042): `requires` a plan flag later.
+    // Spec 043. Branding ships on every plan today; the capability flag can gate it per plan.
     id: "branding",
+    flag: "academyBranding",
     label: "Branding", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Palette,
@@ -265,5 +270,11 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     keywords: ["terms", "refund", "privacy"],
   },
 ];
+
+/** The plan capabilities (spec 042) behind settings items: `(item) => shown`. */
+export function useSettingsFlags(): (item: SettingsItem) => boolean {
+  const academyBranding = useFlag("academyBranding");
+  return (item) => !item.flag || { academyBranding }[item.flag];
+}
 
 export const settingsItem = (id: string | undefined) => SETTINGS_ITEMS.find((i) => i.id === id);

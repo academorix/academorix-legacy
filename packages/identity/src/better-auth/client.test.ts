@@ -157,4 +157,70 @@ describe("Better Auth adapter", () => {
       isIdentityError(e, "method_unavailable"),
     );
   });
+
+  it("signs in with a native passkey through identity's sign-in endpoints and keeps the token", async () => {
+    const bearer = memoryTokenStore();
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      calls.push({ url, body });
+      if (url.endsWith("/sign-in/options"))
+        return new Response(JSON.stringify({ options: { challenge: "c2" }, challenge: "pk=z" }));
+      if (url.endsWith("/sign-in/verify") && body["challenge"] === "pk=z")
+        return new Response(JSON.stringify({ token: "session-tok" }));
+      return new Response(JSON.stringify({ code: "unauthenticated" }), { status: 401 });
+    });
+    const get = vi.fn(async (o: Record<string, unknown>) => ({
+      id: "cred1",
+      seen: o["challenge"],
+    }));
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      bearer,
+      fetch: fetchMock as unknown as typeof fetch,
+      nativePasskeyGet: get,
+    });
+    const o = await id.signInPasskey();
+    expect(o.status).toBe("signed_in");
+    expect(await bearer.get()).toBe("session-tok");
+    expect(get).toHaveBeenCalledWith({ challenge: "c2" });
+    expect(calls[0]!.body).toEqual({}); // no email: nothing reveals whether an account exists
+    expect(calls[1]!.body).toEqual({ challenge: "pk=z", response: { id: "cred1", seen: "c2" } });
+
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith("/sign-in/options")
+        ? new Response(JSON.stringify({ options: {}, challenge: "pk=q" }))
+        : new Response(JSON.stringify({ code: "unauthenticated" }), { status: 401 }),
+    );
+    await expect(id.signInPasskey()).rejects.toSatisfy((e) =>
+      isIdentityError(e, "unauthenticated"),
+    );
+  });
+
+  it("native social sign-in sends the ID token and maps a missing account to invalid_credentials", async () => {
+    const bearer = memoryTokenStore();
+    const social = vi.fn(async (input: Record<string, unknown>) =>
+      (input["idToken"] as { token: string }).token === "good"
+        ? { data: { token: "tok", redirect: false }, error: null }
+        : { data: null, error: { status: 400, code: "OAUTH_SIGNUP_DISABLED" } },
+    );
+    const id = fromBetterAuthClient(fake({ signIn: { social } }), {
+      apiBaseURL: "https://api.test",
+      bearer,
+    });
+    const o = await id.signInSocial({
+      provider: "apple",
+      callbackURL: "academorix://",
+      idToken: { token: "good", nonce: "n" },
+    });
+    expect(o.status).toBe("signed_in");
+    expect(social.mock.calls[0]![0]).toMatchObject({ provider: "apple", idToken: { nonce: "n" } });
+    await expect(
+      id.signInSocial({
+        provider: "google",
+        callbackURL: "academorix://",
+        idToken: { token: "x" },
+      }),
+    ).rejects.toSatisfy((e) => isIdentityError(e, "invalid_credentials"));
+  });
 });

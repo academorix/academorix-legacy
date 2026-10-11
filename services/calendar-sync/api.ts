@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
-import type { ServerResponse } from "node:http";
+import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
 import { api, APIError, type Header } from "encore.dev/api";
 import log from "encore.dev/log";
@@ -11,7 +11,8 @@ import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
 import { pkcePair, randomToken, sha256Hex } from "../lib/token-crypto";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { refusedRaw, type RateLimitRule } from "../lib/rate-limit";
+import { idempotencyStore, publicLimits } from "./cache";
 import {
   CALENDAR_RETURNS,
   calendarReturnUrl,
@@ -286,8 +287,16 @@ export async function handleCalendarCallback(
   }
 }
 
+/** OAuth callbacks per network (L.6): a person needs one or two; a state guesser is stopped. */
+export const CALLBACK_RULE: RateLimitRule = {
+  bucket: "calendar-callback-ip",
+  max: 30,
+  windowMs: 10 * 60_000,
+};
+
 function callbackEndpoint(p: Provider) {
-  return async (req: { url?: string }, resp: ServerResponse) => {
+  return async (req: { url?: string; headers: IncomingHttpHeaders }, resp: ServerResponse) => {
+    if (await refusedRaw(publicLimits, CALLBACK_RULE, req.headers, resp)) return;
     const url = new URL(req.url ?? "/", "http://callback.local");
     let r: CalendarCallbackOutcome;
     try {

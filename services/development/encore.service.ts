@@ -1,6 +1,7 @@
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../lib/impersonation";
+import { retryAfterHeader } from "../lib/rate-limit";
 import { readOnlyGuard } from "../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 
@@ -11,5 +12,5 @@ import { supportRecorder } from "./support-recorder";
  * scouting (restricted) and awards / certificates (the minors consent rule).
  */
 export default new Service("development", {
-  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [retryAfterHeader, readOnlyGuard, impersonationGuard(supportRecorder)],
 });

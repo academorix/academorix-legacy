@@ -13,6 +13,8 @@ export function createNativeIdentityClient(opts: {
   storage: TokenStore;
   /** The platform passkey API (the app passes react-native-passkey's `Passkey.create`). */
   nativePasskey?: NativePasskeyCeremony;
+  /** The platform passkey assertion (the app passes react-native-passkey's `Passkey.get`). */
+  nativePasskeyGet?: NativePasskeyCeremony;
 }): IdentityClient {
   return createBetterAuthIdentityClient({
     baseURL: opts.baseURL,
@@ -20,5 +22,6 @@ export function createNativeIdentityClient(opts: {
     ...(opts.fetch ? { fetch: opts.fetch } : {}),
     bearer: opts.storage,
     ...(opts.nativePasskey ? { nativePasskey: opts.nativePasskey } : {}),
+    ...(opts.nativePasskeyGet ? { nativePasskeyGet: opts.nativePasskeyGet } : {}),
   });
 }

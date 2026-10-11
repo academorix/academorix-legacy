@@ -7,6 +7,7 @@ import {
   MASK,
   type AuditValue,
 } from "@academorix/audit";
+import { recordTypeOf } from "@academorix/domain";
 import { EyeSlash, ShieldCheck, ShieldExclamation } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 
@@ -15,7 +16,6 @@ import { useT } from "@/lib/i18n";
 type Translate = ReturnType<typeof useT>;
 
 import { formatShortDate, formatTime } from "../format";
-import { ROLE_LABEL } from "../workspace/labels";
 
 /*
  * Shared audit presentation: labels, value formatting, the chain-verified badge and
@@ -29,11 +29,17 @@ export const actionLabel = (e: Pick<AuditEventView, "action">) =>
 export const targetLabel = (e: Pick<AuditEventView, "target">) =>
   `${AUDIT_TARGET_LABELS[e.target.type] ?? e.target.type}${e.target.label ? ` · ${e.target.label}` : ""}`;
 
+/** The record an event is about (its target, else the record it hangs off), when it has a display id. */
+export const auditRecordId = (e: Pick<AuditEventView, "target">): string | null =>
+  [e.target.id, e.target.parent?.id].find((id) => !!id && recordTypeOf(id) !== null) ?? null;
+
 export const roleLabel = (t: Translate, role: string) =>
   role === "system"
     ? t("console.finance.audit.role.system")
-    : (ROLE_LABEL[role as keyof typeof ROLE_LABEL] ??
-      role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, " "));
+    : t.dynamic(
+        `console.shell.role.${role}`,
+        role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, " "),
+      );
 
 export const formatWhen = (iso: string) =>
   `${formatShortDate(iso.slice(0, 10))} · ${formatTime(iso)}`;

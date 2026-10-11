@@ -7,6 +7,11 @@ import {
   type PurgeAllResponse,
   type PurgeReviewTenantRequest,
 } from "../lib/seed/purge-all";
+import {
+  purgeSampleRows,
+  type PurgeSampleRequest,
+  type PurgeSampleResponse,
+} from "../lib/seed/sample-data";
 import { getOrm } from "./orm";
 
 /*
@@ -32,4 +37,14 @@ export const purgeReviewTenant = api(
     purgeReviewTenantRows("safety", await getOrm(), req, {
       restrictedSettings: ["app.safeguarding"],
     }),
+);
+
+/**
+ * `purgeSample` — "Remove sample data" (tenancy/sample.ts): only the rows of this tenant that
+ * reference a registered sample id (services/lib/seed/sample-data.ts). Private; runs everywhere.
+ */
+export const purgeSample = api(
+  { expose: false, method: "POST", path: "/internal/safety/sample/purge" },
+  async (req: PurgeSampleRequest): Promise<PurgeSampleResponse> =>
+    purgeSampleRows("safety", await getOrm(), req, { restrictedSettings: ["app.safeguarding"] }),
 );

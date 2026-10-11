@@ -1,3 +1,4 @@
+import { formatBps } from "@/components/dashboard/format";
 import { useT } from "@/lib/i18n";
 import type { AdminStructure, StructureBranch, StructureOrganization } from "@academorix/api";
 import { sport } from "@academorix/domain";
@@ -10,18 +11,13 @@ import { useNavigate } from "react-router";
 import { KpiStrip, MetricKpi } from "./analytics";
 import { SportTag } from "./programme";
 import { useStructure } from "./refine";
+import { LEVEL_KEY } from "./labels";
 import { ViewOnlyNote } from "./structure-kit";
 import { PageShell, usePersistentFlag, ViewSwitcher } from "./layout";
 import { LazyVenueMap, type VenuePin } from "./map";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "./ui";
 
-const LEVEL: Record<string, string> = {
-  foundation: "Foundation",
-  development: "Development",
-  advanced: "Advanced",
-  elite: "Elite",
-};
-const bps = (n: number) => `${(n / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
+const bps = formatBps;
 
 /**
  * Organizations → branches → teams. Branch detail, edit and the stepped "New branch"
@@ -35,7 +31,7 @@ export function StructureView() {
   const t = data?.terminology;
 
   const allBranches = data?.organizations.flatMap((o) => o.branches) ?? [];
-  const open = (scopeId: string) => void navigate(`/structure/branches/${scopeId}`);
+  const open = (scopeId: string) => void navigate(`/academy/organizations/branches/${scopeId}`);
   const pins: VenuePin[] = allBranches.flatMap((b) =>
     b.branch.location
       ? [
@@ -44,7 +40,7 @@ export function StructureView() {
             name: b.branch.name,
             location: b.branch.location,
             kind: "branch" as const,
-            detail: `${b.branch.city} · ${b.teamCount} teams · ${b.athleteCount} athletes`,
+            detail: `${b.branch.city} · ${tr("console.regions.regions.teamCount", { count: b.teamCount })} · ${tr("console.seasonDetail.athletesCount", { count: b.athleteCount })}`,
           },
         ]
       : [],
@@ -61,19 +57,21 @@ export function StructureView() {
         <>
           {pins.length ? (
             <ViewSwitcher
-              ariaLabel="Show branches as"
+              ariaLabel={tr("console.structure.showBranchesAs")}
               options={[
-                { id: "list", label: "List" },
-                { id: "map", label: "Map", icon: MapPin },
+                { id: "list", label: tr("console.enrollment.board.viewList") },
+                { id: "map", label: tr("console.rest.facilities.view.map"), icon: MapPin },
               ]}
               value={showMap ? "map" : "list"}
               onChange={(v) => setAsMap(v === "map")}
             />
           ) : null}
           {data?.canManage ? (
-            <Button onPress={() => void navigate("/structure/branches/new")}>
+            <Button onPress={() => void navigate("/academy/organizations/branches/new")}>
               <Plus aria-hidden className="size-4" />
-              Add {t?.branch.toLowerCase() ?? "branch"}
+              {tr("console.structure.view.addX", {
+                branch: t?.branch.toLowerCase() ?? tr("console.analytics.branches.branch"),
+              })}
             </Button>
           ) : data ? (
             <ViewOnlyNote />
@@ -83,41 +81,58 @@ export function StructureView() {
       description={
         data ? (
           <span className="type-data">
-            {data.organizations.length} organizations · {allBranches.length}{" "}
-            {t?.branches.toLowerCase()} · {data.regions.length} regions
+            {tr("console.structure.view.summary", {
+              orgs: data.organizations.length,
+              branches: allBranches.length,
+              branchLabel: t?.branches.toLowerCase() ?? "",
+              regions: data.regions.length,
+            })}
           </span>
         ) : (
-          "Organizations, branches and teams"
+          tr("console.structure.view.subtitle")
         )
       }
-      title="Structure"
+      title={tr("console.onb.step.structure")}
     >
       <div className="space-y-6">
         {q.isError ? (
-          <Panel title="Structure">
+          <Panel title={tr("console.onb.step.structure")}>
             <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
           </Panel>
         ) : !data ? (
-          <Panel title="Structure">
+          <Panel title={tr("console.onb.step.structure")}>
             <RowsSkeleton label={tr("console.common.loading.structure")} rows={8} />
           </Panel>
         ) : showMap ? (
           <div className="h-[min(70vh,640px)] overflow-hidden rounded-xl border border-separator">
-            <LazyVenueMap ariaLabel={`${t!.branches} on the map`} pins={pins} onSelect={open} />
+            <LazyVenueMap
+              ariaLabel={tr("console.structure.view.onTheMap", { branches: t!.branches })}
+              pins={pins}
+              onSelect={open}
+            />
           </div>
         ) : (
           <>
             <section aria-labelledby="regions-h" className="space-y-3">
               <h2 className="type-label text-muted" id="regions-h">
-                Regions — the currency and tax each {t!.branch.toLowerCase()} bills under
+                {tr("console.structure.view.regionsHeading", { branch: t!.branch.toLowerCase() })}
               </h2>
-              <KpiStrip label="Regions">
+              <KpiStrip label={tr("scope.region.other")}>
                 {data.regions.map((r) => (
                   <MetricKpi
                     key={r.id}
-                    detail={`VAT ${bps(r.taxBps)} · ${r.countries.join(", ")} · ${r.timezone}`}
+                    detail={tr("console.structure.view.regionDetail", {
+                      rate: bps(r.taxBps),
+                      countries: r.countries.join(", "),
+                      timezone: r.timezone,
+                    })}
                     display={r.currency}
-                    label={`${r.name} · ${r.branchCount} ${r.branchCount === 1 ? t!.branch.toLowerCase() : t!.branches.toLowerCase()}`}
+                    label={tr("console.structure.view.regionLabel", {
+                      region: r.name,
+                      count: r.branchCount,
+                      unit:
+                        r.branchCount === 1 ? t!.branch.toLowerCase() : t!.branches.toLowerCase(),
+                    })}
                     value={null}
                   />
                 ))}
@@ -148,31 +163,46 @@ function OrganizationPanel({
   terms: AdminStructure["terminology"];
   onOpen: (id: string) => void;
 }) {
+  const t = useT();
   const o = org.organization;
   return (
     <Panel
       action={
         o.isDefault ? (
           <Chip size="sm" variant="soft">
-            <Chip.Label>Default</Chip.Label>
+            <Chip.Label>{t("settings.fw.scope.default")}</Chip.Label>
           </Chip>
         ) : null
       }
       bodyClassName="px-0 pb-0"
       description={
         <span className="type-data">
-          {org.activeSeason ? `Season ${org.activeSeason.name}` : "No active season"} ·{" "}
-          {org.branchCount}{" "}
-          {org.branchCount === 1 ? terms.branch.toLowerCase() : terms.branches.toLowerCase()} ·{" "}
-          {org.teamCount} {terms.teams.toLowerCase()} · {org.athleteCount}{" "}
-          {terms.athletes.toLowerCase()}
+          {org.activeSeason
+            ? t("console.structure.view.seasonName", { name: org.activeSeason.name })
+            : t("console.structure.view.noActiveSeason")}{" "}
+          ·{" "}
+          {t("console.structure.view.orgCounts", {
+            branches: org.branchCount,
+            branchLabel:
+              org.branchCount === 1 ? terms.branch.toLowerCase() : terms.branches.toLowerCase(),
+            teams: org.teamCount,
+            teamLabel: terms.teams.toLowerCase(),
+            athletes: org.athleteCount,
+            athleteLabel: terms.athletes.toLowerCase(),
+          })}
         </span>
       }
       title={o.name}
     >
       {org.branches.length === 0 ? (
-        <EmptyNote illustration="onboarding" title={`No ${terms.branches.toLowerCase()} yet`}>
-          Add a {terms.branch.toLowerCase()} to place teams under {o.name}.
+        <EmptyNote
+          illustration="onboarding"
+          title={t("console.structure.view.noneYet", { branches: terms.branches.toLowerCase() })}
+        >
+          {t("console.structure.view.addToPlace", {
+            branch: terms.branch.toLowerCase(),
+            org: o.name,
+          })}
         </EmptyNote>
       ) : (
         <ul className="divide-y divide-separator border-t border-separator">
@@ -194,6 +224,7 @@ function BranchRow({
   terms: AdminStructure["terminology"];
   onOpen: (id: string) => void;
 }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(true);
   const b = node.branch;
   const listId = `teams-${b.scopeId}`;
@@ -203,7 +234,10 @@ function BranchRow({
         <button
           aria-controls={listId}
           aria-expanded={expanded}
-          aria-label={`${expanded ? "Hide" : "Show"} ${terms.teams.toLowerCase()} at ${b.name}`}
+          aria-label={t(
+            expanded ? "console.structure.view.hideTeams" : "console.structure.view.showTeams",
+            { teams: terms.teams.toLowerCase(), branch: b.name },
+          )}
           className="grid size-7 place-items-center rounded-md text-muted hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
           type="button"
           onClick={() => setExpanded((e) => !e)}
@@ -235,9 +269,10 @@ function BranchRow({
             {b.capacity !== null ? ` / ${b.capacity}` : ""} {terms.athletes.toLowerCase()}
           </span>
           <span className="block text-muted">
-            {node.teamCount}{" "}
-            {node.teamCount === 1 ? terms.team.toLowerCase() : terms.teams.toLowerCase()} this
-            season
+            {t("console.structure.view.teamsThisSeason", {
+              count: node.teamCount,
+              unit: node.teamCount === 1 ? terms.team.toLowerCase() : terms.teams.toLowerCase(),
+            })}
           </span>
         </span>
       </div>
@@ -248,19 +283,22 @@ function BranchRow({
               <li key={tm.team.id} className="flex flex-wrap items-baseline gap-x-3 text-sm">
                 <span className="font-medium">{tm.team.name}</span>
                 <span className="type-small text-muted">
-                  {sport(tm.team.sportKey).name} · {tm.team.ageGroup} · {LEVEL[tm.team.level]}
+                  {sport(tm.team.sportKey).name} · {tm.team.ageGroup} ·{" "}
+                  {t(LEVEL_KEY[tm.team.level])}
                 </span>
                 <span className="type-data type-small text-muted">
                   {tm.athleteCount}/{tm.team.capacity}
                 </span>
-                <span className="type-small text-muted">{tm.headCoach ?? "No head coach"}</span>
+                <span className="type-small text-muted">
+                  {tm.headCoach ?? t("console.structure.view.noHeadCoach")}
+                </span>
                 <span className="type-small text-muted">{tm.seasonName}</span>
               </li>
             ))}
           </ul>
         ) : (
           <p className="type-small mt-2 ms-11 text-muted" id={listId}>
-            No {terms.teams.toLowerCase()} in the active or upcoming season.
+            {t("console.structure.view.noTeamsInSeason", { teams: terms.teams.toLowerCase() })}
           </p>
         )
       ) : null}

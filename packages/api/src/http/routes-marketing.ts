@@ -91,6 +91,26 @@ export const MARKETING_ROUTES: HttpRoutes = {
     endpoint: "POST /marketing/audiences/preview",
     impl: (c) => (i) => wire(c.enc.marketing.previewMarketingAudience(w(i))),
   },
+  automations: {
+    service: "marketing",
+    endpoint: "GET /marketing/automations",
+    impl: (c) => () => wire(c.enc.marketing.automations()),
+  },
+  createAutomation: {
+    service: "marketing",
+    endpoint: "POST /marketing/automations",
+    impl: (c) => (i) => wire(c.enc.marketing.createAutomation(w(i))),
+  },
+  updateAutomation: {
+    service: "marketing",
+    endpoint: "PATCH /marketing/automations/:automationId",
+    impl: (c) => (i) => wire(c.enc.marketing.updateAutomation(i.automationId, w(i))),
+  },
+  setAutomationStatus: {
+    service: "marketing",
+    endpoint: "PUT /marketing/automations/:automationId/status",
+    impl: (c) => (i) => wire(c.enc.marketing.setAutomationStatus(i.automationId, w(i))),
+  },
   marketingTemplates: {
     service: "marketing",
     endpoint: "GET /marketing/templates",

@@ -5,10 +5,11 @@
  * doesn't take a dependency on the provider adapter.
  */
 
+import { formatNumber } from "../datetime.ts";
 export type UnitSystem = "metric" | "imperial";
 
 const fmt = (n: number, digits: number) =>
-  n.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  formatNumber(n, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 const METERS_PER_MILE = 1609.344;
 const YARDS_PER_METER = 1.0936133;
@@ -48,4 +49,4 @@ export const formatPercent = (pct: number | null | undefined) =>
   pct === null || pct === undefined ? "—" : `${Math.round(pct)}%`;
 
 /** Whole number with grouping ("1,204"). */
-export const formatCount = (n: number) => n.toLocaleString("en");
+export const formatCount = (n: number) => formatNumber(n);

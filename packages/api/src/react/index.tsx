@@ -433,6 +433,7 @@ export * from "./marketing";
 
 // --- share links (public, expiring snapshots of a card / award / goal) ------------------
 export * from "./shares";
+export * from "./activity";
 export * from "./competition";
 export * from "./messaging";
 export * from "./documents";
@@ -455,8 +456,10 @@ export * from "./config";
 // Settings framework (spec 049): effective values per scope, save / reset, the scope switcher.
 export * from "./settings-fw";
 export * from "./academy-admin";
+export * from "./tours-device";
 export * from "./theming";
 export * from "./onboarding";
 
 // Identity (account deletion)
 export * from "./identity";
+export * from "./tours";

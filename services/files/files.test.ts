@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { files } from "~encore/clients";
 
@@ -6,7 +6,7 @@ import { authAs, grant, idem } from "../lib/testing";
 import { opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { careFiles } from "./bucket";
 import { FileRow } from "./entities";
-import { onFileUploaded } from "./api";
+import { onFileUploaded } from "./scan";
 import { getOrm } from "./orm";
 
 const code = async (p: Promise<unknown>) => {
@@ -175,5 +175,27 @@ describe("files", () => {
     expect(await code(files.downloadUrl({ fileId: r.file.id }, { authData: stranger }))).toBe(
       "not_found",
     );
+  });
+});
+
+describe("removeOwnedFiles", () => {
+  it("removes an owner's files of that purpose only; they stop downloading", async () => {
+    const g = { authData: w.guardian };
+    const ownerId = newPublicId("activityComment");
+    const one = await uploaded();
+    const two = await uploaded();
+    for (const r of [one, two])
+      await files.completeUpload({ idempotencyKey: idem(), fileId: r.file.id }, g);
+    await files.attachFiles({ fileIds: [one.file.id, two.file.id], ownerId, readers: [] }, g);
+    // Uploaded as "document": an "activity_attachment" removal leaves them alone.
+    expect(
+      (await files.removeOwnedFiles({ ownerId, purpose: "activity_attachment" }, g)).removed,
+    ).toBe(0);
+    expect((await files.removeOwnedFiles({ ownerId, purpose: "document" }, g)).removed).toBe(2);
+    expect(await code(files.downloadUrl({ fileId: one.file.id }, g))).toBe("not_found");
+    const left = await withTenant(await getOrm(), w.guardian, (em) =>
+      em.count(FileRow, { ownerId }),
+    );
+    expect(left).toBe(0);
   });
 });

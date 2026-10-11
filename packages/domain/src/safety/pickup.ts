@@ -65,6 +65,7 @@ export function validatePickupAuthorisation(
   >,
 ): string | null {
   if (a.name.trim().length < 2) return "Enter the person's full name";
+  if (a.name.trim().length > 100) return "Keep the name under 100 characters";
   if (!PICKUP_RELATIONSHIPS.includes(a.relationship)) return "Choose how they're related";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(a.validFrom)) return "Choose a start date";
   if (a.validUntil !== null && a.validUntil < a.validFrom)

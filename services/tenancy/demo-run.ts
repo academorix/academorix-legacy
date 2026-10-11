@@ -3,6 +3,7 @@ import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
 import log from "encore.dev/log";
 import {
+  activity,
   assistant,
   attendance,
   audit,
@@ -33,6 +34,7 @@ import {
 import { openDevSeedAllowed, resetConfirmed } from "../lib/seed/policy";
 import { purgeAllRows, type PurgeAllRequest, type PurgeAllResponse } from "../lib/seed/purge-all";
 import { buildDemoWorld } from "../lib/seed/demo-world";
+import type { PurgeSampleRequest, PurgeSampleResponse } from "../lib/seed/sample-data";
 import {
   assertDemoSeedAllowed,
   countTenantRows,
@@ -80,129 +82,160 @@ interface ServiceDemoData {
   name: string;
   coverage: (req: DemoCoverageRequest) => Promise<DemoCoverageResponse>;
   purgeAll: (req: PurgeAllRequest) => Promise<PurgeAllResponse>;
+  purgeSample: (req: PurgeSampleRequest) => Promise<PurgeSampleResponse>;
 }
 
 /** Every service with tenant-owned tables except tenancy itself (handled in-process). */
-const SERVICES: readonly ServiceDemoData[] = [
+export const SERVICES: readonly ServiceDemoData[] = [
+  {
+    name: "activity",
+    coverage: (r) => activity.demoCoverage(r),
+    purgeAll: (r) => activity.purgeAll(r),
+    purgeSample: (r) => activity.purgeSample(r),
+  },
   {
     name: "assistant",
     coverage: (r) => assistant.demoCoverage(r),
     purgeAll: (r) => assistant.purgeAll(r),
+    purgeSample: (r) => assistant.purgeSample(r),
   },
   {
     name: "attendance",
     coverage: (r) => attendance.demoCoverage(r),
     purgeAll: (r) => attendance.purgeAll(r),
+    purgeSample: (r) => attendance.purgeSample(r),
   },
   {
     name: "audit",
     coverage: (r) => audit.demoCoverage(r),
     purgeAll: (r) => audit.purgeAll(r),
+    purgeSample: (r) => audit.purgeSample(r),
   },
   {
     name: "calendar-sync",
     coverage: (r) => calendar_sync.demoCoverage(r),
     purgeAll: (r) => calendar_sync.purgeAll(r),
+    purgeSample: (r) => calendar_sync.purgeSample(r),
   },
   {
     name: "commerce",
     coverage: (r) => commerce.demoCoverage(r),
     purgeAll: (r) => commerce.purgeAll(r),
+    purgeSample: (r) => commerce.purgeSample(r),
   },
   {
     name: "competition",
     coverage: (r) => competition.demoCoverage(r),
     purgeAll: (r) => competition.purgeAll(r),
+    purgeSample: (r) => competition.purgeSample(r),
   },
   {
     name: "development",
     coverage: (r) => development.demoCoverage(r),
     purgeAll: (r) => development.purgeAll(r),
+    purgeSample: (r) => development.purgeSample(r),
   },
   {
     name: "documents",
     coverage: (r) => documents.demoCoverage(r),
     purgeAll: (r) => documents.purgeAll(r),
+    purgeSample: (r) => documents.purgeSample(r),
   },
   {
     name: "facilities",
     coverage: (r) => facilities.demoCoverage(r),
     purgeAll: (r) => facilities.purgeAll(r),
+    purgeSample: (r) => facilities.purgeSample(r),
   },
   {
     name: "files",
     coverage: (r) => files.demoCoverage(r),
     purgeAll: (r) => files.purgeAll(r),
+    purgeSample: (r) => files.purgeSample(r),
   },
   {
     name: "finance",
     coverage: (r) => finance.demoCoverage(r),
     purgeAll: (r) => finance.purgeAll(r),
+    purgeSample: (r) => finance.purgeSample(r),
   },
   {
     name: "frontdesk",
     coverage: (r) => frontdesk.demoCoverage(r),
     purgeAll: (r) => frontdesk.purgeAll(r),
+    purgeSample: (r) => frontdesk.purgeSample(r),
   },
   {
     name: "iam",
     coverage: (r) => iam.demoCoverage(r),
     purgeAll: (r) => iam.purgeAll(r),
+    purgeSample: (r) => iam.purgeSample(r),
   },
   {
     name: "identity",
     coverage: (r) => identity.demoCoverage(r),
     purgeAll: (r) => identity.purgeAll(r),
+    purgeSample: (r) => identity.purgeSample(r),
   },
   {
     name: "medical",
     coverage: (r) => medical.demoCoverage(r),
     purgeAll: (r) => medical.purgeAll(r),
+    purgeSample: (r) => medical.purgeSample(r),
   },
   {
     name: "messaging",
     coverage: (r) => messaging.demoCoverage(r),
     purgeAll: (r) => messaging.purgeAll(r),
+    purgeSample: (r) => messaging.purgeSample(r),
   },
   {
     name: "notifications",
     coverage: (r) => notifications.demoCoverage(r),
     purgeAll: (r) => notifications.purgeAll(r),
+    purgeSample: (r) => notifications.purgeSample(r),
   },
   {
     name: "people",
     coverage: (r) => people.demoCoverage(r),
     purgeAll: (r) => people.purgeAll(r),
+    purgeSample: (r) => people.purgeSample(r),
   },
   {
     name: "reports",
     coverage: (r) => reports.demoCoverage(r),
     purgeAll: (r) => reports.purgeAll(r),
+    purgeSample: (r) => reports.purgeSample(r),
   },
   {
     name: "safety",
     coverage: (r) => safety.demoCoverage(r),
     purgeAll: (r) => safety.purgeAll(r),
+    purgeSample: (r) => safety.purgeSample(r),
   },
   {
     name: "scheduling",
     coverage: (r) => scheduling.demoCoverage(r),
     purgeAll: (r) => scheduling.purgeAll(r),
+    purgeSample: (r) => scheduling.purgeSample(r),
   },
   {
     name: "structure",
     coverage: (r) => structure.demoCoverage(r),
     purgeAll: (r) => structure.purgeAll(r),
+    purgeSample: (r) => structure.purgeSample(r),
   },
   {
     name: "studio",
     coverage: (r) => studio.demoCoverage(r),
     purgeAll: (r) => studio.purgeAll(r),
+    purgeSample: (r) => studio.purgeSample(r),
   },
   {
     name: "wearables",
     coverage: (r) => wearables.demoCoverage(r),
     purgeAll: (r) => wearables.purgeAll(r),
+    purgeSample: (r) => wearables.purgeSample(r),
   },
 ];
 

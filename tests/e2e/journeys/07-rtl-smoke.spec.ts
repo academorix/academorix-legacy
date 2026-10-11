@@ -41,7 +41,7 @@ test.describe("owner, Arabic", () => {
   });
 
   test("a table page reads right-to-left with the row header at the start", async ({ page }) => {
-    await openConsole(page, "/athletes");
+    await openConsole(page, "/people/athletes");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     const grid = page.getByRole("grid").first();
     await expect(grid.getByRole("row").nth(1)).toBeVisible();

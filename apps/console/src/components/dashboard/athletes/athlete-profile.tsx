@@ -1,5 +1,7 @@
 import { usePageCommands, type Command } from "@/components/platform/command-center/registry";
 import { notify } from "@/components/platform/notify";
+import { ActivityPanel } from "@/components/platform/records/activity-panel";
+import { DisplayId } from "@/components/platform/records/display-id";
 import type { AdminAthleteDetail } from "@academorix/api";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
@@ -103,6 +105,7 @@ const TAB_IDS = [
   "performance",
   "billing",
   "history",
+  "activity",
 ] as const;
 type TabId = (typeof TAB_IDS)[number];
 
@@ -116,7 +119,11 @@ export function AthleteProfileRoute() {
   const { id } = useParams();
   const t = useT();
   return (
-    <RouteDrawer ariaLabel={t("console.athletes.profile.athlete")} prev="/athletes" size="xl">
+    <RouteDrawer
+      ariaLabel={t("console.athletes.profile.athlete")}
+      prev="/people/athletes"
+      size="xl"
+    >
       <AthleteProfile id={(id ?? null) as Id<"athlete"> | null} />
       {/* athletes/:id/transfer renders here — nested over this drawer. */}
       <Outlet />
@@ -150,7 +157,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const athlete = q.data;
   const pageCommands = useMemo<Command[]>(() => {
     if (!athlete) return [];
-    const base = `/athletes/${athlete.athlete.id}`;
+    const base = `/people/athletes/${athlete.athlete.id}`;
     const name = fullName(athlete.athlete);
     const open = (key: string, title: string, to: string, icon: ReactNode, description: string) =>
       ({
@@ -293,6 +300,8 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
       ? []
       : [{ id: "billing" as const, label: tr("console.athletes.profile.tab.billing") }]),
     { id: "history", label: tr("console.athletes.profile.tab.history") },
+    // Activity (spec 056 §14): staff comments; a coach's console has no workspace Activity.
+    ...(coach ? [] : [{ id: "activity" as const, label: tr("console.activity.title") }]),
   ];
 
   const hasMenu = d.can.edit || d.can.requestTransfer || allowed.length > 0;
@@ -362,6 +371,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         cancelLabel={tr("console.athletes.common.close")}
         chips={
           <>
+            <DisplayId publicId={d.athlete.id} />
             <AthleteStatusChip status={d.athlete.status} />
             <EligibilityBadge status={d.eligibility.status} />
             {coach ? null : <MembershipChip status={d.membership?.status ?? null} />}
@@ -426,6 +436,11 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         <Tabs.Panel id="history">
           <HistoryTab detail={d} />
         </Tabs.Panel>
+        {coach ? null : (
+          <Tabs.Panel id="activity">
+            <ActivityPanel id={d.athlete.id} type="athlete" />
+          </Tabs.Panel>
+        )}
       </Person360>
 
       {d.can.edit ? (

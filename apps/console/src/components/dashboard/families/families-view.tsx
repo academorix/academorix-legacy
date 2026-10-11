@@ -52,8 +52,8 @@ import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from ".
  * /families — Families & guardians (M2). One households read (`adminHouseholds`, people
  * service): guardians, children, payer, balance, contact preference and consent status;
  * search + filters (Branch, Balance "owes money" and Consents "missing" run server-side); a
- * household drawer (/families/:householdId — guardians in contact order, children, invoices, a
- * messages link); "Link a guardian" (/families/link — an existing guardian or a new person,
+ * household drawer (/people/guardians/:householdId — guardians in contact order, children, invoices, a
+ * messages link); "Link a guardian" (/people/guardians/link — an existing guardian or a new person,
  * onto a child); and a bulk message that starts one private thread per household (delivered
  * through the notification center — families never see each other).
  */
@@ -424,7 +424,7 @@ export function HouseholdRoute() {
             {
               label: t("console.athletes.families.link"),
               icon: <LinkIcon aria-hidden className="size-4" />,
-              onPress: () => void navigate(`/families/link?household=${h.id}`),
+              onPress: () => void navigate(`/people/guardians/link?household=${h.id}`),
             },
             ...(sendMarketing
               ? [
@@ -448,7 +448,7 @@ export function HouseholdRoute() {
               action={
                 <Link
                   className="inline-flex items-center gap-1 text-sm font-medium text-link"
-                  to={`/families/link?household=${h.id}`}
+                  to={`/people/guardians/link?household=${h.id}`}
                 >
                   <LinkIcon aria-hidden className="size-3.5" />
                   {t("console.athletes.families.link")}
@@ -537,7 +537,10 @@ export function HouseholdRoute() {
                   return (
                     <li key={c.athleteId} className="flex items-center gap-3 p-3">
                       <span className="min-w-0 flex-1">
-                        <Link className="font-semibold text-link" to={`/athletes/${c.athleteId}`}>
+                        <Link
+                          className="font-semibold text-link"
+                          to={`/people/athletes/${c.athleteId}`}
+                        >
                           {c.name}
                         </Link>
                         <span className="type-small block text-muted">
@@ -924,7 +927,7 @@ export function LinkGuardianRoute() {
       draftScope={householdId ?? "any"}
       flow={linkFlow}
       // Cancel goes back to the household (guardian) drawer this was opened from.
-      prev={householdId ? `/families/${householdId}` : undefined}
+      prev={householdId ? `/people/guardians/${householdId}` : undefined}
       onSubmit={async (v) => {
         const r = await upsert.mutateAsync({
           idempotencyKey: v.idempotencyKey,
@@ -944,7 +947,7 @@ export function LinkGuardianRoute() {
         notify.success(t("console.athletes.guardians.linked"), {
           description: `${r.user.firstName} ${r.user.lastName}`,
         });
-        return { to: householdId ? `/families/${householdId}` : "/families" };
+        return { to: householdId ? `/people/guardians/${householdId}` : "/people/guardians" };
       }}
     />
   );

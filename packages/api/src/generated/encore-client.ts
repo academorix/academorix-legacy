@@ -32,6 +32,7 @@ const BROWSER = typeof globalThis === "object" && ("window" in globalThis);
  * Client is an API client for the academorix Encore application.
  */
 export default class Client {
+    public readonly activity: activity.ServiceClient
     public readonly assistant: assistant.ServiceClient
     public readonly attendance: attendance.ServiceClient
     public readonly audit: audit.ServiceClient
@@ -80,6 +81,7 @@ export default class Client {
         this.target = target
         this.options = options ?? {}
         const base = new BaseClient(this.target, this.options)
+        this.activity = new activity.ServiceClient(base)
         this.assistant = new assistant.ServiceClient(base)
         this.attendance = new attendance.ServiceClient(base)
         this.audit = new audit.ServiceClient(base)
@@ -149,6 +151,305 @@ export interface ClientOptions {
      * a function which returns a new object for each request.
      */
     auth?: identity.AuthParams | AuthDataGenerator
+}
+
+/**
+ * activity — record identity and collaboration (spec 056 §14, §16; D8, D10), product-agnostic:
+ * the human display id of a record (ATH-000123, per-tenant sequence), revocable QR tokens that
+ * resolve to a record, and the Activity of a record — comments with replies, mentions,
+ * attachments, reactions, edit / delete / resolve / pin. It never reads another service's
+ * records: a record is its type + public id; the owning screen decides who opens it.
+ */
+export namespace activity {
+    export interface ActivityPageWire {
+        displayId: string
+        /**
+         * Pinned top-level comments (first page only), whatever their age.
+         */
+        pinned: CommentWire[]
+
+        /**
+         * Top-level comments, newest first, each followed by nothing — replies are in `replies`.
+         */
+        comments: CommentWire[]
+
+        /**
+         * Replies to the comments on this page (and to the pinned ones), oldest first.
+         */
+        replies: CommentWire[]
+
+        nextCursor: string | null
+        canModerate: boolean
+    }
+
+    export interface AttachmentJson {
+        id: string
+        name: string
+        mime: string
+        sizeBytes: number
+    }
+
+    export interface CommentWire {
+        id: string
+        entityType: string
+        entityId: string
+        parentId: string | null
+        author: {
+            userId: string
+            name: string
+        }
+        /**
+         * '' once deleted. Mentions are written `@[Name](usr_…)`.
+         */
+        body: string
+
+        mentions: MentionablePerson[]
+        attachments: AttachmentJson[]
+        reactions: {
+            emoji: string
+            count: number
+            mine: boolean
+        }[]
+        pinnedAt: string | null
+        pinnedBy: string | null
+        resolvedAt: string | null
+        resolvedBy: string | null
+        editedAt: string | null
+        deleted: boolean
+        createdAt: string
+        canEdit: boolean
+        canDelete: boolean
+    }
+
+    export interface MentionablePerson {
+        userId: string
+        name: string
+    }
+
+    export interface RecordQrWire {
+        id: string
+        /**
+         * What the QR code encodes. Opaque: no record id, no personal data.
+         */
+        token: string
+
+        type: string
+        publicId: string
+        displayId: string
+        createdAt: string
+        createdByName: string
+    }
+
+    export interface RecordRefWire {
+        type: string
+        publicId: string
+        displayId: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.addComment = this.addComment.bind(this)
+            this.editComment = this.editComment.bind(this)
+            this.issueRecordQr = this.issueRecordQr.bind(this)
+            this.mentionable = this.mentionable.bind(this)
+            this.recordActivity = this.recordActivity.bind(this)
+            this.recordQrTokens = this.recordQrTokens.bind(this)
+            this.recordRefs = this.recordRefs.bind(this)
+            this.resolveRecordQr = this.resolveRecordQr.bind(this)
+            this.resolveRecordRef = this.resolveRecordRef.bind(this)
+            this.revokeRecordQr = this.revokeRecordQr.bind(this)
+            this.setCommentState = this.setCommentState.bind(this)
+            this.setReaction = this.setReaction.bind(this)
+        }
+
+        public async addComment(entityType: string, entityId: string, params: {
+    idempotencyKey: string
+    body: string
+    parentId?: string | null
+    /**
+     * File ids uploaded with purpose `activity_attachment` (≤ 5).
+     */
+    attachments?: string[]
+}): Promise<CommentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                attachments: params.attachments,
+                body:        params.body,
+                parentId:    params.parentId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/activity/records/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}/comments`, JSON.stringify(body), {headers})
+            return await resp.json() as CommentWire
+        }
+
+        public async editComment(id: string, params: {
+    idempotencyKey: string
+    body: string
+}): Promise<CommentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body: params.body,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/activity/comments/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as CommentWire
+        }
+
+        public async issueRecordQr(params: {
+    idempotencyKey: string
+    publicId: string
+}): Promise<RecordQrWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                publicId: params.publicId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/records/qr-tokens`, JSON.stringify(body), {headers})
+            return await resp.json() as RecordQrWire
+        }
+
+        public async mentionable(): Promise<{
+    people: MentionablePerson[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/activity/mentionable`)
+            return await resp.json() as {
+    people: MentionablePerson[]
+}
+        }
+
+        public async recordActivity(entityType: string, entityId: string, params: {
+    cursor?: string
+    limit?: number
+}): Promise<ActivityPageWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/activity/records/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}`, undefined, {query})
+            return await resp.json() as ActivityPageWire
+        }
+
+        public async recordQrTokens(params: {
+    publicId: string
+}): Promise<{
+    tokens: RecordQrWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                publicId: params.publicId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/records/qr-tokens`, undefined, {query})
+            return await resp.json() as {
+    tokens: RecordQrWire[]
+}
+        }
+
+        public async recordRefs(params: {
+    publicIds: string[]
+}): Promise<{
+    refs: RecordRefWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/records/refs`, JSON.stringify(params))
+            return await resp.json() as {
+    refs: RecordRefWire[]
+}
+        }
+
+        public async resolveRecordQr(params: {
+    token: string
+}): Promise<RecordRefWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/records/qr-resolve`, JSON.stringify(params))
+            return await resp.json() as RecordRefWire
+        }
+
+        public async resolveRecordRef(displayId: string): Promise<RecordRefWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/records/refs/${encodeURIComponent(displayId)}`)
+            return await resp.json() as RecordRefWire
+        }
+
+        public async revokeRecordQr(id: string, params: {
+    idempotencyKey: string
+}): Promise<RecordQrWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/records/qr-tokens/${encodeURIComponent(id)}/revoke`, undefined, {headers})
+            return await resp.json() as RecordQrWire
+        }
+
+        public async setCommentState(id: string, params: {
+    idempotencyKey: string
+    action: string
+}): Promise<CommentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                action: params.action,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/activity/comments/${encodeURIComponent(id)}/state`, JSON.stringify(body), {headers})
+            return await resp.json() as CommentWire
+        }
+
+        public async setReaction(id: string, params: {
+    idempotencyKey: string
+    emoji: string
+    on: boolean
+}): Promise<CommentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                emoji: params.emoji,
+                on:    params.on,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/activity/comments/${encodeURIComponent(id)}/reactions`, JSON.stringify(body), {headers})
+            return await resp.json() as CommentWire
+        }
+    }
 }
 
 /**
@@ -3068,6 +3369,7 @@ export namespace commerce {
 
         /**
          * `GET /commerce/plans` — the membership price list (any member of the academy may read it).
+         * Families see the plans on sale; staff who sell or price plans also see retired ones.
          */
         public async membershipPlans(): Promise<{
     plans: PlanWire[]
@@ -7592,7 +7894,7 @@ export namespace facilities {
 /**
  * files — uploads and downloads for the care services through a private Encore object-storage
  * bucket: signed upload URLs after a type / size check, a completion step that verifies the
- * object, a virus-scan hook (placeholder: marks clean) and signed download URLs for the uploader
+ * object, a virus scan (`scan.ts`: local EICAR check, GuardDuty Malware Protection for S3 in the cloud; infected or unscannable files are quarantined) and signed download URLs for the uploader
  * and the readers the owning service granted. Nothing is ever public.
  */
 export namespace files {
@@ -9308,8 +9610,8 @@ export namespace frontdesk {
         }
 
         /**
-         * Raise a playing-up, discount or leave request (interim: those modules have no request API
-         * yet). Any console role may ask; the inbox shows it to whoever decides it.
+         * Raise a playing-up, discount or leave request. Any console role may ask; the inbox shows it
+         * to whoever decides it, and approving applies it in the owning module.
          */
         public async raiseApprovalRequest(params: front_desk.RaiseRequest): Promise<front_desk.ApprovalWire> {
             // Convert our params into the objects we need for the request
@@ -9890,6 +10192,10 @@ export namespace identity {
             phone: string | null
             avatarUrl: string | null
             locale: "en" | "ar" | "ru"
+            /**
+             * false until the address is verified; the app offers a soft, skippable prompt.
+             */
+            emailVerified: boolean
         }
         memberships: {
             tenant: {
@@ -10368,6 +10674,61 @@ export namespace marketing {
         lastCount: number | null
     }
 
+    export interface AutomationCanWire {
+        edit: boolean
+        activate: boolean
+        pause: boolean
+        archive: boolean
+    }
+
+    export interface AutomationInputWire {
+        idempotencyKey: string
+        name: string
+        audienceId: string
+        channels: string[]
+        content: src.MarketingContent
+        delayDays: number
+    }
+
+    export interface AutomationPatchWire {
+        idempotencyKey: string
+        name?: string
+        audienceId?: string
+        channels?: string[]
+        content?: src.MarketingContent
+        delayDays?: number
+    }
+
+    export interface AutomationStatusWire {
+        status: "active" | "paused" | "archived"
+        idempotencyKey: string
+    }
+
+    export interface AutomationViewWire {
+        id: string
+        name: string
+        status: string
+        audienceId: string
+        audienceName: string
+        channels: string[]
+        content: src.MarketingContent
+        delayDays: number
+        /**
+         * People who joined since it was switched on (waiting + sent + skipped).
+         */
+        enrolled: number
+
+        /**
+         * Joined, message not due yet.
+         */
+        waiting: number
+
+        results: src.CampaignResults
+        updatedAt: string
+        updatedByName: string
+        can: AutomationCanWire
+    }
+
     export interface CampaignCanWire {
         edit: boolean
         send: boolean
@@ -10660,11 +11021,13 @@ export namespace marketing {
             this.approveCampaign = this.approveCampaign.bind(this)
             this.audienceOptions = this.audienceOptions.bind(this)
             this.audiences = this.audiences.bind(this)
+            this.automations = this.automations.bind(this)
             this.campaign = this.campaign.bind(this)
             this.campaignResults = this.campaignResults.bind(this)
             this.campaigns = this.campaigns.bind(this)
             this.cancelCampaign = this.cancelCampaign.bind(this)
             this.createAudience = this.createAudience.bind(this)
+            this.createAutomation = this.createAutomation.bind(this)
             this.createCampaign = this.createCampaign.bind(this)
             this.createMarketingTemplate = this.createMarketingTemplate.bind(this)
             this.marketingOverview = this.marketingOverview.bind(this)
@@ -10677,10 +11040,12 @@ export namespace marketing {
             this.previewMarketingAudience = this.previewMarketingAudience.bind(this)
             this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
             this.scheduleCampaign = this.scheduleCampaign.bind(this)
+            this.setAutomationStatus = this.setAutomationStatus.bind(this)
             this.setMyMarketingConsent = this.setMyMarketingConsent.bind(this)
             this.testSendCampaign = this.testSendCampaign.bind(this)
             this.unsubscribe = this.unsubscribe.bind(this)
             this.updateAudience = this.updateAudience.bind(this)
+            this.updateAutomation = this.updateAutomation.bind(this)
             this.updateCampaign = this.updateCampaign.bind(this)
             this.updateMarketingSettings = this.updateMarketingSettings.bind(this)
             this.updateMarketingTemplate = this.updateMarketingTemplate.bind(this)
@@ -10724,6 +11089,19 @@ export namespace marketing {
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/audiences`)
             return await resp.json() as {
     items: AudienceViewWire[]
+}
+        }
+
+        /**
+         * `GET /marketing/automations` — every automation that is not archived, A–Z.
+         */
+        public async automations(): Promise<{
+    items: AutomationViewWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/automations`)
+            return await resp.json() as {
+    items: AutomationViewWire[]
 }
         }
 
@@ -10804,6 +11182,29 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/audiences`, JSON.stringify(body), {headers})
             return await resp.json() as AudienceViewWire
+        }
+
+        /**
+         * `POST /marketing/automations` — a draft; nothing is sent until it is switched on.
+         */
+        public async createAutomation(params: AutomationInputWire): Promise<AutomationViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                audienceId: params.audienceId,
+                channels:   params.channels,
+                content:    params.content,
+                delayDays:  params.delayDays,
+                name:       params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/automations`, JSON.stringify(body), {headers})
+            return await resp.json() as AutomationViewWire
         }
 
         /**
@@ -11004,6 +11405,26 @@ export namespace marketing {
         }
 
         /**
+         * `PUT /marketing/automations/:automationId/status` — switch on, pause, or archive. Setting the
+         * status it already has is a no-op. Archiving drops its queued, not yet handed messages.
+         */
+        public async setAutomationStatus(automationId: string, params: AutomationStatusWire): Promise<AutomationViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                status: params.status,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/automations/${encodeURIComponent(automationId)}/status`, JSON.stringify(body), {headers})
+            return await resp.json() as AutomationViewWire
+        }
+
+        /**
          * `PUT /me/marketing-consent` — the recipient's own toggle (mobile; source `mobile_self`).
          */
         public async setMyMarketingConsent(params: MyConsentInputWire): Promise<MyConsentWire> {
@@ -11085,6 +11506,30 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/audiences/${encodeURIComponent(audienceId)}`, JSON.stringify(body), {headers})
             return await resp.json() as AudienceViewWire
+        }
+
+        /**
+         * `PATCH /marketing/automations/:automationId` — edits apply to messages not yet handed over;
+         * a new wait re-times people still waiting (from when they joined). A new audience is looked at afresh: the people already in it are recorded, not messaged.
+         */
+        public async updateAutomation(automationId: string, params: AutomationPatchWire): Promise<AutomationViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                audienceId: params.audienceId,
+                channels:   params.channels,
+                content:    params.content,
+                delayDays:  params.delayDays,
+                name:       params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/automations/${encodeURIComponent(automationId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as AutomationViewWire
         }
 
         /**
@@ -11930,7 +12375,8 @@ export namespace messaging {
 /**
  * notifications — turns intents (from events and internal calls) into an inbox row and
  * per-channel deliveries under `shouldDeliver` (preferences, quiet hours, digest, mandatory);
- * the delivery log with retries; email (Resend), push (Expo), SMS / WhatsApp stubs;
+ * the delivery log with retries; email (Resend), push (Expo), SMS (Unifonic / Twilio),
+ * WhatsApp (Meta Cloud API) with signed delivery webhooks;
  * announcements with audiences; daily digests.
  */
 export namespace notifications {
@@ -12201,6 +12647,7 @@ export namespace notifications {
             this.notifications = this.notifications.bind(this)
             this.previewAudience = this.previewAudience.bind(this)
             this.registerPushDevice = this.registerPushDevice.bind(this)
+            this.resendWebhook = this.resendWebhook.bind(this)
             this.retryDelivery = this.retryDelivery.bind(this)
             this.seedCompetition = this.seedCompetition.bind(this)
             this.seedOps = this.seedOps.bind(this)
@@ -12212,6 +12659,8 @@ export namespace notifications {
             this.updateNotificationPreferences = this.updateNotificationPreferences.bind(this)
             this.updateSmsProviderConfig = this.updateSmsProviderConfig.bind(this)
             this.verifySmsProviderConfig = this.verifySmsProviderConfig.bind(this)
+            this.whatsappWebhook = this.whatsappWebhook.bind(this)
+            this.whatsappWebhookVerify = this.whatsappWebhookVerify.bind(this)
         }
 
         /**
@@ -12431,6 +12880,13 @@ export namespace notifications {
             return await resp.json() as {
     devices: number
 }
+        }
+
+        /**
+         * `POST /notifications/webhooks/resend` — PUBLIC (Resend → us): Svix-signed; 401 otherwise.
+         */
+        public async resendWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/notifications/webhooks/resend`, body, options)
         }
 
         /**
@@ -12655,6 +13111,20 @@ export namespace notifications {
     message: string
 }
         }
+
+        /**
+         * `POST /notifications/webhooks/whatsapp` — PUBLIC (Meta → us): X-Hub-Signature-256; 401 otherwise.
+         */
+        public async whatsappWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/notifications/webhooks/whatsapp`, body, options)
+        }
+
+        /**
+         * `GET /notifications/webhooks/whatsapp` — PUBLIC (Meta's subscription check).
+         */
+        public async whatsappWebhookVerify(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/notifications/webhooks/whatsapp`, body, options)
+        }
     }
 }
 
@@ -12663,7 +13133,7 @@ export namespace notifications {
  * their drafts and the "start with sample data" loads. It stores progress only: every setting a
  * step configures is written by its owner (tenancy, notifications, iam, settings) through the
  * owner's API with a per-record idempotency key, and the sample data itself is generated and
- * removed by the seed engine (INTEGRATION(seed), see sample-engine.ts).
+ * removed by tenancy's sample engine (`tenancy.seedSampleTenant` / `removeSampleData`).
  */
 export namespace onboarding {
     export type AnswerValue = string | number | boolean | string[] | null
@@ -12769,10 +13239,6 @@ export namespace onboarding {
         loadedAt: string | null
         removedAt: string | null
         error: string | null
-        /**
-         * True while the engine is the INTEGRATION(seed) stub (it creates no rows yet).
-         */
-        engineStub: boolean
     }
 
     export interface StartRequest {

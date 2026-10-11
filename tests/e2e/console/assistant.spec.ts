@@ -66,7 +66,7 @@ test.describe("Academorix Assistant (owner)", () => {
   });
 
   test("⌘J toggles it and the palette has no AI pages", async ({ page }) => {
-    await openConsole(page, "/schedule");
+    await openConsole(page, "/schedule/calendar");
     await page.keyboard.press("ControlOrMeta+j");
     const panel = page.getByRole("dialog", { name: "Academorix Assistant" });
     await expect(panel).toBeVisible();
@@ -79,7 +79,7 @@ test.describe("Academorix Assistant (owner)", () => {
   });
 
   test("✨ Summarise on an athlete carries the athlete as context", async ({ page }) => {
-    await openConsole(page, "/athletes/ath_adam");
+    await openConsole(page, "/people/athletes/ath_adam");
     const drawer = page.getByRole("dialog").last();
     await drawer.getByTestId("summarise-chip").click();
     const panel = page.getByRole("dialog", { name: "Academorix Assistant" });

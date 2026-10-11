@@ -1,32 +1,14 @@
+import { useI18n } from "@/lib/i18n";
 import { ArrowRight, CircleCheck } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 
 import type { Workspace } from "@/lib/workspace-directory";
-
-import { ROLE_LABEL } from "./labels";
 
 /*
  * The workspace picker — one card per academy the account belongs to: logo, name, the
  * account's role there, and when it was last active. Used by sign-in (after the email
  * step, when there's more than one) and by the sidebar's academy switcher.
  */
-
-const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-
-export function lastActiveLabel(iso: string | null): string {
-  if (!iso) return "Not opened on this device yet";
-  const diff = (new Date(iso).getTime() - Date.now()) / 1000;
-  const abs = Math.abs(diff);
-  const [value, unit]: [number, Intl.RelativeTimeFormatUnit] =
-    abs < 3600
-      ? [Math.round(diff / 60), "minute"]
-      : abs < 86400
-        ? [Math.round(diff / 3600), "hour"]
-        : abs < 86400 * 30
-          ? [Math.round(diff / 86400), "day"]
-          : [Math.round(diff / (86400 * 30)), "month"];
-  return `Last active ${rtf.format(value, unit)}`;
-}
 
 export function WorkspaceLogo({
   workspace,
@@ -72,8 +54,13 @@ export function WorkspacePicker({
   pendingSlug?: string | null;
   onPick: (w: Workspace) => void;
 }) {
+  const { t, format } = useI18n();
+  const lastActive = (iso: string | null) =>
+    iso
+      ? t("auth.security.lastActive", { date: format.relative(iso) })
+      : t("console.workspace.neverOpened");
   return (
-    <ul aria-label="Your academies" className="space-y-2">
+    <ul aria-label={t("console.workspace.workspacePicker.yourAcademies")} className="space-y-2">
       {workspaces.map((w) => {
         const current = w.tenantId === currentTenantId;
         return (
@@ -97,14 +84,15 @@ export function WorkspacePicker({
                   {w.name}
                 </span>
                 <span className="type-small block truncate text-muted" id={`ws-${w.slug}-meta`}>
-                  {ROLE_LABEL[w.role] ?? w.role} ·{" "}
-                  {w.available ? lastActiveLabel(w.lastActiveAt) : "Not available yet"}
+                  {t.dynamic(`console.shell.role.${w.role}`, w.role)} ·{" "}
+                  {w.available ? lastActive(w.lastActiveAt) : t("console.workspace.notAvailable")}
                   <span className="font-mono"> · {w.slug}.academorix.app</span>
                 </span>
               </span>
               {current ? (
                 <span className="type-small inline-flex items-center gap-1 text-muted">
-                  <CircleCheck aria-hidden className="size-4" /> Current
+                  <CircleCheck aria-hidden className="size-4" />{" "}
+                  {t("console.care.safety.incidents.current")}
                 </span>
               ) : (
                 <ArrowRight aria-hidden className="size-4 shrink-0 text-muted rtl:-scale-x-100" />

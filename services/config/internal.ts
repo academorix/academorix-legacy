@@ -20,6 +20,7 @@ import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../lib/suppor
 import { publishOverrideChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
+  effectiveFlags,
   inLayer,
   isPlatform,
   listOverrides,
@@ -277,5 +278,23 @@ export const setPlatformStatus = api(
           return status;
         },
       );
+    }),
+);
+
+/**
+ * One capability flag (e.g. `academyBranding`) as effective for the caller's own academy and
+ * user — for an owning service's entitlement check (tenancy's theme save). Not operator-gated:
+ * it answers the caller's own flags only; the plan half of the entitlement is the owner's check.
+ */
+export const capabilityFlag = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/capability" },
+  async (req: { key: string }): Promise<{ on: boolean }> =>
+    guard(async () => {
+      if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "capability")
+        throw APIError.invalidArgument(`${req.key} is not a capability flag`);
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw APIError.unauthenticated("sign in");
+      const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      return { on: values[req.key as keyof typeof values] === true };
     }),
 );

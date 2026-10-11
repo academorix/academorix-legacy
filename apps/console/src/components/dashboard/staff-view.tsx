@@ -1,7 +1,7 @@
 import type { AdminStaffRow } from "@academorix/api";
 import { sport } from "@academorix/domain";
 import { Button } from "@heroui/react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router";
 
 import {
@@ -15,6 +15,8 @@ import { useConsoleList, type StaffRecord } from "./refine";
 import { COACH_TITLES, initialsOf } from "./labels";
 import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
+import { ResourceKpis } from "@/components/platform";
+import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/lib/i18n";
 import { useStaffLabels } from "./staff/staff-labels";
 import { InitialsAvatar } from "./ui";
@@ -126,7 +128,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
   const l = useStaffLabels();
   const list = useConsoleList<StaffRecord>("staff");
   const module: ModuleId = coaches ? "M3" : "M8";
-  const base = coaches ? "/coaches" : "/staff";
+  const base = coaches ? "/people/coaches" : "/people/staff";
   const data = useMemo(
     () => (coaches ? list.data?.filter((r) => COACH_TITLES.has(r.staff.title)) : list.data),
     [list.data, coaches],
@@ -138,10 +140,15 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
     list: { ...list, data },
   });
   const navigate = useNavigate();
+  // `?open=<staff id>` (record links, ⌘K, QR codes) opens that person's 360 profile.
+  const [, , requested] = useOpenRecord(staff.rows, (r) => r.staff.id);
   const cols = useMemo(() => columns(t, l), [t, l]);
   const titles = [...new Set((staff.rows ?? []).map((r) => r.staff.title))];
   const sports = [...new Set((staff.rows ?? []).flatMap((r) => r.staff.sports))];
   const open = (r: AdminStaffRow) => void navigate(`${base}/${r.staff.id}`);
+  useEffect(() => {
+    if (requested) void navigate(`${base}/${requested.staff.id}`, { replace: true });
+  }, [requested, base, navigate]);
 
   return (
     <div className="space-y-6">
@@ -163,6 +170,34 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         status="live"
         title={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
       />
+      <ResourceKpis
+        items={[
+          {
+            id: "total",
+            label: coaches ? t("console.staff.kpi.coaches") : t("console.staff.kpi.total"),
+            value: (r) => r.length,
+          },
+          {
+            id: "coaches",
+            label: t("console.staff.kpi.coachingTitles"),
+            value: (r) => r.filter((x) => COACH_TITLES.has(x.staff.title)).length,
+          },
+          {
+            id: "sports",
+            label: t("console.staff.kpi.sports"),
+            value: (r) => new Set(r.flatMap((x) => x.staff.sports)).size,
+          },
+          {
+            id: "unassigned",
+            label: t("console.staff.kpi.noTeam"),
+            warn: "warning",
+            value: (r) =>
+              r.filter((x) => COACH_TITLES.has(x.staff.title) && x.teams.length === 0).length,
+          },
+        ]}
+        label={t("console.staff.kpi.label")}
+        rows={staff.rows}
+      />
       <ResourceTable
         ariaLabel={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
         columns={cols}
@@ -174,7 +209,9 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
           action: (
             <Button
               size="sm"
-              onPress={() => void navigate(coaches ? "/coaches/invite" : "/staff/invite")}
+              onPress={() =>
+                void navigate(coaches ? "/people/coaches/invite" : "/people/staff/invite")
+              }
             >
               {t(coaches ? "console.empty.coaches.action" : "console.empty.staff.action")}
             </Button>
@@ -196,10 +233,12 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
             match: (r, v) => r.staff.sports.some((k) => k === v),
           },
         ]}
+        displayId={(r) => r.staff.id}
         getRowId={(r) => r.staff.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={staff}
         rowActions={standardRowActions(staff, {
+          t,
           label: (r) => r.staff.displayName,
           onView: open,
         })}

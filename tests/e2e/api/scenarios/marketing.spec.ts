@@ -203,6 +203,10 @@ async function optIn(owner: ApiClient, cleanup: Cleanup, names: string[]): Promi
   return out;
 }
 
+// The tests share the seeded guardians' consent and the academy's settings (approval threshold):
+// one worker, in order, so one test's opt-out cleanup never lands inside another's send.
+test.describe.configure({ mode: "default" });
+
 test.describe("marketing: role matrix", () => {
   test("only owner and admin run marketing; the rest are refused everywhere", async ({ as }) => {
     const reads = [
@@ -397,7 +401,11 @@ test.describe("marketing: audiences", () => {
     must(
       await owner.post("/marketing/audiences/preview", {
         filters: filters({
-          userIds: Array.from({ length: 11 }, () => "usr_00000000000000000000000000"),
+          // Eleven distinct ids: duplicates collapse to one person.
+          userIds: Array.from(
+            { length: 11 },
+            (_, i) => `usr_${"0".repeat(24)}${String(i).padStart(2, "0")}`,
+          ),
         }),
         channels: [],
       }),
@@ -622,15 +630,6 @@ test.describe("marketing: templates", () => {
       ["empty body", { ...ok, content: content({ default: { en: { title: "t", body: "  " } } }) }],
       ["no default copy", { ...ok, content: {} }],
       [
-        "unavailable language",
-        {
-          ...ok,
-          content: content({
-            default: { en: { title: "t", body: "ok" }, fr: { title: "t", body: "ok" } },
-          }),
-        },
-      ],
-      [
         "title over 80",
         { ...ok, content: content({ default: { en: { title: "t".repeat(81), body: "ok" } } }) },
       ],
@@ -648,6 +647,24 @@ test.describe("marketing: templates", () => {
         what,
         b,
       );
+    // A language the product doesn't offer is not part of the content type: the boundary drops
+    // it, so the template saves with the offered languages only and nothing else is stored.
+    const fr = must(
+      await owner.post("/marketing/templates", {
+        ...ok,
+        name: unique("tpl"),
+        content: content({
+          default: { en: { title: "t", body: "ok" }, fr: { title: "t", body: "ok" } },
+        }),
+      }),
+      "2xx",
+      "createMarketingTemplate",
+      "owner",
+      "unavailable language is dropped",
+    );
+    const frBody = fr.json as { id?: string; content?: { default?: Record<string, unknown> } };
+    expect(Object.keys(frBody.content?.default ?? {})).not.toContain("fr");
+    if (frBody.id) await owner.patch(`/marketing/templates/${frBody.id}`, { archived: true });
     must(
       await owner.post("/marketing/templates", { name: unique("tpl") }),
       "4xx",

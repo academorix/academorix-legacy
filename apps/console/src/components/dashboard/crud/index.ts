@@ -1,6 +1,6 @@
 export { BulkActionBar } from "./bulk-action-bar";
 export { ConfirmDialog } from "./confirm-dialog";
-export { downloadCsv, toCsv } from "./csv";
+export { downloadCsv, toCsv, withDisplayIdColumn } from "./csv";
 export { GatedButton } from "./gated-button";
 export { ModuleChip, ResourcePageHeader } from "./page-header";
 export { ResourceDetail, type DetailSection } from "./resource-detail";

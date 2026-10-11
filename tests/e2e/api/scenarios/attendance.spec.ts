@@ -237,9 +237,17 @@ function world(owner: ApiClient, coach: ApiClient): Promise<World> {
       "create resource",
     );
     const resourceId = str(res.json, "id");
+    // A session with athletes needs a coach, and the coach must be free: try the team's own
+    // coaches first, then the others on the board.
+    const coaches = [
+      ...new Set([
+        ...((team.coachStaffIds as string[] | undefined) ?? []),
+        ...arr(ob.json, "coaches").map((c) => str(c, "staffId")),
+      ]),
+    ].filter(Boolean);
     const mk = async (startLocal: string): Promise<string> => {
-      const r = ok(
-        await send(owner, "owner", "POST", "/schedule/sessions", {
+      const book = (coachStaffIds: string[]) =>
+        send(owner, "owner", "POST", "/schedule/sessions", {
           body: {
             teamId: str(team, "id"),
             kind: "training",
@@ -247,16 +255,19 @@ function world(owner: ApiClient, coach: ApiClient): Promise<World> {
             startLocal,
             durationMinutes: 60,
             resourceIds: [resourceId],
-            coachStaffIds: [],
+            coachStaffIds,
             recurrence: null,
             skipBreaks: false,
             rsvp: RSVP,
             acknowledgeWarnings: true,
           },
-        }),
-        "owner",
-        `create session ${startLocal}`,
-      );
+        });
+      let attempt = await book(coaches.slice(0, 1));
+      for (const id of coaches.slice(1)) {
+        if (attempt.ok || attempt.status !== 412) break;
+        attempt = await book([id]);
+      }
+      const r = ok(attempt, "owner", `create session ${startLocal}`);
       const id = ((rec(r.json).eventIds ?? []) as string[])[0] as string;
       made.push(id);
       return id;

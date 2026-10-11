@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { ancestors, type ScopeNode } from "@academorix/domain";
 import { useActiveScope, useScopeLabel, useScopeLevels } from "@academorix/tenancy";
 import { MapPin } from "@gravity-ui/icons";
@@ -72,6 +73,7 @@ export interface ScopeMultiComboboxProps extends Base {
 }
 
 export function ScopeCombobox(props: ScopeComboboxProps | ScopeMultiComboboxProps) {
+  const t = useT();
   const { allow, showSingle, placeholder, ...rest } = props;
   const { scopes } = useScopeLevels();
   const levelLabel = useScopeLabel();
@@ -86,14 +88,14 @@ export function ScopeCombobox(props: ScopeComboboxProps | ScopeMultiComboboxProp
       {...(rest as ScopeMultiComboboxProps)}
       multiple
       options={options}
-      placeholder={placeholder ?? "Add a scope…"}
+      placeholder={placeholder ?? t("console.scope.addScope")}
     />
   ) : (
     <SelectField
       {...(rest as ScopeComboboxProps)}
       multiple={false}
       options={options}
-      placeholder={placeholder ?? "Choose where it sits"}
+      placeholder={placeholder ?? t("console.scope.chooseWhere")}
     />
   );
 }

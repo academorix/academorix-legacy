@@ -1,3 +1,4 @@
+import { ResourceKpis } from "@/components/platform";
 import type { PlacementOption, RegistrationView } from "@academorix/api";
 import {
   useAdminRegistration,
@@ -188,6 +189,34 @@ export function RegistrationsView() {
         module="M4"
         status="live"
         title={t("console.enrollment.registrations.title")}
+      />
+      <ResourceKpis
+        items={[
+          {
+            id: "total",
+            label: t("console.enrollment.registrations.kpi.total"),
+            value: (r) => r.length,
+          },
+          {
+            id: "toReview",
+            label: t("console.enrollment.registrations.kpi.toReview"),
+            warn: "warning",
+            value: (r) =>
+              r.filter((x) => x.status === "submitted" || x.status === "in_review").length,
+          },
+          {
+            id: "accepted",
+            label: t("console.enrollment.registrations.kpi.accepted"),
+            value: (r) => r.filter((x) => x.status === "accepted").length,
+          },
+          {
+            id: "waitlisted",
+            label: t("console.enrollment.registrations.kpi.waitlisted"),
+            value: (r) => r.filter((x) => x.status === "waitlisted").length,
+          },
+        ]}
+        label={t("console.enrollment.registrations.kpi.label")}
+        rows={rows.rows}
       />
       <ResourceTable
         ariaLabel={t("console.enrollment.registrations.title")}

@@ -3,9 +3,9 @@ import { choose, fillDate, setChecked, toast } from "../support/ui";
 
 test.describe("athletes (owner)", () => {
   test("register an athlete: every step, then commit", async ({ page }) => {
-    await openConsole(page, "/athletes");
+    await openConsole(page, "/people/athletes");
     await page.getByRole("button", { name: "Register athlete" }).click();
-    await expect(page).toHaveURL(/\/athletes\/new$/);
+    await expect(page).toHaveURL(/\/people\/athletes\/new$/);
     const flow = page.getByRole("dialog", { name: "Register athlete" });
     const steps = flow.getByRole("list", { name: "Register athlete progress" });
 
@@ -68,7 +68,7 @@ test.describe("athletes (owner)", () => {
     });
 
     await expect(toast(page, "Test Runner registered")).toBeVisible();
-    await expect(page).toHaveURL(/\/athletes\/ath_[a-z0-9_]+$/);
+    await expect(page).toHaveURL(/\/people\/athletes\/ath_[a-z0-9_]+$/);
     await expect(
       page
         .getByRole("dialog", { name: "Athlete", exact: true })
@@ -77,7 +77,7 @@ test.describe("athletes (owner)", () => {
   });
 
   test("register: required fields block Continue", async ({ page }) => {
-    await openConsole(page, "/athletes/new");
+    await openConsole(page, "/people/athletes/new");
     const flow = page.getByRole("dialog", { name: "Register athlete" });
     await flow.getByRole("button", { name: "Continue" }).click();
     await expect(flow.getByRole("textbox", { name: /First name/ })).toHaveAttribute(
@@ -90,14 +90,14 @@ test.describe("athletes (owner)", () => {
   });
 
   test("transfer: request → approve → complete", async ({ page }) => {
-    await openConsole(page, "/athletes/ath_adam");
+    await openConsole(page, "/people/athletes/ath_adam");
     const profile = page.getByRole("dialog", { name: "Athlete", exact: true });
     await expect(profile.getByRole("heading", { name: "Adam Al Mansoori" })).toBeVisible();
     await profile.getByRole("tab", { name: /Enrollments/ }).click();
     await profile.getByRole("button", { name: "Request transfer" }).first().click();
 
     const flow = page.getByRole("dialog", { name: "Transfer athlete" });
-    await expect(page).toHaveURL(/\/athletes\/ath_adam\/transfer\?enrollment=/);
+    await expect(page).toHaveURL(/\/people\/athletes\/ath_adam\/transfer\?enrollment=/);
     await flow.getByRole("button", { name: "Continue" }).click(); // From
     await choose(page, flow.getByRole("button", { name: /New team/ }), /^U12 Girls/);
     await flow.getByLabel("Reason").fill("Moving up a squad for the season");
@@ -129,7 +129,7 @@ test.describe("athletes (owner)", () => {
   });
 
   test("bulk archive two athletes with a reason", async ({ page }) => {
-    await openConsole(page, "/athletes");
+    await openConsole(page, "/people/athletes");
     await setChecked(page.getByRole("checkbox", { name: "Select row Faris Hayek" }));
     await setChecked(page.getByRole("checkbox", { name: "Select row Hamza Hayek" }));
     const bar = page.getByRole("toolbar", { name: "Bulk actions for 2 selected athletes" });

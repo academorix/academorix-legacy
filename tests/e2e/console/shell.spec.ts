@@ -49,7 +49,7 @@ test.describe("console shell (owner)", () => {
 
 test.describe("families & guardians (owner)", () => {
   test("households list opens a household drawer", async ({ page }) => {
-    await openConsole(page, "/families");
+    await openConsole(page, "/people/guardians");
     await expect(
       page.getByRole("heading", { name: "Families & guardians", level: 1 }),
     ).toBeVisible();
@@ -64,7 +64,7 @@ test.describe("families & guardians (owner)", () => {
 
 test.describe("pickers are select-style triggers", () => {
   test("the header scope switcher opens a list of scopes", async ({ page }) => {
-    await openConsole(page, "/athletes");
+    await openConsole(page, "/people/athletes");
     const scope = picker(page, /Scope$/).first();
     await expect(scope).toBeAttached();
     await scope.focus();

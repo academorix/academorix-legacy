@@ -1051,6 +1051,8 @@ export const saveResource = api(
       if (!RESOURCE_KINDS.includes(req.kind))
         throw APIError.invalidArgument("unknown resource kind");
       if (!req.name.trim()) throw APIError.invalidArgument("a resource needs a name");
+      if (req.name.trim().length > 80)
+        throw APIError.invalidArgument("keep the resource name under 80 characters");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveResource", key: req.idempotencyKey },

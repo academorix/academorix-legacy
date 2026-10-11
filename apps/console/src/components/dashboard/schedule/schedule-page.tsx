@@ -2,14 +2,18 @@ import type { Id } from "@academorix/domain";
 import { Calendar, MapPin, Plus } from "@gravity-ui/icons";
 import { useAgenda, type AgendaView, type UseAgendaReturn } from "@heroui-pro/react/agenda";
 import { Button } from "@heroui/react";
+import { useEvent } from "@academorix/api/react";
 import {
   type CalendarDate,
   CalendarDateTime,
   getLocalTimeZone,
+  parseAbsolute,
+  parseDate,
   startOfWeek,
+  toCalendarDate,
   today,
 } from "@internationalized/date";
-import { useCallback, useMemo, useRef, useState, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { ToolbarToggle } from "@/components/platform";
@@ -72,26 +76,37 @@ const viewOptions = (
 ): ViewOption<View>[] =>
   views.map((v) => ({ id: v, label: t(VIEW_LABEL[v]), ...(v === "map" ? { icon: MapPin } : {}) }));
 
-export function SchedulePage() {
+/** `view` pins the opening view (Schedule › Training is the list view at /schedule/training). */
+export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   const { t, formatLocale } = useI18n();
   const navigate = useNavigate();
   const narrow = !useMediaQuery("(min-width: 900px)");
   // `?view=resources|map|…` deep-links a view (Facilities & resources → the resource view).
   const [params] = useSearchParams();
   const [view, setView] = useState<View>(() => {
-    const asked = params.get("view");
+    const asked = pinned ?? params.get("view");
     if (asked && asked in VIEW_LABEL) return asked as View;
     return typeof window !== "undefined" && window.matchMedia("(max-width: 899px)").matches
       ? "list"
       : "week";
   });
-  const [date, setDate] = useState<CalendarDate>(() => today(getLocalTimeZone()));
+  // `?date=YYYY-MM-DD&event=evt_…` opens a day with one session's drawer (/schedule/events/:id).
+  const [date, setDate] = useState<CalendarDate>(() => {
+    try {
+      const asked = params.get("date");
+      if (asked) return parseDate(asked);
+    } catch {
+      /* not a date: fall back to today */
+    }
+    return today(getLocalTimeZone());
+  });
   const [branch, setBranch] = useState(ALL);
   const [team, setTeam] = useState(ALL);
   const [coach, setCoach] = useState(ALL);
   const [venue, setVenue] = useState(ALL);
   const [showBusy, setShowBusy] = useState(true);
-  const [selected, setSelected] = useState<string | null>(null);
+  // `?open=<event id>` (record links, ⌘K, QR codes) selects that session.
+  const [selected, setSelected] = useState<string | null>(() => params.get("open"));
   const [mapVenue, setMapVenue] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingChange | null>(null);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
@@ -292,6 +307,11 @@ export function SchedulePage() {
           : `${r.name} (${t.dynamic(`console.ops.schedule.resource.kind.${r.kind}`, r.kind)})`,
     }));
   const selectedSession = selected ? byId.get(selected) : undefined;
+  // A linked session outside the visible range: move the board to its day once.
+  const [jumped, setJumped] = useState(false);
+  const linked = params.get("open");
+  const jumpTo =
+    linked && !jumped && data && selected === linked && !selectedSession ? linked : null;
   const closeSession = useCallback(() => setSelected(null), []);
   const sessions = data?.sessions ?? [];
   const conflicted = sessions.filter((s) => s.conflicts.some((c) => c.severity === "block")).length;
@@ -491,6 +511,16 @@ export function SchedulePage() {
               </p>
             ) : null}
           </div>
+          {jumpTo ? (
+            <JumpToSession
+              id={jumpTo as Id<"event">}
+              tz={tz}
+              onDate={(d) => {
+                setJumped(true);
+                setDate(d);
+              }}
+            />
+          ) : null}
           <SessionDrawer
             board={data}
             session={selectedSession}
@@ -509,4 +539,22 @@ export function SchedulePage() {
       <SubscribeDrawer isOpen={subscribeOpen} onOpenChange={setSubscribeOpen} />
     </PageShell>
   );
+}
+
+/** Reads a linked session's start and hands back its calendar day in the board's time zone. */
+function JumpToSession({
+  id,
+  tz,
+  onDate,
+}: {
+  id: Id<"event">;
+  tz: string;
+  onDate: (d: CalendarDate) => void;
+}) {
+  const ev = useEvent(id);
+  const startsAt = ev.data?.event.startsAt;
+  useEffect(() => {
+    if (startsAt) onDate(toCalendarDate(parseAbsolute(startsAt, tz)));
+  }, [startsAt, tz, onDate]);
+  return null;
 }

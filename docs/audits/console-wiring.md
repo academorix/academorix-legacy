@@ -37,11 +37,9 @@ module that is **off** on staging, and every one of those is wired in code.
 
 ## Gaps, by priority
 
-1. **Onboarding sample data is a stub** (`/onboarding/academy`; every new academy sees it).
-   `POST /onboarding/sample` runs `services/onboarding/sample-engine.ts`, which is
-   `INTEGRATION(seed)` with `SAMPLE_ENGINE_STUB = true`. It creates zero rows, so "load sample
-   data" leaves the academy empty. Fix: land `tenancy.seedSampleTenant` /
-   `removeSampleData` (plan in `docs/staging.md`) and swap the stub bodies.
+1. ~~**Onboarding sample data is a stub**~~ — fixed (front-desk-sample-support):
+   `POST /onboarding/sample` now runs `tenancy.seedSampleTenant` / `removeSampleData`, which
+   create real rows across services and register them in `sample_records`.
 2. **Staff and coaches are wired, but their flags are off and the flag note is stale.**
    `/staff`, `/coaches`, `/staff/invite` and `/coaches/invite` reach `GET /tenancy/staff` and
    `POST /iam/invites`, and both exist. `flags.ts` still says `staff` has "no backend endpoint
@@ -60,8 +58,8 @@ module that is **off** on staging, and every one of those is wired in code.
    is handled offline), `/settings/privacy` (retention, exports, consent policy). Cards inside
    other pages: custom domain (`/settings/domains`), API keys and webhooks
    (`/settings/integrations`), units and ID formats (`/settings/general`).
-6. **`/marketing/automations`** renders `<ComingSoon>`. No API is designed yet, and the
-   `marketing` module is off anyway.
+6. ~~**`/marketing/automations`** renders `<ComingSoon>`~~ — built (TASKLIST S.2): the page and
+   `services/marketing` automations API; the `marketing` module flag is still off on staging.
 7. **Wired but off on staging** (these need a staging smoke test before a flag flips, not
    code): `bookings`, `staff`, `coaches`, `trials`, `privateSessions`, `attendanceAnalytics`,
    `performance`, `pathways`, `awards`, `wearables`, `studio`, `competition`,
@@ -72,8 +70,8 @@ module that is **off** on staging, and every one of those is wired in code.
 
 Not checked: whether handlers return correct data (that needs `encore test` per service or a
 staging walk), and runtime-only paths (method names built from strings outside hook bodies).
-The help panel's Intercom identity and help settings run on `services/support/settings-stub.ts`
-defaults (`INTEGRATION(049)`). That panel is shared chrome, so it is not counted against any route.
+The help panel's Intercom identity and help settings are `support.*` keys resolved through the
+Settings Service (049). That panel is shared chrome, so it is not counted against any route.
 
 ## Routes
 
@@ -86,7 +84,7 @@ defaults (`INTEGRATION(049)`). That panel is shared chrome, so it is not counted
 | `/session-expired` | — (always) | — | — | wired | Static page, no data. |
 | `/signed-out` | — (always) | — | — | wired | Static page, no data. |
 | `/onboarding/personal` | — (always) | `useJourney` `useNotificationPreferences` `useUpdateNotificationPreferences` | notifications (3), onboarding (2) | wired |  |
-| `/onboarding/academy` | — (always) | `useAcademyPlan` `useAdminSeasons` `useAdminSports` `useAdminStructure` `useBusinessEntities` `useConnectStatus` `useCreateBusinessEntity` `useCreateSeason` `useCreateStaffInvite` `useJourney` `useLoadSampleData` `useSaveSettingsValues` `useSaveTeam` `useSetSportEnabled` `useSettingsValues` `useStartConnectOnboarding` `useUpsertBranch` | tenancy (14), commerce (2), iam (1), onboarding (3) | stub (partial) | Sample-data step calls `POST /onboarding/sample`, backed by the `INTEGRATION(seed)` stub in `services/onboarding/sample-engine.ts` (`SAMPLE_ENGINE_STUB = true`, creates zero rows). |
+| `/onboarding/academy` | — (always) | `useAcademyPlan` `useAdminSeasons` `useAdminSports` `useAdminStructure` `useBusinessEntities` `useConnectStatus` `useCreateBusinessEntity` `useCreateSeason` `useCreateStaffInvite` `useJourney` `useLoadSampleData` `useSaveSettingsValues` `useSaveTeam` `useSetSportEnabled` `useSettingsValues` `useStartConnectOnboarding` `useUpsertBranch` | tenancy (14), commerce (2), iam (1), onboarding (3) | wired | Sample-data step calls `POST /onboarding/sample`, backed by `tenancy.seedSampleTenant` / `removeSampleData` (real rows, `sample_records` registry). |
 | `/` | — (always) | `useAcademyPlan` `useAdminAthletes` `useAdminHouseholds` `useAdminTeams` `useAnalyticsOverview` `useAttendance` `useAttendanceStats` `useCoachToday` `useDevelopmentStats` `useFinanceStats` `useFixtures` `useFrontDeskToday` `useMedicalRoster` `useOnboardingSummary` `useRaiseConcern` `useReceptionBoard` `useSaveAttendance` `useTeam` `useTenantContext` `useTestSessions` | tenancy (5), people (3), reports (3), attendance (2), scheduling (3), development (2), competition (1), frontdesk (2), medical (1), onboarding (1), safety (1) | wired |  |
 | `/structure/branches/new` | `structure` (on) | `useAuditLogPages` `useRecordHistory` `useRevealAuditEvent` `useVerifyAuditChain` · refine: `branches` `seasons` | tenancy (6), audit (4) | wired |  |
 | `/structure/branches/:id/edit` | `structure` (on) | same file as `/structure/branches/new` | same as `/structure/branches/new` | wired |  |
@@ -235,7 +233,7 @@ defaults (`INTEGRATION(049)`). That panel is shared chrome, so it is not counted
 | `/marketing/campaigns/new` | `marketing` (**off**) | `useAudiences` `useCampaign` `useCampaignResults` `useCreateAudience` `useCreateCampaign` `useMarketingAudienceOptions` `useMarketingAudiencePreview` `useMarketingOverview` `useMarketingSettings` `useMarketingTemplates` `useScheduleCampaign` `useSmsProvider` `useTestSendCampaign` `useUpdateAudience` `useUpdateCampaign` | marketing (14), notifications (1) | wired | Wired; hidden on staging by the module flag. |
 | `/marketing/campaigns/:campaignId` | `marketing` (**off**) | `useApproveCampaign` `useCampaign` `useCampaignResults` `useCancelCampaign` `useMarketingSettings` `useMarketingTemplates` | marketing (6) | wired | Wired; hidden on staging by the module flag. |
 | `/marketing/campaigns/:campaignId/edit` | `marketing` (**off**) | same file as `/marketing/campaigns/new` | same as `/marketing/campaigns/new` | wired | Wired; hidden on staging by the module flag. |
-| `/marketing/automations` | `marketing` (**off**) | — | — | coming-soon | Renders `<ComingSoon>`; no hooks, no backend. |
+| `/marketing/automations` | `marketing` (**off**) | `useMarketingAutomations` `useCreateAutomation` `useUpdateAutomation` `useSetAutomationStatus` `useAudiences` `useMarketingTemplates` | marketing (6) | wired | List + editor drawer (`/new`, `/:automationId`); the dispatcher sends. |
 | `/marketing/audiences/new` | `marketing` (**off**) | `useAudiences` `useCreateAudience` `useMarketingAudienceOptions` `useMarketingAudiencePreview` `useMarketingSettings` `useUpdateAudience` | marketing (6) | wired | Wired; hidden on staging by the module flag. |
 | `/marketing/audiences/:audienceId` | `marketing` (**off**) | same file as `/marketing/audiences/new` | same as `/marketing/audiences/new` | wired | Wired; hidden on staging by the module flag. |
 | `/marketing/audiences` | `marketing` (**off**) | `useAudiences` `useMarketingSettings` | marketing (2) | wired | Wired; hidden on staging by the module flag. |
@@ -274,7 +272,7 @@ defaults (`INTEGRATION(049)`). That panel is shared chrome, so it is not counted
 | `/front-desk/visitors/day-pass` | `frontDesk` (**off**) | same file as `/front-desk/visitors/new` | same as `/front-desk/visitors/new` | wired | Wired; hidden on staging by the module flag. |
 | `/front-desk/visitors` | `frontDesk` (**off**) | same file as `/front-desk/visitors/new` | same as `/front-desk/visitors/new` | wired | Wired; hidden on staging by the module flag. |
 | `/front-desk/approvals` | `frontDesk` (**off**) | `useDecideApprovals` | frontdesk (2), people (1), commerce (1), tenancy (2) | wired | Wired; hidden on staging by the module flag. |
-| `/*` | — (always) | — | — | coming-soon | `PlannedRoute`: `PlannedModulePage` scaffold for a nav item with no route (none today — every nav href resolves to a real route), else "Page not found". |
+| `/*` | — (always) | — | — | wired | `NotFoundRoute`: "Page not found" (every nav href has its own route; the planned scaffold is deleted). |
 
 ## Appendix: client methods the console reaches
 

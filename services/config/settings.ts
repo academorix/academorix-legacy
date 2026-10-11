@@ -1,0 +1,79 @@
+import { MODULE_KEYS } from "@academorix/api";
+import { defineSettings, type SettingSpec } from "@academorix/settings";
+
+/*
+ * config's settings (spec 049 Definitions File; spec 042's remote-config keys) — data only,
+ * imported by the Settings Service and `pnpm settings:gen`: `modules.<key>` (platform / tenant /
+ * user overrides of the module catalogue), `platform.status` and `platform.release.policy`.
+ * 042's transitional override tables move here through settings' `importLegacyOverrides`.
+ *
+ * Every write is an operator write (042: `WriteOverrideRequest` carries the Operator Flag).
+ */
+
+const moduleKey = (key: string): SettingSpec => ({
+  type: "boolean",
+  default: true,
+  scopes: ["platform", "tenant", "user"],
+  permission: {},
+  operatorOnly: true,
+  sensitivity: "public",
+  i18n: { label: `setting.modules.${key}` },
+  keywords: ["module", "flag", key],
+  page: "modules",
+  group: "catalogue",
+  surfaces: ["console"],
+});
+
+export default defineSettings("config", {
+  ...Object.fromEntries(MODULE_KEYS.map((k) => [`modules.${k}`, moduleKey(k)])),
+  "platform.status": {
+    type: "enum",
+    default: "operational",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: { label: "setting.platform.status" },
+    page: "platform",
+    group: "status",
+    order: 1,
+    ui: {
+      options: [
+        { id: "operational", i18n: "setting.option.platformStatus.operational" },
+        { id: "maintenance", i18n: "setting.option.platformStatus.maintenance" },
+      ],
+    },
+    surfaces: ["console"],
+  },
+  "platform.status.message": {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: { label: "setting.platform.status.message" },
+    page: "platform",
+    group: "status",
+    order: 2,
+    ui: { control: "textarea" },
+    surfaces: ["console"],
+  },
+  "platform.release.policy": {
+    type: "json",
+    default: {
+      ios: { minimumVersion: "0.0.0", forceUpdateBelow: "0.0.0" },
+      android: { minimumVersion: "0.0.0", forceUpdateBelow: "0.0.0" },
+      web: { minimumVersion: "0.0.0", forceUpdateBelow: "0.0.0" },
+    },
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: { label: "setting.platform.release.policy" },
+    page: "platform",
+    group: "release",
+    ui: { customPage: "release-policy" },
+    surfaces: ["console"],
+  },
+});

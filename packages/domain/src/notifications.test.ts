@@ -377,7 +377,7 @@ describe("documents & forms category", () => {
   it("deep-links to documents and the signing screen", () => {
     expect(deepLinkFor({ category: "documents", kind: "document_expiring", data: {} })).toEqual({
       mobile: "/documents",
-      console: "/documents?tab=expiring",
+      console: "/people/documents?tab=expiring",
     });
     expect(
       deepLinkFor({
@@ -385,6 +385,6 @@ describe("documents & forms category", () => {
         kind: "signature_requested",
         data: { requestId: "sgr_1" },
       }),
-    ).toEqual({ mobile: "/documents/sign/sgr_1", console: "/documents?tab=signatures" });
+    ).toEqual({ mobile: "/documents/sign/sgr_1", console: "/people/documents?tab=signatures" });
   });
 });

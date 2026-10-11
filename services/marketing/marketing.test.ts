@@ -1,7 +1,7 @@
 import { emptyAudience, type AudienceFilters, type MarketingContent } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { marketing, notifications, people } from "~encore/clients";
+import { marketing, notifications, people, settings } from "~encore/clients";
 
 import { authAs, grant, idem } from "../lib/testing";
 import { sha256Hex } from "../lib/token-crypto";
@@ -298,6 +298,61 @@ describe("templates and settings (Property 13; 6.5, 7.1)", () => {
       ),
     ).toBe("invalid_argument");
   });
+
+  it("refuses the consent and delivery keys through the generic settings write", async () => {
+    for (const [key, value] of [
+      ["marketing.consentText", { en: "Changed", ar: "تغيّر" }],
+      ["marketing.consentTextVersion", "forged"],
+      ["marketing.frequencyCap", 1000],
+    ] as const)
+      expect(
+        await code(
+          settings.putValue(
+            { idempotencyKey: idem(), scope: "tenant", key, value },
+            { authData: W.owner },
+          ),
+        ),
+      ).toBe("permission_denied");
+  });
+
+  it("stores settings in the Settings Service and moves a former marketing_settings row (S.73)", async () => {
+    const s = await marketing.marketingSettings({ authData: W.owner });
+    const saved = await marketing.updateMarketingSettings(
+      { idempotencyKey: idem(), version: s.version, emailFromName: "Elite Academy" },
+      { authData: W.owner },
+    );
+    expect(saved.emailFromName).toBe("Elite Academy");
+    expect(saved.version).toBeGreaterThan(s.version);
+    const stored = await settings.effectiveValue(
+      { key: "marketing.emailFromName", scope: "tenant" },
+      { authData: W.owner },
+    );
+    expect(stored).toMatchObject({ value: "Elite Academy", source: "tenant" });
+
+    // A row written before the move: read once, it lands in Setting Values and is gone here.
+    const orm = await getOrm();
+    await withTenant(orm, { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO marketing_settings (tenant_id, "values", version, updated_by, updated_at)
+         VALUES (?::uuid, ?::jsonb, 4, NULL, now())`,
+        [fromPublicId("tenant", W.tenantId), JSON.stringify({ frequencyCap: 2 })],
+      ),
+    );
+    const moved = await marketing.marketingSettings({ authData: W.owner });
+    expect(moved.frequencyCap).toBe(2);
+    expect(moved.emailFromName).toBe("Elite Academy");
+    const left = await withTenant(orm, { tenantID: W.tenantId }, (em) =>
+      em.execute<{ n: string }[]>(
+        `SELECT count(*)::text AS n FROM marketing_settings WHERE tenant_id = ?::uuid`,
+        [fromPublicId("tenant", W.tenantId)],
+      ),
+    );
+    expect(left[0]!.n).toBe("0");
+    await marketing.updateMarketingSettings(
+      { idempotencyKey: idem(), version: moved.version, frequencyCap: 3 },
+      { authData: W.owner },
+    );
+  });
 });
 
 /** Quiet hours off for the send tests: a window that excludes nothing near "now" is not legal,
@@ -540,6 +595,158 @@ describe("unsubscribe (Property 3; 6.3)", () => {
       { authData: W.owner },
     );
     expect(p.reachable.email ?? 0).toBe(0);
+  });
+});
+
+const welcome: MarketingContent = {
+  default: {
+    en: { subject: "Welcome", title: "Welcome", body: "Welcome to {{academy_name}}." },
+    ar: { subject: "أهلاً بكم", title: "أهلاً بكم", body: "أهلاً بكم في {{academy_name}}." },
+  },
+};
+
+describe("automations (S.2: joins audience → wait → message)", () => {
+  it("messages only people who join after it is switched on, once, after the wait", async () => {
+    const aud = await marketing.createAudience(
+      {
+        idempotencyKey: idem(),
+        name: "All guardians",
+        filters: audience({ personas: ["guardian"] }),
+      },
+      { authData: W.owner },
+    );
+    const draftA = await marketing.createAutomation(
+      {
+        idempotencyKey: idem(),
+        name: "Welcome new families",
+        audienceId: aud.id,
+        channels: ["in_app"],
+        content: welcome,
+        delayDays: 1,
+      },
+      { authData: W.owner },
+    );
+    expect(draftA.status).toBe("draft");
+    expect(draftA.can.activate).toBe(true);
+    expect(
+      await code(
+        marketing.setAutomationStatus(
+          { idempotencyKey: idem(), automationId: draftA.id, status: "paused" },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+
+    const t0 = DAYTIME();
+    await dispatchTenant(W.tenantId, t0); // a draft enrols nobody
+    const on = await marketing.setAutomationStatus(
+      { idempotencyKey: idem(), automationId: draftA.id, status: "active" },
+      { authData: W.owner },
+    );
+    expect(on.status).toBe("active");
+    expect(on.enrolled).toBe(0);
+    // First look: everyone already in the audience is recorded, never messaged.
+    await dispatchTenant(W.tenantId, t0);
+
+    // A new family (a fresh guardian email) joins the audience.
+    const kid = await people.createAthlete(draft(W.teams.u10.id) as never, {
+      authData: W.frontDesk,
+    });
+    const joiner = kid.guardians[0]!.userId;
+    await consent(joiner, ["in_app"]);
+
+    const t1 = new Date(t0.getTime() + 6 * 60_000);
+    await dispatchTenant(W.tenantId, t1); // the joiner is enrolled, due in a day
+    const waiting = (await marketing.automations({ authData: W.owner })).items.find(
+      (x) => x.id === draftA.id,
+    )!;
+    expect(waiting.enrolled).toBe(1);
+    expect(waiting.waiting).toBe(1);
+
+    // A longer wait re-times people still waiting: a day later nothing has gone out.
+    await marketing.updateAutomation(
+      { idempotencyKey: idem(), automationId: draftA.id, delayDays: 2 },
+      { authData: W.owner },
+    );
+    await dispatchTenant(W.tenantId, new Date(t1.getTime() + 86_400_000 + 60_000));
+    const stillWaiting = (await marketing.automations({ authData: W.owner })).items.find(
+      (x) => x.id === draftA.id,
+    )!;
+    expect(stillWaiting.waiting).toBe(1);
+
+    const t2 = new Date(t1.getTime() + 2 * 86_400_000 + 60_000);
+    await dispatchTenant(W.tenantId, t2);
+    await dispatchTenant(W.tenantId, t2); // re-run: no second message
+    const done = await until(
+      async () =>
+        (await marketing.automations({ authData: W.owner })).items.find((x) => x.id === draftA.id)!,
+      (x) => (x.results.byChannel.in_app?.delivered ?? 0) >= 1,
+    );
+    expect(done.waiting).toBe(0);
+    expect(done.results.recipients).toBe(1);
+    expect(done.results.byChannel.in_app?.delivered).toBe(1);
+    const inbox = await notifications.notifications({}, { authData: W.guardianAuth(joiner) });
+    expect(inbox.items.filter((n) => n.category === "marketing")).toHaveLength(1);
+    expect(inbox.items.find((n) => n.category === "marketing")!.body).toContain("أهلاً بكم");
+    // A guardian who was already in the audience got nothing from the automation.
+    const old = await notifications.notifications({}, { authData: W.guardianAuth(guardian2) });
+    expect(old.items.some((n) => n.body.includes("أهلاً بكم"))).toBe(false);
+
+    const paused = await marketing.setAutomationStatus(
+      { idempotencyKey: idem(), automationId: draftA.id, status: "paused" },
+      { authData: W.owner },
+    );
+    expect(paused.status).toBe("paused");
+    expect(paused.can.activate).toBe(true);
+    const archived = await marketing.setAutomationStatus(
+      { idempotencyKey: idem(), automationId: draftA.id, status: "archived" },
+      { authData: W.owner },
+    );
+    expect(archived.can.edit).toBe(false);
+    expect(
+      (await marketing.automations({ authData: W.owner })).items.map((x) => x.id),
+    ).not.toContain(draftA.id);
+  });
+
+  it("refuses bad input and members without marketing.manage", async () => {
+    const aud = (await marketing.audiences({ authData: W.owner })).items[0]!;
+    const base = {
+      idempotencyKey: idem(),
+      name: "Bad",
+      audienceId: aud.id,
+      channels: ["in_app"],
+      content,
+      delayDays: 1,
+    };
+    expect(
+      await code(marketing.createAutomation({ ...base, delayDays: 91 }, { authData: W.owner })),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        marketing.createAutomation(
+          { ...base, idempotencyKey: idem(), audienceId: newPublicId("audience") },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        marketing.createAutomation(
+          {
+            ...base,
+            idempotencyKey: idem(),
+            content: { default: { en: { body: "Hi {{child_name}}" } } },
+          },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        marketing.createAutomation({ ...base, idempotencyKey: idem() }, { authData: W.frontDesk }),
+      ),
+    ).toBe("permission_denied");
+    expect(await code(marketing.automations({ authData: coach }))).toBe("permission_denied");
   });
 });
 

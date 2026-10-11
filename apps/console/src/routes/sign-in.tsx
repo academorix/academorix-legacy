@@ -268,6 +268,7 @@ export default function SignInPage() {
 
   async function sendMagicLink(target: Chosen) {
     setError(null);
+    setBusy("magic");
     try {
       await identity.requestMagicLink({
         email: target.email,
@@ -279,6 +280,8 @@ export default function SignInPage() {
     } catch (e) {
       step$("method", "magic_link", "failure");
       setError(t(isNetworkFailure(e) ? "auth.error.network" : "auth.signIn.error.magicLink"));
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -523,7 +526,11 @@ export default function SignInPage() {
                 <Fingerprint aria-hidden className="size-4" />
                 {t("auth.signIn.passkey")}
               </Button>
-              <Button variant="secondary" onPress={() => void sendMagicLink(chosen)}>
+              <Button
+                isPending={busy === "magic"}
+                variant="secondary"
+                onPress={() => void sendMagicLink(chosen)}
+              >
                 <Envelope aria-hidden className="size-4" />
                 {t("auth.signIn.magicLink")}
               </Button>

@@ -12991,6 +12991,8 @@ export namespace people {
     export interface FieldErrorWire {
         field: string
         message: string
+        code?: string
+        params?: { [key: string]: string }
     }
 
     export interface GuardianDraftWire {

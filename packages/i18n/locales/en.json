@@ -11790,5 +11790,16 @@
   "files.staffPhoto.label": "Profile photo of {name}",
   "files.staffPhoto.remove": "Remove photo",
   "files.staffPhoto.removeNamed": "Remove the photo of {name}",
-  "files.staffPhoto.title": "Photo"
+  "files.staffPhoto.title": "Photo",
+  "console.athletes.import.ageRange": "Date of birth: {team} accepts births from {from} to {to}.",
+  "console.athletes.import.useAgeGroup": "Use {team}",
+  "console.form.enterValue": "Enter a value for {field}.",
+  "console.form.invalidEmail": "Enter a valid email address, like name@example.com.",
+  "console.form.invalidPhone": "Enter a phone number with its country code, like +973 1234 5678.",
+  "console.form.min": "Must be at least {min}.",
+  "console.form.max": "Must be at most {max}.",
+  "console.form.negativeAmount": "An amount can't be negative. Enter 0 or more.",
+  "console.form.fixBelow": "Fix the highlighted fields and try again.",
+  "console.form.save": "Save",
+  "console.form.cancel": "Cancel"
 }

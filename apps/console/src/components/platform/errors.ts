@@ -85,3 +85,51 @@ export function serverMessage(e: unknown, category: ErrorCategory): string | nul
   const m = (e as { message?: unknown } | null)?.message;
   return typeof m === "string" && m.trim() ? m : null;
 }
+
+/** The backend's field-level problems (`ApiError.details`) as `{ field: message }`; first one per field wins. */
+export function fieldErrorsOf(e: unknown): Record<string, string> {
+  const details = (e as { details?: unknown } | null)?.details;
+  const out: Record<string, string> = {};
+  if (!Array.isArray(details)) return out;
+  for (const d of details as { field?: unknown; message?: unknown }[]) {
+    if (
+      typeof d?.field === "string" &&
+      d.field &&
+      typeof d.message === "string" &&
+      !(d.field in out)
+    )
+      out[d.field] = d.message;
+  }
+  return out;
+}
+
+/** Whether a server field path ("guardians.0.email", "athlete.firstName") names the form field `name`. */
+export const fieldMatches = (path: string, name: string): boolean =>
+  path === name || path.endsWith(`.${name}`);
+
+/** Split server field errors into those a form can show on `names` and those it cannot. */
+export function mapFieldErrors(
+  all: Readonly<Record<string, string>>,
+  names: readonly string[],
+): { mapped: Record<string, string>; rest: string[] } {
+  const mapped: Record<string, string> = {};
+  const rest: string[] = [];
+  for (const [path, message] of Object.entries(all)) {
+    const name = names.find((n) => fieldMatches(path, n));
+    if (name && !(name in mapped)) mapped[name] = message;
+    else rest.push(message);
+  }
+  return { mapped, rest };
+}
+
+// The failure of the write a form just submitted, handed from the `useResource` wrappers (which
+// toast and resolve false) to the form that must mark its fields. Read once, right after submit.
+let lastFieldErrors: Record<string, string> = {};
+export const rememberFieldErrors = (e: unknown): void => {
+  lastFieldErrors = fieldErrorsOf(e);
+};
+export const takeFieldErrors = (): Record<string, string> => {
+  const out = lastFieldErrors;
+  lastFieldErrors = {};
+  return out;
+};

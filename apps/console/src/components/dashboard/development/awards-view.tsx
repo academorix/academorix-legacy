@@ -572,9 +572,10 @@ export function IssueAwardRoute() {
     <CreateFlow
       data={data}
       flow={issueFlow}
-      onSubmit={async (v: AwardIssueValues) => {
+      onSubmit={async (v: AwardIssueValues, { idempotencyKey }) => {
         const t = data!.templates.find((x) => x.id === v.templateId);
         const a = await issue.mutateAsync({
+          idempotencyKey,
           templateId: v.templateId as Id<"awardTemplate">,
           athleteId: v.athleteId as Id<"athlete">,
           level: t?.levels.length ? v.level : null,
@@ -719,8 +720,9 @@ export function AwardTemplateCreateRoute() {
     <CreateFlow
       data={null}
       flow={templateFlow}
-      onSubmit={async (v: TemplateValues) => {
+      onSubmit={async (v: TemplateValues, { idempotencyKey }) => {
         const t = await save.mutateAsync({
+          idempotencyKey,
           kind: (v.kind ?? "custom") as AwardKind,
           name: v.name,
           description: v.description,

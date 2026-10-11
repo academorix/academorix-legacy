@@ -16,6 +16,7 @@ import { downloadCsv } from "../crud/csv";
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";
 import { errorSentence, notify } from "@/components/platform/notify";
+import { withCsvCell } from "./import-csv";
 import { StepNote } from "./register-flow";
 /*
  * /athletes/import — CSV bulk import (focus tier): Upload → Check (a server dry run: per-row
@@ -195,12 +196,36 @@ function CheckStep({ values, set, errors, showErrors }: StepRenderProps<ImportVa
                     <li key={i} className="flex items-start gap-1">
                       <CircleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
                       <span>
-                        {e.field
-                          ? t("console.athletes.import.errorField", {
-                              field: e.field.replace(/_/g, " "),
-                              message: e.message,
+                        {e.code === "import.ageRange" && e.params
+                          ? t("console.athletes.import.ageRange", {
+                              team: e.params.team ?? "",
+                              from: e.params.from ?? "",
+                              to: e.params.to ?? "",
                             })
-                          : t("console.athletes.import.error", { message: e.message })}
+                          : e.field
+                            ? t("console.athletes.import.errorField", {
+                                field: e.field.replace(/_/g, " "),
+                                message: e.message,
+                              })
+                            : t("console.athletes.import.error", { message: e.message })}
+                        {e.code === "import.ageRange" && e.params?.suggestedTeam ? (
+                          <Button
+                            className="ms-2"
+                            size="sm"
+                            variant="secondary"
+                            onPress={() => {
+                              set(
+                                "csv",
+                                withCsvCell(values.csv, row.line, "team", e.params!.suggestedTeam!),
+                              );
+                              if (values.fileName) set("fileName", "");
+                            }}
+                          >
+                            {t("console.athletes.import.useAgeGroup", {
+                              team: e.params.suggestedTeam,
+                            })}
+                          </Button>
+                        ) : null}
                       </span>
                     </li>
                   ))}

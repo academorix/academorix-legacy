@@ -40,6 +40,7 @@ export {
   type StatusTone,
 } from "./status";
 export { EmptyState } from "./empty-state";
+export { ToolbarToggle } from "./toolbar-toggle";
 export { ErrorState } from "./error-state";
 export { classifyError, type ErrorAction, type ErrorCategory } from "./errors";
 export { errorSentence, notify, type NotifyOptions } from "./notify";

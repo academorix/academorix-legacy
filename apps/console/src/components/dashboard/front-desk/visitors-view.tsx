@@ -368,7 +368,12 @@ function DayPasses({ canSell }: { canSell: boolean }) {
                     : t("console.rest.visitors.valid")}
               </span>
               {canSell && p.status === "valid" ? (
-                <Button size="sm" variant="secondary" onPress={() => void scan(p)}>
+                <Button
+                  isPending={redeem.isPending}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => void scan(p)}
+                >
                   {t("console.rest.visitors.letIn")}
                 </Button>
               ) : null}

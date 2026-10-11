@@ -1,25 +1,26 @@
 import { validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
-import { Subscription } from "encore.dev/pubsub";
 
 import { can, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
-import { recordAudit, recordSystemAudit } from "./audit-publish";
+import { recordAudit } from "./audit-publish";
 import { careFiles } from "./bucket";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
 import { fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
+import { enqueueScan } from "./scan";
 
 /*
  * Uploads: `requestUpload` checks type (PDF / images) and size (≤ 10 MB) against the domain rule,
  * records a pending row and returns a signed PUT URL (15 minutes). The client uploads straight
  * to the bucket, then calls `completeUpload`: the object must exist with the declared size; the
- * file moves to `scanning` and `file-uploaded` goes out. The scanner (placeholder) marks it
- * `clean`. Downloads: a signed GET URL (5 minutes) for a clean file, to its uploader, the readers
+ * file moves to `scanning`, joins the scan queue and `file-uploaded` goes out. The scanner
+ * (`scan.ts`: local EICAR check, or GuardDuty Malware Protection for S3 through its result
+ * webhook) marks it `clean`, or quarantines it (`infected` / `unscannable`: object removed,
+ * never downloadable). Downloads: a signed GET URL (5 minutes) for a clean file, to its uploader, the readers
  * its owning service granted, or staff with `documents.manage` for document files (`disputes.manage`
  * for dispute evidence, `cases.manage` for commerce case attachments, `expenses.view` for expense
  * receipts and finance documents).
@@ -142,6 +143,7 @@ export const completeUpload = api(
       const a = tenantCaller();
       fromPublicId("file", req.fileId);
       let event: FileUploadedV1 | null = null;
+      let objectKey = "";
       const out = await withTenant(await getOrm(), a, async (em) => {
         const f = await em.findOne(FileRow, { id: req.fileId as never });
         if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
@@ -155,6 +157,7 @@ export const completeUpload = api(
         }
         f.status = "scanning";
         f.uploadedAt = new Date();
+        objectKey = f.objectKey;
         event = {
           version: 1,
           dedupeKey: `file-uploaded:${f.id}`,
@@ -178,7 +181,11 @@ export const completeUpload = api(
         });
         return fileWire(f);
       });
-      if (event) await fileUploaded.publish(event);
+      if (event) {
+        // Queue first: if the publish is lost, the sweeper still finds the file.
+        await enqueueScan(a.tenantID, out.id, objectKey);
+        await fileUploaded.publish(event);
+      }
       return out;
     }),
 );
@@ -230,7 +237,9 @@ export const downloadUrl = api(
         throw APIError.failedPrecondition(
           f.status === "infected"
             ? "This file failed the virus scan"
-            : "This file is still being checked",
+            : f.status === "unscannable"
+              ? "This file couldn't be checked for viruses"
+              : "This file is still being checked",
         );
       const signed = await careFiles.signedDownloadUrl(f.objectKey, { ttl: DOWNLOAD_TTL_S });
       return {
@@ -264,6 +273,8 @@ export const attachFiles = api(
             throw APIError.failedPrecondition("Finish uploading the file first");
           if (f.status === "infected")
             throw APIError.failedPrecondition("This file failed the virus scan");
+          if (f.status === "unscannable")
+            throw APIError.failedPrecondition("This file couldn't be checked for viruses");
           f.ownerId = req.ownerId;
           f.readers = [...new Set([...f.readers, ...req.readers])];
           out.push(fileWire(f));
@@ -301,47 +312,3 @@ export const fileInfo = api(
       }));
     }),
 );
-
-// --- virus scan hook ---------------------------------------------------------------------------------
-
-/**
- * The scan hook. PLACEHOLDER: no scanning provider is chosen yet, so every file that reached the
- * bucket is marked clean. Replace `scan()` with the provider call (and mark `infected` + remove
- * the object on a hit); the state machine and the event stay as they are.
- */
-async function scan(f: FileEntity): Promise<"clean" | "infected"> {
-  // Loud on purpose: every upload marked clean unscanned is a known, owner-accepted gap until a
-  // provider is chosen. Ids only — never the file name, the uploader or the content.
-  log.warn("files: VIRUS SCAN NOT CONFIGURED — file marked clean without scanning", {
-    fileId: f.id,
-    purpose: f.purpose,
-    action: "choose a scanning provider and replace scan() in services/files/api.ts",
-  });
-  return "clean";
-}
-
-/** Handler of `files-virus-scan` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
-export async function onFileUploaded(msg: FileUploadedV1): Promise<void> {
-  await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
-    const f = await em.findOne(FileRow, { id: msg.fileId as never });
-    if (!f || f.status !== "scanning") return;
-    const verdict = await scan(f);
-    f.status = verdict;
-    f.scannedAt = new Date();
-    if (verdict === "infected") {
-      await careFiles
-        .remove(f.objectKey)
-        .catch((e) => log.warn("files: remove failed", { error: String(e) }));
-    }
-    await recordSystemAudit(msg.tenantId, "Virus scan", {
-      action: "file.scanned",
-      scopePath: "",
-      target: { type: "file", id: f.id, label: verdict },
-      dedupeKey: `file.scanned:${f.id}`,
-    });
-  });
-}
-
-export const _scan = new Subscription(fileUploaded, "files-virus-scan", {
-  handler: onFileUploaded,
-});

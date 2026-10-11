@@ -76,6 +76,7 @@ sync_backend() {
         "CalendarTokenEncryptionKey"
         "FootbarTokenEncryptionKey"
         "FootbarWebhookPathToken"
+        "FilesScanWebhookSecret"
         "StripeSecretKey"
         "StripeWebhookSecret"
         "StripeConnectWebhookSecret"

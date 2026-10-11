@@ -37,6 +37,7 @@ BACKEND_SECRETS=(
     "CalendarTokenEncryptionKey"
     "FootbarTokenEncryptionKey"
     "FootbarWebhookPathToken"
+    "FilesScanWebhookSecret"
     "StripeSecretKey"
     "StripeWebhookSecret"
     "StripeConnectWebhookSecret"

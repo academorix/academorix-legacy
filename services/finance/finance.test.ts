@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, files, finance } from "~encore/clients";
 
-import { onFileUploaded } from "../files/api";
+import { onFileUploaded } from "../files/scan";
 import { careFiles } from "../files/bucket";
 import type { AuthData } from "../lib/auth-data";
 import { makeWorld, type World } from "../commerce/test-world";

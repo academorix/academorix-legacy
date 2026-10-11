@@ -4,7 +4,7 @@
  *   requestUpload (POST /files/uploads, Idempotency-Key)  → a pending file + a signed PUT URL (15 min)
  *   PUT the bytes to that URL                              → straight to the private bucket
  *   completeUpload (PUT /files/:fileId/complete)           → `scanning` (+ `file-uploaded`)
- *   the files-virus-scan subscription                      → `clean` | `infected`
+ *   the virus scan (local EICAR check / GuardDuty result)  → `clean` | `infected` | `unscannable`
  *   downloadUrl (GET /files/:fileId/download)              → a signed GET URL (5 min), clean files only
  *
  * Screens never hold a URL of their own: they keep a `FileRef` (id + metadata) and the owning
@@ -46,8 +46,11 @@ export const UPLOAD_PURPOSES = [
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
-/** Server-side lifecycle: pending (slot issued) → scanning (bytes landed) → clean | infected. */
-export type FileStatus = "pending" | "scanning" | "clean" | "infected";
+/**
+ * Server-side lifecycle: pending (slot issued) → scanning (bytes landed) → clean | infected |
+ * unscannable (e.g. a password-protected PDF). Only `clean` is ever downloadable.
+ */
+export type FileStatus = "pending" | "scanning" | "clean" | "infected" | "unscannable";
 
 /** Largest file the service accepts (bytes) — `MAX_FILE_BYTES` of `@academorix/domain`. */
 export const UPLOAD_MAX_BYTES = MAX_FILE_BYTES;
@@ -324,7 +327,8 @@ export async function uploadFileVia(
 /**
  * Where a completed file stands. There is no public metadata read (`fileInfo` is internal), so
  * this asks for a download URL: an answer means `clean`; `failed_precondition` means still
- * `scanning` or (virus-scan message) `infected`. The URL itself is discarded.
+ * `scanning`, `unscannable` ("couldn't be checked for viruses") or `infected` ("failed the virus
+ * scan") — the files service's stable messages. The URL itself is discarded.
  */
 export async function fileStatusVia(
   api: Pick<FilesApi, "downloadUrl">,
@@ -335,13 +339,22 @@ export async function fileStatusVia(
     return r.file.status;
   } catch (e) {
     if (isApiError(e, "failed_precondition"))
-      return /virus/i.test(e.message) ? "infected" : "scanning";
+      return /couldn.t be checked/i.test(e.message)
+        ? "unscannable"
+        : /virus/i.test(e.message)
+          ? "infected"
+          : "scanning";
     throw e;
   }
 }
 
-/** Back-off for scan polling (ms): ~30 s in all, then the file stays `scanning` in the UI. */
-export const SCAN_POLL_DELAYS_MS: readonly number[] = [1000, 2000, 3000, 5000, 8000, 12000];
+/**
+ * Back-off for scan polling (ms): ~2 min in all (GuardDuty usually answers within a minute),
+ * then the file stays `scanning` in the UI — it can still be attached; it opens once clean.
+ */
+export const SCAN_POLL_DELAYS_MS: readonly number[] = [
+  1000, 2000, 3000, 5000, 8000, 12000, 20000, 30000, 40000,
+];
 
 const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
@@ -366,7 +379,7 @@ export async function pollFileStatusVia(
   for (const delay of opts.delaysMs ?? SCAN_POLL_DELAYS_MS) {
     await sleep(delay, opts.signal);
     const s = await fileStatusVia(api, fileId);
-    if (s === "clean" || s === "infected") return s;
+    if (s !== "scanning" && s !== "pending") return s;
   }
   return "scanning";
 }

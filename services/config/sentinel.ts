@@ -17,6 +17,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "CalendarTokenEncryptionKey",
   "DemoAccountPassword",
   "ExpoAccessToken",
+  "FilesScanWebhookSecret",
   "FootbarClientSecret",
   "FootbarTokenEncryptionKey",
   "FootbarWebhookPathToken",

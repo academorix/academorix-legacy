@@ -11769,6 +11769,7 @@
   "files.status.scanning": "جارٍ الفحص من الفيروسات…",
   "files.status.clean": "جاهز",
   "files.status.infected": "لم يجتز فحص الفيروسات وتمت إزالته",
+  "files.status.unscannable": "تعذّر فحصه من الفيروسات (ربما محمي بكلمة مرور) فتمت إزالته",
   "files.status.failed": "فشل الرفع",
   "files.action.remove": "إزالة {name}",
   "files.action.retry": "حاول مرة أخرى",

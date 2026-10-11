@@ -11769,6 +11769,7 @@
   "files.status.scanning": "Checking for viruses…",
   "files.status.clean": "Ready",
   "files.status.infected": "Failed the virus scan and was removed",
+  "files.status.unscannable": "Couldn't be checked for viruses (password-protected?) and was removed",
   "files.status.failed": "Upload failed",
   "files.action.remove": "Remove {name}",
   "files.action.retry": "Try again",

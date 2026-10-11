@@ -77,10 +77,14 @@ export const ACADEMORIX_AUTH_SERVER = defineAuthServerConfig({
   // The console (console.academorix.com, staging.console.academorix.com) uses the cookie
   // session; the landing (academorix.com) only reads the console's non-secret `amx_signed_in`
   // hint cookie and never holds a session.
-  // `*.academorix.app` = workspace console hosts (`<slug>.academorix.app`), still used as a hint.
+  // Workspace console hosts (TASKLIST 3.6, recommended option): `<slug>.console.academorix.com`
+  // and `<slug>.staging.console.academorix.com`; `*.academorix.app` stays trusted while old links
+  // still point there. The host is only ever a hint.
   trustedOrigins: [
     "https://console.academorix.com",
     "https://staging.console.academorix.com",
+    "https://*.console.academorix.com",
+    "https://*.staging.console.academorix.com",
     "https://*.academorix.app",
   ],
   secret: "BetterAuthSecret",

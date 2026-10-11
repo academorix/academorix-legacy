@@ -5,6 +5,7 @@ import { Button, Chip } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
 
+import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useI18n } from "@/lib/i18n";
 
 import {
@@ -16,7 +17,6 @@ import {
   type RowAction,
 } from "./crud";
 import { useConsoleList, type InvoiceRecord } from "./refine";
-import { HistoryTab } from "./audit";
 import { formatDate } from "./format";
 import { moneyTotals } from "./labels";
 import { INVOICE_LABEL, InvoiceChip } from "./status";
@@ -245,11 +245,8 @@ function InvoiceDetail({
             </table>
           ),
         },
-        {
-          title: t("console.finance.invoices.detail.history"),
-          content: <HistoryTab id={row.id} limit={8} targetType="invoice" />,
-        },
       ]}
+      record={{ type: "invoice", id: row.id, history: "invoice" }}
       subtitle={`${row.athleteName} · ${row.payerName}`}
       title={t("console.finance.invoices.detail.title", { number: row.number })}
       onOpenChange={(o) => !o && onClose()}
@@ -321,12 +318,12 @@ export function FinanceView() {
   const navigate = useNavigate();
   const can = useInvoiceCan();
   const remind = useRemind();
-  const [openId, setOpenId] = useState<string | null>(null);
+  // `?open=<invoice id>` opens an invoice's drawer (record links, ⌘K, QR codes).
   const [paying, setPaying] = useState<AdminInvoiceRow | null>(null);
   const [voiding, setVoiding] = useState<readonly AdminInvoiceRow[]>([]);
   const [status, setStatus] = useState<string>(ALL);
   const toggle = filterToggle(status, setStatus);
-  const selected = invoices.rows?.find((r) => r.id === openId) ?? null;
+  const [, setOpenId, selected] = useOpenRecord(invoices.rows, (r) => r.id);
 
   const summary = useMemo(() => {
     const all = invoices.rows ?? [];
@@ -468,6 +465,7 @@ export function FinanceView() {
             onChange: setStatus,
           },
         ]}
+        displayId={(r) => r.id}
         getRowId={(r) => r.id}
         initialSort={{ column: "due", direction: "descending" }}
         resource={invoices}

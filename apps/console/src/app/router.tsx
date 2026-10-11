@@ -373,6 +373,8 @@ const MarketingSettings = named(
   "MarketingSettingsPage",
 );
 
+const RecordRedirect = named(() => import("@/routes/record-redirect"), "RecordRedirect");
+
 const page = (title: string, el: ReactNode, shape?: "list" | "kpi" | "form") => (
   <RoutePage shape={shape} title={title}>
     {el}
@@ -839,6 +841,8 @@ export const routes: RouteObject[] = [
           },
           // AI has no pages: old links open the assistant panel instead.
           { path: "ai/:assistant?", element: <AiRedirect /> },
+          // Display ids and QR tokens (spec 056 §16): /r/ATH-000123 → the record.
+          { path: "r/:ref", element: page("Open record", <RecordRedirect />) },
           { path: "me", element: page("My profile", <MyProfile />) },
           { path: "me/security", element: page("Sign-in & security", <MySecurity />) },
           // The "support entered your account" notification links here (spec 046, 2.2).

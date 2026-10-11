@@ -1755,7 +1755,7 @@
   "theming.branding.logo.helper": "One logo serves both modes unless you add a dark-mode version.",
   "theming.branding.logo.light": "Logo on light backgrounds",
   "theming.branding.logo.dark": "Logo on dark backgrounds",
-  "theming.branding.logo.hint": "An https:// image address. Uploads arrive with the files service.",
+  "theming.branding.logo.hint": "Upload an image, or paste an https:// image address.",
   "theming.branding.logo.derived": "Dark mode uses the light logo.",
   "theming.branding.colours.title": "Colours",
   "theming.branding.colours.helper": "Danger, success and warning stay fixed, so status always reads the same.",
@@ -1951,7 +1951,6 @@
   "console.onb.branding.hexInvalid": "Use a hex colour like #0E7C66",
   "console.onb.branding.contrast": "White text is hard to read on this colour. We'll use dark text on it.",
   "console.onb.branding.logo": "Logo",
-  "console.onb.branding.logoSoon": "Logo upload arrives with the new Branding page. You can add it there.",
   "console.onb.branding.preview": "Preview",
   "console.onb.branding.previewHint": "How your colour tints the family and coach apps.",
   "console.onb.branding.yourAcademy": "Your academy",
@@ -11801,5 +11800,14 @@
   "console.form.negativeAmount": "An amount can't be negative. Enter 0 or more.",
   "console.form.fixBelow": "Fix the highlighted fields and try again.",
   "console.form.save": "Save",
-  "console.form.cancel": "Cancel"
+  "console.form.cancel": "Cancel",
+  "setting.privacy.analytics": "Analytics in the app",
+  "setting.privacy.analytics.description": "Share anonymous usage data from the Academorix app to help us improve it. Your choice applies on every device you sign in on.",
+  "setting.option.analytics.unset": "Not chosen yet",
+  "setting.option.analytics.granted": "Allowed",
+  "setting.option.analytics.denied": "Not allowed",
+  "settingPage.privacy": "Privacy",
+  "settingGroup.analytics": "Product analytics",
+  "console.onb.branding.logoHint": "PNG, JPG or WebP. You can change it later on the Branding page.",
+  "theming.branding.logo.or": "or an image address"
 }

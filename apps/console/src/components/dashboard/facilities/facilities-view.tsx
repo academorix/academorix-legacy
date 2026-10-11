@@ -31,6 +31,7 @@ import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { FacilityDrawer } from "./facility-drawer";
 import { minor, percentOf, useIamCan } from "./kit";
 import { useI18n, useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 /*
  * /facilities — Facilities & resources (M11). Three views over the same spaces:
@@ -55,8 +56,9 @@ export function FacilitiesView() {
   const settings = useSetFacilitySettings();
   const navigate = useNavigate();
 
+  const academyZone = useAcademyDefaults().timezone;
   const data = list.data;
-  const tz = data?.branches[0]?.timeZone ?? "Asia/Dubai";
+  const tz = data?.branches[0]?.timeZone ?? academyZone;
 
   if (!view.can)
     return (
@@ -183,8 +185,9 @@ function SpacesTable({
   onOpen: (f: FacilityView) => void;
 }) {
   const t = useT();
+  const academyZone = useAcademyDefaults().timezone;
   const today = weekdayOf(
-    localDateOf(new Date().toISOString(), list.data?.branches[0]?.timeZone ?? "Asia/Dubai"),
+    localDateOf(new Date().toISOString(), list.data?.branches[0]?.timeZone ?? academyZone),
   );
   const resource = useResource<FacilityView>({
     noun: "facility",

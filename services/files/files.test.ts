@@ -176,4 +176,55 @@ describe("files", () => {
       "not_found",
     );
   });
+
+  it("an academy logo (brand_logo), once attached to the academy, reads for every member", async () => {
+    const bytes = Buffer.from("\x89PNG logo");
+    const r = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "brand_logo",
+        name: "logo.png",
+        mime: "image/png",
+        sizeBytes: bytes.length,
+      },
+      { authData: w.owner },
+    );
+    const row = await withTenant(await getOrm(), w.owner, (em) =>
+      em.findOneOrFail(FileRow, { id: r.file.id as never }),
+    );
+    await careFiles.upload(row.objectKey, bytes, { contentType: "image/png" });
+    await files.completeUpload(
+      { idempotencyKey: idem(), fileId: r.file.id },
+      { authData: w.owner },
+    );
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: "logo",
+      tenantId: w.tenantId,
+      fileId: r.file.id,
+      purpose: "brand_logo",
+      ownerId: null,
+      mime: "image/png",
+      sizeBytes: bytes.length,
+      occurredAt: new Date().toISOString(),
+    });
+    // Not attached yet: only the uploader.
+    expect(await code(files.downloadUrl({ fileId: r.file.id }, { authData: w.guardian }))).toBe(
+      "not_found",
+    );
+    await files.attachFiles(
+      { fileIds: [r.file.id], ownerId: w.tenantId, readers: [] },
+      { authData: w.owner },
+    );
+    expect(
+      (await files.downloadUrl({ fileId: r.file.id }, { authData: w.guardian })).url,
+    ).toBeTruthy();
+    expect(
+      (await files.downloadUrl({ fileId: r.file.id }, { authData: w.coach })).url,
+    ).toBeTruthy();
+    // Another academy never reads it.
+    expect(await code(files.downloadUrl({ fileId: r.file.id }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+  });
 });

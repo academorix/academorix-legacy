@@ -66,7 +66,7 @@ the section each row points to; this table is the gate.
 | L.26 | Cash payment: console says receipt no. optional, API rejects empty (BL 2.25) | P1 | C | [ ] |
 | L.27 | Stale backend tests green in CI (B.1) | P1 | C | [~] |
 | L.28 | No `audit-append` errors on staging / prod (B.2) | P1 | C | [ ] |
-| L.29 | Sentry in the app (M.10; removes `INTEGRATION(error-tracker)` in `mobile/lib/appearance.ts`) | P1 | C | [ ] |
+| L.29 | Sentry in the app (M.10; removes `INTEGRATION(error-tracker)` in `mobile/lib/appearance.ts`) | P1 | C | [x] prefs-sync |
 | L.30 | `apple-app-site-association` + `assetlinks.json` served on academorix.com (BL 4.3) | P1 | C | [ ] |
 | L.31 | Arabic store screenshots re-captured (BL 4.6, M.6) | P1 | C | [ ] |
 | L.32 | Maestro flows green against staging (BL 4.11) | P1 | C | [ ] |
@@ -175,7 +175,7 @@ the section each row points to; this table is the gate.
 | M.7 | Families policy check for SDKs (PostHog, Sentry) since target audience includes under-13 | P1 | C | [ ] |
 | M.8 | FCM V1 key (push on Android) | P1 | Y | [ ] (BL 4.4) |
 | M.9 | Delete the Play drafts `com.academorix.app`, `com.academorix.coach` | P3 | Y | [ ] |
-| M.10 | Sentry in the app (sentry-wiring brief ran, 15 files uncommitted in `.claude/worktrees/glm-sentry-wiring`) | P1 | C | [ ] |
+| M.10 | Sentry in the app (sentry-wiring brief ran, 15 files uncommitted in `.claude/worktrees/glm-sentry-wiring`) | P1 | C | [x] prefs-sync |
 
 ### Landing (web)
 
@@ -464,9 +464,9 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.19 | `drawer/resource-drawer.tsx:81`, `crud/resource-form.tsx:138` | any drawer action without a handler becomes a disabled "available in M11" button; form preview "saving is available in …" | no caller left without a handler; remove the fallback text | P1 | C | [~] ux-wave-a `drawers` (X.14) |
 | S.20 | `notifications/delivery-log-view.tsx:203` | retry disabled with an "available in M10" reason | permission reason only | P3 | C | [ ] |
 | S.21 | `development/awards-view.tsx:335`, `pathways-view.tsx:595` | `refetch: () => {}` | pass the parent query's `refetch` | P3 | G | [ ] |
-| S.22 | `components/onboarding/integrations.ts:13-31` (`academorix.console.userSettings`) | onboarding locale / digits / mode answers only in localStorage, reported as saved | `PUT /settings/values` user scope (INTEGRATION(049)) | P1 | C | [ ] (BL 3.2) |
-| S.23 | `components/onboarding/integrations.ts:36-50` (`academorix.console.preset`) | colour preset only on this device | `PATCH /identity/me/appearance` (INTEGRATION(043)) | P1 | C | [ ] (BL 3.2) |
-| S.24 | `components/onboarding/integrations.ts:53` | academy theme write in onboarding not sent | `PATCH /tenancy/theme` → `branding.theme` | P1 | C | [ ] (BL 3.2) |
+| S.22 | `components/onboarding/integrations.ts:13-31` (`academorix.console.userSettings`) | onboarding locale / digits / mode answers only in localStorage, reported as saved | `PUT /settings/values` user scope (INTEGRATION(049)) | P1 | C | [x] prefs-sync |
+| S.23 | `components/onboarding/integrations.ts:36-50` (`academorix.console.preset`) | colour preset only on this device | `PATCH /identity/me/appearance` (INTEGRATION(043)) | P1 | C | [x] prefs-sync |
+| S.24 | `components/onboarding/integrations.ts:53` | academy theme write in onboarding not sent | `PATCH /tenancy/theme` → `branding.theme` | P1 | C | [x] prefs-sync |
 | S.25 | `components/onboarding/integrations.ts:60-76`, used at `personal-journey.tsx:558` | `useSecurityStatus()` always "recommended", 0 passkeys, no TOTP; `SECURITY_ENROLMENT_READY` constant | reads `GET /identity/me/security`; capability from the API (BL 2.5) | P1 | C | [ ] |
 | S.26 | `lib/i18n.tsx:20-21` | locale + digits browser-only; `setLocale` never writes the server | sync through `useSaveSetting` user scope | P1 | C | [~] ux-wave-a `shell` (X.3) |
 | S.27 | `lib/auth-branding.ts:27,73` (`knownAcademies`) | sign-in academy branding from this browser's memory | from bootstrap `academy` payload (INTEGRATION(042)) | P1 | C | [ ] (3.6) |
@@ -474,9 +474,9 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.29 | `athletes/saved-views.ts:85`, `crud/table-memory.ts:63` | saved views + column layouts per browser, never shared | server-side saved views (6.3, X.9) | P2 | C | [ ] |
 | S.30 | `marketing/campaign-wizard/results.tsx:17,30,66` | "conversions" always 0 ("Phase 4") | real conversion attribution (S.66) | P2 | C | [ ] |
 | S.31 | `auth/slides.tsx:338-342` | sign-in slide shows invented KPIs (AED 48,200, 91 %, 214) | labelled as illustration, or real screens | P2 | C | [ ] |
-| S.32 | `dashboard/datetime.ts:19` | "academy" timezone = device zone | academy region's zone (INTEGRATION(051)) | P1 | C | [ ] |
-| S.33 | `schedule-page.tsx:51`, `facilities-view.tsx:58,191`, `bookings-view.tsx:272`, `match-drawer.tsx:137`, `wallets-view.tsx:548`, `invoice-actions.tsx:190`, `payroll-view.tsx:528`, `report-view.tsx:83`, `refund-flow.tsx:125,198,211`, `discounts-view.tsx:47` | hard-coded `"Asia/Dubai"` / `"AED"` fallbacks | tenant currency + zone everywhere | P1 | C | [ ] |
-| S.34 | `appearance/brand-logo.tsx:9` | `fil_…` logo refs never display | signed URLs (INTEGRATION(files), 3.4, BL 3.3) | P1 | C | [ ] |
+| S.32 | `dashboard/datetime.ts:19` | "academy" timezone = device zone | academy region's zone (INTEGRATION(051)) | P1 | C | [x] prefs-sync |
+| S.33 | `schedule-page.tsx:51`, `facilities-view.tsx:58,191`, `bookings-view.tsx:272`, `match-drawer.tsx:137`, `wallets-view.tsx:548`, `invoice-actions.tsx:190`, `payroll-view.tsx:528`, `report-view.tsx:83`, `refund-flow.tsx:125,198,211`, `discounts-view.tsx:47` | hard-coded `"Asia/Dubai"` / `"AED"` fallbacks | tenant currency + zone everywhere | P1 | C | [x] prefs-sync |
+| S.34 | `appearance/brand-logo.tsx:9` | `fil_…` logo refs never display | signed URLs (INTEGRATION(files), 3.4, BL 3.3) | P1 | C | [x] prefs-sync (signed in; before sign-in waits on 3.4 brand-assets) |
 | S.35 | `auth/auth-frame.tsx:31`; `settings/branding-page.tsx:56`, `settings/registry.ts:70` | 043 theme not on auth pages; branding plan flag not read | theme provider on auth pages; `useFlag("branding")` (INTEGRATION(042/043)) | P2 | C | [ ] (U.5) |
 | S.36 | `assistant/assistant-panel.tsx:48-52,239,290,367` | Assistant answers every prompt with a fixed "coming soon" note | real engine (BL 2.22) — owner: build before launch or ship without the panel | P1 | Y decide → C | [ ] |
 | S.37 | `platform/notify.ts:50`, `dashboard/ui.tsx:117-138` | generic "isn't available yet" / "Coming soon" on any `NotAvailableError` | no endpoint answers not-available; remove the copy | P1 | C | [~] unready-pages |
@@ -493,11 +493,11 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.43 | `app/onboarding.tsx:79-82` | `securityStatus` hard-coded "recommended", no grace date | from the 044 factor-status API | P1 | C | [ ] |
 | S.44 | `app/sign-in.tsx:179` | INTEGRATION(044) auth redesign marker | redesign landed, marker gone | P2 | C | [ ] |
 | S.45 | `lib/screens/squads/MatchDayScreen.tsx`, `PrivateSessionScreen.tsx`, `SquadDetailScreen.tsx`; `components/placeholder.tsx` | orphan fake screens (no imports): text-only match day, Book → alert, Add member with no `onPress`; unused placeholder component | delete them + their strings (`mobile.squads.*`, `mobile.placeholder.*`); real screens live elsewhere (BL 4.13) | P2 | G | [ ] |
-| S.46 | `lib/i18n.tsx:67-68,187` | language + digits saved on the device only | user settings keys `appearance.locale` / `.digits` (INTEGRATION(049)) | P1 | C | [ ] |
-| S.47 | `lib/analytics.tsx:41-52` | analytics consent per device | consent recorded per member server-side | P2 | C | [ ] |
-| S.48 | `lib/theme-store.ts:25`, `lib/theme-runtime.tsx:43` | theme read from a local cache | `useMyConfig()` member config (INTEGRATION(042)) | P2 | C | [ ] |
-| S.49 | `lib/support-chat.ts:21-23` | `mobileChatFlag()` always false | reads `support.chat.mobile` (after S.67) | P2 | C | [ ] |
-| S.50 | `lib/appearance.ts:49` | no error tracker, `console.warn` only | Sentry (M.10, L.29) | P1 | C | [ ] |
+| S.46 | `lib/i18n.tsx:67-68,187` | language + digits saved on the device only | user settings keys `appearance.locale` / `.digits` (INTEGRATION(049)) | P1 | C | [x] prefs-sync |
+| S.47 | `lib/analytics.tsx:41-52` | analytics consent per device | consent recorded per member server-side | P2 | C | [x] prefs-sync |
+| S.48 | `lib/theme-store.ts:25`, `lib/theme-runtime.tsx:43` | theme read from a local cache | `useMyConfig()` member config (INTEGRATION(042)) | P2 | C | [x] prefs-sync |
+| S.49 | `lib/support-chat.ts:21-23` | `mobileChatFlag()` always false | reads `support.chat.mobile` (after S.67) | P2 | C | [x] prefs-sync |
+| S.50 | `lib/appearance.ts:49` | no error tracker, `console.warn` only | Sentry (M.10, L.29) | P1 | C | [x] prefs-sync |
 | S.51 | `screenshots/*ai*.png` (5) | store screenshots of AI features that are not live | removed from the store folder (until S.39 ships) | P1 | C | [ ] |
 
 ### 9C. Landing + Studio (`apps/web`, `apps/studio`)

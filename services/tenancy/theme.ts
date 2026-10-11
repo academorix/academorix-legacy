@@ -12,6 +12,7 @@ import {
   type TenantThemeInput,
 } from "@academorix/theming";
 import { api, APIError, type Header } from "encore.dev/api";
+import { files } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
@@ -71,6 +72,29 @@ const toWire = (t: TenantThemeInput | null): TenantThemeInputWire | null =>
     defaultMode: t.defaultMode,
     allowUserMode: t.allowUserMode,
   };
+
+/**
+ * A newly chosen uploaded logo (`fil_…`) must be the caller's own `brand_logo` upload; files then
+ * attaches it to the academy, which makes it readable by every member (the shell shows it).
+ * Refs already in the stored theme were attached when they were first saved.
+ */
+async function attachLogos(
+  next: TenantThemeInput | null,
+  prev: TenantThemeInput | null,
+  tenantId: string,
+): Promise<void> {
+  const known = new Set([prev?.logo.light, prev?.logo.dark]);
+  const ids = [
+    ...new Set([next?.logo.light, next?.logo.dark].filter((v): v is string => !!v)),
+  ].filter((v) => v.startsWith("fil_") && !known.has(v));
+  if (!ids.length) return;
+  const { files: info } = await files.fileInfo({ fileIds: ids });
+  if (info.length !== ids.length || info.some((f) => f.purpose !== "brand_logo"))
+    throw refused("logo must be an uploaded academy logo", [
+      { code: "BRAND_TENANT_LOGO_INVALID", subject: "logo", expected: null },
+    ]);
+  await files.attachFiles({ fileIds: ids, ownerId: tenantId, readers: [] });
+}
 
 /** `GET /tenancy/theme` — the active academy's theme. */
 export const tenantTheme = api(
@@ -132,6 +156,13 @@ export const saveTenantTheme = api(
         { tenant: a.tenantID, op: "saveTenantTheme", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
+          await attachLogos(
+            input,
+            await withTenant(orm, a, async (em) =>
+              storedTheme((await tenantById(em, a.tenantID)).theme),
+            ),
+            a.tenantID,
+          );
           const before = await withTenant(orm, a, async (em) => {
             const t = await tenantById(em, a.tenantID);
             const prev = storedTheme(t.theme);

@@ -33,6 +33,7 @@ import {
 } from "../drawer";
 import { PageShell } from "../layout";
 import { notify } from "@/components/platform/notify";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { EmptyNote } from "../ui";
 import {
   BookingStatusPill,
@@ -254,6 +255,7 @@ function NewBookingDrawer() {
   const facilities = useFacilities();
   const payers = useAdminPayers();
   const create = useCreateFacilityBooking();
+  const academyZone = useAcademyDefaults().timezone;
   const spaces = useMemo(
     () =>
       (facilities.data?.facilities ?? []).map((f) => ({
@@ -269,9 +271,9 @@ function NewBookingDrawer() {
   );
   const ctx = { spaces, members };
   const tzOf = (resourceId: string) =>
-    facilities.data?.facilities.find((f) => f.resource.id === resourceId)?.timeZone ?? "Asia/Dubai";
+    facilities.data?.facilities.find((f) => f.resource.id === resourceId)?.timeZone ?? academyZone;
 
-  const tomorrow = isoToWall(new Date(Date.now() + DAY).toISOString(), "Asia/Dubai").slice(0, 10);
+  const tomorrow = isoToWall(new Date(Date.now() + DAY).toISOString(), academyZone).slice(0, 10);
   const [initial] = useState<FacilityBookingValues>(() => ({
     resourceId: "",
     kind: "hire",

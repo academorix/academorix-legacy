@@ -4,7 +4,7 @@ import { isVersion } from "@academorix/api";
 import { api } from "encore.dev/api";
 import log from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
-import { commerce, iam, tenancy } from "~encore/clients";
+import { commerce, iam, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
 import { clientIpFrom, RATE_LIMITED } from "../lib/rate-limit";
@@ -107,6 +107,7 @@ export function memberSources(auth: AuthData): MemberSources {
     },
     paymentConfig: () => commerce.paymentConfig(opts),
     publishableKey: configuredPublishableKey,
+    appearance: async () => (await identity.myAppearance(opts)).appearance,
   };
 }
 

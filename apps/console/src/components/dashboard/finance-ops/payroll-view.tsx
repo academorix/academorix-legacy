@@ -34,6 +34,7 @@ import { Button, Chip } from "@heroui/react";
 import { useState, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { ModuleChip, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import {
   DrawerFacts,
@@ -522,11 +523,12 @@ interface PrepareValues extends Record<string, unknown> {
 function PreviewStep({ month }: { month: string }) {
   const t = useT();
   const q = usePayrollPreview(month);
+  const academy = useAcademyDefaults();
   if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data)
     return <RowsSkeleton label={t("console.finance.payroll.prepare.calculating")} rows={4} />;
   const total = q.data.reduce((s, x) => s + x.net.amountMinor, 0);
-  const currency = q.data[0]?.currency ?? "AED";
+  const currency = q.data[0]?.currency ?? academy.currency;
   return (
     <div className="space-y-2">
       <p className="type-small text-muted">

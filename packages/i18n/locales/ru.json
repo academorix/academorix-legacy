@@ -1755,7 +1755,7 @@
   "theming.branding.logo.helper": "Один логотип подходит для обоих режимов, если не добавить версию для тёмной темы.",
   "theming.branding.logo.light": "Логотип на светлом фоне",
   "theming.branding.logo.dark": "Логотип на тёмном фоне",
-  "theming.branding.logo.hint": "Адрес изображения https://. Загрузка файлов появится вместе со службой файлов.",
+  "theming.branding.logo.hint": "Загрузите изображение или вставьте адрес изображения, начинающийся с https://.",
   "theming.branding.logo.derived": "В тёмной теме используется светлый логотип.",
   "theming.branding.colours.title": "Цвета",
   "theming.branding.colours.helper": "Цвета опасности, успеха и предупреждения фиксированы, чтобы статусы всегда читались одинаково.",
@@ -1951,7 +1951,6 @@
   "console.onb.branding.hexInvalid": "Используйте HEX-цвет, например #0E7C66",
   "console.onb.branding.contrast": "Белый текст на этом цвете плохо читается. Мы будем использовать на нём тёмный текст.",
   "console.onb.branding.logo": "Логотип",
-  "console.onb.branding.logoSoon": "Загрузка логотипа появится на новой странице брендинга. Добавить его можно будет там.",
   "console.onb.branding.preview": "Предпросмотр",
   "console.onb.branding.previewHint": "Как ваш цвет окрашивает приложения для семей и тренеров.",
   "console.onb.branding.yourAcademy": "Ваша академия",
@@ -11801,5 +11800,14 @@
   "console.form.negativeAmount": "Сумма не может быть отрицательной. Введите 0 или больше.",
   "console.form.fixBelow": "Исправьте выделенные поля и повторите попытку.",
   "console.form.save": "Сохранить",
-  "console.form.cancel": "Отмена"
+  "console.form.cancel": "Отмена",
+  "setting.privacy.analytics": "Аналитика в приложении",
+  "setting.privacy.analytics.description": "Делитесь анонимными данными об использовании приложения Academorix, чтобы помочь нам его улучшить. Ваш выбор действует на всех устройствах, где вы входите в аккаунт.",
+  "setting.option.analytics.unset": "Ещё не выбрано",
+  "setting.option.analytics.granted": "Разрешено",
+  "setting.option.analytics.denied": "Не разрешено",
+  "settingPage.privacy": "Конфиденциальность",
+  "settingGroup.analytics": "Аналитика продукта",
+  "console.onb.branding.logoHint": "PNG, JPG или WebP. Его можно поменять позже на странице «Брендинг».",
+  "theming.branding.logo.or": "или адрес изображения"
 }

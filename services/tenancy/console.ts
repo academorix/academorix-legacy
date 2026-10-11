@@ -221,6 +221,10 @@ const COUNTRY_REGION: Record<string, Omit<RegionWire, "id" | "currency">> = {
   },
 };
 
+/** The default zone for an academy's country (its regions override it). */
+export const countryTimezone = (country: string | null | undefined): string =>
+  (COUNTRY_REGION[country ?? "AE"] ?? COUNTRY_REGION.AE!).timezone;
+
 const TITLE_KEY: Record<string, string> = {
   "Head coach": "head_coach",
   Coach: "coach",

@@ -13,6 +13,7 @@ import { useMemo, useState } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { useConsoleList, type InvoiceRecord } from "../refine";
 
@@ -186,10 +187,11 @@ export function InvoiceCreateRoute() {
   );
 }
 
-/** The academy's billing currency, from the invoices it already has (AED until the first). */
+/** The billing currency: the invoices' own, else the academy's (S.33). */
 function useInvoicesCurrency(): string {
   const list = useConsoleList<InvoiceRecord>("invoices");
-  return list.data?.[0]?.total.currency ?? "AED";
+  const academy = useAcademyDefaults();
+  return list.data?.[0]?.total.currency ?? academy.currency;
 }
 
 // --- Record payment -----------------------------------------------------------------------------

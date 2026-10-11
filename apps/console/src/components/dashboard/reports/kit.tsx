@@ -18,6 +18,7 @@ import { SummaryTable } from "@/components/platform/summary-table";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { Bound } from "../commerce/kit";
 import { runWithToast } from "../crud";
@@ -52,11 +53,12 @@ export function useReportText() {
 export const pct = (x: number | null | undefined) =>
   x === null || x === undefined ? "—" : `${Math.round(x * 100)}%`;
 
-export function cellText(c: ReportCell, col: ReportColumn, currency: string | null): string {
+/** `currency`: the table's own, else the academy's (the caller resolves it). */
+export function cellText(c: ReportCell, col: ReportColumn, currency: string): string {
   if (c === null) return "—";
   if (col.kind === "percent" && typeof c === "number") return pct(c);
   if (col.kind === "money" && typeof c === "number")
-    return formatMoney({ amountMinor: c, currency: currency ?? "AED" });
+    return formatMoney({ amountMinor: c, currency });
   if (col.kind === "number" && typeof c === "number") return c.toLocaleString("en");
   return String(c);
 }
@@ -185,6 +187,7 @@ export function ReportDataTable({
   rowKeys?: readonly string[];
 }) {
   const t = useT();
+  const academyCurrency = useAcademyDefaults().currency;
   if (table.rows.length === 0)
     return <p className="type-small text-muted">{t("console.ops.reports.noRows")}</p>;
   const rows = table.rows as ReportCell[][];
@@ -198,7 +201,7 @@ export function ReportDataTable({
         header: c.label,
         align: j ? "end" : "start",
         cell: (r: ReportCell[], i: number) => {
-          const text = cellText(r[j] ?? null, c, table.currency);
+          const text = cellText(r[j] ?? null, c, table.currency ?? academyCurrency);
           const href = j === 0 ? rowHref?.(i) : null;
           return href ? (
             <Link className="text-link underline-offset-4 hover:underline" to={href}>

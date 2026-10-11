@@ -75,6 +75,7 @@ describe("Property 6: secret sentinel", () => {
       }),
       paymentConfig: async () => ({ connect: "active", currencies: ["AED"], methods: ["card"] }),
       publishableKey: () => "sk_live_oops",
+      appearance: async () => null,
     };
     const r = await serveMember(authAs({ tenantID: newPublicId("tenant") }), undefined, sources);
     expect(r.status).toBe(500);

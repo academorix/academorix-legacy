@@ -6,6 +6,7 @@ import { Chip } from "@heroui/react";
 import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip } from "../crud";
@@ -46,6 +47,7 @@ export function FinanceOverviewView() {
   const monthLabel = useMonthLabel();
   const allowed = useFinanceCan("finance.manage");
   const setup = useFinanceSetup();
+  const academy = useAcademyDefaults();
   const [preset, setPreset] = useState<Preset>("quarter");
   const [branch, setBranch] = useState<string | null>(null);
   const q = useFinanceOverview({ ...range(preset), branchId: branch }, allowed.can);
@@ -58,7 +60,7 @@ export function FinanceOverviewView() {
     );
 
   const o = q.data;
-  const cur = o?.report.currency ?? setup.data?.currency ?? "AED";
+  const cur = o?.report.currency ?? setup.data?.currency ?? academy.currency;
   const m = (n: number) => formatMoney({ amountMinor: n, currency: cur });
   const major = (n: number) => n / 10 ** currencyExponent(cur);
   const total = o?.report.total;

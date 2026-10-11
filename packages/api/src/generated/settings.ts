@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "12fyxlf";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1x8ue78";
 
 export type SettingKey =
   | "appearance.density"
@@ -67,6 +67,7 @@ export type SettingKey =
   | "platform.release.policy"
   | "platform.status"
   | "platform.status.message"
+  | "privacy.analytics"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
   | "security.password.breachCheck"
@@ -132,6 +133,7 @@ export interface SettingValues {
   "platform.release.policy": unknown;
   "platform.status": "operational" | "maintenance";
   "platform.status.message": string;
+  "privacy.analytics": "unset" | "granted" | "denied";
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
   "security.password.breachCheck": boolean;
@@ -2333,6 +2335,54 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "privacy.analytics": {
+    "key": "privacy.analytics",
+    "module": "identity",
+    "type": "enum",
+    "default": "unset",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privacy.analytics",
+    "description": "setting.privacy.analytics.description",
+    "keywords": [
+      "analytics",
+      "consent",
+      "privacy",
+      "tracking"
+    ],
+    "page": "privacy",
+    "group": "analytics",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "unset",
+        "i18n": "setting.option.analytics.unset"
+      },
+      {
+        "id": "granted",
+        "i18n": "setting.option.analytics.granted"
+      },
+      {
+        "id": "denied",
+        "i18n": "setting.option.analytics.denied"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "security.factor.graceDays": {
     "key": "security.factor.graceDays",
     "module": "identity",
@@ -2639,6 +2689,17 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "privacy",
+    "groups": [
+      {
+        "id": "analytics",
+        "keys": [
+          "privacy.analytics"
+        ]
+      }
+    ]
+  },
+  {
     "id": "security",
     "groups": [
       {
@@ -2730,6 +2791,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.teams",
   "setting.modules.trials",
   "setting.modules.wearables",
+  "setting.option.analytics.denied",
+  "setting.option.analytics.granted",
+  "setting.option.analytics.unset",
   "setting.option.dateFormat.dmy",
   "setting.option.dateFormat.locale",
   "setting.option.dateFormat.mdy",
@@ -2758,6 +2822,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.platform.release.policy",
   "setting.platform.status",
   "setting.platform.status.message",
+  "setting.privacy.analytics",
+  "setting.privacy.analytics.description",
   "setting.security.factor.graceDays",
   "setting.security.factor.graceDays.description",
   "setting.security.factor.requireFor",

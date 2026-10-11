@@ -8,6 +8,7 @@ import {
 } from "@academorix/api";
 import { useBootstrapConfig, useConfigForeground, useMyConfig } from "@academorix/api/react";
 import { Button } from "@heroui/react";
+import { setAcademyZone } from "@/components/dashboard/datetime";
 import { notify } from "@/components/platform/notify";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "react-router";
@@ -184,6 +185,8 @@ export function MemberConfigSync({ tenantId }: { tenantId: string | null }) {
   useEffect(() => {
     if (!q.data) return;
     setLiveMember(q.data);
+    // "Academy time" in every formatter is the academy's own zone (S.32).
+    setAcademyZone(q.data.academy?.timezone ?? null);
     if (q.isFetchedAfterMount && q.status === "success") storeMember(q.data);
   }, [q.data, q.isFetchedAfterMount, q.status]);
   return null;

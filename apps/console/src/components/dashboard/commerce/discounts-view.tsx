@@ -18,6 +18,7 @@ import { useMemo, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import {
   ResourcePageHeader,
@@ -42,10 +43,10 @@ type Labels = ReturnType<typeof useCommerceLabels>;
  */
 
 const pct = (bps: number) => `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
-const valueLabel = (d: Discount) =>
+const valueLabel = (d: Discount, fallbackCurrency: string) =>
   d.kind === "percent"
     ? pct(d.value)
-    : formatMoney({ amountMinor: d.value, currency: d.currency ?? "AED" });
+    : formatMoney({ amountMinor: d.value, currency: d.currency ?? fallbackCurrency });
 
 function validity(t: Translate, d: Discount) {
   if (!d.validFrom && !d.validUntil) return t("console.commerce.discounts.validity.always");
@@ -56,7 +57,11 @@ function validity(t: Translate, d: Discount) {
     : t("console.commerce.discounts.validity.until", { date: formatDate(d.validUntil!) });
 }
 
-const columnsFor = (t: Translate, L: Labels): readonly ResourceColumn<Discount>[] => [
+const columnsFor = (
+  t: Translate,
+  L: Labels,
+  currency: string,
+): readonly ResourceColumn<Discount>[] => [
   {
     id: "name",
     header: t("console.commerce.discounts.col.discount"),
@@ -84,7 +89,7 @@ const columnsFor = (t: Translate, L: Labels): readonly ResourceColumn<Discount>[
     align: "end",
     sortable: true,
     card: "field",
-    value: (r) => valueLabel(r),
+    value: (r) => valueLabel(r, currency),
   },
   {
     id: "appliesTo",
@@ -132,7 +137,8 @@ export function DiscountsView() {
   const t = useT();
   const L = useCommerceLabels();
   const { runBulk } = useCommerceToasts();
-  const columns = useMemo(() => columnsFor(t, L), [t, L]);
+  const { currency } = useAcademyDefaults();
+  const columns = useMemo(() => columnsFor(t, L, currency), [t, L, currency]);
   const navigate = useNavigate();
   const manage = useCommerceCan("discounts.manage");
   const list = useAdminDiscounts();

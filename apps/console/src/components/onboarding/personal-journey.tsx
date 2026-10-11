@@ -36,14 +36,14 @@ import { useNavigate } from "react-router";
 import { useConsoleSession } from "@/lib/console-session";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
 import { useTheme, type Theme } from "@/lib/theme";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { Celebration } from "./celebration";
 import {
-  applyColourPreset,
-  saveUserSettings,
   SECURITY_ENROLMENT_READY,
   SECURITY_ROUTES,
-  storedColourPreset,
+  useSaveAppearanceChoice,
+  useSaveUserSettings,
   useSecurityStatus,
 } from "./integrations";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
@@ -107,6 +107,7 @@ function LanguageStep({ ctx }: { ctx: StepContext }) {
   const { t, locale, setLocale } = useI18n();
   const languages = ACADEMORIX_LOCALES.list({ includeQa: false });
   const chosen = (str(ctx.answers, "locale") as AcademorixLocale | null) ?? locale;
+  const saveSettings = useSaveUserSettings();
 
   // A resumed draft in another language applies at once (the page speaks it).
   useEffect(() => {
@@ -125,7 +126,9 @@ function LanguageStep({ ctx }: { ctx: StepContext }) {
       subtitle={t("console.onb.language.subtitle")}
       title={t("console.onb.language.title")}
       onContinue={async () => {
-        await saveUserSettings({ "appearance.locale": locale });
+        // QA pseudo-locales (development only) stay on this browser.
+        if (!ACADEMORIX_LOCALES.get(locale).qa)
+          await saveSettings({ "appearance.locale": locale }, ctx.writeKey);
         await ctx.complete({ locale });
       }}
     >
@@ -183,10 +186,12 @@ function ChoiceCard({
 
 function AppearanceStep({ ctx }: { ctx: StepContext }) {
   const { t } = useI18n();
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, appearance, setAppearance } = useTheme();
+  const saveAppearance = useSaveAppearanceChoice();
   const [preset, setPreset] = useState<ColourPresetId>(() => {
     const a = str(ctx.answers, "preset");
-    return isColourPresetId(a) ? a : (storedColourPreset() ?? "academy");
+    if (isColourPresetId(a)) return a;
+    return isColourPresetId(appearance.preset) ? appearance.preset : "academy";
   });
   const mode = (str(ctx.answers, "mode") as Theme | null) ?? theme;
 
@@ -204,8 +209,7 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
       subtitle={t("console.onb.appearance.subtitle")}
       title={t("console.onb.appearance.title")}
       onContinue={async () => {
-        applyColourPreset(preset);
-        await saveUserSettings({ "appearance.mode": theme, "appearance.preset": preset });
+        await saveAppearance({ mode: theme, preset }, ctx.writeKey("appearance"));
         await ctx.complete({ mode: theme, preset });
       }}
     >
@@ -245,7 +249,8 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
           onChange={(v) => {
             if (!isColourPresetId(v)) return;
             setPreset(v);
-            applyColourPreset(v);
+            // Live preview through the theme runtime; saved on Continue.
+            setAppearance({ preset: v });
             save({ preset: v });
           }}
         >
@@ -497,7 +502,12 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
   const { t } = useI18n();
   const { digits, setDigits } = useDigitsPreference();
   const update = useUpdateNotificationPreferences();
-  const zone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Dubai", []);
+  const academyZone = useAcademyDefaults().timezone;
+  const zone = useMemo(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone || academyZone,
+    [academyZone],
+  );
+  const saveSettings = useSaveUserSettings();
   const [useDeviceZone, setUseDeviceZone] = useState(bool(ctx.answers, "deviceZone") ?? true);
 
   return (
@@ -506,7 +516,7 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
       subtitle={t("console.onb.preferences.subtitle")}
       title={t("console.onb.preferences.title")}
       onContinue={async () => {
-        await saveUserSettings({ "appearance.digits": digits });
+        await saveSettings({ "appearance.digits": digits }, ctx.writeKey);
         if (useDeviceZone)
           await update.mutateAsync({
             idempotencyKey: ctx.writeKey("timezone"),

@@ -217,6 +217,7 @@ function SavedList() {
               </Link>
               {s.mine ? (
                 <Button
+                  isPending={remove.isPending}
                   size="sm"
                   variant="ghost"
                   onPress={() =>

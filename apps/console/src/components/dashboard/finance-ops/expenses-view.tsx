@@ -50,7 +50,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { moneyTotals } from "../labels";
 import { PageShell, PageTabs } from "../layout";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import {
   formatDateTime,
   money,
@@ -786,7 +786,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
   if (!q.data)
     return (
       <ResourceDrawer cancelLabel={CLOSE(t)} title={t("console.finance.expenses.detail.title")}>
-        <RowsSkeleton label={t("console.finance.expenses.detail.loading")} rows={6} />
+        <DetailSkeleton label={t("console.finance.expenses.detail.loading")} rows={6} />
       </ResourceDrawer>
     );
   const e = q.data.find((x) => x.id === id);

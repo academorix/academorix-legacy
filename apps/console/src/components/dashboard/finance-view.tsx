@@ -146,7 +146,12 @@ function InvoiceDetail({
               </Button>
             ) : null}
             {can.manage ? (
-              <Button size="sm" variant="secondary" onPress={() => void remind([row])}>
+              <Button
+                isPending={remind.isPending}
+                size="sm"
+                variant="secondary"
+                onPress={() => void remind([row])}
+              >
                 {t("console.finance.invoices.sendReminder")}
               </Button>
             ) : null}
@@ -401,6 +406,16 @@ export function FinanceView() {
         }
         columns={INVOICE_COLUMNS}
         csvFilename="invoices"
+        empty={{
+          title: t("console.empty.invoices.title"),
+          description: t("console.empty.invoices.body"),
+          illustration: "payment",
+          action: can.manage ? (
+            <Button size="sm" onPress={() => void navigate("new")}>
+              {t("console.empty.invoices.action")}
+            </Button>
+          ) : undefined,
+        }}
         filters={[
           {
             id: "status",
@@ -546,6 +561,20 @@ export function PaymentsView() {
         ariaLabel={t("console.finance.payments.title")}
         columns={PAYMENT_COLUMNS}
         csvFilename="payments"
+        empty={{
+          title: t("console.empty.payments.title"),
+          description: t("console.empty.payments.body"),
+          illustration: "payment",
+          action: (
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => void navigate("/finance?status=open")}
+            >
+              {t("console.empty.payments.action")}
+            </Button>
+          ),
+        }}
         getRowId={(r) => r.id}
         initialSort={{ column: "paidOn", direction: "descending" }}
         resource={payments}

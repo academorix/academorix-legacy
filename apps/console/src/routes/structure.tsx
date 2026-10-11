@@ -25,7 +25,7 @@ import { HistoryTab } from "@/components/dashboard/audit";
 import { LEVEL_LABEL } from "@/components/dashboard/labels";
 import { SportTag } from "@/components/dashboard/programme";
 import { useStructure, type BranchRecord } from "@/components/dashboard/refine";
-import { ErrorNote, EmptyNote, RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, EmptyNote, DetailSkeleton } from "@/components/dashboard/ui";
 import { SummaryTable } from "@/components/platform/summary-table";
 
 /*
@@ -55,14 +55,13 @@ const toVariables = (v: BranchFlowValues) => ({
 export function BranchCreateRoute() {
   const structure = useStructure();
   const create = useCreate<Branch, HttpError>();
-  // One key per open: a retry after a network failure replays instead of duplicating.
-  const [idempotencyKey] = useState(newIdempotencyKey);
 
   return (
     <CreateFlow
       data={structure.data}
       flow={branchFlow}
-      onSubmit={async (v) => {
+      // The flow's key survives a refresh and a failed attempt: a retry replays, never duplicates.
+      onSubmit={async (v, { idempotencyKey }) => {
         const { data } = await create.mutateAsync({
           resource: "branches",
           values: toVariables(v),
@@ -112,7 +111,7 @@ function BranchDetail({ id }: { id: string | undefined }) {
   if (!node)
     return (
       <ResourceDrawer cancelLabel="Close" title="Branch">
-        <RowsSkeleton label={tr("console.common.loading.branch")} rows={6} />
+        <DetailSkeleton label={tr("console.common.loading.branch")} rows={6} />
       </ResourceDrawer>
     );
 

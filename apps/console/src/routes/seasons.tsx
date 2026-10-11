@@ -37,7 +37,6 @@ export function SeasonCreateRoute() {
   const sports = useSportList();
   const create = useCreate<Season & { id: string }, HttpError>();
   const { open } = useNotification();
-  const [key] = useState(newIdempotencyKey);
 
   const data: SeasonFlowData | undefined =
     seasons.data && sports.data
@@ -52,7 +51,7 @@ export function SeasonCreateRoute() {
     <CreateFlow
       data={data}
       flow={seasonFlow}
-      onSubmit={async (v) => {
+      onSubmit={async (v, { idempotencyKey: key }) => {
         const quiet = { successNotification: false, errorNotification: false } as const;
         const { data: season } = await create.mutateAsync({
           resource: "seasons",
@@ -248,7 +247,7 @@ export function WindowRoute() {
             ? `Registration for ${d.season.name}.`
             : undefined
       }
-      onSubmit={async (v) => {
+      onSubmit={async (v, ctx) => {
         const notify = { type: "success" as const, message: `${v.name.trim()} saved` };
         if (windowId)
           await update.mutateAsync({
@@ -263,7 +262,7 @@ export function WindowRoute() {
           await create.mutateAsync({
             resource: "registration-windows",
             values: values(v),
-            meta: { idempotencyKey },
+            meta: { idempotencyKey: ctx.idempotencyKey },
             successNotification: () => notify,
             errorNotification: false,
           });
@@ -364,7 +363,7 @@ export function AgeRuleRoute() {
       data={data}
       flow={flow}
       size="sm"
-      onSubmit={async (v) => {
+      onSubmit={async (v, ctx) => {
         const values = {
           seasonId: id as Id<"season">,
           ageGroup: v.ageGroup.trim().toUpperCase(),
@@ -386,7 +385,7 @@ export function AgeRuleRoute() {
           await create.mutateAsync({
             resource: "age-rules",
             values,
-            meta: { idempotencyKey },
+            meta: { idempotencyKey: ctx.idempotencyKey },
             successNotification: () => notify,
             errorNotification: false,
           });

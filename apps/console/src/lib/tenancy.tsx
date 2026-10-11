@@ -84,9 +84,11 @@ export function ConsoleTenancy({ children }: { children: ReactNode }) {
   return (
     <TenantProvider
       can={consoleCan}
+      error={tenancy.error ?? undefined}
       snapshot={tenancy.data}
       storage={storage}
       onActiveScopeChange={onActiveScopeChange}
+      onRetry={() => void tenancy.refetch()}
       onSwitchTenant={(id) => switcher.mutateAsync({ tenantId: id })}
     >
       <ScopeSync onChange={onActiveScopeChange} />

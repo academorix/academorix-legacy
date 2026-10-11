@@ -10,7 +10,6 @@
     "src/components/dashboard/commerce/take-payment.tsx",
     "src/components/dashboard/commerce/wallets-view.tsx",
     "src/components/dashboard/competition/competition-views.tsx",
-    "src/components/dashboard/crud/use-resource.ts",
     "src/components/dashboard/development/awards-view.tsx",
     "src/components/dashboard/development/goal-create-flow.tsx",
     "src/components/dashboard/development/goal-settings-panel.tsx",

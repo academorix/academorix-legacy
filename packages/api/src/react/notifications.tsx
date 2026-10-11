@@ -1,10 +1,11 @@
-import type { AnnouncementAudience } from "@academorix/domain";
+import type { AnnouncementAudience, Notification } from "@academorix/domain";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
-import type { DeliveryLogQuery, NotificationQuery } from "../notifications";
+import type { DeliveryLogQuery, NotificationCounts, NotificationQuery } from "../notifications";
 import { useApi } from "./api-context";
+import { countsAfterRead, markReadInInbox } from "./notifications-optimistic";
 
 /*
  * Notification center hooks. Every key sits under "notifications" (the user's inbox and
@@ -92,10 +93,18 @@ type Result<K extends keyof AcademorixClient> = Awaited<
   ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>
 >;
 
-function useNotificationWrite<K extends keyof AcademorixClient>(method: K, roots: string[]) {
+function useNotificationWrite<K extends keyof AcademorixClient, C = undefined>(
+  method: K,
+  roots: string[],
+  optimistic?: {
+    onMutate: (input: WithoutKey<Arg<K>>) => Promise<C | undefined>;
+    onError: (error: Error, input: WithoutKey<Arg<K>>, ctx: C | undefined) => void;
+  },
+) {
   const api = useApi();
   const qc = useQueryClient();
-  return useMutation<Result<K>, Error, WithoutKey<Arg<K>>>({
+  return useMutation<Result<K>, Error, WithoutKey<Arg<K>>, C | undefined>({
+    ...optimistic,
     mutationFn: (input) => {
       const full = {
         ...input,
@@ -107,8 +116,37 @@ function useNotificationWrite<K extends keyof AcademorixClient>(method: K, roots
   });
 }
 
-export const useMarkNotifications = () =>
-  useNotificationWrite("markNotifications", ["notifications"]);
+/**
+ * Marking read answers at once (inbox rows + bell badge); anything else waits for the server.
+ * The settle refetch stays the authority, and a failure restores what was on screen.
+ */
+export const useMarkNotifications = () => {
+  const qc = useQueryClient();
+  const write = useNotificationWrite("markNotifications", ["notifications"], {
+    onMutate: async (input) => {
+      if (input.action !== "read" || input.ids === "all") return undefined;
+      await qc.cancelQueries({ queryKey: ["notifications"] });
+      const before = qc.getQueriesData({ queryKey: ["notifications"] });
+      const ids = new Set(input.ids);
+      const readAt = new Date().toISOString();
+      const seen = new Map<string, Notification>();
+      qc.setQueriesData({ queryKey: ["notifications", "inbox"] }, (d) => {
+        if (!d) return d;
+        const r = markReadInInbox(d, ids, readAt);
+        for (const n of r.newlyRead) seen.set(n.id, n);
+        return r.data;
+      });
+      qc.setQueryData<NotificationCounts>(notificationKeys.counts, (c) =>
+        c ? countsAfterRead(c, [...seen.values()]) : c,
+      );
+      return { before };
+    },
+    onError: (_e, _i, ctx) => {
+      for (const [key, data] of ctx?.before ?? []) qc.setQueryData(key, data);
+    },
+  });
+  return write;
+};
 /** RSVP answers also refresh schedule reads. */
 export const useActOnNotification = () =>
   useNotificationWrite("actOnNotification", ["notifications", "events", "event", "family"]);

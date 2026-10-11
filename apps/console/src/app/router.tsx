@@ -1,6 +1,7 @@
-import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
+import { isValidElement, lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import {
   createBrowserRouter,
+  matchRoutes,
   Navigate,
   useLocation,
   useParams,
@@ -18,11 +19,15 @@ import { AppRoot, ConsoleGate, OnboardingGate, PageSkeleton, RouteError, RoutePa
  * a shared link rebuilds page + drawer.
  */
 
-/** `lazy()` for a named export — each import() is its own chunk. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function named<M, K extends keyof M>(load: () => Promise<M>, key: K): ComponentType<any> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return lazy(async () => ({ default: (await load())[key] as ComponentType<any> }));
+type Preloadable = ComponentType<any> & { preload?: () => Promise<unknown> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** `lazy()` for a named export — each import() is its own chunk; `.preload()` fetches it early. */
+function named<M, K extends keyof M>(load: () => Promise<M>, key: K): Preloadable {
+  const component: Preloadable = lazy(async () => ({
+    default: (await load())[key] as ComponentType<any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+  }));
+  component.preload = load;
+  return component;
 }
 
 const Overview = named(() => import("@/components/dashboard/overview-view"), "OverviewView");
@@ -365,7 +370,11 @@ const MarketingSettings = named(
   "MarketingSettingsPage",
 );
 
-const page = (title: string, el: ReactNode) => <RoutePage title={title}>{el}</RoutePage>;
+const page = (title: string, el: ReactNode, shape?: "list" | "kpi" | "form") => (
+  <RoutePage shape={shape} title={title}>
+    {el}
+  </RoutePage>
+);
 /** A page outside the shell (auth, onboarding): loads behind a spinner, not a table skeleton. */
 const fullPage = (title: string | undefined, el: ReactNode) => (
   <RoutePage fullScreen title={title}>
@@ -404,7 +413,7 @@ const legacyRedirectRoutes: RouteObject[] = LEGACY_ROUTE_PATHS.map((path) => ({
   element: <LegacyRedirect />,
 }));
 
-const routes: RouteObject[] = [
+export const routes: RouteObject[] = [
   {
     element: <AppRoot />,
     errorElement: <RouteError />,
@@ -430,7 +439,7 @@ const routes: RouteObject[] = [
       {
         element: <ConsoleGate />,
         children: [
-          { index: true, element: page("Overview", <Overview />) },
+          { index: true, element: page("Overview", <Overview />, "kpi") },
           {
             path: "academy/organizations",
             element: page("Structure", <Structure />),
@@ -462,7 +471,7 @@ const routes: RouteObject[] = [
             path: "settings",
             // The layout renders its own <Outlet /> (secondary sidebar + content column).
             element: (
-              <Suspense fallback={<PageSkeleton />}>
+              <Suspense fallback={<PageSkeleton shape="form" />}>
                 <SettingsLayout />
               </Suspense>
             ),
@@ -895,3 +904,30 @@ const routes: RouteObject[] = [
 ];
 
 export const router = createBrowserRouter(routes);
+
+// shortcut: one Set entry per visited path (dynamic ids included), bounded by a session's browsing.
+const prefetched = new Set<string>();
+
+/** The `.preload` of every lazy page in an element tree (depth 4, `children` only — router.test.tsx pins this) (RoutePage > Suspense > Page …). */
+export function preloaders(node: ReactNode, depth = 0): Array<() => Promise<unknown>> {
+  if (!isValidElement(node) || depth > 4) return [];
+  const type = node.type as Preloadable;
+  const own = typeof type.preload === "function" ? [type.preload] : [];
+  const children = (node.props as { children?: ReactNode }).children;
+  return [
+    ...own,
+    ...(Array.isArray(children) ? children : [children]).flatMap((c) => preloaders(c, depth + 1)),
+  ];
+}
+
+/**
+ * Fetch the chunks a link will need before it is clicked (hover / focus / idle), so the first
+ * navigation never waits on a network round trip. Safe to call repeatedly; failures are ignored
+ * (the real navigation retries and shows its own error).
+ */
+export function prefetchRoute(pathname: string): void {
+  if (prefetched.has(pathname)) return;
+  prefetched.add(pathname);
+  for (const m of matchRoutes(routes, pathname) ?? [])
+    for (const load of preloaders(m.route.element as ReactNode)) void load().catch(() => {});
+}

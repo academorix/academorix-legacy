@@ -1,5 +1,6 @@
 import { Check } from "@gravity-ui/icons";
 import { Stepper } from "@heroui-pro/react/stepper";
+import { useT } from "@/lib/i18n";
 import { useMediaQuery } from "../crud/use-media-query";
 
 /*
@@ -24,23 +25,25 @@ const STEPPER_STATUS: Record<ProgressStatus, "inactive" | "active" | "complete">
   completed: "complete",
 };
 
-const SPOKEN: Record<ProgressStatus, string> = {
-  "not-started": "not started",
-  "in-progress": "in progress",
-  completed: "completed",
-};
+const SPOKEN = {
+  "not-started": "console.drawer.step.notStarted",
+  "in-progress": "console.drawer.step.inProgress",
+  completed: "console.drawer.step.completed",
+} as const;
 
 export function ProgressTabs({
   steps,
   current,
   onSelect,
-  label = "Progress",
+  label,
 }: {
   steps: readonly ProgressStep[];
   current: number;
   onSelect: (index: number) => void;
   label?: string;
 }) {
+  const t = useT();
+  label ??= t("console.drawer.progress");
   const reachable = (i: number) => steps.slice(0, i).every((s) => s.status === "completed");
   const phone = !useMediaQuery("(min-width: 640px)");
   if (phone) {
@@ -50,12 +53,12 @@ export function ProgressTabs({
       <div aria-label={label} className="w-full space-y-1.5" role="group">
         <p className="flex items-baseline justify-between gap-2 text-sm">
           <span className="font-semibold tabular-nums">
-            Step {current + 1} of {steps.length}
+            {t("console.drawer.step.of", { n: current + 1, total: steps.length })}
           </span>
           <span className="truncate text-muted">{steps[current]?.title}</span>
         </p>
         <div
-          aria-label={`${done} of ${steps.length} steps complete`}
+          aria-label={t("console.drawer.step.doneOf", { done, total: steps.length })}
           aria-valuemax={steps.length}
           aria-valuemin={0}
           aria-valuenow={Math.max(done, current)}
@@ -92,7 +95,7 @@ export function ProgressTabs({
           <Stepper.Content>
             <Stepper.Title>
               {s.title}
-              <span className="sr-only">, {SPOKEN[s.status]}</span>
+              <span className="sr-only">, {t(SPOKEN[s.status])}</span>
             </Stepper.Title>
             {s.description ? <Stepper.Description>{s.description}</Stepper.Description> : null}
           </Stepper.Content>

@@ -1,6 +1,7 @@
 import type { AdminStaffRow } from "@academorix/api";
 import { sport } from "@academorix/domain";
 import { Envelope, Handset } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -163,6 +164,21 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         ]}
         columns={COLUMNS}
         csvFilename={coaches ? "coaches" : "staff"}
+        empty={{
+          title: t(coaches ? "console.empty.coaches.title" : "console.empty.staff.title"),
+          description: t(coaches ? "console.empty.coaches.body" : "console.empty.staff.body"),
+          pictogram: "coach",
+          action: (
+            <Button
+              size="sm"
+              onPress={() =>
+                void navigate(coaches ? "/people/coaches/invite" : "/people/staff/invite")
+              }
+            >
+              {t(coaches ? "console.empty.coaches.action" : "console.empty.staff.action")}
+            </Button>
+          ),
+        }}
         filters={[
           {
             id: "role",

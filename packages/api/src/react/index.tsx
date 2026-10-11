@@ -375,6 +375,7 @@ export const useCompleteTransfer = () => useWrite("completeTransfer", PLACEMENT_
 
 // --- notification center ---------------------------------------------------------------
 export * from "./notifications";
+export * from "./batched-refresh";
 
 // --- tenancy (TenantProvider data, switchers, structure builder) ------------------------
 export * from "./tenancy";

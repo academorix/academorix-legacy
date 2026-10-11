@@ -3,6 +3,7 @@ import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
 import log from "encore.dev/log";
 import {
+  activity,
   assistant,
   attendance,
   audit,
@@ -84,6 +85,11 @@ interface ServiceDemoData {
 
 /** Every service with tenant-owned tables except tenancy itself (handled in-process). */
 const SERVICES: readonly ServiceDemoData[] = [
+  {
+    name: "activity",
+    coverage: (r) => activity.demoCoverage(r),
+    purgeAll: (r) => activity.purgeAll(r),
+  },
   {
     name: "assistant",
     coverage: (r) => assistant.demoCoverage(r),

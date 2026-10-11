@@ -13,7 +13,7 @@ import { useLoadedMemberConfig } from "@academorix/api/react";
 
 import type { FormValues } from "../crud/types";
 import { CreateFlow, defineCreateFlow } from "../flows";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, FormSkeleton } from "../ui";
 import {
   ComingSoonCard,
   ContextualSaveBar,
@@ -89,7 +89,7 @@ export function SpecSettingsPage() {
   if (!structure || !draft.loaded)
     return (
       <SettingsPage description={spec.description} title={spec.title}>
-        <RowsSkeleton label={t("console.settings.loading")} rows={5} />
+        <FormSkeleton label={t("console.settings.loading")} rows={5} />
       </SettingsPage>
     );
 

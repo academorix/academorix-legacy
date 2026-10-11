@@ -6,7 +6,7 @@ import { Button } from "@heroui/react";
 import { useTrack } from "@academorix/analytics/react";
 import { useT } from "@/lib/i18n";
 import { clsx } from "clsx";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Field, validateField } from "../crud/resource-form";
 import { ScopeNames } from "../tenancy/scope-picker";
@@ -75,6 +75,8 @@ export interface CreateFlowProps<V extends FlowValues, D> {
   secondary?: readonly DrawerAction[];
   /** Header subtitle override (e.g. the record being edited). */
   subtitle?: ReactNode;
+  /** Route mode: where Cancel / close goes (default: the parent route). */
+  prev?: string;
 }
 
 // --- review formatting ---------------------------------------------------------------
@@ -464,27 +466,35 @@ function FlowBody<V extends FlowValues, D>({
             <div className="space-y-5">
               {fields.length ? (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {fields.map((f) => (
-                    <div
-                      key={f.name}
-                      className={
-                        f.wide ||
-                        f.kind === "textarea" ||
-                        f.kind === "multiselect" ||
-                        (f.kind === "scope" && f.multiple)
-                          ? "sm:col-span-2"
-                          : undefined
-                      }
-                      data-field={f.name}
-                    >
-                      <Field
-                        error={showErrors || touched.has(f.name) ? errors[f.name] : undefined}
-                        field={f}
-                        value={(values[f.name] ?? null) as FieldValue}
-                        onBlur={() => setTouched((t) => new Set(t).add(f.name))}
-                        onChange={(v) => set(f.name as keyof V & string, v as V[keyof V & string])}
-                      />
-                    </div>
+                  {fields.map((f, i) => (
+                    <Fragment key={f.name}>
+                      {f.section && f.section !== fields[i - 1]?.section ? (
+                        <h4 className="type-label border-b border-separator pb-1 pt-2 text-muted sm:col-span-2">
+                          {f.section}
+                        </h4>
+                      ) : null}
+                      <div
+                        className={
+                          f.wide ||
+                          f.kind === "textarea" ||
+                          f.kind === "multiselect" ||
+                          (f.kind === "scope" && f.multiple)
+                            ? "sm:col-span-2"
+                            : undefined
+                        }
+                        data-field={f.name}
+                      >
+                        <Field
+                          error={showErrors || touched.has(f.name) ? errors[f.name] : undefined}
+                          field={f}
+                          value={(values[f.name] ?? null) as FieldValue}
+                          onBlur={() => setTouched((t) => new Set(t).add(f.name))}
+                          onChange={(v) =>
+                            set(f.name as keyof V & string, v as V[keyof V & string])
+                          }
+                        />
+                      </div>
+                    </Fragment>
                   ))}
                 </div>
               ) : null}
@@ -589,9 +599,11 @@ export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>
       </StackedDrawer>
     );
   return props.flow.tier === "focus" ? (
-    <RouteFocusSheet ariaLabel={props.flow.title}>{body}</RouteFocusSheet>
+    <RouteFocusSheet ariaLabel={props.flow.title} prev={props.prev}>
+      {body}
+    </RouteFocusSheet>
   ) : (
-    <RouteDrawer ariaLabel={props.flow.title} size={props.size}>
+    <RouteDrawer ariaLabel={props.flow.title} prev={props.prev} size={props.size}>
       {body}
     </RouteDrawer>
   );

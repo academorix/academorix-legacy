@@ -69,7 +69,7 @@ for (const width of [1440, 375] as const) {
     }) => {
       await openLanding(page, "/ar");
       const card = page.locator("[data-consent-banner]");
-      await card.getByRole("button", { name: "اختر بنفسك" }).click();
+      await card.getByRole("button", { name: "تخصيص" }).click(); // consent.choose (ar)
       const analytics = card.getByRole("switch").first();
       const thumbSide = () =>
         analytics.evaluate((input) => {
@@ -134,6 +134,7 @@ test.describe("Arabic landing details (1440px)", () => {
   test("prices read AED first, in order, inside the Arabic cards", async ({ page }) => {
     await openLanding(page, "/ar/pricing");
     await declineConsent(page);
-    await expect(page.getByText(/AED\s?750/).first()).toBeVisible();
+    // The currency code before the amount, Latin digits (any plan's price, not a fixed one).
+    await expect(page.getByText(/^AED\s?\d+ \//).first()).toBeVisible();
   });
 });

@@ -4,6 +4,7 @@
   "targets": ["locales/ar.json", "locales/ru.json"],
   "allowIdentical": [
     "console.assistant.contextLabel",
+    "console.records.idColumn",
     "console.onb.fees.method.apple_pay",
     "mobile.onb.academy.progress",
     "setting.option.locale.en",

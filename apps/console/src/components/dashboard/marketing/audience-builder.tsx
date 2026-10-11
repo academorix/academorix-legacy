@@ -26,7 +26,7 @@ import { notify } from "@/components/platform/notify";
 
 import { ResourceDrawer, RouteDrawer, RouteOverlayForm, useRouteOverlay } from "../drawer";
 import { useDebounced } from "../filters";
-import { EnumCombobox } from "../pickers";
+import { EnumCombobox, TeamCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { CheckList, useChannelLabel, useErrorText, useFormatNumber } from "./shared";
 
@@ -67,12 +67,17 @@ export function AudienceFilterFields({
           value={value.scopeIds}
           onChange={(ids) => set("scopeIds", ids)}
         />
-        <EnumCombobox
+        <TeamCombobox
           multiple
           description={t("marketing.audience.teamsHint")}
           isDisabled={isDisabled}
           label={t("marketing.audience.teams")}
-          options={o.teams.map((tm) => ({ id: tm.id, label: `${tm.name} · ${tm.branchName}` }))}
+          teams={o.teams.map((tm) => ({
+            id: tm.id,
+            name: tm.name,
+            sportKey: tm.sportKey,
+            group: tm.branchName,
+          }))}
           value={value.teamIds}
           onChange={(ids) => set("teamIds", ids)}
         />

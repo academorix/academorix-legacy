@@ -21,8 +21,9 @@ import { holdOverlayGate, releaseOverlayGate } from "./transition-gate";
  * The one overlay primitive every drawer in the console is built from — a HeroUI Pro
  * Sheet (not forked, not the base Drawer). It owns:
  *   - size + responsive placement (the inline end ≥ 900px; bottom sheet with snap points below),
- *   - nesting: inside another layer it mounts as `Sheet.NestedRoot`, so the parent
- *     recedes (scaled back by the Sheet, greyed here),
+ *   - nesting (the DrawerStack): inside another layer it mounts as `Sheet.NestedRoot`, so
+ *     the parent recedes — scaled back by the Sheet, shadowed, dimmed and inert here. Esc and
+ *     the backdrop close the top layer only; Cancel/Back returns to the layer below,
  *   - the animated close (through `Sheet.Close`, which also releases the parent),
  *   - the unsaved-changes guard (a dirty layer isn't dismissable by backdrop, drag or
  *     Esc — those ask first),
@@ -225,9 +226,11 @@ export function OverlaySheet({
           <Sheet.Dialog
             aria-label={ariaLabel}
             className={clsx(
-              "flex h-full flex-col transition-[filter] duration-500",
-              stackedOpen && "brightness-[.86] saturate-[.8]",
+              "flex h-full flex-col shadow-overlay transition-[filter,opacity] duration-500",
+              // A layer below the active one: dimmed, not interactive (spec 056 §10).
+              stackedOpen && "pointer-events-none opacity-70 brightness-[.86] saturate-[.8]",
             )}
+            inert={stackedOpen || undefined}
             data-overlay-depth={depth}
             data-overlay-size={size}
           >

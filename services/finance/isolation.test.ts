@@ -1,10 +1,10 @@
-import { withGlobal, withTenant } from "@academorix/db";
+import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { finance } from "~encore/clients";
 
 import { makeWorld, type World } from "../commerce/test-world";
 import { idem } from "../lib/testing";
-import { ExpenseRow, RecurringRow } from "./entities";
+import { ExpenseRow, RecurringRow, StaffBenefitRow, StaffDocumentRow } from "./entities";
 import { getOrm } from "./orm";
 
 describe("finance isolation", () => {
@@ -157,5 +157,120 @@ describe("finance isolation", () => {
   it("an ORM query outside withTenant is refused", async () => {
     const orm = await getOrm();
     await expect(orm.em.fork().find(ExpenseRow, {})).rejects.toThrow(/tenant/);
+  });
+});
+
+describe("staff file isolation", () => {
+  let A: World;
+  let B: World;
+  const staffA = newPublicId("staff");
+  let docA: string;
+  let benefitA: string;
+
+  beforeAll(async () => {
+    A = await makeWorld("sfa");
+    B = await makeWorld("sfb");
+    await finance.savePayProfile(
+      {
+        idempotencyKey: idem(),
+        staffId: staffA,
+        displayName: "Coach A",
+        branchScopeId: A.dubai.id,
+        currency: "AED",
+        startsOn: "2025-01-01",
+        endsOn: null,
+        salaryMonthlyMinor: 100_000,
+        allowances: [],
+        perSessionMinor: 0,
+        perMatchMinor: null,
+        assistantRateBps: 10_000,
+        commissionBps: 0,
+        active: true,
+      },
+      { authData: A.finance },
+    );
+    docA = (
+      await finance.saveStaffDocument(
+        {
+          idempotencyKey: idem(),
+          staffId: staffA,
+          kind: "contract",
+          title: "Employment contract",
+          numberLast4: null,
+          issuedOn: "2025-01-01",
+          expiresOn: null,
+        },
+        { authData: A.finance },
+      )
+    ).id;
+    benefitA = (
+      await finance.saveStaffBenefit(
+        {
+          idempotencyKey: idem(),
+          staffId: staffA,
+          kind: "health_insurance",
+          provider: "Daman",
+          annualMinor: 500_000,
+          quantity: null,
+          renewsOn: null,
+          notes: "",
+        },
+        { authData: A.finance },
+      )
+    ).id;
+  });
+
+  it("list / get: B reading A's staff file is not_found", async () => {
+    await expect(
+      finance.staffFile({ staffId: staffA }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("update: B editing A's document is not_found", async () => {
+    await expect(
+      finance.saveStaffDocument(
+        {
+          idempotencyKey: idem(),
+          id: docA,
+          staffId: staffA,
+          kind: "contract",
+          title: "Hijack",
+          numberLast4: null,
+          issuedOn: null,
+          expiresOn: null,
+        },
+        { authData: B.finance },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("delete (archive): B archiving A's benefit is not_found", async () => {
+    await expect(
+      finance.archiveStaffFileEntry(
+        { idempotencyKey: idem(), staffId: staffA, section: "benefits", entryId: benefitA },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("RLS fail-closed: the staff file tables show zero rows without withTenant", async () => {
+    const orm = await getOrm();
+    for (const t of [
+      "staff_documents",
+      "staff_experience",
+      "staff_benefits",
+      "staff_achievements",
+    ]) {
+      const n = await withGlobal(orm, (em) =>
+        em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM ${t}`),
+      );
+      expect(n[0]!.n, t).toBe("0");
+    }
+    expect(await withTenant(orm, A.owner, (em) => em.count(StaffDocumentRow, {}))).toBeGreaterThan(
+      0,
+    );
+    expect(await withTenant(orm, A.owner, (em) => em.count(StaffBenefitRow, {}))).toBeGreaterThan(
+      0,
+    );
   });
 });

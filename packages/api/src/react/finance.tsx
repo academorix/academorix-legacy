@@ -8,6 +8,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type {
+  ArchiveStaffFileEntryInput,
   ExpenseQuery,
   FinanceOverviewInput,
   PayrollExportFormat,
@@ -15,6 +16,10 @@ import type {
   SaveRecurringExpenseInput,
   SaveVendorInput,
   SaveCategoryInput,
+  SaveStaffAchievementInput,
+  SaveStaffBenefitInput,
+  SaveStaffDocumentInput,
+  SaveStaffExperienceInput,
   SubmitExpenseInput,
 } from "../finance";
 import { newIdempotencyKey } from "../idempotency";
@@ -35,6 +40,7 @@ export const financeKeys = {
   runs: ["finance", "runs"] as const,
   run: (id: string) => ["finance", "run", id] as const,
   overview: (q: FinanceOverviewInput) => ["finance", "overview", q] as const,
+  staffFile: (staffId: string) => ["finance", "staff-file", staffId] as const,
 };
 
 function useFinanceMutation<I, O>(fn: (input: I) => Promise<O>) {
@@ -190,5 +196,54 @@ export const useMarkPayRunPaid = () => {
   const api = useApi();
   return useFinanceMutation((input: { runId: PayRunId }) =>
     api.markPayRunPaid({ ...input, idempotencyKey: newIdempotencyKey() }),
+  );
+};
+
+// --- the staff file (Staff 360 / Coach 360) ------------------------------------------------
+
+export const useStaffFile = (staffId: Id<"staff"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: financeKeys.staffFile(staffId ?? ""),
+    queryFn: () => api.staffFile(staffId!),
+    enabled: !!staffId,
+  });
+};
+
+/** Writes take the input without a key; each call gets its own idempotency key. */
+const withKey = <I,>(i: I) => ({ ...i, idempotencyKey: newIdempotencyKey() });
+
+export const useSaveStaffDocument = () => {
+  const api = useApi();
+  return useFinanceMutation((input: Omit<SaveStaffDocumentInput, "idempotencyKey">) =>
+    api.saveStaffDocument(withKey(input)),
+  );
+};
+
+export const useSaveStaffExperience = () => {
+  const api = useApi();
+  return useFinanceMutation((input: Omit<SaveStaffExperienceInput, "idempotencyKey">) =>
+    api.saveStaffExperience(withKey(input)),
+  );
+};
+
+export const useSaveStaffBenefit = () => {
+  const api = useApi();
+  return useFinanceMutation((input: Omit<SaveStaffBenefitInput, "idempotencyKey">) =>
+    api.saveStaffBenefit(withKey(input)),
+  );
+};
+
+export const useSaveStaffAchievement = () => {
+  const api = useApi();
+  return useFinanceMutation((input: Omit<SaveStaffAchievementInput, "idempotencyKey">) =>
+    api.saveStaffAchievement(withKey(input)),
+  );
+};
+
+export const useArchiveStaffFileEntry = () => {
+  const api = useApi();
+  return useFinanceMutation((input: Omit<ArchiveStaffFileEntryInput, "idempotencyKey">) =>
+    api.archiveStaffFileEntry(withKey(input)),
   );
 };

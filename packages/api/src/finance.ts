@@ -321,6 +321,165 @@ export interface FinanceOverview {
   awaitingPayment: number;
 }
 
+// --- the staff file (spec 056 §13: Staff 360 / Coach 360) ------------------------------------
+
+export const STAFF_DOCUMENT_KINDS = [
+  "passport",
+  "visa",
+  "work_permit",
+  "national_id",
+  "cv",
+  "contract",
+  "certificate",
+  "other",
+] as const;
+export type StaffDocumentKind = (typeof STAFF_DOCUMENT_KINDS)[number];
+export const STAFF_BENEFIT_KINDS = [
+  "health_insurance",
+  "life_insurance",
+  "flights",
+  "annual_leave",
+  "housing",
+  "transport",
+  "education",
+  "other",
+] as const;
+export type StaffBenefitKind = (typeof STAFF_BENEFIT_KINDS)[number];
+export type StaffAchievementKind = "achievement" | "milestone";
+/** `expiring` = within 60 days; `none` = no date. */
+export type StaffExpiryStatus = "valid" | "expiring" | "expired" | "none";
+export type StaffFileSection = "documents" | "experience" | "benefits" | "achievements";
+
+export interface StaffDocumentView {
+  id: Id<"staffDocument">;
+  kind: StaffDocumentKind;
+  title: string;
+  /** Last 4 characters only — the full number is never stored. */
+  numberLast4: string | null;
+  issuedOn: IsoDate | null;
+  expiresOn: IsoDate | null;
+  status: StaffExpiryStatus;
+  file: { id: Id<"file">; name: string; mime: string } | null;
+  updatedAt: Iso;
+}
+
+export interface StaffExperienceView {
+  id: Id<"staffExperience">;
+  organisation: string;
+  role: string;
+  startsOn: IsoDate;
+  /** null = current role. */
+  endsOn: IsoDate | null;
+  summary: string;
+}
+
+export interface StaffBenefitView {
+  id: Id<"staffBenefit">;
+  kind: StaffBenefitKind;
+  provider: string;
+  annual: Money | null;
+  /** Leave days, flights per year … */
+  quantity: number | null;
+  renewsOn: IsoDate | null;
+  status: StaffExpiryStatus;
+  notes: string;
+}
+
+export interface StaffAchievementView {
+  id: Id<"staffAchievement">;
+  kind: StaffAchievementKind;
+  title: string;
+  achievedOn: IsoDate;
+  details: string;
+  teamId: Id<"team"> | null;
+}
+
+export interface StaffPayslipSummary {
+  runId: PayRunId;
+  number: string;
+  period: PayPeriod;
+  status: PayRunStatus;
+  gross: Money;
+  deductions: Money;
+  net: Money;
+}
+
+export interface StaffExpiry {
+  source: "document" | "benefit";
+  id: string;
+  /** A document's title, or a benefit kind. */
+  label: string;
+  date: IsoDate;
+  status: StaffExpiryStatus;
+}
+
+/** One staff member's HR file — sections the caller may not see come back empty / null. */
+export interface StaffFile {
+  staffId: Id<"staff">;
+  name: string;
+  title: string;
+  currency: string;
+  can: { viewPay: boolean; viewExpenses: boolean; manageRecords: boolean; editCareer: boolean };
+  documents: readonly StaffDocumentView[];
+  experience: readonly StaffExperienceView[];
+  benefits: readonly StaffBenefitView[];
+  achievements: readonly StaffAchievementView[];
+  compensation: PayProfileView | null;
+  payslips: readonly StaffPayslipSummary[];
+  expenses: readonly ExpenseView[];
+  expiries: readonly StaffExpiry[];
+}
+
+export interface SaveStaffDocumentInput extends Idempotent {
+  staffId: Id<"staff">;
+  id?: Id<"staffDocument">;
+  kind: StaffDocumentKind;
+  title: string;
+  numberLast4: string | null;
+  issuedOn: IsoDate | null;
+  expiresOn: IsoDate | null;
+  /** A clean `staff_document` upload by the caller; null removes; omit keeps. */
+  fileId?: Id<"file"> | null;
+}
+
+export interface SaveStaffExperienceInput extends Idempotent {
+  staffId: Id<"staff">;
+  id?: Id<"staffExperience">;
+  organisation: string;
+  role: string;
+  startsOn: IsoDate;
+  endsOn: IsoDate | null;
+  summary: string;
+}
+
+export interface SaveStaffBenefitInput extends Idempotent {
+  staffId: Id<"staff">;
+  id?: Id<"staffBenefit">;
+  kind: StaffBenefitKind;
+  provider: string;
+  annualMinor: number | null;
+  quantity: number | null;
+  renewsOn: IsoDate | null;
+  notes: string;
+  currency?: string;
+}
+
+export interface SaveStaffAchievementInput extends Idempotent {
+  staffId: Id<"staff">;
+  id?: Id<"staffAchievement">;
+  kind: StaffAchievementKind;
+  title: string;
+  achievedOn: IsoDate;
+  details: string;
+  teamId: Id<"team"> | null;
+}
+
+export interface ArchiveStaffFileEntryInput extends Idempotent {
+  staffId: Id<"staff">;
+  section: StaffFileSection;
+  entryId: string;
+}
+
 // --- the API ---------------------------------------------------------------------------------------------
 
 export interface FinanceApi {
@@ -371,4 +530,12 @@ export interface FinanceApi {
   markPayRunPaid(input: { runId: PayRunId } & Idempotent): Promise<PayRunView>;
 
   financeOverview(input: FinanceOverviewInput): Promise<FinanceOverview>;
+
+  staffFile(staffId: Id<"staff">): Promise<StaffFile>;
+  saveStaffDocument(input: SaveStaffDocumentInput): Promise<StaffDocumentView>;
+  saveStaffExperience(input: SaveStaffExperienceInput): Promise<StaffExperienceView>;
+  saveStaffBenefit(input: SaveStaffBenefitInput): Promise<StaffBenefitView>;
+  saveStaffAchievement(input: SaveStaffAchievementInput): Promise<StaffAchievementView>;
+  /** Archive (never delete); a second call is a no-op. */
+  archiveStaffFileEntry(input: ArchiveStaffFileEntryInput): Promise<{ archived: boolean }>;
 }

@@ -105,6 +105,7 @@ import type { SettingsApi } from "./settings";
 import type { SettingsFrameworkApi } from "./settings-fw";
 import type { TenancyApi } from "./tenancy";
 import type { FacilitiesApi } from "./facilities";
+import type { ActivityApi } from "./activity";
 import type { AssistantApi } from "./assistant";
 import type { SupportApi } from "./support";
 import type { PersonLinksApi } from "./person-links";
@@ -304,6 +305,7 @@ export interface AcademorixClient
     SharesApi,
     ConsolePagesApi,
     AssistantApi,
+    ActivityApi,
     SupportApi,
     AccessApi,
     SignupApi,
@@ -566,6 +568,12 @@ export interface AcademorixClient
     input: Idempotent & Partial<DocumentDraft> & { documentId: Id<"document"> },
   ): Promise<DocumentView>;
   verifyDocument(input: Idempotent & { documentId: Id<"document"> }): Promise<DocumentView>;
+  /** Archive keeps the record in the history but out of eligibility, alerts and the review queue. */
+  archiveDocument(
+    input: Idempotent & { documentId: Id<"document">; archived: boolean },
+  ): Promise<DocumentView>;
+  /** Staff, or the guardian who added it until it is verified. */
+  deleteDocument(input: Idempotent & { documentId: Id<"document"> }): Promise<{ deleted: true }>;
   enrollAthlete(
     input: Idempotent & {
       athleteId: Id<"athlete">;
@@ -860,6 +868,8 @@ export interface DocumentView extends Omit<AthleteDocument, "number"> {
   daysToExpiry: number | null;
   uploadedByName: string;
   verifiedByName: string | null;
+  /** When it was archived; null while it counts. */
+  archivedAt: string | null;
   /** The caller may edit this record (staff; or the guardian who added it, until verified). */
   canEdit: boolean;
 }

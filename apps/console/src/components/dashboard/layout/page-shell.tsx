@@ -12,7 +12,7 @@ import { useCallback, useState, type ComponentType, type ReactNode, type SVGProp
 import { useLocation } from "react-router";
 
 import { useMediaQuery } from "../crud/use-media-query";
-import { PageHelpButton, TitleWithHelp } from "../help/page-help";
+import { RouteHelpButton, TitleWithHelp } from "../help/page-help";
 import type { PageHelpId } from "../help/registry";
 import { currentNavItem } from "../nav";
 import { useShellChrome } from "./shell-layout";
@@ -373,7 +373,7 @@ function CanvasLayout({
             // A custom title (an editable name, a back link) brings its own heading.
             <div className="min-w-0">{title}</div>
           )}
-          {help ? <PageHelpButton className="self-center" page={help} /> : null}
+          <RouteHelpButton className="self-center" help={help} />
           {description && wide ? (
             <span className="type-small hidden truncate text-muted 2xl:inline">{description}</span>
           ) : null}

@@ -78,9 +78,9 @@ export function RouteOverlayForm({
   /** Also ask when only the query string would change. */
   blockSearchParams?: boolean;
 }) {
-  const discardSpec = useDiscardSpec();
   const layer = useDirtyLayer(isDirty);
   const proceeding = useRef(false);
+  const discardSpec = useDiscardSpec();
 
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
     if (successful(nextLocation) || successful(currentLocation)) return false;

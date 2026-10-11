@@ -1,12 +1,10 @@
 import type { AdminStaffRow } from "@academorix/api";
 import { sport } from "@academorix/domain";
-import { Envelope, Handset } from "@gravity-ui/icons";
-import { useMemo, useState } from "react";
+import { Button } from "@heroui/react";
+import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router";
 
 import {
-  GatedButton,
-  ResourceDetail,
   ResourcePageHeader,
   ResourceTable,
   standardRowActions,
@@ -14,276 +12,237 @@ import {
   type ResourceColumn,
 } from "./crud";
 import { useConsoleList, type StaffRecord } from "./refine";
-import { COACH_TITLES, STAFF_TITLE_KEY, initialsOf } from "./labels";
+import { COACH_TITLES, initialsOf } from "./labels";
 import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
+import { ResourceKpis } from "@/components/platform";
+import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/lib/i18n";
-import { StaffPhoto } from "./staff/staff-photo";
+import { useStaffLabels } from "./staff/staff-labels";
 import { InitialsAvatar } from "./ui";
 
-function useColumns(): readonly ResourceColumn<AdminStaffRow>[] {
-  const t = useT();
-  return useMemo(
-    () => [
-      {
-        id: "name",
-        header: t("console.onb.staff.name"),
-        isPrimary: true,
-        sortable: true,
-        minWidth: 200,
-        value: (r) => r.staff.displayName,
-        cell: (r) => (
-          <span className="flex items-center gap-3">
-            <InitialsAvatar text={initialsOf(r.staff.displayName)} />
-            <span className="min-w-0">
-              <span className="block font-semibold">{r.staff.displayName}</span>
-              <span className="type-small block text-muted">
-                {t(STAFF_TITLE_KEY[r.staff.title])}
+type Translate = ReturnType<typeof useT>;
+type Labels = ReturnType<typeof useStaffLabels>;
+
+const columns = (t: Translate, l: Labels): readonly ResourceColumn<AdminStaffRow>[] => [
+  {
+    id: "name",
+    header: t("console.staff.list.col.name"),
+    isPrimary: true,
+    sortable: true,
+    minWidth: 200,
+    value: (r) => r.staff.displayName,
+    cell: (r) => (
+      <span className="flex items-center gap-3">
+        <InitialsAvatar text={initialsOf(r.staff.displayName)} />
+        <span className="min-w-0">
+          <span className="block font-semibold">
+            <bdi dir="auto">{r.staff.displayName}</bdi>
+          </span>
+          <span className="type-small block text-muted">{l.title(r.staff.title)}</span>
+        </span>
+      </span>
+    ),
+  },
+  {
+    id: "role",
+    header: t("console.staff.list.col.role"),
+    sortable: true,
+    defaultHidden: true,
+    card: "subtitle",
+    value: (r) => l.title(r.staff.title),
+  },
+  {
+    id: "sports",
+    header: t("console.staff.list.col.sports"),
+    value: (r) => r.staff.sports.map((k) => sport(k).name).join("; "),
+    cell: (r) =>
+      r.staff.sports.length ? (
+        <span className="flex flex-wrap gap-1.5">
+          {r.staff.sports.map((k) => (
+            <SportTag key={k} sportKey={k} />
+          ))}
+        </span>
+      ) : (
+        <span className="text-muted">—</span>
+      ),
+  },
+  {
+    id: "teams",
+    header: t("console.staff.list.col.teams"),
+    card: "field",
+    value: (r) => r.teams.map((x) => x.name).join("; "),
+    cell: (r) =>
+      r.teams.length ? (
+        <span className="flex flex-col gap-0.5 text-sm">
+          {r.teams.map((x) => (
+            <span key={x.id}>
+              <bdi dir="auto">{x.name}</bdi>
+              <span className="text-muted">
+                {" · "}
+                {x.role === "head_coach"
+                  ? t("console.staff.role.head")
+                  : t("console.staff.role.assistant")}
               </span>
             </span>
-          </span>
-        ),
-      },
-      {
-        id: "role",
-        header: t("console.onb.staff.role"),
-        sortable: true,
-        defaultHidden: true,
-        card: "subtitle",
-        value: (r) => t(STAFF_TITLE_KEY[r.staff.title]),
-      },
-      {
-        id: "sports",
-        header: t("console.signup.academy.sports"),
-        value: (r) => r.staff.sports.map((k) => sport(k).name).join("; "),
-        cell: (r) =>
-          r.staff.sports.length ? (
-            <span className="flex flex-wrap gap-1.5">
-              {r.staff.sports.map((k) => (
-                <SportTag key={k} sportKey={k} />
-              ))}
-            </span>
-          ) : (
-            <span className="text-muted">—</span>
-          ),
-      },
-      {
-        id: "teams",
-        header: t("console.analytics.coach.teams"),
-        card: "field",
-        value: (r) => r.teams.map((tm) => tm.name).join("; "),
-        cell: (r) =>
-          r.teams.length ? (
-            <span className="flex flex-col gap-0.5 text-sm">
-              {r.teams.map((tm) => (
-                <span key={tm.id}>
-                  {tm.name}
-                  <span className="text-muted">
-                    {" "}
-                    ·{" "}
-                    {tm.role === "head_coach"
-                      ? t("console.labels.headShort")
-                      : t("console.labels.assistantShort")}
-                  </span>
-                </span>
-              ))}
-            </span>
-          ) : (
-            <span className="text-muted">{t("console.staff.noTeams")}</span>
-          ),
-      },
-      {
-        id: "email",
-        header: t("console.onb.channel.email"),
-        sortable: true,
-        value: (r) => r.email,
-        cell: (r) => (
-          <a className="text-sm underline-offset-4 hover:underline" href={`mailto:${r.email}`}>
-            {r.email}
-          </a>
-        ),
-      },
-      {
-        id: "phone",
-        header: t("console.athletes.guardian.phone"),
-        card: "field",
-        value: (r) => r.phone ?? "",
-        cell: (r) =>
-          r.phone ? (
-            <a
-              className="type-data text-sm underline-offset-4 hover:underline"
-              href={`tel:${r.phone}`}
-            >
-              {r.phone}
-            </a>
-          ) : (
-            <span className="text-muted">—</span>
-          ),
-      },
-    ],
-    [t],
-  );
-}
+          ))}
+        </span>
+      ) : (
+        <span className="text-muted">{t("console.staff.list.noTeams")}</span>
+      ),
+  },
+  {
+    id: "email",
+    header: t("console.staff.list.col.email"),
+    sortable: true,
+    value: (r) => r.email,
+    cell: (r) => (
+      <a className="text-sm underline-offset-4 hover:underline" href={`mailto:${r.email}`}>
+        {r.email}
+      </a>
+    ),
+  },
+  {
+    id: "phone",
+    header: t("console.staff.list.col.phone"),
+    card: "field",
+    value: (r) => r.phone ?? "",
+    cell: (r) =>
+      r.phone ? (
+        <a className="type-data text-sm underline-offset-4 hover:underline" href={`tel:${r.phone}`}>
+          <bdi dir="ltr">{r.phone}</bdi>
+        </a>
+      ) : (
+        <span className="text-muted">—</span>
+      ),
+  },
+];
 
 /**
  * Staff (M8, HR home for internal people) and Coaches (M3, the sports view over the
- * same staff records) share this list; `coaches` narrows it to coaching titles.
+ * same staff records) share this list; `coaches` narrows it to coaching titles. A row opens
+ * the People 360 profile (/staff/:id — Staff 360, /coaches/:id — Coach 360).
  */
 export function StaffView({ coaches = false }: { coaches?: boolean }) {
-  const columns = useColumns();
   const t = useT();
+  const l = useStaffLabels();
   const list = useConsoleList<StaffRecord>("staff");
   const module: ModuleId = coaches ? "M3" : "M8";
+  const base = coaches ? "/coaches" : "/staff";
   const data = useMemo(
     () => (coaches ? list.data?.filter((r) => COACH_TITLES.has(r.staff.title)) : list.data),
     [list.data, coaches],
   );
   const staff = useResource<AdminStaffRow>({
-    noun: coaches ? "coach" : "staff member",
-    plural: coaches ? "coaches" : "staff",
+    noun: coaches ? t("console.staff.list.nounCoach") : t("console.staff.list.nounStaff"),
+    plural: coaches ? t("console.staff.list.pluralCoach") : t("console.staff.list.pluralStaff"),
     module,
     list: { ...list, data },
   });
   const navigate = useNavigate();
-  const [openId, setOpenId] = useState<string | null>(null);
-  const selected = staff.rows?.find((r) => r.staff.id === openId) ?? null;
+  // `?open=<staff id>` (record links, ⌘K, QR codes) opens that person's 360 profile.
+  const [, , requested] = useOpenRecord(staff.rows, (r) => r.staff.id);
+  const cols = useMemo(() => columns(t, l), [t, l]);
   const titles = [...new Set((staff.rows ?? []).map((r) => r.staff.title))];
   const sports = [...new Set((staff.rows ?? []).flatMap((r) => r.staff.sports))];
+  const open = (r: AdminStaffRow) => void navigate(`${base}/${r.staff.id}`);
+  useEffect(() => {
+    if (requested) void navigate(`${base}/${requested.staff.id}`, { replace: true });
+  }, [requested, base, navigate]);
 
   return (
     <div className="space-y-6">
       <ResourcePageHeader
         count={staff.rows?.length}
         description={
-          coaches ? t("console.staff.coachesDescription") : t("console.staff.staffDescription")
+          coaches
+            ? t("console.staff.list.coachesDescription")
+            : t("console.staff.list.staffDescription")
         }
         module={module}
         primary={{
-          label: coaches ? t("console.staff.inviteCoach") : t("console.staff.inviteStaff"),
+          label: coaches
+            ? t("console.staff.list.inviteCoach")
+            : t("console.staff.list.inviteStaff"),
           module,
-          onPress: () => void navigate(coaches ? "/coaches/invite" : "/staff/invite"),
+          onPress: () => void navigate(`${base}/invite`),
         }}
-        status={coaches ? "partial" : "live"}
-        title={coaches ? t("nav.item.coaches") : t("nav.item.staff")}
+        status="live"
+        title={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
+      />
+      <ResourceKpis
+        items={[
+          {
+            id: "total",
+            label: coaches ? t("console.staff.kpi.coaches") : t("console.staff.kpi.total"),
+            value: (r) => r.length,
+          },
+          {
+            id: "coaches",
+            label: t("console.staff.kpi.coachingTitles"),
+            value: (r) => r.filter((x) => COACH_TITLES.has(x.staff.title)).length,
+          },
+          {
+            id: "sports",
+            label: t("console.staff.kpi.sports"),
+            value: (r) => new Set(r.flatMap((x) => x.staff.sports)).size,
+          },
+          {
+            id: "unassigned",
+            label: t("console.staff.kpi.noTeam"),
+            warn: "warning",
+            value: (r) =>
+              r.filter((x) => COACH_TITLES.has(x.staff.title) && x.teams.length === 0).length,
+          },
+        ]}
+        label={t("console.staff.kpi.label")}
+        rows={staff.rows}
       />
       <ResourceTable
-        ariaLabel={coaches ? t("nav.item.coaches") : t("nav.item.staff")}
-        bulkActions={[
-          { id: "message", label: t("console.athletes.families.message"), availableIn: "M10" },
-          ...(coaches
-            ? [{ id: "assign", label: t("console.staff.assignTeam"), availableIn: "M3" as const }]
-            : [
-                {
-                  id: "documents",
-                  label: t("console.staff.requestDocuments"),
-                  availableIn: "M8" as const,
-                },
-              ]),
-        ]}
-        columns={columns}
+        ariaLabel={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
+        columns={cols}
         csvFilename={coaches ? "coaches" : "staff"}
+        empty={{
+          title: t(coaches ? "console.empty.coaches.title" : "console.empty.staff.title"),
+          description: t(coaches ? "console.empty.coaches.body" : "console.empty.staff.body"),
+          pictogram: "coach",
+          action: (
+            <Button
+              size="sm"
+              onPress={() => void navigate(coaches ? "/coaches/invite" : "/staff/invite")}
+            >
+              {t(coaches ? "console.empty.coaches.action" : "console.empty.staff.action")}
+            </Button>
+          ),
+        }}
         filters={[
           {
             id: "role",
-            label: t("console.onb.staff.role"),
-            allLabel: t("console.staff.allRoles"),
-            options: titles.map((x) => ({ id: x, label: t(STAFF_TITLE_KEY[x]) })),
+            label: t("console.staff.list.col.role"),
+            allLabel: t("console.staff.list.allRoles"),
+            options: titles.map((x) => ({ id: x, label: l.title(x) })),
             match: (r, v) => r.staff.title === v,
           },
           {
             id: "sport",
-            label: t("console.athletes.list.sport"),
-            allLabel: t("console.staff.allSports"),
+            label: t("console.staff.list.sport"),
+            allLabel: t("console.staff.list.allSports"),
             options: sports.map((k) => ({ id: k, label: sport(k).name })),
             match: (r, v) => r.staff.sports.some((k) => k === v),
           },
         ]}
+        displayId={(r) => r.staff.id}
         getRowId={(r) => r.staff.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={staff}
         rowActions={standardRowActions(staff, {
           t,
           label: (r) => r.staff.displayName,
-          onView: (r) => setOpenId(r.staff.id),
+          onView: open,
         })}
-        searchPlaceholder={t("console.staff.nameEmailOrTeam")}
-        onView={(r) => setOpenId(r.staff.id)}
+        searchPlaceholder={t("console.staff.list.search")}
+        onView={open}
       />
-      {selected ? (
-        <ResourceDetail
-          isOpen
-          actions={
-            <GatedButton module={module} variant="secondary">
-              {t("console.care.care.documents.edit")}
-            </GatedButton>
-          }
-          media={
-            <InitialsAvatar className="size-8" text={initialsOf(selected.staff.displayName)} />
-          }
-          sections={[
-            { title: t("files.staffPhoto.title"), content: <StaffPhoto row={selected} /> },
-            {
-              title: t("console.settings.general.contact"),
-              content: (
-                <div className="space-y-1.5 text-sm">
-                  <p className="flex items-center gap-1.5">
-                    <Envelope aria-hidden className="size-3.5 text-muted" />
-                    <a
-                      className="underline-offset-4 hover:underline"
-                      href={`mailto:${selected.email}`}
-                    >
-                      {selected.email}
-                    </a>
-                  </p>
-                  {selected.phone ? (
-                    <p className="flex items-center gap-1.5">
-                      <Handset aria-hidden className="size-3.5 text-muted" />
-                      <a
-                        className="type-data underline-offset-4 hover:underline"
-                        href={`tel:${selected.phone}`}
-                      >
-                        {selected.phone}
-                      </a>
-                    </p>
-                  ) : null}
-                </div>
-              ),
-            },
-            {
-              title: t("console.analytics.coach.teams"),
-              content: selected.teams.length ? (
-                <ul className="space-y-2">
-                  {selected.teams.map((tm) => (
-                    <li key={tm.id} className="flex flex-wrap items-center gap-2">
-                      <SportTag sportKey={tm.sportKey} />
-                      <span className="font-medium">{tm.name}</span>
-                      <span className="type-small text-muted">
-                        {tm.role === "head_coach"
-                          ? t("console.labels.staffTitle.head_coach")
-                          : t("console.labels.assistantShort")}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="type-small text-muted">{t("console.staff.notAssignedToATeam")}</p>
-              ),
-            },
-            {
-              title: t("console.staff.employment"),
-              content: (
-                <p className="type-small text-muted">
-                  Pay rates, contracts, right-to-work documents and expiry alerts arrive with Staff
-                  &amp; HR (M8).
-                </p>
-              ),
-            },
-          ]}
-          subtitle={t(STAFF_TITLE_KEY[selected.staff.title])}
-          title={selected.staff.displayName}
-          onOpenChange={(o) => !o && setOpenId(null)}
-        />
-      ) : null}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { PLAN_LIMIT_FIELD } from "@academorix/domain";
 import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, tenancy } from "~encore/clients";
+import { iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../lib/testing";
 
@@ -13,11 +13,19 @@ import { authAs, grant, idem, testSlug } from "../lib/testing";
 
 let T: { tenantId: string; rootScopeId: string; rootPath: string };
 let caller: ReturnType<typeof authAs>;
-const give = (subjectUserId: string, role: string) =>
-  iam.createGrant(
+const give = async (subjectUserId: string, role: string) => {
+  // createGrant refuses a non-member, so the subject joins the academy first.
+  await identity.addMembership({
+    userId: subjectUserId,
+    tenantId: T.tenantId,
+    personas: [],
+    requireVerified: false,
+  });
+  return iam.createGrant(
     { idempotencyKey: idem(), subjectUserId, role, scopeId: T.rootScopeId },
     { authData: caller },
   );
+};
 const fields = (e: unknown) =>
   (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields ?? [];
 

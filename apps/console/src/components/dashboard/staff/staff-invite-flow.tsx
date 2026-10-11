@@ -1,11 +1,15 @@
-import { useT } from "@/lib/i18n";
 import { type AdminTeamRow, type StaffInviteRole } from "@academorix/api";
 import { useAdminTeams, useCreateStaffInvite } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { useMemo } from "react";
+
 import { notify } from "@/components/platform/notify";
+import { useT } from "@/lib/i18n";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
+import { fieldHelp } from "../help/registry";
+
+type Translate = ReturnType<typeof useT>;
 
 /*
  * Staff → Invite (`/staff/invite`, `/coaches/invite`): a real `createStaffInvite`. An owner /
@@ -13,7 +17,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
  * invitee signs in with that address and accepts (`/invite/accept?token=…`), which gives the
  * membership, the role and their staff record. Open invites count against the plan's staff
  * logins — the server answers the plan limit, shown as the error. Writes go through
- * `useCreateStaffInvite`.
+ * `useCreateStaffInvite`. Teams are picked with the TeamPicker (avatar, sport, age group).
  */
 
 interface InviteValues extends Record<string, unknown> {
@@ -24,30 +28,21 @@ interface InviteValues extends Record<string, unknown> {
   idempotencyKey: string;
 }
 
-type Translate = ReturnType<typeof useT>;
-
-const roles = (t: Translate): readonly { id: StaffInviteRole; label: string }[] => [
-  { id: "coach", label: t("console.shell.role.coach") },
-  { id: "head_coach", label: t("console.onb.staff.role.head_coach") },
-  { id: "front_desk", label: t("console.shell.role.front_desk") },
-];
 const ROLE_IDS: readonly StaffInviteRole[] = ["coach", "head_coach", "front_desk"];
 const asRole = (v: string): StaffInviteRole | undefined => ROLE_IDS.find((r) => r === v);
 const coachRole = (v: string) => v === "coach" || v === "head_coach";
 
-function inviteFlow(t: Translate, coaches: boolean) {
-  const ROLES = roles(t);
+function inviteFlow(coaches: boolean, t: Translate) {
+  const roles = ROLE_IDS.map((id) => ({ id, label: t(`console.staff.title.${id}`) }));
   return defineCreateFlow<InviteValues, readonly AdminTeamRow[]>({
     id: coaches ? "m8.coach-invite" : "m8.staff-invite",
     // Access: `iam.grants.manage` (an invite gives a role) — `staff` has no write policy yet.
     resource: "users-access",
     tier: "drawer",
     module: coaches ? "M3" : "M8",
-    title: coaches
-      ? t("console.staff.staffInviteFlow.titleCoach")
-      : t("console.staff.staffInviteFlow.titleStaff"),
-    description: t("console.staff.staffInviteFlow.theyGetAnEmailSign"),
-    submitLabel: t("console.staff.staffInviteFlow.submit"),
+    title: coaches ? t("console.staff.invite.titleCoach") : t("console.staff.invite.titleStaff"),
+    description: t("console.staff.invite.description"),
+    submitLabel: t("console.staff.invite.send"),
     review: false,
     draft: false,
     initialValues: () => ({
@@ -60,39 +55,42 @@ function inviteFlow(t: Translate, coaches: boolean) {
     steps: [
       {
         id: "person",
-        title: t("console.finance.payroll.profiles.col.person"),
+        title: t("console.staff.invite.step"),
         fields: (teams) => [
-          {
-            name: "name",
-            label: t("mobile.forms.pickup.name.label"),
-            kind: "text",
-            required: true,
-          },
-          { name: "email", label: t("console.onb.channel.email"), kind: "email", required: true },
+          { name: "name", label: t("console.staff.invite.name"), kind: "text", required: true },
+          { name: "email", label: t("console.staff.invite.email"), kind: "email", required: true },
           {
             name: "role",
-            label: t("console.onb.staff.role"),
+            help: fieldHelp("inviteStaff", "role"),
+            label: t("console.staff.invite.role"),
             kind: "select",
             required: true,
-            options: coaches ? ROLES.filter((r) => coachRole(r.id)) : ROLES,
+            options: coaches ? roles.filter((r) => coachRole(r.id)) : roles,
           },
           {
             name: "teamIds",
-            label: t("console.analytics.coach.teams"),
+            help: fieldHelp("inviteStaff", "teams"),
+            label: t("console.staff.invite.teams"),
             kind: "multiselect",
-            description: t("console.staff.staffInviteFlow.theTeamsTheyCoachTheir"),
+            description: t("console.staff.invite.teamsHint"),
             options: teams.map((x) => ({ id: x.team.id, label: x.team.name })),
+            teams: teams.map((x) => ({
+              id: x.team.id,
+              name: x.team.name,
+              sportKey: x.team.sportKey,
+              ageGroup: x.team.ageGroup,
+            })),
             hidden: (v) => v.role !== "coach" && v.role !== "head_coach",
           },
         ],
         validate: (v): Record<string, string> => {
           const e: Record<string, string> = {};
-          if (!v.name.trim()) e.name = t("console.staff.staffInviteFlow.enterName");
+          if (!v.name.trim()) e.name = t("console.staff.invite.nameError");
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim()))
-            e.email = t("console.staff.staffInviteFlow.validEmail");
-          if (!asRole(v.role)) e.role = t("console.staff.staffInviteFlow.chooseRole");
+            e.email = t("console.staff.invite.emailError");
+          if (!asRole(v.role)) e.role = t("console.staff.invite.roleError");
           if (coachRole(v.role) && v.teamIds.length === 0)
-            e.teamIds = t("console.staff.staffInviteFlow.chooseTeam");
+            e.teamIds = t("console.staff.invite.teamsError");
           return e;
         },
       },
@@ -100,9 +98,16 @@ function inviteFlow(t: Translate, coaches: boolean) {
   });
 }
 
-export function StaffInviteRoute({ coaches = false }: { coaches?: boolean }) {
+export function StaffInviteRoute({
+  coaches = false,
+  returnTo,
+}: {
+  coaches?: boolean;
+  /** Where to land after sending (default: the staff / coaches list). */
+  returnTo?: string;
+}) {
   const t = useT();
-  const flow = useMemo(() => inviteFlow(t, coaches), [t, coaches]);
+  const flow = useMemo(() => inviteFlow(coaches, t), [coaches, t]);
   const teams = useAdminTeams();
   const invite = useCreateStaffInvite();
   return (
@@ -111,7 +116,7 @@ export function StaffInviteRoute({ coaches = false }: { coaches?: boolean }) {
       flow={flow}
       onSubmit={async (v) => {
         const role = asRole(v.role);
-        if (!role) throw new Error(t("console.staff.staffInviteFlow.chooseRole"));
+        if (!role) throw new Error(t("console.staff.invite.roleError"));
         const sent = await invite.mutateAsync({
           idempotencyKey: v.idempotencyKey,
           name: v.name.trim(),
@@ -119,8 +124,8 @@ export function StaffInviteRoute({ coaches = false }: { coaches?: boolean }) {
           role,
           ...(coachRole(role) ? { teamIds: v.teamIds.map((id) => id as Id<"team">) } : {}),
         });
-        notify.success(t("console.staff.staffInviteFlow.sent"), { description: sent.email });
-        return { to: coaches ? "/coaches" : "/staff" };
+        notify.success(t("console.staff.invite.sent"), { description: sent.email });
+        return { to: returnTo ?? (coaches ? "/coaches" : "/staff") };
       }}
     />
   );

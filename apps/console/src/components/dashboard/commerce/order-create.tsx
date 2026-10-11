@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform";
 import {
   newIdempotencyKey,
   type OrderDraft,
@@ -13,15 +14,17 @@ import {
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Product, type ProductId } from "@academorix/domain";
 import { Plus, TrashBin, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, toast } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useMemo } from "react";
 
+import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import type { FieldValue } from "../crud/types";
 import { CreateFlow, defineCreateFlow, type FlowStep } from "../flows";
 import { useDebounced } from "../filters";
 import { Bound, money, MoneyText, useCommerceLabels } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 /*
  * /orders/new — the stepped order create (RouteFocusSheet via CreateFlow `focus`):
@@ -284,70 +287,69 @@ function QuoteView({ quote }: { quote: OrderQuote }) {
           </ul>
         </div>
       ) : null}
-      <div className="overflow-x-auto rounded-lg border border-separator">
-        <table className="w-full min-w-[560px] text-sm">
-          <caption className="sr-only">{t("console.commerce.orderCreate.quote.caption")}</caption>
-          <thead>
-            <tr className="type-label text-muted">
-              <th className="px-3 py-2 text-start font-semibold" scope="col">
-                {t("console.commerce.orderCreate.quote.itemCol")}
-              </th>
-              <th className="px-3 py-2 text-end font-semibold" scope="col">
-                {t("console.commerce.orderCreate.quote.qty")}
-              </th>
-              <th className="px-3 py-2 text-end font-semibold" scope="col">
-                {t("console.commerce.orderCreate.quote.unit")}
-              </th>
-              <th className="px-3 py-2 text-end font-semibold" scope="col">
-                {t("console.commerce.orderCreate.quote.discount")}
-              </th>
-              <th className="px-3 py-2 text-end font-semibold" scope="col">
-                {t("console.commerce.orderCreate.quote.vat")}
-              </th>
-              <th className="px-3 py-2 text-end font-semibold" scope="col">
-                {t("console.commerce.orderCreate.quote.total")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {quote.lines.map((l, i) => (
-              <tr key={`${l.id}-${i}`} className="border-t border-separator align-top">
-                <th className="px-3 py-2 text-start font-normal" scope="row">
-                  <span className="block">{l.description}</span>
-                  <span className="type-small block text-muted">
-                    {[
-                      l.athleteName,
-                      l.variant
-                        ? t("console.commerce.orderCreate.quote.size", { size: l.variant })
-                        : null,
-                      l.discountLabel,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </th>
-                <td className="type-data px-3 py-2 text-end">{l.quantity}</td>
-                <td className="px-3 py-2 text-end">
-                  <MoneyText value={l.unit} />
-                </td>
-                <td className="px-3 py-2 text-end">
-                  {l.discount.amountMinor ? (
-                    <span className="type-data">−{money(l.discount)}</span>
-                  ) : (
-                    <span className="text-muted">—</span>
-                  )}
-                </td>
-                <td className="px-3 py-2 text-end">
-                  <MoneyText value={l.tax} />
-                </td>
-                <td className="px-3 py-2 text-end font-medium">
-                  <MoneyText value={l.total} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <SummaryTable
+        caption={t("console.commerce.orderCreate.quote.caption")}
+        columns={[
+          {
+            id: "item",
+            header: t("console.commerce.orderCreate.quote.itemCol"),
+            cell: (l) => (
+              <>
+                <span className="block">{l.description}</span>
+                <span className="type-small block text-muted">
+                  {[
+                    l.athleteName,
+                    l.variant
+                      ? t("console.commerce.orderCreate.quote.size", { size: l.variant })
+                      : null,
+                    l.discountLabel,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </>
+            ),
+          },
+          {
+            id: "qty",
+            header: t("console.commerce.orderCreate.quote.qty"),
+            align: "end",
+            cell: (l) => l.quantity,
+          },
+          {
+            id: "unit",
+            header: t("console.commerce.orderCreate.quote.unit"),
+            align: "end",
+            cell: (l) => <MoneyText value={l.unit} />,
+          },
+          {
+            id: "discount",
+            header: t("console.commerce.orderCreate.quote.discount"),
+            align: "end",
+            cell: (l) =>
+              l.discount.amountMinor ? (
+                `−${money(l.discount)}`
+              ) : (
+                <span className="text-muted">—</span>
+              ),
+          },
+          {
+            id: "vat",
+            header: t("console.commerce.orderCreate.quote.vat"),
+            align: "end",
+            cell: (l) => <MoneyText value={l.tax} />,
+          },
+          {
+            id: "total",
+            header: t("console.commerce.orderCreate.quote.total"),
+            align: "end",
+            cell: (l) => <MoneyText value={l.total} />,
+          },
+        ]}
+        getRowId={(l, i) => `${l.id}-${i}`}
+        minWidth={560}
+        rows={quote.lines}
+      />
       <QuoteTotals quote={quote} />
       {quote.promo ? (
         <p className={quote.promo.applied ? "type-small text-success" : "type-small text-danger"}>
@@ -528,12 +530,14 @@ function useOrderFlow() {
         fields: () => [
           {
             name: "promoCode",
+            help: fieldHelp("newOrder", "promoCode"),
             label: t("console.commerce.orderCreate.field.promoCode"),
             kind: "text",
             placeholder: t("console.commerce.orderCreate.field.promoPlaceholder"),
           },
           {
             name: "applySiblingDiscount",
+            help: fieldHelp("newOrder", "siblingDiscount"),
             label: t("console.commerce.orderCreate.field.sibling"),
             kind: "switch",
             description: t("console.commerce.orderCreate.field.siblingHint"),
@@ -619,7 +623,7 @@ export function OrderCreateRoute() {
           submit: v.issue,
           idempotencyKey: v.idempotencyKey,
         });
-        toast.success(
+        notify.success(
           v.issue
             ? t("console.commerce.orderCreate.toast.created", { number: o.number })
             : t("console.commerce.orderCreate.toast.draft", { number: o.number }),

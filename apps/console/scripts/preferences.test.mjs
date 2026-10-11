@@ -18,8 +18,16 @@ import {
   DEFAULT_PREFERENCES,
   PREFERENCE_KEYS,
   fromEntries,
+  resolveSidebarOpen,
   sanitizePreferences,
 } from "../src/components/platform/preferences-model.ts";
+
+test("sidebar mode: auto follows the width, the explicit modes do not", () => {
+  assert.equal(resolveSidebarOpen("auto", true), true);
+  assert.equal(resolveSidebarOpen("auto", false), false);
+  assert.equal(resolveSidebarOpen("expanded", false), true);
+  assert.equal(resolveSidebarOpen("collapsed", true), false);
+});
 
 test("unknown fields and values fall back to the defaults", () => {
   assert.deepEqual(sanitizePreferences(null), DEFAULT_PREFERENCES);

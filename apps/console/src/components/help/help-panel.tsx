@@ -14,11 +14,12 @@ import {
 } from "@gravity-ui/icons";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Button } from "@heroui/react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 
 import { OverlaySheet, useOverlayLayer } from "@/components/dashboard/drawer";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
+import { OPEN_HELP_EVENT } from "@/components/platform/events";
 import { useI18n } from "@/lib/i18n";
 
 import { ContactSupportForm } from "./contact-form";
@@ -43,6 +44,21 @@ export function HelpButton({ wide, chat }: { wide: boolean; chat: IntercomIdenti
   const [open, setOpen] = useState(false);
   // Each opening mounts a fresh panel, so it starts at its home view.
   const [opening, setOpening] = useState(0);
+  const show = useCallback(
+    (category: "panel" | "story") => {
+      setOpening((n) => n + 1);
+      setOpen(true);
+      track("help_opened", { route: pathname, category });
+    },
+    [pathname, track],
+  );
+  // ⌘K "Help", the page-title info button and a tour's "Learn more" all ask by event.
+  useEffect(() => {
+    const onOpen = (e: Event) =>
+      show((e as CustomEvent<{ category?: "panel" | "story" }>).detail?.category ?? "panel");
+    window.addEventListener(OPEN_HELP_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_HELP_EVENT, onOpen);
+  }, [show]);
   return (
     <>
       <Button
@@ -53,11 +69,7 @@ export function HelpButton({ wide, chat }: { wide: boolean; chat: IntercomIdenti
         data-testid="help-button"
         size="sm"
         variant="ghost"
-        onPress={() => {
-          setOpening((n) => n + 1);
-          setOpen(true);
-          track("help_opened", { route: pathname, category: "panel" });
-        }}
+        onPress={() => show("panel")}
       >
         <CircleQuestion aria-hidden className="size-4" />
       </Button>

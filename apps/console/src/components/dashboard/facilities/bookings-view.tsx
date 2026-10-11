@@ -1,4 +1,5 @@
 import { useT } from "@/lib/i18n";
+import { ResourceKpis } from "@/components/platform";
 import type { FacilityBookingDraft, FacilityBookingView } from "@academorix/api";
 import {
   useAdminPayers,
@@ -196,6 +197,33 @@ export function BookingsView() {
       title={t("nav.item.bookings")}
       variant="list"
     >
+      <ResourceKpis
+        items={[
+          {
+            id: "total",
+            label: t("console.facilities.bookings.kpi.total"),
+            value: (r) => r.length,
+          },
+          {
+            id: "confirmed",
+            label: t("console.facilities.bookings.kpi.confirmed"),
+            value: (r) => r.filter((x) => x.status === "confirmed").length,
+          },
+          {
+            id: "pending",
+            label: t("console.facilities.bookings.kpi.pending"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.status === "pending_payment").length,
+          },
+          {
+            id: "held",
+            label: t("console.facilities.bookings.kpi.held"),
+            value: (r) => r.filter((x) => x.status === "held").length,
+          },
+        ]}
+        label={t("console.facilities.bookings.kpi.label")}
+        rows={resource.rows}
+      />
       <ResourceTable
         ariaLabel={t("nav.item.bookings")}
         columns={columns}

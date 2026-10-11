@@ -8,11 +8,12 @@ import { useT } from "@/lib/i18n";
 
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import { formatDate, formatTime, formatTimeRange } from "../format";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, DetailSkeleton } from "../ui";
 import { SplitsChart } from "./charts";
 import { EptsChip } from "./chips";
 import { EptsCostDrawer, EptsSection } from "./epts";
-import { formatDistance, formatDuration, formatPercent, formatSpeed } from "./units";
+import { formatDuration, formatPercent } from "./units";
+import { useUnitFormat } from "./use-units";
 
 /*
  * One imported Footbar session (lg; a bottom sheet below 900px), page-local over
@@ -72,13 +73,14 @@ function SessionBody({ id }: { id: Id<"wearableSession"> }) {
         cancelLabel={t("console.development.footbar.session.close")}
         title={t("console.development.footbar.session.title")}
       >
-        <RowsSkeleton label={t("console.development.footbar.session.loading")} rows={6} />
+        <DetailSkeleton label={t("console.development.footbar.session.loading")} rows={6} />
       </ResourceDrawer>
     );
   return <SessionDetail session={q.data} />;
 }
 
 function SessionDetail({ session: s }: { session: WearableSessionDetail }) {
+  const { formatDistance, formatSpeed } = useUnitFormat();
   const t = useT();
   const [costOpen, setCostOpen] = useState(false);
   const timeline = useEptsTimeline(s.id);

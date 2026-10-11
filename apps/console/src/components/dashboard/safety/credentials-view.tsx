@@ -6,7 +6,7 @@ import { REQUIRED_CREDENTIALS, type CredentialKind, type Id } from "@academorix/
 import { CircleExclamation } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
@@ -17,6 +17,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { CredentialChip, useSafetyLabels, VerifiedBadge } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 type Translate = ReturnType<typeof useT>;
 
@@ -336,6 +337,7 @@ const credentialFlow = (t: Translate, labels: ReturnType<typeof useSafetyLabels>
           {
             kind: "text",
             name: "referenceLast4",
+            help: fieldHelp("credential", "referenceLast4"),
             label: t("console.care.safety.credentials.reference"),
             description: t("console.care.safety.credentials.referenceHint"),
             validate: (v) =>
@@ -352,6 +354,7 @@ const credentialFlow = (t: Translate, labels: ReturnType<typeof useSafetyLabels>
           {
             kind: "date",
             name: "expiresOn",
+            help: fieldHelp("credential", "expiresOn"),
             label: t("console.care.safety.credentials.expiresOnField"),
             required: true,
             validate: (v, values) =>
@@ -365,14 +368,37 @@ const credentialFlow = (t: Translate, labels: ReturnType<typeof useSafetyLabels>
   });
 
 export function CredentialCreateRoute() {
+  const [params] = useSearchParams();
+  return (
+    <CredentialFlow
+      done="/health/credentials"
+      kind={params.get("kind")}
+      staff={params.get("staff")}
+    />
+  );
+}
+
+/** Add a credential from a staff profile (/staff/:id/certifications/new) — back to the profile. */
+export function StaffCredentialRoute() {
+  const { id } = useParams();
+  return <CredentialFlow done={null} kind={null} staff={id ?? null} />;
+}
+
+function CredentialFlow({
+  staff,
+  kind,
+  done,
+}: {
+  staff: string | null;
+  kind: string | null;
+  /** Where to land after saving; null = back to the parent route. */
+  done: string | null;
+}) {
   const t = useT();
   const labels = useSafetyLabels();
   const flow = useMemo(() => credentialFlow(t, labels), [t, labels]);
   const q = useCredentialBoard();
   const save = useSaveCredential();
-  const [params] = useSearchParams();
-  const staff = params.get("staff");
-  const kind = params.get("kind");
   const data = useMemo(
     () => (q.data ? { board: q.data, staff, kind } : undefined),
     [q.data, staff, kind],
@@ -381,8 +407,9 @@ export function CredentialCreateRoute() {
     <CreateFlow
       data={data}
       flow={flow}
-      onSubmit={async (v) => {
+      onSubmit={async (v, { idempotencyKey }) => {
         const row = await save.mutateAsync({
+          idempotencyKey,
           staffId: v.staffId as Id<"staff">,
           kind: v.kind as CredentialKind,
           issuer: v.issuer.trim(),
@@ -401,7 +428,7 @@ export function CredentialCreateRoute() {
               : (row.assignmentBlocked ?? undefined),
           },
         );
-        return { to: "/health/credentials" };
+        return done ? { to: done } : undefined;
       }}
     />
   );

@@ -177,8 +177,8 @@ export interface DocumentChangedV1 {
   tenantId: string;
   scopePath: string;
   documentId: string;
-  /** pending (needs a check) | verified | rejected */
-  state: "pending" | "verified" | "rejected";
+  /** pending (needs a check) | verified | rejected | archived (out of every check) | deleted (gone) */
+  state: "pending" | "verified" | "rejected" | "archived" | "deleted";
   athleteId: string;
   athleteName: string;
   type: string;

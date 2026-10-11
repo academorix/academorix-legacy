@@ -1,4 +1,3 @@
-import { uiText } from "@/components/platform/notify";
 import {
   isApiError,
   isNotAvailable,
@@ -8,6 +7,8 @@ import {
 } from "@academorix/api";
 import type { PlanLimitKind } from "@academorix/domain";
 import type { HttpError } from "@refinedev/core";
+
+import { errorSentence } from "@/components/platform/notify";
 
 /*
  * ApiError (Encore's error codes, mapped by the http client) → Refine's HttpError.
@@ -34,21 +35,12 @@ export interface ConsoleHttpError extends HttpError {
   readOnly?: true;
   /** The backend doesn't serve this yet (strict builds): "not available yet", no retry. */
   notAvailable?: true;
+  /** The backend's field-level problems; forms mark the matching fields. */
+  details?: readonly { field: string; message: string }[];
 }
 
-/** The sentence a failed write shows. */
-export function describeError(e: unknown): string {
-  if (isApiError(e, "aborted"))
-    return uiText(
-      "console.error.conflict.body",
-      "This record changed while you were working — reload and try again.",
-    );
-  if (isApiError(e, "permission_denied"))
-    return uiText("console.error.permission.body", "Your role can't make this change.");
-  if (isApiError(e)) return e.message;
-  if (isHttpError(e)) return e.message;
-  return uiText("console.error.server.body", "Something went wrong. Try again.");
-}
+/** The sentence a failed write shows: the platform catalog, translated (spec 056 §15). */
+export const describeError = errorSentence;
 
 export function isHttpError(e: unknown): e is ConsoleHttpError {
   return typeof e === "object" && e !== null && "statusCode" in e && "message" in e;
@@ -62,6 +54,7 @@ export function toHttpError(e: unknown): ConsoleHttpError {
       statusCode: STATUS[e.code],
       message: describeError(e),
       planLimit: planLimitKind(e),
+      details: e.details,
       ...(isReadOnlyError(e) ? { readOnly: true as const } : {}),
       ...(isNotAvailable(e) ? { notAvailable: true as const } : {}),
     };

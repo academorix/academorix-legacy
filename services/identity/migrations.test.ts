@@ -6,7 +6,7 @@ import { getOrm } from "./orm";
 describe("identity migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
     const s = await rlsState(await getOrm());
-    for (const t of ["memberships"])
+    for (const t of ["memberships", "api_keys"])
       expect(s.get(t)).toMatchObject({
         enabled: true,
         forced: true,

@@ -1,3 +1,4 @@
+import { ResourceKpis } from "@/components/platform";
 import { type OfferView } from "@academorix/api";
 import {
   useAdminOffers,
@@ -233,6 +234,29 @@ export function OffersView() {
         module="M4"
         status="live"
         title={t("console.enrollment.offers.title")}
+      />
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.enrollment.offers.kpi.total"), value: (r) => r.length },
+          {
+            id: "sent",
+            label: t("console.enrollment.offers.kpi.sent"),
+            value: (r) => r.filter((x) => x.status === "sent").length,
+          },
+          {
+            id: "accepted",
+            label: t("console.enrollment.offers.kpi.accepted"),
+            value: (r) => r.filter((x) => x.status === "accepted").length,
+          },
+          {
+            id: "lapsed",
+            label: t("console.enrollment.offers.kpi.lapsed"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.status === "declined" || x.status === "expired").length,
+          },
+        ]}
+        label={t("console.enrollment.offers.kpi.label")}
+        rows={offers.rows}
       />
       <ResourceTable
         ariaLabel={t("console.enrollment.offers.title")}

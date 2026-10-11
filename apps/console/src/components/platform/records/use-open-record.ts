@@ -1,0 +1,27 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
+
+import { useI18n } from "@/lib/i18n";
+
+import { notify } from "../notify";
+
+/**
+ * `?open=<public id>` on a list page (record links, ⌘K, QR codes): the row to open in its drawer.
+ * When the list has loaded without that record — outside the caller's access, archived, removed
+ * or not in this list — the person is told so instead of landing on a page that opens nothing.
+ */
+export function useOpenRecord<T>(rows: readonly T[] | null | undefined, idOf: (row: T) => string) {
+  const { t } = useI18n();
+  const [params] = useSearchParams();
+  const [openId, setOpenId] = useState<string | null>(() => params.get("open"));
+  const selected = (openId !== null && rows?.find((r) => idOf(r) === openId)) || null;
+  const missing = openId !== null && rows != null && selected === null;
+  useEffect(() => {
+    if (!missing) return;
+    notify.warning(t("console.records.notFoundTitle"), {
+      description: t("console.records.notInList"),
+    });
+    setOpenId(null);
+  }, [missing, t]);
+  return [openId, setOpenId, selected] as const;
+}

@@ -68,13 +68,14 @@ export function AthleteCardPanel({
       {canAssess ? (
         <AssessmentEntry
           athlete={athlete}
+          photoUrl={detail.athlete.photoUrl}
           canAssess
           enrollment={enrollment}
           suggested={suggested}
         />
       ) : (
         <div className="flex flex-wrap items-start gap-6">
-          <PlayerCardPreview card={card} />
+          <PlayerCardPreview card={card} photoUrl={detail.athlete.photoUrl} />
           <div className="min-w-64 flex-1">
             <AttributeRadar card={card} />
           </div>

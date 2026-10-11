@@ -3,8 +3,9 @@ import { useRevealAuditEvent } from "@academorix/api/react";
 import { FIELD_CLASS_LABELS, RETENTION_CLASSES } from "@academorix/audit";
 import { Eye, Lock } from "@gravity-ui/icons";
 import { Button, Chip, Input, Label, TextField } from "@heroui/react";
+import { SummaryTable } from "@/components/platform/summary-table";
 import { notify } from "@/components/platform/notify";
-import { clsx } from "clsx";
+import { DisplayId } from "@/components/platform/records/display-id";
 import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
@@ -13,6 +14,7 @@ import { errorMessage } from "../crud/use-resource";
 import { DrawerFacts, DrawerSection, OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import {
   actionLabel,
+  auditRecordId,
   fieldLabel,
   formatAuditValue,
   formatWhen,
@@ -52,6 +54,7 @@ export function AuditEventDrawer({
 
 function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: AuditRevealGrant }) {
   const [shown, setShown] = useState<AuditEventView>(event);
+  const recordId = auditRecordId(shown);
   const [reason, setReason] = useState("");
   const reveal = useRevealAuditEvent();
   const t = useT();
@@ -103,7 +106,12 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
             },
             {
               label: t("console.finance.audit.event.record"),
-              value: targetLabel(shown),
+              value: (
+                <span className="flex flex-wrap items-center gap-2">
+                  <span>{targetLabel(shown)}</span>
+                  {recordId ? <DisplayId publicId={recordId} /> : null}
+                </span>
+              ),
               wide: true,
             },
             { label: t("console.finance.audit.event.scope"), value: shown.scopePath },
@@ -132,53 +140,52 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
           {shown.changes.length === 0 ? (
             <p className="type-small text-muted">{t("console.finance.audit.event.noChanges")}</p>
           ) : (
-            <div className="overflow-x-auto rounded-md border border-separator">
-              <table className="w-full min-w-[420px] text-sm">
-                <thead className="bg-surface-secondary text-muted">
-                  <tr>
-                    <th className="px-3 py-2 text-start font-medium">
-                      {t("console.finance.audit.event.field")}
-                    </th>
-                    <th className="px-3 py-2 text-start font-medium">
-                      {t("console.finance.audit.event.before")}
-                    </th>
-                    <th className="px-3 py-2 text-start font-medium">
-                      {t("console.finance.audit.event.after")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.changes.map((c) => (
-                    <tr key={c.field} className="border-t border-separator align-top">
-                      <th className="px-3 py-2 text-start font-medium" scope="row">
-                        {fieldLabel(c.field)}
-                        {c.class === "pii" || c.class === "special" ? (
-                          <span className="type-small block font-normal text-muted">
-                            {FIELD_CLASS_LABELS[c.class]}
-                          </span>
-                        ) : null}
-                      </th>
-                      <td
-                        className={clsx(
-                          "px-3 py-2 [overflow-wrap:anywhere]",
-                          !c.masked && "text-danger line-through decoration-danger/40",
-                        )}
-                      >
-                        {c.masked ? <Masked /> : formatAuditValue(t, c.before)}
-                      </td>
-                      <td
-                        className={clsx(
-                          "px-3 py-2 [overflow-wrap:anywhere]",
-                          !c.masked && "text-success",
-                        )}
-                      >
-                        {c.masked ? <Masked /> : formatAuditValue(t, c.after)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <SummaryTable
+              caption={t("console.finance.audit.event.changes", { count: shown.changes.length })}
+              columns={[
+                {
+                  id: "field",
+                  header: t("console.finance.audit.event.field"),
+                  cell: (c) => (
+                    <>
+                      {fieldLabel(c.field)}
+                      {c.class === "pii" || c.class === "special" ? (
+                        <span className="type-small block font-normal text-muted">
+                          {FIELD_CLASS_LABELS[c.class]}
+                        </span>
+                      ) : null}
+                    </>
+                  ),
+                },
+                {
+                  id: "before",
+                  header: t("console.finance.audit.event.before"),
+                  cell: (c) =>
+                    c.masked ? (
+                      <Masked />
+                    ) : (
+                      <span className="text-danger line-through decoration-danger/40 [overflow-wrap:anywhere]">
+                        {formatAuditValue(t, c.before)}
+                      </span>
+                    ),
+                },
+                {
+                  id: "after",
+                  header: t("console.finance.audit.event.after"),
+                  cell: (c) =>
+                    c.masked ? (
+                      <Masked />
+                    ) : (
+                      <span className="text-success [overflow-wrap:anywhere]">
+                        {formatAuditValue(t, c.after)}
+                      </span>
+                    ),
+                },
+              ]}
+              getRowId={(c) => c.field}
+              minWidth={420}
+              rows={shown.changes}
+            />
           )}
         </DrawerSection>
 

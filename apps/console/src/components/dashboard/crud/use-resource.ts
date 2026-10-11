@@ -1,6 +1,5 @@
-import { uiText } from "@/components/platform/notify";
-import { isApiError } from "@academorix/api";
-import { toast } from "@heroui/react";
+import { errorSentence, notify } from "@/components/platform/notify";
+import { rememberFieldErrors } from "@/components/platform/errors";
 import { useCallback, useMemo, useRef } from "react";
 
 import { availableIn, type ModuleId } from "../nav";
@@ -49,29 +48,21 @@ export interface Resource<T, V extends FormValues = FormValues> {
   bulk: (id: string) => ((rows: readonly T[]) => Promise<boolean>) | undefined;
 }
 
-/** A toastable message for any failure; `aborted` means the record changed underneath us. */
-export function errorMessage(e: unknown): string {
-  if (isApiError(e)) {
-    if (e.code === "aborted")
-      return uiText(
-        "console.error.conflict.body",
-        "This record changed while you were working — reload and try again.",
-      );
-    if (e.code === "permission_denied")
-      return uiText("console.error.permission.body", "Your role can't do this.");
-    return e.message;
-  }
-  return uiText("console.error.server.body", "Something went wrong. Try again.");
-}
+/** A toastable message for any failure (translated; `aborted` means the record changed underneath us). */
+export const errorMessage = errorSentence;
 
-/** Run a write with success / failure toasts. Resolves to whether it succeeded. */
+/**
+ * Run a write with success / failure toasts. Resolves to whether it succeeded; a failure's
+ * field-level problems are kept for the form that submitted (`takeFieldErrors`).
+ */
 export async function runWithToast(fn: () => Promise<unknown>, success: string): Promise<boolean> {
   try {
     await fn();
-    toast.success(success);
+    notify.success(success);
     return true;
   } catch (e) {
-    toast.danger("Couldn't save", { description: errorMessage(e) });
+    rememberFieldErrors(e);
+    notify.apiError(e);
     return false;
   }
 }

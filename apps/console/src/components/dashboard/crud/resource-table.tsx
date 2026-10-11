@@ -1,32 +1,53 @@
+import { useLoadRecordRefs, useRecordByDisplayId } from "@academorix/api/react";
+import { parseDisplayId } from "@academorix/domain";
+
+import { notify } from "@/components/platform/notify";
+import { DisplayId } from "@/components/platform/records/display-id";
 import { useT } from "@/lib/i18n";
-import { ArrowDownToLine, Ellipsis, LayoutColumns3, LayoutRows3, Bars } from "@gravity-ui/icons";
+import { ArrowDownToLine, Ellipsis, Funnel, LayoutRows3, Bars } from "@gravity-ui/icons";
 import {
   Button,
   Card,
   Checkbox,
   Description,
   Dropdown,
-  Header,
   Label,
   Pagination,
+  Separator,
   Skeleton,
 } from "@heroui/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { clsx } from "clsx";
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+
+import { ColumnCustomizer } from "@/components/platform";
 
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "../filters";
 import { availableIn } from "../nav";
-import { Pictogram, type PictogramName } from "../pictogram";
-import { SpotIllustration, type SpotName } from "../spot-illustration";
+import { EnumCombobox } from "../pickers";
+import { EmptyState as PlatformEmptyState } from "@/components/platform/empty-state";
+import { type PictogramName } from "../pictogram";
+import { type SpotName } from "../spot-illustration";
+import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote } from "../ui";
 import { BulkActionBar } from "./bulk-action-bar";
 import { ConfirmDialog } from "./confirm-dialog";
-import { downloadCsv, toCsv } from "./csv";
+import { downloadCsv, toCsv, withDisplayIdColumn } from "./csv";
 import type { BulkAction, ConfirmSpec, ResourceColumn, ResourceFilter, RowAction } from "./types";
 import type { Resource } from "./use-resource";
-import { useIsDesktopTable } from "./use-media-query";
+import {
+  DEFAULT_PAGE_SIZE,
+  PAGE_SIZES,
+  orderColumns,
+  pageRange,
+  pageWindow,
+  readMemory,
+  reorderColumn,
+  writeMemory,
+  type PageSize,
+  type TableMemory,
+} from "./table-memory";
+import { useIsDesktopTable, useMediaQuery } from "./use-media-query";
 
 type Direction = "ascending" | "descending";
 type Cell = string | number | null | undefined;
@@ -55,9 +76,18 @@ export interface ResourceTableProps<T extends object> {
     action?: ReactNode;
   };
   csvFilename: string;
+  /** Key of the saved layout (page size, columns). Defaults to `csvFilename`; set it when two tables share a file name. */
+  tableId?: string;
   initialSort?: { column: string; direction: Direction };
+  /** The first page size, before the person picks one (10, 20, 50 or 100; default 20). */
   pageSize?: number;
   selectable?: boolean;
+  /**
+   * The record's public id when rows are records with a display id (ATH-000123): adds an ID
+   * column with Copy ID, finds a row by its display id typed into search, and exports the ID
+   * column (the athlete import reads it back).
+   */
+  displayId?: (row: T) => string | null;
 }
 
 const compare = (a: Cell, b: Cell) => {
@@ -87,7 +117,7 @@ function bidi(node: ReactNode): ReactNode {
 
 export function ResourceTable<T extends object>({
   resource,
-  columns,
+  columns: declared,
   getRowId,
   ariaLabel,
   searchPlaceholder,
@@ -98,21 +128,68 @@ export function ResourceTable<T extends object>({
   bulkActions = [],
   empty,
   csvFilename,
+  tableId = csvFilename,
   initialSort,
-  pageSize = 25,
+  pageSize: initialPageSize = DEFAULT_PAGE_SIZE,
   selectable = true,
+  displayId,
 }: ResourceTableProps<T>) {
   const t = useT();
   const desktop = useIsDesktopTable();
+  const phone = useMediaQuery("(max-width: 639px)");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const { query, rows } = resource;
+  const loadRefs = useLoadRecordRefs();
+
+  // The ID column sits right after the primary one.
+  const withId = useMemo<readonly ResourceColumn<T>[]>(() => {
+    if (!displayId) return declared;
+    const idColumn: ResourceColumn<T> = {
+      id: "__displayId",
+      header: t("console.records.idColumn"),
+      cell: (row) => {
+        const publicId = displayId(row);
+        return publicId ? <DisplayId publicId={publicId} /> : "—";
+      },
+      card: "field",
+      csv: false,
+      minWidth: 180,
+    };
+    const at = declared.findIndex((c) => c.isPrimary) + 1;
+    return [...declared.slice(0, at), idColumn, ...declared.slice(at)];
+  }, [declared, displayId, t]);
+
+  // Per person, per table: rows per page, column visibility / order / names (table-memory).
+  const [mem, setMem] = useState<TableMemory>(() => readMemory(tableId));
+  const remember = (patch: Partial<TableMemory>) =>
+    setMem((m) => {
+      const next = { ...m, ...patch };
+      writeMemory(tableId, next);
+      return next;
+    });
+  const pageSize =
+    mem.pageSize ??
+    PAGE_SIZES.find((n) => n >= initialPageSize) ??
+    PAGE_SIZES[PAGE_SIZES.length - 1]!;
+  const columns = useMemo(
+    () =>
+      orderColumns(withId, mem.order).map((c) =>
+        mem.names?.[c.id] ? { ...c, header: mem.names[c.id]! } : c,
+      ),
+    [withId, mem.order, mem.names],
+  );
 
   const [text, setText] = useState("");
   const q = useDebounced(text.trim().toLowerCase(), 150);
+  // A display id typed into search finds its record, wherever the text columns don't.
+  const typedRef = useRecordByDisplayId(displayId && parseDisplayId(q) ? q : null);
+  const refHit = typedRef.data?.publicId ?? null;
   const [local, setLocal] = useState<Record<string, string>>({});
   const [sort, setSort] = useState(initialSort);
   const [page, setPage] = useState(1);
-  const [hidden, setHidden] = useState<Set<string>>(
-    () => new Set(columns.filter((c) => c.defaultHidden).map((c) => c.id)),
+  const hidden = useMemo(
+    () => new Set(mem.hidden ?? columns.filter((c) => c.defaultHidden).map((c) => c.id)),
+    [mem.hidden, columns],
   );
   const [compact, setCompact] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -134,7 +211,7 @@ export function ResourceTable<T extends object>({
     if (q && search !== false) {
       const hay = (r: T) =>
         (search ? search(r) : columns.map((c) => c.value?.(r) ?? "").join(" ")).toLowerCase();
-      list = list.filter((r) => hay(r).includes(q));
+      list = list.filter((r) => hay(r).includes(q) || (!!refHit && displayId?.(r) === refHit));
     }
     const col = sort && columns.find((c) => c.id === sort.column);
     if (sort && col?.value) {
@@ -145,7 +222,7 @@ export function ResourceTable<T extends object>({
       });
     }
     return list;
-  }, [rows, filters, local, q, search, columns, sort]);
+  }, [rows, filters, local, q, search, columns, sort, refHit, displayId]);
 
   const pages = Math.max(1, Math.ceil(view.length / pageSize));
   const current = Math.min(page, pages);
@@ -164,8 +241,19 @@ export function ResourceTable<T extends object>({
   const visible = columns.filter((c) => !hidden.has(c.id));
   const hasRowMenu = rowActions.length > 0;
 
-  const exportRows = (list: readonly T[], suffix = "") =>
-    downloadCsv(`${csvFilename}${suffix}`, toCsv(visible, list));
+  const exportRows = async (list: readonly T[], suffix = "") => {
+    let cols: readonly ResourceColumn<T>[] = visible;
+    if (displayId) {
+      try {
+        const refs = await loadRefs(list.flatMap((r) => displayId(r) ?? []));
+        cols = withDisplayIdColumn(visible, refs, displayId);
+      } catch (e) {
+        // The file still downloads, without the ID column; the toast says why.
+        notify.apiError(e);
+      }
+    }
+    downloadCsv(`${csvFilename}${suffix}`, toCsv(cols, list));
+  };
 
   const perform = (spec: ConfirmSpec | undefined, run: () => unknown) =>
     spec ? setConfirm({ spec, run }) : void run();
@@ -178,36 +266,23 @@ export function ResourceTable<T extends object>({
 
   const emptyNode: ReactNode =
     rows && rows.length === 0 && activeFilters.length === 0 && !q ? (
-      <EmptyState className="py-12">
-        <EmptyState.Header>
-          {empty?.illustration ? (
-            <EmptyState.Media>
-              <SpotIllustration className="max-w-[220px]" name={empty.illustration} />
-            </EmptyState.Media>
-          ) : (
-            <EmptyState.Media variant="icon">
-              <Pictogram name={empty?.pictogram ?? "report"} size={24} />
-            </EmptyState.Media>
-          )}
-          <EmptyState.Title>{empty?.title ?? `No ${resource.plural} yet`}</EmptyState.Title>
-          {empty?.description ? (
-            <EmptyState.Description>{empty.description}</EmptyState.Description>
-          ) : null}
-        </EmptyState.Header>
-        {empty?.action ? <EmptyState.Content>{empty.action}</EmptyState.Content> : null}
-      </EmptyState>
+      <PlatformEmptyState
+        action={empty?.action}
+        illustration={empty?.illustration}
+        pictogram={empty?.pictogram}
+        title={empty?.title ?? t("console.table.emptyTitle", { plural: resource.plural })}
+        why={empty?.description}
+      />
     ) : (
-      <EmptyState className="py-12">
-        <EmptyState.Header>
-          <EmptyState.Title>No {resource.plural} match</EmptyState.Title>
-          <EmptyState.Description>{t("console.table.noMatchHint")}</EmptyState.Description>
-        </EmptyState.Header>
-        <EmptyState.Content>
+      <PlatformEmptyState
+        action={
           <Button size="sm" variant="secondary" onPress={clearAll}>
             {t("console.table.clearFilters")}
           </Button>
-        </EmptyState.Content>
-      </EmptyState>
+        }
+        title={t("console.table.noMatch", { plural: resource.plural })}
+        why={t("console.table.noMatchHint")}
+      />
     );
 
   // --- states ---------------------------------------------------------------------
@@ -225,8 +300,9 @@ export function ResourceTable<T extends object>({
       isRowHeader: c === primary,
       allowsSorting: Boolean(c.sortable && c.value),
       align: c.align,
-      width: c.width,
-      minWidth: c.minWidth,
+      width: mem.widths?.[c.id] ?? c.width,
+      minWidth: c.minWidth ?? 80,
+      allowsResizing: true,
       cellClassName: c.align === "end" ? "type-data" : undefined,
       cell: (row) => bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
     }));
@@ -243,11 +319,12 @@ export function ResourceTable<T extends object>({
       });
     body = (
       <DataGrid<T>
-        aria-label={onView ? t("console.table.pressRow", { label: ariaLabel }) : ariaLabel}
+        aria-label={onView ? t("console.table.gridLabelPress", { label: ariaLabel }) : ariaLabel}
         className={clsx(
           compact && "[&_td]:py-1.5 [&_th]:py-1.5",
           query.isFetching && "opacity-70 transition-opacity",
         )}
+        allowsColumnResize
         columns={grid}
         contentClassName="min-w-[720px] [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-[2]"
         data={pageRows}
@@ -258,6 +335,7 @@ export function ResourceTable<T extends object>({
             pages={pages}
             total={view.length}
             onPage={setPage}
+            onPageSize={(n) => remember({ pageSize: n })}
           />
         }
         footerClassName="justify-between gap-3 flex-wrap"
@@ -269,6 +347,11 @@ export function ResourceTable<T extends object>({
         sortDescriptor={sort}
         variant="secondary"
         renderEmptyState={() => emptyNode}
+        onColumnResizeEnd={(w) => {
+          const widths: Record<string, number> = { ...mem.widths };
+          for (const [id, size] of w) if (typeof size === "number") widths[String(id)] = size;
+          remember({ widths });
+        }}
         onRowAction={
           onView
             ? (key) => {
@@ -349,6 +432,7 @@ export function ResourceTable<T extends object>({
             pages={pages}
             total={view.length}
             onPage={setPage}
+            onPageSize={(n) => remember({ pageSize: n })}
           />
         </div>
       </div>
@@ -361,12 +445,51 @@ export function ResourceTable<T extends object>({
         {search !== false ? (
           <SearchFilter
             label={t("console.table.search")}
-            placeholder={searchPlaceholder ?? `Search ${resource.plural}`}
+            placeholder={
+              searchPlaceholder ?? t("console.table.searchPlaceholder", { plural: resource.plural })
+            }
             value={text}
             onChange={setText}
           />
         ) : null}
-        {filters.length ? (
+        {filters.length && phone ? (
+          // Phones: the filters live in a bottom sheet behind one button.
+          <>
+            <Button size="sm" variant="secondary" onPress={() => setFiltersOpen(true)}>
+              <Funnel aria-hidden className="size-4" />
+              {t("console.table.filters")}
+              {activeFilters.length ? ` (${activeFilters.length})` : ""}
+            </Button>
+            <OverlaySheet
+              ariaLabel={t("console.table.filters")}
+              isOpen={filtersOpen}
+              size="sm"
+              onOpenChange={setFiltersOpen}
+            >
+              <ResourceDrawer
+                hideCancel
+                primary={{ label: t("console.prefs.done"), onPress: () => setFiltersOpen(false) }}
+                title={t("console.table.filters")}
+              >
+                <div className="flex flex-col gap-4">
+                  {filters.map((f) => (
+                    <FilterSelect
+                      key={f.id}
+                      allLabel={f.allLabel}
+                      className="w-full min-w-0 sm:w-52"
+                      label={f.label}
+                      options={f.options}
+                      value={filterValue(f)}
+                      onChange={(v) =>
+                        f.onChange ? f.onChange(v) : setLocal((s) => ({ ...s, [f.id]: v }))
+                      }
+                    />
+                  ))}
+                </div>
+              </ResourceDrawer>
+            </OverlaySheet>
+          </>
+        ) : filters.length ? (
           <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap">
             {filters.map((f) => (
               <FilterSelect
@@ -386,12 +509,54 @@ export function ResourceTable<T extends object>({
         <div className="ms-auto flex items-center gap-1">
           {desktop ? (
             <>
-              <ColumnsMenu columns={columns} hidden={hidden} onChange={setHidden} />
+              <ColumnCustomizer
+                columns={columns.map((c) => ({
+                  id: c.id,
+                  label: c.header,
+                  defaultLabel: declared.find((d) => d.id === c.id)?.header ?? c.header,
+                  visible: !hidden.has(c.id),
+                  locked: Boolean(c.isPrimary) || c.hideable === false,
+                  renamable: c.renamable !== false && Boolean(c.header),
+                  name: mem.names?.[c.id] ?? "",
+                }))}
+                isCustomized={Boolean(mem.hidden || mem.order || mem.names || mem.widths)}
+                onReorder={(id, over) =>
+                  remember({
+                    order: reorderColumn(
+                      columns.map((c) => c.id),
+                      id,
+                      over,
+                    ),
+                  })
+                }
+                onRename={(id, label) => {
+                  const names = { ...mem.names };
+                  if (label.trim()) names[id] = label;
+                  else delete names[id];
+                  remember({ names });
+                }}
+                onReset={() => {
+                  remember({
+                    hidden: undefined,
+                    order: undefined,
+                    names: undefined,
+                    widths: undefined,
+                  });
+                }}
+                onToggle={(id) => {
+                  const next = new Set(hidden);
+                  if (next.has(id)) next.delete(id);
+                  else next.add(id);
+                  remember({ hidden: [...next] });
+                }}
+              />
               <Button
                 isIconOnly
-                aria-label={
-                  compact ? t("console.table.comfortableRows") : t("console.table.compactRows")
-                }
+                aria-label={t("console.table.densityNext", {
+                  density: compact
+                    ? t("setting.option.density.comfortable")
+                    : t("setting.option.density.compact"),
+                })}
                 aria-pressed={compact}
                 size="sm"
                 variant="ghost"
@@ -409,7 +574,7 @@ export function ResourceTable<T extends object>({
             isDisabled={view.length === 0}
             size="sm"
             variant="ghost"
-            onPress={() => exportRows(view)}
+            onPress={() => void exportRows(view)}
           >
             <ArrowDownToLine aria-hidden className="size-4" />
             {t("console.table.exportCsv")}
@@ -417,11 +582,17 @@ export function ResourceTable<T extends object>({
         </div>
       </div>
       {query.isError && rows ? (
-        <p className="type-small px-4 pb-2 text-danger" role="alert">
-          Couldn&apos;t refresh — showing the last loaded data.
-        </p>
+        <div
+          className="type-small flex flex-wrap items-center gap-2 px-4 pb-2 text-danger"
+          role="alert"
+        >
+          {t("console.table.staleData")}
+          <Button size="sm" variant="secondary" onPress={() => void query.refetch()}>
+            {t("console.state.retry")}
+          </Button>
+        </div>
       ) : null}
-      {body}
+      <div aria-busy={query.isFetching || undefined}>{body}</div>
 
       {selectable ? (
         <BulkActionBar
@@ -431,7 +602,7 @@ export function ResourceTable<T extends object>({
           rows={selectedRows}
           total={view.length}
           onClear={() => setSelected(new Set())}
-          onExport={() => exportRows(selectedRows, "-selected")}
+          onExport={() => void exportRows(selectedRows, "-selected")}
           onSelectAll={() => setSelected(new Set(view.map(getRowId)))}
         />
       ) : null}
@@ -456,27 +627,37 @@ function Footer({
   total,
   pageSize,
   onPage,
+  onPageSize,
 }: {
   current: number;
   pages: number;
   total: number;
   pageSize: number;
   onPage: (p: number) => void;
+  onPageSize: (n: PageSize) => void;
 }) {
   const t = useT();
-  const from = total === 0 ? 0 : (current - 1) * pageSize + 1;
-  const to = Math.min(current * pageSize, total);
-  // Compact window: first, current ±1, last.
-  const nums = [...new Set([1, current - 1, current, current + 1, pages])]
-    .filter((n) => n >= 1 && n <= pages)
-    .sort((a, b) => a - b);
+  const { from, to } = pageRange(current, pageSize, total);
   return (
-    <Pagination className="w-full flex-wrap justify-between gap-2" size="sm">
-      <Pagination.Summary className="type-small text-muted tabular-nums">
-        {total === 0
-          ? t("console.table.noRecords")
-          : t("console.table.rangeOfTotal", { from, to, total })}
-      </Pagination.Summary>
+    <Pagination className="w-full flex-wrap justify-between gap-x-4 gap-y-2" size="sm">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Pagination.Summary className="type-small text-muted tabular-nums">
+          {total === 0
+            ? t("console.table.noRecords")
+            : t("console.table.showing", { from, to, total })}
+        </Pagination.Summary>
+        <EnumCombobox
+          hideLabel
+          className="w-32"
+          label={t("console.table.rowsPerPage")}
+          options={PAGE_SIZES.map((n) => ({
+            id: String(n),
+            label: t("console.table.perPage", { count: n }),
+          }))}
+          value={String(pageSize)}
+          onChange={(id) => id && onPageSize(Number(id) as PageSize)}
+        />
+      </div>
       {pages > 1 ? (
         <Pagination.Content>
           <Pagination.Item>
@@ -488,24 +669,23 @@ function Footer({
               <Pagination.PreviousIcon />
             </Pagination.Previous>
           </Pagination.Item>
-          {nums.map((n, i) => (
-            <Fragment key={n}>
-              {i > 0 && n - nums[i - 1]! > 1 ? (
-                <Pagination.Item>
-                  <Pagination.Ellipsis />
-                </Pagination.Item>
-              ) : null}
-              <Pagination.Item>
+          {pageWindow(current, pages).map((n, i) =>
+            n === "gap" ? (
+              <Pagination.Item key={`gap-${i}`}>
+                <Pagination.Ellipsis />
+              </Pagination.Item>
+            ) : (
+              <Pagination.Item key={n}>
                 <Pagination.Link
-                  aria-label={t("console.table.pageN", { n })}
+                  aria-label={t("console.table.page", { page: n })}
                   isActive={n === current}
                   onPress={() => onPage(n)}
                 >
                   {n}
                 </Pagination.Link>
               </Pagination.Item>
-            </Fragment>
-          ))}
+            ),
+          )}
           <Pagination.Item>
             <Pagination.Next
               aria-label={t("console.table.nextPage")}
@@ -518,53 +698,6 @@ function Footer({
         </Pagination.Content>
       ) : null}
     </Pagination>
-  );
-}
-
-function ColumnsMenu<T>({
-  columns,
-  hidden,
-  onChange,
-}: {
-  columns: readonly ResourceColumn<T>[];
-  hidden: Set<string>;
-  onChange: (next: Set<string>) => void;
-}) {
-  const t = useT();
-  const hideable = columns.filter((c) => !c.isPrimary && c.hideable !== false);
-  if (hideable.length === 0) return null;
-  return (
-    <Dropdown>
-      <Button
-        isIconOnly
-        aria-label={t("console.crud.resourceTable.showOrHideColumns")}
-        size="sm"
-        variant="ghost"
-      >
-        <LayoutColumns3 aria-hidden className="size-4" />
-      </Button>
-      <Dropdown.Popover className="min-w-[220px]" placement="bottom end">
-        <Dropdown.Menu
-          aria-label={t("console.crud.resourceTable.visibleColumns")}
-          selectedKeys={new Set(hideable.filter((c) => !hidden.has(c.id)).map((c) => c.id))}
-          selectionMode="multiple"
-          onSelectionChange={(keys) => {
-            const shown = keys === "all" ? new Set(hideable.map((c) => c.id)) : keys;
-            onChange(new Set(hideable.filter((c) => !shown.has(c.id)).map((c) => c.id)));
-          }}
-        >
-          <Dropdown.Section>
-            <Header>{t("console.table.columns")}</Header>
-            {hideable.map((c) => (
-              <Dropdown.Item key={c.id} id={c.id} textValue={c.header}>
-                <Dropdown.ItemIndicator />
-                <Label>{c.header}</Label>
-              </Dropdown.Item>
-            ))}
-          </Dropdown.Section>
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
   );
 }
 
@@ -585,12 +718,12 @@ function SortMenu<T>({
   return (
     <Dropdown>
       <Button size="sm" variant="ghost">
-        Sort{label ? `: ${label}` : ""}
+        {label ? t("console.table.sortBy", { column: label }) : t("console.table.sort")}
         {sort ? (sort.direction === "ascending" ? " ↑" : " ↓") : ""}
       </Button>
       <Dropdown.Popover placement="bottom end">
         <Dropdown.Menu
-          aria-label={t("console.settings.organization.sortBy")}
+          aria-label={t("console.table.sort")}
           onAction={(key) => {
             const id = String(key);
             onSort({
@@ -605,7 +738,9 @@ function SortMenu<T>({
               <Label>{c.header}</Label>
               {sort?.column === c.id ? (
                 <Description>
-                  {sort.direction === "ascending" ? "Ascending" : "Descending"}
+                  {sort.direction === "ascending"
+                    ? t("console.table.ascending")
+                    : t("console.table.descending")}
                 </Description>
               ) : null}
             </Dropdown.Item>
@@ -629,6 +764,25 @@ function RowMenu<T>({
 }) {
   const t = useT();
   const gated = actions.filter((a) => !a.onAction).map((a) => a.id);
+  // Dangerous actions sit in their own section, below a divider, never next to "Edit".
+  const safe = actions.filter((a) => a.tone !== "danger");
+  const danger = actions.filter((a) => a.tone === "danger");
+  const item = (a: RowAction<T>) => (
+    <Dropdown.Item
+      key={a.id}
+      id={a.id}
+      textValue={a.label}
+      variant={a.tone === "danger" ? "danger" : undefined}
+    >
+      {a.icon ? <span className="flex size-4 shrink-0 items-center">{a.icon}</span> : null}
+      <div className="flex flex-col">
+        <Label>{a.label}</Label>
+        {!a.onAction && a.availableIn ? (
+          <Description>{availableIn(a.availableIn)}</Description>
+        ) : null}
+      </div>
+    </Dropdown.Item>
+  );
   return (
     <Dropdown>
       <Button
@@ -648,22 +802,9 @@ function RowMenu<T>({
             if (a?.onAction) onRun(a.confirm?.(row), () => a.onAction!(row));
           }}
         >
-          {actions.map((a) => (
-            <Dropdown.Item
-              key={a.id}
-              id={a.id}
-              textValue={a.label}
-              variant={a.tone === "danger" ? "danger" : undefined}
-            >
-              {a.icon ? <span className="flex size-4 shrink-0 items-center">{a.icon}</span> : null}
-              <div className="flex flex-col">
-                <Label>{a.label}</Label>
-                {!a.onAction && a.availableIn ? (
-                  <Description>{availableIn(a.availableIn)}</Description>
-                ) : null}
-              </div>
-            </Dropdown.Item>
-          ))}
+          <Dropdown.Section>{safe.map(item)}</Dropdown.Section>
+          {safe.length && danger.length ? <Separator /> : null}
+          {danger.length ? <Dropdown.Section>{danger.map(item)}</Dropdown.Section> : null}
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>
@@ -722,7 +863,7 @@ function CardRow<T>({
     <li className={clsx("flex items-start gap-3 px-4 py-3", isSelected && "bg-surface-secondary")}>
       {selectable ? (
         <Checkbox
-          aria-label={t("console.table.selectRow", { title })}
+          aria-label={t("console.table.select", { title })}
           variant="secondary"
           className="mt-0.5 min-h-6 min-w-6"
           isSelected={isSelected}

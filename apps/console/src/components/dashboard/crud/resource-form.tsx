@@ -1,41 +1,56 @@
 import type { FieldDef } from "@academorix/forms";
+import type { Translate } from "@academorix/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { FieldControl } from "@academorix/forms/web";
 import { useEffect, useMemo, useState } from "react";
 
+import { mapFieldErrors, takeFieldErrors } from "@/components/platform/errors";
+import { useT } from "@/lib/i18n";
 import { WithFieldHelp } from "../help/field-help";
 import { availableIn, type ModuleId } from "../nav";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
-import { EnumCombobox } from "../pickers";
+import { EnumCombobox, TeamCombobox } from "../pickers";
 import { ScopeField } from "../tenancy/scope-picker";
 import type { FieldValue, FormField, FormValues } from "./types";
-
-import { uiText } from "@/components/platform/notify";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+?[0-9 ()-]{7,}$/;
 
 const isEmpty = (v: FieldValue) => v === null || v === "" || (Array.isArray(v) && v.length === 0);
 
-export function validateField<V extends FormValues>(f: FormField<V>, values: V): string | null {
+type T = Translate<AcademorixMessageKey>;
+
+/** The first problem with a field, in the viewer's language; `t` is optional for non-React callers. */
+export function validateField<V extends FormValues>(
+  f: FormField<V>,
+  values: V,
+  t?: T,
+): string | null {
   if (f.hidden?.(values)) return null;
+  const say = (
+    key: AcademorixMessageKey,
+    fallback: string,
+    params?: Record<string, string | number>,
+  ) => (t ? t(key, params as never) : fallback);
   const v = values[f.name] ?? null;
   if (f.required && f.kind !== "switch" && isEmpty(v))
-    return uiText("console.form.enterField", `Enter ${f.label.toLowerCase()}.`, {
-      field: f.label.toLowerCase(),
-    });
+    return say("console.form.enterValue", `Enter a value for ${f.label}.`, { field: f.label });
   if (!isEmpty(v)) {
     if (f.kind === "email" && !EMAIL.test(String(v)))
-      return uiText("console.form.validEmail", "Enter a valid email address.");
+      return say(
+        "console.form.invalidEmail",
+        "Enter a valid email address, like name@example.com.",
+      );
     if (f.kind === "phone" && !PHONE.test(String(v)))
-      return uiText("console.form.validPhone", "Enter a phone number with country code.");
+      return say("console.form.invalidPhone", "Enter a phone number with its country code.");
     if (f.kind === "number" && typeof v === "number") {
       if (f.min !== undefined && v < f.min)
-        return uiText("console.form.atLeast", `Must be at least ${f.min}.`, { min: f.min });
+        return say("console.form.min", `Must be at least ${f.min}.`, { min: f.min });
       if (f.max !== undefined && v > f.max)
-        return uiText("console.form.atMost", `Must be at most ${f.max}.`, { max: f.max });
+        return say("console.form.max", `Must be at most ${f.max}.`, { max: f.max });
     }
     if (f.kind === "money" && typeof v === "number" && v < 0)
-      return uiText("console.form.notNegative", "Amount can't be negative.");
+      return say("console.form.negativeAmount", "An amount can't be negative. Enter 0 or more.");
   }
   return f.validate?.(v, values) ?? null;
 }
@@ -60,7 +75,7 @@ export function ResourceForm<V extends FormValues>({
   fields,
   initialValues,
   onSubmit,
-  submitLabel = "Save",
+  submitLabel,
   module,
 }: {
   isOpen: boolean;
@@ -78,9 +93,13 @@ export function ResourceForm<V extends FormValues>({
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The backend's answer for fields the client rules passed; cleared per field on edit.
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
+  const t = useT();
 
   useEffect(() => {
     if (isOpen) {
+      setServerErrors({});
       setValues(initialValues);
       setTouched(new Set());
       setSubmitted(false);
@@ -90,35 +109,52 @@ export function ResourceForm<V extends FormValues>({
   const errors = useMemo(() => {
     const e: Record<string, string> = {};
     for (const f of fields) {
-      const msg = validateField(f, values);
+      const msg = validateField(f, values, t);
       if (msg) e[f.name] = msg;
     }
     return e;
-  }, [fields, values]);
+  }, [fields, values, t]);
 
   const dirty = fields.some(
     (f) => !sameValue(values[f.name] ?? null, initialValues[f.name] ?? null),
   );
 
-  const set = (name: string, v: FieldValue) => setValues((s) => ({ ...s, [name]: v }));
-  const blur = (name: string) => setTouched((t) => new Set(t).add(name));
-  const errorOf = (name: string) => (submitted || touched.has(name) ? errors[name] : undefined);
+  const set = (name: string, v: FieldValue) => {
+    setValues((s) => ({ ...s, [name]: v }));
+    setServerErrors(({ [name]: _gone, ...rest }) => rest);
+  };
+  const blur = (name: string) => setTouched((s) => new Set(s).add(name));
+  const errorOf = (name: string) =>
+    serverErrors[name] ?? (submitted || touched.has(name) ? errors[name] : undefined);
+
+  const focusField = (name: string) =>
+    document
+      .querySelector<HTMLElement>(
+        `[data-field="${name}"] input, [data-field="${name}"] textarea, [data-field="${name}"] button`,
+      )
+      ?.focus();
 
   const submit = async () => {
     setSubmitted(true);
     const first = fields.find((f) => errors[f.name]);
     if (first) {
-      document
-        .querySelector<HTMLElement>(
-          `[data-field="${first.name}"] input, [data-field="${first.name}"] textarea, [data-field="${first.name}"] button`,
-        )
-        ?.focus();
+      focusField(first.name);
       return;
     }
     if (!onSubmit) return;
     setBusy(true);
     try {
       if (await onSubmit(values)) onOpenChange(false);
+      else {
+        // The write failed and was toasted; mark the fields the backend named.
+        const { mapped } = mapFieldErrors(
+          takeFieldErrors(),
+          fields.map((f) => f.name),
+        );
+        setServerErrors(mapped);
+        const name = Object.keys(mapped)[0];
+        if (name) focusField(name);
+      }
     } finally {
       setBusy(false);
     }
@@ -136,8 +172,8 @@ export function ResourceForm<V extends FormValues>({
       <ResourceDrawer
         primary={
           onSubmit
-            ? { label: submitLabel, form: formId, isPending: busy }
-            : { label: submitLabel, module }
+            ? { label: submitLabel ?? t("console.form.save"), form: formId, isPending: busy }
+            : { label: submitLabel ?? t("console.form.save"), module }
         }
         subtitle={subtitle}
         title={title}
@@ -207,35 +243,64 @@ export function Field<V extends FormValues>({
         field={f as unknown as FieldDef<any>}
         slots={{
           // Every select / multiselect is a picker (pickers/): select-style trigger, search in the popover for long lists, sections, chips.
-          select: ({ options }) => (
-            <EnumCombobox
-              description={f.description}
-              errorMessage={error}
-              isRequired={f.required}
-              label={f.label}
-              name={f.name}
-              options={options}
-              placeholder={f.placeholder}
-              value={typeof value === "string" ? value : null}
-              onBlur={onBlur}
-              onChange={(v) => onChange(v as FieldValue)}
-            />
-          ),
-          multiselect: ({ options }) => (
-            <EnumCombobox
-              description={f.description}
-              errorMessage={error}
-              isRequired={f.required}
-              label={f.label}
-              multiple
-              name={f.name}
-              options={options}
-              placeholder={f.placeholder}
-              value={Array.isArray(value) ? (value as readonly string[]) : []}
-              onBlur={onBlur}
-              onChange={(v) => onChange(v as FieldValue)}
-            />
-          ),
+          select: ({ options }) =>
+            f.kind === "select" && f.teams ? (
+              <TeamCombobox
+                description={f.description}
+                errorMessage={error}
+                isRequired={f.required}
+                label={f.label}
+                name={f.name}
+                placeholder={f.placeholder}
+                teams={f.teams}
+                value={typeof value === "string" ? value : null}
+                onBlur={onBlur}
+                onChange={(v) => onChange(v as FieldValue)}
+              />
+            ) : (
+              <EnumCombobox
+                description={f.description}
+                errorMessage={error}
+                isRequired={f.required}
+                label={f.label}
+                name={f.name}
+                options={options}
+                placeholder={f.placeholder}
+                value={typeof value === "string" ? value : null}
+                onBlur={onBlur}
+                onChange={(v) => onChange(v as FieldValue)}
+              />
+            ),
+          multiselect: ({ options }) =>
+            f.kind === "multiselect" && f.teams ? (
+              <TeamCombobox
+                description={f.description}
+                errorMessage={error}
+                isRequired={f.required}
+                label={f.label}
+                multiple
+                name={f.name}
+                placeholder={f.placeholder}
+                teams={f.teams}
+                value={Array.isArray(value) ? (value as readonly string[]) : []}
+                onBlur={onBlur}
+                onChange={(v) => onChange(v as FieldValue)}
+              />
+            ) : (
+              <EnumCombobox
+                description={f.description}
+                errorMessage={error}
+                isRequired={f.required}
+                label={f.label}
+                multiple
+                name={f.name}
+                options={options}
+                placeholder={f.placeholder}
+                value={Array.isArray(value) ? (value as readonly string[]) : []}
+                onBlur={onBlur}
+                onChange={(v) => onChange(v as FieldValue)}
+              />
+            ),
           scope: () =>
             f.kind === "scope" ? (
               <ScopeField

@@ -79,12 +79,14 @@ function orderedFields(sportKey: string): AttributeDef[] {
 export function AssessmentEntry({
   enrollment,
   athlete,
+  photoUrl,
   canAssess,
   suggested,
   onSaved,
 }: {
   enrollment: AssessmentEnrollment;
   athlete: { firstName: string; lastName: string };
+  photoUrl?: string | null;
   canAssess: boolean;
   suggested?: AttributeValues;
   onSaved?: () => void;
@@ -226,7 +228,7 @@ export function AssessmentEntry({
           ) : null}
         </div>
       </form>
-      <PlayerCardPreview card={preview} />
+      <PlayerCardPreview card={preview} photoUrl={photoUrl} />
       {discardPrompt}
     </div>
   );

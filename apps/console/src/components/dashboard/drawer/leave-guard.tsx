@@ -30,8 +30,8 @@ const successful = (state: unknown) =>
   Boolean((state as { isSubmitSuccessful?: boolean } | null)?.isSubmitSuccessful);
 
 export function useLeaveGuard(dirty: boolean): LeaveGuard {
-  const discardSpec = useDiscardSpec();
   const dirtyRef = useRef(dirty);
+  const discardSpec = useDiscardSpec();
   dirtyRef.current = dirty;
   const released = useRef(false);
   const proceeding = useRef(false);

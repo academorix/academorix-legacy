@@ -1,4 +1,5 @@
 import type { GoalOptions } from "@academorix/api";
+import { notify } from "@/components/platform";
 import { useCreateGoal, useGoalOptions } from "@academorix/api/react";
 import {
   EMPTY_TARGET,
@@ -11,13 +12,13 @@ import {
   type Id,
   type IsoDate,
 } from "@academorix/domain";
-import { toast } from "@heroui/react";
 import { useMemo } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
 
 import type { FieldValue } from "../crud/types";
 import { CreateFlow, defineCreateFlow } from "../flows";
+import { fieldHelp } from "../help/registry";
 
 /*
  * New goal — a CreateFlow stacked over the athlete drawer: type → target (from the athlete's
@@ -154,6 +155,7 @@ function useGoalFlow() {
             },
             {
               name: "metricKey",
+              help: fieldHelp("newGoal", "metric"),
               label: t("console.goals.create.metric"),
               kind: "select",
               required: true,
@@ -165,6 +167,7 @@ function useGoalFlow() {
             },
             {
               name: "commitment",
+              help: fieldHelp("newGoal", "commitment"),
               label: t("console.goals.create.commitment"),
               kind: "select",
               required: true,
@@ -176,6 +179,7 @@ function useGoalFlow() {
             },
             {
               name: "target",
+              help: fieldHelp("newGoal", "target"),
               label: t("console.goals.create.target"),
               description: t("console.goals.create.targetHint"),
               kind: "number",
@@ -207,6 +211,7 @@ function useGoalFlow() {
           fields: () => [
             {
               name: "dueDate",
+              help: fieldHelp("newGoal", "dueDate"),
               label: t("console.goals.create.dueDate"),
               kind: "date",
               required: true,
@@ -245,9 +250,10 @@ export function GoalCreateFlow({
       flow={flow}
       mode={{ kind: "stacked", id: "goal-create" }}
       subtitle={<bdi dir="auto">{athleteName}</bdi>}
-      onSubmit={async (v) => {
+      onSubmit={async (v, { idempotencyKey }) => {
         if (!o) return;
         const goal = await create.mutateAsync({
+          idempotencyKey,
           athleteId,
           teamId: o.teamId,
           type: v.type as GoalType,
@@ -256,7 +262,7 @@ export function GoalCreateFlow({
           target: targetOf(v, o),
           dueDate: v.dueDate as IsoDate,
         });
-        toast.success(
+        notify.success(
           goal.status === "proposed"
             ? t("console.goals.toast.proposed", { title: goal.title })
             : t("console.goals.toast.created", { title: goal.title }),

@@ -32,7 +32,8 @@ import {
   RouteOverlayForm,
 } from "../drawer";
 import { filterToggle, KpiStrip, MetricKpi } from "../analytics";
-import { FilterSelect, ALL } from "../filters";
+import { ALL } from "../filters";
+import { TeamFilterSelect } from "../pickers";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatShortDate, formatTimeRange } from "../format";
 import { PageShell, useUrlView, ViewSegment } from "../layout";
@@ -40,6 +41,7 @@ import { ToneChip } from "../tone-chip";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { useTrialLabels } from "./labels";
 import { TrialStageBoard } from "./trial-board";
+import { fieldHelp } from "../help/registry";
 
 /*
  * /teams/trials — the trial board (canvas): invite → attend → outcome (offer / waitlist /
@@ -130,13 +132,14 @@ export function TrialsView() {
       }
       filterCount={Number(team !== ALL) + Number(stage !== ALL)}
       filters={
-        <FilterSelect
+        <TeamFilterSelect
           allLabel={t("console.enrollment.trials.allTeams")}
           label={t("console.enrollment.trials.team")}
-          options={(board?.teams ?? []).map((x) => ({
+          teams={(board?.teams ?? []).map((x) => ({
             id: x.id,
-            label: x.name,
-            description: x.branchName,
+            name: x.name,
+            sportKey: x.sportKey,
+            group: x.branchName,
           }))}
           value={team}
           onChange={setTeam}
@@ -435,6 +438,7 @@ export function TrialCandidateRoute() {
                   <Button
                     className="min-h-11 sm:min-h-9"
                     isDisabled={c.status === "attended"}
+                    isPending={attend.isPending}
                     variant={c.status === "attended" ? "primary" : "secondary"}
                     onPress={() =>
                       void act(
@@ -448,6 +452,7 @@ export function TrialCandidateRoute() {
                   <Button
                     className="min-h-11 sm:min-h-9"
                     isDisabled={c.status === "no_show"}
+                    isPending={attend.isPending}
                     variant={c.status === "no_show" ? "danger" : "tertiary"}
                     onPress={() =>
                       void act(
@@ -621,6 +626,7 @@ const inviteFlow = (t: Translate) =>
           },
           {
             name: "source",
+            help: fieldHelp("trial", "source"),
             label: t("console.enrollment.trials.howHeard"),
             kind: "select",
             options: HEARD_FROM.map((x) => ({
@@ -793,6 +799,12 @@ const slotFlow = (t: Translate) =>
             kind: "select",
             required: true,
             options: d.teams.map((x) => ({ id: x.id, label: x.name })),
+            teams: d.teams.map((x) => ({
+              id: x.id,
+              name: x.name,
+              sportKey: x.sportKey,
+              group: x.branchName,
+            })),
           },
           {
             name: "startsAt",
@@ -813,6 +825,7 @@ const slotFlow = (t: Translate) =>
           },
           {
             name: "capacity",
+            help: fieldHelp("trialSession", "capacity"),
             label: t("console.enrollment.trials.places"),
             kind: "number",
             min: 1,

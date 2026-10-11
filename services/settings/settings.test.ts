@@ -151,6 +151,22 @@ describe("resolution and writes", () => {
         .rowVersion,
     ).toBe(4); // 12 → 14 → reset → 10
   });
+
+  it("tenantValues: each academy's own values, public keys only (identity, system jobs)", async () => {
+    const r = await settings.tenantValues({
+      tenantIds: [A.tenantId, B.tenantId],
+      keys: ["security.password.minLength", "security.session.maxAgeHours"],
+    });
+    const of = (t: string) => r.tenants.find((x) => x.tenantId === t)!.values;
+    expect(of(A.tenantId)["security.password.minLength"]).toBe(10);
+    expect(of(B.tenantId)["security.password.minLength"]).toBe(8);
+    expect(of(B.tenantId)["security.session.maxAgeHours"]).toBe(720);
+    expect(
+      await code(
+        settings.tenantValues({ tenantIds: [A.tenantId], keys: ["zztest.wps.employerId"] }),
+      ),
+    ).toBe("invalid_argument");
+  });
 });
 
 describe("platform scope and stricter-only clamps", () => {
@@ -263,6 +279,60 @@ describe("user scope", () => {
     expect(await entry(A.manager, "appearance.digits", "user")).toMatchObject({
       value: "arab",
       source: "tenant",
+    });
+  });
+});
+
+describe("tours (spec 053)", () => {
+  const seen = (version: number, outcome = "completed") => ({
+    v: 1,
+    seen: { "console.schedule": { version, outcome, at: "2026-10-10T09:00:00.000Z" } },
+  });
+
+  it("a person's Seen Records are theirs alone and default to nothing seen", async () => {
+    expect(await entry(A.owner, "tours.seen", "user")).toMatchObject({
+      value: { v: 1, seen: {} },
+      source: "default",
+    });
+    expect(await entry(A.owner, "tours.autoplay", "user")).toMatchObject({ value: true });
+    await put(A.owner, "user", "tours.seen", seen(1));
+    expect((await entry(A.owner, "tours.seen", "user")).value).toEqual(seen(1));
+    expect((await entry(A.manager, "tours.seen", "user")).value).toEqual({ v: 1, seen: {} });
+  });
+
+  it("refuses a malformed value, and tours are user-scope only", async () => {
+    for (const bad of [
+      "seen",
+      { v: 2, seen: {} },
+      { v: 1, seen: { a: { version: 0, outcome: "completed", at: "2026-10-10T09:00:00Z" } } },
+      { v: 1, seen: { a: { version: 1, outcome: "maybe", at: "2026-10-10T09:00:00Z" } } },
+      { v: 1, seen: { ["x".repeat(65)]: seen(1).seen["console.schedule"] } },
+    ])
+      expect(await code(put(A.owner, "user", "tours.seen", bad))).toBe("invalid_argument");
+    expect(await code(put(A.owner, "tenant", "tours.seen", seen(1)))).toBe("invalid_argument");
+    expect(await code(put(A.owner, "user", "tours.autoplay", "yes"))).toBe("invalid_argument");
+  });
+
+  it("a stale expectedVersion is aborted so the client can merge and retry", async () => {
+    const first = await put(A.manager, "user", "tours.seen", seen(1, "skipped"));
+    await put(A.manager, "user", "tours.seen", seen(1), { expectedVersion: first.rowVersion });
+    expect(
+      await code(
+        put(A.manager, "user", "tours.seen", seen(2), { expectedVersion: first.rowVersion }),
+      ),
+    ).toBe("aborted");
+  });
+
+  it("reset forgets every record and autoplay can be switched off", async () => {
+    await put(A.owner, "user", "tours.autoplay", false);
+    expect((await entry(A.owner, "tours.autoplay", "user")).value).toBe(false);
+    await settings.resetValue(
+      { idempotencyKey: idem(), scope: "user", key: "tours.seen" },
+      { authData: A.owner },
+    );
+    expect(await entry(A.owner, "tours.seen", "user")).toMatchObject({
+      value: { v: 1, seen: {} },
+      overridden: false,
     });
   });
 });

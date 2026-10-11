@@ -1,3 +1,4 @@
+import { ResourceKpis } from "@/components/platform";
 import { ApiError, isApiError, newIdempotencyKey } from "@academorix/api";
 import {
   useAdminDiscounts,
@@ -29,6 +30,7 @@ import {
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate, formatBps } from "../format";
 import { NoAccess, Pill, useCommerceCan, useCommerceLabels, useCommerceToasts } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 type Translate = ReturnType<typeof useT>;
 type Labels = ReturnType<typeof useCommerceLabels>;
@@ -191,6 +193,33 @@ export function DiscountsView() {
         title={t("console.commerce.discounts.title")}
       />
       {!manage.can ? <NoAccess what={t("console.commerce.discounts.noAccessWhat")} /> : null}
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.commerce.discounts.kpi.total"), value: (r) => r.length },
+          {
+            id: "active",
+            label: t("console.commerce.discounts.kpi.active"),
+            value: (r) => r.filter((x) => x.active).length,
+          },
+          {
+            id: "expired",
+            label: t("console.commerce.discounts.kpi.expired"),
+            warn: "warning",
+            value: (r) =>
+              r.filter(
+                (x) =>
+                  x.validUntil !== null && x.validUntil < new Date().toISOString().slice(0, 10),
+              ).length,
+          },
+          {
+            id: "redemptions",
+            label: t("console.commerce.discounts.kpi.redemptions"),
+            value: (r) => r.reduce((n, x) => n + x.redemptions, 0),
+          },
+        ]}
+        label={t("console.commerce.discounts.kpi.label")}
+        rows={discounts.rows}
+      />
       <ResourceTable
         ariaLabel={t("console.commerce.discounts.ariaLabel")}
         bulkActions={bulkActions}
@@ -336,6 +365,7 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
           },
           {
             name: "code",
+            help: fieldHelp("discount", "code"),
             label: t("console.commerce.discounts.field.code"),
             kind: "text",
             placeholder: t("console.commerce.discounts.field.codePlaceholder"),
@@ -381,6 +411,7 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
           },
           {
             name: "appliesTo",
+            help: fieldHelp("discount", "appliesTo"),
             label: t("console.commerce.discounts.col.appliesTo"),
             kind: "multiselect",
             required: true,
@@ -393,11 +424,13 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
           },
           {
             name: "validUntil",
+            help: fieldHelp("discount", "validUntil"),
             label: t("console.commerce.discounts.field.validUntil"),
             kind: "date",
           },
           {
             name: "maxRedemptions",
+            help: fieldHelp("discount", "maxRedemptions"),
             label: t("console.commerce.discounts.field.maxRedemptions"),
             kind: "number",
             min: 1,
@@ -405,6 +438,7 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
           },
           {
             name: "perPayerLimit",
+            help: fieldHelp("discount", "perPayerLimit"),
             label: t("console.commerce.discounts.field.perFamily"),
             kind: "number",
             min: 1,
@@ -412,6 +446,7 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
           },
           {
             name: "minSubtotalMinor",
+            help: fieldHelp("discount", "minSubtotal"),
             label: t("console.commerce.discounts.field.minSpend"),
             kind: "money",
             currency: v.currency ?? d.currency,

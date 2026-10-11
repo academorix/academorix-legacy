@@ -1,14 +1,22 @@
 import { tenantLabelOverrides, type Digits } from "@academorix/i18n";
 import {
-  ACADEMORIX_CATALOGS,
   ACADEMORIX_LOCALES,
   type AcademorixLocale,
   type AcademorixMessageKey,
 } from "@academorix/i18n/definitions";
+import en from "@academorix/i18n/locales/en.json";
 import { createI18nHooks, I18nOverrides, I18nProvider } from "@academorix/i18n/react";
 import { useScopeLevels } from "@academorix/tenancy";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { setFormatLocale } from "@/components/dashboard/datetime";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { I18nProvider as AriaI18nProvider } from "react-aria-components";
 
 /*
@@ -45,6 +53,17 @@ const warnMissing = import.meta.env.DEV
 
 export const { useI18n, useT, T } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
 
+type Catalogs = Record<string, Record<string, string>>;
+
+/*
+ * English ships in the entry chunk (the source catalog and every key's fallback); the other
+ * catalogs (≈1 MB each) load on demand, so the first load doesn't carry every language.
+ */
+const LOADERS: Record<string, () => Promise<Record<string, string>>> = {
+  ar: () => import("@academorix/i18n/locales/ar.json").then((m) => m.default),
+  ru: () => import("@academorix/i18n/locales/ru.json").then((m) => m.default),
+};
+
 const DigitsContext = createContext<{ digits: Digits; setDigits: (d: Digits) => void }>({
   digits: "latn",
   setDigits: () => undefined,
@@ -68,6 +87,24 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
     write(LOCALE_KEY, next);
     setLocaleState(next);
   }, []);
+  const [catalogs, setCatalogs] = useState<Catalogs>({ en });
+  const needed = ACADEMORIX_LOCALES.get(locale).catalog;
+  useEffect(() => {
+    if (catalogs[needed] || !LOADERS[needed]) return;
+    let live = true;
+    LOADERS[needed]()
+      .then((c) => live && setCatalogs((prev) => ({ ...prev, [needed]: c })))
+      // Offline / chunk gone: stay on the English fallback rather than a blank console.
+      .catch(() => live && setCatalogs((prev) => ({ ...prev, [needed]: {} })));
+    return () => {
+      live = false;
+    };
+  }, [needed, catalogs]);
+  // Keep showing the last ready language while the next one loads (no English flash).
+  const [shown, setShown] = useState<AcademorixLocale | null>(null);
+  const ready = Boolean(catalogs[needed]) || !LOADERS[needed];
+  if (ready && shown !== locale) setShown(locale); // derived state, updated during render
+  const activeLocale = ready ? locale : shown;
   const digitsValue = useMemo(
     () => ({
       digits,
@@ -78,13 +115,15 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
     }),
     [digits],
   );
+  // First paint in a language still loading: wait (index.html already set lang / dir).
+  if (!activeLocale) return null;
   return (
     <DigitsContext.Provider value={digitsValue}>
       <I18nProvider
         syncDocument
-        catalogs={ACADEMORIX_CATALOGS}
+        catalogs={catalogs}
         digits={digits}
-        locale={locale}
+        locale={activeLocale}
         locales={ACADEMORIX_LOCALES}
         onLocaleChange={setLocale}
         onMissing={warnMissing}

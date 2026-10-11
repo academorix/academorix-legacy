@@ -236,9 +236,9 @@ function BoardEditor({
   onReload(): void;
   latestVersion(): Promise<number | null>;
 }) {
-  const discardSpec = useDiscardSpec();
   // `t` names tools and tokens throughout this file, so the translator is `tr`.
   const tr = useT();
+  const discardSpec = useDiscardSpec();
   const readOnly = !board.canEdit;
   const config = sport(board.sportKey).studio;
   const [history, setHistory] = useState<BoardHistory>(() => createHistory(board.content));

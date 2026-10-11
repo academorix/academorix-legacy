@@ -558,6 +558,7 @@ export function RegionRoute() {
                       {manage ? (
                         <Button
                           className="min-h-11 sm:min-h-9"
+                          isPending={move.isPending}
                           size="sm"
                           variant="tertiary"
                           onPress={() => void moveBranch(b.scopeId, false)}

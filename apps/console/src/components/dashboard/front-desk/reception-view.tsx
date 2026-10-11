@@ -260,6 +260,7 @@ function SessionCard({
             <ArrivalPill state={a.state} />
             {s.canCheckIn && a.state === "expected" ? (
               <Button
+                isPending={checkIn.isPending}
                 size="sm"
                 variant="tertiary"
                 onPress={() => void mark([a.athleteId], "arrived")}
@@ -269,6 +270,7 @@ function SessionCard({
             ) : null}
             {s.canCheckIn && (a.state === "expected" || a.state === "arrived") ? (
               <Button
+                isPending={checkIn.isPending}
                 size="sm"
                 variant="secondary"
                 onPress={() => void mark([a.athleteId], "checked_in")}
@@ -372,7 +374,12 @@ function WalkIns({
             {m.todaySession ? <ArrivalPill state={m.todaySession.state} /> : null}
             {canCheckInFor(m) &&
             (m.todaySession?.state === "expected" || m.todaySession?.state === "arrived") ? (
-              <Button size="sm" variant="secondary" onPress={() => void doCheckIn(m)}>
+              <Button
+                isPending={checkIn.isPending}
+                size="sm"
+                variant="secondary"
+                onPress={() => void doCheckIn(m)}
+              >
                 {t("console.rest.reception.checkIn")}
               </Button>
             ) : null}

@@ -1,4 +1,3 @@
-import { useT } from "@/lib/i18n";
 import type { AdminTeamRow } from "@academorix/api";
 import { useTenantContext } from "@academorix/api/react";
 import { sport } from "@academorix/domain";
@@ -7,6 +6,8 @@ import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import {
   GatedButton,
@@ -18,11 +19,14 @@ import {
   type BulkAction,
   type ResourceColumn,
 } from "./crud";
+import { useOpenRecord } from "@/components/platform/records/use-open-record";
+
 import { SummariseChip, useAssistantContext } from "./assistant";
 import { useConsoleList, type TeamRecord } from "./refine";
 import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./format";
 import { LEVEL_KEY } from "./labels";
 import { SportTag } from "./programme";
+import { ResourceKpis } from "@/components/platform";
 
 type TeamForm = {
   name: string;
@@ -114,7 +118,6 @@ function TeamSummarise({ id, name }: { id: string; name: string }) {
 }
 
 export function TeamsView() {
-  const bulk = useBulk();
   const t = useT();
   const list = useConsoleList<TeamRecord>("teams");
   const overlay = useTenantContext().data?.tenant.sports;
@@ -124,9 +127,10 @@ export function TeamsView() {
     module: "M3",
     list,
   });
-  const [openId, setOpenId] = useState<string | null>(null);
+  // `?open=<team id>` opens a team's drawer (record links, ⌘K, QR codes).
+  const [, setOpenId, selected] = useOpenRecord(teams.rows, (r) => r.team.id);
   const navigate = useNavigate();
-  const selected = teams.rows?.find((r) => r.team.id === openId) ?? null;
+  const bulk = useBulk();
 
   const rows = teams.rows ?? [];
   const sports = [...new Set(rows.map((r) => r.team.sportKey))];
@@ -223,21 +227,55 @@ export function TeamsView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={teams.rows?.length}
-        description={t("console.teams.squadsAndClassesThisSeason")}
+        description={t("console.teams.description")}
         module="M3"
         primary={{
-          label: t("console.teams.addTeam"),
+          label: t("console.teams.new"),
           module: "M3",
           onPress: () => void navigate("/teams/new"),
         }}
         status="live"
-        title={t("console.analytics.coach.teams")}
+        title={t("console.teams.title")}
+      />
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.teams.kpi.total"), value: (r) => r.length },
+          {
+            id: "active",
+            label: t("console.teams.kpi.active"),
+            value: (r) => r.filter((x) => x.team.status !== "archived").length,
+          },
+          {
+            id: "full",
+            label: t("console.teams.kpi.full"),
+            value: (r) =>
+              r.filter((x) => x.team.capacity !== null && x.athleteCount >= x.team.capacity).length,
+          },
+          {
+            id: "noCoach",
+            label: t("console.teams.kpi.noCoach"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.team.status !== "archived" && !x.headCoach).length,
+          },
+        ]}
+        label={t("console.teams.kpi.label")}
+        rows={teams.rows}
       />
       <ResourceTable
-        ariaLabel={t("console.analytics.coach.teams")}
+        ariaLabel={t("console.teams.title")}
         bulkActions={bulk}
         columns={columns}
         csvFilename="teams"
+        empty={{
+          title: t("console.empty.teams.title"),
+          description: t("console.empty.teams.body"),
+          illustration: "empty-schedule",
+          action: (
+            <Button size="sm" onPress={() => void navigate("/teams/new")}>
+              {t("console.empty.teams.action")}
+            </Button>
+          ),
+        }}
         filters={[
           {
             id: "sport",
@@ -254,6 +292,7 @@ export function TeamsView() {
             match: (r, v) => r.branchName === v,
           },
         ]}
+        displayId={(r) => r.team.id}
         getRowId={(r) => r.team.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={teams}
@@ -330,6 +369,7 @@ export function TeamsView() {
               ),
             },
           ]}
+          record={{ type: "team", id: selected.team.id, history: "team" }}
           subtitle={`${selected.team.ageGroup} · ${selected.branchName}`}
           title={selected.team.name}
           onOpenChange={(o) => !o && setOpenId(null)}

@@ -13,6 +13,7 @@ import { notify } from "@/components/platform/notify";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { LEVEL_KEY } from "../labels";
 import { isBranch } from "../tenancy/scope-picker";
+import { fieldHelp } from "../help/registry";
 
 /*
  * Teams → New team (`/teams/new`): a real `saveTeam` (no `teamId` = a new team node under the
@@ -95,6 +96,7 @@ const teamFlow = (t: Translate) =>
           },
           {
             name: "level",
+            help: fieldHelp("newTeam", "level"),
             label: t("console.care.safety.settings.level"),
             kind: "select",
             required: true,
@@ -117,6 +119,7 @@ const teamFlow = (t: Translate) =>
           },
           {
             name: "seasonId",
+            help: fieldHelp("newTeam", "season"),
             label: t("console.athletes.rosters.season"),
             kind: "select",
             options: [
@@ -128,6 +131,7 @@ const teamFlow = (t: Translate) =>
           },
           {
             name: "headCoachStaffId",
+            help: fieldHelp("newTeam", "headCoach"),
             label: t("console.onb.staff.role.head_coach"),
             kind: "select",
             options: [

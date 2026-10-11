@@ -1,5 +1,5 @@
 import { ChevronRight, CircleInfo } from "@gravity-ui/icons";
-import { Button, Card, Chip } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { useOne, useUpdate, type HttpError } from "@refinedev/core";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -12,6 +12,7 @@ import { ConfirmDialog } from "../crud/confirm-dialog";
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
 import { useDiscardSpec } from "../drawer";
+import { TitleWithHelp } from "../help/page-help";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -38,7 +39,9 @@ export function SettingsPage({
       <title>{t("console.settings.kit.documentTitle", { title })}</title>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="type-h2">{title}</h1>
+          <TitleWithHelp>
+            <h1 className="type-h2">{title}</h1>
+          </TitleWithHelp>
           {description ? <p className="type-small mt-1 text-muted">{description}</p> : null}
         </div>
         {actions}
@@ -75,24 +78,6 @@ export function SettingsCard({
         <div className={flush ? "border-t border-separator" : "px-4 pb-4 sm:px-5"}>{children}</div>
       ) : null}
     </Card>
-  );
-}
-
-/**
- * A section that isn't built yet: the honest state, in place of controls that save values
- * nothing reads. Never shows sample data.
- */
-export function ComingSoonCard({ title, children }: { title: string; children?: ReactNode }) {
-  const t = useT();
-  return (
-    <SettingsCard title={title}>
-      <div className="flex items-start gap-3" data-testid="settings-coming-soon">
-        <Chip size="sm" variant="soft">
-          <Chip.Label>{t("common.comingSoon")}</Chip.Label>
-        </Chip>
-        {children ? <p className="type-small min-w-0 flex-1 text-muted">{children}</p> : null}
-      </div>
-    </SettingsCard>
   );
 }
 
@@ -217,8 +202,8 @@ export function ContextualSaveBar({
   onDiscard: () => void;
   onSave: () => void;
 }) {
-  const discardSpec = useDiscardSpec();
   const t = useT();
+  const discardSpec = useDiscardSpec();
   const proceeding = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -302,6 +287,8 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
   return {
     loaded: Boolean(result) || !key,
     isError: query.isError,
+    error: query.error,
+    refetch: () => void query.refetch(),
     values,
     baseline,
     dirty,

@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform";
 import type {
   CompetitionDetail,
   FixtureDetail,
@@ -26,7 +27,7 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { ArrowUpRightFromSquare, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, Input, TextField, toast } from "@heroui/react";
+import { Button, Card, Chip, Input, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -44,7 +45,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { ALL, FilterSelect } from "../filters";
 import { formatDate, formatTime } from "../format";
 import { PageShell, PageTabs, ViewSegment } from "../layout";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { DetailSkeleton, EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "../development/kit";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { useT } from "@/lib/i18n";
@@ -247,7 +248,7 @@ export function CompetitionDetailRoute() {
           cancelLabel={t("console.rest.common.close")}
           title={t("console.rest.competition.col.competition")}
         >
-          <RowsSkeleton label={t("console.rest.competition.loadingOne")} rows={8} />
+          <DetailSkeleton label={t("console.rest.competition.loadingOne")} rows={8} />
         </ResourceDrawer>
       ) : (
         <CompetitionDetailBody d={q.data} />
@@ -814,7 +815,7 @@ export function FixtureDetailRoute() {
           cancelLabel={t("console.rest.common.close")}
           title={t("console.rest.competition.fixture")}
         >
-          <RowsSkeleton label={t("console.rest.competition.loadingFixture")} rows={6} />
+          <DetailSkeleton label={t("console.rest.competition.loadingFixture")} rows={6} />
         </ResourceDrawer>
       ) : (
         <FixtureBody key={`${q.data.id}:${q.data.version}`} f={q.data} />
@@ -935,7 +936,7 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
           .map(([athleteId, v]) => ({ athleteId: athleteId as Id<"athlete">, count: Number(v) })),
       });
       setSaved(snapshot);
-      toast.success(t("console.rest.competition.saved"), {
+      notify.success(t("console.rest.competition.saved"), {
         description: out.personalBests.length
           ? t("console.rest.competition.savedPbs", { count: out.personalBests.length })
           : t("console.rest.competition.savedHint"),
@@ -1516,9 +1517,10 @@ export function CompetitionCreateRoute() {
     <CreateFlow
       data={data}
       flow={competitionFlow}
-      onSubmit={async (v: CompetitionValues) => {
+      onSubmit={async (v: CompetitionValues, { idempotencyKey }) => {
         const first = new Date(v.firstFixtureAt!).toISOString();
         const d = await create.mutateAsync({
+          idempotencyKey,
           name: v.name,
           format: v.format as CompetitionFormat,
           sportKey: v.sportKey as SportKey,
@@ -1542,7 +1544,7 @@ export function CompetitionCreateRoute() {
           durationMin: v.durationMin ?? 90,
           venue: v.venue,
         });
-        toast.success(t("console.rest.competition.created", { name: d.competition.name }), {
+        notify.success(t("console.rest.competition.created", { name: d.competition.name }), {
           description: t("console.rest.competition.createdHint", {
             count: d.competition.fixtures,
           }),

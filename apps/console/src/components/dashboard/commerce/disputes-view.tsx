@@ -1,3 +1,4 @@
+import { ResourceKpis } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 import type { DisputeView } from "@academorix/api";
 import {
@@ -206,6 +207,35 @@ export function DisputesView() {
         module="M6"
         status="live"
         title={t("console.commerce.disputes.title")}
+      />
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.commerce.disputes.kpi.total"), value: (r) => r.length },
+          {
+            id: "needsResponse",
+            label: t("console.commerce.disputes.kpi.needsResponse"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.status === "needs_response").length,
+          },
+          {
+            id: "overdue",
+            label: t("console.commerce.disputes.kpi.overdue"),
+            warn: "danger",
+            value: (r) => r.filter((x) => x.deadline.overdue).length,
+          },
+          {
+            id: "underReview",
+            label: t("console.commerce.disputes.kpi.underReview"),
+            value: (r) => r.filter((x) => x.status === "under_review").length,
+          },
+          {
+            id: "won",
+            label: t("console.commerce.disputes.kpi.won"),
+            value: (r) => r.filter((x) => x.status === "won").length,
+          },
+        ]}
+        label={t("console.commerce.disputes.kpi.label")}
+        rows={disputes.rows}
       />
       <ResourceTable
         ariaLabel={t("console.commerce.disputes.title")}

@@ -1,9 +1,9 @@
-import { useT } from "@/lib/i18n";
 import { Pencil } from "@gravity-ui/icons";
 import { Button, Popover } from "@heroui/react";
 import { useCan } from "@refinedev/core";
 import { useState, type ReactNode } from "react";
 
+import { useT } from "@/lib/i18n";
 import { Field, validateField } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
 import { describeError } from "../refine/http-error";
@@ -42,7 +42,7 @@ export function InlineEdit({
   if (!onSave || !can.data?.can) return <>{children}</>;
 
   const save = async () => {
-    const msg = validateField(field, { [field.name]: draft } as FormValues);
+    const msg = validateField(field, { [field.name]: draft } as FormValues, t);
     if (msg) return setError(msg);
     setBusy(true);
     try {
@@ -102,10 +102,10 @@ export function InlineEdit({
             />
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="tertiary" onPress={() => setOpen(false)}>
-                {t("console.onb.banner.cancel")}
+                {t("console.form.cancel")}
               </Button>
               <Button isPending={busy} size="sm" type="submit">
-                {t("console.athletes.rosters.save")}
+                {t("console.form.save")}
               </Button>
             </div>
           </form>

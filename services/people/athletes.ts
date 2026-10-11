@@ -1,9 +1,13 @@
 import {
+  acceptedBirthRange,
   ageOn,
   checkAthleteStatusChange,
   OPEN_TRANSFER_STATUSES,
   statusAfter,
   validateAthleteDraft,
+  formatDisplayId,
+  importDisplayIds,
+  parseDisplayId,
   validateAthleteImport,
   type AthleteDraft,
   type AthleteStatus,
@@ -20,6 +24,7 @@ import {
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { activity } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
@@ -137,6 +142,16 @@ export const listAthletes = api(
         throw APIError.invalidArgument("limit is 1–100");
       const limit = pageLimit(req.limit);
       const cursor = decodeCursor(req.cursor);
+      // A display id typed into search (ATH-000123) finds that athlete.
+      const typed = parseDisplayId(req.q ?? "");
+      const byRef =
+        typed?.type === "athlete"
+          ? ((
+              await activity.lookupRecordRefs({
+                displayIds: [formatDisplayId("athlete", typed.seq)],
+              })
+            ).refs[0]?.publicId ?? null)
+          : null;
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const status = req.status ?? "not_archived";
@@ -168,6 +183,7 @@ export const listAthletes = api(
           .filter(
             (r) =>
               !needle ||
+              r.athlete.id === byRef ||
               `${r.athlete.firstName} ${r.athlete.lastName}`.toLowerCase().includes(needle) ||
               r.guardians.some((g) => g.name.toLowerCase().includes(needle)),
           )
@@ -526,6 +542,7 @@ export async function placeChild(
       rejectedBy: null,
       rejectedAt: null,
       rejectionReason: null,
+      archivedAt: null,
       updatedAt: now,
     });
   const enrollment = input.team
@@ -1033,7 +1050,14 @@ export const importAthletes = api(
         { tenant: a.tenantID, op: "importAthletes", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const report = await withTenant(orm, a, (em) => importReport(em, req.csv));
+          // Rows exported with their display id (ATH-000123) are athletes already here.
+          const ids = importDisplayIds(req.csv);
+          const known = new Set(
+            ids.length
+              ? (await activity.lookupRecordRefs({ displayIds: ids })).refs.map((r) => r.displayId)
+              : [],
+          );
+          const report = await withTenant(orm, a, (em) => importReport(em, req.csv, known));
           if (req.dryRun) return { report: reportWire(report), dryRun: true, created: [] };
           if (report.fileErrors.length) throw APIError.failedPrecondition(report.fileErrors[0]!);
           // All or nothing against the plan: refuse the file before its first row is created.
@@ -1105,7 +1129,11 @@ export const importAthletes = api(
 );
 
 /** The dry-run report: the domain's validation over the academy's teams and athletes, plus age. */
-async function importReport(em: EntityManager, csv: string) {
+async function importReport(
+  em: EntityManager,
+  csv: string,
+  existingDisplayIds: ReadonlySet<string>,
+) {
   const teams = await em.find(
     TeamRefRow,
     { status: "active", seasonStatus: { $nin: ["closed", "archived"] } },
@@ -1134,22 +1162,53 @@ async function importReport(em: EntityManager, csv: string) {
       lastName: x.lastName,
       dateOfBirth: x.dateOfBirth,
     })),
+    existingDisplayIds,
     today: today(),
   });
   const byId = new Map(teams.map((t) => [t.id as string, t]));
   const rows = report.rows.map((r) => {
     if (!r.row?.teamId) return r;
     const team = byId.get(r.row.teamId)!;
-    const age = eligibilityFor({ dateOfBirth: r.row.dateOfBirth }, team, []).checks.find(
+    const dob = r.row.dateOfBirth;
+    const age = eligibilityFor({ dateOfBirth: dob }, team, []).checks.find(
       (c) => c.key === "age" && c.state === "fail",
     );
-    return age
-      ? {
-          ...r,
-          row: null,
-          errors: [{ field: "date_of_birth", message: `${team.name}: ${age.detail}` }],
-        }
-      : r;
+    if (!age) return r;
+    const range = team.ageRule ? acceptedBirthRange(team.ageRule) : null;
+    // The nearest fit: same sport, still open, and the date of birth passes its age check.
+    const fit = teams.find(
+      (t) =>
+        t.id !== team.id &&
+        t.sportKey === team.sportKey &&
+        active.filter((e) => e.teamId === t.id).length < t.capacity &&
+        !eligibilityFor({ dateOfBirth: dob }, t, []).checks.some(
+          (c) => c.key === "age" && c.state === "fail",
+        ),
+    );
+    const base = `${team.name}: ${age.detail}`;
+    return {
+      ...r,
+      row: null,
+      errors: [
+        {
+          field: "date_of_birth",
+          message: range
+            ? `${base}. ${team.name} accepts births from ${range.from} to ${range.to}${fit ? ` — ${fit.name} fits ${dob}` : ""}`
+            : base,
+          ...(range
+            ? {
+                code: "import.ageRange",
+                params: {
+                  team: team.name,
+                  from: range.from,
+                  to: range.to,
+                  ...(fit ? { suggestedTeam: fit.name } : {}),
+                },
+              }
+            : {}),
+        },
+      ],
+    };
   });
   const valid = rows.filter((r) => r.row).length;
   return { ...report, rows, valid, invalid: rows.length - valid };

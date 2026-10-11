@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform";
 import type {
   PathwayBoard,
   ProspectView,
@@ -41,7 +42,8 @@ import {
   Plus,
   StarFill,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, Switch, toast } from "@heroui/react";
+import { Button, Card, Chip } from "@heroui/react";
+import { ToolbarToggle } from "@/components/platform";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -226,12 +228,9 @@ function Board({ board }: { board: PathwayBoard }) {
       </ol>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="type-heading-sm">{t("console.development.pathways.candidates")}</h2>
-        <Switch isSelected={onlyEligible} onChange={setOnlyEligible}>
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content>{t("console.development.pathways.onlyEligible")}</Switch.Content>
-        </Switch>
+        <ToolbarToggle isSelected={onlyEligible} onChange={setOnlyEligible}>
+          {t("console.development.pathways.onlyEligible")}
+        </ToolbarToggle>
       </div>
       {rows.length === 0 ? (
         <Card>
@@ -319,7 +318,7 @@ function CandidateRow({
                 void recommend
                   .mutateAsync({ pathwayId, athleteId: c.athleteId, recommended: !c.recommended })
                   .catch((e: unknown) =>
-                    toast.danger(
+                    notify.danger(
                       e instanceof Error ? e.message : t("console.development.pathways.saveFailed"),
                     ),
                   )
@@ -441,15 +440,16 @@ export function PromoteRoute() {
           ? `${candidate.athleteName} · ${candidate.fromStage.label} → ${candidate.toStage.label}`
           : undefined
       }
-      onSubmit={async (v: PromoteValues) => {
+      onSubmit={async (v: PromoteValues, { idempotencyKey }) => {
         await promote.mutateAsync({
+          idempotencyKey,
           pathwayId: pathwayId as Id<"pathway">,
           athleteId: athleteId as Id<"athlete">,
           toTeamId: v.toTeamId as Id<"team">,
           effectiveOn: v.effectiveOn!,
           overrideReason: v.overrideReason.trim() || undefined,
         });
-        toast.success(
+        notify.success(
           candidate
             ? t("console.development.pathways.transferOpened", { name: candidate.athleteName })
             : t("console.development.pathways.transferOpenedGeneric"),
@@ -608,6 +608,16 @@ function ProspectsTable({
         ariaLabel={t("console.development.pathways.prospects")}
         columns={columns}
         csvFilename="prospects"
+        empty={{
+          title: t("console.empty.prospects.title"),
+          description: t("console.empty.prospects.body"),
+          pictogram: "athlete",
+          action: o.can.write ? (
+            <Button size="sm" onPress={() => navigate("prospects/new")}>
+              {t("console.empty.prospects.action")}
+            </Button>
+          ) : undefined,
+        }}
         getRowId={(r) => r.id}
         resource={resource}
         selectable={false}
@@ -743,13 +753,14 @@ function WatchListCard({
                   name: e.subject.name,
                   list: w.name,
                 })}
+                isPending={set.isPending}
                 size="sm"
                 variant="ghost"
                 onPress={() =>
                   void set
                     .mutateAsync({ watchListId: w.id, subject: e.subject.subject, on: false })
                     .catch((err: unknown) =>
-                      toast.danger(
+                      notify.danger(
                         err instanceof Error
                           ? err.message
                           : t("console.development.pathways.saveFailed"),
@@ -922,14 +933,14 @@ export function ScoutingNoteRoute() {
     <CreateFlow
       data={data}
       flow={noteFlow}
-      onSubmit={async (v: NoteValues) => {
+      onSubmit={async (v: NoteValues, { idempotencyKey }) => {
         const [kind, id] = (v.subject ?? "").split(":");
         const subject: ScoutingSubject =
           kind === "athlete"
             ? { kind: "athlete", athleteId: id as Id<"athlete"> }
             : { kind: "prospect", prospectId: id as Id<"prospect"> };
-        await add.mutateAsync({ subject, ...toScoutingNote(v) });
-        toast.success(t("console.development.pathways.noteSaved"));
+        await add.mutateAsync({ idempotencyKey, subject, ...toScoutingNote(v) });
+        notify.success(t("console.development.pathways.noteSaved"));
         return { to: "/development/pathways?tab=scouting" };
       }}
     />
@@ -1043,8 +1054,9 @@ export function ProspectCreateRoute() {
     <CreateFlow
       data={data}
       flow={prospectFlow}
-      onSubmit={async (v: ProspectValues) => {
+      onSubmit={async (v: ProspectValues, { idempotencyKey }) => {
         const p = await save.mutateAsync({
+          idempotencyKey,
           firstName: v.firstName,
           lastName: v.lastName,
           birthYear: v.birthYear ? Number(v.birthYear) : null,
@@ -1054,7 +1066,7 @@ export function ProspectCreateRoute() {
           contactName: v.contactName || null,
           contactEmail: v.contactEmail || null,
         });
-        toast.success(
+        notify.success(
           t("console.development.pathways.prospectAdded", { name: `${p.firstName} ${p.lastName}` }),
         );
         return { to: "/development/pathways?tab=scouting" };
@@ -1128,12 +1140,13 @@ export function TrialInviteRoute() {
       data={data}
       flow={inviteFlow}
       subtitle={data?.name}
-      onSubmit={async (v: InviteValues) => {
+      onSubmit={async (v: InviteValues, { idempotencyKey }) => {
         const out = await invite.mutateAsync({
+          idempotencyKey,
           prospectId: prospectId as Id<"prospect">,
           trialOn: v.trialOn,
         });
-        toast.success(t("console.development.pathways.invitedToast", { name: out.firstName }), {
+        notify.success(t("console.development.pathways.invitedToast", { name: out.firstName }), {
           description: out.invite?.leadHref
             ? t("console.development.pathways.leadCreated")
             : undefined,

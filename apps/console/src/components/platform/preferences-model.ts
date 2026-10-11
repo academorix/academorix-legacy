@@ -60,6 +60,11 @@ export function sanitizePreferences(raw: unknown): Preferences {
   return out;
 }
 
+/** Whether the sidebar shows expanded: `auto` folds it to the icon rail below 1280px. */
+export function resolveSidebarOpen(mode: SidebarMode, isWide: boolean): boolean {
+  return mode === "expanded" || (mode === "auto" && isWide);
+}
+
 /** The server's user-scope entries → a partial preference set (unknown values dropped). */
 export function fromEntries(entries: readonly Pick<EffectiveSettingEntry, "key" | "value">[]) {
   const raw: Record<string, unknown> = {};

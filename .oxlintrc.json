@@ -79,7 +79,13 @@
   "overrides": [
     {
       // Scripts, CLIs and config files talk to the terminal.
-      "files": ["**/scripts/**", "**/*.config.{js,mjs,cjs,ts}", "**/seed/**", "ci/**"],
+      "files": [
+        "**/scripts/**",
+        "**/*.config.{js,mjs,cjs,ts}",
+        "**/seed/**",
+        "ci/**",
+        "tools/ci/**"
+      ],
       "rules": { "no-console": "off" }
     },
     {

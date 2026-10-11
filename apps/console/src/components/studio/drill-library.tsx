@@ -506,6 +506,7 @@ export function DrillLibraryRoute() {
                       </Button>
                     )}
                     <Button
+                      isPending={archive.isPending}
                       size="sm"
                       variant="danger-soft"
                       onPress={() =>

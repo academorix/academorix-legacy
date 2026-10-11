@@ -1,7 +1,7 @@
 import type { Id } from "@academorix/domain";
 import { Calendar, MapPin, Plus } from "@gravity-ui/icons";
 import { useAgenda, type AgendaView, type UseAgendaReturn } from "@heroui-pro/react/agenda";
-import { Button, Label, Switch } from "@heroui/react";
+import { Button } from "@heroui/react";
 import {
   type CalendarDate,
   CalendarDateTime,
@@ -12,10 +12,12 @@ import {
 import { useCallback, useMemo, useRef, useState, type SetStateAction } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { ToolbarToggle } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 
 import { useMediaQuery } from "../crud/use-media-query";
 import { ALL, FilterSelect } from "../filters";
+import { TeamFilterSelect } from "../pickers";
 import { DateNav, PageShell, ViewSwitcher, type ViewOption } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { AgendaBoard, colorOf, toAgendaEvents } from "./agenda-board";
@@ -278,7 +280,7 @@ export function SchedulePage() {
 
   const teamOptions = (data?.teams ?? [])
     .filter((tm) => branch === ALL || tm.branchScopeId === branch)
-    .map((tm) => ({ id: tm.id, label: tm.name }));
+    .map((tm) => ({ id: tm.id, name: tm.name, sportKey: tm.sportKey }));
   const coachOptions = (data?.coaches ?? []).map((c) => ({ id: c.staffId, label: c.name }));
   const venueOptions = (data?.resources ?? [])
     .filter((r) => r.kind !== "coach" && (branch === ALL || r.branchScopeId === branch))
@@ -322,11 +324,11 @@ export function SchedulePage() {
           setVenue(ALL);
         }}
       />
-      <FilterSelect
+      <TeamFilterSelect
         allLabel={t("console.ops.schedule.filter.allTeams")}
         className="w-full"
         label={t("console.ops.schedule.filter.team")}
-        options={teamOptions}
+        teams={teamOptions}
         value={team}
         onChange={setTeam}
       />
@@ -346,14 +348,9 @@ export function SchedulePage() {
         value={venue}
         onChange={setVenue}
       />
-      <Switch isSelected={showBusy} onChange={setShowBusy}>
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
-        <Switch.Content>
-          <Label className="text-sm">{t("console.ops.schedule.filter.coachAvailability")}</Label>
-        </Switch.Content>
-      </Switch>
+      <ToolbarToggle isSelected={showBusy} onChange={setShowBusy}>
+        {t("console.ops.schedule.filter.coachAvailability")}
+      </ToolbarToggle>
     </>
   );
 

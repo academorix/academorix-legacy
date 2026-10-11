@@ -12,7 +12,12 @@
  *                     outside any overlay
  *   ProgressTabs      per-step status tabs for stepped creates
  */
-export { DISCARD_SPEC, useOptionalOverlayLayer, useOverlayLayer, type OverlayLayer } from "./layer";
+export {
+  useDiscardSpec,
+  useOptionalOverlayLayer,
+  useOverlayLayer,
+  type OverlayLayer,
+} from "./layer";
 export { useLeaveGuard, type LeaveGuard } from "./leave-guard";
 export { OverlayForm, RouteOverlayForm } from "./overlay-form";
 export { OverlaySheet, type OverlaySheetProps } from "./overlay-sheet";
@@ -31,6 +36,6 @@ export {
   useRouteOverlay,
 } from "./route-overlay";
 export { OVERLAY_WIDTH, useOverlayPlacement, type OverlaySize } from "./sizes";
-export { StackedDrawer, StackedFocusSheet } from "./stacked";
+export { DrawerStack, StackedDrawer, StackedFocusSheet } from "./stacked";
 export { useOptionalStackedOverlay, useStackedOverlay } from "./stacked-context";
 export { whenOverlaysIdle } from "./transition-gate";

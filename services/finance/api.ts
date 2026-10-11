@@ -378,7 +378,7 @@ export const saveVendor = api(
 
 const STATUSES = ["submitted", "approved", "rejected", "paid"];
 
-async function presentExpenses(a: Caller, rows: Expense[]): Promise<ExpenseViewWire[]> {
+export async function presentExpenses(a: Caller, rows: Expense[]): Promise<ExpenseViewWire[]> {
   const d = await loadDirectory(rows.flatMap((e) => [e.submittedBy, e.decidedBy]));
   return read(a, async (em) => {
     const s = await loadSettings(em);

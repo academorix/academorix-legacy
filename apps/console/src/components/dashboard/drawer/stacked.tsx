@@ -61,3 +61,15 @@ export function StackedDrawer({ size = "md", ...rest }: StackedProps) {
 export function StackedFocusSheet(props: Omit<StackedProps, "size">) {
   return <Stacked size="full" {...props} />;
 }
+
+/**
+ * The DrawerStack (spec 056 §10): Athlete → Guardian → Edit guardian. Declare a layer inside
+ * any drawer, open it by id with `DrawerStack.use().setIsOpen(id, true)`. The layers below
+ * stay visible — scaled, shadowed, dimmed, inert; Esc / backdrop / Cancel close the top layer
+ * only (a dirty one asks first) and return to the layer beneath.
+ */
+export const DrawerStack = {
+  Drawer: StackedDrawer,
+  FocusSheet: StackedFocusSheet,
+  use: useStackedOverlay,
+};

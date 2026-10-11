@@ -33,6 +33,7 @@ import { PageShell, PageTabs } from "../layout";
 import { notify } from "@/components/platform/notify";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { TeamCombobox, type TeamPickerTeam } from "../pickers";
 import { BandChip, PickSelect, Sparkline, TrendMark } from "./kit";
 import { FromTo } from "../from-to";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
@@ -57,7 +58,9 @@ export function PerformanceView() {
     () =>
       (teams.data ?? []).map((r) => ({
         id: r.team.id,
-        label: `${r.team.name} · ${sport(r.team.sportKey).name}`,
+        name: r.team.name,
+        sportKey: r.team.sportKey,
+        ageGroup: r.team.ageGroup,
       })),
     [teams.data],
   );
@@ -87,11 +90,13 @@ export function PerformanceView() {
     >
       <div className="space-y-5">
         <div className="flex flex-wrap items-end gap-3">
-          <PickSelect
+          <TeamCombobox
+            className="w-full sm:w-60"
+            clearable={false}
             label={t("console.development.performance.team")}
-            options={teamOptions}
+            teams={teamOptions}
             value={teamId}
-            onChange={(v) => set({ team: v })}
+            onChange={(v) => v && set({ team: v })}
           />
         </div>
         <PageTabs
@@ -643,6 +648,7 @@ function SuggestionRow({ s }: { s: PbSuggestionView }) {
             </TextField>
             <Button
               isDisabled={!note.trim()}
+              isPending={decide.isPending}
               size="sm"
               variant="danger-soft"
               onPress={() => void run("reject")}
@@ -761,7 +767,7 @@ type RecordValues = {
 };
 
 interface RecordData {
-  teams: readonly { id: string; label: string }[];
+  teams: readonly TeamPickerTeam[];
   today: string;
 }
 
@@ -820,7 +826,8 @@ function useRecordFlow() {
                 name: "teamId",
                 label: tr("console.development.performance.team"),
                 required: true,
-                options: d.teams.map((t) => ({ id: t.id, label: t.label })),
+                options: d.teams.map((t) => ({ id: t.id, label: t.name })),
+                teams: d.teams,
               },
               {
                 kind: "date",
@@ -978,7 +985,9 @@ export function RecordResultsRoute() {
     if (!teams.data) return undefined;
     const list = teams.data.map((r) => ({
       id: r.team.id,
-      label: `${r.team.name} · ${sport(r.team.sportKey).name}`,
+      name: r.team.name,
+      sportKey: r.team.sportKey,
+      ageGroup: r.team.ageGroup,
     }));
     return {
       teams: preset

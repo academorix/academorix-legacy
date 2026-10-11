@@ -347,6 +347,11 @@ function IssuedTable({ rows }: { rows: readonly AwardView[] }) {
       ariaLabel={t("console.development.awards.issuedAwards")}
       columns={columns}
       csvFilename="awards"
+      empty={{
+        title: t("console.empty.awards.title"),
+        description: t("console.empty.awards.body"),
+        illustration: "pennant-win",
+      }}
       getRowId={(r) => r.id}
       resource={resource}
       selectable={false}
@@ -567,9 +572,10 @@ export function IssueAwardRoute() {
     <CreateFlow
       data={data}
       flow={issueFlow}
-      onSubmit={async (v: AwardIssueValues) => {
+      onSubmit={async (v: AwardIssueValues, { idempotencyKey }) => {
         const t = data!.templates.find((x) => x.id === v.templateId);
         const a = await issue.mutateAsync({
+          idempotencyKey,
           templateId: v.templateId as Id<"awardTemplate">,
           athleteId: v.athleteId as Id<"athlete">,
           level: t?.levels.length ? v.level : null,
@@ -714,8 +720,9 @@ export function AwardTemplateCreateRoute() {
     <CreateFlow
       data={null}
       flow={templateFlow}
-      onSubmit={async (v: TemplateValues) => {
+      onSubmit={async (v: TemplateValues, { idempotencyKey }) => {
         const t = await save.mutateAsync({
+          idempotencyKey,
           kind: (v.kind ?? "custom") as AwardKind,
           name: v.name,
           description: v.description,

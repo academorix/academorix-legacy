@@ -250,9 +250,10 @@ export function GoalCreateFlow({
       flow={flow}
       mode={{ kind: "stacked", id: "goal-create" }}
       subtitle={<bdi dir="auto">{athleteName}</bdi>}
-      onSubmit={async (v) => {
+      onSubmit={async (v, { idempotencyKey }) => {
         if (!o) return;
         const goal = await create.mutateAsync({
+          idempotencyKey,
           athleteId,
           teamId: o.teamId,
           type: v.type as GoalType,

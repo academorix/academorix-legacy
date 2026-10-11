@@ -11,7 +11,7 @@ import type { SettingsValues } from "@academorix/api";
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
-import { DISCARD_SPEC } from "../drawer";
+import { useDiscardSpec } from "../drawer";
 import { TitleWithHelp } from "../help/page-help";
 import { useT } from "@/lib/i18n";
 
@@ -203,6 +203,7 @@ export function ContextualSaveBar({
   onSave: () => void;
 }) {
   const t = useT();
+  const discardSpec = useDiscardSpec();
   const proceeding = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -239,7 +240,7 @@ export function ContextualSaveBar({
         : null}
       <ConfirmDialog
         isOpen={blocker.state === "blocked"}
-        spec={DISCARD_SPEC}
+        spec={discardSpec}
         onConfirm={() => {
           proceeding.current = true;
           onDiscard();
@@ -286,6 +287,8 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
   return {
     loaded: Boolean(result) || !key,
     isError: query.isError,
+    error: query.error,
+    refetch: () => void query.refetch(),
     values,
     baseline,
     dirty,

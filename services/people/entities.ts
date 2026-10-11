@@ -135,6 +135,7 @@ export const DocumentRow = defineEntity({
     rejectedBy: publicIdRef("user").nullable(),
     rejectedAt: p.datetime().columnType("timestamptz").nullable(),
     rejectionReason: p.text().nullable(),
+    archivedAt: p.datetime().columnType("timestamptz").nullable(),
     updatedAt: p.datetime().columnType("timestamptz"),
   },
 });

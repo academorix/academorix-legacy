@@ -6450,6 +6450,7 @@ export namespace documents {
         verifiedByName: string | null
         verifiedAt: string | null
         fileId: string | null
+        archivedAt: string | null
         /**
          * "•••• 5678" — the full number stays in people.
          */
@@ -8082,6 +8083,192 @@ export namespace finance {
         idempotencyKey: string
     }
 
+    export interface SaveStaffAchievementRequest {
+        id?: string
+        kind: string
+        title: string
+        achievedOn: string
+        details: string
+        teamId: string | null
+        idempotencyKey: string
+    }
+
+    export interface SaveStaffBenefitRequest {
+        id?: string
+        kind: string
+        provider: string
+        /**
+         * Yearly value in minor units, or null.
+         */
+        annualMinor: number | null
+
+        /**
+         * Leave days, flights per year …, or null.
+         */
+        quantity: number | null
+
+        renewsOn: string | null
+        notes: string
+        /**
+         * Defaults to the pay profile's currency, then the academy's.
+         */
+        currency?: string
+
+        idempotencyKey: string
+    }
+
+    export interface SaveStaffDocumentRequest {
+        /**
+         * Omit to add.
+         */
+        id?: string
+
+        kind: string
+        title: string
+        /**
+         * The last 4 characters of the number, or null.
+         */
+        numberLast4: string | null
+
+        issuedOn: string | null
+        expiresOn: string | null
+        /**
+         * A clean `staff_document` upload by the caller, or null for none. Omit to keep.
+         */
+        fileId?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface SaveStaffExperienceRequest {
+        id?: string
+        organisation: string
+        role: string
+        startsOn: string
+        /**
+         * null = current role.
+         */
+        endsOn: string | null
+
+        summary: string
+        idempotencyKey: string
+    }
+
+    export interface StaffAchievementWire {
+        id: string
+        kind: string
+        title: string
+        achievedOn: string
+        details: string
+        teamId: string | null
+    }
+
+    export interface StaffBenefitWire {
+        id: string
+        kind: string
+        provider: string
+        annual: MoneyWire | null
+        quantity: number | null
+        renewsOn: string | null
+        status: string
+        notes: string
+    }
+
+    export interface StaffDocumentWire {
+        id: string
+        kind: string
+        title: string
+        /**
+         * Last 4 characters only — the full number is never stored.
+         */
+        numberLast4: string | null
+
+        issuedOn: string | null
+        expiresOn: string | null
+        /**
+         * valid · expiring (within 60 days) · expired · none (no date).
+         */
+        status: string
+
+        file: {
+            id: string
+            name: string
+            mime: string
+        } | null
+        updatedAt: string
+    }
+
+    export interface StaffExperienceWire {
+        id: string
+        organisation: string
+        role: string
+        startsOn: string
+        endsOn: string | null
+        summary: string
+    }
+
+    export interface StaffExpiryWire {
+        /**
+         * document · benefit
+         */
+        source: string
+
+        id: string
+        label: string
+        date: string
+        status: string
+    }
+
+    export interface StaffFileWire {
+        staffId: string
+        name: string
+        title: string
+        currency: string
+        /**
+         * What the caller may see and change (server-decided).
+         */
+        can: {
+            viewPay: boolean
+            viewExpenses: boolean
+            manageRecords: boolean
+            editCareer: boolean
+        }
+
+        documents: StaffDocumentWire[]
+        experience: StaffExperienceWire[]
+        benefits: StaffBenefitWire[]
+        achievements: StaffAchievementWire[]
+        /**
+         * The pay profile (masked bank) — null without payroll.view or before one exists.
+         */
+        compensation: PayProfileViewWire | null
+
+        /**
+         * Newest first.
+         */
+        payslips: StaffPayslipWire[]
+
+        /**
+         * Paid to the staff member or submitted by them (expenses.view).
+         */
+        expenses: ExpenseViewWire[]
+
+        /**
+         * Documents and benefits with a date, soonest first.
+         */
+        expiries: StaffExpiryWire[]
+    }
+
+    export interface StaffPayslipWire {
+        runId: string
+        number: string
+        period: PeriodWire
+        status: string
+        gross: MoneyWire
+        deductions: MoneyWire
+        net: MoneyWire
+    }
+
     export interface StaffRefWire {
         title: string
         id: string
@@ -8137,6 +8324,7 @@ export namespace finance {
             this.baseClient = baseClient
             this.adjustPayRun = this.adjustPayRun.bind(this)
             this.approvePayRun = this.approvePayRun.bind(this)
+            this.archiveStaffFileEntry = this.archiveStaffFileEntry.bind(this)
             this.categories = this.categories.bind(this)
             this.decideExpenses = this.decideExpenses.bind(this)
             this.expense = this.expense.bind(this)
@@ -8157,7 +8345,12 @@ export namespace finance {
             this.saveCategory = this.saveCategory.bind(this)
             this.savePayProfile = this.savePayProfile.bind(this)
             this.saveRecurringExpense = this.saveRecurringExpense.bind(this)
+            this.saveStaffAchievement = this.saveStaffAchievement.bind(this)
+            this.saveStaffBenefit = this.saveStaffBenefit.bind(this)
+            this.saveStaffDocument = this.saveStaffDocument.bind(this)
+            this.saveStaffExperience = this.saveStaffExperience.bind(this)
             this.saveVendor = this.saveVendor.bind(this)
+            this.staffFile = this.staffFile.bind(this)
             this.submitExpense = this.submitExpense.bind(this)
             this.updateFinanceSettings = this.updateFinanceSettings.bind(this)
             this.vendors = this.vendors.bind(this)
@@ -8208,6 +8401,28 @@ export namespace finance {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/finance/pay-runs/${encodeURIComponent(id)}/approve`, undefined, {headers})
             return await resp.json() as PayRunViewWire
+        }
+
+        /**
+         * `PUT /finance/staff/:staffId/file/:section/:entryId/archive` — archive an entry (documents +
+         * benefits: payroll.manage; experience + achievements: structure.edit). A second
+         * call is a no-op.
+         */
+        public async archiveStaffFileEntry(staffId: string, section: string, entryId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    archived: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/finance/staff/${encodeURIComponent(staffId)}/file/${encodeURIComponent(section)}/${encodeURIComponent(entryId)}/archive`, undefined, {headers})
+            return await resp.json() as {
+    archived: boolean
+}
         }
 
         /**
@@ -8642,6 +8857,105 @@ export namespace finance {
         }
 
         /**
+         * `POST /finance/staff/:staffId/achievements` — record an achievement or milestone.
+         */
+        public async saveStaffAchievement(staffId: string, params: SaveStaffAchievementRequest): Promise<StaffAchievementWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                achievedOn: params.achievedOn,
+                details:    params.details,
+                id:         params.id,
+                kind:       params.kind,
+                teamId:     params.teamId,
+                title:      params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/finance/staff/${encodeURIComponent(staffId)}/achievements`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffAchievementWire
+        }
+
+        /**
+         * `POST /finance/staff/:staffId/benefits` — add or edit a benefit (payroll.manage).
+         */
+        public async saveStaffBenefit(staffId: string, params: SaveStaffBenefitRequest): Promise<StaffBenefitWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                annualMinor: params.annualMinor,
+                currency:    params.currency,
+                id:          params.id,
+                kind:        params.kind,
+                notes:       params.notes,
+                provider:    params.provider,
+                quantity:    params.quantity,
+                renewsOn:    params.renewsOn,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/finance/staff/${encodeURIComponent(staffId)}/benefits`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffBenefitWire
+        }
+
+        /**
+         * `POST /finance/staff/:staffId/documents` — add or edit an HR document (payroll.manage).
+         */
+        public async saveStaffDocument(staffId: string, params: SaveStaffDocumentRequest): Promise<StaffDocumentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                expiresOn:   params.expiresOn,
+                fileId:      params.fileId,
+                id:          params.id,
+                issuedOn:    params.issuedOn,
+                kind:        params.kind,
+                numberLast4: params.numberLast4,
+                title:       params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/finance/staff/${encodeURIComponent(staffId)}/documents`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffDocumentWire
+        }
+
+        /**
+         * `POST /finance/staff/:staffId/experience` — add or edit a career entry.
+         */
+        public async saveStaffExperience(staffId: string, params: SaveStaffExperienceRequest): Promise<StaffExperienceWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                endsOn:       params.endsOn,
+                id:           params.id,
+                organisation: params.organisation,
+                role:         params.role,
+                startsOn:     params.startsOn,
+                summary:      params.summary,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/finance/staff/${encodeURIComponent(staffId)}/experience`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffExperienceWire
+        }
+
+        /**
          * `POST /finance/vendors`
          */
         public async saveVendor(params: {
@@ -8669,6 +8983,15 @@ export namespace finance {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/finance/vendors`, JSON.stringify(body), {headers})
             return await resp.json() as VendorViewWire
+        }
+
+        /**
+         * `GET /finance/staff/:staffId/file` — the staff file, filtered by what the caller may see.
+         */
+        public async staffFile(staffId: string): Promise<StaffFileWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/finance/staff/${encodeURIComponent(staffId)}/file`)
+            return await resp.json() as StaffFileWire
         }
 
         /**
@@ -12772,6 +13095,15 @@ export namespace people {
         }
     }
 
+    export interface ArchiveDocumentRequest {
+        /**
+         * true archives, false brings it back.
+         */
+        archived: boolean
+
+        idempotencyKey: string
+    }
+
     export interface ArchiveRequest {
         idempotencyKey: string
         ids: string[]
@@ -12983,6 +13315,10 @@ export namespace people {
         idempotencyKey: string
     }
 
+    export interface DocumentActionRequest {
+        idempotencyKey: string
+    }
+
     export interface DocumentDraftWire {
         type: string
         label?: string | null
@@ -13003,6 +13339,7 @@ export namespace people {
         uploadedBy: string
         uploadedAt: string
         fileId: string | null
+        archivedAt: string | null
         rejection?: {
             rejectedBy: string
             rejectedAt: string
@@ -13148,6 +13485,12 @@ export namespace people {
     export interface FieldErrorWire {
         field: string
         message: string
+        /**
+         * Stable reason the console translates (`import.ageRange`); the message stays the English fallback.
+         */
+        code?: string
+
+        params?: { [key: string]: string }
     }
 
     export interface GuardianDraftWire {
@@ -13944,6 +14287,7 @@ export namespace people {
             this.addToRoster = this.addToRoster.bind(this)
             this.adminRosters = this.adminRosters.bind(this)
             this.archiveAthletes = this.archiveAthletes.bind(this)
+            this.archiveDocument = this.archiveDocument.bind(this)
             this.athleteDataExport = this.athleteDataExport.bind(this)
             this.athleteProfile = this.athleteProfile.bind(this)
             this.athleteTimeline = this.athleteTimeline.bind(this)
@@ -13957,6 +14301,7 @@ export namespace people {
             this.decideRegistration = this.decideRegistration.bind(this)
             this.decideTransfer = this.decideTransfer.bind(this)
             this.decideTrialCandidate = this.decideTrialCandidate.bind(this)
+            this.deleteDocument = this.deleteDocument.bind(this)
             this.eligibilityPreview = this.eligibilityPreview.bind(this)
             this.endEnrollment = this.endEnrollment.bind(this)
             this.enrollAthlete = this.enrollAthlete.bind(this)
@@ -14120,6 +14465,25 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/people/archive/athletes`, JSON.stringify(body), {headers})
             return await resp.json() as ArchiveResultWire
+        }
+
+        /**
+         * Archive (or restore) a record: it stays in the history but stops counting (staff).
+         */
+        public async archiveDocument(documentId: string, params: ArchiveDocumentRequest): Promise<DocumentViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                archived: params.archived,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/documents/${encodeURIComponent(documentId)}/archive`, JSON.stringify(body), {headers})
+            return await resp.json() as DocumentViewWire
         }
 
         /**
@@ -14369,6 +14733,24 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/trials/candidates/${encodeURIComponent(candidateId)}/decision`, JSON.stringify(body), {headers})
             return await resp.json() as TrialCandidateViewWire
+        }
+
+        /**
+         * Delete a record for good: staff, or the guardian who added it until it is verified.
+         */
+        public async deleteDocument(documentId: string, params: DocumentActionRequest): Promise<{
+    deleted: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/people/documents/${encodeURIComponent(documentId)}`, undefined, {headers})
+            return await resp.json() as {
+    deleted: true
+}
         }
 
         /**

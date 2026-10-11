@@ -3,7 +3,32 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ACTION, classifyError, serverMessage } from "../src/components/platform/errors.ts";
+import {
+  ACTION,
+  classifyError,
+  fieldErrorsOf,
+  mapFieldErrors,
+  serverMessage,
+} from "../src/components/platform/errors.ts";
+
+test("server field errors map onto form fields; the rest stay form-level", () => {
+  const all = fieldErrorsOf({
+    details: [
+      { field: "athlete.firstName", message: "First name is required" },
+      { field: "athlete.firstName", message: "ignored duplicate" },
+      { field: "guardians", message: "Add at least one guardian" },
+    ],
+  });
+  assert.deepEqual(all, {
+    "athlete.firstName": "First name is required",
+    guardians: "Add at least one guardian",
+  });
+  assert.deepEqual(mapFieldErrors(all, ["firstName", "lastName"]), {
+    mapped: { firstName: "First name is required" },
+    rest: ["Add at least one guardian"],
+  });
+  assert.deepEqual(fieldErrorsOf(new Error("x")), {});
+});
 
 test("API codes, HTTP statuses and browser failures map to categories", () => {
   assert.equal(classifyError({ code: "aborted" }), "conflict");

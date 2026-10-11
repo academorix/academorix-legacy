@@ -9,6 +9,8 @@
       "http://localhost:5173",
       "http://localhost:5174",
       "http://localhost:3200",
+      "http://localhost:4200",
+      "http://localhost:4201",
       "http://localhost:3000",
       "https://console.academorix.com",
       "https://staging.console.academorix.com",

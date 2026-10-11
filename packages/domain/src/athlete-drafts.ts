@@ -30,6 +30,9 @@ export interface FieldError {
   /** Dotted path into the draft ("guardians.0.email"), or "" for the whole step. */
   field: string;
   message: string;
+  /** Stable reason a client translates; `message` stays the English fallback. */
+  code?: string;
+  params?: Record<string, string>;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

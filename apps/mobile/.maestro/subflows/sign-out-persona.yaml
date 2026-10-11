@@ -26,5 +26,6 @@ appId: app.academorix.mobile
     text: "Sign out"
     index: 1 # the destructive action in the "Sign out?" alert
 - extendedWaitUntil:
-    visible: "Password"
+    visible:
+      id: "signIn.email"
     timeout: 20000

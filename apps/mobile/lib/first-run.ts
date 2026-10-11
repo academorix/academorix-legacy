@@ -16,12 +16,14 @@ export function shouldPromptVerify(input: {
   return input.skippedAt === null || input.now - input.skippedAt >= VERIFY_SNOOZE_MS;
 }
 
-export type ChecklistItemId = "verifyEmail" | "setup" | "notifications" | "invite";
+export type ChecklistItemId = "verifyEmail" | "setup" | "arrival" | "notifications" | "invite";
 
 export interface ChecklistInput {
   emailVerified: boolean | undefined;
   /** spec 045 personal journey: complete / in progress / not started; undefined while loading. */
   setupComplete: boolean | undefined;
+  /** spec 057 §6.3 arrival journey ("Finish setting up") complete; undefined while loading. */
+  arrivalComplete?: boolean | undefined;
   /** Push permission granted or a device already registered. */
   notificationsOn: boolean | undefined;
   /** Console staff may invite; `invited` = they opened the share sheet. */
@@ -34,6 +36,7 @@ export function checklistItems(input: ChecklistInput): { id: ChecklistItemId; do
   const items: { id: ChecklistItemId; done: boolean | undefined }[] = [
     { id: "verifyEmail", done: input.emailVerified === undefined ? true : input.emailVerified },
     { id: "setup", done: input.setupComplete },
+    { id: "arrival", done: input.arrivalComplete },
     { id: "notifications", done: input.notificationsOn },
     ...(input.canInvite ? [{ id: "invite" as const, done: input.invited }] : []),
   ];

@@ -13503,6 +13503,26 @@ export namespace onboarding {
 
     export type AnswersWire = { [key: string]: AnswerValue }
 
+    export interface ArrivalSummaryWire {
+        journey: src.JourneyId
+        runId: string | null
+        status: "not_started" | "in_progress" | "complete"
+        nextStep: string | null
+        /**
+         * Open the journey before the home screen (a new account's run, not deferred).
+         */
+        autoOpen: boolean
+
+        done: number
+        total: number
+        /**
+         * Personal only: security was put off ("I'll do it later") — show the reminder item.
+         */
+        securityReminder: boolean
+
+        steps: string[]
+    }
+
     export interface CompleteRequest {
         answers: AnswersWire
         idempotencyKey: string
@@ -13581,6 +13601,12 @@ export namespace onboarding {
          * Null unless the caller may set the academy up (`settings.tenant.edit`).
          */
         academy: JourneySummaryWire | null
+
+        /**
+         * Spec 057 §6.3, the app's per-persona first run. `steps` are the ones the caller's roles call
+         * for; `done` / `total` count those only. Auto-opens for a member who has never seen it.
+         */
+        arrival: ArrivalSummaryWire
 
         sample: SampleStateWire
     }
@@ -25300,7 +25326,7 @@ export namespace src {
      */
     export type IsoDate = string
 
-    export type JourneyId = "personal" | "academy"
+    export type JourneyId = "personal" | "academy" | "arrival"
 
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.

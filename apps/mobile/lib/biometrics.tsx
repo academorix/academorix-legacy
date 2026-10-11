@@ -3,7 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import { Button } from "heroui-native";
 import { LockKeyhole } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { AppState, Text, View } from "react-native";
+import { AppState, Platform, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
@@ -11,6 +11,7 @@ import { Title } from "@/components/ui/typography";
 import { useT } from "./i18n";
 import type { T } from "./message";
 
+import { PAYMENTS_KEY, UNLOCK_KEY } from "./biometric-keys";
 import { biometricGate } from "./identity";
 
 /*
@@ -22,8 +23,6 @@ import { biometricGate } from "./identity";
  *   is holding it.
  */
 
-const UNLOCK_KEY = "academorix.biometric.unlock";
-const PAYMENTS_KEY = "academorix.biometric.payments";
 const LOCK_AFTER_MS = 30_000;
 
 export interface BiometricPrefs {
@@ -38,6 +37,9 @@ async function readPrefs(): Promise<BiometricPrefs> {
   ]);
   return { unlock: unlock === "1", payments: payments !== "0" };
 }
+
+/** The stored preferences, for code outside React (the permission primer). */
+export const readBiometricPrefs = readPrefs;
 
 const listeners = new Set<(p: BiometricPrefs) => void>();
 
@@ -62,13 +64,17 @@ export function useBiometrics() {
   return { prefs, kind };
 }
 
-/** `t` is needed only for the passcode wording; Face ID / Touch ID are product names. */
-export function biometricName(kind: BiometricKind | null, t?: T): string {
-  if (kind === "face") return "Face ID";
-  if (kind === "fingerprint") return "Touch ID";
-  if (kind === "device_credential" && t) return t("mobile.biometrics.passcode");
-  if (kind === "device_credential") return "your passcode";
-  return "Face ID";
+/**
+ * The method's name as the phone calls it: Face ID / Touch ID are Apple's product names (never
+ * translated); Android says face unlock / fingerprint. `t` words everything but the product names.
+ */
+export function biometricName(kind: BiometricKind | null, t?: T, os: string = Platform.OS): string {
+  const ios = os === "ios";
+  if (kind === "device_credential") return t ? t("mobile.biometrics.passcode") : "your passcode";
+  if (kind === "fingerprint")
+    return ios ? "Touch ID" : t ? t("mobile.biometrics.fingerprint") : "fingerprint";
+  if (kind === "iris") return t ? t("mobile.biometrics.iris") : "iris";
+  return ios ? "Face ID" : t ? t("mobile.biometrics.faceUnlock") : "face unlock";
 }
 
 /**
@@ -90,7 +96,16 @@ export async function confirmWithBiometrics(
 const runtime = { coldStartChecked: false, backgroundedAt: null as number | null, locked: false };
 
 /** Wraps the app: shows the lock cover when unlock is on and the app comes back after a while. */
-export function BiometricLock({ children, enabled }: { children: ReactNode; enabled: boolean }) {
+export function BiometricLock({
+  children,
+  enabled,
+  onSignOut,
+}: {
+  children: ReactNode;
+  enabled: boolean;
+  /** "Sign in another way": ends the session, so a locked-out phone can still sign in again. */
+  onSignOut?: () => Promise<void>;
+}) {
   const [lockedState, setLockedState] = useState(runtime.locked);
   const setLocked = useCallback((v: boolean) => {
     runtime.locked = v;
@@ -164,6 +179,22 @@ export function BiometricLock({ children, enabled }: { children: ReactNode; enab
               {t("mobile.settings.unlockWith", { method: biometricName(kind, t) })}
             </Button.Label>
           </Button>
+          {onSignOut ? (
+            <Button
+              variant="ghost"
+              testID="biometricLock.signOut"
+              onPress={() =>
+                void onSignOut().then(() => {
+                  runtime.locked = false;
+                  setLockedState(false);
+                })
+              }
+            >
+              <Button.Label className="font-body-semibold">
+                {t("mobile.biometrics.otherWay")}
+              </Button.Label>
+            </Button>
+          ) : null}
         </View>
       ) : null}
     </View>

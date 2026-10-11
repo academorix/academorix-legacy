@@ -43,6 +43,11 @@ export interface BetterAuthIdentityOptions {
    * app's ceremony reports its own origin and has no cookie); without it, the browser's.
    */
   nativePasskey?: NativePasskeyCeremony;
+  /**
+   * Native apps: the platform passkey assertion (request options JSON → authentication response
+   * JSON). With it, `signInPasskey` runs through identity's `/identity/passkeys/native/sign-in/*`.
+   */
+  nativePasskeyGet?: NativePasskeyCeremony;
 }
 
 /** The platform ceremony: PublicKeyCredentialCreationOptionsJSON in, RegistrationResponseJSON out. */
@@ -66,6 +71,7 @@ export interface BetterAuthClientLike {
       callbackURL: string;
       errorCallbackURL?: string;
       disableRedirect?: boolean;
+      idToken?: { token: string; nonce?: string; accessToken?: string };
     }): Result<Loose>;
     magicLink(input: { email: string; callbackURL: string }): Result<Loose>;
   };
@@ -97,7 +103,10 @@ function mapError(e: { status?: number; code?: string; message?: string }): Iden
   else if (
     code.includes("INVALID_EMAIL_OR_PASSWORD") ||
     code.includes("INVALID_PASSWORD") ||
-    code.includes("USER_NOT_FOUND")
+    code.includes("USER_NOT_FOUND") ||
+    // A social sign-in for an account that doesn't exist (implicit sign-up is off).
+    code.includes("SIGNUP_DISABLED") ||
+    code.includes("SIGN_UP_DISABLED")
   )
     c = "invalid_credentials";
   else if (
@@ -210,12 +219,32 @@ export function fromBetterAuthClient(
     signInPassword: async ({ email, password }) =>
       outcome(await unwrap(ba.signIn.email({ email: normalizeEmail(email), password }))),
 
-    signInPasskey: async () => outcome(await unwrap(ba.signIn.passkey())),
+    async signInPasskey() {
+      if (!opts.nativePasskeyGet) return outcome(await unwrap(ba.signIn.passkey()));
+      // Discoverable credentials: no email is sent, so nothing says whether an account exists.
+      const start = await api<{ options: Record<string, unknown>; challenge: string }>(
+        "/identity/passkeys/native/sign-in/options",
+        {},
+      );
+      const response = await opts.nativePasskeyGet(start.options);
+      const r = await api<{ token: string }>("/identity/passkeys/native/sign-in/verify", {
+        challenge: start.challenge,
+        response,
+      });
+      return outcome({ token: r.token });
+    },
 
-    signInSocial: async ({ provider, callbackURL, errorCallbackURL }) =>
+    signInSocial: async ({ provider, callbackURL, errorCallbackURL, idToken }) =>
       outcome(
         await unwrap(
-          ba.signIn.social({ provider, callbackURL, errorCallbackURL, disableRedirect: true }),
+          ba.signIn.social({
+            provider,
+            callbackURL,
+            errorCallbackURL,
+            disableRedirect: true,
+            // Native sign-in (Apple / Google SDKs): the server verifies the ID token directly.
+            ...(idToken ? { idToken } : {}),
+          }),
         ),
       ),
 

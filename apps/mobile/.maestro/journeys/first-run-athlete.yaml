@@ -1,0 +1,56 @@
+# Athlete first run (spec 057 §6.3, V.38) - Zain (15, a minor): profile -> athlete, which shows the
+# minor-safe explainer and no wearable connect, then done -> Home. An adult athlete would see goals
+# and the Footbar card instead; no adult athlete is seeded yet (journeys/README.md).
+# SCAFFOLD - written, not yet run (release CI).
+appId: app.academorix.mobile
+name: athlete first run - profile, then the minor-safe explainer (no wearable connect)
+tags: [journey, first-run, athlete]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Zain Rahman
+      EMAIL: '${typeof EMAIL_ZAIN !== "undefined" ? EMAIL_ZAIN : ""}'
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: "arrival.screen|first-run.checklist"
+    timeout: 30000
+    label: "neither the arrival journey nor the home checklist showed after sign-in"
+# If a shared subflow put the arrival journey off ("Finish later"), reopen it from the checklist.
+- runFlow:
+    when:
+      notVisible:
+        id: "arrival.screen"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "first-run.item.arrival"
+          direction: DOWN
+          timeout: 20000
+      - tapOn:
+          id: "first-run.item.arrival"
+- extendedWaitUntil:
+    visible:
+      id: "arrival.step.profile"
+    timeout: 20000
+- tapOn:
+    id: "arrival.continue"
+- extendedWaitUntil:
+    visible:
+      id: "arrival.step.athlete"
+    timeout: 20000
+- assertVisible: "How your account works"
+- assertVisible: "Your guardian manages your medical card, consents and payments."
+- assertNotVisible: "Set a goal"
+- tapOn:
+    id: "arrival.continue"
+- extendedWaitUntil:
+    visible:
+      id: "arrival.done"
+    timeout: 20000
+- tapOn:
+    id: "arrival.done"
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000

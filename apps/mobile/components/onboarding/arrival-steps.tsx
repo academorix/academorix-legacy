@@ -1,0 +1,428 @@
+import { useAthlete, useCoachToday, useFamily, useMyTeams } from "@academorix/api/react";
+import { isMinor, type ArrivalStepId, type Id } from "@academorix/domain";
+import { useActiveScope } from "@academorix/tenancy";
+import { ScopeList } from "@academorix/tenancy/native";
+import * as Haptics from "expo-haptics";
+import { router, type Href } from "expo-router";
+import { Button, ListGroup } from "heroui-native";
+import {
+  CalendarCheck,
+  ClipboardCheck,
+  DoorOpen,
+  HeartPulse,
+  ShieldCheck,
+  Target,
+  UserCheck,
+  Users,
+  type LucideIcon,
+} from "lucide-react-native";
+import { useState } from "react";
+import { Text, View } from "react-native";
+
+import { PermissionPrimer } from "@/components/onboarding/permission-primer";
+import { StepShell, type Nav, type StepCtx } from "@/components/onboarding/journey-frame";
+import { Avatar } from "@/components/ui/avatar";
+import { Icon } from "@/components/ui/icon";
+import { FootbarCard } from "@/components/wearables/footbar-card";
+import { useI18n } from "@/lib/i18n";
+import { useSession } from "@/lib/session";
+
+/*
+ * The arrival journey's steps (spec 057 §6.3, V.35–V.39), rendered inside the shared journey
+ * frame by `app/onboarding.tsx?journey=arrival`. Which steps a member gets is the server's answer
+ * (`summary.arrival.steps`). Each step points at the existing screens; every screen still asks
+ * the server what the member may see or change, so nothing here grants or recomputes access.
+ *
+ * Not here for lack of a backend (no user-profile write endpoint yet): editing the profile photo,
+ * phone and preferred name, and a coach's availability. The profile step shows the details the
+ * academy holds and how to get them corrected.
+ */
+
+export function ArrivalStep({ step, ctx, nav }: { step: ArrivalStepId; ctx: StepCtx; nav: Nav }) {
+  const body =
+    step === "profile" ? (
+      <ProfileStep ctx={ctx} nav={nav} />
+    ) : step === "children" ? (
+      <ChildrenStep ctx={ctx} nav={nav} />
+    ) : step === "athlete" ? (
+      <AthleteStep ctx={ctx} nav={nav} />
+    ) : step === "roster" ? (
+      <RosterStep ctx={ctx} nav={nav} />
+    ) : (
+      <FrontDeskStep ctx={ctx} nav={nav} />
+    );
+  return (
+    <View className="flex-1" testID={`arrival.step.${step}`}>
+      {body}
+    </View>
+  );
+}
+
+/** A row that opens an existing screen. */
+function LinkRow({
+  icon,
+  title,
+  description,
+  href,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description?: string;
+  href: Href;
+}) {
+  return (
+    <ListGroup.Item
+      accessibilityRole="button"
+      accessibilityLabel={description ? `${title}. ${description}` : title}
+      onPress={() => {
+        void Haptics.selectionAsync();
+        router.push(href);
+      }}
+    >
+      <ListGroup.ItemPrefix>
+        <Icon as={icon} size={22} color="accent" />
+      </ListGroup.ItemPrefix>
+      <ListGroup.ItemContent>
+        <ListGroup.ItemTitle className="font-body-semibold">{title}</ListGroup.ItemTitle>
+        {description ? (
+          <ListGroup.ItemDescription className="font-body">{description}</ListGroup.ItemDescription>
+        ) : null}
+      </ListGroup.ItemContent>
+      <ListGroup.ItemSuffix />
+    </ListGroup.Item>
+  );
+}
+
+const Note = ({ children }: { children: string }) => (
+  <Text className="px-1 font-body text-sm text-muted">{children}</Text>
+);
+
+const contactHref: Href = { pathname: "/help/contact", params: { route: "/onboarding" } };
+
+// --- profile (V.35) ---------------------------------------------------------------------------
+
+function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
+  const { t } = useI18n();
+  const { me } = useSession();
+  const guardian = me?.grants.some((g) => g.role === "parent_guardian") ?? false;
+  if (!me) return null;
+  const u = me.user;
+  return (
+    <StepShell
+      nav={nav}
+      illustration="primer-profile"
+      title={t("mobile.arrival.profile.title")}
+      subtitle={t("mobile.arrival.profile.subtitle")}
+      onContinue={() => ctx.complete({ reviewed: true })}
+    >
+      <View
+        className="flex-row items-center gap-4 rounded-lg bg-surface p-4"
+        accessible
+        accessibilityLabel={t("mobile.arrival.profile.a11y", {
+          name: `${u.firstName} ${u.lastName}`,
+          email: u.email,
+          phone: u.phone ?? t("mobile.arrival.profile.noPhone"),
+        })}
+      >
+        <Avatar firstName={u.firstName} lastName={u.lastName} photoUrl={u.avatarUrl} size="lg" />
+        <View className="flex-1 gap-0.5">
+          <Text className="font-body-semibold text-base text-foreground">
+            {u.firstName} {u.lastName}
+          </Text>
+          <Text className="font-body text-sm text-muted">{u.email}</Text>
+          <Text className="font-body text-sm text-muted">
+            {u.phone ?? t("mobile.arrival.profile.noPhone")}
+          </Text>
+        </View>
+      </View>
+      <Note>{t("mobile.arrival.profile.managed")}</Note>
+      <ListGroup className="rounded-md">
+        <LinkRow
+          icon={UserCheck}
+          title={t("mobile.arrival.profile.fix")}
+          description={t("mobile.arrival.profile.fixHint")}
+          href={contactHref}
+        />
+      </ListGroup>
+      {guardian ? <Note>{t("mobile.arrival.profile.emergency")}</Note> : null}
+    </StepShell>
+  );
+}
+
+// --- children (V.36, guardian) ----------------------------------------------------------------
+
+function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
+  const { t } = useI18n();
+  const family = useFamily();
+  const [confirmed, setConfirmed] = useState<readonly string[]>([]);
+  const children = family.data?.children ?? [];
+  return (
+    <StepShell
+      nav={nav}
+      illustration="primer-children"
+      title={t("mobile.arrival.children.title")}
+      subtitle={t("mobile.arrival.children.subtitle")}
+      onContinue={() => ctx.complete({ children: children.length, confirmed: confirmed.length })}
+    >
+      {family.isPending ? null : children.length === 0 ? (
+        <Note>{t("mobile.arrival.children.none")}</Note>
+      ) : (
+        children.map((c) => {
+          const a = c.athlete;
+          const params = { athleteId: a.id };
+          const ok = confirmed.includes(a.id);
+          const teams = c.enrollments.map((e) => e.team.name).join(" · ");
+          return (
+            <View key={a.id} className="gap-3">
+              <View className="flex-row items-center gap-3 px-1">
+                <Avatar firstName={a.firstName} lastName={a.lastName} size="md" />
+                <View className="flex-1">
+                  <Text className="font-body-semibold text-base text-foreground">
+                    {a.firstName} {a.lastName}
+                  </Text>
+                  <Text className="font-body text-sm text-muted">
+                    {t("mobile.arrival.children.age", { age: c.age })}
+                    {teams ? ` · ${teams}` : ""}
+                  </Text>
+                </View>
+              </View>
+              {ok ? (
+                <View className="flex-row items-center gap-2 px-1" accessibilityLiveRegion="polite">
+                  <Icon as={UserCheck} size={18} color="success" />
+                  <Text className="font-body text-sm text-foreground">
+                    {t("mobile.arrival.children.confirmed")}
+                  </Text>
+                </View>
+              ) : (
+                <View className="flex-row gap-2">
+                  <Button
+                    className="flex-1"
+                    size="md"
+                    variant="secondary"
+                    accessibilityLabel={t("mobile.arrival.children.mineA11y", {
+                      name: a.firstName,
+                    })}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      setConfirmed((x) => [...x, a.id]);
+                    }}
+                  >
+                    <Button.Label className="font-body-semibold">
+                      {t("mobile.arrival.children.mine")}
+                    </Button.Label>
+                  </Button>
+                  <Button
+                    className="flex-1"
+                    size="md"
+                    variant="ghost"
+                    accessibilityLabel={t("mobile.arrival.children.wrongA11y", {
+                      name: a.firstName,
+                    })}
+                    onPress={() => router.push(contactHref)}
+                  >
+                    <Button.Label className="font-body-semibold">
+                      {t("mobile.arrival.children.wrong")}
+                    </Button.Label>
+                  </Button>
+                </View>
+              )}
+              <ListGroup className="rounded-md">
+                <LinkRow
+                  icon={HeartPulse}
+                  title={t("mobile.arrival.children.medical")}
+                  description={t("mobile.arrival.children.medicalHint")}
+                  href={{ pathname: "/safety/medical/[athleteId]", params }}
+                />
+                <LinkRow
+                  icon={Users}
+                  title={t("mobile.arrival.children.pickup")}
+                  description={t("mobile.arrival.children.pickupHint")}
+                  href={{ pathname: "/safety/pickup/[athleteId]", params }}
+                />
+                <LinkRow
+                  icon={ShieldCheck}
+                  title={t("mobile.arrival.children.consents")}
+                  href={{ pathname: "/safety/consents/[athleteId]", params }}
+                />
+              </ListGroup>
+            </View>
+          );
+        })
+      )}
+    </StepShell>
+  );
+}
+
+// --- athlete (V.38) -------------------------------------------------------------------------
+
+function AthleteStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
+  const id = useSession().me?.athleteId ?? null;
+  return id ? (
+    <OwnAthleteStep id={id} ctx={ctx} nav={nav} />
+  ) : (
+    <AthleteBody id={null} adult={false} ctx={ctx} nav={nav} />
+  );
+}
+
+function OwnAthleteStep({ id, ctx, nav }: { id: Id<"athlete">; ctx: StepCtx; nav: Nav }) {
+  // The athlete's own record decides; until it loads, stay minor-safe.
+  const dob = useAthlete(id).data?.athlete.dateOfBirth;
+  return (
+    <AthleteBody id={id} adult={dob ? !isMinor(dob, new Date()) : false} ctx={ctx} nav={nav} />
+  );
+}
+
+function AthleteBody({
+  id,
+  adult,
+  ctx,
+  nav,
+}: {
+  id: Id<"athlete"> | null;
+  adult: boolean;
+  ctx: StepCtx;
+  nav: Nav;
+}) {
+  const { t } = useI18n();
+  return (
+    <StepShell
+      nav={nav}
+      illustration="primer-profile"
+      title={t(adult ? "mobile.arrival.athlete.adultTitle" : "mobile.arrival.athlete.minorTitle")}
+      subtitle={t(
+        adult ? "mobile.arrival.athlete.adultSubtitle" : "mobile.arrival.athlete.minorSubtitle",
+      )}
+      onContinue={() => ctx.complete({ adult })}
+    >
+      {adult && id ? (
+        <>
+          <ListGroup className="rounded-md">
+            <LinkRow
+              icon={Target}
+              title={t("mobile.arrival.athlete.goals")}
+              description={t("mobile.arrival.athlete.goalsHint")}
+              href="/athlete/goals"
+            />
+          </ListGroup>
+          {/* The server decides whether a wearable can be connected (canConnect / blockedReason). */}
+          <FootbarCard athleteId={id} primary={false} />
+        </>
+      ) : (
+        <View className="gap-3">
+          {(["guardian", "readOnly", "messages"] as const).map((k) => (
+            <View key={k} className="flex-row gap-3 px-1">
+              <Icon as={ShieldCheck} size={20} color="muted" />
+              <Text className="flex-1 font-body text-base text-foreground">
+                {t(`mobile.arrival.athlete.minor.${k}`)}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </StepShell>
+  );
+}
+
+// --- roster (V.37, coach) -------------------------------------------------------------------
+
+function RosterStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
+  const { t } = useI18n();
+  const teams = useMyTeams();
+  const today = useCoachToday();
+  const first = today.data?.attendanceDue[0] ?? today.data?.today[0] ?? null;
+  return (
+    <StepShell
+      nav={nav}
+      illustration="team-pennant"
+      title={t("mobile.arrival.roster.title")}
+      subtitle={t("mobile.arrival.roster.subtitle")}
+      onContinue={() => ctx.complete({ teams: teams.data?.length ?? 0 })}
+    >
+      {teams.data?.length ? (
+        <ListGroup className="rounded-md">
+          {teams.data.map((s) => (
+            <LinkRow
+              key={s.team.id}
+              icon={Users}
+              title={s.team.name}
+              description={t("mobile.arrival.roster.teamLine", {
+                count: s.athleteCount,
+                branch: s.branchName,
+              })}
+              href={{ pathname: "/teams/[id]", params: { id: s.team.id } }}
+            />
+          ))}
+        </ListGroup>
+      ) : teams.isPending ? null : (
+        <Note>{t("mobile.arrival.roster.none")}</Note>
+      )}
+      <View className="flex-row gap-3 px-1">
+        <Icon as={HeartPulse} size={20} color="muted" />
+        <Text className="flex-1 font-body text-sm text-muted">
+          {t("mobile.arrival.roster.medical")}
+        </Text>
+      </View>
+      <ListGroup className="rounded-md">
+        <LinkRow
+          icon={ClipboardCheck}
+          title={t("mobile.arrival.roster.attendance")}
+          description={t("mobile.arrival.roster.attendanceHint")}
+          href={
+            first
+              ? { pathname: "/attendance/[eventId]", params: { eventId: first.event.id } }
+              : "/coach/schedule"
+          }
+        />
+        <LinkRow
+          icon={CalendarCheck}
+          title={t("mobile.arrival.roster.schedule")}
+          href="/coach/schedule"
+        />
+      </ListGroup>
+    </StepShell>
+  );
+}
+
+// --- front desk (V.39) ----------------------------------------------------------------------
+
+function FrontDeskStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
+  const { t } = useI18n();
+  const { multiScope } = useActiveScope();
+  return (
+    <StepShell
+      nav={nav}
+      illustration="primer-kiosk"
+      title={t("mobile.arrival.frontDesk.title")}
+      subtitle={t("mobile.arrival.frontDesk.subtitle")}
+      onContinue={() => ctx.complete({ multiScope })}
+    >
+      {multiScope ? (
+        <View className="gap-2">
+          <Text className="px-1 font-body-semibold text-sm text-muted">
+            {t("mobile.arrival.frontDesk.branch")}
+          </Text>
+          <ScopeList onPicked={() => void Haptics.selectionAsync()} />
+        </View>
+      ) : null}
+      <PermissionPrimer kind="camera" />
+      <View className="gap-3">
+        {(["checkIn", "live", "codes"] as const).map((k) => (
+          <View key={k} className="flex-row gap-3 px-1">
+            <Icon as={DoorOpen} size={20} color="muted" />
+            <Text className="flex-1 font-body text-base text-foreground">
+              {t(`mobile.arrival.frontDesk.kiosk.${k}`)}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <ListGroup className="rounded-md">
+        <LinkRow
+          icon={DoorOpen}
+          title={t("mobile.arrival.frontDesk.open")}
+          description={t("mobile.arrival.frontDesk.openHint")}
+          href="/front-desk"
+        />
+      </ListGroup>
+    </StepShell>
+  );
+}

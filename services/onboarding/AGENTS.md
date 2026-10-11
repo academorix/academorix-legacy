@@ -13,7 +13,7 @@
   - the status only moves forward;
   - a run completes once.
 - **Who can access a run.**
-  - A personal run is its user's alone: `user_id = AuthData.userID`.
+  - A personal or arrival run is its user's alone: `user_id = AuthData.userID`.
   - The academy run needs `settings.tenant.edit`.
   - Everything else is `not_found`.
 - **Answers are never credentials, card data or files** (`assertSafeAnswers`).

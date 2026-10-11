@@ -260,13 +260,17 @@ export interface PasskeySummaryWire {
 const NOT_CONFIGURED = "passkeys aren't set up for this app on this platform yet";
 
 /** The origin the platform wrote into clientDataJSON, if it is one this app may report. */
-export function nativeOriginOf(clientDataJSON: string, allowed: readonly string[]): string | null {
+export function nativeOriginOf(
+  clientDataJSON: string,
+  allowed: readonly string[],
+  ceremony: "webauthn.create" | "webauthn.get" = "webauthn.create",
+): string | null {
   try {
     const data = JSON.parse(Buffer.from(clientDataJSON, "base64url").toString("utf8")) as {
       origin?: unknown;
       type?: unknown;
     };
-    if (data.type !== "webauthn.create" || typeof data.origin !== "string") return null;
+    if (data.type !== ceremony || typeof data.origin !== "string") return null;
     return allowed.includes(data.origin) ? data.origin : null;
   } catch {
     return null;
@@ -283,7 +287,7 @@ export function challengeCookie(setCookies: readonly string[]): string | null {
   return null;
 }
 
-const CHALLENGE = /^[\w.-]*passkey[\w.-]*=[^;\s,]+$/;
+export const CHALLENGE = /^[\w.-]*passkey[\w.-]*=[^;\s,]+$/;
 
 function failed(e: unknown): never {
   const status = (e as { statusCode?: number; status?: unknown }).statusCode;

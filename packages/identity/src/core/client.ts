@@ -23,11 +23,15 @@ export interface IdentityClient {
   signInPassword(input: { email: string; password: string }): Promise<SignInOutcome>;
   /** WebAuthn; `email` is optional (discoverable credentials / autofill). */
   signInPasskey(input?: { email?: string }): Promise<SignInOutcome>;
-  /** Starts OAuth; web returns `redirect`, native completes in the auth session. */
+  /**
+   * Starts OAuth; web returns `redirect`. Native passes the provider SDK's `idToken` (and the raw
+   * `nonce` it hashed for Apple), which the server verifies — no browser round trip.
+   */
   signInSocial(input: {
     provider: SocialProvider;
     callbackURL: string;
     errorCallbackURL?: string;
+    idToken?: { token: string; nonce?: string; accessToken?: string };
   }): Promise<SignInOutcome>;
   /** Emails a single-use link (15 minutes). Resolves the same whether or not the email exists. */
   requestMagicLink(input: { email: string; callbackURL: string }): Promise<void>;

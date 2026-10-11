@@ -40,7 +40,39 @@ const LOCAL_ORIGINS = [
 
 /** Origins allowed to use the cookie session and to be a callbackURL (console, workspace hosts). */
 export function authTrustedOrigins(): string[] {
-  return [...ACADEMORIX_AUTH_SERVER.trustedOrigins, ...(isLocal() ? LOCAL_ORIGINS : [])];
+  return [
+    ...ACADEMORIX_AUTH_SERVER.trustedOrigins,
+    APP_SCHEME_ORIGIN,
+    ...(isLocal() ? LOCAL_ORIGINS : []),
+  ];
+}
+
+/**
+ * The mobile app's URL scheme (apps/mobile app.json `scheme`). Trusted only as a magic-link
+ * `callbackURL`: Better Auth checks the callback against these origins. The native app sends no
+ * `Origin` header, so this never widens the cookie-session CSRF check for a browser.
+ */
+export const APP_SCHEME_ORIGIN = "academorix://";
+/** The callbackURL the app asks for; its magic link is then the app link below, not the API's. */
+export const APP_MAGIC_LINK_CALLBACK = "academorix://magic-link";
+
+/**
+ * The link a magic-link email carries. A request from the app (its callbackURL) gets the
+ * universal / app link `https://<site>/auth/magic?token=…`: the phone opens the app, which
+ * completes the sign-in with its bearer (`GET /auth/magic-link/verify`, no browser cookie).
+ * Without the app installed the site's page explains it. Everyone else keeps Better Auth's link.
+ */
+export function magicLinkURL(input: { url: string; token: string }, siteUrl: string): string {
+  let callback: string | null = null;
+  try {
+    callback = new URL(input.url).searchParams.get("callbackURL");
+  } catch {
+    return input.url;
+  }
+  if (callback !== APP_MAGIC_LINK_CALLBACK) return input.url;
+  const link = new URL("/auth/magic", siteUrl);
+  link.searchParams.set("token", input.token);
+  return link.toString();
 }
 
 /** Whether `url` is an absolute http(s) URL on a trusted origin (`https://*.x` wildcards too). */
@@ -68,18 +100,35 @@ export function resetPageURL(): string {
   return url;
 }
 
+/** The iOS / Android app id (apps/mobile app.json); native Apple ID tokens carry it as `aud`. */
+export const APP_BUNDLE_ID = "app.academorix.mobile";
+
+// Google: the app's native SDK asks for an ID token for the WEB client id (`webClientId`), so the
+// existing clientId is already the audience; the iOS / Android client ids never reach the server.
 // disableImplicitSignUp: a social sign-in never creates an account (sign-up and its academy are their own flow).
 function socialProviders() {
   const s = socialSecrets();
   const out: Record<
     string,
-    { clientId: string; clientSecret: string; disableImplicitSignUp: true }
+    {
+      clientId: string;
+      clientSecret: string;
+      disableImplicitSignUp: true;
+      audience?: string[];
+    }
   > = {};
   const ids = envConfig().signIn;
   if (s.google && ids.google)
     out.google = { clientId: ids.google, clientSecret: s.google, disableImplicitSignUp: true };
   if (s.apple && ids.apple)
-    out.apple = { clientId: ids.apple, clientSecret: s.apple, disableImplicitSignUp: true };
+    out.apple = {
+      clientId: ids.apple,
+      clientSecret: s.apple,
+      disableImplicitSignUp: true,
+      // Native Sign in with Apple (the iOS app) mints ID tokens for the bundle id; the web
+      // flow's are for the Services ID. Both are accepted as the token audience.
+      audience: [ids.apple, APP_BUNDLE_ID],
+    };
   if (s.microsoft && ids.microsoft)
     out.microsoft = {
       clientId: ids.microsoft,
@@ -227,11 +276,15 @@ function create() {
       twoFactor({ issuer: "Academorix" }),
       magicLink({
         expiresIn: 15 * 60,
-        sendMagicLink: async ({ email, url }) => {
+        sendMagicLink: async ({ email, url, token }) => {
           // Delivered by notifications (Resend); never logged — the link is a credential. A
           // magic link for a new address also creates the account, already verified.
           log.info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
-          await sendAuthEmail({ to: email, kind: "magic_link", url });
+          await sendAuthEmail({
+            to: email,
+            kind: "magic_link",
+            url: magicLinkURL({ url, token }, envConfig().siteUrl),
+          });
         },
       }),
       // Better Auth dashboard (users, sessions, activity at dash.better-auth.com) — only where

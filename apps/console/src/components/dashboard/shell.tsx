@@ -21,7 +21,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { useConsent, useTrack } from "@academorix/analytics/react";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
-import type { AssistantKind } from "@academorix/api";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import {
@@ -311,8 +310,6 @@ const roleLabel = (role: string) => {
   return key ? ACADEMORIX_ROLES[key].label : role;
 };
 
-const ASSISTANT_KINDS: readonly AssistantKind[] = ["coach", "academy", "athlete", "parent"];
-
 /** ✨ — opens the Academorix Assistant (every width; ⌘J / Ctrl+J). */
 function AssistantButton({ wide }: { wide: boolean }) {
   const { open, isOpen } = useAssistant();
@@ -521,8 +518,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const openAssistant = assistant.open;
   useEffect(() => {
     if (wanted === null) return;
-    const kind = ASSISTANT_KINDS.find((k) => k === wanted);
-    openAssistant(kind ? { assistant: kind } : {});
+    openAssistant();
     setParams(
       (p) => {
         const n = new URLSearchParams(p);

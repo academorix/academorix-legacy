@@ -429,6 +429,7 @@ export * from "./person-links";
 // --- development (performance tests, pathways, scouting, awards) + competition ----------
 export * from "./development";
 export * from "./goals";
+export * from "./assistant";
 export * from "./marketing";
 
 // --- share links (public, expiring snapshots of a card / award / goal) ------------------

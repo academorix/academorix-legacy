@@ -298,7 +298,7 @@ export default function CoachToday() {
               />
             </View>
 
-            {/* Academorix AI (coming soon) — describes what the brief will cover; no answer. */}
+            {/* Academorix AI — drafts the brief from the coach's own sessions. */}
             <AiCard
               topic="coach.brief"
               title={t("mobile.coach.today.aiBriefTitle")}

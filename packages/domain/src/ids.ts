@@ -189,6 +189,8 @@ export const ID_PREFIX = {
   privateBooking: "pvb",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */
   assistantRequest: "air",
+  /** AI engine (services/ai): one metered model call (usage + audit; never its text). */
+  aiCall: "aic",
   /** Onboarding (045): one member's (or one academy's) progress through a journey. */
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */

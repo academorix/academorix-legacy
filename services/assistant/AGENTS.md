@@ -1,16 +1,26 @@
 # assistant — agent notes
 
-- Interest capture only. Do not add a model call, an AI SDK or an AI gateway here — the engine
-  belongs in `os/ai` (Basalt ADR-0083 / ADR-0090); route that to `architecture-guardian`.
-- Every read is the caller's own rows (`user_id = AuthData.userID`) inside `withTenant`.
-- Never accept a safeguarding / medical kind or its record id (`isDeniedAssistantKind`).
-- Prompts are capped at `ASSISTANT_MAX_PROMPT` (2000) characters; store nothing else free-text.
+- Product tier of the AI engine (docs/adr/0002-ai-engine.md). No provider SDK here: model calls go
+  through `ai.generate` / `ai.stream` (`services/ai`), which owns keys, limits, redaction, metering
+  and audit.
+- Context is read from the owning services through `~encore/clients` as the caller — never a
+  database read, never `SQLDatabase.named()`. Every builder in `context.ts` copies an explicit
+  field allow-list. Adding a field is a privacy decision: never medical notes, injuries,
+  safeguarding, consents, documents, contact details, exact dates of birth, register / RSVP notes
+  or attachments.
+- Never accept a safeguarding / medical kind or its record id (`isDeniedAssistantKind`); thread
+  capabilities refuse oversight reads (membership only).
+- Outputs are drafts: nothing here writes to a product record. Assessment suggestions are
+  validated against `sport(key)` before they are returned.
+- Prompts are capped at `ASSISTANT_MAX_PROMPT` (2000) characters.
 
 ## PII
 
-| Data                                   | Table                | Class    | Notes                                                       |
-| -------------------------------------- | -------------------- | -------- | ----------------------------------------------------------- |
-| Asker's user id                        | `assistant_requests` | internal | reads are the asker's own rows                              |
-| Prompt text (may name a child)         | `assistant_requests` | personal | returned only to its author; never in logs, audit or events |
-| Page route + record kind + record id   | `assistant_requests` | internal | never a safeguarding / medical kind                         |
-| Launch-list membership                 | `assistant_waitlist` | internal | the user's own flag                                         |
+| Data                                          | Table / place        | Class    | Notes                                                       |
+| --------------------------------------------- | -------------------- | -------- | ----------------------------------------------------------- |
+| Asker's user id                               | `assistant_requests` | internal | reads are the asker's own rows                              |
+| Prompt text (may name a child)                | `assistant_requests` | personal | returned only to its author; never in logs, audit or events |
+| Page route + record kind + record id          | `assistant_requests` | internal | never a safeguarding / medical kind                         |
+| Launch-list membership                        | `assistant_waitlist` | internal | the user's own flag                                         |
+| Capability context (first names, ages, teams, attendance, attributes, sessions, thread bodies) | memory only | personal | allow-listed per capability; sent to `ai` (redacted there); never stored |
+| Chat history                                  | the client           | personal | sent per question; never stored server-side                 |

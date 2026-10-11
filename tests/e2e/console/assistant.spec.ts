@@ -4,65 +4,51 @@ import { expect, openConsole, test } from "../support/console-test";
 
 /*
  * The Academorix Assistant: one panel (✨ header button or ⌘J), no AI pages, built from HeroUI
- * Pro's AI components. The engine isn't built — a prompt is recorded and answered with a
- * fixed "coming soon" note, with a *preview* of the steps the Engine will take.
+ * Pro's AI components, backed by services/assistant + services/ai (docs/adr/0002-ai-engine.md).
+ * The academy's AI is off until an owner turns it on, and e2e environments set no provider
+ * secret — so these runs assert the honest states: the switch, the refusal and the "not set
+ * up" message naming the secret. Answers themselves are covered by the services' encore tests
+ * (deterministic test engine).
  */
 
 const SHOTS = ".cache/screens";
 
 test.describe("Academorix Assistant (owner)", () => {
-  test("the ✨ button opens the panel; a prompt gets the coming-soon reply", async ({ page }) => {
+  test("the ✨ button opens the panel with the academy's AI switch and quick drafts", async ({
+    page,
+  }) => {
     await openConsole(page, "/");
     await page.getByTestId("assistant-button").click();
     const panel = page.getByRole("dialog", { name: "Academorix Assistant" });
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole("heading", { name: "What I can do" })).toBeVisible();
-    for (const a of [
-      "Coach brief",
-      "Academy insights",
-      "Athlete progress",
-      "Family weekly summary",
-    ])
-      await expect(panel.getByRole("button", { name: new RegExp(a) })).toBeVisible();
-    await expect(panel.getByText("Parent summary")).toHaveCount(0);
+    await expect(panel.getByText("AI drafts · review before use")).toBeVisible();
+    await expect(panel.getByTestId("ai-settings")).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "Quick drafts" })).toBeVisible();
+    await expect(panel.getByRole("button", { name: /Coach brief/ })).toBeVisible();
+    await expect(panel.getByText(/coming soon/i)).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Notify me" })).toHaveCount(0);
     // ⌘J / the button land in the composer.
     const input = panel.getByTestId("assistant-input");
     await expect(input).toBeFocused();
-    await input.fill("Who's missing this week?");
-    await panel.getByRole("button", { name: "Send", exact: true }).click();
-    // The thread: the user's message, a brief saving state, then the honest reply.
-    await expect(panel.getByText("Who's missing this week?", { exact: true })).toBeVisible();
-    await expect(panel.getByText("Saving your request…").first()).toBeVisible();
-    const reply = panel.getByTestId("assistant-reply").last();
-    await expect(reply).toContainText("The Academorix Engine is coming soon");
-    await expect(reply).toContainText("we saved your request");
-    // The Engine preview is collapsed and labelled a preview.
-    const preview = reply.getByRole("button", { name: /Preview — how the Engine will work/ });
-    await expect(preview).toBeVisible();
-    await preview.click();
-    for (const step of [
-      "Collect the signals",
-      "Understand the context",
-      "Weigh what matters",
-      "Draft",
-      "Check before it's shown",
-    ])
-      await expect(reply.getByText(step, { exact: true })).toBeVisible();
-    await expect(reply.getByRole("button", { name: "Copy" })).toBeVisible();
-    // Enter submits too; the saved request shows under Recent requests.
-    await input.fill("Summarise this week");
-    await input.press("Enter");
-    await expect(panel.getByTestId("assistant-reply")).toHaveCount(2);
-    await expect(panel.getByTestId("assistant-reply").last()).toContainText(
-      "we saved your request",
-    );
-    await expect(panel.getByRole("grid", { name: "Recent requests" })).toContainText(
-      "Summarise this week",
-    );
-    await panel.getByRole("button", { name: "Notify me" }).click();
-    await expect(panel.getByText("You're on the list")).toBeVisible();
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: `${SHOTS}/assistant-1440.png` });
+  });
+
+  test("a question gets a real answer or the reason there isn't one", async ({ page }) => {
+    await openConsole(page, "/");
+    await page.keyboard.press("ControlOrMeta+j");
+    const panel = page.getByRole("dialog", { name: "Academorix Assistant" });
+    await panel.getByTestId("assistant-input").fill("Who's missing this week?");
+    await panel.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(panel.getByText("Who's missing this week?", { exact: true })).toBeVisible();
+    const reply = panel.getByTestId("assistant-reply").last();
+    // Off (default), or on without a provider secret in this environment, or a real draft.
+    await expect(reply).toContainText(
+      /turned off for this academy|provider isn't set up yet|AI-generated draft/,
+    );
+    await expect(panel.getByRole("grid", { name: "Recent requests" })).toContainText(
+      "Who's missing this week?",
+    );
   });
 
   test("⌘J toggles it and the palette has no AI pages", async ({ page }) => {
@@ -84,24 +70,22 @@ test.describe("Academorix Assistant (owner)", () => {
     await drawer.getByTestId("summarise-chip").click();
     const panel = page.getByRole("dialog", { name: "Academorix Assistant" });
     await expect(panel.getByTestId("assistant-context")).toContainText("Athlete · Adam");
-    const reply = panel.getByTestId("assistant-reply").last();
-    await expect(reply).toContainText("coming soon");
-    // The request's source chip names the record it is about.
-    await expect(reply).toContainText("Athlete · Adam");
+    await expect(panel.getByRole("button", { name: /Player at a glance/ })).toBeVisible();
+    await expect(panel.getByTestId("assistant-reply").last()).toBeVisible();
   });
 
-  test("the thread persists when the panel closes and reopens", async ({ page }) => {
+  test("the conversation persists when the panel closes and reopens", async ({ page }) => {
     await openConsole(page, "/");
     await page.keyboard.press("ControlOrMeta+j");
     const panel = page.getByRole("dialog", { name: "Academorix Assistant" });
     await panel.getByTestId("assistant-input").fill("Draft a family update");
     await panel.getByTestId("assistant-input").press("Enter");
-    await expect(panel.getByTestId("assistant-reply").last()).toContainText("we saved");
+    await expect(panel.getByTestId("assistant-reply").last()).not.toContainText("Writing…");
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
     await page.keyboard.press("ControlOrMeta+j");
     await expect(
-      panel.getByRole("list", { name: "Your requests" }).getByText("Draft a family update", {
+      panel.getByRole("list", { name: "Conversation" }).getByText("Draft a family update", {
         exact: true,
       }),
     ).toBeVisible();
@@ -144,10 +128,7 @@ test.describe("Academorix Assistant in Arabic", () => {
     await page.getByTestId("assistant-button").click();
     const panel = page.getByRole("dialog", { name: "مساعد Academorix" });
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole("heading", { name: "ما يمكنني فعله" })).toBeVisible();
-    await panel.getByTestId("assistant-input").fill("لخّص هذا الأسبوع");
-    await panel.getByRole("button", { name: "إرسال", exact: true }).click();
-    await expect(panel.getByTestId("assistant-reply").last()).toContainText("حفظنا طلبك");
+    await expect(panel.getByRole("heading", { name: "مسودات سريعة" })).toBeVisible();
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: `${SHOTS}/assistant-ar.png` });
   });

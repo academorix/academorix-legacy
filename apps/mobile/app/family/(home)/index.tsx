@@ -70,7 +70,7 @@ export default function FamilyHome() {
             <TwoColumn
               start={
                 <>
-                  {/* Academorix AI (coming soon) — describes the weekly summary; no answer. */}
+                  {/* Academorix AI — drafts the weekly summary from the family's own children. */}
                   {d.children.length ? (
                     <AiCard
                       topic="family.week"

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  AI_CAP_MESSAGE,
+  AI_OFF_MESSAGE,
+  aiFailure,
+  assistantLocale,
   ASSISTANT_DENIED_KINDS,
   createAssistantContextRegistry,
   isDeniedAssistantKind,
@@ -91,5 +95,28 @@ describe("assistant context guardrails", () => {
     page();
     expect(r.current()).toEqual({ route: "/athletes", kind: null, recordId: null, label: null });
     expect(seen.length).toBeGreaterThan(3);
+  });
+});
+
+describe("assistant failures and locale", () => {
+  it("maps the engine's stable refusals", () => {
+    expect(aiFailure("failed_precondition", AI_OFF_MESSAGE)).toBe("off");
+    expect(
+      aiFailure("failed_precondition", "AI provider bedrock is not configured: set the X secret"),
+    ).toBe("notConfigured");
+    expect(aiFailure("resource_exhausted", AI_CAP_MESSAGE)).toBe("cap");
+    expect(aiFailure("resource_exhausted", "too many attempts; try again later")).toBe("rate");
+    expect(
+      aiFailure("invalid_argument", "The assistant never receives safeguarding or medical records"),
+    ).toBe("denied");
+    expect(aiFailure("not_found", "athlete not found")).toBe("notFound");
+    expect(aiFailure("unavailable", "x")).toBe("generic");
+  });
+
+  it("answers in the app's catalog language", () => {
+    expect(assistantLocale("ar")).toBe("ar");
+    expect(assistantLocale("ru")).toBe("ru");
+    expect(assistantLocale("en-XA")).toBe("en");
+    expect(assistantLocale("ar-XB")).toBe("ar");
   });
 });

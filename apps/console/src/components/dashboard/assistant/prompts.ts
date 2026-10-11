@@ -1,55 +1,59 @@
-import type { AssistantContext, AssistantKind } from "@academorix/api";
+import type { AssistantCapability, AssistantContext } from "@academorix/api";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import type { Translate } from "@academorix/i18n";
 
 /*
- * Suggested prompts for the assistant, from what the page is showing (route + record kind).
- * Pure data: no engine reads them yet — picking one records interest like a typed prompt.
- * Every string comes from the catalog (`console.assistant.*`), EN + AR.
+ * What the Assistant offers from what the page is showing (route + record kind): suggested
+ * questions for the chat, and quick drafts (one capability on the record on screen).
+ * Every string comes from the catalog (`console.assistant.*`), EN + AR + RU.
  */
 
 type T = Translate<AcademorixMessageKey>;
 
-export interface AssistantAbility {
-  id: AssistantKind;
-  title: AcademorixMessageKey;
-  detail: AcademorixMessageKey;
+/** A one-tap draft for the record on screen (`assistantRun`). */
+export interface QuickAction {
+  capability: AssistantCapability;
+  subjectId: string | null;
 }
 
-/** The "What I can do" tool cards: the four assistants the engine will power. */
-export const ASSISTANT_ABILITIES: readonly AssistantAbility[] = [
-  {
-    id: "coach",
-    title: "console.assistant.ability.coach",
-    detail: "console.assistant.ability.coachDetail",
-  },
-  {
-    id: "academy",
-    title: "console.assistant.ability.academy",
-    detail: "console.assistant.ability.academyDetail",
-  },
-  {
-    id: "athlete",
-    title: "console.assistant.ability.athlete",
-    detail: "console.assistant.ability.athleteDetail",
-  },
-  {
-    // The wire id stays `parent`; the owner chose Guardian/Family for everything people read.
-    id: "parent",
-    title: "console.assistant.ability.parent",
-    detail: "console.assistant.ability.parentDetail",
-  },
-];
-
-/** The steps every request will go through once the Engine exists (the landing's /ai page). */
-export const ENGINE_STEPS: readonly { label: AcademorixMessageKey; body: AcademorixMessageKey }[] =
-  [
-    { label: "console.assistant.step.collect", body: "console.assistant.step.collectBody" },
-    { label: "console.assistant.step.understand", body: "console.assistant.step.understandBody" },
-    { label: "console.assistant.step.weigh", body: "console.assistant.step.weighBody" },
-    { label: "console.assistant.step.draft", body: "console.assistant.step.draftBody" },
-    { label: "console.assistant.step.check", body: "console.assistant.step.checkBody" },
+/** What the Assistant can draft from this page: the coach brief always, plus the record's own. */
+export function quickActions(
+  ctx: AssistantContext,
+  t: T,
+): (QuickAction & { title: string; detail: string })[] {
+  const out: (QuickAction & { title: string; detail: string })[] = [
+    {
+      capability: "coach.brief",
+      subjectId: null,
+      title: t("console.assistant.action.brief"),
+      detail: t("console.assistant.action.briefDetail"),
+    },
   ];
+  if (ctx.kind === "athlete" && ctx.recordId)
+    out.push({
+      capability: "coach.player-summary",
+      subjectId: ctx.recordId,
+      title: t("console.assistant.action.player"),
+      detail: t("console.assistant.action.playerDetail", {
+        name: first(ctx.label) ?? t("console.assistant.thisAthlete"),
+      }),
+    });
+  if (ctx.kind === "register" && ctx.recordId)
+    out.push({
+      capability: "coach.session-notes",
+      subjectId: ctx.recordId,
+      title: t("console.assistant.action.notes"),
+      detail: t("console.assistant.action.notesDetail"),
+    });
+  if (ctx.kind === "thread" && ctx.recordId)
+    out.push({
+      capability: "family.thread-summary",
+      subjectId: ctx.recordId,
+      title: t("console.assistant.action.thread"),
+      detail: t("console.assistant.action.threadDetail"),
+    });
+  return out;
+}
 
 const first = (label: string | null) => (label ? label.split(" ")[0]! : null);
 

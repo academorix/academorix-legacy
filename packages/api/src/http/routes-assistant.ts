@@ -1,10 +1,7 @@
 /**
- * Assistant (interest capture, waitlist, saved requests) — services/assistant (OPS, 2026-10-03).
- *
- * There is still no model behind the ✨ assistant: these endpoints record who asked (route +
- * record kind + id, the prompt as typed) and the "tell me when it's live" list, tenant-scoped
- * with RLS; reads are the caller's own rows. Safeguarding / medical kinds are refused server-side
- * too. The engine belongs in `os/ai` when it is built (Basalt ADR-0083).
+ * Assistant — services/assistant (capabilities, saved prompts) and services/ai (the engine's
+ * settings); docs/adr/0002-ai-engine.md. The chat stream is `assistant-chat.ts` (Realtime).
+ * Safeguarding / medical kinds are refused server-side too.
  */
 import type { AcademorixClient } from "../client";
 import type { HttpRoute } from "./routes";
@@ -12,6 +9,33 @@ import type { HttpRoute } from "./routes";
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
 
 export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
+  assistantRun: {
+    service: "assistant",
+    endpoint: "POST /assistant/run",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.assistantRun({
+          idempotencyKey: i.idempotencyKey,
+          capability: i.capability,
+          locale: i.locale,
+          ...(i.subjectId !== undefined ? { subjectId: i.subjectId } : {}),
+          ...(i.text !== undefined ? { text: i.text } : {}),
+          ...(i.targetLocale !== undefined ? { targetLocale: i.targetLocale } : {}),
+          ...(i.enrollmentId !== undefined ? { enrollmentId: i.enrollmentId } : {}),
+          ...(i.subjectKind !== undefined ? { subjectKind: i.subjectKind } : {}),
+        }),
+      ),
+  },
+  aiSettings: {
+    service: "ai",
+    endpoint: "GET /ai/settings",
+    impl: (c) => () => wire(c.enc.ai.aiSettings()),
+  },
+  updateAiSettings: {
+    service: "ai",
+    endpoint: "PUT /ai/settings",
+    impl: (c) => (i) => wire(c.enc.ai.updateAiSettings(i)),
+  },
   assistantInterest: {
     service: "assistant",
     endpoint: "POST /assistant/interest",

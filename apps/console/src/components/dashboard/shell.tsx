@@ -46,6 +46,7 @@ import { HelpButton } from "@/components/help/help-panel";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 
 import { PlanBanner } from "./plan/plan-banner";
+import { FactorBanner, FactorGate } from "./security/factor-gate";
 import { SampleBanner } from "@/components/onboarding/sample-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
@@ -749,11 +750,12 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               className={`flex flex-col ${layout.chrome === "canvas" && !inSettings ? "h-full min-h-0" : "min-h-full"}`}
             >
               <PlanBanner />
+              <FactorBanner />
               <SampleBanner />
               <AcademyNotice />
               {inSettings ? (
                 // The settings shell brings its own secondary sidebar and centred column.
-                children
+                <FactorGate>{children}</FactorGate>
               ) : (
                 <div
                   className={
@@ -765,7 +767,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                   }
                   data-shell-chrome={layout.chrome}
                 >
-                  {children}
+                  <FactorGate>{children}</FactorGate>
                 </div>
               )}
             </div>

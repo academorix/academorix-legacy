@@ -53,6 +53,19 @@ enumeration). Academies may only make it stricter — `security.*` keys in `sett
 (settings framework 049); a member of several academies gets the strictest minimum and the
 shortest session lifetime (`security-settings.ts`; the authHandler expires an older session).
 
+**Second-factor policy, enforced** (BL 3.1 — `factor-enforcement.ts`): an owner or admin picks
+roles and a grace period on Settings → Security (`security.factor.requireFor`, `.graceDays`;
+settings writes are audited). During the grace period the apps show a banner (`mySecurity`).
+After it, a covered member without a passkey or two-step keeps the session but the authHandler
+empties their academy grants (`AuthData.factorEnrolmentDue`) until they enrol — identity's own
+account and enrolment endpoints, sign-out and switch-tenant keep working, and the console sends
+every page to Sign-in & security. API keys and Impersonation Sessions are not gated.
+
+**Rate limits** (L.6): every public endpoint uses `lib/rate-limit.ts` (hashed keys, fixed windows,
+429 + `Retry-After` via the `retryAfterHeader` middleware). `/auth/*` adds per-address limits on
+the email routes (`AUTH_EMAIL_LIMITS` in `auth-rate-limit.ts`) to Better Auth's per-network one,
+whose `X-Retry-After` is mirrored as `Retry-After`.
+
 **switch-tenant and the mobile app:** the JWT carries `sid` (the session it was minted from), so
 `POST /identity/switch-tenant` works with the app's JWT; it only moves a live session of the
 caller (a signed-out session's JWT answers `unauthenticated`), and the app re-mints its JWT.

@@ -212,7 +212,11 @@ describe("public registration link rate limit", () => {
       people.submitPublicRegistration({
         tenantId: W.tenantId,
         idempotencyKey: `idem-${Date.now()}`,
+        child: { firstName: "Rami", lastName: "Haddad", dateOfBirth: "2016-03-03", gender: "male" },
         guardian: { firstName: "A", lastName: "B", email, phone: null },
+        sportKey: "football",
+        marketingConsent: false,
+        acceptTerms: true,
       } as never),
     ).rejects.toMatchObject({ code: "resource_exhausted" });
   });

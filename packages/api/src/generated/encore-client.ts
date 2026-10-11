@@ -10537,6 +10537,61 @@ export namespace marketing {
         lastCount: number | null
     }
 
+    export interface AutomationCanWire {
+        edit: boolean
+        activate: boolean
+        pause: boolean
+        archive: boolean
+    }
+
+    export interface AutomationInputWire {
+        idempotencyKey: string
+        name: string
+        audienceId: string
+        channels: string[]
+        content: src.MarketingContent
+        delayDays: number
+    }
+
+    export interface AutomationPatchWire {
+        idempotencyKey: string
+        name?: string
+        audienceId?: string
+        channels?: string[]
+        content?: src.MarketingContent
+        delayDays?: number
+    }
+
+    export interface AutomationStatusWire {
+        status: "active" | "paused" | "archived"
+        idempotencyKey: string
+    }
+
+    export interface AutomationViewWire {
+        id: string
+        name: string
+        status: string
+        audienceId: string
+        audienceName: string
+        channels: string[]
+        content: src.MarketingContent
+        delayDays: number
+        /**
+         * People who joined since it was switched on (waiting + sent + skipped).
+         */
+        enrolled: number
+
+        /**
+         * Joined, message not due yet.
+         */
+        waiting: number
+
+        results: src.CampaignResults
+        updatedAt: string
+        updatedByName: string
+        can: AutomationCanWire
+    }
+
     export interface CampaignCanWire {
         edit: boolean
         send: boolean
@@ -10829,11 +10884,13 @@ export namespace marketing {
             this.approveCampaign = this.approveCampaign.bind(this)
             this.audienceOptions = this.audienceOptions.bind(this)
             this.audiences = this.audiences.bind(this)
+            this.automations = this.automations.bind(this)
             this.campaign = this.campaign.bind(this)
             this.campaignResults = this.campaignResults.bind(this)
             this.campaigns = this.campaigns.bind(this)
             this.cancelCampaign = this.cancelCampaign.bind(this)
             this.createAudience = this.createAudience.bind(this)
+            this.createAutomation = this.createAutomation.bind(this)
             this.createCampaign = this.createCampaign.bind(this)
             this.createMarketingTemplate = this.createMarketingTemplate.bind(this)
             this.marketingOverview = this.marketingOverview.bind(this)
@@ -10846,10 +10903,12 @@ export namespace marketing {
             this.previewMarketingAudience = this.previewMarketingAudience.bind(this)
             this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
             this.scheduleCampaign = this.scheduleCampaign.bind(this)
+            this.setAutomationStatus = this.setAutomationStatus.bind(this)
             this.setMyMarketingConsent = this.setMyMarketingConsent.bind(this)
             this.testSendCampaign = this.testSendCampaign.bind(this)
             this.unsubscribe = this.unsubscribe.bind(this)
             this.updateAudience = this.updateAudience.bind(this)
+            this.updateAutomation = this.updateAutomation.bind(this)
             this.updateCampaign = this.updateCampaign.bind(this)
             this.updateMarketingSettings = this.updateMarketingSettings.bind(this)
             this.updateMarketingTemplate = this.updateMarketingTemplate.bind(this)
@@ -10893,6 +10952,19 @@ export namespace marketing {
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/audiences`)
             return await resp.json() as {
     items: AudienceViewWire[]
+}
+        }
+
+        /**
+         * `GET /marketing/automations` — every automation that is not archived, A–Z.
+         */
+        public async automations(): Promise<{
+    items: AutomationViewWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/automations`)
+            return await resp.json() as {
+    items: AutomationViewWire[]
 }
         }
 
@@ -10973,6 +11045,29 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/audiences`, JSON.stringify(body), {headers})
             return await resp.json() as AudienceViewWire
+        }
+
+        /**
+         * `POST /marketing/automations` — a draft; nothing is sent until it is switched on.
+         */
+        public async createAutomation(params: AutomationInputWire): Promise<AutomationViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                audienceId: params.audienceId,
+                channels:   params.channels,
+                content:    params.content,
+                delayDays:  params.delayDays,
+                name:       params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/automations`, JSON.stringify(body), {headers})
+            return await resp.json() as AutomationViewWire
         }
 
         /**
@@ -11173,6 +11268,26 @@ export namespace marketing {
         }
 
         /**
+         * `PUT /marketing/automations/:automationId/status` — switch on, pause, or archive. Setting the
+         * status it already has is a no-op. Archiving drops its queued, not yet handed messages.
+         */
+        public async setAutomationStatus(automationId: string, params: AutomationStatusWire): Promise<AutomationViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                status: params.status,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/automations/${encodeURIComponent(automationId)}/status`, JSON.stringify(body), {headers})
+            return await resp.json() as AutomationViewWire
+        }
+
+        /**
          * `PUT /me/marketing-consent` — the recipient's own toggle (mobile; source `mobile_self`).
          */
         public async setMyMarketingConsent(params: MyConsentInputWire): Promise<MyConsentWire> {
@@ -11254,6 +11369,30 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/audiences/${encodeURIComponent(audienceId)}`, JSON.stringify(body), {headers})
             return await resp.json() as AudienceViewWire
+        }
+
+        /**
+         * `PATCH /marketing/automations/:automationId` — edits apply to messages not yet handed over.
+         * A new audience is looked at afresh: the people already in it are recorded, not messaged.
+         */
+        public async updateAutomation(automationId: string, params: AutomationPatchWire): Promise<AutomationViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                audienceId: params.audienceId,
+                channels:   params.channels,
+                content:    params.content,
+                delayDays:  params.delayDays,
+                name:       params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/automations/${encodeURIComponent(automationId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as AutomationViewWire
         }
 
         /**

@@ -132,7 +132,7 @@ const Announcements = named(
   "AnnouncementsView",
 );
 const MyProfile = named(() => import("@/components/dashboard/my-profile-view"), "MyProfileView");
-const Planned = named(() => import("@/routes/planned"), "PlannedRoute");
+const NotFound = named(() => import("@/routes/planned"), "NotFoundRoute");
 const Facilities = named(
   () => import("@/components/dashboard/facilities/facilities-view"),
   "FacilitiesView",
@@ -347,6 +347,10 @@ const CampaignDetail = named(
 const MarketingAutomations = named(
   () => import("@/components/dashboard/marketing/automations-view"),
   "AutomationsView",
+);
+const AutomationEditor = named(
+  () => import("@/components/dashboard/marketing/automation-editor"),
+  "AutomationEditorRoute",
 );
 const Audiences = named(
   () => import("@/components/dashboard/marketing/audiences-view"),
@@ -783,6 +787,10 @@ export const routes: RouteObject[] = [
           {
             path: "marketing/automations",
             element: page("Automations", <MarketingAutomations />),
+            children: [
+              { path: "new", element: <AutomationEditor /> },
+              { path: ":automationId", element: <AutomationEditor /> },
+            ],
           },
           {
             path: "marketing/audiences",
@@ -903,7 +911,7 @@ export const routes: RouteObject[] = [
             path: "*",
             element: (
               <RoutePage>
-                <Planned />
+                <NotFound />
               </RoutePage>
             ),
           },

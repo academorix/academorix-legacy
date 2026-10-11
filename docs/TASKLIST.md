@@ -28,7 +28,7 @@ the section each row points to; this table is the gate.
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
-| L.1 | API findings fixes (1.3, `docs/audits/api-findings-2026-10-10.md`): 36 × 5xx, 3 isolation, 74 wrong status, 2 schema gaps → re-run `pnpm api:e2e` to zero | P0 | C | [~] wave 2 (lanes api-5xx, api-validation, api-isolation) |
+| L.1 | API findings fixes (1.3, `docs/audits/api-findings-2026-10-10.md`): 36 × 5xx, 3 isolation, 74 wrong status, 2 schema gaps → re-run `pnpm api:e2e` to zero | P0 | C | [~] wave 2 merged #35 #36 #37 #57; re-run `pnpm api:e2e` to zero still open |
 | L.2 | CI green on figentra main: `encore test`, a11y, E2E landing, Maestro (1.4) | P0 | C | [ ] |
 | L.3 | Prod review academy for Apple / Google (`POST /ops/seed-demo` `{"mode":"review"}`) (1.7) | P0 | C | [ ] |
 | L.4 | Tenant isolation tests green for every tenant-owned table; `ENABLE` + `FORCE` RLS verified on the staging DB (BL 1.6) | P0 | C | [ ] |
@@ -99,7 +99,7 @@ the section each row points to; this table is the gate.
 |---|---|---|---|---|
 | 1.1 | Merge legacy `academorix/main` (PRs #47–#60) into figentra main: branch `spec-051/integrate`, 19 conflicts | P0 | C | [x] PR #2 |
 | 1.2 | Full API e2e suite: generated endpoint inventory, sweeps (no auth / malformed / valid / cross-tenant), per-module lifecycle + role-matrix + isolation scenarios, `pnpm api:e2e`, CI job, `FINDINGS.md` | P0 | C | [x] PR #2 (`docs/audits/api-findings-2026-10-10.md`) |
-| 1.3 | Fix every P0/P1 finding from 1.2 (isolation leaks, 5xx) — 115 findings: 36 × 5xx, 3 isolation, 74 wrong status, 2 schema gaps | P0 | C | [~] wave 2 (lanes api-5xx, api-validation, api-isolation) |
+| 1.3 | Fix every P0/P1 finding from 1.2 (isolation leaks, 5xx) — 115 findings: 36 × 5xx, 3 isolation, 74 wrong status, 2 schema gaps | P0 | C | [~] wave 2 merged #35 #36 #37 #57; re-run `pnpm api:e2e` to zero still open |
 | 1.4 | figentra CI red: `encore test` failures (backend), a11y audit, E2E landing, Maestro | P0 | C | [ ] |
 | 1.5 | Rotate App Store Connect key `5N7FA2XD53` (it sat in the working tree; spec 051 task 0.5) and point EAS at the new key | P0 | Y | [ ] |
 | 1.6 | Staging seed errors: "pickup people" and "inbox" internal errors; 4 empty tables (`notifications.provider_credentials`, `studio.board_documents`, …) | P1 | C | [ ] |
@@ -130,36 +130,36 @@ the section each row points to; this table is the gate.
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
 | 3.1 | **Translate the whole console** (≈4,000 hard-coded strings): 9 of 10 batch fragments written in `.claude/worktrees/i18n` — merge fragments, finish `ops` batch, Arabic + Russian review, put every clean folder under the i18n checker | P1 | C | [x] #9 |
-| 3.2 | Settings framework page bodies ("Manage seasons", "Registration defaults", …) still English in AR/RU | P1 | C | [ ] |
+| 3.2 | Settings framework page bodies ("Manage seasons", "Registration defaults", …) still English in AR/RU | P1 | C | [~] #42 (console i18n pass; a few template-literal / enum-map strings remain) |
 | 3.3 | **File uploads everywhere:** `useFileUpload` + `<FileDropzone>` (HeroUI Pro drop-zone) built in `.claude/worktrees/uploads` (uncommitted); wire 19 surfaces (registration documents step, Documents & Media, branding logos, academy logo, staff photos/credentials, athlete/pickup photos, incidents, medical, expense receipts, message attachments, marketing images, facilities, competition, Studio, imports, support, refund evidence) | P1 | C | [~] wave 1 done #8 (5 surfaces + staff photo); the remaining surfaces stay open (see X.28, X.66) |
 | 3.4 | Public assets: academy logo is shown before sign-in and in emails, but the files service is private-only → decide public "brand-assets" purpose/bucket | P1 | Y decide → C | [ ] |
 | 3.5 | Virus scanner is a placeholder (every file "clean") — pick a provider | P0 | Y decide → C | [ ] (BL 1.11) |
 | 3.6 | **Subdomains:** pick `elite.console.academorix.com` (rec., needs Cloudflare Advanced Certificate ~$10/mo) vs `elite.academorix.com` vs `.app`; then switch `workspace-host.ts`, wildcard DNS + Worker route, sign-in page uses the bootstrap `academy` branding (server already returns it) | P1 | Y decide → C | [ ] (BL 3.14) |
 | 3.7 | Dynamic branding: verify end to end on staging (change Elite colour → console, app, emails) | P2 | C | [ ] |
-| 3.8 | Field-level info popovers on every critical field (template exists from #59; list the fields, then GLM fills content) | P2 | C → G | [ ] |
-| 3.9 | Page help drawer on every page (3 done) | P2 | G | [ ] |
+| 3.8 | Field-level info popovers on every critical field (template exists from #59; list the fields, then GLM fills content) | P2 | C → G | [x] #30 (90 critical fields) |
+| 3.9 | Page help drawer on every page (3 done) | P2 | G | [x] #30 (+ Marketing → Automations added at merge) |
 | 3.10 | Realtime: add `record-changed` publish to the remaining services (pilot: tenancy, athletes, scheduling) | P2 | G | [ ] |
-| 3.11 | Every button that starts a request must pass `isPending` (spinner CSS is global since #48; audit callers) | P2 | G | [ ] |
+| 3.11 | Every button that starts a request must pass `isPending` (spinner CSS is global since #48; audit callers) | P2 | G | [x] #28 |
 | 3.12 | Coach Studio (staging) and other non-pilot modules: smoke each page, list what is not wired to a backend | P1 | C | [x] #7 (docs/audits/console-wiring.md) |
-| 3.13 | Import errors: say the accepted birth-date range ("U10 Boys accepts 2017-01-01 – 2018-12-31") and offer "use the right age group" | P2 | C | [ ] |
+| 3.13 | Import errors: say the accepted birth-date range ("U10 Boys accepts 2017-01-01 – 2018-12-31") and offer "use the right age group" | P2 | C | [x] #28 (fix button now on the shared ImportDrawer) |
 | 3.14 | Create-flow leftovers: "Picked up where you left off" / "Start over" / "Step x of y" not translated; season create idempotency key regenerates on refresh | P2 | C | [x] #9 |
-| 3.15 | Drafts: verify restore on staging (refresh on step 3 / Review) | P2 | C | [ ] |
+| 3.15 | Drafts: verify restore on staging (refresh on step 3 / Review) | P2 | C | [x] #28 (tests); staging check open |
 
 #### Console UI/UX polish (2026-10-10 review)
 
 | # | Task | P | Owner | Status |
 | --- | --- | --- | --- | --- |
 | U.1 | **Auth + onboarding pages loaded behind the dashboard's table skeleton** (full-width rows on a blank page): they now use a centred spinner; every loading fallback fades in after 300 ms so fast loads show nothing | P1 | C | [x] #3 |
-| U.2 | **Skeletons shaped like the page.** One `RowsSkeleton` (avatar + bar rows) is used 234 times, also on dashboards, detail pages, profile and settings forms (coach dashboard, season detail, my profile, order detail, plan, users & access …). Add `KpiSkeleton`, `DetailSkeleton`, `FormSkeleton` and use the one that matches each page | P2 | C → G | [ ] |
+| U.2 | **Skeletons shaped like the page.** One `RowsSkeleton` (avatar + bar rows) is used 234 times, also on dashboards, detail pages, profile and settings forms (coach dashboard, season detail, my profile, order detail, plan, users & access …). Add `KpiSkeleton`, `DetailSkeleton`, `FormSkeleton` and use the one that matches each page | P2 | C → G | [x] #23 |
 | U.3 | Loading labels are hard-coded English (`label="Loading"`, "Loading teams", ~100 places) — screen readers in AR/RU hear English; move to `t("console.common.loading…")` (fold into 3.1) | P2 | G | [x] #9 |
-| U.4 | Lazy chunks: prefetch the sign-in / dashboard chunks on idle (or on link hover) so first navigation doesn't wait on a network round trip | P3 | C | [ ] |
-| U.5 | Branded loading: the session spinner (`Loading the console`) shows before the academy theme loads — show the academy logo / brand colour once `/bootstrap` answers (ties to 3.6, 3.7) | P3 | C | [ ] |
-| U.6 | Pages that render `ComingSoon` / `PlannedModulePage` — **implement, never hide** (owner 2026-10-10): each gets its real screen on a real backend; rows in §9 | P1 | C | [~] lane unready-pages |
-| U.7 | Empty states: every list has an illustrated empty state with a primary action (audit pages that show a bare "No results") | P2 | G | [ ] |
+| U.4 | Lazy chunks: prefetch the sign-in / dashboard chunks on idle (or on link hover) so first navigation doesn't wait on a network round trip | P3 | C | [x] #23 |
+| U.5 | Branded loading: the session spinner (`Loading the console`) shows before the academy theme loads — show the academy logo / brand colour once `/bootstrap` answers (ties to 3.6, 3.7) | P3 | C | [x] #23 |
+| U.6 | Pages that render `ComingSoon` / `PlannedModulePage` — **implement, never hide** (owner 2026-10-10): each gets its real screen on a real backend; rows in §9 | P1 | C | [x] #31 |
+| U.7 | Empty states: every list has an illustrated empty state with a primary action (audit pages that show a bare "No results") | P2 | G | [x] #38 |
 | U.8 | Error states: a failed query shows the `ApiError` message + Retry inline instead of an endless skeleton (audit queries with no `isError` branch) | P1 | G | [x] #10 |
-| U.9 | Mobile web (≤ 640 px): tables scroll horizontally inside their card, sheets go full height, sidebar becomes a drawer — smoke each top-level page at 375 px | P2 | C | [ ] |
-| U.10 | RTL pass (Arabic): icons that point (arrows, chevrons) mirror, number/date alignment, sidebar collapse side — screenshot every top-level page in `ar` | P2 | C | [ ] |
-| U.11 | Dark mode pass: contrast of muted text, chart colours and table row hover on every top-level page | P3 | C | [ ] |
+| U.9 | Mobile web (≤ 640 px): tables scroll horizontally inside their card, sheets go full height, sidebar becomes a drawer — smoke each top-level page at 375 px | P2 | C | [~] #25 (phone sheets for nav/account/prefs); tables → cards still open |
+| U.10 | RTL pass (Arabic): icons that point (arrows, chevrons) mirror, number/date alignment, sidebar collapse side — screenshot every top-level page in `ar` | P2 | C | [x] #42 (check-rtl rules + fixes) |
+| U.11 | Dark mode pass: contrast of muted text, chart colours and table row hover on every top-level page | P3 | C | [x] #21 |
 | U.12 | Earlier feedback, done — keep as regression checks: sidebar spacing / user menu / collapse (#47), button spinners (#48, see 3.11), table row corners, searchable dropdowns, unsaved-change prompt on sheets, Arabic brand fonts, help popovers (#59) | — | C | [x] |
 
 ### Mobile
@@ -215,12 +215,12 @@ Inspired by SportEasy's onboarding (story slides per feature, permission priming
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
-| 5.1 | **Spec 053 — walkthrough stories.** One content model (title, body, illustration, CTA, roles, module, locale en/ar/ru) defined once as data; native player on mobile (3–4 slides, progress bars, auto-advance ~5 s, hold to pause, swipe, Skip, last slide = real action) and a carousel dialog on the console | P1 | C | [ ] (mobile player, model and catalogue done; console dialog open) |
-| 5.2 | Console: story on first visit of each main section, per role + module (hidden when the plan lacks the module); **info / replay icon next to every page title** opens it, then links to the page help drawer (3.9). Reuse the sign-in carousel (`components/auth` Carousel, `SLIDE_INTERVAL_MS`) | P1 | C | [ ] |
+| 5.1 | **Spec 053 — walkthrough stories.** One content model (title, body, illustration, CTA, roles, module, locale en/ar/ru) defined once as data; native player on mobile (3–4 slides, progress bars, auto-advance ~5 s, hold to pause, swipe, Skip, last slide = real action) and a carousel dialog on the console | P1 | C | [x] #39 (console dialog) + #34 (mobile player) |
+| 5.2 | Console: story on first visit of each main section, per role + module (hidden when the plan lacks the module); **info / replay icon next to every page title** opens it, then links to the page help drawer (3.9). Reuse the sign-in carousel (`components/auth` Carousel, `SLIDE_INTERVAL_MS`) | P1 | C | [x] #39 |
 | 5.3 | Mobile: story on first open of each main tab (Home, Schedule, Athletes, Messages, Me) per persona | P1 | C | [x] |
-| 5.4 | "Seen" stored server-side per user (Member Config / preferences), not per device; Settings → "Replay tours" | P2 | C | [ ] (mobile done; console Preferences open) |
+| 5.4 | "Seen" stored server-side per user (Member Config / preferences), not per device; Settings → "Replay tours" | P2 | C | [x] #39 + #34 (mobile hooks in tours-device) |
 | 5.5 | Notification permission priming screen on mobile before the iOS / Android system prompt (one shot on iOS) | P1 | C | [x] |
-| 5.6 | Story content for ~18 console sections and 5 mobile tabs per role (GLM drafts from the spec, owner reviews, ar/ru translated) | P2 | G → Y | [ ] (14 mobile stories done with en/ar/ru) |
+| 5.6 | Story content for ~18 console sections and 5 mobile tabs per role (GLM drafts from the spec, owner reviews, ar/ru translated) | P2 | G → Y | [x] #39 (24 console stories) + #34 (14 mobile) |
 | 5.7 | **Spec 054 — mobile staff mode** (after §4): owner / admin / branch manager get today's overview, approvals, alerts, messages, athlete lookup, take payment, incidents; front desk gets check-in + pickup scanner, take payment, register athlete, today's sessions; finance / medical get alerts + approve expense / record clearance. Everything else = "Open in console" deep link to the same record. Console keeps all staff roles; families + athletes stay mobile-only | P1 | C | [ ] |
 | 5.8 | Mobile polish: soft "verify your email" screen with Skip (ties to 4.1), share-your-academy-link sheet (ties to `/join/:token`, 4.3), first-run checklist on mobile (spec 045 journeys) | P2 | C | [x] |
 | 5.9 | Story analytics: catalogued PostHog events (story shown / completed / skipped / CTA tapped, no personal data) to see which tours help | P3 | C | [ ] (mobile story events catalogued and emitted; console events pending) |
@@ -263,7 +263,7 @@ first (§12, §98); never invent a pattern per page.**
 
 ### Phase 2 — Core academy operations (§19–§25, §56 for these domains)
 
-- [ ] 2.1 Canonical routes + legacy redirects per §88 (`/academy/*`, `/people/*`, `/teams/*`, `/enrollment/*`, `/schedule/*`, `/attendance/*`)
+- [x] 2.1 Canonical routes + legacy redirects per §88 (`/academy/*`, `/people/*`, `/teams/*`, `/enrollment/*`, `/schedule/*`, `/attendance/*`) · #43 merged (one map `lib/legacy-routes.ts`, `/schedule/events/:id`)
 - [~] 2.2 Migrate 14 hand-built tables to `ResourceTable`/`SummaryTable` (GLM, briefs 2.2-tables-1..7)
 - [~] 2.3 `toast` → `notify` (95 files; GLM, briefs 2.3-notify-1..6)
 - [ ] 2.4 Global entity search (read model + `search.query`, grants-aware) + ⌘K Search group — §93
@@ -348,11 +348,11 @@ Route · permissions · loading/empty/error · responsive · a11y · theme + dar
 - [ ] BL 2.7–2.13, 2.15, 2.17–2.22, 2.24, 2.26 — P2/P3 (see BACKLOG)
 
 **Console**
-- [~] BL 3.1 **Implement, never hide** the fake Settings controls (Billing, Custom domain, Security, Data & privacy, API keys, ID formats) — P1 · lane unready-settings · rows in §9
+- [~] BL 3.1 **Implement, never hide** the fake Settings controls (Billing, Custom domain, Security, Data & privacy, API keys, ID formats) — P1 · lane unready-settings · rows in §9 · #41 merged; left: 2FA enforcement (L.37), webhooks, custom-domain TLS, Academorix invoices (BL 2.3), full DSAR export (BL 2.6)
   - settings-controls: invites, Stripe Connect, units + document numbers, billing, privacy (DSAR), custom domains, API keys built; Security policy now enforced for password / session keys (identity reads the settings framework). Remains: factor requirement enforcement (L.37), webhooks, host → tenant resolution + edge TLS for custom domains, Academorix invoice automation (BL 2.3)
 - [ ] BL 3.2 Onboarding seams (localStorage-only prefs, branding step, `useSecurityStatus`) — P1
-- [ ] BL 3.4 Loading/error/empty, pagination, conflict UI under real latency — P1
-- [ ] BL 3.6 RTL CI check; English-locked formatters — P1
+- [~] BL 3.4 Loading/error/empty, pagination, conflict UI under real latency — P1 · #38 merged (empty/error/stale states); pagination under real latency open
+- [x] BL 3.6 RTL CI check; English-locked formatters — P1 · #42 merged (check-rtl)
 - [ ] BL 3.10 Full click-through QA at desktop + 375 px — P1
 - [ ] BL 3.5, 3.7–3.9, 3.11–3.13 — P2/P3
 
@@ -551,7 +551,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.90 | packages — `flags.ts:56-61` (staff note), `flags.ts:95-100` (safeguarding "stay on the fixture"), `wearables.ts:209`, `client.ts:874`, `documents.ts:4`, `packages/domain/src/athletes.ts:312,479`, `ids.ts:110`; `services/identity/settings.ts:11-12` | stale "no backend / placeholder / until M11" comments on wired code | comments corrected when S.1 flips the flags (BL 2.26) | P3 | G | [ ] |
 | S.91 | assistant — `services/assistant/*` | records interest only; no engine | engine (BL 2.22) per S.39 / S.36 decision | P1 | Y decide → C | [ ] |
 | S.92 | tests — `tests/e2e/journeys/05-trial-expiry.spec.ts:51` (`test.fixme`) | trial-expiry journey skipped: no local-only expire-trial hook | `POST /dev/expire-trial` (local only, tenant from AuthData) + test green (BL 2.26) | P1 | C | [ ] |
-| S.93 | API e2e findings (`docs/audits/api-findings-2026-10-10.md`) | 36 × 5xx (structure 17, commerce 6, facilities 5 …), 3 isolation (attendance athlete read, audit admin mask, identity), 74 wrong status, 2 schema gaps | zero findings on re-run (L.1) | P0 | C | [~] api-5xx · api-validation · api-isolation |
+| S.93 | API e2e findings (`docs/audits/api-findings-2026-10-10.md`) | 36 × 5xx (structure 17, commerce 6, facilities 5 …), 3 isolation (attendance athlete read, audit admin mask, identity), 74 wrong status, 2 schema gaps | zero findings on re-run (L.1) | P0 | C | [~] #35 #36 #37 #57 merged; household-balance visibility waits for the owner; `/webhooks/stripe` 503 without a secret (by design) |
 | S.94 | `INTEGRATION(042/043/044/045/049/051)` seams not covered above — `packages/api/src/theming.ts:4,7`, `react/theming.tsx:10`, `react/onboarding.tsx:466`, `tenancy/events.ts:218`, `identity/appearance.ts:21-22`, `domain/src/onboarding.ts:240`, `console/appearance/appearance-editor.tsx:18`, `mobile/components/appearance/appearance-editor.tsx:16` | stand-ins until 042 / 049 / 045 land | 049 settings migration (BL 2.8) + 042 member config; `rg 'INTEGRATION\('` returns nothing (§7 emptied) | P1 | C | [ ] |
 
 ---
@@ -565,45 +565,45 @@ Owner: C unless noted. Everything ships working end to end — no stubs or "comi
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
-| X.1 | App shell on HeroUI Pro App Layout: collapsible + auto-collapse sidebar, persistent preference, obvious toggle, right contextual sidebar, stronger academy switcher + logo | P1 | C | [~] ux-wave-a `shell` |
-| X.2 | Header component: sidebar toggle, academy switcher, breadcrumb, ⌘K, **language switcher in the header**, account menu (account only) | P1 | C | [~] ux-wave-a `shell` |
-| X.3 | Preferences drawer: appearance, density (comfortable / compact / dense), sidebar mode, language, digits, date, time, timezone — global | P1 | C | [~] ux-wave-a `shell` |
-| X.4 | Mobile web: sheets for nav, filters, account, preferences, search, column customizer, multi-step flows | P1 | C | [~] ux-wave-a `shell` |
-| X.5 | Command center v2 (Raycast-like): entities, actions, recent, frequent, contextual commands per page, help, `Kbd` on every shortcut, AI-ready command registry | P1 | C | [~] ux-wave-a `command` |
-| X.6 | Page layout standard: header (title, subtitle, actions) → KPI group → action bar (search, filters, view, bulk) → content, on every CRUD page | P1 | C | [~] ux-wave-a `tables-actions` |
-| X.7 | KPI groups on every relevant CRUD (trends, warnings, capacity, utilisation…), composable | P1 | C | [~] ux-wave-a `tables-actions` |
-| X.8 | Tables: one system — pagination 10/20/50/100 + page numbers + "Showing x–y of n", sort, filter, density, responsive | P1 | C | [~] ux-wave-a `tables-actions` |
-| X.9 | Shared column customizer (show / hide, dnd-kit reorder, rename, reset) | P1 | C | [~] ux-wave-a `tables-actions` |
-| X.10 | Actions: page / bulk / row separation; row menus with icons, danger separated | P1 | C | [~] ux-wave-a `tables-actions` |
-| X.11 | Status semantics: status vs eligibility vs attention as separate token sets; brand sport colours authoritative | P1 | C | [~] ux-wave-a `theme-status` |
-| X.12 | Radius from brand tokens on every component; dark-mode surface hierarchy (background / surface / elevated / card / border / hover / selected) | P1 | C | [~] ux-wave-a `theme-status` |
-| X.13 | Toasts themed via HeroUI variants (contrast, close, icon, placement); warning looks like a warning | P2 | C | [~] ux-wave-a `theme-status` |
-| X.14 | Drawer primitive (header back/title/context/close · sub-header tabs/steps · content · footer) with `sm md lg xl full` widths only | P0 | C | [~] ux-wave-a `drawers` |
-| X.15 | `DrawerStack`: layered sheets (scaled, shadowed, dimmed), Escape/backdrop closes top only, unsaved-changes prompt, Cancel returns to the drawer below | P0 | C | [~] ux-wave-a `drawers` |
-| X.16 | Drawer-vs-page rule applied everywhere (D1) — season detail stays a page, contextual CRUD in drawers | P1 | C | [~] ux-wave-a `drawers` |
-| X.17 | Import drawer stepper (Upload → Map → Validate → Confirm → Complete) used by every import | P1 | C | [~] ux-wave-a `drawers` |
-| X.18 | Forms: ComboBox for every select with real option volume; grouped sections instead of toggle lists; toggle labels on the same line; info popovers | P0 | C | [~] ux-wave-a `forms` |
-| X.19 | Error messages: backend-authoritative, actionable, translated (en/ar/ru), mapped to fields; audit every message | P1 | C | [~] ux-wave-a `forms` |
-| X.20 | Performance pass: interaction latency, DOM size, re-renders, waterfalls, caching / invalidation, optimistic updates — no refresh ever needed | P0 | C | [~] ux-wave-a `perf` |
-| X.21 | Auth refinement: academy discovery layout, card hierarchy, back button consistency, magic link / Google / Apple / passkeys where available | P1 | C | [~] ux-wave-a `auth` |
+| X.1 | App shell on HeroUI Pro App Layout: collapsible + auto-collapse sidebar, persistent preference, obvious toggle, right contextual sidebar, stronger academy switcher + logo | P1 | C | [x] #25 |
+| X.2 | Header component: sidebar toggle, academy switcher, breadcrumb, ⌘K, **language switcher in the header**, account menu (account only) | P1 | C | [x] #25 |
+| X.3 | Preferences drawer: appearance, density (comfortable / compact / dense), sidebar mode, language, digits, date, time, timezone — global | P1 | C | [x] #25 |
+| X.4 | Mobile web: sheets for nav, filters, account, preferences, search, column customizer, multi-step flows | P1 | C | [~] #25 partly (nav/account/prefs sheets; filters sheet from main) |
+| X.5 | Command center v2 (Raycast-like): entities, actions, recent, frequent, contextual commands per page, help, `Kbd` on every shortcut, AI-ready command registry | P1 | C | [~] #27 — preferences / sidebar commands wired in #25 merge; staff search and filter mode open |
+| X.6 | Page layout standard: header (title, subtitle, actions) → KPI group → action bar (search, filters, view, bulk) → content, on every CRUD page | P1 | C | [x] #26 |
+| X.7 | KPI groups on every relevant CRUD (trends, warnings, capacity, utilisation…), composable | P1 | C | [~] #26 — KPIs derive from loaded lists; server aggregates once lists page server-side; log/read-only tables have none |
+| X.8 | Tables: one system — pagination 10/20/50/100 + page numbers + "Showing x–y of n", sort, filter, density, responsive | P1 | C | [~] #26 — saved views (spec 051 6.3) not wired into the table |
+| X.9 | Shared column customizer (show / hide, dnd-kit reorder, rename, reset) | P1 | C | [x] #26 |
+| X.10 | Actions: page / bulk / row separation; row menus with icons, danger separated | P1 | C | [x] #26 |
+| X.11 | Status semantics: status vs eligibility vs attention as separate token sets; brand sport colours authoritative | P1 | C | [x] #21 |
+| X.12 | Radius from brand tokens on every component; dark-mode surface hierarchy (background / surface / elevated / card / border / hover / selected) | P1 | C | [x] #21 |
+| X.13 | Toasts themed via HeroUI variants (contrast, close, icon, placement); warning looks like a warning | P2 | C | [x] #21 |
+| X.14 | Drawer primitive (header back/title/context/close · sub-header tabs/steps · content · footer) with `sm md lg xl full` widths only | P0 | C | [x] #24 |
+| X.15 | `DrawerStack`: layered sheets (scaled, shadowed, dimmed), Escape/backdrop closes top only, unsaved-changes prompt, Cancel returns to the drawer below | P0 | C | [x] #24 |
+| X.16 | Drawer-vs-page rule applied everywhere (D1) — season detail stays a page, contextual CRUD in drawers | P1 | C | [x] #24 (audit: nothing to move) |
+| X.17 | Import drawer stepper (Upload → Map → Validate → Confirm → Complete) used by every import | P1 | C | [x] #24 |
+| X.18 | Forms: ComboBox for every select with real option volume; grouped sections instead of toggle lists; toggle labels on the same line; info popovers | P0 | C | [~] #28 — ToolbarToggle in schedule/pathways/facilities; rest of the forms audit open |
+| X.19 | Error messages: backend-authoritative, actionable, translated (en/ar/ru), mapped to fields; audit every message | P1 | C | [~] #28 — error catalog + field mapping in ResourceForm/CreateFlow; other forms open |
+| X.20 | Performance pass: interaction latency, DOM size, re-renders, waterfalls, caching / invalidation, optimistic updates — no refresh ever needed | P0 | C | [~] #23 — delay removed, batched refresh, optimistic inbox; DOM-size / latency profiling open |
+| X.21 | Auth refinement: academy discovery layout, card hierarchy, back button consistency, magic link / Google / Apple / passkeys where available | P1 | C | [x] #20 (Google/Apple shown only when GoogleClientSecret / AppleClientSecret are set) |
 | X.22 | Help & support centre: FAQ, topics, tutorials, getting started, contact (phone / email / WhatsApp), contextual help, banners + illustrations; data-driven library (100–150 topics) managed in Studio | P2 | C → G content | [ ] |
 | X.23 | Dashboard Studio per role: widget library, add / remove / reorder / resize / configure, saved layouts | P1 | C | [ ] |
-| X.24 | Fix broken interactions found in review: non-working toggles (athlete), squad drag / sort, summary shifting | P0 | C | [~] ux-wave-a `people` |
+| X.24 | Fix broken interactions found in review: non-working toggles (athlete), squad drag / sort, summary shifting | P0 | C | [x] #29 |
 
 ### 10B. People 360
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
-| X.25 | People 360 shell shared by athlete / guardian / staff / coach (cover, avatar, name, status, •••, ID · role · org, tabs, footer) | P0 | C | [~] ux-wave-a `people` |
-| X.26 | Athlete 360: wider, photo + cover, Global ID, team, age / category, guardians, documents, consents, enrollment, transfers (normal-width drawer), goals, billing with KPIs, attendance, performance, player card with photo, ••• with icons | P0 | C | [~] ux-wave-a `people` |
-| X.27 | Guardians: relationship badges (Mother / Father / Primary / Emergency), stacked edit, wider grouped edit form, "All invoices" → Finance filtered by payer, better "Link a guardian", Cancel returns to the guardian drawer | P1 | C | [~] ux-wave-a `people` |
-| X.28 | Documents: view (PDF), edit, replace (status becomes valid again), archive, delete where authorised, expiry, drop zone, metadata with info (type combobox, name, number, issued, expiry) | P0 | C | [~] ux-wave-a `people` |
-| X.29 | Staff 360: documents, certificates, experience, CV, passport, visa, expiries, own expenses, payroll, salary, insurance, flights, annual benefits, compensation, timeline | P1 | C | [~] ux-wave-a `staff-coach` |
-| X.30 | Coach 360: teams, matches, schedule, sessions, KPIs, performance, achievements, milestones, attendance, player outcomes, career timeline, certifications | P1 | C | [~] ux-wave-a `staff-coach` |
-| X.31 | Team selectors with team avatar / logo, sport, age group (one TeamPicker) | P2 | C | [~] ux-wave-a `staff-coach` |
-| X.32 | History = HeroUI Pro Timeline everywhere | P1 | C | [~] ux-wave-a `people` |
-| X.33 | Collaboration capability: Activity (timeline + comments, mentions, replies, attachments, reactions, edit / delete / resolve / pin) on every relevant entity (D10) | P1 | C | [x] `services/activity` + `ActivityPanel` (athlete, team, session, document, invoice, order, staff, coach) |
-| X.34 | Global ID day one: display id per entity type, Copy ID everywhere, in URLs / search / ⌘K / audit / import-export / QR (signed token) (D8); Global ID link end to end | P0 | C | [~] display ids (`ATH-000123`, per tenant) with Copy ID on record drawers **and list rows** (athletes, teams, staff / coaches, documents, invoices, orders, seasons — batched, one request per page), `/r/<id>` URLs, ⌘K, list search by display id (athletes server-side), audit log + event drawer, CSV export `ID` column and athlete import reading it back (existing ids refused), revocable signed QR tokens done; only the Global ID link (S.5) open — blocked on L.36 |
+| X.25 | People 360 shell shared by athlete / guardian / staff / coach (cover, avatar, name, status, •••, ID · role · org, tabs, footer) | P0 | C | [x] #29 (athlete, guardian) + #33 (staff, coach) |
+| X.26 | Athlete 360: wider, photo + cover, Global ID, team, age / category, guardians, documents, consents, enrollment, transfers (normal-width drawer), goals, billing with KPIs, attendance, performance, player card with photo, ••• with icons | P0 | C | [x] #29 |
+| X.27 | Guardians: relationship badges (Mother / Father / Primary / Emergency), stacked edit, wider grouped edit form, "All invoices" → Finance filtered by payer, better "Link a guardian", Cancel returns to the guardian drawer | P1 | C | [x] #29 |
+| X.28 | Documents: view (PDF), edit, replace (status becomes valid again), archive, delete where authorised, expiry, drop zone, metadata with info (type combobox, name, number, issued, expiry) | P0 | C | [x] #29 |
+| X.29 | Staff 360: documents, certificates, experience, CV, passport, visa, expiries, own expenses, payroll, salary, insurance, flights, annual benefits, compensation, timeline | P1 | C | [x] #33 — staff self-service view open |
+| X.30 | Coach 360: teams, matches, schedule, sessions, KPIs, performance, achievements, milestones, attendance, player outcomes, career timeline, certifications | P1 | C | [x] #33 |
+| X.31 | Team selectors with team avatar / logo, sport, age group (one TeamPicker) | P2 | C | [~] #33 — teams have no logo field (avatar derived); athlete-lane team selects still plain |
+| X.32 | History = HeroUI Pro Timeline everywhere | P1 | C | [x] #29 |
+| X.33 | Collaboration capability: Activity (timeline + comments, mentions, replies, attachments, reactions, edit / delete / resolve / pin) on every relevant entity (D10) | P1 | C | [x] #32 |
+| X.34 | Global ID day one: display id per entity type, Copy ID everywhere, in URLs / search / ⌘K / audit / import-export / QR (signed token) (D8); Global ID link end to end | P0 | C | [~] #32 — Global ID link (S.5) blocked on L.36/N2; ids assigned on first show |
 
 ### 10C. Academy structure
 

@@ -1,11 +1,13 @@
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
+import { readTenantTheme } from "@academorix/theming";
 import { clsx } from "clsx";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
 import { PoweredBy as ThemePoweredBy } from "@/components/appearance/powered-by";
 import { Wordmark } from "@/components/dashboard/wordmark";
 import { useAuthAcademy, type AuthAcademy } from "@/lib/auth-branding";
 import { useI18n } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
 
 import { Carousel } from "./carousel";
 import { SLIDES, type AuthContextKind } from "./slides";
@@ -28,9 +30,9 @@ import { TipLine } from "./tip-line";
  * to the Powered-by mark (2.6). Right-to-left needs no special case: the grid follows `dir`, so
  * the form column sits on the right in Arabic (2.5).
  *
- * The academy's theme on these pages is spec 043's — INTEGRATION(043): wrap the frame in the
- * theming package's provider fed from `academy.theme` (the bootstrap payload, spec 042) once both
- * exist; until then the logo, the name, an accent bar and the stage's light carry its colour.
+ * The academy's theme on these pages is spec 043's: the bootstrap payload's `academy` (logo,
+ * brand colour) is fed to the theme runtime, so buttons, focus rings and links wear the academy's
+ * colour before anyone signs in. Once signed in, `<ThemeSync>` replaces it with the full theme.
  */
 
 export type AuthFrameContext = AuthContextKind | "recovery";
@@ -49,6 +51,16 @@ export function AuthFrame({
   children: ReactNode;
 }) {
   const academy = useAuthAcademy();
+  const { feed } = useTheme();
+  useEffect(() => {
+    if (!academy) return;
+    feed({
+      tenantInput: readTenantTheme({
+        logo: { light: academy.logoUrl, dark: null },
+        primary: academy.brandColor,
+      }),
+    });
+  }, [academy, feed]);
   const slides = SLIDES[context === "signup" ? "signup" : "signin"];
   const [interacted, setInteracted] = useState(false);
   // Focus inside the form holds the carousel (it resumes when focus leaves the form).
@@ -262,7 +274,7 @@ export function LanguageSwitch() {
             key={l.code}
             aria-pressed={active}
             className={clsx(
-              "min-h-8 rounded-full px-3 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
+              "min-h-8 rounded-full px-2.5 text-xs sm:px-3 font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
               active
                 ? "bg-background text-foreground shadow-xs"
                 : "text-muted hover:text-foreground",
@@ -271,7 +283,12 @@ export function LanguageSwitch() {
             type="button"
             onClick={() => setLocale(l.code as AcademorixLocale)}
           >
-            {l.nativeLabel}
+            {/* The short code on a phone keeps three languages inside 375 px; the name stays
+                the accessible name either way. */}
+            <span aria-hidden className="sm:hidden">
+              {l.code.toUpperCase()}
+            </span>
+            <span className="max-sm:sr-only">{l.nativeLabel}</span>
           </button>
         );
       })}

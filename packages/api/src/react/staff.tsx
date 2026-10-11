@@ -99,3 +99,17 @@ export const useRevokeStaffInvite = () => {
     onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
 };
+
+/** The signed-in invitee accepts (`/invite/accept?token=…`); `me` is refreshed so the academy shows. */
+export const useAcceptStaffInvite = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WithKey<{ token: string }>): ReturnType<StaffApi["acceptStaffInvite"]> =>
+      api.acceptStaffInvite({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSuccess: () => qc.invalidateQueries(),
+  });
+};

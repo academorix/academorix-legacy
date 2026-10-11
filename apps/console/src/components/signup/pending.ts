@@ -1,3 +1,5 @@
+import { pendingInvite } from "@/lib/invite-flow";
+
 /*
  * The sign-up in progress (this tab): which address was registered and how, so a reload of
  * the "check your inbox" step keeps its place. sessionStorage (this tab only), try/catch.
@@ -45,4 +47,8 @@ export function writePending(p: PendingSignup | null) {
 }
 
 /** Where the emailed link lands (a console URL; the backend checks it is a trusted origin). */
-export const signupCallbackURL = () => `${window.location.origin}/sign-up?verified=1`;
+export const signupCallbackURL = () => {
+  // A staff invitee's link carries the invite, so it works on another device too.
+  const invite = pendingInvite();
+  return `${window.location.origin}/sign-up?verified=1${invite ? `&invite=${encodeURIComponent(invite)}` : ""}`;
+};

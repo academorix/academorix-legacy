@@ -14,9 +14,9 @@ const FAIL_ON_SERIOUS = process.env.A11Y_FAIL_ON_VIOLATION === "1";
 
 const routes: { path: string; heading: string | RegExp }[] = [
   { path: "/", heading: "Overview" },
-  { path: "/athletes", heading: "Athletes" },
+  { path: "/people/athletes", heading: "Athletes" },
   { path: "/teams", heading: "Teams" },
-  { path: "/schedule", heading: "Schedule" },
+  { path: "/schedule/calendar", heading: "Schedule" },
   { path: "/finance", heading: "Invoices" },
   { path: "/front-desk", heading: "Reception" },
   { path: "/announcements", heading: "Announcements" },

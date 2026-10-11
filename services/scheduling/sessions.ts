@@ -306,8 +306,11 @@ async function rematerialize(
       const e = pending.get(k);
       pending.delete(k);
       if (e) {
+        const wasCancelled = e.status === "cancelled";
         applyOccurrence(e, s, o, eng);
-        (o.status === "scheduled" ? out.changed : out.cancelled).push(e);
+        // An occurrence cancelled earlier (scope "this") is not cancelled again by this edit.
+        if (o.status === "scheduled") out.changed.push(e);
+        else if (!wasCancelled) out.cancelled.push(e);
       } else if (o.status === "scheduled") {
         out.created.push(
           await addEvent(em, tenantId, {

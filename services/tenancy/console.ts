@@ -1054,11 +1054,12 @@ export const upsertBranch = api(
               { organizations: x.organizations, regions: x.regions, branches: x.branches } as never,
             );
             if (why) throw APIError.invalidArgument(why);
+            // Another organization: the branch moves under it with its whole subtree (teams);
+            // saveNode rewrites every path below and `moved` tells each service that denormalises
+            // `scope_path` (iam grants, people, scheduling, reports …) to rewrite theirs.
+            const changesOrg =
+              !!existing && existing.organizationScopeId !== draft.organizationScopeId;
             if (existing) {
-              if (existing.organizationScopeId !== draft.organizationScopeId)
-                throw APIError.failedPrecondition(
-                  "Moving a branch to another organization re-homes its teams and grants — not supported yet",
-                );
               const orphaned = x.teams.find(
                 (t) =>
                   t.branchScopeId === existing.scopeId &&
@@ -1073,9 +1074,10 @@ export const upsertBranch = api(
             const saved = await saveNode(em, a.tenantID, {
               ...(existing ? { id: existing.scopeId } : {}),
               type: "branch",
-              parentId: existing
-                ? (x.nodes.find((n) => n.id === existing.scopeId)?.parentId ?? null)
-                : draft.organizationScopeId,
+              parentId:
+                existing && !changesOrg
+                  ? (x.nodes.find((n) => n.id === existing.scopeId)?.parentId ?? null)
+                  : draft.organizationScopeId,
               name: draft.name,
             });
             const node = saved.created
@@ -1091,8 +1093,9 @@ export const upsertBranch = api(
               location: existing?.location ?? null,
             };
             await writeNodeProfile(em, node.id, "branch", profile);
-            return { node, created: saved.created, x, profile };
+            return { node, created: saved.created, moved: saved.moved, x, profile };
           });
+          if (out.moved) await publishScope(a.tenantID, out.node, "moved", out.moved.from);
           await publishScope(a.tenantID, out.node, out.created ? "created" : "renamed");
           if (out.created) await publishScope(a.tenantID, out.node, "activated");
           await recordAudit(a, a.tenantID, {
@@ -1102,6 +1105,16 @@ export const upsertBranch = api(
             changes: [
               { field: "city", after: out.profile.city, class: "public" },
               { field: "sports", after: out.profile.sports, class: "public" },
+              ...(out.moved
+                ? [
+                    {
+                      field: "path",
+                      before: out.moved.from,
+                      after: out.moved.to,
+                      class: "public" as const,
+                    },
+                  ]
+                : []),
             ],
             idempotencyKey: req.idempotencyKey,
           });
@@ -1234,11 +1247,15 @@ export const moveBranchToRegion = api(
               if (cur?.type !== "region") return null;
               parentId = cur.parentId ?? null;
             }
-            return (
-              await saveNode(em, a.tenantID, { id: b.id, type: "branch", parentId, name: b.name })
-            ).node;
+            const saved = await saveNode(em, a.tenantID, {
+              id: b.id,
+              type: "branch",
+              parentId,
+              name: b.name,
+            });
+            return saved.moved ? { node: saved.node, from: saved.moved.from } : null;
           });
-          if (moved) await publishScope(a.tenantID, moved, "moved");
+          if (moved) await publishScope(a.tenantID, moved.node, "moved", moved.from);
           return regionsBoard(a);
         },
       );

@@ -19,11 +19,13 @@ import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
+import { PreferencesSync } from "@/components/platform";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { useAuthAcademy } from "@/lib/auth-branding";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
@@ -145,6 +147,7 @@ export function ConsoleGate() {
       <ConsoleTenancy>
         {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
         <ThemeSync />
+        <PreferencesSync />
         <AssistantProvider>
           {/* A new account's journey opens before the home screen (spec 045). */}
           <JourneyAutoOpen />
@@ -212,14 +215,15 @@ export function RoutePage({
   shape,
   children,
 }: {
-  title?: string;
+  title?: AcademorixMessageKey;
   fullScreen?: boolean;
   shape?: "list" | "kpi" | "form";
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <>
-      {title ? <title>{`${title} · Academorix Console`}</title> : null}
+      {title ? <title>{t("console.routeTitle.withApp", { page: t(title) })}</title> : null}
       <Suspense fallback={fullScreen ? <FullScreenSpinner /> : <PageSkeleton shape={shape} />}>
         {children}
       </Suspense>
@@ -235,6 +239,7 @@ export { FullScreenSpinner };
 
 /** Route error boundary: a calm message instead of React Router's developer screen. */
 export function RouteError() {
+  const t = useT();
   const error = useRouteError();
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   if (import.meta.env.DEV) console.error(error);
@@ -242,14 +247,14 @@ export function RouteError() {
     <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">
       <div className="max-w-sm space-y-3 text-center">
         <SpotIllustration className="mx-auto mb-4 max-w-[280px]" name="error" />
-        <h1 className="type-h2">{notFound ? "Page not found" : "Something went wrong"}</h1>
+        <h1 className="type-h2">
+          {notFound ? t("console.planned.pageNotFound") : t("console.routeError.somethingWrong")}
+        </h1>
         <p className="type-small text-muted">
-          {notFound
-            ? "That page doesn't exist."
-            : "This page hit an error. Reload, or go back to the overview."}
+          {notFound ? t("console.routeError.notFoundBody") : t("console.routeError.errorBody")}
         </p>
         <Link className="font-semibold underline underline-offset-4" to="/">
-          Back to the overview
+          {t("console.routeError.back")}
         </Link>
       </div>
     </div>

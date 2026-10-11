@@ -174,6 +174,52 @@ export function academyPlanAnnualMonthlyPrice(plan: AcademyPlanId): Money {
   return money(Math.floor(exact / 100) * 100, ACADEMY_PLAN_CURRENCY);
 }
 
+// ── Subscription billing (Stripe Billing on the platform account) ───────────────────────────
+
+export type BillingInterval = "month" | "year";
+
+export const BILLING_INTERVALS: readonly BillingInterval[] = ["month", "year"];
+
+export function isBillingInterval(v: unknown): v is BillingInterval {
+  return v === "month" || v === "year";
+}
+
+/** What one billing period of a plan costs, in fils: a month, or twelve annual months. */
+export function academyPlanPeriodPriceMinor(
+  plan: AcademyPlanId,
+  interval: BillingInterval,
+): number {
+  return interval === "month"
+    ? ACADEMY_PLANS[plan].monthlyPriceMinor
+    : academyPlanAnnualMonthlyPrice(plan).amountMinor * 12;
+}
+
+/**
+ * A plan change that costs more per month is an upgrade: it is invoiced (prorated) at once;
+ * a downgrade's proration is credited on the next invoice.
+ */
+export function isPlanUpgrade(
+  from: { plan: AcademyPlanId; interval: BillingInterval },
+  to: { plan: AcademyPlanId; interval: BillingInterval },
+): boolean {
+  const perMonth = (x: typeof from) =>
+    academyPlanPeriodPriceMinor(x.plan, x.interval) / (x.interval === "month" ? 1 : 12);
+  return perMonth(to) > perMonth(from);
+}
+
+/**
+ * The academy's plan status a Stripe subscription status implies (dunning → tenant status):
+ * paying or in Stripe's trial → active; past_due → unchanged (Stripe is retrying; the console
+ * warns); unpaid / canceled / expired / paused → read_only; incomplete → unchanged (checkout
+ * not finished).
+ */
+export function planStatusForSubscription(stripeStatus: string): AcademyPlanStatus | null {
+  if (stripeStatus === "active" || stripeStatus === "trialing") return "active";
+  if (["unpaid", "canceled", "incomplete_expired", "paused"].includes(stripeStatus))
+    return "read_only";
+  return null;
+}
+
 export function isAcademyPlanId(v: unknown): v is AcademyPlanId {
   return typeof v === "string" && (ACADEMY_PLAN_IDS as readonly string[]).includes(v);
 }

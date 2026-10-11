@@ -6,6 +6,7 @@ import { ChevronRight, ClipboardCheck, Clock, MapPin, ShieldCheck } from "lucide
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
 import { AiCard } from "@/components/ai/ai-card";
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
 import { AcademyHeader } from "@/components/brand/academy-header";
@@ -264,6 +265,7 @@ export default function CoachToday() {
               title={t("mobile.tab.today")}
               subtitle={[shortDay(now), branch].filter(Boolean).join(" · ")}
             />
+            <FirstRunChecklist />
 
             {next ? (
               <NextUpHero
@@ -298,7 +300,7 @@ export default function CoachToday() {
               />
             </View>
 
-            {/* Academorix AI (coming soon) — describes what the brief will cover; no answer. */}
+            {/* Academorix AI — drafts the brief from the coach's own sessions. */}
             <AiCard
               topic="coach.brief"
               title={t("mobile.coach.today.aiBriefTitle")}

@@ -665,24 +665,21 @@ export async function seedDemoWorld(opts: {
     const coach = world.staff.find((s) => s.title === "head_coach") ?? world.staff[0];
     const coachStaffId = coach ? staffIds.get(coach.id) : undefined;
     if (branch) {
-      const rent = await finance.saveCategory(
-        {
-          idempotencyKey: key("fin-cat", "rent"),
-          code: "rent",
-          name: "Rent",
-          vatReclaimable: true,
-        },
-        as,
-      );
-      const kit = await finance.saveCategory(
-        {
-          idempotencyKey: key("fin-cat", "equipment"),
-          code: "equipment",
-          name: "Equipment",
-          vatReclaimable: true,
-        },
-        as,
-      );
+      // A re-seed finds the category already there (a create never takes over a code).
+      const category = async (code: string, name: string) => {
+        try {
+          return await finance.saveCategory(
+            { idempotencyKey: key("fin-cat", code), code, name, vatReclaimable: true },
+            as,
+          );
+        } catch (e) {
+          const found = (await finance.categories(as)).categories.find((c) => c.code === code);
+          if (!found) throw e;
+          return found;
+        }
+      };
+      const rent = await category("rent", "Rent");
+      const kit = await category("equipment", "Equipment");
       const vendor = await finance.saveVendor(
         {
           idempotencyKey: key("fin-vendor", "sports-direct"),

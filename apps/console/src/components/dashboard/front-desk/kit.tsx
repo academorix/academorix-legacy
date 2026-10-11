@@ -1,3 +1,4 @@
+import { formatTime } from "../format";
 import type { VisitorView } from "@academorix/api";
 import {
   APPROVAL_KINDS,
@@ -63,6 +64,7 @@ type Tone = "default" | "accent" | "success" | "warning" | "danger";
 
 const ARRIVAL_TONE: Record<ArrivalState, { tone: Tone; icon: typeof Check }> = {
   expected: { tone: "default", icon: Clock },
+  // rtl-mirrored: ArrivalPill flips the exit arrow
   not_coming: { tone: "default", icon: ArrowRightFromSquare },
   arrived: { tone: "accent", icon: Person },
   checked_in: { tone: "success", icon: CircleCheck },
@@ -75,7 +77,7 @@ export function ArrivalPill({ state }: { state: ArrivalState }) {
   const { tone, icon: I } = ARRIVAL_TONE[state];
   return (
     <Chip color={tone} size="sm" variant="soft">
-      <I aria-hidden className="size-3" />
+      <I aria-hidden className={state === "not_coming" ? "size-3 rtl:-scale-x-100" : "size-3"} />
       <Chip.Label>{ARRIVAL_STATE_LABELS[state]}</Chip.Label>
     </Chip>
   );
@@ -124,5 +126,4 @@ export function ApprovalKindChip({ kind }: { kind: ApprovalKind }) {
   );
 }
 
-export const timeOf = (iso: string) =>
-  new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+export const timeOf = formatTime;

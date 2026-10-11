@@ -1,6 +1,7 @@
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import type { Answers } from "@academorix/api";
 import {
+  useMySecurity,
   useNotificationPreferences,
   useUpdateNotificationPreferences,
   type UseJourney,
@@ -39,13 +40,7 @@ import { useTheme, type Theme } from "@/lib/theme";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { Celebration } from "./celebration";
-import {
-  SECURITY_ENROLMENT_READY,
-  SECURITY_ROUTES,
-  useSaveAppearanceChoice,
-  useSaveUserSettings,
-  useSecurityStatus,
-} from "./integrations";
+import { SECURITY_ROUTES, useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
 import { StepShell } from "./wizard-frame";
 
@@ -565,10 +560,11 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
 function SecurityStep({ ctx }: { ctx: StepContext }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
-  const status = useSecurityStatus().data;
-  const required = status.requirement === "required";
-  const enrolled = status.passkeys > 0 || status.totp;
-  const graceEnds = status.graceEndsAt
+  const status = useMySecurity().data;
+  const required = status?.requirement === "required";
+  const passkeys = status?.passkeys ?? 0;
+  const enrolled = passkeys > 0 || status?.totp === true;
+  const graceEnds = status?.graceEndsAt
     ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(status.graceEndsAt))
     : null;
 
@@ -576,10 +572,15 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
     {
       id: "passkey" as const,
       icon: Fingerprint,
-      done: status.passkeys > 0,
+      done: passkeys > 0,
       to: SECURITY_ROUTES.passkey,
     },
-    { id: "twoFactor" as const, icon: Key, done: status.totp, to: SECURITY_ROUTES.twoFactor },
+    {
+      id: "twoFactor" as const,
+      icon: Key,
+      done: status?.totp === true,
+      to: SECURITY_ROUTES.twoFactor,
+    },
   ];
 
   return (
@@ -595,12 +596,14 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
       title={t("console.onb.security.title")}
       onContinue={() => ctx.complete({ later: !enrolled, required })}
     >
-      <div className="flex">
-        <Chip color={required ? "warning" : "default"} size="sm" variant="soft">
-          <ShieldCheck aria-hidden className="size-3.5" />
-          {required ? t("console.onb.security.required") : t("console.onb.security.recommended")}
-        </Chip>
-      </div>
+      {status && status.requirement !== "none" ? (
+        <div className="flex">
+          <Chip color={required ? "warning" : "default"} size="sm" variant="soft">
+            <ShieldCheck aria-hidden className="size-3.5" />
+            {required ? t("console.onb.security.required") : t("console.onb.security.recommended")}
+          </Chip>
+        </div>
+      ) : null}
       <ul className="grid gap-3 sm:grid-cols-2">
         {cards.map((c) => (
           <li key={c.id} className="flex flex-col gap-3 rounded-lg border border-separator p-4">
@@ -617,21 +620,15 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
             <p className="type-small flex-1 text-muted">
               {t(`console.onb.security.${c.id}Benefit`)}
             </p>
-            {SECURITY_ENROLMENT_READY ? (
-              <Button
-                size="sm"
-                variant={c.done ? "ghost" : "secondary"}
-                onPress={() =>
-                  void navigate(`${c.to}?return=${encodeURIComponent("/onboarding/personal")}`)
-                }
-              >
-                {c.done ? t("console.onb.security.manage") : t("console.onb.security.setUp")}
-              </Button>
-            ) : (
-              <Chip className="self-start" size="sm" variant="soft">
-                {t("console.onb.security.soon")}
-              </Chip>
-            )}
+            <Button
+              size="sm"
+              variant={c.done ? "ghost" : "secondary"}
+              onPress={() =>
+                void navigate(`${c.to}?return=${encodeURIComponent("/onboarding/personal")}`)
+              }
+            >
+              {c.done ? t("console.onb.security.manage") : t("console.onb.security.setUp")}
+            </Button>
           </li>
         ))}
       </ul>

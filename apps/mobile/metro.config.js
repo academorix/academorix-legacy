@@ -1,6 +1,6 @@
 // Learn more https://docs.expo.io/guides/customizing-metro
 const path = require("path");
-// Sentry wraps Expo's default config: it adds debug ids so source maps match (ADR 0002).
+// Sentry wraps Expo's default config: it adds debug ids so source maps match (ADR 0008).
 const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 const { withUniwindConfig } = require("uniwind/metro");
 

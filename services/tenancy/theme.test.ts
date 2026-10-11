@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { files, tenancy } from "~encore/clients";
+import { config, files, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../lib/testing";
 
@@ -181,5 +181,32 @@ describe("academy theme", () => {
       A.owner,
     );
     expect(ok.theme?.logo.light).toBe("https://cdn.example/l.png");
+  });
+
+  it("is gated by the academyBranding entitlement (S.84); a reset stays allowed", async () => {
+    const C = await academy("thmc");
+    expect((await tenancy.tenantTheme(C.owner)).canEdit).toBe(true);
+    const operator = {
+      ...authAs({ tenantID: null, operator: true }),
+      secondFactor: "totp" as const,
+    };
+    await config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "tenant",
+        tenantId: C.tenantId,
+        key: "academyBranding",
+        value: false,
+        reason: "entitlement test",
+      },
+      { authData: operator },
+    );
+    expect((await tenancy.tenantTheme(C.owner)).canEdit).toBe(false);
+    expect(
+      await code(tenancy.saveTenantTheme({ idempotencyKey: idem(), theme: theme() }, C.owner)),
+    ).toBe("failed_precondition");
+    expect(
+      (await tenancy.saveTenantTheme({ idempotencyKey: idem(), theme: null }, C.owner)).theme,
+    ).toBeNull();
   });
 });

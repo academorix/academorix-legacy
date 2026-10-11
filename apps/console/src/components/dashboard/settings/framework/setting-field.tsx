@@ -1,3 +1,4 @@
+import { formatDate } from "@/components/dashboard/format";
 import {
   isApiError,
   type EffectiveSettingEntry,
@@ -203,7 +204,7 @@ export function SettingField({
           <p className="type-small text-muted">
             {entry.secret?.set && entry.secret.setAt
               ? t("settings.fw.secret.set", {
-                  date: new Date(entry.secret.setAt).toLocaleDateString(),
+                  date: formatDate(entry.secret.setAt),
                 })
               : t("settings.fw.secret.notSet")}
           </p>

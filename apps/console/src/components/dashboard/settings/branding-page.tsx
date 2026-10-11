@@ -358,7 +358,7 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
       {canEdit ? (
         <div className="flex justify-end">
           <Button variant="tertiary" onPress={() => setConfirmReset(true)}>
-            <ArrowRotateLeft aria-hidden className="size-4" />
+            <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
             {t("theming.branding.reset")}
           </Button>
         </div>

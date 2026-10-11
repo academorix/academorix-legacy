@@ -1,4 +1,4 @@
-# 0002 — Sentry for errors and crashes in the mobile app
+# 0008 — Sentry for errors and crashes in the mobile app
 
 - Status: Accepted
 - Date: 2026-10-11

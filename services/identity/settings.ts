@@ -9,8 +9,7 @@ import { defineSettings } from "@academorix/settings";
  *
  * Security policy (spec 044 Req 5; 049 Req 3.3): the platform floor is the default and the
  * platform scope (operators); an academy may only make each key stricter. Identity reads the
- * Effective Values through `services/lib/settings-client.ts`; until 044 lands, Better Auth's
- * constants still apply (INTEGRATION(044): the read path is 044's).
+ * Effective Values through `services/lib/settings-client.ts` (`./security-settings.ts`).
  *
  * Appearance keys owned here: digits and the user's language. Mode, preset and text size are
  * spec 043's (`appearance.mode`, `appearance.preset`, `appearance.textSize`) and are declared

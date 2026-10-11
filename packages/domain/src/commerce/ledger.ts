@@ -34,6 +34,11 @@ import type { CreditGrantId, LedgerTxnId } from "./ids";
  * Desk payments (reception settles an invoiced order in person):
  *   cash_desk            asset     — the reception cash drawer (banked later)
  *   terminal_clearing    asset     — card-terminal takings until the acquirer settles
+ *
+ * Academorix Pay (Stripe Connect destination charges, decision D6): `cash` is the academy's
+ * Stripe balance — the merchant wallet, a SUM, never a stored balance.
+ *   platform_fees        expense   — Academorix's application fee on each card payment
+ *   (payouts)            Dr bank, Cr cash when Stripe pays the balance out to the academy's bank
  */
 
 export type SystemAccount =
@@ -49,7 +54,8 @@ export type SystemAccount =
   | "payroll_withholdings"
   | "bank"
   | "cash_desk"
-  | "terminal_clearing";
+  | "terminal_clearing"
+  | "platform_fees";
 
 export type LedgerAccount =
   | SystemAccount
@@ -75,7 +81,10 @@ export type LedgerTxnKind =
   | "expense_paid"
   | "payroll_accrued"
   | "payroll_paid"
-  | "desk_payment";
+  | "desk_payment"
+  | "platform_fee"
+  | "payout"
+  | "payout_reversed";
 
 export interface LedgerEntry {
   account: LedgerAccount;
@@ -214,6 +223,34 @@ export const cardPaymentEntries = (
 ): LedgerEntry[] => [
   { account: "cash", amountMinor: amount, currency },
   { account: receivableAccount(payerUserId), amountMinor: -amount, currency },
+];
+
+/**
+ * Academorix Pay's application fee, in basis points of each card payment taken through an
+ * academy's connected account (destination charge `application_fee_amount`).
+ */
+export const ACADEMORIX_PAY_FEE_BPS = 100;
+
+/** The application fee on a card payment of `amountMinor` (rounded half up, never above it). */
+export function academorixPayFee(amountMinor: number, bps = ACADEMORIX_PAY_FEE_BPS): number {
+  assertMinor(amountMinor);
+  return Math.min(amountMinor, Math.floor((amountMinor * bps + 5_000) / 10_000));
+}
+
+/** The fee Academorix kept from a destination charge: Dr platform_fees, Cr the Stripe balance. */
+export const platformFeeEntries = (fee: number, currency: string): LedgerEntry[] => [
+  { account: "platform_fees", amountMinor: fee, currency },
+  { account: "cash", amountMinor: -fee, currency },
+];
+
+/** Stripe paid the balance out to the academy's bank (`reversed`: the payout failed / came back). */
+export const payoutEntries = (
+  amount: number,
+  currency: string,
+  reversed = false,
+): LedgerEntry[] => [
+  { account: "bank", amountMinor: reversed ? -amount : amount, currency },
+  { account: "cash", amountMinor: reversed ? amount : -amount, currency },
 ];
 
 export type DeskPaymentMethod = "cash" | "card_terminal";
@@ -446,6 +483,7 @@ const SYSTEM_ACCOUNTS: readonly SystemAccount[] = [
   "bank",
   "cash_desk",
   "terminal_clearing",
+  "platform_fees",
 ];
 const PARTY_ACCOUNT = /^(wallet|receivable|expense|payable|wages_payable):.+$/;
 const TXN_KINDS: readonly LedgerTxnKind[] = [
@@ -462,6 +500,9 @@ const TXN_KINDS: readonly LedgerTxnKind[] = [
   "payroll_accrued",
   "payroll_paid",
   "desk_payment",
+  "platform_fee",
+  "payout",
+  "payout_reversed",
 ];
 
 /** A ledger account code, or null when the string isn't one. */

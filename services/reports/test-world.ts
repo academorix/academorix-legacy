@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
-import { iam, reports, tenancy } from "~encore/clients";
+import { iam, identity, reports, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../lib/testing";
@@ -69,6 +69,7 @@ export async function reportsWorld(label = "rpt"): Promise<ReportsWorld> {
   // Real grants (digest recipients are re-checked in iam).
   const give = async (role: string, scopeId: string, name: string, email: string) => {
     const userId = newPublicId("user");
+    await identity.addMembership({ userId, tenantId, personas: [], requireVerified: false });
     await iam.createGrant(
       { idempotencyKey: idem(), subjectUserId: userId, role, scopeId },
       { authData: owner },
@@ -76,6 +77,7 @@ export async function reportsWorld(label = "rpt"): Promise<ReportsWorld> {
     await reports.syncPerson({ tenantId, userId, name, email });
     return userId;
   };
+  await identity.addMembership({ userId: ownerId, tenantId, personas: [], requireVerified: false });
   await iam.createGrant(
     { idempotencyKey: idem(), subjectUserId: ownerId, role: "owner", scopeId: t.rootScopeId },
     { authData: owner },

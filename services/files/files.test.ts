@@ -6,7 +6,7 @@ import { authAs, grant, idem } from "../lib/testing";
 import { opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { careFiles } from "./bucket";
 import { FileRow } from "./entities";
-import { onFileUploaded } from "./api";
+import { onFileUploaded } from "./scan";
 import { getOrm } from "./orm";
 
 const code = async (p: Promise<unknown>) => {

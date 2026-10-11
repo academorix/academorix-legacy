@@ -12,8 +12,10 @@ import { reviewSeedAllowed } from "../lib/seed/policy";
  * error, never logs an address, a token or a key (errors are redacted to a code).
  *
  * Secrets (names only — a human sets each value per environment):
- *   ResendApiKey     email via Resend. Missing ⇒ local dev hands it to Mailpit (localhost:8025);
- *                    elsewhere the email is logged (redacted) and marked `skipped`.
+ *   ResendApiKey     email via Resend. Missing ⇒ local dev hands it to Mailpit (localhost:8025)
+ *                    and `encore test` marks it `skipped`; in any cloud environment a missing key
+ *                    is an outage: `log.error` (the alert) and the delivery `failed: not configured`
+ *                    (retried on the normal policy, so it goes out once a human sets the key).
  *   ExpoAccessToken  optional: Expo push with "enhanced security"; push works without it.
  * In `encore test` push is simulated (no network); email is skipped (no key).
  */
@@ -60,6 +62,11 @@ export async function sendEmail(input: {
   replyTo?: string | null;
   /** Extra headers, e.g. `List-Unsubscribe` on marketing mail (spec 048). */
   headers?: Record<string, string>;
+  /**
+   * Resend tags, echoed back on its webhooks (`email-webhooks.ts`): `tenant` + `delivery` let a
+   * delivered / opened / bounced event find its delivery row. Values: [A-Za-z0-9_-] only.
+   */
+  tags?: Record<string, string>;
 }): Promise<SendOutcome> {
   const key = read(resendApiKey);
   if (!key) {
@@ -67,11 +74,7 @@ export async function sendEmail(input: {
     // read at http://localhost:8025 (never in `encore test`, never in a cloud environment).
     const local = await sendToMailpit(input);
     if (local) return local;
-    log.info("email not sent: ResendApiKey is not set", {
-      to: redact(input.to),
-      subject: input.subject,
-    });
-    return { status: "skipped", error: "email provider not configured" };
+    return missingKeyOutcome(appMeta().environment, input.subject, redact(input.to));
   }
   // The demo world (local, development, staging — owner decision 2026-10-04) uses fictional
   // addresses: never hand those to the real provider. Production holds only the App Store
@@ -99,6 +102,14 @@ export async function sendEmail(input: {
         text: input.text,
         ...(input.replyTo ? { reply_to: input.replyTo } : {}),
         ...(input.headers ? { headers: input.headers } : {}),
+        ...(input.tags
+          ? {
+              tags: Object.entries(input.tags).map(([name, value]) => ({
+                name,
+                value: value.replace(/[^A-Za-z0-9_-]/g, "_"),
+              })),
+            }
+          : {}),
       }),
     });
     const body = (await r.json().catch(() => ({}))) as { id?: string; name?: string };
@@ -109,6 +120,25 @@ export async function sendEmail(input: {
   } catch {
     return { status: "failed", error: "resend:network" };
   }
+}
+
+/**
+ * No `ResendApiKey`: on a developer's machine or in `encore test` the email is `skipped` (logged,
+ * redacted); in a cloud environment it is an outage — `log.error` (alerting watches error logs)
+ * and `failed`, so the delivery log shows "not configured" and the retry policy sends it once a
+ * human sets the key. Exported for tests (they run without the key).
+ */
+export function missingKeyOutcome(
+  env: { type: string; cloud: string },
+  subject: string,
+  to: string,
+): SendOutcome {
+  if (env.cloud === "local" || env.type === "test") {
+    log.info("email not sent: ResendApiKey is not set", { to, subject });
+    return { status: "skipped", error: "email provider not configured" };
+  }
+  log.error("email not sent: ResendApiKey is not set in this environment", { to, subject });
+  return { status: "failed", error: "not configured: ResendApiKey is not set" };
 }
 
 /**
@@ -199,9 +229,4 @@ export async function sendPush(input: {
   } catch {
     return { status: "failed", error: "expo:network", deadTokens: [] };
   }
-}
-
-/** SMS / WhatsApp: not available yet (CHANNEL_INFO marks them unavailable) — a stub that skips. */
-export async function sendStub(channel: "sms" | "whatsapp"): Promise<SendOutcome> {
-  return { status: "skipped", error: `${channel} is not available yet` };
 }

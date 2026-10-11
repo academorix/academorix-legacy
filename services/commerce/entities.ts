@@ -427,6 +427,10 @@ export const PaymentIntentRow = defineEntity({
     currency: p.text(),
     status: p.text(),
     paymentMethodId: publicIdRef("paymentMethod").nullable(),
+    /** Academorix Pay: the connected account the charge landed on (`acct_…`); null = platform. */
+    destinationRef: p.text().nullable(),
+    /** Academorix's application fee on a destination charge (0 on the platform account). */
+    applicationFeeMinor: minor().default(0),
     createdAt: ts(),
     updatedAt: ts(),
   },

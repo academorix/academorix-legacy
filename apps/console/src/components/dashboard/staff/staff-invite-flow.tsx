@@ -12,7 +12,7 @@ import { fieldHelp } from "../help/registry";
 type Translate = ReturnType<typeof useT>;
 
 /*
- * Staff → Invite (`/staff/invite`, `/coaches/invite`): a real `createStaffInvite`. An owner /
+ * Staff → Invite (`/people/staff/invite`, `/people/coaches/invite`): a real `createStaffInvite`. An owner /
  * admin invites a coach or head coach (on their teams) or a front-desk member by email; the
  * invitee signs in with that address and accepts (`/invite/accept?token=…`), which gives the
  * membership, the role and their staff record. Open invites count against the plan's staff
@@ -125,7 +125,7 @@ export function StaffInviteRoute({
           ...(coachRole(role) ? { teamIds: v.teamIds.map((id) => id as Id<"team">) } : {}),
         });
         notify.success(t("console.staff.invite.sent"), { description: sent.email });
-        return { to: returnTo ?? (coaches ? "/coaches" : "/staff") };
+        return { to: returnTo ?? (coaches ? "/people/coaches" : "/people/staff") };
       }}
     />
   );

@@ -125,10 +125,10 @@ export interface MemberSources {
   academyProfile(tenantId: string): Promise<AcademyProfileFull | null>;
   academyPlan(): Promise<PlanAnswer>;
   paymentConfig(): Promise<PaymentAnswer>;
+  /** The member's Appearance Preference (identity), null until they save one. */
+  appearance(): Promise<UserAppearanceWire | null>;
   /** Publishable key from non-secret configuration ("" = none). */
   publishableKey(): string;
-  /** The caller's own Appearance Preference (identity, spec 043); null = never saved. */
-  appearance(): Promise<UserAppearanceWire | null>;
 }
 
 const ok = (): ConfigSection => ({ status: "ok" });

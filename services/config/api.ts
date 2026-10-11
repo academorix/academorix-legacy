@@ -106,8 +106,8 @@ export function memberSources(auth: AuthData): MemberSources {
       };
     },
     paymentConfig: () => commerce.paymentConfig(opts),
-    publishableKey: configuredPublishableKey,
     appearance: async () => (await identity.myAppearance(opts)).appearance,
+    publishableKey: configuredPublishableKey,
   };
 }
 

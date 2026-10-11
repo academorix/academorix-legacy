@@ -21,6 +21,7 @@ export {
   PREFERENCE_KEYS,
   PreferencesProvider,
   PreferencesSync,
+  resolveSidebarOpen,
   usePreferences,
   type DateFormat,
   type Density,
@@ -28,7 +29,8 @@ export {
   type SidebarMode,
   type TimeFormat,
 } from "./preferences";
-export { PreferencesDialog } from "./preferences-dialog";
+export { PreferencesDrawer } from "./preferences-drawer";
+export { OPEN_PREFERENCES_EVENT } from "./events";
 export {
   AttentionChip,
   EligibilityChip,
@@ -54,7 +56,9 @@ export {
   KpiStripSkeleton as KpiGroupSkeleton,
 } from "@/components/dashboard/analytics/kpi-strip";
 export { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
-export { SummaryTable, type SummaryColumn } from "./summary-table";
+export { SummaryTable, type SummaryColumn, type SummaryTotal } from "./summary-table";
+export { ColumnCustomizer, type CustomizableColumn } from "./column-customizer";
+export { ResourceKpis, type KpiSpec } from "./resource-kpis";
 export { StoryProvider, useStories, type StoryTrigger } from "./story-host";
 export { StoryInfoButton } from "./story-info-button";
 // Record identity + Activity (spec 056 §14, §16): Copy ID / QR, the Activity timeline.

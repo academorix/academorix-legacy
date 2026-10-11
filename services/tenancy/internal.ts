@@ -4,7 +4,7 @@ import {
   scopeLabelFromName,
   type BusinessType,
 } from "@academorix/domain";
-import { newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 
@@ -178,7 +178,7 @@ async function academyTimezone(
   const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute<{ timezone: string | null }[]>(
       `SELECT profile->>'timezone' AS timezone FROM structure_regions WHERE tenant_id = ?::uuid ORDER BY region_id LIMIT 1`,
-      [tenantId],
+      [fromPublicId("tenant", tenantId)],
     ),
   );
   return rows[0]?.timezone || countryTimezone(country);

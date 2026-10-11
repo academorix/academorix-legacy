@@ -259,7 +259,7 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
     {
       id: "open",
       label: t("console.care.care.documents.openAthlete"),
-      onAction: (d) => void navigate(`/athletes/${d.athleteId}`),
+      onAction: (d) => void navigate(`/people/athletes/${d.athleteId}`),
     },
     {
       id: "activity",
@@ -333,7 +333,7 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
         resource={resource}
         rowActions={actions}
         searchPlaceholder={t("console.care.care.documents.searchQueue")}
-        onView={(d) => void navigate(`/athletes/${d.athleteId}`)}
+        onView={(d) => void navigate(`/people/athletes/${d.athleteId}`)}
       />
       {opened ? (
         <ResourceDetail

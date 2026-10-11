@@ -11,7 +11,8 @@
   child's name, date of birth or any medical / safeguarding detail as a field.
 - No address, number, IP address or message body per recipient is stored here; results are
   counts and statuses.
-- Settings are `marketing.*` keys (`settings.ts`, INTEGRATION(049)); credentials are never
+- Settings are `marketing.*` keys (`settings-definitions.ts`), stored by the Settings Service and
+  read / written through `settings.ts`; credentials are never
   marketing's (notifications owns the SMS port and its encrypted credentials).
 
 ## PII

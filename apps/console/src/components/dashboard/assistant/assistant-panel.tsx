@@ -1,19 +1,20 @@
-import type { AssistantKind, AssistantSavedRequest } from "@academorix/api";
-import { useApi } from "@academorix/api/react";
 import {
-  Bell,
-  CircleCheck,
+  assistantLocale,
+  type AssistantCapability,
+  type AssistantSavedRequest,
+} from "@academorix/api";
+import { useAiSettings, useApi, useAssistantChat, useAssistantRun } from "@academorix/api/react";
+import {
   ClockArrowRotateLeft,
   Comments,
   Display,
-  LayoutHeaderCellsLarge,
   ListCheck,
+  Pencil,
   Person,
   Persons,
   Sparkles,
   Xmark,
 } from "@gravity-ui/icons";
-import { ChainOfThought } from "@heroui-pro/react/chain-of-thought";
 import { ChatConversation } from "@heroui-pro/react/chat-conversation";
 import { ChatListView } from "@heroui-pro/react/chat-list-view";
 import { ChatLoader } from "@heroui-pro/react/chat-loader";
@@ -25,47 +26,42 @@ import { PromptInput } from "@heroui-pro/react/prompt-input";
 import { PromptSuggestion } from "@heroui-pro/react/prompt-suggestion";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { TextShimmer } from "@heroui-pro/react/text-shimmer";
-import { Button, Chip } from "@heroui/react";
-import { errorSentence, notify } from "@/components/platform/notify";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, Chip, TextArea } from "@heroui/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 
+import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { OverlaySheet } from "../drawer";
+import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
+import { AiSettingsCard } from "./ai-settings-card";
 import { useAssistant, useCurrentAssistantContext } from "./assistant-context";
-import { ASSISTANT_ABILITIES, contextLabel, ENGINE_STEPS, suggestedPrompts } from "./prompts";
+import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "./prompts";
 
 /*
  * The Academorix Assistant panel — the console's one AI surface (no AI pages, no sidebar
  * items). A floating right drawer at ≥ 900px, a bottom sheet below (OverlaySheet). Built from
- * HeroUI Pro's AI components: ChatConversation + ChatMessage for the thread, PromptInput +
- * PromptSuggestion for the composer, ChatLoader / TextShimmer while a request saves,
- * ChatSource for the record it is about, ChainOfThought for the Engine preview and ChatTool
- * cards for "What I can do".
+ * HeroUI Pro's AI components.
  *
- * There is no engine yet, and the panel never pretends otherwise: a prompt is recorded
- * through `assistantInterest` and answered with a fixed "coming soon — we saved your
- * request" note. The ChainOfThought is labelled a preview of the steps the Engine *will*
- * take — nothing runs. "Notify me" puts the user on the launch list. The thread lives for
- * the browser session (sessionStorage), like a real chat.
+ *   - Chat streams over `/assistant/chat` (services/assistant → services/ai): the answer is
+ *     written in as it arrives. The page's record (athlete, register, thread) is the context,
+ *     already sanitized by the registry — never safeguarding or medical.
+ *   - Quick drafts run one capability (`assistantRun`) on the record on screen.
+ *   - Every answer is labelled AI-generated and can be edited in place before it is copied —
+ *     nothing is saved or sent from here.
+ *   - The academy's switch lives here too (AiSettingsCard): off until an owner / admin turns
+ *     it on; a provider without its secret says which secret to set.
+ *
+ * The thread lives for the browser session (sessionStorage); typed prompts are also saved to
+ * the caller's own history ("Recent requests").
  */
 
-const WAITLIST_KEY = ["assistant", "waitlist"] as const;
 const REQUESTS_KEY = ["assistant", "requests"] as const;
-const THREAD_KEY = "academorix.console.assistant.thread";
-/** The "saving" state stays up at least this long, so it reads as a step, not a flicker. */
-const MIN_SAVING_MS = 600;
+const THREAD_KEY = "academorix.console.assistant.thread.v2";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
-
-const ABILITY_ICON: Record<AssistantKind, Icon> = {
-  coach: Persons,
-  academy: LayoutHeaderCellsLarge,
-  athlete: Person,
-  parent: Bell,
-};
 
 const KIND_ICON: Readonly<Record<string, Icon>> = {
   athlete: Person,
@@ -78,9 +74,15 @@ const KIND_ICON: Readonly<Record<string, Icon>> = {
 interface Turn {
   id: number;
   prompt: string;
-  status: "saving" | "saved" | "failed";
+  status: "streaming" | "done" | "failed";
+  /** The answer as written (or as the person edited it). */
+  text: string;
+  failure: AiFailure | null;
   /** What the request was about when it was sent (already sanitized), for the source chip. */
   about: { kind: string | null; label: string | null };
+  /** A quick draft re-runs its capability on retry; a chat turn re-asks. */
+  capability: AssistantCapability | null;
+  subjectId: string | null;
 }
 
 function readThread(): Turn[] {
@@ -88,9 +90,11 @@ function readThread(): Turn[] {
     const raw = window.sessionStorage.getItem(THREAD_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as Turn[];
-    // A request still saving when the tab reloaded has no known outcome: show it as failed.
+    // An answer still streaming when the tab reloaded has no known end: show it as failed.
     return Array.isArray(parsed)
-      ? parsed.map((x) => (x.status === "saving" ? { ...x, status: "failed" as const } : x))
+      ? parsed.map((x) =>
+          x.status === "streaming" ? { ...x, status: "failed" as const, failure: "generic" } : x,
+        )
       : [];
   } catch {
     return [];
@@ -107,71 +111,132 @@ function writeThread(turns: readonly Turn[]) {
 
 export function AssistantPanel() {
   const t = useT();
-  const { formatLocale } = useI18n();
+  const { formatLocale, locale } = useI18n();
+  const aiLocale = assistantLocale(locale);
   const { isOpen, close, request } = useAssistant();
   const ctx = useCurrentAssistantContext();
   const api = useApi();
   const qc = useQueryClient();
-  const waitlist = useQuery({ queryKey: WAITLIST_KEY, queryFn: () => api.assistantWaitlist() });
+  const settings = useAiSettings(isOpen);
+  const chat = useAssistantChat();
+  const run = useAssistantRun();
   const recent = useQuery({
     queryKey: REQUESTS_KEY,
     queryFn: () => api.assistantRequests({ limit: 5 }),
     enabled: isOpen,
   });
-  const notifying = waitlist.data?.notifying ?? false;
   const [draft, setDraft] = useState("");
-  const [assistant, setAssistant] = useState<AssistantKind | null>(null);
   const [turns, setTurns] = useState<Turn[]>(readThread);
   const seq = useRef(turns.reduce((m, x) => Math.max(m, x.id), 0));
+  const cancel = useRef<(() => void) | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
+  const busy = turns.some((x) => x.status === "streaming");
+
   useEffect(() => writeThread(turns), [turns]);
+  useEffect(() => () => cancel.current?.(), []);
 
-  const record = useMutation({
-    mutationFn: (input: { prompt: string; notify: boolean }) =>
-      api.assistantInterest({
-        idempotencyKey: crypto.randomUUID(),
-        context: { route: ctx.route, kind: ctx.kind, recordId: ctx.recordId },
-        prompt: input.prompt,
-        assistant,
-        notify: input.notify,
-      }),
-    onSuccess: (res) => qc.setQueryData(WAITLIST_KEY, { notifying: res.notifying }),
-  });
+  const patch = (id: number, p: Partial<Turn>) =>
+    setTurns((ts) => ts.map((x) => (x.id === id ? { ...x, ...p } : x)));
 
-  const settle = (id: number, status: Turn["status"], startedAt: number) => {
-    const wait = Math.max(0, MIN_SAVING_MS - (Date.now() - startedAt));
-    window.setTimeout(
-      () => setTurns((ts) => ts.map((x) => (x.id === id ? { ...x, status } : x))),
-      wait,
+  const fail = (id: number, failure: AiFailure) => {
+    patch(id, { status: "failed", failure });
+    // An admin may have just turned AI off (or a secret may be missing): show the switch.
+    if (failure === "off" || failure === "notConfigured")
+      void qc.invalidateQueries({ queryKey: ["assistant", "ai-settings"] });
+  };
+
+  const addTurn = (prompt: string, extra: Pick<Turn, "capability" | "subjectId">) => {
+    const id = ++seq.current;
+    setTurns((ts) => [
+      ...ts,
+      {
+        id,
+        prompt,
+        status: "streaming",
+        text: "",
+        failure: null,
+        about: { kind: ctx.kind, label: ctx.label },
+        ...extra,
+      },
+    ]);
+    return id;
+  };
+
+  /** Stop the answer being written; what arrived so far stays as the draft. */
+  const stop = () => {
+    cancel.current?.();
+    cancel.current = null;
+    setTurns((ts) =>
+      ts.map((x) =>
+        x.status === "streaming" && x.capability === null
+          ? x.text
+            ? { ...x, status: "done" as const }
+            : { ...x, status: "failed" as const, failure: "generic" as const }
+          : x,
+      ),
     );
   };
 
-  const send = (text: string) => {
-    const prompt = text.trim();
-    if (!prompt) return;
-    const id = ++seq.current;
-    const startedAt = Date.now();
-    setTurns((ts) => [
-      ...ts,
-      { id, prompt, status: "saving", about: { kind: ctx.kind, label: ctx.label } },
-    ]);
+  const ask = (text: string) => {
+    const question = text.trim();
+    if (!question || busy) return;
+    const history = turns
+      .filter((x) => x.status === "done" && x.capability === null)
+      .slice(-6)
+      .flatMap((x) => [
+        { role: "user" as const, text: x.prompt },
+        { role: "assistant" as const, text: x.text },
+      ]);
+    const id = addTurn(question, { capability: null, subjectId: null });
     setDraft("");
-    record.mutate(
-      { prompt, notify: false },
+    // The caller's own history of typed prompts ("Recent requests").
+    void api
+      .assistantInterest({
+        idempotencyKey: crypto.randomUUID(),
+        context: { route: ctx.route, kind: ctx.kind, recordId: ctx.recordId },
+        prompt: question,
+        notify: false,
+      })
+      .then(() => qc.invalidateQueries({ queryKey: REQUESTS_KEY }))
+      .catch(() => undefined);
+    if (!chat) return fail(id, "generic");
+    cancel.current?.();
+    let acc = "";
+    cancel.current = chat.ask(
       {
-        onSuccess: () => {
-          settle(id, "saved", startedAt);
-          void qc.invalidateQueries({ queryKey: REQUESTS_KEY });
+        question,
+        history,
+        context: { route: ctx.route, kind: ctx.kind, recordId: ctx.recordId },
+        locale: aiLocale,
+      },
+      {
+        delta: (d) => {
+          acc += d;
+          patch(id, { text: acc });
         },
-        onError: () => settle(id, "failed", startedAt),
+        done: () => patch(id, { status: "done", text: acc.trim() }),
+        error: ({ code, message }) => fail(id, aiFailure(code, message)),
+      },
+    );
+  };
+
+  const runAction = (a: QuickAction, label: string) => {
+    const id = addTurn(label, { capability: a.capability, subjectId: a.subjectId });
+    run.mutate(
+      { capability: a.capability, subjectId: a.subjectId, locale: aiLocale },
+      {
+        onSuccess: (r) => patch(id, { status: "done", text: r.text }),
+        onError: (e) => fail(id, aiFailureOf(e)),
       },
     );
   };
 
   const retry = (turn: Turn) => {
     setTurns((ts) => ts.filter((x) => x.id !== turn.id));
-    send(turn.prompt);
+    if (turn.capability)
+      runAction({ capability: turn.capability, subjectId: turn.subjectId }, turn.prompt);
+    else ask(turn.prompt);
   };
 
   const focusComposer = () =>
@@ -183,8 +248,7 @@ export function AssistantPanel() {
   // A "✨ Summarise" chip (or ⌘J) opened us: prefill, or send the chip's prompt.
   useEffect(() => {
     if (!request) return;
-    if (request.assistant) setAssistant(request.assistant);
-    if (request.prompt && request.send) send(request.prompt);
+    if (request.prompt && request.send) ask(request.prompt);
     else if (request.prompt) setDraft(request.prompt);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request?.at]);
@@ -196,27 +260,19 @@ export function AssistantPanel() {
     return () => window.clearTimeout(timer);
   }, [isOpen]);
 
-  const notifyList = () =>
-    record.mutate(
-      { prompt: "", notify: true },
-      {
-        onSuccess: () => notify.success(t("console.assistant.onList")),
-        onError: (e) => notify.danger(errorSentence(e)),
-      },
-    );
-
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
+      notify.success(t("console.assistant.copied"));
     } catch {
       notify.danger(t("console.assistant.copyFailed"));
     }
   };
 
   const prompts = suggestedPrompts(ctx, t);
+  const actions = quickActions(ctx, t);
   const here = contextLabel(ctx, t);
-  const ability = ASSISTANT_ABILITIES.find((a) => a.id === assistant);
-  const replyText = `${t("console.assistant.reply.title")} — ${t("console.assistant.reply.saved")} ${t("console.assistant.reply.detail")}`;
+  const ai = settings.data;
 
   return (
     <OverlaySheet
@@ -236,7 +292,7 @@ export function AssistantPanel() {
           <Sheet.Heading className="type-h3 truncate">{t("console.assistant.title")}</Sheet.Heading>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <Chip size="sm" variant="soft">
-              {t("console.assistant.comingSoon")}
+              {t("console.assistant.aiLabel")}
             </Chip>
             {here ? (
               <span className="min-w-0" data-testid="assistant-context">
@@ -260,58 +316,48 @@ export function AssistantPanel() {
       <Sheet.Body className="flex min-h-0 flex-1 flex-col overflow-hidden p-0">
         <ChatConversation className="min-h-0 flex-1">
           <ChatConversation.Content className="flex-col gap-6 px-4 py-4">
-            {/* The welcome — what the assistant will do — then the thread under it. */}
-            <section aria-labelledby="assistant-abilities" className="space-y-2">
-              <h3 className="type-label text-muted" id="assistant-abilities">
-                {t("console.assistant.abilities")}
+            {ai && (!ai.enabled || ai.canManage) ? (
+              <AiSettingsCard key={`${ai.provider}:${ai.monthlyCap}`} settings={ai} />
+            ) : null}
+
+            {/* Quick drafts for the record on screen. */}
+            <section aria-labelledby="assistant-actions" className="space-y-2">
+              <h3 className="type-label text-muted" id="assistant-actions">
+                {t("console.assistant.actions")}
               </h3>
               <div className="flex flex-col gap-2">
-                {ASSISTANT_ABILITIES.map((a) => {
-                  const AbilityIcon = ABILITY_ICON[a.id];
-                  const on = assistant === a.id;
-                  return (
-                    <ChatTool
-                      key={a.id}
-                      active={false}
-                      className={clsx(on && "ring-1 ring-(--mark)")}
-                      data-testid={`assistant-ability-${a.id}`}
-                      state="input-available"
-                      toolName={t(a.title)}
-                    >
-                      <ChatTool.Trigger>
-                        <ChatTool.StatusIcon>
-                          <AbilityIcon aria-hidden className="size-4 text-(--mark)" />
-                        </ChatTool.StatusIcon>
-                        <span className="min-w-0 flex-1 truncate text-start font-medium">
-                          {t(a.title)}
-                        </span>
-                        <Chip size="sm" variant="soft">
-                          {on ? <CircleCheck aria-hidden className="size-3" /> : null}
-                          {t("console.assistant.comingSoon")}
-                        </Chip>
-                      </ChatTool.Trigger>
-                      <ChatTool.Content>
-                        <div className="space-y-2 pb-1">
-                          <p className="type-small text-muted">{t(a.detail)}</p>
-                          <Button
-                            aria-pressed={on}
-                            className="min-h-11 sm:min-h-8"
-                            size="sm"
-                            variant={on ? "primary" : "secondary"}
-                            onPress={() => {
-                              setAssistant(on ? null : a.id);
-                              if (!on) focusComposer();
-                            }}
-                          >
-                            {on
-                              ? t("console.assistant.ability.using")
-                              : t("console.assistant.ability.use")}
-                          </Button>
-                        </div>
-                      </ChatTool.Content>
-                    </ChatTool>
-                  );
-                })}
+                {actions.map((a) => (
+                  <ChatTool
+                    key={a.capability}
+                    active={false}
+                    data-testid={`assistant-action-${a.capability}`}
+                    state="input-available"
+                    toolName={a.title}
+                  >
+                    <ChatTool.Trigger>
+                      <ChatTool.StatusIcon>
+                        <Sparkles aria-hidden className="size-4 text-(--mark)" />
+                      </ChatTool.StatusIcon>
+                      <span className="min-w-0 flex-1 truncate text-start font-medium">
+                        {a.title}
+                      </span>
+                    </ChatTool.Trigger>
+                    <ChatTool.Content>
+                      <div className="space-y-2 pb-1">
+                        <p className="type-small text-muted">{a.detail}</p>
+                        <Button
+                          className="min-h-11 sm:min-h-8"
+                          isDisabled={ai?.enabled === false}
+                          size="sm"
+                          variant="secondary"
+                          onPress={() => runAction(a, a.title)}
+                        >
+                          {t("console.assistant.action.run")}
+                        </Button>
+                      </div>
+                    </ChatTool.Content>
+                  </ChatTool>
+                ))}
               </div>
             </section>
 
@@ -356,35 +402,8 @@ export function AssistantPanel() {
               </section>
             ) : null}
 
-            <section
-              aria-labelledby="assistant-soon"
-              className="space-y-2 rounded-lg bg-surface-secondary px-4 py-3"
-              data-testid="assistant-coming-soon"
-            >
-              <h3 className="text-sm font-semibold" id="assistant-soon">
-                {t("console.assistant.reply.title")}
-              </h3>
-              <p className="type-small text-muted">{t("console.assistant.soon.body")}</p>
-              {notifying ? (
-                <p className="type-small inline-flex items-center gap-1.5" role="status">
-                  <CircleCheck aria-hidden className="size-4 text-(--mark)" />
-                  {t("console.assistant.onList")}
-                </p>
-              ) : (
-                <Button
-                  className="min-h-11 sm:min-h-9"
-                  isPending={record.isPending && !turns.some((x) => x.status === "saving")}
-                  size="sm"
-                  onPress={notifyList}
-                >
-                  <Bell aria-hidden className="size-4" />
-                  {t("console.assistant.notify")}
-                </Button>
-              )}
-            </section>
-
             {/* Suggestions sit nearest the composer; with a thread they move above it. */}
-            {turns.length === 0 ? <Suggestions prompts={prompts} onPick={send} /> : null}
+            {turns.length === 0 ? <Suggestions prompts={prompts} onPick={ask} /> : null}
 
             {turns.length ? (
               <ol
@@ -398,83 +417,17 @@ export function AssistantPanel() {
                       <ChatMessage.Bubble>
                         <ChatMessage.Content>{turn.prompt}</ChatMessage.Content>
                       </ChatMessage.Bubble>
-                      <ChatMessageActions className="justify-end">
-                        <ChatMessageActions.Copy
-                          aria-label={t("console.assistant.copy")}
-                          onPress={() => void copy(turn.prompt)}
-                        />
-                      </ChatMessageActions>
                     </ChatMessage.User>
                     <ChatMessage.Assistant data-testid="assistant-reply">
                       <ChatMessage.Avatar show alt={t("console.assistant.avatar")} fallback="✦" />
                       <ChatMessage.Body>
-                        {turn.status === "saving" ? (
-                          <div className="flex items-center gap-2 text-sm" role="status">
-                            <TextShimmer className="text-muted">
-                              {t("console.assistant.saving")}
-                            </TextShimmer>
-                            <ChatLoader.Dots aria-hidden />
-                          </div>
-                        ) : turn.status === "failed" ? (
-                          <>
-                            <ChatMessage.Content className="text-danger">
-                              {t("console.assistant.failed")}
-                            </ChatMessage.Content>
-                            <Button
-                              className="min-h-11 w-fit sm:min-h-8"
-                              size="sm"
-                              variant="secondary"
-                              onPress={() => retry(turn)}
-                            >
-                              {t("console.assistant.retry")}
-                            </Button>
-                          </>
-                        ) : (
-                          <>
-                            <ChatMessage.Content>
-                              <p>
-                                <strong className="font-semibold">
-                                  {t("console.assistant.reply.title")}
-                                </strong>{" "}
-                                — {t("console.assistant.reply.saved")}{" "}
-                                <span className="text-muted">
-                                  {t("console.assistant.reply.detail")}
-                                </span>
-                              </p>
-                            </ChatMessage.Content>
-                            {contextLabel(turn.about, t) ? (
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="type-small text-muted">
-                                  {t("console.assistant.context")}
-                                </span>
-                                <ContextSource
-                                  kind={turn.about.kind}
-                                  label={contextLabel(turn.about, t)!}
-                                />
-                              </div>
-                            ) : null}
-                            <ChainOfThought defaultExpanded={false}>
-                              <ChainOfThought.Trigger>
-                                {t("console.assistant.preview")}
-                              </ChainOfThought.Trigger>
-                              <ChainOfThought.Content>
-                                <ChainOfThought.Steps>
-                                  {ENGINE_STEPS.map((s) => (
-                                    <ChainOfThought.Step key={s.label} label={t(s.label)}>
-                                      {t(s.body)}
-                                    </ChainOfThought.Step>
-                                  ))}
-                                </ChainOfThought.Steps>
-                              </ChainOfThought.Content>
-                            </ChainOfThought>
-                            <ChatMessageActions>
-                              <ChatMessageActions.Copy
-                                aria-label={t("console.assistant.copy")}
-                                onPress={() => void copy(replyText)}
-                              />
-                            </ChatMessageActions>
-                          </>
-                        )}
+                        <Reply
+                          canManage={!!ai?.canManage}
+                          turn={turn}
+                          onCopy={(s) => void copy(s)}
+                          onEdit={(s) => patch(turn.id, { text: s })}
+                          onRetry={() => retry(turn)}
+                        />
                       </ChatMessage.Body>
                     </ChatMessage.Assistant>
                   </li>
@@ -487,12 +440,14 @@ export function AssistantPanel() {
       </Sheet.Body>
 
       <Sheet.Footer className="flex-col items-stretch gap-2 border-t border-separator pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {turns.length ? <Suggestions compact prompts={prompts} onPick={send} /> : null}
+        {turns.length ? <Suggestions compact prompts={prompts} onPick={ask} /> : null}
         <PromptInput
           className="w-full"
           size="sm"
+          status={busy ? "streaming" : "ready"}
           value={draft}
-          onSubmit={() => send(draft)}
+          onStop={stop}
+          onSubmit={() => ask(draft)}
           onValueChange={setDraft}
         >
           <PromptInput.Shell>
@@ -500,22 +455,10 @@ export function AssistantPanel() {
               <PromptInput.TextArea
                 aria-label={t("console.assistant.input")}
                 data-testid="assistant-input"
-                placeholder={
-                  ability
-                    ? t("console.assistant.placeholderFor", { ability: t(ability.title) })
-                    : t("console.assistant.placeholder")
-                }
+                placeholder={t("console.assistant.placeholder")}
               />
             </PromptInput.Content>
             <PromptInput.Toolbar>
-              <PromptInput.ToolbarStart>
-                {ability ? (
-                  <Chip size="sm" variant="soft">
-                    <Sparkles aria-hidden className="size-3 text-(--mark)" />
-                    {t(ability.title)}
-                  </Chip>
-                ) : null}
-              </PromptInput.ToolbarStart>
               <PromptInput.ToolbarEnd>
                 <PromptInput.Send aria-label={t("console.assistant.send")} />
               </PromptInput.ToolbarEnd>
@@ -525,6 +468,99 @@ export function AssistantPanel() {
         </PromptInput>
       </Sheet.Footer>
     </OverlaySheet>
+  );
+}
+
+/** One answer: streaming, failed (with the fix when there is one), or an editable draft. */
+function Reply({
+  turn,
+  canManage,
+  onCopy,
+  onEdit,
+  onRetry,
+}: {
+  turn: Turn;
+  canManage: boolean;
+  onCopy: (text: string) => void;
+  onEdit: (text: string) => void;
+  onRetry: () => void;
+}) {
+  const t = useT();
+  const [editing, setEditing] = useState(false);
+  if (turn.status === "streaming")
+    return turn.text ? (
+      <ChatMessage.Content className="whitespace-pre-wrap">{turn.text}</ChatMessage.Content>
+    ) : (
+      <div className="flex items-center gap-2 text-sm" role="status">
+        <TextShimmer className="text-muted">{t("console.assistant.thinking")}</TextShimmer>
+        <ChatLoader.Dots aria-hidden />
+      </div>
+    );
+  if (turn.status === "failed") {
+    const f = turn.failure ?? "generic";
+    return (
+      <>
+        <ChatMessage.Content className="text-danger" role="alert">
+          {t(AI_FAILURE_KEY[f])}{" "}
+          {f === "off" || f === "notConfigured"
+            ? canManage
+              ? t("console.assistant.error.fixAbove")
+              : t("console.assistant.error.askAdmin")
+            : null}
+        </ChatMessage.Content>
+        {f === "generic" || f === "rate" ? (
+          <Button
+            className="min-h-11 w-fit sm:min-h-8"
+            size="sm"
+            variant="secondary"
+            onPress={onRetry}
+          >
+            {t("console.assistant.retry")}
+          </Button>
+        ) : null}
+      </>
+    );
+  }
+  return (
+    <>
+      {editing ? (
+        <TextArea
+          aria-label={t("console.assistant.draftLabel")}
+          className="min-h-32 w-full"
+          rows={8}
+          value={turn.text}
+          onChange={(e) => onEdit(e.target.value)}
+        />
+      ) : (
+        <ChatMessage.Content className="whitespace-pre-wrap">{turn.text}</ChatMessage.Content>
+      )}
+      <p className="type-small inline-flex items-center gap-1.5 text-muted">
+        <Sparkles aria-hidden className="size-3.5 text-(--mark)" />
+        {t("console.assistant.draftNote")}
+      </p>
+      {contextLabel(turn.about, t) ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="type-small text-muted">{t("console.assistant.context")}</span>
+          <ContextSource kind={turn.about.kind} label={contextLabel(turn.about, t)!} />
+        </div>
+      ) : null}
+      <ChatMessageActions>
+        <ChatMessageActions.Copy
+          aria-label={t("console.assistant.copy")}
+          onPress={() => onCopy(turn.text)}
+        />
+        <Button
+          aria-pressed={editing}
+          className="min-h-11 gap-1.5 sm:min-h-8"
+          size="sm"
+          variant="ghost"
+          onPress={() => setEditing((e) => !e)}
+        >
+          <Pencil aria-hidden className="size-3.5" />
+          {editing ? t("console.assistant.doneEditing") : t("console.assistant.edit")}
+        </Button>
+      </ChatMessageActions>
+    </>
   );
 }
 

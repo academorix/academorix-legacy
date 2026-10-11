@@ -1,7 +1,7 @@
 import { newIdempotencyKey, type AdminOrderRow } from "@academorix/api";
+import { notify } from "@/components/platform";
 import { useIssueRefund, useOrder } from "@academorix/api/react";
 import { formatMoney, REFUND_REASONS, type OrderId, type OrderStatus } from "@academorix/domain";
-import { toast } from "@heroui/react";
 import { useEffect, useMemo } from "react";
 
 import { useT } from "@/lib/i18n";
@@ -258,13 +258,13 @@ export function IssueRefundFlow({
           idempotencyKey: v.idempotencyKey,
         });
         if (r.status === "pending_approval")
-          toast.success(t("console.commerce.refunds.flow.toast.requested"), {
+          notify.success(t("console.commerce.refunds.flow.toast.requested"), {
             description: t("console.commerce.refunds.flow.toast.requestedDescription", {
               amount: money(r.amount),
             }),
           });
         else
-          toast.success(t("console.commerce.refunds.flow.toast.processed"), {
+          notify.success(t("console.commerce.refunds.flow.toast.processed"), {
             description: r.creditNote
               ? t("console.commerce.refunds.flow.toast.creditNote", { number: r.creditNote.number })
               : undefined,

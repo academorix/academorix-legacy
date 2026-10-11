@@ -2,13 +2,10 @@ import { MODULE_KEYS } from "@academorix/api";
 import { defineSettings, type SettingSpec } from "@academorix/settings";
 
 /*
- * INTEGRATION(042): the remote-config keys 042's design moves into this framework —
- * `modules.<key>` (platform / tenant / user overrides of the module catalogue),
- * `platform.status` and `platform.release.policy`. 042 declares them in
- * `services/config/settings.ts`; until that file exists on main they live here, under the
- * names 042's design uses, so the first "move" (042's transitional override tables) has
- * somewhere to land. Merge step: delete this file, import `../config/settings` in
- * `../definitions.ts`.
+ * config's settings (spec 049 Definitions File; spec 042's remote-config keys) — data only,
+ * imported by the Settings Service and `pnpm settings:gen`: `modules.<key>` (platform / tenant /
+ * user overrides of the module catalogue), `platform.status` and `platform.release.policy`.
+ * 042's transitional override tables move here through settings' `importLegacyOverrides`.
  *
  * Every write is an operator write (042: `WriteOverrideRequest` carries the Operator Flag).
  */

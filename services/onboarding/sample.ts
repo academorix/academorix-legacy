@@ -2,6 +2,7 @@ import { isSampleSize, type SampleSize, type SampleStatus } from "@academorix/do
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import log from "encore.dev/log";
+import { tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
@@ -10,7 +11,6 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { SampleLoadRow, type SampleLoad } from "./entities";
 import { getOrm } from "./orm";
-import { removeSampleData, SAMPLE_ENGINE_STUB, seedSampleTenant } from "./sample-engine";
 
 /*
  * "Start with sample data" (spec 045 Req 11):
@@ -33,8 +33,6 @@ export interface SampleStateWire {
   loadedAt: string | null;
   removedAt: string | null;
   error: string | null;
-  /** True while the engine is the INTEGRATION(seed) stub (it creates no rows yet). */
-  engineStub: boolean;
 }
 
 const NONE: SampleStateWire = {
@@ -46,7 +44,6 @@ const NONE: SampleStateWire = {
   loadedAt: null,
   removedAt: null,
   error: null,
-  engineStub: SAMPLE_ENGINE_STUB,
 };
 
 function toWire(row: SampleLoad | null): SampleStateWire {
@@ -60,7 +57,6 @@ function toWire(row: SampleLoad | null): SampleStateWire {
     loadedAt: row.loadedAt.toISOString(),
     removedAt: row.removedAt?.toISOString() ?? null,
     error: row.error ?? null,
-    engineStub: SAMPLE_ENGINE_STUB,
   };
 }
 
@@ -128,12 +124,12 @@ export const loadOnboardingSample = api(
           let counts: Record<string, number> = {};
           let error: string | null = null;
           try {
-            counts = (await seedSampleTenant({ tenantId: a.tenantID, size: req.size })).counts;
+            counts = (await tenancy.seedSampleTenant({ size: req.size })).counts;
           } catch (e) {
             error = e instanceof Error ? e.message.slice(0, 300) : "sample load failed";
             log.error("onboarding: sample load failed; removing what it created", { error });
             try {
-              await removeSampleData({ tenantId: a.tenantID });
+              await tenancy.removeSampleData();
             } catch (cleanup) {
               log.error("onboarding: sample cleanup failed", {
                 error: cleanup instanceof Error ? cleanup.message : String(cleanup),
@@ -180,7 +176,7 @@ export const removeOnboardingSample = api(
           const current = await latest(a);
           if (!current || (current.status !== "loaded" && current.status !== "failed"))
             throw APIError.notFound("There is no sample data to remove");
-          const { counts } = await removeSampleData({ tenantId: a.tenantID });
+          const { counts } = await tenancy.removeSampleData();
           const done = await withTenant(orm, a, async (em) => {
             const row = await em.findOneOrFail(SampleLoadRow, { id: current.id });
             row.status = "removed";

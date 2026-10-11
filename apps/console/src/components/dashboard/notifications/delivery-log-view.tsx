@@ -191,7 +191,7 @@ export function DeliveryLogView() {
           {
             id: "retry",
             label: t("console.ops.notifications.log.retryNow"),
-            icon: <ArrowRotateRight aria-hidden className="size-4" />,
+            icon: <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />,
             // The server refuses bounced / delivered / exhausted rows with the reason.
             onAction: canRetry.data?.can
               ? (r) =>

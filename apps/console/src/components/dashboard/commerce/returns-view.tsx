@@ -1,3 +1,4 @@
+import { ResourceKpis } from "@/components/platform";
 import type { ReturnView } from "@academorix/api";
 import { useAdminReturns, useAdvanceReturns } from "@academorix/api/react";
 import type { ReturnId, ReturnStatus } from "@academorix/domain";
@@ -247,6 +248,31 @@ export function ReturnsView() {
         module="M6"
         status="live"
         title={t("console.commerce.returns.title")}
+      />
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.commerce.returns.kpi.total"), value: (r) => r.length },
+          {
+            id: "requested",
+            label: t("console.commerce.returns.kpi.requested"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.status === "requested").length,
+          },
+          {
+            id: "inProgress",
+            label: t("console.commerce.returns.kpi.inProgress"),
+            value: (r) =>
+              r.filter((x) => x.status === "approved" || x.status === "received").length,
+          },
+          {
+            id: "resolved",
+            label: t("console.commerce.returns.kpi.resolved"),
+            value: (r) =>
+              r.filter((x) => x.status === "refunded" || x.status === "exchanged").length,
+          },
+        ]}
+        label={t("console.commerce.returns.kpi.label")}
+        rows={returns.rows}
       />
       <ResourceTable
         ariaLabel={t("console.commerce.returns.title")}

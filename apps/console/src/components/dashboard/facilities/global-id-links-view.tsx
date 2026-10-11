@@ -7,7 +7,7 @@ import {
   useSharedPersonRecord,
   useWithdrawPersonLink,
 } from "@academorix/api/react";
-import { NEVER_SHARED_LABEL, SHARE_FIELD_LABEL, type Id } from "@academorix/domain";
+import { SHARE_FIELD_LABEL, type Id } from "@academorix/domain";
 import { personLinkRequestForm, type PersonLinkRequestValues } from "@academorix/forms/schemas";
 import { Button, Card } from "@heroui/react";
 import { CircleCheck, CircleXmark, ShieldCheck } from "@gravity-ui/icons";
@@ -31,14 +31,14 @@ import {
   ResourceDrawer,
   useOverlayLayer,
 } from "../drawer";
-import { formatDate } from "../format";
+import { formatDate, formatDateTime } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
 import { notify } from "@/components/platform/notify";
 import { EmptyNote } from "../ui";
 import { LinkStatusPill, LINK_PILL, useIamCan } from "./kit";
 
 /*
- * /people/links — Global ID links (Academorix ID, cross-academy). Requests this academy sent
+ * /people/global-id — Global ID links (Academorix ID, cross-academy). Requests this academy sent
  * (with the shared record once a family approves) and requests other academies sent about
  * our athletes (the family decides in the app — the academy only sees the status). A lookup
  * answers found / not found, nothing more; lookups are rate limited and every one is logged.
@@ -48,12 +48,20 @@ import { LinkStatusPill, LINK_PILL, useIamCan } from "./kit";
 
 type Tab = "received" | "sent" | "lookups";
 
-const fieldsLabel = (fs: readonly string[]) =>
+const fieldsLabel = (t: ReturnType<typeof useT>, fs: readonly string[]) =>
   fs.length
-    ? fs.map((f) => SHARE_FIELD_LABEL[f as keyof typeof SHARE_FIELD_LABEL] ?? f).join(", ")
+    ? fs
+        .map((f) =>
+          t.dynamic(
+            `mobile.idLink.field.${f}`,
+            SHARE_FIELD_LABEL[f as keyof typeof SHARE_FIELD_LABEL] ?? f,
+          ),
+        )
+        .join(", ")
     : "—";
 
 export function GlobalIdLinksView() {
+  const t = useT();
   const view = useIamCan("person_links.view");
   const q = usePersonLinks();
   const [tab, setTab] = useState<Tab>("received");
@@ -71,8 +79,10 @@ export function GlobalIdLinksView() {
 
   if (!view.can)
     return (
-      <PageShell title="Global ID links" variant="list">
-        <EmptyNote title="No access">Your role can't see Academorix ID links.</EmptyNote>
+      <PageShell title={t("nav.item.global-ids")} variant="list">
+        <EmptyNote title={t("console.rest.facilities.noAccess")}>
+          {t("console.facilities.globalIdLinks.yourRoleCanTSee")}
+        </EmptyNote>
       </PageShell>
     );
 
@@ -80,10 +90,9 @@ export function GlobalIdLinksView() {
   // client answers NotAvailableError without a request. Say so — no tabs, no request button.
   if (isNotAvailable(q.error))
     return (
-      <PageShell title="Global ID links" variant="list">
-        <EmptyNote title="Academorix ID links aren't available yet">
-          Linking athletes across academies isn&apos;t switched on yet. Nothing is looked up or
-          shared.
+      <PageShell title={t("nav.item.global-ids")} variant="list">
+        <EmptyNote title={t("console.facilities.globalIdLinks.academorixIdLinksArenT")}>
+          {t("console.facilities.globalIdLinks.switchedOff")}
         </EmptyNote>
       </PageShell>
     );
@@ -91,12 +100,17 @@ export function GlobalIdLinksView() {
   const columns: ResourceColumn<PersonLinkView>[] = [
     {
       id: "person",
-      header: tab === "received" ? "Athlete" : "Person",
+      header:
+        tab === "received"
+          ? t("console.assistant.kind.athlete")
+          : t("console.finance.payroll.profiles.col.person"),
       isPrimary: true,
       value: (l) => l.personName ?? l.displayId,
       cell: (l) => (
         <span className="block min-w-0">
-          <span className="block truncate font-semibold">{l.personName ?? "Not shared"}</span>
+          <span className="block truncate font-semibold">
+            {l.personName ?? t("console.facilities.globalIdLinks.notShared")}
+          </span>
           <span className="type-data text-muted">{l.displayId}</span>
         </span>
       ),
@@ -105,7 +119,7 @@ export function GlobalIdLinksView() {
       ? [
           {
             id: "academy",
-            header: "Requested by",
+            header: t("console.commerce.refunds.col.requestedBy"),
             card: "subtitle" as const,
             value: (l: PersonLinkView) => l.requesterTenantName,
           },
@@ -113,34 +127,44 @@ export function GlobalIdLinksView() {
       : [
           {
             id: "by",
-            header: "Sent by",
+            header: t("console.care.care.documents.sentBy"),
             card: "subtitle" as const,
             value: (l: PersonLinkView) => l.requestedByName ?? "—",
           },
         ]),
     {
       id: "asked",
-      header: "Asked for",
+      header: t("console.enrollment.registrations.askedFor"),
       card: "field",
-      value: (l) => fieldsLabel(l.requestedFields),
+      value: (l) => fieldsLabel(t, l.requestedFields),
     },
-    { id: "granted", header: "Shared", card: "field", value: (l) => fieldsLabel(l.grantedFields) },
+    {
+      id: "granted",
+      header: t("console.studio.home.shared"),
+      card: "field",
+      value: (l) => fieldsLabel(t, l.grantedFields),
+    },
     {
       id: "created",
-      header: "Requested",
+      header: t("console.commerce.kit.returnStatus.requested"),
       sortable: true,
       value: (l) => l.createdAt,
       cell: (l) => <span className="type-data">{formatDate(l.createdAt.slice(0, 10))}</span>,
     },
     {
       id: "status",
-      header: "Status",
+      header: t("console.goals.fact.status"),
       sortable: true,
       card: "status",
-      value: (l) => LINK_PILL[l.status].label,
+      value: (l) => t(LINK_PILL[l.status].label),
       cell: (l) => <LinkStatusPill status={l.status} />,
     },
-    { id: "purpose", header: "Reason given", defaultHidden: true, value: (l) => l.purpose },
+    {
+      id: "purpose",
+      header: t("console.facilities.globalIdLinks.reasonGiven"),
+      defaultHidden: true,
+      value: (l) => l.purpose,
+    },
   ];
 
   const rowActions: RowAction<PersonLinkView>[] =
@@ -148,28 +172,37 @@ export function GlobalIdLinksView() {
       ? [
           {
             id: "open",
-            label: "Open shared record",
+            label: t("console.facilities.globalIdLinks.openSharedRecord"),
             onAction: (l) => {
               if (l.canReadShared) setReading(l);
-              else notify.info("Nothing is shared on this link");
+              else notify.info(t("console.facilities.globalIdLinks.nothingShared"));
             },
           },
           {
             id: "withdraw",
-            label: "Withdraw / end link",
+            label: t("console.facilities.globalIdLinks.withdrawEndLink"),
             tone: "danger" as const,
             confirm: (l: PersonLinkView) => ({
-              title: l.status === "approved" ? "End this link?" : "Withdraw this request?",
-              body: "The family is told, and nothing more is shared.",
-              confirmLabel: l.status === "approved" ? "End link" : "Withdraw",
+              title:
+                l.status === "approved"
+                  ? t("console.facilities.globalIdLinks.endThisLink")
+                  : t("console.facilities.globalIdLinks.withdrawThisRequest"),
+              body: t("console.facilities.globalIdLinks.familyTold"),
+              confirmLabel:
+                l.status === "approved"
+                  ? t("console.facilities.globalIdLinks.endLink")
+                  : t("console.facilities.globalIdLinks.withdraw"),
             }),
             onAction: async (l) => {
-              if (!l.canWithdraw) return void notify.danger("This link can't be withdrawn");
+              if (!l.canWithdraw)
+                return void notify.danger(t("console.facilities.globalIdLinks.cantWithdraw"));
               try {
                 await withdraw.mutateAsync({ linkId: l.id });
-                notify.success("Done");
+                notify.success(t("console.facilities.globalIdLinks.done"));
               } catch (e) {
-                notify.danger("Couldn't withdraw", { description: errorMessage(e) });
+                notify.danger(t("console.facilities.globalIdLinks.couldntWithdraw"), {
+                  description: errorMessage(e),
+                });
               }
             },
           },
@@ -181,37 +214,47 @@ export function GlobalIdLinksView() {
       actions={
         q.data?.can.request ? (
           <Button variant="primary" onPress={() => setRequesting(true)}>
-            Request a link
+            {t("console.facilities.globalIdLinks.requestALink")}
           </Button>
         ) : null
       }
-      description="Link an athlete's Academorix ID across academies — the family decides what is shared."
-      title="Global ID links"
+      description={t("console.facilities.globalIdLinks.linkAnAthleteSAcademorix")}
+      title={t("nav.item.global-ids")}
       variant="list"
     >
       <Card className="mb-4 flex-row items-start gap-3 p-4">
         <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-accent" />
         <div className="type-small grid gap-1">
-          <p className="font-semibold">Privacy-first by design</p>
+          <p className="font-semibold">
+            {t("console.facilities.globalIdLinks.privacyFirstByDesign")}
+          </p>
           <p className="text-muted">
-            A lookup answers only “found” or “not found”, and only when the ID and date of birth
-            both match. The guardian — or the athlete, if an adult — approves in the app and chooses
-            what to share. {NEVER_SHARED_LABEL.medical} and{" "}
-            {NEVER_SHARED_LABEL.safeguarding.toLowerCase()} are never shared. Either side can end a
-            link at any time; every lookup and share is audited.
+            {t("console.facilities.globalIdLinks.privacyBody", {
+              medical: t("mobile.idLink.never.medical"),
+              safeguarding: t("mobile.idLink.never.safeguarding").toLowerCase(),
+            })}
           </p>
         </div>
       </Card>
       <div className="mb-4">
         <ViewSwitcher
-          ariaLabel="Links"
+          ariaLabel={t("console.facilities.globalIdLinks.links")}
           options={[
             {
               id: "received",
-              label: `About our athletes${q.data ? ` (${q.data.received.length})` : ""}`,
+              label: q.data
+                ? t("console.facilities.globalIdLinks.aboutOurAthletesCount", {
+                    count: q.data.received.length,
+                  })
+                : t("console.facilities.globalIdLinks.aboutOurAthletes"),
             },
-            { id: "sent", label: `Sent${q.data ? ` (${q.data.sent.length})` : ""}` },
-            { id: "lookups", label: "Lookup log" },
+            {
+              id: "sent",
+              label: q.data
+                ? t("console.facilities.globalIdLinks.sentCount", { count: q.data.sent.length })
+                : t("console.facilities.globalIdLinks.sent"),
+            },
+            { id: "lookups", label: t("console.facilities.globalIdLinks.lookupLog") },
           ]}
           value={tab}
           onChange={setTab}
@@ -222,25 +265,32 @@ export function GlobalIdLinksView() {
       ) : (
         <ResourceTable
           key={tab}
-          ariaLabel={tab === "sent" ? "Link requests sent" : "Link requests about our athletes"}
+          ariaLabel={
+            tab === "sent"
+              ? t("console.facilities.globalIdLinks.ariaSent")
+              : t("console.facilities.globalIdLinks.ariaReceived")
+          }
           columns={columns}
           csvFilename={`global-id-links-${tab}`}
           empty={{
-            title: tab === "sent" ? "No requests sent" : "No requests",
+            title:
+              tab === "sent"
+                ? t("console.facilities.globalIdLinks.noRequestsSent")
+                : t("console.facilities.globalIdLinks.noRequests"),
             description:
               tab === "sent"
-                ? "Ask a family for an athlete's Academorix ID and date of birth, then request a link."
-                : "When another academy asks to link one of your athletes, it shows here.",
+                ? t("console.facilities.globalIdLinks.emptySent")
+                : t("console.facilities.globalIdLinks.emptyReceived"),
             pictogram: "athlete",
           }}
           filters={[
             {
               id: "status",
-              label: "Status",
-              allLabel: "All statuses",
+              label: t("console.goals.fact.status"),
+              allLabel: t("console.facilities.globalIdLinks.allStatuses"),
               options: (Object.keys(LINK_PILL) as (keyof typeof LINK_PILL)[]).map((s) => ({
                 id: s,
-                label: LINK_PILL[s].label,
+                label: t(LINK_PILL[s].label),
               })),
               match: (l, v) => l.status === v,
             },
@@ -249,12 +299,12 @@ export function GlobalIdLinksView() {
           initialSort={{ column: "created", direction: "descending" }}
           resource={resource}
           rowActions={rowActions}
-          searchPlaceholder="Name, ID or academy"
+          searchPlaceholder={t("console.facilities.globalIdLinks.nameIdOrAcademy")}
           onView={tab === "sent" ? (l) => l.canReadShared && setReading(l) : undefined}
         />
       )}
       <OverlaySheet
-        ariaLabel="Request a link"
+        ariaLabel={t("console.facilities.globalIdLinks.requestALink")}
         isOpen={requesting}
         size="md"
         onOpenChange={setRequesting}
@@ -262,7 +312,7 @@ export function GlobalIdLinksView() {
         {requesting ? <RequestDrawer remaining={q.data?.limit.remaining ?? 0} /> : null}
       </OverlaySheet>
       <OverlaySheet
-        ariaLabel="Shared record"
+        ariaLabel={t("console.facilities.globalIdLinks.sharedRecord")}
         isOpen={reading !== null}
         size="md"
         onOpenChange={(o) => !o && setReading(null)}
@@ -274,15 +324,21 @@ export function GlobalIdLinksView() {
 }
 
 function LookupLog({ data }: { data: ReturnType<typeof usePersonLinks>["data"] }) {
+  const t = useT();
   if (!data) return null;
   return (
     <Card className="gap-0 p-0">
       <p className="type-small border-b border-separator px-4 py-3 text-muted">
-        {data.limit.remaining} of {data.limit.max} lookups left for you this hour. Only the last
-        four characters of each ID are kept.
+        {t("console.facilities.globalIdLinks.lookupsLeft", {
+          remaining: data.limit.remaining,
+          max: data.limit.max,
+        })}
       </p>
       {data.lookups.length ? (
-        <ul aria-label="Lookup log" className="divide-y divide-separator">
+        <ul
+          aria-label={t("console.facilities.globalIdLinks.lookupLog")}
+          className="divide-y divide-separator"
+        >
           {data.lookups.map((e, i) => (
             <li key={i} className="flex items-center gap-3 px-4 py-2 text-sm">
               {e.limited ? (
@@ -294,20 +350,22 @@ function LookupLog({ data }: { data: ReturnType<typeof usePersonLinks>["data"] }
               )}
               <span className="type-data">{e.queriedHint}</span>
               <span className="flex-1">
-                {e.limited ? "Refused — rate limit" : e.found ? "Found" : "Not found"}
+                {e.limited
+                  ? t("console.facilities.globalIdLinks.refused")
+                  : e.found
+                    ? t("console.facilities.globalIdLinks.found")
+                    : t("console.facilities.globalIdLinks.notFound")}
               </span>
               <span className="type-small text-muted">
-                {e.byName} ·{" "}
-                {new Date(e.at).toLocaleString("en-GB", {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                })}
+                {e.byName} · {formatDateTime(e.at)}
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="type-small px-4 py-6 text-muted">No lookups yet.</p>
+        <p className="type-small px-4 py-6 text-muted">
+          {t("console.facilities.globalIdLinks.noLookupsYet")}
+        </p>
       )}
     </Card>
   );
@@ -327,6 +385,7 @@ const requestKey = (v: PersonLinkRequestValues) =>
   JSON.stringify({ ...v, fields: [...v.fields].sort() });
 
 function RequestDrawer({ remaining }: { remaining: number }) {
+  const t = useT();
   const lookup = useLookupAcademorixId();
   const request = useRequestPersonLink();
   const layer = useOverlayLayer();
@@ -347,7 +406,9 @@ function RequestDrawer({ remaining }: { remaining: number }) {
       });
       setFound(r.found);
     } catch (e) {
-      notify.danger("Couldn't look up", { description: errorMessage(e) });
+      notify.danger(t("console.facilities.globalIdLinks.couldntLookUp"), {
+        description: errorMessage(e),
+      });
     }
   };
   const send = async () => {
@@ -355,10 +416,12 @@ function RequestDrawer({ remaining }: { remaining: number }) {
     if (Object.keys(personLinkRequestForm.validate(values)).length) return;
     try {
       await request.mutateAsync({ ...values, fields: values.fields });
-      notify.success("Request sent — the family decides in the app");
+      notify.success(t("console.facilities.globalIdLinks.requestSent"));
       layer.forceClose();
     } catch (e) {
-      notify.danger("Couldn't send", { description: errorMessage(e) });
+      notify.danger(t("console.facilities.globalIdLinks.couldntSend"), {
+        description: errorMessage(e),
+      });
     }
   };
 
@@ -381,13 +444,13 @@ function RequestDrawer({ remaining }: { remaining: number }) {
   return (
     <ResourceDrawer
       primary={{
-        label: "Send request",
+        label: t("mobile.cases.new.send"),
         onPress: () => void send(),
         isPending: request.isPending,
         isDisabled: found !== true,
       }}
-      subtitle={`${remaining} lookup${remaining === 1 ? "" : "s"} left this hour`}
-      title="Request an Academorix ID link"
+      subtitle={t("console.facilities.globalIdLinks.lookupsLeftHour", { count: remaining })}
+      title={t("console.facilities.globalIdLinks.requestAnAcademorixIdLink")}
     >
       {/* Lookups are rate limited: Enter never checks or sends — the buttons do. */}
       <OverlayForm
@@ -396,7 +459,7 @@ function RequestDrawer({ remaining }: { remaining: number }) {
         isDirty={isDirty}
         onSubmit={() => undefined}
       >
-        <DrawerSection title="1 · Find the person">
+        <DrawerSection title={t("console.facilities.globalIdLinks.1FindThePerson")}>
           <div className="grid gap-3 sm:grid-cols-2">{[idField!, dobField!].map(render)}</div>
           <div className="mt-3 flex items-center gap-3">
             <Button
@@ -405,21 +468,22 @@ function RequestDrawer({ remaining }: { remaining: number }) {
               variant="secondary"
               onPress={() => void check()}
             >
-              Check
+              {t("console.athletes.check.warn")}
             </Button>
             {found === true ? (
               <span className="type-small flex items-center gap-1.5 text-success" role="status">
-                <CircleCheck aria-hidden className="size-4" /> Found
+                <CircleCheck aria-hidden className="size-4" />{" "}
+                {t("console.facilities.globalIdLinks.found")}
               </span>
             ) : found === false ? (
               <span className="type-small flex items-center gap-1.5 text-muted" role="status">
-                <CircleXmark aria-hidden className="size-4" /> No match for that ID and date of
-                birth
+                <CircleXmark aria-hidden className="size-4" />{" "}
+                {t("console.facilities.globalIdLinks.noMatchForThatId")}
               </span>
             ) : null}
           </div>
         </DrawerSection>
-        <DrawerSection title="2 · What you'd like to see, and why">
+        <DrawerSection title={t("console.facilities.globalIdLinks.2WhatYouDLike")}>
           <div className="grid gap-3 sm:grid-cols-2">{rest.map(render)}</div>
         </DrawerSection>
       </OverlayForm>
@@ -437,8 +501,15 @@ function SharedDrawer({ link }: { link: PersonLinkView }) {
     <ResourceDrawer
       hideCancel
       meta={<LinkStatusPill status={link.status} />}
-      subtitle={`Academorix ID ${link.displayId} · shared by the family ${link.decidedAt ? formatDate(link.decidedAt.slice(0, 10)) : ""}`}
-      title={r?.name ? `${r.name.firstName} ${r.name.lastName}` : "Shared record"}
+      subtitle={t("console.facilities.globalIdLinks.sharedBy", {
+        id: link.displayId,
+        date: link.decidedAt ? formatDate(link.decidedAt.slice(0, 10)) : "",
+      })}
+      title={
+        r?.name
+          ? `${r.name.firstName} ${r.name.lastName}`
+          : t("console.facilities.globalIdLinks.sharedRecord")
+      }
     >
       {rec.isPending ? (
         <p className="type-small text-muted">{t("console.common.loading.ellipsis")}</p>
@@ -447,27 +518,38 @@ function SharedDrawer({ link }: { link: PersonLinkView }) {
       ) : r ? (
         <div className="grid gap-5">
           <p className="type-small text-muted">
-            Only what the family chose is shown: {fieldsLabel(r.fields)}. This view is audited.
+            {t("console.facilities.globalIdLinks.onlyChosen", { fields: fieldsLabel(t, r.fields) })}
           </p>
           <DrawerFacts
             items={[
               ...(r.name
-                ? [{ label: "Name", value: `${r.name.firstName} ${r.name.lastName}` }]
+                ? [
+                    {
+                      label: t("console.onb.staff.name"),
+                      value: `${r.name.firstName} ${r.name.lastName}`,
+                    },
+                  ]
                 : []),
               ...(r.dateOfBirth
-                ? [{ label: "Date of birth", value: formatDate(r.dateOfBirth) }]
+                ? [
+                    {
+                      label: t("console.athletes.field.dateOfBirth"),
+                      value: formatDate(r.dateOfBirth),
+                    },
+                  ]
                 : []),
             ]}
           />
           {r.sportHistory ? (
-            <DrawerSection title="Sport history">
+            <DrawerSection title={t("mobile.idLink.field.sportHistory")}>
               <ul className="grid gap-1.5 text-sm">
                 {r.sportHistory.map((h, i) => (
                   <li key={i}>
                     <span className="font-semibold capitalize">{h.sportKey}</span> · {h.academyName}
                     {h.team ? ` · ${h.team}` : ""}{" "}
                     <span className="type-small text-muted">
-                      {formatDate(h.from)} – {h.to ? formatDate(h.to) : "now"}
+                      {formatDate(h.from)} –{" "}
+                      {h.to ? formatDate(h.to) : t("console.facilities.globalIdLinks.now")}
                     </span>
                   </li>
                 ))}
@@ -475,7 +557,7 @@ function SharedDrawer({ link }: { link: PersonLinkView }) {
             </DrawerSection>
           ) : null}
           {r.certificates ? (
-            <DrawerSection title="Certificates & awards">
+            <DrawerSection title={t("mobile.idLink.field.certificates")}>
               {r.certificates.length ? (
                 <ul className="grid gap-1.5 text-sm">
                   {r.certificates.map((c, i) => (
@@ -488,7 +570,7 @@ function SharedDrawer({ link }: { link: PersonLinkView }) {
                   ))}
                 </ul>
               ) : (
-                <p className="type-small text-muted">None yet.</p>
+                <p className="type-small text-muted">{t("console.athletes.enrollments.noneYet")}</p>
               )}
             </DrawerSection>
           ) : null}

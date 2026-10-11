@@ -1,4 +1,5 @@
 import { newIdempotencyKey, type AdminInvoiceRow } from "@academorix/api";
+import { notify } from "@/components/platform";
 import {
   useAdminAthletes,
   useIssueInvoice,
@@ -8,7 +9,6 @@ import {
 } from "@academorix/api/react";
 import type { Id, InvoiceStatus, ManualPaymentMethod } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
-import { toast } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
@@ -178,7 +178,7 @@ export function InvoiceCreateRoute() {
           dueOn: v.dueOn ?? today(),
           notes: v.notes.trim() || null,
         });
-        toast.success(t("console.commerce.invoices.toast.issued", { number: row.number }), {
+        notify.success(t("console.commerce.invoices.toast.issued", { number: row.number }), {
           description: `${row.athleteName} · ${money(row.total)}`,
         });
         return { to: "/finance" };
@@ -253,7 +253,7 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
         amountMinor: amount ?? 0,
         reference: reference.trim(),
       });
-      toast.success(t("console.commerce.invoices.record.toast", { number: invoice.number }), {
+      notify.success(t("console.commerce.invoices.record.toast", { number: invoice.number }), {
         description: `${money({ amountMinor: amount ?? 0, currency: invoice.amountDue.currency })} · ${
           method === "cash"
             ? t("console.commerce.invoices.record.cashLower")

@@ -20,7 +20,7 @@ const firebaseFile = (fromEnv: string | undefined, local: string) =>
   fromEnv ?? (existsSync(local) ? local : undefined);
 
 /**
- * Sentry (docs/adr/0002-sentry-mobile-errors.md). The SDK works from `EXPO_PUBLIC_SENTRY_DSN`
+ * Sentry (docs/adr/0008-sentry-mobile-errors.md). The SDK works from `EXPO_PUBLIC_SENTRY_DSN`
  * alone; the config plugin only adds the source-map upload to the native build, which needs
  * `SENTRY_AUTH_TOKEN` (an EAS secret, sensitive) plus `SENTRY_ORG` / `SENTRY_PROJECT`. Without
  * the token the plugin is left out, so local and preview builds never fail on the upload.

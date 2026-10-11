@@ -63,25 +63,9 @@ export function useSaveAcademyTheme() {
 export const BRANDING_SETTINGS_KEY = "tenant:profile";
 
 // Spec 044's enrolment screens live on `/me/security` (passkeys, two-step verification, backup
-// codes); the security step opens them.
-// INTEGRATION(044): the member's factor status and requirement (Factor Gate:
-// `GET /identity/me/security` → `factorRequirement()`). Until that read is wired here the step
-// assumes "recommended"; "I'll do it later" still records the settings reminder.
-export interface SecurityStatus {
-  requirement: "none" | "recommended" | "required";
-  /** When `required`: the grace period's end (ISO). */
-  graceEndsAt: string | null;
-  passkeys: number;
-  totp: boolean;
-}
-export const SECURITY_ENROLMENT_READY = true;
+// codes); the security step opens them and reads the status from `useMySecurity()`
+// (`GET /identity/me/security`).
 export const SECURITY_ROUTES = {
   passkey: "/me/security",
   twoFactor: "/me/security",
 } as const;
-export function useSecurityStatus(): { data: SecurityStatus; isLoading: false } {
-  return {
-    data: { requirement: "recommended", graceEndsAt: null, passkeys: 0, totp: false },
-    isLoading: false,
-  };
-}

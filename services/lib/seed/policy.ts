@@ -4,7 +4,7 @@
  *
  *   environment                              demo world   full wipe (reset)   open /dev/seed*
  *   local (`encore run`, `encore test`)      yes          yes                 yes
- *   Encore "development" environment         yes          yes                 yes
+ *   Encore "development" environment         yes          yes                 no
  *   preview (Encore "ephemeral", per PR)     yes          yes                 no
  *   staging (the environment named           yes          yes                 no
  *     "staging", whatever its type)
@@ -20,7 +20,8 @@
  *   - Production is refused in code, always: here, in every private seed / purge endpoint, and
  *     in the key-protected ops trigger, whatever key is presented.
  *
- * Outside local / development the seed is reachable only through `POST /ops/seed-demo` /
+ * Outside a local run (`encore run` / `encore test` on this machine) the seed is reachable only
+ * through `POST /ops/seed-demo` /
  * `POST /ops/reset-demo` (tenancy/demo-ops.ts), which require the `SeedKey` secret; the open
  * (unauthenticated) `/dev/seed*` endpoints answer `not_found` there.
  *
@@ -77,9 +78,13 @@ export function resetAllowed(env: SeedEnvironment): boolean {
   return seedAllowed(env, "demo");
 }
 
-/** Whether the open (unauthenticated) `/dev/seed*` endpoints may run: local / development only. */
+/**
+ * Whether the open (unauthenticated) `/dev/seed*` endpoints may run: a local run only. A cloud
+ * environment — Encore "development" included — is reachable from the internet, so it seeds
+ * through the SeedKey-protected `/ops/*` triggers instead.
+ */
 export function openDevSeedAllowed(env: SeedEnvironment): boolean {
-  return isDevelopment(env);
+  return isDevelopment(env) && env.cloud === "local";
 }
 
 /** A reset's typed confirmation must name the environment it wipes (`{ "confirm": "staging" }`). */

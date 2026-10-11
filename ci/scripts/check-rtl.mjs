@@ -18,6 +18,15 @@
  *
  * A class under an explicit `rtl:` / `ltr:` variant is already direction-aware and passes.
  *
+ * Also fails on (TASKLIST U.10, BL 3.6):
+ *   - a physical side in a placement-like prop (`side="left"`, `placement="bottom right"`,
+ *     `position="top-right"`, `align: "right"`) → use start / end, so a sidebar, popover, toast or
+ *     table column lands on the reading side in Arabic;
+ *   - a slide transform that is not a centring one (`translate-x-full`, `-translate-x-4`) without an
+ *     `rtl:` counterpart;
+ *   - a pointing icon (arrow / chevron / undo / redo / side-panel) that does not mirror, either
+ *     rendered (`<ArrowRight />`) or handed over as a component reference (`icon: ArrowRight`).
+ *
  *   node ../../ci/scripts/check-rtl.mjs <dir> [<dir> …]    (part of each member's `lint`)
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -76,6 +85,12 @@ const styleRules = [
   [/style=\{\{[^}]*\b(?:left|right)\s*:/, "insetInlineStart / insetInlineEnd"],
 ];
 
+// Placement-like props whose value names a physical side. `top`/`bottom`/`center` are fine.
+const sideProp =
+  /\b(?:side|placement|position|align|alignment|anchor)\s*(?:=\s*\{?|:\s*)["'`][a-z -]*\b(?:left|right)\b/;
+// A slide that moves along the inline axis. Centring (`-translate-x-1/2`) is excluded.
+const slideRe = /^-?translate-x-(?!1\/2$)[\w./[\]%()-]+$/;
+
 const files = [];
 const walk = (d) => {
   for (const name of readdirSync(d)) {
@@ -103,6 +118,12 @@ for (const f of files) {
       const base = parts.pop().replace(/^!/, "").replace(/!$/, "");
       if (parts.some((v) => v === "rtl" || v === "ltr" || v.includes("dir="))) continue;
       for (const [re, fix] of classRules) if (re.test(base)) hits.push(`${tok} → ${fix}`);
+      if (slideRe.test(base) && !/\brtl:[\w:-]*translate-x-/.test(line))
+        hits.push(`${tok} → add the rtl: counterpart (rtl:translate-x-… reversed)`);
+    }
+    if (!isCss && sideProp.test(line)) {
+      const m = sideProp.exec(line);
+      hits.push(`${m[0].trim()} → start / end`);
     }
     for (const [re, fix] of isCss ? cssRules : styleRules) {
       const m = re.exec(line);
@@ -116,8 +137,14 @@ for (const f of files) {
 // RTL (`rtl:-scale-x-100`, `rtl:rotate-180`, or chosen by direction). A rotated one (pointing
 // up/down), one whose className is a same-file constant that carries an `rtl:` variant, and one
 // under a `rtl-physical:` or `rtl-mirrored: <where>` comment (a parent flips it) pass.
-const ICONS =
-  /<(ArrowLeft|ArrowRight|ChevronLeft|ChevronRight|ChevronsLeft|ChevronsRight|ArrowRightFromSquare|ArrowRightToSquare|ArrowLeftFromSquare|ArrowUpRightFromSquare|ArrowUturnCcwLeft|ArrowUturnCwRight|CaretLeft|CaretRight)\b[^>]*?\/?>/gs;
+const DIRECTIONAL =
+  "ArrowLeft|ArrowRight|ChevronLeft|ChevronRight|ChevronsLeft|ChevronsRight|ArrowRightFromSquare|ArrowRightToSquare|ArrowLeftFromSquare|ArrowUpRightFromSquare|ArrowUturnCcwLeft|ArrowUturnCwRight|ArrowRotateLeft|ArrowRotateRight|ArrowLeftToLine|ArrowRightToLine|LayoutSideContentLeft|LayoutSideContentRight|CaretLeft|CaretRight";
+const ICONS = new RegExp(`<(${DIRECTIONAL})\\b[^>]*?\\/?>`, "gs");
+// `icon: ArrowRight` / `icon={ChevronRight}` — the component is passed on, so the mirroring has to
+// happen where it is rendered; say where with `rtl-mirrored: <where>`.
+const ICON_REF = new RegExp(
+  `\\b(?:icon|startIcon|endIcon|leadingIcon|trailingIcon)\\s*(?:=\\{|:)\\s*(${DIRECTIONAL})\\b`,
+);
 for (const f of files) {
   if (!/\.(tsx|jsx)$/.test(f)) continue;
   const text = readFileSync(f, "utf8");
@@ -132,6 +159,20 @@ for (const f of files) {
     if (near.includes(ALLOW) || near.includes("rtl-mirrored:")) continue;
     problems.push(`${relative(repo, f)}:${line}  <${m[1]}> does not mirror → add rtl:-scale-x-100`);
   }
+}
+
+for (const f of files) {
+  if (!/\.(tsx|jsx|ts)$/.test(f)) continue;
+  const lines = readFileSync(f, "utf8").split("\n");
+  lines.forEach((line, i) => {
+    const m = ICON_REF.exec(line);
+    if (!m) return;
+    if (line.includes(ALLOW) || line.includes("rtl-mirrored:")) return;
+    if (i > 0 && (lines[i - 1].includes(ALLOW) || lines[i - 1].includes("rtl-mirrored:"))) return;
+    problems.push(
+      `${relative(repo, f)}:${i + 1}  icon ${m[1]} is passed by reference → mirror it where it renders (rtl:-scale-x-100) and mark this line "rtl-mirrored: <where>"`,
+    );
+  });
 }
 
 if (problems.length) {

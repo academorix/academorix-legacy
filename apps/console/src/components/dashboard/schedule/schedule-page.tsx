@@ -8,6 +8,7 @@ import {
   CalendarDateTime,
   getLocalTimeZone,
   parseAbsolute,
+  parseDate,
   startOfWeek,
   toCalendarDate,
   today,
@@ -75,20 +76,30 @@ const viewOptions = (
 ): ViewOption<View>[] =>
   views.map((v) => ({ id: v, label: t(VIEW_LABEL[v]), ...(v === "map" ? { icon: MapPin } : {}) }));
 
-export function SchedulePage() {
+/** `view` pins the opening view (Schedule › Training is the list view at /schedule/training). */
+export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   const { t, formatLocale } = useI18n();
   const navigate = useNavigate();
   const narrow = !useMediaQuery("(min-width: 900px)");
   // `?view=resources|map|…` deep-links a view (Facilities & resources → the resource view).
   const [params] = useSearchParams();
   const [view, setView] = useState<View>(() => {
-    const asked = params.get("view");
+    const asked = pinned ?? params.get("view");
     if (asked && asked in VIEW_LABEL) return asked as View;
     return typeof window !== "undefined" && window.matchMedia("(max-width: 899px)").matches
       ? "list"
       : "week";
   });
-  const [date, setDate] = useState<CalendarDate>(() => today(getLocalTimeZone()));
+  // `?date=YYYY-MM-DD&event=evt_…` opens a day with one session's drawer (/schedule/events/:id).
+  const [date, setDate] = useState<CalendarDate>(() => {
+    try {
+      const asked = params.get("date");
+      if (asked) return parseDate(asked);
+    } catch {
+      /* not a date: fall back to today */
+    }
+    return today(getLocalTimeZone());
+  });
   const [branch, setBranch] = useState(ALL);
   const [team, setTeam] = useState(ALL);
   const [coach, setCoach] = useState(ALL);

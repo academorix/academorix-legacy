@@ -450,7 +450,9 @@ export const runCreditExpiry = api(
         systemActor(t, "Credit expiry"),
         {
           op: "creditExpiry",
-          key: `credit-expiry:${day}:${newPublicId("event")}`,
+          // Deterministic: a replayed cron run for the same day + tenant replays, never re-expires
+          // (each lot's posting is also keyed `credit_expiry:<grant id>`, wallet.ts).
+          key: `credit-expiry:${day}:${t}`,
           request: { day },
         },
         (tx) => expireCredit({ ...tx, today: day }),

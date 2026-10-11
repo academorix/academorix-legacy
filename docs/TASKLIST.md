@@ -535,12 +535,12 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.74 | marketing — `api-consent.ts:425` | no Resend webhook: opened / clicked always 0, async bounces never captured | signed Resend webhook publishing `deliveryUpdated` | P1 | C | [ ] |
 | S.75 | marketing — `campaigns.ts:196`, `packages/domain/src/marketing.ts:563` | `conversions: 0` always | conversion tracking (pairs with S.30) | P2 | C | [ ] |
 | S.76 | commerce — `api-zatca.ts:22-26`, `billing.ts:397-400` | ZATCA Phase 2 not built (QR tags 1-5 only) | CSID onboarding, signing, clearance (BL 2.19) | P1 (KSA) | C + Y VAT no. | [ ] |
-| S.77 | commerce — `webhook.ts:130-315` | no `charge.refunded` / `refund.*` handling: dashboard or async refunds never reach the ledger | refund event handler into the ledger | P0 | C | [ ] |
-| S.78 | commerce — `internal.ts:453` | credit-expiry idempotency key includes `newPublicId(…)`: a replayed cron run double-expires | key on day + tenant | P1 | C | [ ] |
+| S.77 | commerce — `webhook.ts:130-315` | no `charge.refunded` / `refund.*` handling: dashboard or async refunds never reach the ledger | refund event handler into the ledger | P0 | C | [~] feat/commerce-refunds |
+| S.78 | commerce — `internal.ts:453` | credit-expiry idempotency key includes `newPublicId(…)`: a replayed cron run double-expires | key on day + tenant | P1 | C | [~] feat/commerce-refunds |
 | S.79 | commerce — Stripe Connect skeleton (`api-connect.ts`, `webhook.ts`) | no Express onboarding, payouts, disputes, live refunds, PaymentSheet + Apple / Google Pay | X.55, BL 2.2 | P0 | C + Y | [ ] (X.55) |
 | S.80 | front-desk — `approvals.ts:163,316` | approving a `discount` or `leave` request hits `default: break`: nothing applied, row closed | approval calls the owning module | P1 | C | [ ] |
 | S.81 | front-desk — `reception.ts:38` | stale "verifyPickup not available until safety ships" (it exists, `safety/coach.ts:337`) | comment removed (BL 2.26) | P3 | G | [ ] |
-| S.82 | reports — `analytics.ts:441` | refund metrics always `null` | refund read model | P2 | C | [ ] |
+| S.82 | reports — `analytics.ts:441` | refund metrics always `null` | refund read model | P2 | C | [~] feat/commerce-refunds |
 | S.83 | config — `compose.ts:185,256`; `packages/api/src/config.ts:145` | `appearance: null` hard-coded in member config | composed from `identity/appearance.ts` (unblocks S.48) | P2 | C | [ ] |
 | S.84 | tenancy — `theme.ts:35`, `entities.ts:27` | branding not gated by the `branding` entitlement; theme not yet `branding.theme` | entitlement check; moved to 049 | P2 | C | [ ] |
 | S.85 | settings — `integration/config-042.ts`, `internal.ts:68` | stand-in for `services/config/settings.ts` | moved, `definitions.ts` updated (BL 2.9) | P2 | C | [ ] |

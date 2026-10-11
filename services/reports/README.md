@@ -24,7 +24,7 @@ A caller's reports cover the teams under their grants (a branch manager sees the
 | `previewReportDigest` | GET    | `/reports/schedules/:scheduleId/digest`   | yes      | the digest one recipient would get, over their grants                    |
 | `analyticsOverview`   | GET    | `/reports/analytics/overview`             | yes      | dashboard KPIs + branch rows; money null without `reports.finance`; funnel needs `leads.manage` |
 | `attendanceStats`     | GET    | `/reports/analytics/attendance`           | yes      | `reports.view`, or a coach (own teams from grants)                       |
-| `financeStats`        | GET    | `/reports/analytics/finance`              | yes      | `reports.finance`; refunds null (no refund read model yet)               |
+| `financeStats`        | GET    | `/reports/analytics/finance`              | yes      | `reports.finance`; refunds from the `refund-changed` read model          |
 | `enrollmentStats`     | GET    | `/reports/analytics/enrollment`           | yes      | `reports.view` + `leads.manage`                                          |
 | `runDueDigests`       | POST   | `/internal/reports/digests/cron`          | internal | cron `reports-digests`, every 15 min                                     |
 | `runDueDigestsAt`     | POST   | `/internal/reports/digests/run`           | internal | the same at a given instant (tests, catch-up)                            |
@@ -41,7 +41,7 @@ recipient (CSV only when they may export); `lastOutcome` / `nextRunAt` updated.
 
 **Dashboard analytics** (`analytics.ts`, `AnalyticsApi`): `branchScopeId` / `teamId` are view
 filters inside the caller's grants (outside → `not_found`). Invoices carry no paid date, so "paid"
-uses the last collection; refunds are null until commerce publishes a refund event.
+uses the last collection; refunds come from commerce `refund-changed` (`rpt_refunds`, processed only).
 
 **Known gaps (owners' events):** `attendance-submitted` v1 has counts + unexcused absentees
 only, so late / excused / RSVP need `syncRegister` (or a `marks` field in the event);

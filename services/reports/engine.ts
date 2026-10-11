@@ -41,6 +41,7 @@ import {
   RptLeadRow,
   RptMarkRow,
   RptPersonRow,
+  RptRefundRow,
   RptSessionRow,
   RptSettingsRow,
   RptTeamRow,
@@ -111,6 +112,8 @@ export interface Store {
     status: string;
   }[];
   collections: { invoiceId: string; amountMinor: number; currency: string; at: Date }[];
+  /** Processed refunds (failed / rejected / pending ones aren't money out). */
+  refunds: { invoiceId: string | null; amountMinor: number; currency: string; at: Date }[];
   leads: {
     stage: string;
     source: string;
@@ -195,6 +198,12 @@ export async function loadStore(em: Em, visible: (scopePath: string) => boolean)
       amountMinor: c.amountMinor,
       currency: c.currency,
       at: c.at,
+    })),
+    refunds: (await em.find(RptRefundRow, { status: "processed" })).map((r) => ({
+      invoiceId: r.invoiceId ?? null,
+      amountMinor: r.amountMinor,
+      currency: r.currency,
+      at: r.processedAt ?? r.updatedAt,
     })),
     leads: (await em.find(RptLeadRow, {})).map((l) => ({
       stage: l.stage,

@@ -12,6 +12,7 @@ import {
 import { fromPublicId, newPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
+import log from "encore.dev/log";
 
 import { applyTransition, money } from "./billing";
 import {
@@ -86,7 +87,7 @@ export function refundWire(r: Refund): RefundWire {
     reason: r.reason,
     note: r.note,
     status: r.status,
-    requestedByUserId: r.requestedByUserId,
+    requestedByUserId: r.requestedByUserId ?? null,
     requestedBy: r.requestedBy,
     requestedAt: r.requestedAt.toISOString(),
     decidedByUserId: r.decidedByUserId ?? null,
@@ -228,7 +229,7 @@ export async function createRefund(
 export function refundEvent(
   tx: Pick<Tx, "tenantID" | "now">,
   r: Refund,
-  kind: "requested" | "processed" | "rejected",
+  kind: "requested" | "processed" | "rejected" | "failed",
 ) {
   return {
     version: 1 as const,
@@ -251,6 +252,8 @@ export async function processRefund(
   r: Refund,
   o: Order | null,
   inv: Invoice,
+  /** Stripe refunded already (dashboard / async refund via the webhook): record, don't call it. */
+  providerRef?: string,
 ): Promise<void> {
   const { em } = tx;
   const s = await loadSettings(em);
@@ -277,7 +280,8 @@ export async function processRefund(
     issuerEntityId: (inv.entityId ?? null) as never,
     zatca: null,
   });
-  if (r.destination === "card") {
+  if (r.destination === "card" && providerRef) r.providerRef = providerRef;
+  else if (r.destination === "card") {
     const pi = await em.findOne(
       PaymentIntentRow,
       { invoiceId: inv.id as never, status: "succeeded" },
@@ -403,6 +407,131 @@ export async function decideRefund(
     changes: [{ field: "status", before: "pending_approval", after: r.status, class: "public" }],
     reason: note,
   });
+}
+
+/** A Stripe Refund object, as the webhook reads it (`refund.*`, or one listed on `charge.refunded`). */
+export interface ProviderRefund {
+  /** `re_…` */
+  id: string;
+  amountMinor: number;
+  currency: string;
+  paymentIntentRef: string | null;
+  /** pending | requires_action | succeeded | failed | canceled */
+  status: string;
+  reason: string | null;
+  /** Our refund id, when the refund was made by `processRefund` (metadata.refund_id). */
+  refundId: string | null;
+}
+
+/**
+ * Apply one Stripe refund to the ledger, idempotent on the `re_…` id: a refund made outside the
+ * app (dashboard, async) is recorded as a processed `provider` refund — credit note, ledger,
+ * order status, event, through `processRefund`; one Stripe failed or cancelled is reversed. Our
+ * own refunds are already on the ledger and are left alone.
+ */
+export async function applyProviderRefund(
+  tx: Tx,
+  re: ProviderRefund,
+): Promise<"applied" | "ignored"> {
+  const { em } = tx;
+  const ours =
+    (re.refundId ? await em.findOne(RefundRow, { id: re.refundId as never }) : null) ??
+    (await em.findOne(RefundRow, { providerRef: re.id }));
+  if (re.status === "failed" || re.status === "canceled")
+    return ours ? failRefund(tx, ours) : "ignored";
+  if (re.status !== "succeeded" && re.status !== "pending") return "ignored";
+  if (ours) return "ignored";
+  // Ours by its metadata but not committed yet (Stripe can call before processRefund's
+  // transaction commits): fail the delivery so Stripe retries, never record it twice.
+  if (re.refundId) throw APIError.unavailable("refund not recorded yet");
+  if (!re.paymentIntentRef) return "ignored";
+  const pi = await em.findOne(PaymentIntentRow, { providerRef: re.paymentIntentRef });
+  const inv = pi ? await em.findOne(InvoiceRow, { id: pi.invoiceId as never }) : null;
+  if (!inv || inv.currency !== re.currency.toUpperCase()) return "ignored";
+  const o = inv.orderId ? await em.findOne(OrderRow, { id: inv.orderId as never }) : null;
+  const { left } = await refundable(em, o, inv);
+  if (checkRefundAmount(re.amountMinor, left)) {
+    // shortcut: Stripe refunded more than our ledger says is refundable — left for a human to
+    // reconcile (logged, no posting) rather than guessed; add a reconciliation queue if it occurs.
+    log.warn("stripe refund exceeds refundable", { invoiceId: inv.id, refundRef: re.id });
+    return "ignored";
+  }
+  const r = em.create(RefundRow, {
+    id: newPublicId("refund"),
+    tenantId: tx.tenantID as never,
+    orderId: (o?.id ?? null) as never,
+    invoiceId: inv.id as never,
+    returnId: null,
+    payerUserId: inv.payerUserId as never,
+    amountMinor: re.amountMinor,
+    currency: inv.currency,
+    destination: "card",
+    reason: "other",
+    note: `Refunded in Stripe${re.reason ? ` (${re.reason.replace(/_/g, " ")})` : ""}`,
+    status: "pending_approval",
+    requestedByUserId: null,
+    requestedBy: "provider",
+    requestedAt: tx.now,
+    decidedByUserId: null,
+    decidedAt: null,
+    decisionNote: null,
+    processedAt: null,
+    creditNoteId: null,
+    providerRef: null,
+  });
+  await em.flush();
+  await processRefund(tx, r, o, inv, re.id);
+  await tx.audit({
+    action: "refund.recorded",
+    scopePath: inv.scopePath,
+    target: {
+      type: "refund",
+      id: r.id,
+      label: o?.number ?? inv.number,
+      parent: { type: "invoice", id: inv.id },
+    },
+    changes: [
+      { field: "amountMinor", after: r.amountMinor, class: "public" },
+      { field: "providerRef", after: re.id, class: "internal" },
+    ],
+    dedupeKey: `refund.recorded:${re.id}`,
+  });
+  return "applied";
+}
+
+/** Stripe could not return a processed card refund: reverse its posting, mark it `failed`. */
+async function failRefund(tx: Tx, r: Refund): Promise<"applied" | "ignored"> {
+  if (r.status !== "processed" || r.destination !== "card") return "ignored";
+  const { em } = tx;
+  const cn = r.creditNoteId
+    ? await em.findOne(CreditNoteRow, { id: r.creditNoteId as never })
+    : null;
+  const inv = cn ? await em.findOne(InvoiceRow, { id: cn.invoiceId as never }) : null;
+  if (!cn || !inv) return "ignored";
+  // The reversal keeps the refund's kind so every derived refunded figure nets back to zero.
+  await post(em, {
+    kind: "refund_to_card",
+    memo: `Refund failed · ${cn.number}`,
+    entries: refundEntries(r.payerUserId, cn.netMinor, cn.taxMinor, r.currency, "card").map(
+      (e) => ({ ...e, amountMinor: -e.amountMinor }),
+    ),
+    ref: { invoiceId: inv.id, orderId: r.orderId ?? null, refundId: r.id },
+    costCentre: inv.scopePath,
+    actorUserId: null,
+    key: `refund_failed:${r.id}`,
+    at: tx.now,
+  });
+  r.status = "failed";
+  await em.flush();
+  await tx.audit({
+    action: "refund.failed",
+    scopePath: inv.scopePath,
+    target: { type: "refund", id: r.id, label: cn.number, parent: { type: "invoice", id: inv.id } },
+    changes: [{ field: "status", before: "processed", after: "failed", class: "public" }],
+    dedupeKey: `refund.failed:${r.id}`,
+  });
+  await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "failed") });
+  return "applied";
 }
 
 export type { CreditNoteWire };

@@ -409,8 +409,25 @@ describe("wallet credit expiry (breakage) and durable idempotency", () => {
     expect(first.expired).toBeGreaterThanOrEqual(1);
     const w = await commerce.wallet({}, { authData: W.family2 });
     expect(w.balance.amountMinor).toBe(0);
+    // A replayed cron run (same day, same tenant) replays its result — no second breakage.
+    const breakage = async () =>
+      Number(
+        (
+          await withTenant(await getOrm(), W.owner, (em) =>
+            em.execute<{ s: string }[]>(
+              `SELECT COALESCE(SUM(amount_minor), 0)::text AS s FROM ledger_entries WHERE account = 'breakage'`,
+            ),
+          )
+        )[0]!.s,
+      );
+    const posted = await breakage();
     const again = await commerce.runCreditExpiry({ day: later });
-    expect(again.expired).toBe(0);
+    expect(again.expired).toBe(first.expired);
+    expect(await breakage()).toBe(posted);
+    expect((await commerce.wallet({}, { authData: W.family2 })).balance.amountMinor).toBe(0);
+    // The next day is a new run: nothing left to expire.
+    const next = new Date(Date.now() + 6 * 86_400_000).toISOString().slice(0, 10);
+    expect((await commerce.runCreditExpiry({ day: next })).expired).toBe(0);
   });
 
   it("the same Idempotency-Key replays (no second posting); reused for another body it is refused", async () => {

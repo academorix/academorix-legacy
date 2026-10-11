@@ -81,6 +81,7 @@ export const REFUND_STATUS: Record<RefundStatus, Labelled> = {
   pending_approval: { labelKey: "mobile.labels.refund.pendingApproval", tone: "warning" },
   processed: { labelKey: "mobile.labels.state.refunded", tone: "success" },
   rejected: { labelKey: "mobile.labels.state.declined", tone: "danger" },
+  failed: { labelKey: "mobile.labels.refund.failed", tone: "danger" },
 };
 
 export const REFUND_DESTINATION_KEY: Record<RefundDestination, AcademorixMessageKey> = {

@@ -43,8 +43,7 @@ export const sessionChanged = new Topic<SessionChangedV1>("session-changed", {
 
 /**
  * `scheduling.trial-session-changed` v1 — a `trial` session was scheduled, moved or cancelled.
- * People (CRM trial bookings) keeps its trial-session read model from it (replaces the interim
- * `people.syncTrialSession` feed).
+ * People (CRM trial bookings) keeps its trial-session read model from it.
  */
 export interface TrialSessionChangedV1 {
   version: 1;

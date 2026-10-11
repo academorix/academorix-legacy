@@ -2,6 +2,7 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
+import { applyTrialSession } from "./internal";
 import { getOrm } from "./orm";
 import { buildTestWorld, draft, idem, letters, type TestTeam, type TestWorld } from "./testing";
 
@@ -454,7 +455,7 @@ describe("leads", () => {
       capacity: 12,
       status: "scheduled",
     };
-    await people.syncTrialSession({ tenantId: W.tenantId, session });
+    await applyTrialSession(W.tenantId, session);
     const s = (await people.trialSessions({ authData: W.frontDesk })).sessions.find(
       (x) => x.id === sessionId,
     )!;
@@ -473,13 +474,10 @@ describe("leads", () => {
       ),
     ).toBe("failed_precondition"); // not started yet
     // Scheduling reports the session as held (the fixture moves its clock instead).
-    await people.syncTrialSession({
-      tenantId: W.tenantId,
-      session: {
-        ...session,
-        startsAt: new Date(Date.now() - 86_400_000).toISOString(),
-        endsAt: new Date(Date.now() - 82_800_000).toISOString(),
-      },
+    await applyTrialSession(W.tenantId, {
+      ...session,
+      startsAt: new Date(Date.now() - 86_400_000).toISOString(),
+      endsAt: new Date(Date.now() - 82_800_000).toISOString(),
     });
     const done = await people.recordTrial(
       { idempotencyKey: idem(), bookingId: booked.trial!.id, attended: true, outcome: "recommend" },

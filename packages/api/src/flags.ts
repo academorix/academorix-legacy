@@ -53,12 +53,8 @@ export const MODULE_FLAGS = {
   // --- people -----------------------------------------------------------------------
   athletes: { label: "Athletes", pilot: true },
   families: { label: "Families & guardians", pilot: true },
-  staff: {
-    label: "Staff",
-    pilot: false,
-    note: "adminStaff has no backend endpoint yet (needs a staff list + invite API).",
-  },
-  coaches: { label: "Coaches", pilot: false, note: "same source as staff." },
+  staff: { label: "Staff", pilot: true },
+  coaches: { label: "Coaches", pilot: true, note: "same source as staff." },
   globalIds: {
     label: "Global ID links",
     pilot: false,
@@ -96,7 +92,7 @@ export const MODULE_FLAGS = {
   raiseConcern: {
     label: "Raise a concern",
     pilot: false,
-    note: "safeguarding cases stay on the fixture in the pilot: a concern raised now would land in a queue no one can open.",
+    note: "on together with `safeguarding`: a concern raised while the case queue is off would land where no one can open it.",
   },
   credentials: {
     label: "Staff credentials",

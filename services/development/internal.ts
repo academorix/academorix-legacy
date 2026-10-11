@@ -253,33 +253,6 @@ export const syncAthlete = api(
     }),
 );
 
-export const syncEnrollment = api(
-  { expose: false, method: "POST", path: "/internal/development/enrollments" },
-  async (req: { tenantId: string; enrollment: DevEnrollmentSync }): Promise<{ ok: boolean }> =>
-    guard(async () => {
-      await inTenant(req.tenantId, (em) => applyEnrollment(em, req.tenantId, req.enrollment));
-      return { ok: true };
-    }),
-);
-
-export const syncGuardian = api(
-  { expose: false, method: "POST", path: "/internal/development/guardians" },
-  async (req: {
-    tenantId: string;
-    userId: string;
-    athleteId: string;
-    linked: boolean;
-  }): Promise<{ ok: boolean }> =>
-    guard(async () => {
-      fromPublicId("user", req.userId);
-      fromPublicId("athlete", req.athleteId);
-      await inTenant(req.tenantId, (em) =>
-        applyGuardian(em, req.tenantId, req.userId, req.athleteId, req.linked),
-      );
-      return { ok: true };
-    }),
-);
-
 export const syncAcademy = api(
   { expose: false, method: "POST", path: "/internal/development/academy" },
   async (req: { tenantId: string; name: string }): Promise<{ ok: boolean }> =>

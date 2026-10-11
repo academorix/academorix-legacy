@@ -302,6 +302,18 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: false,
   },
+  /**
+   * Walkthrough stories (spec 053): the first-visit tour dialog, the page-title info button and
+   * Preferences → Tours. Off in production until the en / ar / ru copy is reviewed (O8).
+   */
+  walkthroughs: {
+    label: "Walkthrough stories",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

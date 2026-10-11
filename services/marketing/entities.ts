@@ -182,6 +182,23 @@ export const KnownTenantRow = defineEntity({
   },
 });
 
+/** Website form fallback (website-leads.ts). Global by design: no tenant, no RLS. */
+export const WebsiteLeadRow = defineEntity({
+  name: "WebsiteLeadRow",
+  tableName: "website_leads",
+  properties: {
+    id: p.uuid().primary(),
+    kind: p.text(),
+    ref: p.text().unique(),
+    replyTo: p.text(),
+    fields: p.json<{ name: string; value: string }[]>(),
+    attempts: p.integer().default(0),
+    lastError: p.text().nullable(),
+    nextAttemptAt: ts().defaultRaw("now()"),
+    createdAt: ts().defaultRaw("now()"),
+  },
+});
+
 export const ENTITIES = [
   SettingsRow,
   AudienceRow,
@@ -192,4 +209,5 @@ export const ENTITIES = [
   AutomationRow,
   AutomationEnrolmentRow,
   KnownTenantRow,
+  WebsiteLeadRow,
 ];

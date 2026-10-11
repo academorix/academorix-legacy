@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { rlsState, schemaDrift } from "../lib/schema-checks";
 import { getOrm } from "./orm";
 
-const GLOBAL = ["known_tenants"];
+const GLOBAL = ["known_tenants", "website_leads"];
 
 describe("marketing migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {

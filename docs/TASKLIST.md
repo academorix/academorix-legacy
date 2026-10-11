@@ -504,13 +504,13 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 
 | # | Where | What is fake / missing | Done means | P | Owner | Status |
 |---|---|---|---|---|---|---|
-| S.52 | `components/marketing/store-badges.tsx:21,28` (used `sections/core.tsx:669`, `share/share-route.tsx:129`; copy `content/docs/site.ts:230,233`) | App Store / Google Play badges link to `#`, labelled "(coming soon)" | real store URLs once L.17 lands | P0 | C | [ ] |
+| S.52 | `components/marketing/store-badges.tsx:21,28` (used `sections/core.tsx:669`, `share/share-route.tsx:129`; copy `content/docs/site.ts:230,233`) | App Store / Google Play badges link to `#`, labelled "(coming soon)" | real store URLs once L.17 lands | P0 | C || [x] |
 | S.53 | `lib/marketing/content/docs/legal.ts:21,95,226,357-358,396,560,736,768,886` (+ 9 each in `ar/legal.ts`, `ru/legal.ts`) | bracketed placeholders: effective date, fee refund, liability caps, breach notice, retention, cookie names; draft banner | counsel signs off, every bracket replaced, banner removed (L.19) | P0 | Y + 3rd → C | [ ] |
 | S.54 | `lib/marketing/content/docs/safety.ts:641-711` | 7 sub-processor regions "To be confirmed" | confirmed regions filled in (BL 7.1, 7.4) | P0 | Y → C | [ ] |
 | S.55 | `content/docs/ai.ts:24-259`, `content/navigation.ts:300,352-357`, `content/docs/pricing.ts:171,291` | `/ai` page, nav badge, "What's new" and pricing rows all "Coming soon" + waitlist | follows S.39's decision: live AI, or the AI copy is not on the site | P1 | Y decide → C | [ ] |
 | S.56 | `content/docs/solutions.ts:847-1984` | 13 integrations marked "planned" | each built (and listed as live) or not listed | P1 | C | [ ] |
 | S.57 | `content/docs/solutions.ts:120,277,459,615,764,991,1219,1461,1686,1904` | 10 "Benefits in numbers" blocks with invented figures ("Illustrative") | measured figures from pilots | P1 | Y facts → C | [ ] |
-| S.58 | `content/docs/pages.ts:506` | Careers: "No open roles listed yet" | real roles or page out of the nav | P2 | Y | [ ] |
+| S.58 | `content/docs/pages.ts:506` | Careers: "No open roles listed yet" | real roles or page out of the nav | P2 | Y || [x] |
 | S.59 | `content/docs/safety.ts:731-741` | SOC 2 / ISO 27001 "planned" | status updated as each is achieved | P3 | Y | [ ] |
 | S.60 | `public/brand/crest.placeholder.svg` | unreferenced placeholder crest | deleted | P3 | C | [ ] |
 | S.61 | `apps/studio/scripts/case-study-drafts.ts:1-40`; `scripts/seed.ts:135-148`; `schemaTypes/sections/core.ts:174`, `sections/ai.ts` | made-up case-study drafts; stale Free-plan comments; `comingSoon` section type | real stories with written permission (BL 9.11); comments trimmed + `page-pricing` re-imported (L.16); `comingSoon` section retired | P2 | Y + C | [ ] |

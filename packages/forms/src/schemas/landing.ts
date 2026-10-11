@@ -98,6 +98,23 @@ export const waitlistForm = defineForm<
   ],
 });
 
+// --- mobile beta (/download) -------------------------------------------------------------
+
+/** Store testing programmes the beta form offers: TestFlight (iOS), Play internal testing. */
+export const BETA_PLATFORMS = ["ios", "android"] as const;
+
+export const betaSchema = z.object({
+  name: z.string().trim().min(2, "Enter your name."),
+  email: z.string().trim().regex(EMAIL, "Enter an email address, like name@example.com."),
+  /** Role ids come from the CMS section, so any non-empty id is accepted. */
+  role: z.string({ error: "Choose your role." }).min(1, "Choose your role."),
+  platforms: z
+    .array(z.enum(BETA_PLATFORMS, { error: "Choose iPhone, Android or both." }))
+    .min(1, "Choose iPhone, Android or both."),
+  consent: z.literal(true, { error: "We need your permission to email you the beta invitation." }),
+});
+export type BetaRequest = z.output<typeof betaSchema>;
+
 // --- book a demo (/demo) -----------------------------------------------------------------
 
 export const demoSchema = z.object({

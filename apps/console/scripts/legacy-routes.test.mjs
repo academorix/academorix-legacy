@@ -12,6 +12,7 @@ import { test } from "node:test";
 
 import { matchRoutes } from "react-router";
 
+import { DEEP_LINKS } from "../../../packages/domain/src/notifications.ts";
 import { NAV_ITEMS } from "../src/components/dashboard/nav.ts";
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "../src/lib/legacy-routes.ts";
 
@@ -102,6 +103,33 @@ test("canonical neighbours are not redirected", () => {
 test("the nav (sidebar, breadcrumbs, ⌘K) links only canonical URLs", () => {
   for (const item of NAV_ITEMS)
     assert.equal(canonicalPath(...splitUrl(item.href)), null, item.href);
+});
+
+test("/schedule/events/:id (schedule notification deep links) is a page", () => {
+  assert.equal(routeFor("/schedule/events/evt_1"), "page:schedule/events/:eventId");
+  assert.equal(canonicalPath("/schedule/events/evt_1"), null);
+});
+
+// The Phase 2 domains (task 2.1). Finance / health / communication deep links move with
+// their own phases (tasks 3.5, 4.2, 5.2) and join this list then.
+const PHASE_2 = /^\/(academy|people|teams|enrollment|schedule|attendance)(\/|$)/;
+
+test("every Phase 2 notification deep link opens a console page, never a redirect or the catch-all", () => {
+  // Any field a builder reads is a plausible id.
+  const data = new Proxy(
+    {},
+    { get: (_, key) => (typeof key === "string" ? `${key}_1` : undefined) },
+  );
+  let n = 0;
+  const bad = [];
+  for (const [kind, build] of Object.entries(DEEP_LINKS)) {
+    const target = build?.(data)?.console;
+    if (!target || !PHASE_2.test(target)) continue;
+    n++;
+    if (!(routeFor(target) ?? "").startsWith("page:")) bad.push(`${kind} → ${target}`);
+  }
+  assert.ok(n >= 10, `checked ${n} deep links`);
+  assert.deepEqual(bad, []);
 });
 
 function splitUrl(url) {

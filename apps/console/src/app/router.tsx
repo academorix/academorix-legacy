@@ -74,6 +74,10 @@ const membershipsPage = () => import("@/components/dashboard/memberships/members
 const Memberships = named(membershipsPage, "MembershipsView");
 const MembershipDetail = named(membershipsPage, "MembershipRoute");
 const Schedule = named(() => import("@/components/dashboard/schedule-view"), "ScheduleView");
+const EventLink = named(
+  () => import("@/components/dashboard/schedule/event-link"),
+  "EventLinkRoute",
+);
 const Matches = named(() => import("@/components/dashboard/schedule/matches-view"), "MatchesView");
 const NewSession = named(
   () => import("@/components/dashboard/schedule/new-session-flow"),
@@ -522,6 +526,8 @@ const routes: RouteObject[] = [
           },
           // Training is the schedule's list view, on its own URL.
           { path: "schedule/training", element: page("Training", <Schedule view="list" />) },
+          // Notification deep links (`DEEP_LINKS` in @academorix/domain) → the day, drawer open.
+          { path: "schedule/events/:eventId", element: page("Event", <EventLink />) },
           {
             path: "schedule/matches",
             element: page("Matches", <Matches />),

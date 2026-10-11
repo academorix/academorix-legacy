@@ -6,6 +6,7 @@ import {
   type CalendarDate,
   CalendarDateTime,
   getLocalTimeZone,
+  parseDate,
   startOfWeek,
   today,
 } from "@internationalized/date";
@@ -84,13 +85,22 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
       ? "list"
       : "week";
   });
-  const [date, setDate] = useState<CalendarDate>(() => today(getLocalTimeZone()));
+  // `?date=YYYY-MM-DD&event=evt_…` opens a day with one session's drawer (/schedule/events/:id).
+  const [date, setDate] = useState<CalendarDate>(() => {
+    try {
+      const asked = params.get("date");
+      if (asked) return parseDate(asked);
+    } catch {
+      /* not a date: fall back to today */
+    }
+    return today(getLocalTimeZone());
+  });
   const [branch, setBranch] = useState(ALL);
   const [team, setTeam] = useState(ALL);
   const [coach, setCoach] = useState(ALL);
   const [venue, setVenue] = useState(ALL);
   const [showBusy, setShowBusy] = useState(true);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => params.get("event"));
   const [mapVenue, setMapVenue] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingChange | null>(null);
   const [subscribeOpen, setSubscribeOpen] = useState(false);

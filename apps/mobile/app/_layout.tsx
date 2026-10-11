@@ -20,6 +20,7 @@ import {
   useConfigGate,
 } from "@/components/config-gate";
 import { SupportFrame } from "@/components/impersonation-banner";
+import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
 import { PasskeyNudge } from "@/components/auth/passkey-nudge";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
 import { FONT } from "@/components/tab-stack";
@@ -112,6 +113,7 @@ function RootStack() {
       {signedIn ? <FirstRunPrompts /> : null}
       {signedIn ? <PasskeyNudge /> : null}
       {gate.limited ? <LimitedModeNotice /> : null}
+      {signedIn ? <FactorGraceBanner /> : null}
       <Stack
         screenOptions={{
           headerShadowVisible: false,

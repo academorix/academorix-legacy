@@ -13940,5 +13940,7 @@
   "mobile.biometrics.faceUnlock": "разблокировку по лицу",
   "mobile.biometrics.iris": "сканирование радужки",
   "mobile.biometrics.otherWay": "Войти другим способом",
-  "mobile.biometrics.turnOnPrompt": "Включить: {method}"
+  "mobile.biometrics.turnOnPrompt": "Включить: {method}",
+  "mobile.security.grace.setUp": "Настроить сейчас",
+  "mobile.security.required.switchAcademy": "Сменить академию"
 }

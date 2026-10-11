@@ -243,7 +243,9 @@ export function fromBetterAuthClient(
             errorCallbackURL,
             disableRedirect: true,
             // Native sign-in (Apple / Google SDKs): the server verifies the ID token directly.
-            ...(idToken ? { idToken } : {}),
+            ...(idToken
+              ? { idToken: typeof idToken === "string" ? { token: idToken } : idToken }
+              : {}),
           }),
         ),
       ),

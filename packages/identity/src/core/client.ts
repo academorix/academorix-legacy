@@ -31,7 +31,8 @@ export interface IdentityClient {
     provider: SocialProvider;
     callbackURL: string;
     errorCallbackURL?: string;
-    idToken?: { token: string; nonce?: string; accessToken?: string };
+    /** A bare token (web One Tap) or the native SDK token with its raw nonce (Apple). */
+    idToken?: string | { token: string; nonce?: string; accessToken?: string };
   }): Promise<SignInOutcome>;
   /** Emails a single-use link (15 minutes). Resolves the same whether or not the email exists. */
   requestMagicLink(input: { email: string; callbackURL: string }): Promise<void>;

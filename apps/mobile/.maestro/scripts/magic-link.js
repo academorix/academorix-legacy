@@ -3,10 +3,10 @@
 // (https://<site>/auth/magic?token=…) into the app's own scheme, which a simulator opens without
 // associated-domain verification. The token is a credential: it goes to output only, never a log.
 // env: API_URL (e.g. http://localhost:4000), EMAIL.
-var res = http.get(API_URL + "/dev/signup-outbox?email=" + encodeURIComponent(EMAIL));
+const res = http.get(API_URL + "/dev/signup-outbox?email=" + encodeURIComponent(EMAIL));
 if (res.status !== 200) throw new Error("dev outbox unavailable: " + res.status);
-var entry = json(res.body).entry;
+const entry = json(res.body).entry;
 if (!entry || entry.kind !== "magic_link") throw new Error("no magic link in the dev outbox");
-var match = /[?&]token=([^&#]+)/.exec(entry.url);
+const match = /[?&]token=([^&#]+)/.exec(entry.url);
 if (!match) throw new Error("the magic link carries no token");
 output.magicLink = "academorix://magic-link?token=" + match[1];

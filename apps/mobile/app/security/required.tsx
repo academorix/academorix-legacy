@@ -18,11 +18,12 @@ import { useSession } from "@/lib/session";
  * member's roles there and the grace period is over (`GET /identity/me/security` →
  * `enrolmentDue`). The app opens only after a passkey or two-step verification is added — the
  * server decides; this screen only routes. The factors offered are the policy's `accepted` ones;
- * a passkey needs a device that can hold one. Sign out is always there.
+ * a passkey needs a device that can hold one. Until then the server answers every academy request
+ * as for a member without access (BL 3.1); sign-out and switching academy stay available.
  */
 export default function SecurityRequired() {
   const t = useT();
-  const { signOut } = useSession();
+  const { signOut, me } = useSession();
   const security = useMySecurity();
   const s = security.data;
   const { refetch } = security;
@@ -88,6 +89,18 @@ export default function SecurityRequired() {
             <Icon as={Smartphone} size={18} />
             <Button.Label className="font-body-semibold">
               {t("mobile.security.required.totp")}
+            </Button.Label>
+          </Button>
+        ) : null}
+        {(me?.memberships.length ?? 0) >= 2 ? (
+          <Button
+            size="lg"
+            variant="ghost"
+            testID="security.required.switchAcademy"
+            onPress={() => router.push("/switch-academy")}
+          >
+            <Button.Label className="font-body-semibold">
+              {t("mobile.security.required.switchAcademy")}
             </Button.Label>
           </Button>
         ) : null}

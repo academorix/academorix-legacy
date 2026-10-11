@@ -13940,5 +13940,7 @@
   "mobile.biometrics.faceUnlock": "face unlock",
   "mobile.biometrics.iris": "iris scan",
   "mobile.biometrics.otherWay": "Sign in another way",
-  "mobile.biometrics.turnOnPrompt": "Turn on {method}"
+  "mobile.biometrics.turnOnPrompt": "Turn on {method}",
+  "mobile.security.grace.setUp": "Set up now",
+  "mobile.security.required.switchAcademy": "Switch academy"
 }

@@ -13940,5 +13940,7 @@
   "mobile.biometrics.faceUnlock": "فتح القفل بالوجه",
   "mobile.biometrics.iris": "مسح القزحية",
   "mobile.biometrics.otherWay": "تسجيل الدخول بطريقة أخرى",
-  "mobile.biometrics.turnOnPrompt": "تفعيل {method}"
+  "mobile.biometrics.turnOnPrompt": "تفعيل {method}",
+  "mobile.security.grace.setUp": "الإعداد الآن",
+  "mobile.security.required.switchAcademy": "تبديل الأكاديمية"
 }

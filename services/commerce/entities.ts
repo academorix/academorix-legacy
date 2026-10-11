@@ -197,7 +197,7 @@ export const RefundRow = defineEntity({
     reason: p.text(),
     note: p.text(),
     status: p.text(),
-    requestedByUserId: publicIdRef("user"),
+    requestedByUserId: publicIdRef("user").nullable(),
     requestedBy: p.text(),
     requestedAt: ts(),
     decidedByUserId: publicIdRef("user").nullable(),

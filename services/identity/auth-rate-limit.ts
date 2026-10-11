@@ -1,9 +1,16 @@
-import type { IncomingHttpHeaders } from "node:http";
+import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
-import type { BetterAuthRateLimitOptions } from "better-auth";
+import { normalizeEmail } from "@academorix/identity";
+import type { BetterAuthPlugin, BetterAuthRateLimitOptions } from "better-auth";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 
-import { clientIpFrom, consume, type RateLimitKey } from "../lib/rate-limit";
+import {
+  clientIpFrom,
+  consume,
+  RATE_LIMITED,
+  type RateLimitKey,
+  type RateLimitRule,
+} from "../lib/rate-limit";
 
 /*
  * Better Auth's own limiter (`/auth/*`: sign-in, magic link, 2FA, passkeys, social) on the
@@ -46,4 +53,72 @@ export function stampClientIp(headers: IncomingHttpHeaders): void {
   const ip = clientIpFrom(headers);
   if (ip === "unknown") delete headers[CLIENT_IP_HEADER];
   else headers[CLIENT_IP_HEADER] = ip;
+}
+
+const FIFTEEN_MIN = 15 * 60_000;
+
+/**
+ * Per-address limits on Better Auth's email routes, on top of its per-network limiter: a
+ * credential-stuffing run spread over many networks still stops at one address's allowance.
+ * Counted for every address alike, known or not, so a refusal says nothing about an account.
+ */
+export const AUTH_EMAIL_LIMITS: Record<string, RateLimitRule> = {
+  "/sign-in/email": { bucket: "auth-signin-email", max: 10, windowMs: FIFTEEN_MIN },
+  "/sign-in/magic-link": { bucket: "auth-magic-email", max: 5, windowMs: FIFTEEN_MIN },
+  "/sign-up/email": { bucket: "auth-signup-email", max: 5, windowMs: FIFTEEN_MIN },
+  "/request-password-reset": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
+  "/forget-password": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
+  "/send-verification-email": { bucket: "auth-verify-email", max: 5, windowMs: FIFTEEN_MIN },
+};
+
+/** The rule for a Better Auth request path (`/auth/sign-in/email` → sign-in), if any. */
+export function emailRuleFor(pathname: string): RateLimitRule | null {
+  const route = Object.keys(AUTH_EMAIL_LIMITS).find((r) => pathname.endsWith(r));
+  return route ? AUTH_EMAIL_LIMITS[route]! : null;
+}
+
+/** 429 + Retry-After with the backend's stable error body. */
+export const tooManyResponse = (retryAfter: number) =>
+  new Response(
+    JSON.stringify({ code: "resource_exhausted", message: RATE_LIMITED, details: null }),
+    {
+      status: 429,
+      headers: { "content-type": "application/json", "retry-after": String(retryAfter) },
+    },
+  );
+
+/** Better Auth plugin: the per-address limits above (POST bodies carrying an `email`). */
+export function emailRateLimitPlugin(
+  counter: IntKeyspace<RateLimitKey>,
+  enabled: boolean,
+): BetterAuthPlugin {
+  return {
+    id: "academorix-email-rate-limit",
+    async onRequest(request) {
+      if (!enabled || request.method !== "POST") return;
+      const rule = emailRuleFor(new URL(request.url).pathname);
+      if (!rule) return;
+      let email: unknown;
+      try {
+        email = ((await request.clone().json()) as { email?: unknown }).email;
+      } catch {
+        return; // not JSON: Better Auth answers it
+      }
+      if (typeof email !== "string" || !email.trim()) return;
+      const d = await consume(counter, rule, normalizeEmail(email));
+      if (!d.allowed) return { response: tooManyResponse(d.retryAfter) };
+    },
+  };
+}
+
+/**
+ * Better Auth's own limiter answers 429 with `X-Retry-After`; mirror it as the standard
+ * `Retry-After` so every public limit speaks the same header.
+ */
+export function mirrorRetryAfter(resp: ServerResponse): void {
+  const set = resp.setHeader.bind(resp);
+  resp.setHeader = ((name: string, value: number | string | readonly string[]) => {
+    if (name.toLowerCase() === "x-retry-after") set("Retry-After", value);
+    return set(name, value);
+  }) as ServerResponse["setHeader"];
 }

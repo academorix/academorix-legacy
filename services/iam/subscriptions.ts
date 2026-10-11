@@ -1,9 +1,10 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 import log from "encore.dev/log";
-import { tenancy } from "~encore/clients";
+import { identity, tenancy } from "~encore/clients";
 
 import { auditRecorded } from "../audit/events";
+import { emailVerified, type EmailVerifiedV1 } from "../identity/events";
 import { guardianLinked, type GuardianLinkedV1 } from "../people/events";
 import { authAs } from "../lib/synthetic-auth";
 import { systemAuditMessage } from "../lib/system-audit";
@@ -128,4 +129,32 @@ export async function onGuardianLinked(msg: GuardianLinkedV1): Promise<void> {
 
 export const _guardianLinked = new Subscription(guardianLinked, "iam-guardian-role", {
   handler: onGuardianLinked,
+});
+
+/**
+ * `identity.email-verified` v1: an invitee who accepted a staff invite before proving their
+ * address holds a `pending` membership (inert, spec 4.1); now that it is proven, activate it.
+ * Idempotent: addMembership on an existing row only flips it to active. Academies where the
+ * user accepted no staff invite are left alone (people handles the guardian path).
+ */
+export async function onInviteeVerified(msg: EmailVerifiedV1): Promise<void> {
+  const accepted = await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
+    em.execute<{ n: number }[]>(
+      `SELECT 1 AS n FROM staff_invites
+        WHERE tenant_id = ?::uuid AND accepted_by = ?::uuid AND status = 'accepted' LIMIT 1`,
+      [fromPublicId("tenant", msg.tenantId), fromPublicId("user", msg.userId)],
+    ),
+  );
+  if (accepted.length === 0) return;
+  const r = await identity.addMembership({
+    userId: msg.userId,
+    tenantId: msg.tenantId,
+    personas: [],
+  });
+  if (!r.active)
+    log.warn("invitee verified but membership still pending", { tenantId: msg.tenantId });
+}
+
+export const _inviteeVerified = new Subscription(emailVerified, "iam-invitee-verified", {
+  handler: onInviteeVerified,
 });

@@ -34,7 +34,6 @@ import {
  */
 
 import { useFlag } from "@academorix/api/react";
-import { roleMayHave, type AcademorixPermission } from "@academorix/iam";
 
 export type SettingsLevel = "tenant" | "scope";
 
@@ -45,8 +44,6 @@ export interface SettingsItem {
   icon: typeof Gear;
   description: string;
   keywords?: readonly string[];
-  /** Only roles holding this permission see the item and its page (Plan and Billing: the owner). */
-  requires?: AcademorixPermission;
   /** Hidden while this plan capability (spec 042) is off. */
   flag?: "academyBranding";
 }
@@ -102,7 +99,6 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     icon: Star,
     description: "Your Academorix plan and its limits.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["subscription", "tier", "limits"],
-    requires: "settings.billing.manage",
   },
   {
     id: "billing",
@@ -111,7 +107,6 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     icon: CreditCard,
     description: "How you pay Academorix: method, invoices.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["subscription", "invoices", "card"],
-    requires: "settings.billing.manage",
   },
   {
     id: "domains",
@@ -275,10 +270,6 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     keywords: ["terms", "refund", "privacy"],
   },
 ];
-
-/** Whether a role sees a settings item (Plan and Billing: `settings.billing.manage`, the owner). */
-export const settingsItemAllowed = (item: SettingsItem, role: string | null | undefined) =>
-  !item.requires || roleMayHave(role, item.requires);
 
 /** The plan capabilities (spec 042) behind settings items: `(item) => shown`. */
 export function useSettingsFlags(): (item: SettingsItem) => boolean {

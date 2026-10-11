@@ -28,6 +28,8 @@ export interface ReportsWorld {
   coach: AuthData;
   guardian: AuthData;
   payerUserId: string;
+  /** Invoice ids by number (INV-1 … INV-4). */
+  invoiceIds: Record<string, string>;
 }
 
 export const code = async (p: Promise<unknown>) => {
@@ -261,5 +263,6 @@ export async function reportsWorld(label = "rpt"): Promise<ReportsWorld> {
       name: "Parent",
     }),
     payerUserId,
+    invoiceIds: newInvoiceIds,
   };
 }

@@ -1,4 +1,3 @@
-import { roleMayHave } from "@academorix/iam";
 import { useCan, useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo } from "react";
 import { Outlet, useParams } from "react-router";
@@ -38,10 +37,10 @@ export function SpecSettingsPage() {
   const item = settingsItem(page);
   const level = item?.level ?? "scope";
   const me = useConsoleSession().me;
-  const role = me?.consoleRole ?? null;
   const activeSlug =
     me?.memberships.find((m) => m.tenant.id === me.activeTenantId)?.tenant.slug ?? null;
-  const { structure, scope } = useSettingsScope();
+  const { structure: loaded, ready, scope } = useSettingsScope();
+  const structure = loaded ?? null;
   const member = useLoadedMemberConfig();
   const key = useScopeKey(page, level);
   const can = useCan({ resource: "scope-settings", action: "edit" });
@@ -52,21 +51,13 @@ export function SpecSettingsPage() {
   });
 
   const defaults = useMemo(
-    () =>
-      spec?.defaults && structure ? spec.defaults({ structure, slug: activeSlug, scope }) : {},
-    [spec, structure, scope, activeSlug],
+    () => (spec?.defaults && ready ? spec.defaults({ structure, slug: activeSlug, scope }) : {}),
+    [spec, ready, structure, scope, activeSlug],
   );
-  const draft = useSettingsDraft(spec && structure ? key : null, defaults);
+  const draft = useSettingsDraft(spec && ready ? key : null, defaults);
 
   if (!spec || !item)
     return <SettingsPage title={t("console.settings.spec.notFound")}>{null}</SettingsPage>;
-  // Plan and Billing are the owner's (`settings.billing.manage`): admins and others get a note.
-  if (item.requires && !roleMayHave(role, item.requires))
-    return (
-      <SettingsPage title={spec.title}>
-        <ReadOnlyNote>{t("console.plan.ownerOnly")}</ReadOnlyNote>
-      </SettingsPage>
-    );
   if (level === "tenant" && tenantRead.data && !tenantRead.data.can)
     return (
       <SettingsPage title={spec.title}>
@@ -79,7 +70,7 @@ export function SpecSettingsPage() {
         <ErrorNote error={draft.error} onRetry={draft.refetch} />
       </SettingsPage>
     );
-  if (!structure || !draft.loaded)
+  if (!ready || !draft.loaded)
     return (
       <SettingsPage description={spec.description} title={spec.title}>
         <FormSkeleton label={t("console.settings.loading")} rows={5} />
@@ -169,13 +160,14 @@ export function SpecRowDrawer() {
   const specs = useMemo(() => settingsSpecs(t), [t]);
   const spec = specs[page];
   const level = settingsItem(page)?.level ?? "scope";
-  const { structure, scope } = useSettingsScope();
+  const { structure: loaded, scope } = useSettingsScope();
+  const structure = loaded ?? null;
   const key = useScopeKey(page, level);
   const update = useUpdate<{ id: string; values: SettingsValues }, HttpError>();
   const draft = useSettingsDraft(key, {});
 
   const rowSpec = useMemo(() => {
-    if (!spec || !structure) return undefined;
+    if (!spec) return undefined;
     const ctx: SpecContext = { structure, slug: null, scope, values: {} };
     return spec.cards.flatMap((c) => c.rows?.(ctx) ?? []).find((r) => r.id === row);
   }, [spec, structure, scope, row]);

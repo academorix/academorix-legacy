@@ -11,6 +11,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
+import { useAllowed } from "../athletes/use-allowed";
 import { ResourcePageHeader } from "../crud";
 import { FilterSelect, ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -35,7 +36,7 @@ function CellView({
 }: {
   cell: CredentialCell | undefined;
   row: CredentialRow;
-  onRenew: () => void;
+  onRenew?: () => void;
 }) {
   const t = useT();
   const labels = useSafetyLabels();
@@ -59,7 +60,7 @@ function CellView({
       {cell?.referenceLast4 ? (
         <span className="type-small font-mono text-muted">…{cell.referenceLast4}</span>
       ) : null}
-      {status !== "valid" ? (
+      {status !== "valid" && onRenew ? (
         <Button
           aria-label={t("console.care.safety.credentials.actionFor", {
             action,
@@ -83,6 +84,7 @@ export function CredentialsView() {
   const labels = useSafetyLabels();
   const q = useCredentialBoard();
   const navigate = useNavigate();
+  const canManage = useAllowed("safety-credentials", "create");
   const [status, setStatus] = useState(ALL);
 
   const rows = useMemo(() => {
@@ -111,11 +113,15 @@ export function CredentialsView() {
           ),
         })}
         module="M11"
-        primary={{
-          label: t("console.care.safety.credentials.addCredential"),
-          onPress: () => void navigate("new"),
-          module: "M11",
-        }}
+        primary={
+          canManage
+            ? {
+                label: t("console.care.safety.credentials.addCredential"),
+                onPress: () => void navigate("new"),
+                module: "M11",
+              }
+            : undefined
+        }
         status="live"
         title={t("console.care.safety.credentials.title")}
       />
@@ -184,7 +190,7 @@ export function CredentialsView() {
           <EmptyNote title={t("console.care.safety.credentials.noMatch")} />
         </Card>
       ) : (
-        <Board board={q.data} rows={rows} onRenew={renew} />
+        <Board board={q.data} rows={rows} onRenew={canManage ? renew : undefined} />
       )}
     </div>
   );
@@ -197,7 +203,7 @@ function Board({
 }: {
   board: CredentialBoard;
   rows: readonly CredentialRow[];
-  onRenew: (staffId: string, kind?: CredentialKind) => void;
+  onRenew?: (staffId: string, kind?: CredentialKind) => void;
 }) {
   const t = useT();
   const labels = useSafetyLabels();
@@ -250,7 +256,7 @@ function Board({
               }
             }
             row={r}
-            onRenew={() => onRenew(r.staffId, k)}
+            onRenew={onRenew ? () => onRenew(r.staffId, k) : undefined}
           />
         ),
       })),

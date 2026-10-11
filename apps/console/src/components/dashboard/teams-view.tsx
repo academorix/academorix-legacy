@@ -309,11 +309,15 @@ export function TeamsView() {
         count={teams.rows?.length}
         description={t("console.teams.description")}
         module="M3"
-        primary={{
-          label: t("console.teams.new"),
-          module: "M3",
-          onPress: () => void navigate("/teams/new"),
-        }}
+        primary={
+          canEdit
+            ? {
+                label: t("console.teams.new"),
+                module: "M3",
+                onPress: () => void navigate("/teams/new"),
+              }
+            : undefined
+        }
         status="live"
         title={t("console.teams.title")}
       />
@@ -350,11 +354,11 @@ export function TeamsView() {
           title: t("console.empty.teams.title"),
           description: t("console.empty.teams.body"),
           illustration: "empty-schedule",
-          action: (
+          action: canEdit ? (
             <Button size="sm" onPress={() => void navigate("/teams/new")}>
               {t("console.empty.teams.action")}
             </Button>
-          ),
+          ) : undefined,
         }}
         filters={[
           {

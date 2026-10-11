@@ -65,6 +65,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 let relationsOverride: ((a: AuthData) => Relations) | null = null;
 /** Tests only: answer the caller's relationships without calling people. */
 export function setRegistryRelationsForTests(f: ((a: AuthData) => Relations) | null) {
+  if (appMeta().environment.type !== "test")
+    throw new Error("setRegistryRelationsForTests is for tests only");
   relationsOverride = f;
 }
 export async function relationsOf(a: AuthData): Promise<Relations> {

@@ -3,7 +3,9 @@ import { reports } from "~encore/clients";
 
 import { newPublicId } from "@academorix/db";
 
+import type { RefundChangedV1 } from "../commerce/events";
 import { authAs, grant } from "../lib/testing";
+import { onRefundChanged } from "./subscriptions";
 import { code, isoDay, reportsWorld, type ReportsWorld } from "./test-world";
 
 /*
@@ -100,8 +102,7 @@ describe("finance stats", () => {
     expect(f.monthly).toHaveLength(6);
     expect(f.ageing.map((b) => b.id)).toEqual(["0_30", "31_60", "61_90", "90_plus"]);
     expect(f.collected.value).not.toBeNull();
-    // refunds have no read model yet: honest nulls, never zeros
-    expect(f.refunds.count).toEqual({ value: null, previous: null });
+    expect(f.refunds.count.value).not.toBeNull();
     expect(await code(reports.financeStats({}, { authData: w.branchManager }))).toBe(
       "permission_denied",
     );
@@ -162,5 +163,53 @@ describe("analytics overview (fixture ports)", () => {
   it("finance stats: overdue equals the sum of the ageing buckets", async () => {
     const f = await reports.financeStats({}, { authData: w.finance });
     expect(f.overdue.value).toBe(f.ageing.reduce((a, b) => a + b.amountMinor, 0));
+  });
+});
+
+describe("refund metrics (refund-changed read model)", () => {
+  const refund = (
+    refundId: string,
+    kind: RefundChangedV1["kind"],
+    amountMinor: number,
+    daysAgo: number,
+  ): RefundChangedV1 => ({
+    version: 1,
+    dedupeKey: `refund-${kind}:${refundId}`,
+    tenantId: w.tenantId,
+    kind,
+    refundId,
+    orderId: null,
+    invoiceId: w.invoiceIds["INV-1"]!,
+    payerUserId: w.payerUserId,
+    amount: { amountMinor, currency: "AED" },
+    destination: "card",
+    occurredAt: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+  });
+
+  it("counts processed refunds once, by window, and drops failed ones", async () => {
+    const before = await reports.financeStats({}, { authData: w.finance });
+    const a = newPublicId("refund");
+    const b = newPublicId("refund");
+    const c = newPublicId("refund");
+    await onRefundChanged(refund(a, "requested", 5_000, 3));
+    await onRefundChanged(refund(a, "processed", 5_000, 2));
+    await onRefundChanged(refund(a, "processed", 5_000, 2)); // redelivered
+    await onRefundChanged(refund(a, "requested", 5_000, 3)); // late, out of order
+    await onRefundChanged(refund(b, "processed", 2_000, 40)); // the window before
+    await onRefundChanged(refund(c, "processed", 9_000, 1));
+    await onRefundChanged(refund(c, "failed", 9_000, 0)); // Stripe couldn't return it
+
+    const f = await reports.financeStats({}, { authData: w.finance });
+    expect(f.refunds.count.value).toBe((before.refunds.count.value ?? 0) + 1);
+    expect(f.refunds.amountMinor.value).toBe((before.refunds.amountMinor.value ?? 0) + 5_000);
+    expect(f.refunds.count.previous).toBe((before.refunds.count.previous ?? 0) + 1);
+    expect(f.refunds.amountMinor.previous).toBe((before.refunds.amountMinor.previous ?? 0) + 2_000);
+  });
+
+  it("is tenant-isolated: another academy's finance sees none of them", async () => {
+    const other = await reportsWorld("rptb");
+    const f = await reports.financeStats({}, { authData: other.finance });
+    expect(f.refunds.count.value).toBe(0);
+    expect(f.refunds.amountMinor.value).toBe(0);
   });
 });

@@ -8,6 +8,7 @@ import {
   type FlagValues,
   type ModuleKey,
 } from "./flags";
+import type { UserAppearanceWire } from "./theming";
 
 /*
  * Remote configuration (spec 042) — the two payloads every client reads before it renders.
@@ -142,8 +143,8 @@ export interface MemberConfig {
     personal: { status: OnboardingState; nextStep: string | null } | null;
     academy: { status: OnboardingState; nextStep: string | null } | null;
   };
-  /** The user's appearance preferences (spec 043); null until that ships. */
-  appearance: null;
+  /** The Appearance Preference (spec 043, identity); null until saved or if identity is down. */
+  appearance: UserAppearanceWire | null;
 }
 
 export interface BootstrapInput {

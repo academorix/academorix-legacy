@@ -14,11 +14,11 @@ import {
   type AcademyPlanId,
   type AcademyPlanStatus,
 } from "@academorix/domain";
-import { withGlobal, withTenant } from "@academorix/db";
+import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { iam } from "~encore/clients";
+import { iam, people } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../lib/authz";
 import { localDevOnly } from "../lib/dev-only";
@@ -76,6 +76,26 @@ export async function liveBranchCount(em: EntityManager): Promise<number> {
   return em.count(ScopeRow, { type: "branch", status: { $ne: "archived" } });
 }
 
+/**
+ * Athletes (people) and staff logins (iam) counted against the plan, for the tenant `em` is bound
+ * to — asked as that tenant (server-built AuthData). A count whose owner is down is null.
+ */
+export async function planUsageCounts(
+  em: EntityManager,
+): Promise<{ athletes: number | null; staffLogins: number | null }> {
+  const p = em.getFilterParams<TenantFilterArgs>(TENANT_FILTER) as TenantFilterArgs | undefined;
+  if (!p?.tenantId) return { athletes: null, staffLogins: null };
+  const authData = authAs({ tenantID: p.tenantId, name: "Plan usage" });
+  const [athletes, logins] = await Promise.allSettled([
+    people.athleteUsage({ authData }),
+    iam.staffLoginUsage({ authData }),
+  ]);
+  return {
+    athletes: athletes.status === "fulfilled" ? athletes.value.athletes : null,
+    staffLogins: logins.status === "fulfilled" ? logins.value.staffLogins : null,
+  };
+}
+
 /** Refuse (upgrade prompt) when `adding` more branches would pass the plan. */
 export async function assertBranchRoom(em: EntityManager, adding = 1): Promise<void> {
   const s = await planOf(em);
@@ -121,7 +141,7 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
     trialEndsAt: s?.trialEndsAt?.toISOString() ?? null,
     daysLeft: trialing && s.trialEndsAt ? trialDaysLeft(s.trialEndsAt, now) : null,
     limits: def ? { ...def.limits, athletesHardCap: trialing || def.limits.athletesHardCap } : null,
-    usage: { branches: await liveBranchCount(em), athletes: null, staffLogins: null },
+    usage: { branches: await liveBranchCount(em), ...(await planUsageCounts(em)) },
   };
 }
 

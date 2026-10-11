@@ -10089,6 +10089,7 @@ export namespace iam {
 }): Promise<{
     tenantId: string
     role: string
+    active: boolean
 }> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -10105,6 +10106,7 @@ export namespace iam {
             return await resp.json() as {
     tenantId: string
     role: string
+    active: boolean
 }
         }
 

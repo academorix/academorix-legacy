@@ -67022,11 +67022,15 @@
      },
      "role": {
       "type": "string"
+     },
+     "active": {
+      "type": "boolean"
      }
     },
     "required": [
      "tenantId",
-     "role"
+     "role",
+     "active"
     ]
    },
    "source": "services/iam/invites.ts:356"
@@ -70809,7 +70813,7 @@
      "purged"
     ]
    },
-   "source": "services/marketing/website-leads.ts:165"
+   "source": "services/marketing/website-leads.ts:168"
   },
   {
    "service": "marketing",
@@ -85462,7 +85466,7 @@
          }
         }
        },
-       "__@___validate@8709": {
+       "__@___validate@8710": {
         "type": "object",
         "properties": {
          "maxLen": {
@@ -85548,7 +85552,7 @@
     ],
     "name": "WebsiteLeadResponse"
    },
-   "source": "services/marketing/website-leads.ts:135"
+   "source": "services/marketing/website-leads.ts:137"
   },
   {
    "service": "medical",

@@ -406,7 +406,6 @@ async function importRecent(tenantId: string, conn: Connection, events: EventSou
   }
 }
 
-/** `GET /integrations/footbar/callback/` — PUBLIC by necessity (Footbar redirects the browser here). */
 /** OAuth callbacks per network (L.6): a person needs one or two; a state guesser is stopped. */
 export const CALLBACK_RULE: RateLimitRule = {
   bucket: "footbar-callback-ip",
@@ -414,6 +413,7 @@ export const CALLBACK_RULE: RateLimitRule = {
   windowMs: 10 * 60_000,
 };
 
+/** `GET /integrations/footbar/callback/` — PUBLIC by necessity (Footbar redirects the browser here). */
 export const footbarCallback = api.raw(
   {
     expose: true,

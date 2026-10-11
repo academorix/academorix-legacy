@@ -120,7 +120,7 @@ const PUBLIC_API_ORIGIN = {
 const STRIPE_PUBLISHABLE_KEY = {
   staging:
     "pk_test_51ULBRTDmTrZ35Pgoc0WgsJJcc71Izv284w02WG9smbm6Fc16f1v8iay88qDgyx7KnxGb0cEjqEg1u9CJYHO7qo6B00L3aNbJZQ",
-  production: "", // the live key (pk_live_…) once Stripe is activated for production
+  production: "pk_live_51ULBRTDmTrZ35PgoichSV4gSxKY7DI0VfLPg7ePaEqBnIsb9B76qtTWoXOTXSGWqaRfqkHyZfBT4MMMChYBv2amK009jkdJ9sS",
 } as const;
 
 /** Residency decision pending: the registry stays off everywhere (tests enable it themselves). */

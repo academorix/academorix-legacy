@@ -1,4 +1,3 @@
-import { roleMayHave } from "@academorix/iam";
 import { useCan, useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo } from "react";
 import { Outlet, useParams } from "react-router";
@@ -38,7 +37,6 @@ export function SpecSettingsPage() {
   const item = settingsItem(page);
   const level = item?.level ?? "scope";
   const me = useConsoleSession().me;
-  const role = me?.consoleRole ?? null;
   const activeSlug =
     me?.memberships.find((m) => m.tenant.id === me.activeTenantId)?.tenant.slug ?? null;
   const { structure: loaded, ready, scope } = useSettingsScope();
@@ -60,13 +58,6 @@ export function SpecSettingsPage() {
 
   if (!spec || !item)
     return <SettingsPage title={t("console.settings.spec.notFound")}>{null}</SettingsPage>;
-  // Plan and Billing are the owner's (`settings.billing.manage`): admins and others get a note.
-  if (item.requires && !roleMayHave(role, item.requires))
-    return (
-      <SettingsPage title={spec.title}>
-        <ReadOnlyNote>{t("console.plan.ownerOnly")}</ReadOnlyNote>
-      </SettingsPage>
-    );
   if (level === "tenant" && tenantRead.data && !tenantRead.data.can)
     return (
       <SettingsPage title={spec.title}>

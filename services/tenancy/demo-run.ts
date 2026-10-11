@@ -91,6 +91,7 @@ export const SERVICES: readonly ServiceDemoData[] = [
     name: "activity",
     coverage: (r) => activity.demoCoverage(r),
     purgeAll: (r) => activity.purgeAll(r),
+    purgeSample: (r) => activity.purgeSample(r),
   },
   {
     name: "assistant",

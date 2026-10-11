@@ -13,9 +13,8 @@ import { useLoadedMemberConfig } from "@academorix/api/react";
 
 import type { FormValues } from "../crud/types";
 import { CreateFlow, defineCreateFlow } from "../flows";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, FormSkeleton } from "../ui";
 import {
-  ComingSoonCard,
   ContextualSaveBar,
   ReadOnlyNote,
   SettingsCard,
@@ -68,28 +67,22 @@ export function SpecSettingsPage() {
         <ReadOnlyNote>{t("console.plan.ownerOnly")}</ReadOnlyNote>
       </SettingsPage>
     );
-  if (spec.comingSoon)
-    return (
-      <SettingsPage description={spec.description} title={spec.title}>
-        <ComingSoonCard title={spec.title}>{spec.comingSoon}</ComingSoonCard>
-      </SettingsPage>
-    );
   if (level === "tenant" && tenantRead.data && !tenantRead.data.can)
     return (
       <SettingsPage title={spec.title}>
         <ReadOnlyNote>{t("console.settings.spec.ownersOnly")}</ReadOnlyNote>
       </SettingsPage>
     );
-  if (!structure || !draft.loaded)
-    return (
-      <SettingsPage description={spec.description} title={spec.title}>
-        <RowsSkeleton label={t("console.settings.loading")} rows={5} />
-      </SettingsPage>
-    );
   if (draft.isError)
     return (
       <SettingsPage title={spec.title}>
-        <ErrorNote error={null} />
+        <ErrorNote error={draft.error} onRetry={draft.refetch} />
+      </SettingsPage>
+    );
+  if (!structure || !draft.loaded)
+    return (
+      <SettingsPage description={spec.description} title={spec.title}>
+        <FormSkeleton label={t("console.settings.loading")} rows={5} />
       </SettingsPage>
     );
 
@@ -111,12 +104,6 @@ export function SpecSettingsPage() {
     >
       {!editable ? <ReadOnlyNote /> : null}
       {spec.cards.map((c) => {
-        if (c.comingSoon)
-          return (
-            <ComingSoonCard key={c.id} title={c.title}>
-              {c.comingSoon}
-            </ComingSoonCard>
-          );
         if (c.capability && !hasCapability(member, c.capability, APP_ENV))
           return (
             <SettingsCard key={c.id} helper={c.helper} title={c.title}>
@@ -129,7 +116,7 @@ export function SpecSettingsPage() {
         return (
           <SettingsCard
             key={c.id}
-            flush={!fields.length && rows.length > 0}
+            flush={c.flush ?? (!fields.length && rows.length > 0)}
             helper={c.helper}
             title={c.title}
           >

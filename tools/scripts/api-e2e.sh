@@ -28,8 +28,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Any HTTP answer (even 404) means the gateway is up; curl exits non-zero only on connect failure.
-up() { curl -s -o /dev/null --max-time 3 "$api/dev/demo-accounts"; }
+# Any answer from the app (even 404) means it is up; 000 is no listener, 5xx the gateway alone.
+up() {
+  local code
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$api/dev/demo-accounts" || true)"
+  # 502 / 503: the gateway answers while the app is still compiling — not up yet.
+  [[ "$code" != 000 && "$code" -lt 500 ]]
+}
 
 if up; then
   echo "backend already running at $api"

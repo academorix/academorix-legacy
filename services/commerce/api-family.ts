@@ -3,12 +3,14 @@ import {
   defaultCasePriority,
   freezeBlocker,
   isCardExpired,
+  RETURN_REASONS,
   returnBlocker,
   returnWindowEnd,
   usableCredit,
   validateCardSetup,
   extendForFreeze,
   freezeDays,
+  parseIsoDate,
   type PaymentMethodBrand,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
@@ -607,6 +609,8 @@ export const requestReturn = api(
   async (req: RequestReturnRequest): Promise<ReturnOutWire> =>
     guard(async () => {
       const a = me();
+      if (!RETURN_REASONS.some((r) => r.code === req.reason))
+        throw APIError.invalidArgument("Pick a return reason from the list");
       fromPublicId("order", req.orderId);
       const done = await writeOp(
         userActor(a),
@@ -867,6 +871,8 @@ export const freezeMembership = api(
   async (req: FreezeRequest): Promise<MembershipWire> =>
     guard(async () => {
       const a = me();
+      parseIsoDate(req.from, "from");
+      parseIsoDate(req.until, "until");
       return writeOp(
         userActor(a),
         { op: "freezeMembership", key: req.idempotencyKey, request: req },

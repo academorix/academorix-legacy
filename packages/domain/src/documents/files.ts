@@ -52,7 +52,8 @@ export function validateFile(f: FileDraft): string | null {
   if (name.length > 120) return "Keep file names under 120 characters";
   if (/[\\/]/.test(name)) return "File names can't contain slashes";
   if (!ALLOWED_FILE_TYPES[f.mime]) return "Attach a PDF or an image (JPEG, PNG, HEIC, WebP)";
-  if (!Number.isFinite(f.sizeBytes) || f.sizeBytes <= 0) return "The file is empty";
+  if (!Number.isSafeInteger(f.sizeBytes) || f.sizeBytes <= 0)
+    return "The file is empty, or its size isn't a whole number of bytes";
   if (f.sizeBytes > MAX_FILE_BYTES) return "Files can be up to 10 MB";
   if (f.sha256 != null && !/^[0-9a-f]{64}$/.test(f.sha256)) return "The file hash is malformed";
   if (f.url != null && !/^(blob:|file:|content:|ph:)/.test(f.url))

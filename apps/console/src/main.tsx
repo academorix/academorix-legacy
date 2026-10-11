@@ -26,7 +26,7 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
 
 import { Providers } from "./app/providers";
-import { router } from "./app/router";
+import { prefetchRoute, router } from "./app/router";
 import { installBackend } from "./lib/api";
 import { installIdentity } from "./lib/identity";
 
@@ -43,4 +43,20 @@ function boot() {
   );
 }
 
+/** Warm the sign-in and dashboard chunks once the page is idle, and any link on hover / focus. */
+function warmRoutes() {
+  const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+  idle(() => {
+    prefetchRoute("/sign-in");
+    prefetchRoute("/");
+  });
+  const onIntent = (e: Event) => {
+    const a = (e.target as Element | null)?.closest?.("a[href^='/']");
+    if (a instanceof HTMLAnchorElement) prefetchRoute(a.pathname);
+  };
+  document.addEventListener("pointerover", onIntent, { passive: true });
+  document.addEventListener("focusin", onIntent);
+}
+
 boot();
+warmRoutes();

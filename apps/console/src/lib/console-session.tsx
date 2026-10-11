@@ -30,6 +30,7 @@ import { isNetworkFailure } from "./network-error";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
+import { clearConsoleTours } from "@/walkthroughs/tours-store";
 
 /**
  * Console (web dashboard) session, through `@academorix/identity` (Better Auth's HttpOnly
@@ -248,6 +249,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     clearConsoleJourneys(me?.activeTenantId, me?.user.id);
     // So do half-finished create-flow drafts (they can carry a child's name).
     clearUserDrafts(browserDraftStorage(), me?.user.id);
+    // And the local record of which tours this person has seen (the server keeps the real one).
+    clearConsoleTours(me?.user.id);
     try {
       await identity.signOut();
     } finally {

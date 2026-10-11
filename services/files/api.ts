@@ -42,6 +42,9 @@ const PURPOSES = [
   "commerce_attachment",
   "expense_receipt",
   "finance_document",
+  // activity (spec 056 §14): a comment's attachment, read by the academy workspace.
+  "activity_attachment",
+  "staff_document",
 ] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
@@ -209,6 +212,9 @@ export const downloadUrl = api(
           // lease, trade licence); a submitter without expenses.view reads only their own upload.
           ((f.purpose === "expense_receipt" || f.purpose === "finance_document") &&
             can(a, "expenses.view", null)) ||
+          // The staff file's HR papers (passport, visa, CV, contract …) — payroll staff only,
+          // once attached to the staff member (finance `saveStaffDocument`).
+          (f.purpose === "staff_document" && f.ownerId !== null && can(a, "payroll.view", null)) ||
           // A staff profile photo, once its owner (tenancy's staff record) attached it, is shown
           // across the academy — rosters, the family app's coach card, the front desk — so any
           // member of the tenant may read it (`withTenant` above already bounds the tenant).
@@ -216,7 +222,12 @@ export const downloadUrl = api(
           // Safety staff read credential scans and incident / clearance attachments (special
           // category: the safety service grants no wider reader).
           ((f.purpose === "staff_credential" || f.purpose === "incident_attachment") &&
-            can(a, "safety.manage", null)));
+            can(a, "safety.manage", null)) ||
+          // Activity attachments, once on a comment, are read by whoever reads the activity
+          // (`console.workspace` at the academy root, as services/activity requires).
+          (f.purpose === "activity_attachment" &&
+            f.ownerId !== null &&
+            can(a, "console.workspace", a.grantedPaths[0]?.split(".")[0] ?? null)));
       // Safeguarding evidence has no permission bypass, and once attached to a case it stops
       // answering its uploader: the raiser can't read the case back. Only the readers the safety
       // service granted (the DSL rota, readers the DSL adds) can.
@@ -283,6 +294,28 @@ export const grantReaders = api(
         const rows = await em.find(FileRow, { ownerId: req.ownerId });
         for (const f of rows) f.readers = [...new Set([...f.readers, ...req.readers])];
         return { files: rows.length };
+      });
+    }),
+);
+
+/**
+ * Remove the files a record owned (an Activity comment deleted): the objects leave the bucket
+ * and the rows go, so no reader can download them afterwards. Bounded to one purpose so an
+ * owner can only remove its own kind of file.
+ */
+export const removeOwnedFiles = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/remove-owned" },
+  async (req: { ownerId: string; purpose: string }): Promise<{ removed: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(FileRow, { ownerId: req.ownerId, purpose: req.purpose });
+        for (const f of rows)
+          await careFiles
+            .remove(f.objectKey)
+            .catch((e) => log.warn("files: remove failed", { fileId: f.id, error: String(e) }));
+        if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
+        return { removed: rows.length };
       });
     }),
 );

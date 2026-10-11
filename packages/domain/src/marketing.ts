@@ -468,6 +468,35 @@ export function canTransitionCampaign(from: CampaignState, to: CampaignState): b
 /** Content, audience and channels are editable only before anything is queued. */
 export const campaignEditable = (s: CampaignState) => s === "draft" || s === "awaiting_approval";
 
+// ───────────────────────────── automations ─────────────────────────────
+
+/*
+ * An automation: when someone joins a saved audience, wait `delayDays`, then send the message
+ * once (per person × channel, consent-checked at send time like a campaign). People already in
+ * the audience when it is first switched on are recorded and never messaged.
+ */
+export const AUTOMATION_STATUSES = [
+  "draft",
+  "active",
+  "paused",
+  "archived",
+] as const satisfies readonly AutomationStatus[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type AutomationStatus = "draft" | "active" | "paused" | "archived";
+
+export const AUTOMATION_MAX_DELAY_DAYS = 90;
+
+const AUTOMATION_TRANSITIONS: Record<AutomationStatus, readonly AutomationStatus[]> = {
+  draft: ["active", "archived"],
+  active: ["paused", "archived"],
+  paused: ["active", "archived"],
+  archived: [],
+};
+
+export function canTransitionAutomation(from: AutomationStatus, to: AutomationStatus): boolean {
+  return AUTOMATION_TRANSITIONS[from].includes(to);
+}
+
 // ───────────────────────────── audiences ─────────────────────────────
 
 export const MARKETING_PERSONAS = [

@@ -45,8 +45,9 @@ import {
   useRouteOverlay,
 } from "../drawer";
 import { formatDate } from "../format";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, DetailSkeleton } from "../ui";
 import { FollowUpChip, formatDateTime, StatusChip, useEnrollmentLabels } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 /*
  * The lead drawer (/enrollment/leads/:id): who, where they came from, consent, the trial,
@@ -79,7 +80,7 @@ function LeadDetail({ id }: { id: LeadId }) {
   if (q.isPending)
     return (
       <ResourceDrawer title={t("console.enrollment.leads.lead")}>
-        <RowsSkeleton label={t("console.enrollment.leads.loading")} />
+        <DetailSkeleton label={t("console.enrollment.leads.loading")} />
       </ResourceDrawer>
     );
   if (q.isError)
@@ -422,6 +423,7 @@ function TrialSection({ lead: l }: { lead: LeadView }) {
             {t("console.enrollment.leads.attended")}
           </Button>
           <Button
+            isPending={record.isPending}
             variant="ghost"
             onPress={() =>
               void runWithToast(
@@ -698,6 +700,7 @@ function LeadCreate() {
           error={errors.source}
           field={{
             name: "source",
+            help: fieldHelp("lead", "source"),
             label: t("console.enrollment.leads.source"),
             kind: "select",
             required: true,
@@ -748,6 +751,7 @@ function LeadCreate() {
         <Bound
           field={{
             name: "followUpOn",
+            help: fieldHelp("lead", "followUpOn"),
             label: t("console.enrollment.leads.followUpOn"),
             kind: "date",
           }}
@@ -758,6 +762,7 @@ function LeadCreate() {
           <Bound
             field={{
               name: "marketingConsent",
+              help: fieldHelp("lead", "marketingConsent"),
               label: t("console.enrollment.leads.consentSwitch"),
               kind: "switch",
               description: t("console.enrollment.leads.consentSwitchHint"),

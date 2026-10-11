@@ -14,6 +14,9 @@ import {
 } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { useT } from "@/lib/i18n";
+import type { StatusDimension, StatusTone } from "./status-tokens";
+
+export type { StatusDimension, StatusTone };
 
 export type Lifecycle =
   | "active"
@@ -29,8 +32,6 @@ export type Lifecycle =
 export type Eligibility = "eligible" | "ineligible" | "partial" | "unknown";
 
 export type Attention = "action_required" | "review" | "warning" | "blocked";
-
-export type StatusTone = "default" | "accent" | "success" | "warning" | "danger";
 
 const LIFECYCLE_TONES: Record<Lifecycle, StatusTone> = {
   active: "success",
@@ -84,18 +85,35 @@ const ATTENTION_ICONS: Record<Attention, typeof CircleInfo> = {
   blocked: Ban,
 };
 
-/** Soft status chip: icon + word, so state is never carried by colour alone. */
+/*
+ * Three separate token sets (spec 056 §9), told apart by shape as well as colour:
+ * status = soft fill, pill; eligibility = outlined, squarer; attention = solid fill, bold.
+ * `status-tokens.ts` lists the colour pairs each set uses (pinned by packages/theming/test/status-contrast.test.ts).
+ */
+const DIMENSION_STYLE: Record<
+  StatusDimension,
+  { variant: "soft" | "tertiary" | "primary"; className?: string }
+> = {
+  status: { variant: "soft" },
+  eligibility: { variant: "tertiary", className: "rounded-lg inset-ring-1 inset-ring-current" },
+  attention: { variant: "primary", className: "rounded-md font-semibold" },
+};
+
+/** Status chip: icon + word, so state is never carried by colour alone. */
 export function StatusChip({
   tone,
   icon: I,
   label,
+  dimension = "status",
 }: {
   tone: StatusTone;
   icon: typeof CircleInfo;
   label: string;
+  dimension?: StatusDimension;
 }) {
+  const { variant, className } = DIMENSION_STYLE[dimension];
   return (
-    <Chip color={tone} size="sm" variant="soft">
+    <Chip className={className} color={tone} data-dimension={dimension} size="sm" variant={variant}>
       <I aria-hidden className="size-3" />
       <Chip.Label>{label}</Chip.Label>
     </Chip>
@@ -121,6 +139,7 @@ export function EligibilityChip({ status, label }: { status: Eligibility; label?
     <StatusChip
       tone={ELIGIBILITY_TONES[status]}
       icon={ELIGIBILITY_ICONS[status]}
+      dimension="eligibility"
       label={displayLabel}
     />
   );
@@ -133,6 +152,7 @@ export function AttentionChip({ status, label }: { status: Attention; label?: st
     <StatusChip
       tone={ATTENTION_TONES[status]}
       icon={ATTENTION_ICONS[status]}
+      dimension="attention"
       label={displayLabel}
     />
   );

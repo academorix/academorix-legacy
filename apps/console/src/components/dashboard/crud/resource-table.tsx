@@ -1,3 +1,8 @@
+import { useLoadRecordRefs, useRecordByDisplayId } from "@academorix/api/react";
+import { parseDisplayId } from "@academorix/domain";
+
+import { notify } from "@/components/platform/notify";
+import { DisplayId } from "@/components/platform/records/display-id";
 import { useT } from "@/lib/i18n";
 import {
   ArrowDownToLine,
@@ -19,19 +24,19 @@ import {
   Skeleton,
 } from "@heroui/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { clsx } from "clsx";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "../filters";
 import { availableIn } from "../nav";
-import { Pictogram, type PictogramName } from "../pictogram";
-import { SpotIllustration, type SpotName } from "../spot-illustration";
+import { EmptyState as PlatformEmptyState } from "@/components/platform/empty-state";
+import { type PictogramName } from "../pictogram";
+import { type SpotName } from "../spot-illustration";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote } from "../ui";
 import { BulkActionBar } from "./bulk-action-bar";
 import { ConfirmDialog } from "./confirm-dialog";
-import { downloadCsv, toCsv } from "./csv";
+import { downloadCsv, toCsv, withDisplayIdColumn } from "./csv";
 import type { BulkAction, ConfirmSpec, ResourceColumn, ResourceFilter, RowAction } from "./types";
 import type { Resource } from "./use-resource";
 import { useIsDesktopTable, useMediaQuery } from "./use-media-query";
@@ -66,6 +71,12 @@ export interface ResourceTableProps<T extends object> {
   initialSort?: { column: string; direction: Direction };
   pageSize?: number;
   selectable?: boolean;
+  /**
+   * The record's public id when rows are records with a display id (ATH-000123): adds an ID
+   * column with Copy ID, finds a row by its display id typed into search, and exports the ID
+   * column (the athlete import reads it back).
+   */
+  displayId?: (row: T) => string | null;
 }
 
 const compare = (a: Cell, b: Cell) => {
@@ -95,7 +106,7 @@ function bidi(node: ReactNode): ReactNode {
 
 export function ResourceTable<T extends object>({
   resource,
-  columns,
+  columns: baseColumns,
   getRowId,
   ariaLabel,
   searchPlaceholder,
@@ -109,15 +120,38 @@ export function ResourceTable<T extends object>({
   initialSort,
   pageSize = 25,
   selectable = true,
+  displayId,
 }: ResourceTableProps<T>) {
+  const t = useT();
   const desktop = useIsDesktopTable();
   const phone = useMediaQuery("(max-width: 639px)");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const t = useT();
   const { query, rows } = resource;
+  const loadRefs = useLoadRecordRefs();
+
+  // The ID column sits right after the primary one.
+  const columns = useMemo<readonly ResourceColumn<T>[]>(() => {
+    if (!displayId) return baseColumns;
+    const idColumn: ResourceColumn<T> = {
+      id: "__displayId",
+      header: t("console.records.idColumn"),
+      cell: (row) => {
+        const publicId = displayId(row);
+        return publicId ? <DisplayId publicId={publicId} /> : "—";
+      },
+      card: "field",
+      csv: false,
+      minWidth: 180,
+    };
+    const at = baseColumns.findIndex((c) => c.isPrimary) + 1;
+    return [...baseColumns.slice(0, at), idColumn, ...baseColumns.slice(at)];
+  }, [baseColumns, displayId, t]);
 
   const [text, setText] = useState("");
   const q = useDebounced(text.trim().toLowerCase(), 150);
+  // A display id typed into search finds its record, wherever the text columns don't.
+  const typedRef = useRecordByDisplayId(displayId && parseDisplayId(q) ? q : null);
+  const refHit = typedRef.data?.publicId ?? null;
   const [local, setLocal] = useState<Record<string, string>>({});
   const [sort, setSort] = useState(initialSort);
   const [page, setPage] = useState(1);
@@ -144,7 +178,7 @@ export function ResourceTable<T extends object>({
     if (q && search !== false) {
       const hay = (r: T) =>
         (search ? search(r) : columns.map((c) => c.value?.(r) ?? "").join(" ")).toLowerCase();
-      list = list.filter((r) => hay(r).includes(q));
+      list = list.filter((r) => hay(r).includes(q) || (!!refHit && displayId?.(r) === refHit));
     }
     const col = sort && columns.find((c) => c.id === sort.column);
     if (sort && col?.value) {
@@ -155,7 +189,7 @@ export function ResourceTable<T extends object>({
       });
     }
     return list;
-  }, [rows, filters, local, q, search, columns, sort]);
+  }, [rows, filters, local, q, search, columns, sort, refHit, displayId]);
 
   const pages = Math.max(1, Math.ceil(view.length / pageSize));
   const current = Math.min(page, pages);
@@ -174,8 +208,19 @@ export function ResourceTable<T extends object>({
   const visible = columns.filter((c) => !hidden.has(c.id));
   const hasRowMenu = rowActions.length > 0;
 
-  const exportRows = (list: readonly T[], suffix = "") =>
-    downloadCsv(`${csvFilename}${suffix}`, toCsv(visible, list));
+  const exportRows = async (list: readonly T[], suffix = "") => {
+    let cols: readonly ResourceColumn<T>[] = visible;
+    if (displayId) {
+      try {
+        const refs = await loadRefs(list.flatMap((r) => displayId(r) ?? []));
+        cols = withDisplayIdColumn(visible, refs, displayId);
+      } catch (e) {
+        // The file still downloads, without the ID column; the toast says why.
+        notify.apiError(e);
+      }
+    }
+    downloadCsv(`${csvFilename}${suffix}`, toCsv(cols, list));
+  };
 
   const perform = (spec: ConfirmSpec | undefined, run: () => unknown) =>
     spec ? setConfirm({ spec, run }) : void run();
@@ -188,36 +233,23 @@ export function ResourceTable<T extends object>({
 
   const emptyNode: ReactNode =
     rows && rows.length === 0 && activeFilters.length === 0 && !q ? (
-      <EmptyState className="py-12">
-        <EmptyState.Header>
-          {empty?.illustration ? (
-            <EmptyState.Media>
-              <SpotIllustration className="max-w-[220px]" name={empty.illustration} />
-            </EmptyState.Media>
-          ) : (
-            <EmptyState.Media variant="icon">
-              <Pictogram name={empty?.pictogram ?? "report"} size={24} />
-            </EmptyState.Media>
-          )}
-          <EmptyState.Title>{empty?.title ?? `No ${resource.plural} yet`}</EmptyState.Title>
-          {empty?.description ? (
-            <EmptyState.Description>{empty.description}</EmptyState.Description>
-          ) : null}
-        </EmptyState.Header>
-        {empty?.action ? <EmptyState.Content>{empty.action}</EmptyState.Content> : null}
-      </EmptyState>
+      <PlatformEmptyState
+        action={empty?.action}
+        illustration={empty?.illustration}
+        pictogram={empty?.pictogram}
+        title={empty?.title ?? t("console.table.emptyTitle", { plural: resource.plural })}
+        why={empty?.description}
+      />
     ) : (
-      <EmptyState className="py-12">
-        <EmptyState.Header>
-          <EmptyState.Title>No {resource.plural} match</EmptyState.Title>
-          <EmptyState.Description>Try another search, or clear the filters.</EmptyState.Description>
-        </EmptyState.Header>
-        <EmptyState.Content>
+      <PlatformEmptyState
+        action={
           <Button size="sm" variant="secondary" onPress={clearAll}>
-            Clear filters
+            {t("console.table.clearFilters")}
           </Button>
-        </EmptyState.Content>
-      </EmptyState>
+        }
+        title={t("console.table.noMatch", { plural: resource.plural })}
+        why={t("console.table.noMatchHint")}
+      />
     );
 
   // --- states ---------------------------------------------------------------------
@@ -454,7 +486,7 @@ export function ResourceTable<T extends object>({
             isDisabled={view.length === 0}
             size="sm"
             variant="ghost"
-            onPress={() => exportRows(view)}
+            onPress={() => void exportRows(view)}
           >
             <ArrowDownToLine aria-hidden className="size-4" />
             Export CSV
@@ -462,11 +494,17 @@ export function ResourceTable<T extends object>({
         </div>
       </div>
       {query.isError && rows ? (
-        <p className="type-small px-4 pb-2 text-danger" role="alert">
-          Couldn&apos;t refresh — showing the last loaded data.
-        </p>
+        <div
+          className="type-small flex flex-wrap items-center gap-2 px-4 pb-2 text-danger"
+          role="alert"
+        >
+          {t("console.table.staleData")}
+          <Button size="sm" variant="secondary" onPress={() => void query.refetch()}>
+            {t("console.state.retry")}
+          </Button>
+        </div>
       ) : null}
-      {body}
+      <div aria-busy={query.isFetching || undefined}>{body}</div>
 
       {selectable ? (
         <BulkActionBar
@@ -476,7 +514,7 @@ export function ResourceTable<T extends object>({
           rows={selectedRows}
           total={view.length}
           onClear={() => setSelected(new Set())}
-          onExport={() => exportRows(selectedRows, "-selected")}
+          onExport={() => void exportRows(selectedRows, "-selected")}
           onSelectAll={() => setSelected(new Set(view.map(getRowId)))}
         />
       ) : null}

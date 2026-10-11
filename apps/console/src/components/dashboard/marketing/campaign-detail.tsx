@@ -16,7 +16,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
 
-import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, PageHeader, Panel, DetailSkeleton } from "../ui";
 import { CampaignResultsPanel } from "./campaign-wizard/results";
 import { ChannelPreviews } from "./content-editor";
 import {
@@ -47,7 +47,7 @@ export function CampaignDetailRoute() {
         </Card>
       </div>
     );
-  if (!q.data) return <RowsSkeleton label={t("marketing.campaign.loading")} rows={6} />;
+  if (!q.data) return <DetailSkeleton label={t("marketing.campaign.loading")} rows={6} />;
   return <CampaignDetailView campaign={q.data} />;
 }
 

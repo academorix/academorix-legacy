@@ -19,6 +19,7 @@ import {
   validatePayProfile,
   wpsSif,
   PAY_ADJUSTMENT_KINDS,
+  parseIsoDate,
   VAT_RATES_BPS,
   type ExpensePayee,
   type FileRef,
@@ -122,6 +123,9 @@ export const updateFinanceSettings = api(
       const a = me();
       requirePermission(a, "expenses.manage", null);
       const p = req.patch;
+      for (const k of ["approvalThresholdMinor", "receiptRequiredOverMinor"] as const)
+        if (p[k] !== undefined && (!Number.isSafeInteger(p[k]) || p[k]! < 0))
+          throw APIError.invalidArgument("Amounts are whole minor units, zero or more");
       if (p.wpsEmployerId && !/^\d{13}$/.test(p.wpsEmployerId))
         throw APIError.invalidArgument("Employer MOL id is 13 digits");
       if (p.wpsEmployerRoutingCode && !/^\d{9}$/.test(p.wpsEmployerRoutingCode))
@@ -374,7 +378,7 @@ export const saveVendor = api(
 
 const STATUSES = ["submitted", "approved", "rejected", "paid"];
 
-async function presentExpenses(a: Caller, rows: Expense[]): Promise<ExpenseViewWire[]> {
+export async function presentExpenses(a: Caller, rows: Expense[]): Promise<ExpenseViewWire[]> {
   const d = await loadDirectory(rows.flatMap((e) => [e.submittedBy, e.decidedBy]));
   return read(a, async (em) => {
     const s = await loadSettings(em);
@@ -764,6 +768,8 @@ export const savePayProfile = api(
       const a = me();
       fromPublicId("staff", req.staffId);
       fromPublicId("scope", req.branchScopeId);
+      parseIsoDate(req.startsOn, "startsOn");
+      if (req.endsOn) parseIsoDate(req.endsOn, "endsOn");
       const scope = await tenancy.resolveScope({ scopeId: req.branchScopeId });
       requirePermission(a, "payroll.manage", scope.path);
       const d = await loadDirectory();

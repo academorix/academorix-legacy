@@ -61,7 +61,9 @@ jobs:
         run: node tools/scripts/api-inventory.mjs --check
       - name: Unlink the app (a linked app fetches its secrets from Encore Cloud)
         working-directory: services
-        run: sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
+        # Block scalar: a plain one can't hold ": " (the workflow failed to parse).
+        run: |
+          sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
       - name: Seed, sweep, report
         env:
           API_SWEEP_SERVICE: ${{ inputs.services }}

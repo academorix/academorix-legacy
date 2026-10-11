@@ -32,7 +32,7 @@ import { useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
 
 import { SettingsCard } from "../settings/kit";
-import { ErrorNote, PageHeader, RowsSkeleton } from "../ui";
+import { ErrorNote, PageHeader, FormSkeleton } from "../ui";
 import { ProviderStatusChip, useErrorText, useFormatDateTime } from "./shared";
 
 /*
@@ -56,7 +56,7 @@ export function MarketingSettingsPage() {
       {settings.isError ? (
         <ErrorNote error={settings.error} onRetry={() => void settings.refetch()} />
       ) : !settings.data ? (
-        <RowsSkeleton label={t("marketing.settings.loading")} rows={6} />
+        <FormSkeleton label={t("marketing.settings.loading")} rows={6} />
       ) : (
         <SettingsForm settings={settings.data} />
       )}
@@ -65,7 +65,7 @@ export function MarketingSettingsPage() {
           <ErrorNote error={sms.error} onRetry={() => void sms.refetch()} />
         </SettingsCard>
       ) : !sms.data ? (
-        <RowsSkeleton label={t("marketing.sms.loading")} rows={4} />
+        <FormSkeleton label={t("marketing.sms.loading")} rows={4} />
       ) : (
         <SmsProviderCard view={sms.data} />
       )}

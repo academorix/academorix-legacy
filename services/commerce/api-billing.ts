@@ -702,7 +702,7 @@ export const voidInvoices = api(
       const a = me();
       staff(a, "finance.manage");
       const ids = [...new Set(req.invoiceIds)];
-      if (!ids.length || ids.length > MAX_BULK)
+      if (!ids.length || req.invoiceIds.length > MAX_BULK)
         throw APIError.invalidArgument(`Choose 1–${MAX_BULK} invoices`);
       for (const id of ids) fromPublicId("invoice", id);
       const reason = req.reason?.trim() ?? "";

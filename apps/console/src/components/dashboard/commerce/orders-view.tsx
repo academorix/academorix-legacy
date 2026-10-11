@@ -321,6 +321,7 @@ export function OrdersView() {
             match: (r, v) => (r.kinds as readonly string[]).includes(v),
           },
         ]}
+        displayId={(r) => r.id}
         getRowId={(r) => r.id}
         initialSort={{ column: "created", direction: "descending" }}
         resource={orders}

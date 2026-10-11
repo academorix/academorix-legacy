@@ -6,7 +6,7 @@
  * Wire-simple on purpose: Encore parses these types, so they are plain strings and arrays.
  */
 
-export type AuthMethod = "session_cookie" | "bearer" | "jwt";
+export type AuthMethod = "session_cookie" | "bearer" | "jwt" | "api_key";
 
 /** The second factor a sign-in completed (spec 044): a TOTP code, a backup code or a passkey. */
 export type SecondFactor = "totp" | "backup_code" | "passkey";
@@ -48,6 +48,11 @@ export interface AuthData {
    * lib/read-only.ts. Resolved by the authHandler from tenancy; absent = false.
    */
   tenantReadOnly?: boolean;
+  /**
+   * Present only for an academy API key (method `api_key`): `read` keys have every write
+   * refused by lib/read-only.ts. Set only by the authHandler from the key's row.
+   */
+  apiKeyAccess?: "read" | "write";
   /**
    * True only when the user is on the support operator roster (services/support, spec 046).
    * Never derived from a tenant role or grant. Absent = false.

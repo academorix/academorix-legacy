@@ -12,7 +12,7 @@ import { formatDate, formatTime } from "../format";
 import { notify } from "@/components/platform/notify";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { PhasesTimeline, SpeedBands } from "./charts";
-import { formatSpeed } from "./units";
+import { useUnitFormat } from "./use-units";
 
 /*
  * EPTS — Footbar's paid per-match timeline. The flow: the session drawer's one primary
@@ -32,6 +32,7 @@ const errorMessage = (e: unknown, fallback: string) => (isApiError(e) ? e.messag
 
 /** The EPTS block inside the session drawer: state of the timeline, or why it can't be fetched. */
 export function EptsSection({ session }: { session: WearableSessionDetail }) {
+  const { formatSpeed } = useUnitFormat();
   const q = useEptsTimeline(session.id);
   const tl = q.data ?? null;
   const t = useT();

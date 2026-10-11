@@ -179,6 +179,55 @@ describe("audit log", () => {
     expect(JSON.stringify(ev)).not.toContain("Sesame");
   });
 
+  it("full response capture: an admin without reveal grants never receives special / pii values (log and history)", async () => {
+    const hex = newPublicId("event").slice(-8);
+    const special = `sentinel-special-${hex}-never-printed`;
+    const pii = `sentinel-pii-${hex}-never-printed`;
+    const athleteId = `ath_${hex}`;
+    await appendAuditEvent(
+      msg(tenantId, rootPath, {
+        action: "medical_card.updated",
+        target: {
+          type: "medical_card",
+          id: athleteId,
+          label: "Layla",
+          athleteId,
+          eventId: null,
+          parent: null,
+        },
+        changes: [
+          { field: "allergies", before: [special], after: [`${special}-b`], class: "special" },
+          { field: "emergencyPhone", before: pii, after: `${pii}-b`, class: "pii" },
+        ],
+      }),
+    );
+    const admin = authAs({ tenantID: tenantId, grants: [grant("admin", rootPath)] });
+    const log = await audit.auditLog({ athleteId }, { authData: admin });
+    const hist = await audit.recordHistory(
+      { targetType: "athlete", targetId: athleteId },
+      { authData: admin },
+    );
+    for (const [name, page] of [
+      ["log", log],
+      ["history", hist],
+    ] as const) {
+      const body = JSON.stringify(page);
+      expect(body, name).not.toContain(special);
+      if (!page.canReveal.special) expect(body, name).not.toContain("sentinel-special-");
+      if (!page.canReveal.pii) expect(body, name).not.toContain("sentinel-pii-");
+      const ev = page.items[0]!;
+      for (const ch of ev.changes) {
+        const may = ch.class === "special" ? page.canReveal.special : page.canReveal.pii;
+        if (!may) {
+          expect(ch.masked, `${name} ${ch.field}`).toBe(true);
+          for (const v of [ch.before, ch.after])
+            expect(v === undefined || v === "••••••").toBe(true);
+        }
+      }
+    }
+    expect(log.canReveal.special).toBe(false);
+  });
+
   it("only owner / admin read the log; front desk is refused, families too", async () => {
     const desk = authAs({ tenantID: tenantId, grants: [grant("front_desk", rootPath)] });
     const family = authAs({ tenantID: tenantId, grants: [grant("guardian", rootPath)] });

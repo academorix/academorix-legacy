@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, CloudSlash } from "@gravity-ui/icons";
-import { Button, Card, Spinner } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
 import { clsx } from "clsx";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -244,15 +244,18 @@ export function StepShell({
           {skippable ? (
             <Button
               isDisabled={Boolean(busy)}
+              isPending={busy === "skip"}
               variant="ghost"
               onPress={() => void run("skip", nav.skip)}
             >
-              {busy === "skip" ? <Spinner color="current" size="sm" /> : null}
               {t("console.onb.skip")}
             </Button>
           ) : null}
-          <Button isDisabled={!canContinue || Boolean(busy)} type="submit">
-            {busy === "continue" ? <Spinner color="current" size="sm" /> : null}
+          <Button
+            isDisabled={!canContinue || Boolean(busy)}
+            isPending={busy === "continue"}
+            type="submit"
+          >
             {continueLabel ?? t("console.onb.continue")}
           </Button>
         </div>

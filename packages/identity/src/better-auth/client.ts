@@ -53,6 +53,7 @@ export interface BetterAuthClientLike {
     social(input: {
       provider: string;
       callbackURL: string;
+      errorCallbackURL?: string;
       disableRedirect?: boolean;
     }): Result<Loose>;
     magicLink(input: { email: string; callbackURL: string }): Result<Loose>;
@@ -176,7 +177,8 @@ export function fromBetterAuthClient(
     if (data && data["twoFactorRedirect"] === true) {
       return { status: "two_factor_required", factors: ["totp", "otp", "backup_code"] };
     }
-    if (data && typeof data["url"] === "string" && data["redirect"] === true) {
+    // Social sign-in runs with disableRedirect, so Better Auth answers `redirect: false` plus the url.
+    if (data && typeof data["url"] === "string" && typeof data["token"] !== "string") {
       return { status: "redirect", url: data["url"] };
     }
     // Bearer: the token also comes back in the body for email / magic-link sign-in.
@@ -198,8 +200,12 @@ export function fromBetterAuthClient(
 
     signInPasskey: async () => outcome(await unwrap(ba.signIn.passkey())),
 
-    signInSocial: async ({ provider, callbackURL }) =>
-      outcome(await unwrap(ba.signIn.social({ provider, callbackURL, disableRedirect: true }))),
+    signInSocial: async ({ provider, callbackURL, errorCallbackURL }) =>
+      outcome(
+        await unwrap(
+          ba.signIn.social({ provider, callbackURL, errorCallbackURL, disableRedirect: true }),
+        ),
+      ),
 
     async requestMagicLink({ email, callbackURL }) {
       await unwrap(ba.signIn.magicLink({ email: normalizeEmail(email), callbackURL }));

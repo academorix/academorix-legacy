@@ -43,6 +43,26 @@ describe("Better Auth adapter", () => {
     });
   });
 
+  it("social sign-in with disableRedirect becomes a redirect outcome", async () => {
+    const id = fromBetterAuthClient(
+      fake({
+        signIn: {
+          social: async () => ({
+            data: { url: "https://accounts.test/o", redirect: false },
+            error: null,
+          }),
+        },
+      }),
+      { apiBaseURL: "https://api.test" },
+    );
+    expect(await id.signInSocial({ provider: "google", callbackURL: "https://x/sign-in" })).toEqual(
+      {
+        status: "redirect",
+        url: "https://accounts.test/o",
+      },
+    );
+  });
+
   it("2FA redirect becomes a challenge; errors map to codes", async () => {
     const id = fromBetterAuthClient(
       fake({

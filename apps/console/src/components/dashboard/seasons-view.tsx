@@ -144,6 +144,7 @@ export function SeasonsView() {
               title: "No seasons yet",
               description: "Create the first season to open registration.",
             }}
+            displayId={(r) => r.season.id}
             getRowId={(r) => r.season.id}
             resource={resource}
             selectable={false}

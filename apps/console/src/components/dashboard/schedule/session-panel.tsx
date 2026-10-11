@@ -2,13 +2,19 @@ import type { BoardSession, ScheduleBoard } from "@academorix/api";
 import { Xmark } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 
+import { ActivityPanel } from "@/components/platform/records/activity-panel";
+import { DisplayId } from "@/components/platform/records/display-id";
+import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
 import { colorOf } from "./agenda-board";
 import { ConflictList } from "./move-dialog";
 import { formatClockRange, formatDay } from "./time";
 
-/** The selected session: facts, series, conflicts and the cancel entry point. */
+/**
+ * The selected session: facts, series, conflicts, the cancel entry point, its display id and
+ * (for the academy workspace) its Activity — comments + history (spec 056 §14, §16).
+ */
 export function SessionPanel({
   board,
   session,
@@ -21,6 +27,7 @@ export function SessionPanel({
   onCancel: () => void;
 }) {
   const t = useT();
+  const teamScoped = useIsTeamScoped();
   const tz = board.timeZone;
   const coaches = session.coachStaffIds
     .map((id) => board.coaches.find((c) => c.staffId === id)?.name)
@@ -41,6 +48,7 @@ export function SessionPanel({
         <div className="min-w-0 flex-1">
           <h2 className="type-h3 truncate">{session.teamName}</h2>
           <p className="text-sm text-muted">{session.title}</p>
+          <DisplayId className="mt-1" publicId={session.eventId} />
         </div>
         <Button
           isIconOnly
@@ -91,6 +99,14 @@ export function SessionPanel({
           </Button>
         </div>
       ) : null}
+      {teamScoped ? null : (
+        <section aria-labelledby={`activity-${session.eventId}`} className="space-y-2 pt-2">
+          <h3 className="type-label text-muted" id={`activity-${session.eventId}`}>
+            {t("console.activity.title")}
+          </h3>
+          <ActivityPanel history="session" id={session.eventId} type="session" />
+        </section>
+      )}
     </Card>
   );
 }

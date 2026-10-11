@@ -22,3 +22,20 @@ export function downloadCsv(filename: string, csv: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
+
+/** The ID column's header in a CSV file — a file-format key, read back by the athlete import. */
+export const DISPLAY_ID_CSV_HEADER = "ID";
+
+/** Columns with the records' display ids (ATH-000123) first, from `refs` (public id → display id). */
+export function withDisplayIdColumn<T>(
+  columns: readonly ResourceColumn<T>[],
+  refs: ReadonlyMap<string, string>,
+  publicId: (row: T) => string | null,
+): ResourceColumn<T>[] {
+  const id: ResourceColumn<T> = {
+    id: "__displayId",
+    header: DISPLAY_ID_CSV_HEADER,
+    value: (r) => refs.get(publicId(r) ?? "") ?? "",
+  };
+  return [id, ...columns];
+}

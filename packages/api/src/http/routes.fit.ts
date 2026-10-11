@@ -163,6 +163,8 @@ export const ROUTE_FITS = {
   upsertDiscount: fits<Fits<Out<"upsertDiscount">, Wire<"commerce", "upsertDiscount">>>(true),
   upsertGuardianLink:
     fits<Fits<Out<"upsertGuardianLink">, Wire<"people", "upsertGuardianLink">>>(true),
+  archiveDocument: fits<Fits<Out<"archiveDocument">, Wire<"people", "archiveDocument">>>(true),
+  deleteDocument: fits<Fits<Out<"deleteDocument">, Wire<"people", "deleteDocument">>>(true),
   verifyDocument: fits<Fits<Out<"verifyDocument">, Wire<"people", "verifyDocument">>>(true),
   wallet: fits<Fits<Out<"wallet">, Wire<"commerce", "wallet">>>(true),
   withdrawOffer: fits<Fits<Out<"withdrawOffer">, Wire<"people", "withdrawOffer">>>(true),

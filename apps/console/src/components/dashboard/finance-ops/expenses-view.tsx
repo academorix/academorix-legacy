@@ -50,7 +50,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { moneyTotals } from "../labels";
 import { PageShell, PageTabs } from "../layout";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import {
   formatDateTime,
   money,
@@ -786,7 +786,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
   if (!q.data)
     return (
       <ResourceDrawer cancelLabel={CLOSE(t)} title={t("console.finance.expenses.detail.title")}>
-        <RowsSkeleton label={t("console.finance.expenses.detail.loading")} rows={6} />
+        <DetailSkeleton label={t("console.finance.expenses.detail.loading")} rows={6} />
       </ResourceDrawer>
     );
   const e = q.data.find((x) => x.id === id);
@@ -1030,7 +1030,8 @@ function ReceiptSlot({
   );
 }
 
-const expenseFlow = (t: Translate) =>
+/** `payee` presets the payee (`staff:<staff id>` from a staff profile's "Record an expense"). */
+const expenseFlow = (t: Translate, payee: string | null = null) =>
   defineCreateFlow<ExpenseValues, FinanceSetup>({
     id: "finance.expense.submit",
     resource: "expenses",
@@ -1043,7 +1044,7 @@ const expenseFlow = (t: Translate) =>
     initialValues: () => ({
       branchScopeId: null,
       categoryId: null,
-      payee: null,
+      payee: payee && payeeFrom(payee) ? payee : null,
       description: "",
       incurredOn: today(),
       totalMinor: null,
@@ -1170,7 +1171,9 @@ const expenseFlow = (t: Translate) =>
 
 export function ExpenseCreateRoute() {
   const t = useT();
-  const flow = useMemo(() => expenseFlow(t), [t]);
+  const [params] = useSearchParams();
+  const payee = params.get("payee");
+  const flow = useMemo(() => expenseFlow(t, payee), [t, payee]);
   const setup = useFinanceSetup();
   const submit = useSubmitExpense();
   return (

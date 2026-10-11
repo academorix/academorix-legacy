@@ -60,8 +60,8 @@ module that is **off** on staging, and every one of those is wired in code.
    is handled offline), `/settings/privacy` (retention, exports, consent policy). Cards inside
    other pages: custom domain (`/settings/domains`), API keys and webhooks
    (`/settings/integrations`), units and ID formats (`/settings/general`).
-6. **`/marketing/automations`** renders `<ComingSoon>`. No API is designed yet, and the
-   `marketing` module is off anyway.
+6. ~~**`/marketing/automations`** renders `<ComingSoon>`~~ — built (TASKLIST S.2): the page and
+   `services/marketing` automations API; the `marketing` module flag is still off on staging.
 7. **Wired but off on staging** (these need a staging smoke test before a flag flips, not
    code): `bookings`, `staff`, `coaches`, `trials`, `privateSessions`, `attendanceAnalytics`,
    `performance`, `pathways`, `awards`, `wearables`, `studio`, `competition`,
@@ -235,7 +235,7 @@ defaults (`INTEGRATION(049)`). That panel is shared chrome, so it is not counted
 | `/marketing/campaigns/new` | `marketing` (**off**) | `useAudiences` `useCampaign` `useCampaignResults` `useCreateAudience` `useCreateCampaign` `useMarketingAudienceOptions` `useMarketingAudiencePreview` `useMarketingOverview` `useMarketingSettings` `useMarketingTemplates` `useScheduleCampaign` `useSmsProvider` `useTestSendCampaign` `useUpdateAudience` `useUpdateCampaign` | marketing (14), notifications (1) | wired | Wired; hidden on staging by the module flag. |
 | `/marketing/campaigns/:campaignId` | `marketing` (**off**) | `useApproveCampaign` `useCampaign` `useCampaignResults` `useCancelCampaign` `useMarketingSettings` `useMarketingTemplates` | marketing (6) | wired | Wired; hidden on staging by the module flag. |
 | `/marketing/campaigns/:campaignId/edit` | `marketing` (**off**) | same file as `/marketing/campaigns/new` | same as `/marketing/campaigns/new` | wired | Wired; hidden on staging by the module flag. |
-| `/marketing/automations` | `marketing` (**off**) | — | — | coming-soon | Renders `<ComingSoon>`; no hooks, no backend. |
+| `/marketing/automations` | `marketing` (**off**) | `useMarketingAutomations` `useCreateAutomation` `useUpdateAutomation` `useSetAutomationStatus` `useAudiences` `useMarketingTemplates` | marketing (6) | wired | List + editor drawer (`/new`, `/:automationId`); the dispatcher sends. |
 | `/marketing/audiences/new` | `marketing` (**off**) | `useAudiences` `useCreateAudience` `useMarketingAudienceOptions` `useMarketingAudiencePreview` `useMarketingSettings` `useUpdateAudience` | marketing (6) | wired | Wired; hidden on staging by the module flag. |
 | `/marketing/audiences/:audienceId` | `marketing` (**off**) | same file as `/marketing/audiences/new` | same as `/marketing/audiences/new` | wired | Wired; hidden on staging by the module flag. |
 | `/marketing/audiences` | `marketing` (**off**) | `useAudiences` `useMarketingSettings` | marketing (2) | wired | Wired; hidden on staging by the module flag. |
@@ -274,7 +274,7 @@ defaults (`INTEGRATION(049)`). That panel is shared chrome, so it is not counted
 | `/front-desk/visitors/day-pass` | `frontDesk` (**off**) | same file as `/front-desk/visitors/new` | same as `/front-desk/visitors/new` | wired | Wired; hidden on staging by the module flag. |
 | `/front-desk/visitors` | `frontDesk` (**off**) | same file as `/front-desk/visitors/new` | same as `/front-desk/visitors/new` | wired | Wired; hidden on staging by the module flag. |
 | `/front-desk/approvals` | `frontDesk` (**off**) | `useDecideApprovals` | frontdesk (2), people (1), commerce (1), tenancy (2) | wired | Wired; hidden on staging by the module flag. |
-| `/*` | — (always) | — | — | coming-soon | `PlannedRoute`: `PlannedModulePage` scaffold for a nav item with no route (none today — every nav href resolves to a real route), else "Page not found". |
+| `/*` | — (always) | — | — | wired | `NotFoundRoute`: "Page not found" (every nav href has its own route; the planned scaffold is deleted). |
 
 ## Appendix: client methods the console reaches
 

@@ -45,7 +45,7 @@ import {
   useRouteOverlay,
 } from "../drawer";
 import { formatDate } from "../format";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, DetailSkeleton } from "../ui";
 import { FollowUpChip, formatDateTime, StatusChip, useEnrollmentLabels } from "./kit";
 import { fieldHelp } from "../help/registry";
 
@@ -80,7 +80,7 @@ function LeadDetail({ id }: { id: LeadId }) {
   if (q.isPending)
     return (
       <ResourceDrawer title={t("console.enrollment.leads.lead")}>
-        <RowsSkeleton label={t("console.enrollment.leads.loading")} />
+        <DetailSkeleton label={t("console.enrollment.leads.loading")} />
       </ResourceDrawer>
     );
   if (q.isError)
@@ -423,6 +423,7 @@ function TrialSection({ lead: l }: { lead: LeadView }) {
             {t("console.enrollment.leads.attended")}
           </Button>
           <Button
+            isPending={record.isPending}
             variant="ghost"
             onPress={() =>
               void runWithToast(

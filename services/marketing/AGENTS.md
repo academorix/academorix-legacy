@@ -24,4 +24,5 @@
 | Unsubscribe token                       | `sends.unsubscribe_hash` | internal | SHA-256 only; the token itself lives only in the email                        |
 | Campaign / template content             | `campaigns`, `templates` | public  | the academy's own words; allow-listed placeholders, no child data            |
 | Audience filters                        | `audiences`, `campaigns.audience` | internal | ids and enums; a single send lists ≤ 10 user ids                    |
+| Automation content + enrolments (user id, state, due time) | `automations`, `automation_enrolments` | internal | user ids only; content is the academy's own words (allow-listed placeholders) |
 | Recipient first name, language, team    | —                       | pii      | read from people at send time to personalise, never stored                    |

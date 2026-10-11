@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  acceptedBirthRange,
   ATHLETE_STATUS_ACTIONS,
+  isEligible,
   buildCareerTimeline,
   checkAthleteStatusChange,
   checkEligibility,
@@ -25,6 +27,7 @@ import {
   statusAfter,
   transferKind,
   validateAthleteDraft,
+  importDisplayIds,
   validateAthleteImport,
   validateCommunicationPrefs,
   validateDocumentDraft,
@@ -631,6 +634,23 @@ describe("CSV import", () => {
     expect(r.valid).toBe(2);
     expect(r.invalid).toBe(6);
   });
+  it("reads the ID column of an export: an existing athlete is refused, a new row leaves it empty", () => {
+    const csv = [
+      "ID,first_name,last_name,date_of_birth,gender",
+      "ath-12,Grown,One,1990-01-01,male",
+      "ATH-000099,Grown,Two,1990-01-01,male",
+      "TEM-000001,Grown,Three,1990-01-01,male",
+      ",Grown,Four,1990-01-01,male",
+    ].join("\n");
+    const r = validateAthleteImport(csv, { ...ctx, existingDisplayIds: new Set(["ATH-000012"]) });
+    expect(importDisplayIds(csv)).toEqual(["ATH-000012", "ATH-000099"]);
+    expect(r.ignoredColumns).toEqual([]);
+    expect(r.rows[0]!.errors[0]!.message).toMatch(/ATH-000012 is already in the academy/);
+    expect(r.rows[1]!.errors[0]!.message).toMatch(/No athlete has the ID ATH-000099/);
+    expect(r.rows[2]!.errors[0]!.message).toMatch(/isn't an athlete ID/);
+    expect(r.rows[3]!.row).not.toBeNull();
+    expect(r.valid).toBe(1);
+  });
   it("refuses a file without the required columns, and minors without a guardian", () => {
     expect(validateAthleteImport("name,dob\nA,2017-01-01", ctx).fileErrors[0]).toMatch(
       /Missing columns: first_name, last_name, date_of_birth, gender/,
@@ -723,5 +743,22 @@ describe("athlete draft (stepped create flow)", () => {
     expect(
       validateAthleteDraft("membership", { ...draft, enrollment: null }, TODAY)[0]!.message,
     ).toMatch(/needs a team/);
+  });
+});
+
+describe("acceptedBirthRange", () => {
+  it("spans exactly the dates isEligible accepts", () => {
+    const rule = { cutoff: "2026-09-01", minAge: 8, maxAge: 9 } as const;
+    const { from, to } = acceptedBirthRange(rule);
+    expect([from, to]).toEqual(["2016-09-02", "2018-09-01"]);
+    const day = (iso: string, d: number) => {
+      const x = new Date(`${iso}T00:00:00Z`);
+      x.setUTCDate(x.getUTCDate() + d);
+      return x.toISOString().slice(0, 10);
+    };
+    expect(isEligible(from, rule)).toBe(true);
+    expect(isEligible(to, rule)).toBe(true);
+    expect(isEligible(day(from, -1), rule)).toBe(false);
+    expect(isEligible(day(to, 1), rule)).toBe(false);
   });
 });

@@ -37,9 +37,12 @@ export {
   type Attention,
   type Eligibility,
   type Lifecycle,
+  type StatusDimension,
   type StatusTone,
 } from "./status";
+export { ActivityTimeline, type ActivityEntry } from "./activity-timeline";
 export { EmptyState } from "./empty-state";
+export { ToolbarToggle } from "./toolbar-toggle";
 export { ErrorState } from "./error-state";
 export { classifyError, type ErrorAction, type ErrorCategory } from "./errors";
 export { errorSentence, notify, type NotifyOptions } from "./notify";
@@ -51,3 +54,13 @@ export {
 } from "@/components/dashboard/analytics/kpi-strip";
 export { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
 export { SummaryTable, type SummaryColumn } from "./summary-table";
+// Record identity + Activity (spec 056 §14, §16): Copy ID / QR, the Activity timeline.
+export { ActivityPanel } from "./records/activity-panel";
+export { DisplayId } from "./records/display-id";
+export { recordHref, recordLink } from "./records/record-links";
+export {
+  ImportDrawer,
+  type ImportCheck,
+  type ImportDrawerProps,
+  type ImportRowReport,
+} from "./import-drawer";

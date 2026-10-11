@@ -11,6 +11,7 @@ import type {
   AccountModel,
   AudienceBucket,
   AudienceFilters,
+  AutomationStatus,
   CampaignResults,
   CampaignSchedule,
   CampaignState,
@@ -241,6 +242,59 @@ export interface PersonalisationFieldInfo {
   example: string;
 }
 
+// ───────────────────────────── automations ─────────────────────────────
+
+/** What this member may do now (the server's answer — never recomputed on a screen). */
+export interface AutomationCan {
+  edit: boolean;
+  activate: boolean;
+  pause: boolean;
+  archive: boolean;
+}
+
+/** When someone joins `audienceId`, wait `delayDays`, then send `content` once. */
+export interface AutomationView {
+  id: Id<"marketingAutomation">;
+  name: string;
+  status: AutomationStatus;
+  audienceId: Id<"audience">;
+  audienceName: string;
+  channels: readonly MarketingChannel[];
+  content: MarketingContent;
+  delayDays: number;
+  /** People who joined since it was switched on (people already in the audience never count). */
+  enrolled: number;
+  /** Joined, message not due yet. */
+  waiting: number;
+  results: CampaignResults;
+  updatedAt: Iso;
+  updatedByName: string;
+  can: AutomationCan;
+}
+
+export interface AutomationInput extends Idempotent {
+  name: string;
+  audienceId: Id<"audience">;
+  channels: readonly MarketingChannel[];
+  content: MarketingContent;
+  /** 0–90 (`AUTOMATION_MAX_DELAY_DAYS`). */
+  delayDays: number;
+}
+
+export interface AutomationPatch extends Idempotent {
+  automationId: Id<"marketingAutomation">;
+  name?: string;
+  audienceId?: Id<"audience">;
+  channels?: readonly MarketingChannel[];
+  content?: MarketingContent;
+  delayDays?: number;
+}
+
+export interface AutomationStatusInput extends Idempotent {
+  automationId: Id<"marketingAutomation">;
+  status: Exclude<AutomationStatus, "draft">;
+}
+
 // ───────────────────────────── reports ─────────────────────────────
 
 export interface MarketingReportRow {
@@ -432,6 +486,11 @@ export interface MarketingApi {
   }>;
   createMarketingTemplate(input: MarketingTemplateInput): Promise<MarketingTemplateView>;
   updateMarketingTemplate(input: MarketingTemplatePatch): Promise<MarketingTemplateView>;
+  // automations
+  automations(): Promise<{ items: readonly AutomationView[] }>;
+  createAutomation(input: AutomationInput): Promise<AutomationView>;
+  updateAutomation(input: AutomationPatch): Promise<AutomationView>;
+  setAutomationStatus(input: AutomationStatusInput): Promise<AutomationView>;
   // reports
   marketingReport(q?: MarketingReportQuery): Promise<MarketingReport>;
   marketingReportCsv(q?: MarketingReportQuery): Promise<{ filename: string; csv: string }>;

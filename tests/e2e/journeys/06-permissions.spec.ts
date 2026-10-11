@@ -101,7 +101,7 @@ test.describe("parent sees only their own child", () => {
     await page.getByLabel("Work email").fill(app.parent.email);
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("status").filter({ hasText: /uses the mobile app/ })).toBeVisible();
-    await expect(page.getByLabel("Password")).toHaveCount(0);
+    await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
   });
 });
 

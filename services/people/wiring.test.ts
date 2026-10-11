@@ -4,7 +4,8 @@ import { people } from "~encore/clients";
 
 import { EnrollmentRow, OfferRow, TrialSessionRow } from "./entities";
 import { getOrm } from "./orm";
-import { PUBLIC_LIMITS, publicRequestCounter, ipHash } from "./rate-limit";
+import { RATE_LIMITED, retryAfterOf } from "../lib/rate-limit";
+import { limitPublic, PUBLIC_LIMITS } from "./rate-limit";
 import {
   onCardUpdated,
   onMedicalStatus,
@@ -178,15 +179,41 @@ describe("people ← scheduling / development / medical", () => {
 });
 
 describe("public registration link rate limit", () => {
-  it("refuses a network over the limit with resource_exhausted", async () => {
-    // Pre-fill this window's counter for the test client ("unknown" IP in encore test).
-    const window = String(Math.floor(Date.now() / PUBLIC_LIMITS.options.windowMs));
-    await publicRequestCounter.set(
-      { tenant: W.tenantId, op: "options", ip: ipHash(W.tenantId, "unknown"), window },
-      PUBLIC_LIMITS.options.max,
-    );
-    await expect(people.publicRegistrationOptions({ tenantId: W.tenantId })).rejects.toMatchObject({
-      code: "resource_exhausted",
-    });
+  const ip = () => `192.0.2.${Math.floor(Math.random() * 250)}`;
+
+  it("refuses a network over the limit with resource_exhausted + retryAfter", async () => {
+    const addr = ip();
+    for (let i = 0; i < PUBLIC_LIMITS.options.max; i++)
+      await limitPublic(W.tenantId, "options", { ip: addr });
+    const err = await limitPublic(W.tenantId, "options", { ip: addr }).catch((e) => e);
+    expect(err).toMatchObject({ code: "resource_exhausted", message: RATE_LIMITED });
+    expect(retryAfterOf(err)).toBeGreaterThan(0);
+    // another network, and the same network at another academy, are their own buckets
+    await expect(limitPublic(W.tenantId, "options", { ip: ip() })).resolves.toBeUndefined();
+    await expect(
+      limitPublic(newPublicId("tenant"), "options", { ip: addr }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("limits submissions per guardian email across networks", async () => {
+    const email = `limit.${Date.now()}@example.com`;
+    for (let i = 0; i < PUBLIC_LIMITS.submitEmail.max; i++)
+      await limitPublic(W.tenantId, "submit", { ip: ip(), email });
+    await expect(
+      limitPublic(W.tenantId, "submit", { ip: ip(), email: email.toUpperCase() }),
+    ).rejects.toMatchObject({ code: "resource_exhausted" });
+  });
+
+  it("the endpoint answers resource_exhausted once the email's allowance is spent", async () => {
+    const email = `limit.ep.${Date.now()}@example.com`;
+    for (let i = 0; i < PUBLIC_LIMITS.submitEmail.max; i++)
+      await limitPublic(W.tenantId, "submit", { ip: ip(), email });
+    await expect(
+      people.submitPublicRegistration({
+        tenantId: W.tenantId,
+        idempotencyKey: `idem-${Date.now()}`,
+        guardian: { firstName: "A", lastName: "B", email, phone: null },
+      } as never),
+    ).rejects.toMatchObject({ code: "resource_exhausted" });
   });
 });

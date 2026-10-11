@@ -1,6 +1,7 @@
 /**
  * The one POST handler behind `/api/forms/{demo,waitlist,dpa}`:
- * size cap → rate limit (per client, per form) → JSON → zod → honeypot → deliver.
+ * size cap → rate limit (per client network, per form) → JSON → honeypot → zod → rate limit
+ * (per email, per form) → deliver. Limits: edge binding + in-memory window (rate-limit.ts).
  *
  * Responses: `200 { ok: true }` · `400 { ok: false, errors }` · `413` · `415` · `429` with
  * `Retry-After` · `502` (Resend failed) · `503` (email not configured in production).
@@ -9,7 +10,7 @@
 import { createHash, randomUUID } from "node:crypto";
 
 import { deliver } from "./deliver";
-import { rateLimit } from "./rate-limit";
+import { EMAIL_RULE, edgeBinding, IP_RULE, limitBoth } from "./rate-limit";
 import { zodIssuesToFieldErrors } from "@academorix/forms";
 
 import { FORM_SCHEMAS, HONEYPOT, type FormKind, type FormValues } from "./schemas";
@@ -20,15 +21,27 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
   return Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 }
 
-/** A hashed client key: the raw address never leaves this function. */
-function clientKey(req: Request, kind: FormKind): string {
+const hash = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 32);
+
+/**
+ * A hashed client key: the raw address never leaves this function. On Cloudflare the edge sets
+ * `CF-Connecting-IP` (a client can't forge it there); the other headers are for Node / dev.
+ */
+export function clientKey(req: Request, kind: FormKind): string {
   const ip =
     req.headers.get("cf-connecting-ip") ??
     req.headers.get("x-real-ip") ??
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     "unknown";
-  return createHash("sha256").update(`${kind}:${ip}`).digest("hex").slice(0, 32);
+  return `ip:${hash(`${kind}:${ip}`)}`;
 }
+
+/** A hashed per-email key (case and spacing ignored). */
+export const emailKey = (kind: FormKind, email: string) =>
+  `email:${hash(`${kind}:${email.trim().toLowerCase()}`)}`;
+
+const rateLimited = (retryAfter: number) =>
+  json({ ok: false, error: "rate_limited" }, 429, { "Retry-After": String(retryAfter) });
 
 export function formHandler(kind: FormKind) {
   return async function POST(req: Request): Promise<Response> {
@@ -38,12 +51,9 @@ export function formHandler(kind: FormKind) {
     if (Number(req.headers.get("content-length") ?? 0) > MAX_BYTES) {
       return json({ ok: false, error: "too_large" }, 413);
     }
-    const limit = rateLimit(clientKey(req, kind));
-    if (!limit.ok) {
-      return json({ ok: false, error: "rate_limited" }, 429, {
-        "Retry-After": String(limit.retryAfter),
-      });
-    }
+    const binding = await edgeBinding();
+    const limit = await limitBoth(clientKey(req, kind), IP_RULE, binding);
+    if (!limit.ok) return rateLimited(limit.retryAfter);
 
     const raw = await req.text();
     if (raw.length > MAX_BYTES) return json({ ok: false, error: "too_large" }, 413);
@@ -70,6 +80,13 @@ export function formHandler(kind: FormKind) {
         { ok: false, error: "invalid", errors: zodIssuesToFieldErrors(parsed.error.issues) },
         400,
       );
+
+    // Per address too, so one inbox can't be flooded from many networks.
+    const email = (parsed.data as { email?: unknown }).email;
+    if (typeof email === "string") {
+      const perEmail = await limitBoth(emailKey(kind, email), EMAIL_RULE, binding);
+      if (!perEmail.ok) return rateLimited(perEmail.retryAfter);
+    }
 
     const result = await deliver(kind, parsed.data as FormValues<typeof kind>, ref);
     if (result === "failed") return json({ ok: false, error: "delivery_failed" }, 502);

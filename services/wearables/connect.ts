@@ -16,7 +16,8 @@ import { idempotent } from "../lib/idempotency";
 import { sha256Hex } from "../lib/token-crypto";
 import { allowedForAthlete, athleteAccess, requireForAthlete } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { refusedRaw, type RateLimitRule } from "../lib/rate-limit";
+import { idempotencyStore, publicLimits } from "./cache";
 import { footbarClientSecret, footbarConfig, footbarFetch, tokenKeyring } from "./config";
 import { ConnectionRow, ConsentRow, SessionRow, EptsRow, type Connection } from "./entities";
 import { wearableConnectionChanged } from "./events";
@@ -406,6 +407,13 @@ async function importRecent(tenantId: string, conn: Connection, events: EventSou
 }
 
 /** `GET /integrations/footbar/callback/` — PUBLIC by necessity (Footbar redirects the browser here). */
+/** OAuth callbacks per network (L.6): a person needs one or two; a state guesser is stopped. */
+export const CALLBACK_RULE: RateLimitRule = {
+  bucket: "footbar-callback-ip",
+  max: 30,
+  windowMs: 10 * 60_000,
+};
+
 export const footbarCallback = api.raw(
   {
     expose: true,
@@ -415,6 +423,7 @@ export const footbarCallback = api.raw(
     sensitive: true,
   },
   async (req, resp) => {
+    if (await refusedRaw(publicLimits, CALLBACK_RULE, req.headers, resp)) return;
     const url = new URL(req.url ?? "/", "http://callback.local");
     let r: CallbackOutcome;
     try {

@@ -1,6 +1,7 @@
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../lib/impersonation";
+import { retryAfterHeader } from "../lib/rate-limit";
 import { readOnlyGuard } from "../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 
@@ -10,5 +11,5 @@ import { supportRecorder } from "./support-recorder";
  * nodes left in provisioning.
  */
 export default new Service("tenancy", {
-  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [retryAfterHeader, readOnlyGuard, impersonationGuard(supportRecorder)],
 });

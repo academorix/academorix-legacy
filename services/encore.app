@@ -4,7 +4,7 @@
   "lang": "typescript",
   "global_cors": {
     "allow_headers": ["Idempotency-Key", "X-Scope-Path", "X-Request-Id", "If-None-Match"],
-    "expose_headers": ["X-Request-Id", "set-auth-token", "ETag"],
+    "expose_headers": ["X-Request-Id", "set-auth-token", "ETag", "Retry-After"],
     "allow_origins_with_credentials": [
       "http://localhost:5173",
       "http://localhost:5174",

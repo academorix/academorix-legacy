@@ -8,7 +8,7 @@ import log from "encore.dev/log";
 import pg from "pg";
 
 import { envConfig } from "../lib/env-config";
-import { authRateLimitStorage, CLIENT_IP_HEADER } from "./auth-rate-limit";
+import { authRateLimitStorage, CLIENT_IP_HEADER, emailRateLimitPlugin } from "./auth-rate-limit";
 import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
@@ -204,6 +204,8 @@ function create() {
     plugins: [
       // Spec 044: the layered password rule on every route that sets a password.
       passwordPolicyPlugin(),
+      // L.6: per-address limits on the email routes (`rateLimit` above is the per-network one).
+      emailRateLimitPlugin(signupAttempts, !isLocal()),
       bearer(),
       jwt({
         jwt: {

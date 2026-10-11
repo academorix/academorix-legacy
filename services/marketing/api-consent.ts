@@ -16,7 +16,7 @@ import type { AuthData } from "../lib/auth-data";
 import { can } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
-import { hitIp } from "../lib/rate-limit";
+import { hitIp, retryAfterOf } from "../lib/rate-limit";
 import { sha256Hex } from "../lib/token-crypto";
 import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
@@ -348,8 +348,9 @@ export const unsubscribe = api.raw(
     resp.setHeader("cache-control", "no-store");
     try {
       await hitIp(sendLimits, UNSUBSCRIBE_LIMIT);
-    } catch {
+    } catch (e) {
       resp.statusCode = 429;
+      resp.setHeader("Retry-After", String(retryAfterOf(e) ?? 60));
       resp.setHeader("content-type", "text/html; charset=utf-8");
       resp.end(page("Try again later", "Too many requests from this network.", null));
       return;

@@ -65,7 +65,7 @@ export interface Chain {
   secrets: Record<string, SecretState>;
 }
 
-export interface ValueRow {
+interface ValueRow {
   key: string;
   value: unknown;
   enforced?: boolean;
@@ -76,7 +76,7 @@ export interface ValueRow {
 
 const num = (v: string | number) => (typeof v === "number" ? v : Number(v));
 
-export function layerOf(scope: Layer["scope"], ref: string | null, rows: ValueRow[]): Layer {
+function layerOf(scope: Layer["scope"], ref: string | null, rows: ValueRow[]): Layer {
   const values: Record<string, LayerValue> = {};
   let seq = 0;
   for (const r of rows) {

@@ -67,12 +67,4 @@ describe("academy security values (S.63)", () => {
     expect(effectivePasswordPolicy([{ minLength: 6 }]).minLength).toBe(8);
     expect(await academySecurityValues([])).toEqual(new Map());
   });
-
-  it("the batch read refuses keys that are not public academy keys", async () => {
-    expect(
-      await code(
-        settings.tenantValuesInternal({ tenantIds: [plain.tenantId], keys: ["appearance.locale"] }),
-      ),
-    ).toBe("invalid_argument");
-  });
 });

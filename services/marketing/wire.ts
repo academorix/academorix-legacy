@@ -171,3 +171,29 @@ export interface MyConsentWire {
   channels: ConsentChannelStateWire[];
   consentText: { version: string; en: string; ar: string };
 }
+
+export interface AutomationCanWire {
+  edit: boolean;
+  activate: boolean;
+  pause: boolean;
+  archive: boolean;
+}
+
+export interface AutomationViewWire {
+  id: string;
+  name: string;
+  status: string;
+  audienceId: string;
+  audienceName: string;
+  channels: string[];
+  content: MarketingContent;
+  delayDays: number;
+  /** People who joined since it was switched on (waiting + sent + skipped). */
+  enrolled: number;
+  /** Joined, message not due yet. */
+  waiting: number;
+  results: CampaignResults;
+  updatedAt: string;
+  updatedByName: string;
+  can: AutomationCanWire;
+}

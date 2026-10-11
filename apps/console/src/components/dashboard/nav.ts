@@ -3,7 +3,7 @@ import type { PictogramName } from "@academorix/brand/pictograms";
 /*
  * The academy console's information architecture — every module of the domain
  * blueprint (Part IV, §10–§16) has a place and a route here. Pure data: safe to
- * import from server components (metadata, the planned-module catch-all route).
+ * import from server components (metadata, the not-found catch-all route).
  *
  * `status` says how much of the item works today:
  *   live     — real data from `@academorix/api` (writes may still be gated)
@@ -41,7 +41,7 @@ export const MODULES: Readonly<Record<ModuleId, ModuleInfo>> = {
 };
 
 export interface NavItem {
-  /** Stable id; also the key into the planned-module catalogue. */
+  /** Stable id; also the i18n key (`nav.item.<id>`). */
   id: string;
   label: string;
   href: string;
@@ -89,7 +89,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "structure",
         label: "Organizations & branches", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/structure`,
+        href: `${D}/academy/organizations`,
         pictogram: "venue",
         module: "M1",
         status: "partial",
@@ -98,7 +98,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "regions",
         label: "Regions", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/regions`,
+        href: `${D}/academy/regions`,
         pictogram: "venue",
         module: "M1",
         status: "live",
@@ -107,7 +107,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "seasons",
         label: "Seasons", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/seasons`,
+        href: `${D}/academy/seasons`,
         pictogram: "schedule",
         module: "M1",
         status: "partial",
@@ -125,7 +125,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "facilities",
         label: "Facilities & resources", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/facilities`,
+        href: `${D}/academy/facilities`,
         pictogram: "venue",
         module: "M11",
         status: "live",
@@ -152,7 +152,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "athletes",
         label: "Athletes", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/athletes`,
+        href: `${D}/people/athletes`,
         pictogram: "athlete",
         module: "M2",
         status: "live",
@@ -161,7 +161,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "families",
         label: "Families & guardians", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/families`,
+        href: `${D}/people/guardians`,
         pictogram: "guardian",
         module: "M2",
         status: "live",
@@ -170,7 +170,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "staff",
         label: "Staff", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/staff`,
+        href: `${D}/people/staff`,
         pictogram: "coach",
         module: "M8",
         status: "live",
@@ -179,7 +179,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "coaches",
         label: "Coaches", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/coaches`,
+        href: `${D}/people/coaches`,
         pictogram: "coach",
         module: "M3",
         status: "partial",
@@ -188,7 +188,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "global-ids",
         label: "Global ID links", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/people/links`,
+        href: `${D}/people/global-id`,
         pictogram: "athlete",
         module: "M2",
         status: "live",
@@ -197,7 +197,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "documents",
         label: "Documents & forms", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/documents`,
+        href: `${D}/people/documents`,
         pictogram: "report",
         module: "M2",
         status: "live",
@@ -304,7 +304,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "calendar",
         label: "Calendar", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/schedule`,
+        href: `${D}/schedule/calendar`,
         pictogram: "schedule",
         module: "M5",
         status: "live",
@@ -314,7 +314,7 @@ export const NAV: readonly NavEntry[] = [
         id: "training",
         label: "Training", // i18n-ignore: English fallback, catalog key by id
         // The schedule's list view (training sessions are schedule events).
-        href: `${D}/schedule?view=list`,
+        href: `${D}/schedule/training`,
         pictogram: "session",
         module: "M5",
         status: "live",
@@ -343,7 +343,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "bookings",
         label: "Facility bookings", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/schedule/bookings`,
+        href: `${D}/schedule/facility-bookings`,
         pictogram: "venue",
         module: "M11",
         status: "live",
@@ -421,7 +421,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "progress",
         label: "Progress & skill cards", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/athletes?tab=card`,
+        href: `${D}/people/athletes?tab=card`,
         pictogram: "report",
         module: "M11",
         status: "partial",
@@ -430,7 +430,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "assessments",
         label: "Assessments", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/athletes?tab=assessment`,
+        href: `${D}/people/athletes?tab=assessment`,
         pictogram: "exam",
         module: "M11",
         status: "partial",
@@ -893,8 +893,8 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/marketing/automations`,
         pictogram: "schedule",
         module: "M10",
-        status: "soon",
-        keywords: ["trigger", "drip", "journey", "birthday", "renewal"],
+        status: "live",
+        keywords: ["trigger", "drip", "journey", "welcome", "wait"],
       },
       {
         id: "marketing-audiences",
@@ -982,7 +982,7 @@ export const NAV: readonly NavEntry[] = [
 
 /**
  * Nav ids key the sidebar's React Aria collection (group AND item ids share one key
- * space), the Refine resources and the planned-module catalogue. A duplicate — a group
+ * space) and the Refine resources. A duplicate — a group
  * "teams" beside an item "teams" — crashed the sidebar once; this fails fast instead.
  */
 export function assertUniqueNavIds(nav: readonly NavEntry[]): void {

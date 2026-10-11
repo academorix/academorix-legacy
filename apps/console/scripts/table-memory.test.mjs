@@ -5,6 +5,9 @@ import { test } from "node:test";
 
 import {
   moveColumn,
+  pageRange,
+  pageWindow,
+  reorderColumn,
   orderColumns,
   sanitizeMemory,
   saveView,
@@ -45,4 +48,25 @@ test("saving a view with an existing name replaces it, newest first", () => {
     saveView([a, b], a2).map((v) => v.id),
     ["3", "2"],
   );
+});
+
+test("page window: 1 2 3 4 … 20, and the same from the end", () => {
+  assert.deepEqual(pageWindow(1, 20), [1, 2, 3, 4, "gap", 20]);
+  assert.deepEqual(pageWindow(10, 20), [1, "gap", 9, 10, 11, "gap", 20]);
+  assert.deepEqual(pageWindow(20, 20), [1, "gap", 17, 18, 19, 20]);
+  assert.deepEqual(pageWindow(1, 3), [1, 2, 3]);
+  assert.deepEqual(pageWindow(1, 1), [1]);
+});
+
+test("showing x–y of n", () => {
+  assert.deepEqual(pageRange(2, 20, 238), { from: 21, to: 40 });
+  assert.deepEqual(pageRange(12, 20, 238), { from: 221, to: 238 });
+  assert.deepEqual(pageRange(1, 20, 0), { from: 0, to: 0 });
+});
+
+test("drag reorder and renames", () => {
+  assert.deepEqual(reorderColumn(["a", "b", "c", "d"], "a", "c"), ["b", "c", "a", "d"]);
+  assert.deepEqual(reorderColumn(["a", "b", "c"], "c", "a"), ["c", "a", "b"]);
+  assert.deepEqual(reorderColumn(["a", "b"], "a", "zz"), ["a", "b"]);
+  assert.deepEqual(sanitizeMemory({ names: { a: "  Nom ", b: "", c: 3 } }).names, { a: "Nom" });
 });

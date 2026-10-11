@@ -29,6 +29,10 @@ an approval never exists without its accrual reaching the ledger, and a retry ne
 | `approvePayRun`                             | PUT         | `/finance/pay-runs/:id/approve`     | payroll.approve; never the preparer                                            |
 | `exportPayRun`                              | POST        | `/finance/pay-runs/:id/export`      | payroll.export; bank CSV or UAE WPS SIF (the only place full bank data leaves; never stored) |
 | `markPayRunPaid`                            | PUT         | `/finance/pay-runs/:id/paid`        | payroll.export; after export                                                   |
+| `staffFile`                                 | GET         | `/finance/staff/:staffId/file`      | structure.view or payroll.view; HR documents, benefits, pay, payslips (payroll.view), expenses (expenses.view), experience + achievements |
+| `saveStaffDocument` / `saveStaffBenefit`    | POST        | `/finance/staff/:staffId/{documents,benefits}` | payroll.manage; number kept as last 4; scan = caller's clean `staff_document` upload |
+| `saveStaffExperience` / `saveStaffAchievement` | POST     | `/finance/staff/:staffId/{experience,achievements}` | structure.edit; no future dates                                  |
+| `archiveStaffFileEntry`                     | PUT         | `/finance/staff/:staffId/file/:section/:entryId/archive` | as the section's write; archive, never delete; a repeat is a no-op |
 | `pnl`                                       | GET         | `/finance/pnl`                      | reports.finance or finance.manage; from `commerce.ledgerTransactions`          |
 | `deliverPending`                            | POST        | `/internal/finance/deliver`         | internal (cron)                                                                |
 
@@ -36,13 +40,21 @@ an approval never exists without its accrual reaching the ledger, and a retry ne
 request from `tenancy.context` (branches, reporting currency), `tenancy.staffDirectory` (staff
 names / titles) and `identity.contacts` (user names) — read-only, degrading to ids / "Unknown".
 
+**Staff file (spec 056 §13, Staff 360 / Coach 360).** `staff-file.ts` keeps the HR file next to
+pay (D13: benefits are payroll scope): `staff_documents` (passport, visa, CV, contract … with
+expiry; the scan is a private `staff_document` file attached to the staff member, readable with
+payroll.view), `staff_experience`, `staff_benefits` (insurance, flights, leave … with yearly value
+and renewal) and `staff_achievements` (achievements + milestones). Academy-level, keyed by the staff
+id (tenancy owns the staff record), RLS ENABLE + FORCE, archived never deleted. A staff member is
+known when tenancy's directory lists them or finance already pays them.
+
 **Delivered sessions.** `preparePayRun` reads the period's sessions from
 `scheduling.sessionsBetween` (sessions listing the coach; first coach = head, others assistant)
 and takes a submitted / confirmed register (`attendance-submitted`, kept in `registers`) as
 evidence, through the domain's `deliveredSessions`.
 
 Events: subscribes `attendance-submitted`; publishes `audit-recorded` (`expense.*`, `vendor.saved`,
-`pay_profile.saved`, `pay_run.*`, `settings.updated`). Crons: `finance-deliver` (5 min).
+`pay_profile.saved`, `pay_run.*`, `settings.updated`, `staff_record.saved` / `staff_record.archived`). Crons: `finance-deliver` (5 min).
 Secrets: none.
 
 ## Finance overview (OPS, 2026-10-03) — `overview.ts`

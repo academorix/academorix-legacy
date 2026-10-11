@@ -1,3 +1,4 @@
+import { ResourceKpis } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 import { newIdempotencyKey, type CaseView } from "@academorix/api";
 import {
@@ -291,6 +292,39 @@ export function CasesView() {
         }}
         status="live"
         title={t("console.commerce.cases.title")}
+      />
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.commerce.cases.kpi.total"), value: (r) => r.length },
+          {
+            id: "open",
+            label: t("console.commerce.cases.kpi.open"),
+            value: (r) => r.filter((x) => x.status === "open" || x.status === "in_progress").length,
+          },
+          {
+            id: "overdue",
+            label: t("console.commerce.cases.kpi.overdue"),
+            warn: "danger",
+            value: (r) =>
+              r.filter(
+                (x) =>
+                  (x.status === "open" || x.status === "in_progress") &&
+                  new Date(x.slaDueAt).getTime() < Date.now(),
+              ).length,
+          },
+          {
+            id: "awaitingFamily",
+            label: t("console.commerce.cases.kpi.awaitingFamily"),
+            value: (r) => r.filter((x) => x.status === "awaiting_family").length,
+          },
+          {
+            id: "resolved",
+            label: t("console.commerce.cases.kpi.resolved"),
+            value: (r) => r.filter((x) => x.status === "resolved" || x.status === "closed").length,
+          },
+        ]}
+        label={t("console.commerce.cases.kpi.label")}
+        rows={cases.rows}
       />
       <ResourceTable
         ariaLabel={t("console.commerce.cases.title")}

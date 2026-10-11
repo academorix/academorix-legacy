@@ -1,5 +1,7 @@
 import { Service } from "encore.dev/service";
 
+import { humanOnly } from "../lib/read-only";
+
 /**
  * studio-sync — Live Boards (spec 047 Phase 2): Coach Studio boards edited together as a Yjs
  * document over `/studio/sync/:boardId` (`streamInOut`), with remote cursors. Studio owns the
@@ -7,4 +9,4 @@ import { Service } from "encore.dev/service";
  * live copy per instance, fans updates out through `studio-sync-fanout`, and persists through
  * studio's internal endpoints. Online-only document collaboration — not an offline sync engine.
  */
-export default new Service("studio-sync");
+export default new Service("studio-sync", { middlewares: [humanOnly] });

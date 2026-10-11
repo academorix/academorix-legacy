@@ -7,6 +7,7 @@ import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { Link } from "react-router";
 
+import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { formatDate, formatShortDate, formatTime } from "../format";
@@ -311,60 +312,57 @@ function PlayersCard({
           {t("console.development.footbar.settings.noPlayersBody")}
         </EmptyNote>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <caption className="sr-only">
-              {t("console.development.footbar.settings.playersCaption")}
-            </caption>
-            <thead>
-              <tr className="type-label text-muted">
-                <th className="px-4 py-2 text-start font-semibold sm:px-5" scope="col">
-                  {t("console.development.footbar.settings.colPlayer")}
-                </th>
-                <th className="px-2 py-2 text-start font-semibold" scope="col">
-                  {t("console.development.footbar.settings.colStatus")}
-                </th>
-                <th className="px-2 py-2 text-start font-semibold" scope="col">
-                  {t("console.development.footbar.settings.colLastSync")}
-                </th>
-                <th className="px-4 py-2 text-end font-semibold sm:px-5" scope="col">
-                  {t("console.development.footbar.settings.colSessions")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {connections.map((c) => (
-                <tr key={c.athleteId} className="border-t border-separator align-top">
-                  <th className="px-4 py-2.5 text-start font-normal sm:px-5" scope="row">
-                    <Link
-                      className="font-medium underline-offset-4 hover:underline"
-                      to={`/athletes/${c.athleteId}`}
-                    >
-                      {c.athleteName}
-                    </Link>
-                    <span className="type-small block text-muted">
-                      {c.teamName ?? t("console.development.footbar.settings.noTeam")}
+        <SummaryTable
+          caption={t("console.development.footbar.settings.playersCaption")}
+          columns={[
+            {
+              id: "player",
+              header: t("console.development.footbar.settings.colPlayer"),
+              cell: (c) => (
+                <>
+                  <Link
+                    className="font-medium underline-offset-4 hover:underline"
+                    to={`/people/athletes/${c.athleteId}`}
+                  >
+                    {c.athleteName}
+                  </Link>
+                  <span className="type-small block text-muted">
+                    {c.teamName ?? t("console.development.footbar.settings.noTeam")}
+                  </span>
+                </>
+              ),
+            },
+            {
+              id: "status",
+              header: t("console.development.footbar.settings.colStatus"),
+              cell: (c) => (
+                <>
+                  <ConnectionChip status={c.status} />
+                  {c.statusReason && c.status !== "connected" ? (
+                    <span className="type-small mt-1 block max-w-56 text-muted">
+                      {c.statusReason}
                     </span>
-                  </th>
-                  <td className="px-2 py-2.5">
-                    <ConnectionChip status={c.status} />
-                    {c.statusReason && c.status !== "connected" ? (
-                      <span className="type-small mt-1 block max-w-56 text-muted">
-                        {c.statusReason}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="px-2 py-2.5 text-muted tabular-nums">
-                    {c.lastSyncAt
-                      ? `${formatShortDate(c.lastSyncAt)} ${formatTime(c.lastSyncAt)}`
-                      : "—"}
-                  </td>
-                  <td className="px-4 py-2.5 text-end tabular-nums sm:px-5">{c.sessions}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  ) : null}
+                </>
+              ),
+            },
+            {
+              id: "lastSync",
+              header: t("console.development.footbar.settings.colLastSync"),
+              cell: (c) =>
+                c.lastSyncAt ? `${formatShortDate(c.lastSyncAt)} ${formatTime(c.lastSyncAt)}` : "—",
+            },
+            {
+              id: "sessions",
+              header: t("console.development.footbar.settings.colSessions"),
+              align: "end",
+              cell: (c) => c.sessions,
+            },
+          ]}
+          getRowId={(c) => c.athleteId}
+          minWidth={520}
+          rows={connections}
+        />
       )}
     </SettingsCard>
   );

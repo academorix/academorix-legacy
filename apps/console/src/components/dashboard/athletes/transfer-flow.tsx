@@ -24,7 +24,7 @@ import { StepNote, today } from "./register-flow";
 import { FromTo } from "../from-to";
 
 /*
- * M2 "Transfer" — focus tier, nested over the profile (/athletes/:id/transfer?enrollment=…):
+ * M2 "Transfer" — focus tier, nested over the profile (/people/athletes/:id/transfer?enrollment=…):
  *   From → To (team or branch, effective date) → What carries over → Approval → Review
  * `adminTransferPreview` gives the kind, the carry-over defaults (branch moves leave
  * per-branch skill data behind, D1), eligibility at the target and any blocker. Every
@@ -177,7 +177,7 @@ function buildTransferFlow(t: Translate<AcademorixMessageKey>) {
   return defineCreateFlow<TransferValues, TransferData>({
     id: "m2.transfer",
     resource: "transfers",
-    tier: "focus",
+    tier: "drawer",
     module: "M2",
     title: t("console.athletes.transfer.title"),
     submitLabel: t("console.athletes.enrollments.requestTransfer"),
@@ -368,6 +368,7 @@ export function TransferRoute() {
       data={data}
       draftScope={id}
       flow={flow}
+      size="md"
       subtitle={detail.data ? fullName(detail.data.athlete) : undefined}
       onSubmit={async (v) => {
         const t = await request.mutateAsync({

@@ -367,6 +367,8 @@ export const useSetGuardianPreferences = () => useWrite("setGuardianPreferences"
 export const useAddDocument = () => useWrite("addDocument", ATHLETE_ROOTS);
 export const useUpdateDocument = () => useWrite("updateDocument", ATHLETE_ROOTS);
 export const useVerifyDocument = () => useWrite("verifyDocument", ATHLETE_ROOTS);
+export const useArchiveDocument = () => useWrite("archiveDocument", ATHLETE_ROOTS);
+export const useDeleteDocument = () => useWrite("deleteDocument", ATHLETE_ROOTS);
 export const useEnrollAthlete = () => useWrite("enrollAthlete", PLACEMENT_ROOTS);
 export const useEndEnrollment = () => useWrite("endEnrollment", PLACEMENT_ROOTS);
 export const useRequestTransfer = () => useWrite("requestTransfer", ATHLETE_ROOTS);
@@ -431,6 +433,7 @@ export * from "./marketing";
 
 // --- share links (public, expiring snapshots of a card / award / goal) ------------------
 export * from "./shares";
+export * from "./activity";
 export * from "./competition";
 export * from "./messaging";
 export * from "./documents";
@@ -452,8 +455,11 @@ export * from "./config";
 
 // Settings framework (spec 049): effective values per scope, save / reset, the scope switcher.
 export * from "./settings-fw";
+export * from "./academy-admin";
+export * from "./tours-device";
 export * from "./theming";
 export * from "./onboarding";
 
 // Identity (account deletion)
 export * from "./identity";
+export * from "./tours";

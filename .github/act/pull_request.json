@@ -1,0 +1,8 @@
+{
+  "pull_request": {
+    "number": 0,
+    "title": "local act run",
+    "head": { "ref": "ci/local-act" },
+    "base": { "ref": "main" }
+  }
+}

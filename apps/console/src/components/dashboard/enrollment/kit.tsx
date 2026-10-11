@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/components/dashboard/format";
 import type { OfferView, RegistrationView } from "@academorix/api";
 import {
   LEAD_SOURCE_LABELS,
@@ -145,8 +146,7 @@ export function Countdown({
   );
 }
 
-export const formatDateTime = (iso: string) =>
-  new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+export { formatDateTime };
 
 export const sourceLabel = (s: keyof typeof LEAD_SOURCE_LABELS) => LEAD_SOURCE_LABELS[s];
 

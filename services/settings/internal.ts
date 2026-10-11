@@ -1,11 +1,19 @@
-import { fromPublicId, newPublicId, uuidv7, withGlobal, withTenant } from "@academorix/db";
-import { checkValue, resolveKey } from "@academorix/settings";
+import {
+  fromPublicId,
+  newPublicId,
+  toPublicId,
+  uuidv7,
+  withGlobal,
+  withTenant,
+} from "@academorix/db";
+import { checkValue } from "@academorix/settings";
 import { api, APIError } from "encore.dev/api";
 
+import type { AuthData } from "../lib/auth-data";
 import { caller, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { publishChanged } from "./audit-publish";
-import { layerOf, parseSelector, type ValueRow } from "./chain";
+import { parseSelector } from "./chain";
 import { getOrm } from "./orm";
 import { effectiveSet } from "./read";
 import { definitionOf } from "./registry";
@@ -27,62 +35,71 @@ export const effectiveInternal = api(
 );
 
 export interface TenantValuesRequest {
-  /** ten_… — at most 50 (one account's academies). */
+  /** ten_… — at most 50 per call. */
   tenantIds: string[];
-  /** Public, tenant-scoped, ungated keys only. */
+  /** Public keys only (never pii or secret). */
   keys: string[];
 }
 
-export interface TenantValuesWire {
-  tenantId: string;
-  entries: { key: string; value: unknown }[];
+export interface TenantValuesResponse {
+  tenants: { tenantId: string; values: Record<string, unknown> }[];
 }
 
 /**
- * Academy-scope Effective Values of a few public keys for several academies at once (spec 049
- * Req 11; spec 044 Req 5.8 / 7.5): identity needs the strictest password minimum / shortest
- * session across an account's memberships, at sign-in and password-set time, where no tenant
- * AuthData exists. Values only (platform → tenant), never pii or secret keys, never a node or
- * user layer. Each academy's rows are read inside its own `withTenant` (RLS).
+ * The academy-scope Effective Values of public keys for several academies, for work that runs
+ * outside a member's request: identity applying each academy's security policy to a person who
+ * belongs to several, and system jobs (crons) of the module that declared the key. The tenant
+ * ids come from the calling service (its own memberships or tenant rows), never from a client;
+ * pii and secret keys are refused here.
  */
-export const tenantValuesInternal = api(
+export const tenantValues = api(
   { expose: false, method: "POST", path: "/internal/settings/tenant-values" },
-  async (req: TenantValuesRequest): Promise<{ tenants: TenantValuesWire[] }> =>
+  async (req: TenantValuesRequest): Promise<TenantValuesResponse> =>
     guard(async () => {
-      if (req.tenantIds.length > 50) throw APIError.invalidArgument("50 tenants per call at most");
+      if (req.tenantIds.length > 50)
+        throw APIError.invalidArgument("50 academies per call at most");
       const defs = req.keys.map(definitionOf);
-      for (const def of defs)
-        if (def.sensitivity !== "public" || !def.scopes.includes("tenant") || def.planGate)
-          throw APIError.invalidArgument(`${def.key} is not readable across academies`);
-      const orm = await getOrm();
-      const platform = layerOf(
-        "platform",
-        null,
-        await withGlobal(orm, (em) =>
-          em.execute<ValueRow[]>(
-            `SELECT key, value, enforced, cleared, version, seq FROM platform_values WHERE key = ANY(?::text[])`,
-            [`{${req.keys.join(",")}}`],
-          ),
-        ),
-      );
-      const tenants: TenantValuesWire[] = [];
+      for (const d of defs)
+        if (d.sensitivity !== "public")
+          throw APIError.invalidArgument(`${d.key} is not a public setting`);
+      const tenants: TenantValuesResponse["tenants"] = [];
       for (const tenantId of new Set(req.tenantIds)) {
-        const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
-          em.execute<ValueRow[]>(
-            `SELECT key, value, enforced, cleared, version, seq FROM scope_values
-             WHERE tenant_id = ?::uuid AND scope_kind = 'tenant' AND key = ANY(?::text[])`,
-            [fromPublicId("tenant", tenantId), `{${req.keys.join(",")}}`],
-          ),
-        );
-        const layers = [platform, layerOf("tenant", null, rows)];
+        // Server-built reader for one academy's tenant scope: no grants, no user values.
+        const set = await effectiveSet(systemReader(tenantId), { scope: "tenant" });
+        const byKey = new Map(set.entries.map((e) => [e.key, e.value]));
         tenants.push({
           tenantId,
-          entries: defs.map((def) => ({ key: def.key, value: resolveKey(def, layers).value })),
+          values: Object.fromEntries(defs.map((d) => [d.key, byKey.get(d.key) ?? d.default])),
         });
       }
       return { tenants };
     }),
 );
+
+const SYSTEM_READER = "00000000-0000-7000-8000-000000000000";
+
+/**
+ * NOT a person: a synthetic caller (fixed all-zero user id, no grants, no session) built only
+ * to run the academy-scope read for `tenantValues`. `method: "bearer"` is there because
+ * AuthData has no system method; it never leaves this function — never pass it to audit,
+ * authz or any client call, and never treat SYSTEM_READER as a real user.
+ */
+function systemReader(tenantId: string): AuthData {
+  fromPublicId("tenant", tenantId); // a malformed id answers invalid_argument
+  return {
+    userID: toPublicId("user", SYSTEM_READER),
+    displayName: "system",
+    personID: null,
+    method: "bearer",
+    sessionID: null,
+    tenantID: tenantId,
+    activeScopePath: null,
+    grants: [],
+    grantedPaths: [],
+    permissions: [],
+    grantsVersion: 0,
+  };
+}
 
 interface ReadSecretRequest {
   /** The calling service — must be the module that declared the key. */

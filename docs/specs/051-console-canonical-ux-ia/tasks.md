@@ -51,7 +51,7 @@ fixtures, and the [checklist](checklist.md) passed for every changed screen.
 Per domain, run plan §102 (IA → routes → contracts → permissions → list → filters → detail →
 drawer → activity → documents → bulk → import/export → reports → states → mobile → dark → tests).
 
-- [ ] 2.1 Canonical routes per domain with legacy redirects (D1): `academy/*`, `people/*`, `teams/*`, `enrollment/*`, `schedule/*`, `attendance/*`; e2e + email deep links updated. — Claude design, GLM per domain
+- [x] 2.1 Canonical routes per domain with legacy redirects (D1): `academy/*`, `people/*`, `teams/*`, `enrollment/*`, `schedule/*`, `attendance/*`; e2e + email deep links updated. — Claude design, GLM per domain
 - [~] 2.2 Migrate the 14 hand-built `Table` files to `ResourceTable` or `SummaryTable` (D16). — GLM, `docs/briefs/051/2.2-tables-{1..7}.md` (loop wave 3)
 - [~] 2.3 `toast` → `notify` codemod (95 files); the ratchet shrinks as each file moves. — GLM, `docs/briefs/051/2.3-notify-{1..6}.md` (loop wave 2)
 - [ ] 2.4 Global entity search: read model + `search.query` endpoint (athletes, guardians, staff, teams, invoices) honouring grants; ⌘K "Search" group. — Claude (service-builder) + test-engineer isolation test

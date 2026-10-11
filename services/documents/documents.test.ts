@@ -190,6 +190,36 @@ describe("review queue", () => {
     expect(all.filter((x) => x.remindersSent.includes(14))).toHaveLength(first.documents);
   });
 
+  it("archived records leave the queue; deleted ones are gone (people.document-changed)", async () => {
+    const msg = (state: "archived" | "deleted") => ({
+      version: 1 as const,
+      dedupeKey: `${state}:${w.documentId}`,
+      tenantId: w.W.tenantId,
+      scopePath: w.W.teams.u10.scopePath,
+      documentId: w.documentId,
+      state,
+      athleteId: w.athleteId,
+      athleteName: "Verified Kid",
+      type: "passport",
+      label: null,
+      expiresOn: null,
+      uploadedByName: "Hessa Desk",
+      uploadedAt: new Date().toISOString(),
+      occurredAt: new Date().toISOString(),
+    });
+    const ids = async () =>
+      (await documents.documentQueue({}, { authData: w.W.frontDesk })).rows.map((r) => r.id);
+    expect(await ids()).toContain(w.documentId);
+    await onDocumentChanged(msg("archived"));
+    expect(await ids()).not.toContain(w.documentId);
+    await onDocumentChanged(msg("deleted"));
+    expect(await ids()).not.toContain(w.documentId);
+    const all = await withTenant(await getOrm(), w.W.owner, (em) =>
+      em.find(DocRow, { id: w.documentId as never }),
+    );
+    expect(all).toHaveLength(0);
+  });
+
   it("verification happens in people (M2); a verified record can't then be rejected here", async () => {
     await people.verifyDocument(
       { idempotencyKey: idem(), documentId: w.documentId },

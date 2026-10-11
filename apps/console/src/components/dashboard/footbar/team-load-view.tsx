@@ -5,14 +5,15 @@ import { WEARABLE_PROVIDERS, type Id } from "@academorix/domain";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { formatShortDate } from "../format";
 import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { WeeklyMiniBars } from "./charts";
 import { ConnectionChip } from "./chips";
-import { formatDistance, formatSpeed } from "./units";
-import { EntityCombobox } from "../pickers";
+import { useUnitFormat } from "./use-units";
+import { TeamCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
 
 /*
@@ -32,7 +33,13 @@ export function TeamLoadView() {
     () =>
       (teams.data ?? [])
         .filter((x) => x.team.status === "active" && PROVIDER.sports.includes(x.team.sportKey))
-        .map((x) => ({ id: x.team.id, label: x.team.name, branch: x.branchName })),
+        .map((x) => ({
+          id: x.team.id,
+          name: x.team.name,
+          sportKey: x.team.sportKey,
+          ageGroup: x.team.ageGroup,
+          group: x.branchName,
+        })),
     [teams.data],
   );
   const [teamId, setTeamId] = useState<Id<"team"> | null>(null);
@@ -52,13 +59,13 @@ export function TeamLoadView() {
         title={t("console.development.footbar.teamLoad.title")}
       />
       <div className="flex flex-wrap items-end gap-4">
-        <EntityCombobox
+        <TeamCombobox
           className="w-full sm:w-64"
           clearable={false}
           isDisabled={!options.length}
           isLoading={teams.isPending}
           label={t("console.development.footbar.teamLoad.team")}
-          options={options.map((o) => ({ id: o.id, label: o.label, group: o.branch }))}
+          teams={options}
           placeholder={
             teams.isPending
               ? t("console.development.footbar.teamLoad.loadingTeams")
@@ -109,6 +116,7 @@ export function TeamLoadView() {
 }
 
 function LoadTable({ report: r }: { report: TeamLoadReport }) {
+  const { formatDistance, formatSpeed } = useUnitFormat();
   const rows = useMemo(
     () =>
       [...r.rows].sort(
@@ -141,79 +149,74 @@ function LoadTable({ report: r }: { report: TeamLoadReport }) {
       {rows.length === 0 ? (
         <EmptyNote title={t("console.development.footbar.teamLoad.noPlayers")} />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
-            <caption className="sr-only">
-              {t("console.development.footbar.teamLoad.caption", {
-                team: r.teamName,
-                weeks: r.weeks,
-              })}
-            </caption>
-            <thead>
-              <tr className="type-label border-t border-separator text-muted">
-                <th className="px-4 py-2 text-start font-semibold" scope="col">
-                  {t("console.development.footbar.teamLoad.colPlayer")}
-                </th>
-                <th className="px-2 py-2 text-end font-semibold" scope="col">
-                  {t("console.development.footbar.teamLoad.colSessions")}
-                </th>
-                <th className="px-2 py-2 text-end font-semibold" scope="col">
-                  {t("console.development.footbar.teamLoad.colDistance")}
-                </th>
-                <th className="px-2 py-2 text-end font-semibold" scope="col">
-                  HSR+
-                </th>
-                <th className="px-2 py-2 text-end font-semibold" scope="col">
-                  {t("console.development.footbar.teamLoad.colSprints")}
-                </th>
-                <th className="px-2 py-2 text-end font-semibold" scope="col">
-                  {t("console.development.footbar.teamLoad.colMaxSpeed")}
-                </th>
-                <th className="px-4 py-2 text-start font-semibold" scope="col">
-                  {t("console.development.footbar.teamLoad.colWeekly")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((p) => {
-                const none = p.sessions === 0;
-                return (
-                  <tr key={p.athleteId} className="border-t border-separator">
-                    <th className="px-4 py-2.5 text-start font-normal" scope="row">
-                      <Link
-                        className="font-medium underline-offset-4 hover:underline"
-                        to={`/athletes/${p.athleteId}`}
-                      >
-                        {p.athleteName}
-                      </Link>
-                      <span className="mt-1 block">
-                        <ConnectionChip status={p.connection} />
-                      </span>
-                    </th>
-                    <td className="px-2 py-2.5 text-end tabular-nums">{p.sessions}</td>
-                    <td className="px-2 py-2.5 text-end tabular-nums">
-                      {none ? "—" : formatDistance(p.distanceM)}
-                    </td>
-                    <td className="px-2 py-2.5 text-end tabular-nums">
-                      {none ? "—" : formatDistance(p.hsrPlusM)}
-                    </td>
-                    <td className="px-2 py-2.5 text-end tabular-nums">{none ? "—" : p.sprints}</td>
-                    <td className="px-2 py-2.5 text-end tabular-nums">
-                      {formatSpeed(p.maxSprintSpeedMps)}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {none ? (
-                        <span className="text-muted">—</span>
-                      ) : (
-                        <WeeklyMiniBars weeks={p.weekly} />
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <SummaryTable
+          caption={t("console.development.footbar.teamLoad.caption", {
+            team: r.teamName,
+            weeks: r.weeks,
+          })}
+          columns={[
+            {
+              id: "player",
+              header: t("console.development.footbar.teamLoad.colPlayer"),
+              cell: (p) => (
+                <>
+                  <Link
+                    className="font-medium underline-offset-4 hover:underline"
+                    to={`/people/athletes/${p.athleteId}`}
+                  >
+                    {p.athleteName}
+                  </Link>
+                  <span className="mt-1 block">
+                    <ConnectionChip status={p.connection} />
+                  </span>
+                </>
+              ),
+            },
+            {
+              id: "sessions",
+              header: t("console.development.footbar.teamLoad.colSessions"),
+              align: "end",
+              cell: (p) => p.sessions,
+            },
+            {
+              id: "distance",
+              header: t("console.development.footbar.teamLoad.colDistance"),
+              align: "end",
+              cell: (p) => (p.sessions === 0 ? "—" : formatDistance(p.distanceM)),
+            },
+            {
+              id: "hsr",
+              header: "HSR+",
+              align: "end",
+              cell: (p) => (p.sessions === 0 ? "—" : formatDistance(p.hsrPlusM)),
+            },
+            {
+              id: "sprints",
+              header: t("console.development.footbar.teamLoad.colSprints"),
+              align: "end",
+              cell: (p) => (p.sessions === 0 ? "—" : p.sprints),
+            },
+            {
+              id: "maxSpeed",
+              header: t("console.development.footbar.teamLoad.colMaxSpeed"),
+              align: "end",
+              cell: (p) => formatSpeed(p.maxSprintSpeedMps),
+            },
+            {
+              id: "weekly",
+              header: t("console.development.footbar.teamLoad.colWeekly"),
+              cell: (p) =>
+                p.sessions === 0 ? (
+                  <span className="text-muted">—</span>
+                ) : (
+                  <WeeklyMiniBars weeks={p.weekly} />
+                ),
+            },
+          ]}
+          getRowId={(p) => p.athleteId}
+          minWidth={760}
+          rows={rows}
+        />
       )}
     </Panel>
   );

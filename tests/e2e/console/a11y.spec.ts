@@ -14,9 +14,9 @@ const REPORT_ONLY = process.env.A11Y_FAIL_ON_VIOLATION !== "1";
 
 const pages: { path: string; heading: string | RegExp; persona?: "owner" | "frontDesk" }[] = [
   { path: "/", heading: "Overview" },
-  { path: "/athletes", heading: "Athletes" },
-  { path: "/athletes/new", heading: "Athletes" },
-  { path: "/schedule", heading: "Schedule" },
+  { path: "/people/athletes", heading: "Athletes" },
+  { path: "/people/athletes/new", heading: "Athletes" },
+  { path: "/schedule/calendar", heading: "Schedule" },
   { path: "/finance", heading: "Invoices" },
   { path: "/refunds", heading: "Refunds" },
   { path: "/wallets", heading: "Wallets" },

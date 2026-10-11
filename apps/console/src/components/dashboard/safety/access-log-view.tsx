@@ -7,7 +7,6 @@ import { useT } from "@/lib/i18n";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ALL } from "../filters";
-import { ROLE_LABEL } from "../workspace/labels";
 import { formatWhen, useSafetyLabels } from "./kit";
 
 /*
@@ -50,7 +49,7 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<AdminAcc
       <span>
         <span className="block font-semibold">{r.actorName}</span>
         <span className="type-small block text-muted">
-          {ROLE_LABEL[r.actorRole] ?? r.actorRole.replace(/_/g, " ")}
+          {t.dynamic(`console.shell.role.${r.actorRole}`, r.actorRole.replace(/_/g, " "))}
         </span>
       </span>
     ),

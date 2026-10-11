@@ -50,6 +50,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
+import { useAllowed } from "../athletes/use-allowed";
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { ResourceColumn, ResourceTable, useResource } from "../crud";
 import type { FormField, FormValues } from "../crud/types";
@@ -108,10 +109,11 @@ export function PathwaysView() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "scouting" ? "scouting" : "pathways";
   const navigate = useNavigate();
+  const canScout = useAllowed("scouting", "create");
   return (
     <PageShell
       actions={
-        tab === "scouting" ? (
+        tab === "scouting" && canScout ? (
           <Button onPress={() => void navigate("prospects/new")}>
             <Plus aria-hidden className="size-4" />
             {t("console.development.pathways.addProspect")}
@@ -332,9 +334,9 @@ function CandidateRow({
               <Chip size="sm" variant="soft">
                 <Chip.Label>{t("console.development.pathways.transferOpen")}</Chip.Label>
               </Chip>
-            ) : (
+            ) : canPromote ? (
               <Button
-                isDisabled={!canPromote || noTeam}
+                isDisabled={noTeam}
                 size="sm"
                 variant="secondary"
                 onPress={() => void navigate(`${pathwayId}/promote/${c.athleteId}`)}
@@ -343,7 +345,7 @@ function CandidateRow({
                   ? t("console.development.pathways.noTeamNext")
                   : t("console.development.pathways.promote")}
               </Button>
-            )}
+            ) : null}
           </div>
         </div>
       </Card>

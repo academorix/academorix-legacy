@@ -25,7 +25,8 @@ import { DataExportBody, RetentionRows } from "./privacy-cards";
 type F = FormField<FormValues>;
 
 export interface SpecContext {
-  structure: AdminStructure;
+  /** Null for a caller without `structure.view` (front desk, coach, medical). */
+  structure: AdminStructure | null;
   /** The active academy's workspace slug (from the session), when known. */
   slug: string | null;
   scope: SettingsScope | null;
@@ -133,9 +134,9 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
       title: t("console.settings.specs.profile.title"),
       description: t("console.settings.specs.profile.description"),
       defaults: ({ structure }) => ({
-        name: structure.tenant.name,
-        businessType: structure.tenant.businessType,
-        reportingCurrency: structure.tenant.reportingCurrency,
+        name: structure?.tenant.name ?? null,
+        businessType: structure?.tenant.businessType ?? null,
+        reportingCurrency: structure?.tenant.reportingCurrency ?? null,
       }),
       cards: [
         {
@@ -574,7 +575,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           id: "venues",
           title: t("console.settings.specs.locations.venuesTitle"),
           rows: ({ structure, scope }) =>
-            structure.organizations
+            (structure?.organizations ?? [])
               .flatMap((o) => o.branches)
               .filter((b) =>
                 !scope
@@ -659,7 +660,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               value: () =>
                 [
                   ...new Set(
-                    structure.organizations.flatMap((o) =>
+                    (structure?.organizations ?? []).flatMap((o) =>
                       o.branches.flatMap((b) => b.branch.sports),
                     ),
                   ),

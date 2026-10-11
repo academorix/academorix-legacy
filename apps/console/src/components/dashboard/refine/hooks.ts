@@ -65,11 +65,13 @@ export function useConsoleList<T extends BaseRecord>(resource: string, filters: 
   };
 }
 
-export function useStructure(): QueryView<AdminStructure> {
+/** `enabled: false` for a caller without `structure.view` — the server would answer 403. */
+export function useStructure(enabled = true): QueryView<AdminStructure> {
   const { query, result } = useCustom<AdminStructure & BaseRecord>({
     url: "admin/structure",
     method: "get",
     errorNotification: false,
+    queryOptions: { enabled },
   });
   return view(query, query.data ? (result.data as AdminStructure) : undefined);
 }

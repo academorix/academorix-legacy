@@ -14,7 +14,7 @@ import { useNavigate } from "react-router";
 import { useAssistant } from "@/components/dashboard/assistant";
 import { MODULES, NAV, NAV_ITEMS, type NavItem } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
-import { SETTINGS_ITEMS, settingsItemAllowed } from "@/components/dashboard/settings/registry";
+import { SETTINGS_ITEMS } from "@/components/dashboard/settings/registry";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { useLabel, useT } from "@/lib/i18n";
@@ -47,9 +47,8 @@ export function useBuiltInCommands({
   const label = useLabel();
   const canOpen = useCanOpen();
   const assistant = useAssistant();
-  const { me, signOut } = useConsoleSession();
+  const { signOut } = useConsoleSession();
   const { resolvedTheme, setTheme, modeLocked } = useTheme();
-  const role = me?.consoleRole ?? null;
 
   return useMemo(() => {
     const out: Command[] = [];
@@ -103,7 +102,7 @@ export function useBuiltInCommands({
     }
 
     for (const i of SETTINGS_ITEMS) {
-      if (!canOpen(`/settings/${i.id}`) || !settingsItemAllowed(i, role)) continue;
+      if (!canOpen(`/settings/${i.id}`)) continue;
       const title = label("settings.item", i.id, i.label);
       out.push({
         id: `settings.${i.id}`,
@@ -187,7 +186,6 @@ export function useBuiltInCommands({
     resolvedTheme,
     setTheme,
     modeLocked,
-    role,
     onOpenPreferences,
     onOpenShortcuts,
     onToggleSidebar,

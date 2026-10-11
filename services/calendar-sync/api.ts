@@ -483,36 +483,10 @@ export async function disconnectCore(
   return wire(done);
 }
 
-// --- the staff read model (fed by the staff owner) -------------------------------------------------------
-
-/** Internal: replace which staff records a user is (people / HR own the mapping). */
-export const syncStaffLinks = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/calendar-sync/staff-links" },
-  async (req: { userId: string; staffIds: string[] }): Promise<{ links: number }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      fromPublicId("user", req.userId);
-      for (const s of req.staffIds) fromPublicId("staff", s);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        await em.nativeDelete(StaffLinkRow, { userId: req.userId as never });
-        const now = new Date();
-        for (const staffId of new Set(req.staffIds))
-          em.create(StaffLinkRow, {
-            userId: req.userId as never,
-            staffId: staffId as never,
-            tenantId: a.tenantID as never,
-            updatedAt: now,
-          });
-        await em.flush();
-        return { links: new Set(req.staffIds).size };
-      });
-    }),
-);
+// --- the staff read model (fed by `tenancy.staff-changed`) -------------------------------------------------------
 
 /**
- * `tenancy.staff-changed` → the user ↔ staff link (replaces callers of `syncStaffLinks`, kept
- * for tests / the dev seed). A staff record belongs to one login; `left` drops its link.
+ * `tenancy.staff-changed` → the user ↔ staff link. A staff record belongs to one login; `left` drops its link.
  */
 export async function onStaffChanged(msg: StaffChangedV1): Promise<void> {
   if (msg.version !== 1) return;

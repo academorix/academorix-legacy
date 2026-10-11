@@ -63,7 +63,7 @@ export const PushedEventRow = defineEntity({
   },
 });
 
-/** Read model: which staff records a user is (fed by the staff owner through `syncStaffLinks`). */
+/** Read model: which staff records a user is (fed by `tenancy.staff-changed`). */
 export const StaffLinkRow = defineEntity({
   name: "StaffLinkRow",
   tableName: "staff_links",

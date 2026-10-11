@@ -29,6 +29,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
+import { useHolds } from "@/lib/access";
 import { ResourceColumn, ResourceTable, useResource } from "../crud";
 import type { FormField, FormValues } from "../crud/types";
 import {
@@ -103,6 +104,9 @@ export function AwardsView() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "templates" ? "templates" : "issued";
   const navigate = useNavigate();
+  const holds = useHolds();
+  const canIssue = holds("awards.issue");
+  const canTemplate = holds("awards.manage");
   const awards = useAwards();
   const templates = useAwardTemplates();
   const [q, setQ] = useState("");
@@ -115,16 +119,18 @@ export function AwardsView() {
     <PageShell
       actions={
         tab === "templates" ? (
-          <Button onPress={() => void navigate("templates/new")}>
-            <Plus aria-hidden className="size-4" />
-            {tr("console.development.awards.newTemplate")}
-          </Button>
-        ) : (
+          canTemplate ? (
+            <Button onPress={() => void navigate("templates/new")}>
+              <Plus aria-hidden className="size-4" />
+              {tr("console.development.awards.newTemplate")}
+            </Button>
+          ) : undefined
+        ) : canIssue ? (
           <Button onPress={() => void navigate("issue")}>
             <Plus aria-hidden className="size-4" />
             {tr("console.development.awards.issueAward")}
           </Button>
-        )
+        ) : undefined
       }
       description={tr("console.development.awards.description")}
       search={

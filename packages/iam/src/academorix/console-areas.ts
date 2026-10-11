@@ -20,6 +20,8 @@ export interface ConsoleArea {
   paths: readonly string[];
   /** Any one of these, held on at least one grant (conditions allowed), opens the area. */
   anyOf: readonly AcademorixPermission[];
+  /** …and every one of these too (a coach's conditional `medical.status.read` is no workspace). */
+  allOf?: readonly AcademorixPermission[];
 }
 
 const W = "console.workspace" as const;
@@ -82,8 +84,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   },
   // Regions (structure) and Memberships (billing) are workspace-only, written down here so
   // the decision is explicit rather than a fall-through.
-  { id: "regions", what: "regions", paths: ["/academy/regions"], anyOf: [W] },
-  { id: "memberships", what: "memberships", paths: ["/finance/memberships"], anyOf: [W] },
+  { id: "regions", what: "regions", paths: ["/academy/regions"], anyOf: ["structure.view"] },
+  {
+    id: "memberships",
+    what: "memberships",
+    paths: ["/finance/memberships", "/settings/memberships"],
+    anyOf: ["finance.manage"],
+  },
   // Athletes: coaches read their teams' athletes; registering, importing and transfers
   // are front-desk work.
   { id: "athletes", what: "athletes", paths: ["/people/athletes"], anyOf: [W, "athletes.view"] },
@@ -116,6 +123,223 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     what: "fixtures",
     paths: ["/competition/fixtures"],
     anyOf: [W, "competitions.results.enter"],
+  },
+
+  /*
+   * Workspace areas by permission (2026-10-11): holding the workspace no longer opens a page
+   * whose reads need a permission the role lacks — front desk sees no Payments settings, a
+   * finance officer no medical records. Each names what the page's own reads require.
+   */
+  {
+    id: "structure",
+    what: "the academy structure",
+    paths: ["/academy"],
+    anyOf: ["structure.view"],
+  },
+  {
+    id: "facilities",
+    what: "facilities",
+    paths: ["/academy/facilities"],
+    anyOf: ["facilities.view"],
+  },
+  {
+    id: "staff",
+    what: "staff",
+    paths: ["/people/staff", "/people/coaches"],
+    anyOf: ["structure.view", "iam.grants.view"],
+  },
+  { id: "families", what: "families", paths: ["/people/guardians"], anyOf: [W] },
+  {
+    id: "global-id",
+    what: "Figentra ID",
+    paths: ["/people/global-id"],
+    anyOf: ["person_links.view"],
+  },
+  {
+    id: "documents",
+    what: "documents",
+    paths: ["/people/documents"],
+    anyOf: ["documents.manage", "documents.templates.manage", "documents.signatures.send"],
+  },
+  {
+    id: "enrollment",
+    what: "enrollment",
+    paths: ["/enrollment"],
+    anyOf: ["leads.manage", "registrations.review", "waitlist.manage"],
+  },
+  {
+    id: "front-desk",
+    what: "the front desk",
+    paths: ["/front-desk"],
+    anyOf: ["reception.use", "reception.checkin"],
+  },
+  { id: "visitors", what: "visitors", paths: ["/front-desk/visitors"], anyOf: ["visitors.manage"] },
+  {
+    id: "approvals",
+    what: "approvals",
+    paths: ["/front-desk/approvals"],
+    anyOf: ["approvals.view"],
+  },
+  {
+    id: "medical",
+    what: "medical records",
+    paths: ["/health/medical"],
+    anyOf: ["medical.profile.read", "medical.status.read"],
+    allOf: [W],
+  },
+  {
+    id: "incidents",
+    what: "incidents and injuries",
+    paths: ["/health/incidents"],
+    anyOf: ["safety.manage", "medical.clearance.manage"],
+  },
+  {
+    id: "safeguarding",
+    what: "safeguarding cases",
+    paths: ["/health/safeguarding"],
+    anyOf: ["safeguarding.cases.read", "safeguarding.cases.manage", "safety.manage"],
+  },
+  {
+    id: "credentials",
+    what: "staff credentials",
+    paths: ["/health/credentials"],
+    anyOf: ["safety.manage", "reception.checkin"],
+  },
+  {
+    id: "consents",
+    what: "consents",
+    paths: ["/health/consents"],
+    anyOf: ["safety.manage", "guardians.manage"],
+  },
+  {
+    id: "access-log",
+    what: "the access log",
+    paths: ["/health/access-log"],
+    anyOf: ["audit.view", "safety.manage"],
+  },
+  { id: "emergency", what: "emergencies", paths: ["/health/emergency"], anyOf: ["safety.manage"] },
+  {
+    id: "competition",
+    what: "competitions",
+    paths: ["/competition"],
+    anyOf: ["competitions.manage", "competitions.results.enter"],
+    allOf: [W],
+  },
+  {
+    id: "finance",
+    what: "finance",
+    paths: ["/finance"],
+    anyOf: ["finance.manage", "reports.finance"],
+  },
+  {
+    id: "expenses",
+    what: "expenses",
+    paths: ["/finance/expenses"],
+    anyOf: ["expenses.view", "expenses.submit", "expenses.manage"],
+    allOf: [W],
+  },
+  { id: "payroll", what: "payroll", paths: ["/finance/payroll"], anyOf: ["payroll.view"] },
+  { id: "orders", what: "orders", paths: ["/orders"], anyOf: ["orders.manage", "finance.manage"] },
+  {
+    id: "refunds",
+    what: "refunds",
+    paths: ["/refunds"],
+    anyOf: ["refunds.request", "invoices.refund"],
+  },
+  { id: "returns", what: "returns", paths: ["/returns"], anyOf: ["returns.manage"] },
+  { id: "disputes", what: "disputes", paths: ["/disputes"], anyOf: ["disputes.manage"] },
+  { id: "cases", what: "cases", paths: ["/cases"], anyOf: ["cases.manage"] },
+  {
+    id: "wallets",
+    what: "wallets",
+    paths: ["/wallets"],
+    anyOf: ["wallet.adjust", "finance.manage"],
+  },
+  { id: "discounts", what: "discounts", paths: ["/discounts"], anyOf: ["discounts.manage"] },
+  {
+    id: "payment-plans",
+    what: "payment plans",
+    paths: ["/payment-plans"],
+    anyOf: ["payment_plans.manage"],
+  },
+  {
+    id: "announcements",
+    what: "announcements",
+    paths: ["/announcements"],
+    anyOf: ["announcements.send"],
+  },
+  {
+    id: "notification-log",
+    what: "the notification log",
+    paths: ["/notifications/log"],
+    anyOf: ["notifications.deliveries.retry", "notifications.settings.edit"],
+  },
+  { id: "reports", what: "reports", paths: ["/reports"], anyOf: ["reports.view"] },
+
+  // Settings sections. `/settings` itself (General, Appearance, Security, Calendar) stays the
+  // workspace's; every coded page (`GET /settings/:key`) is `settings.tenant.view` server-side.
+  { id: "settings", what: "settings", paths: ["/settings"], anyOf: [W] },
+  {
+    id: "settings-academy",
+    what: "academy settings",
+    paths: [
+      "/settings/organization",
+      "/settings/profile",
+      "/settings/branding",
+      "/settings/domains",
+      "/settings/privacy",
+      "/settings/integrations",
+      "/settings/seasons",
+      "/settings/payments",
+      "/settings/documents",
+      "/settings/locations",
+      "/settings/languages",
+      "/settings/website",
+      "/settings/policies",
+    ],
+    anyOf: ["settings.tenant.view"],
+  },
+  {
+    id: "settings-billing",
+    what: "plan and billing",
+    paths: ["/settings/plan", "/settings/billing"],
+    anyOf: ["settings.billing.manage"],
+  },
+  {
+    id: "settings-users",
+    what: "users and access",
+    paths: ["/settings/users"],
+    anyOf: ["iam.grants.view"],
+  },
+  {
+    id: "settings-structure",
+    what: "structure settings",
+    paths: ["/settings/structure", "/settings/sports"],
+    anyOf: ["structure.view"],
+  },
+  {
+    id: "settings-audit",
+    what: "the audit log",
+    paths: ["/settings/audit"],
+    anyOf: ["audit.view"],
+  },
+  {
+    id: "settings-invoicing",
+    what: "invoicing and tax",
+    paths: ["/settings/invoicing"],
+    anyOf: ["tax.manage", "finance.manage"],
+  },
+  {
+    id: "settings-notifications",
+    what: "notification settings",
+    paths: ["/settings/notifications"],
+    anyOf: ["notifications.settings.edit"],
+  },
+  {
+    id: "settings-safeguarding",
+    what: "safeguarding settings",
+    paths: ["/settings/safeguarding"],
+    anyOf: ["safety.manage", "safeguarding.cases.manage"],
   },
 ];
 
@@ -156,5 +380,5 @@ export function canOpenConsolePath(
   if (!holds("console.access")) return false;
   const area = consoleAreaFor(pathname);
   if (!area) return holds(W);
-  return area.anyOf.some(holds);
+  return area.anyOf.some(holds) && (area.allOf ?? []).every(holds);
 }

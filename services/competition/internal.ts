@@ -131,47 +131,6 @@ export const syncTeam = api(
     }),
 );
 
-export const syncSquadMember = api(
-  { expose: false, method: "POST", path: "/internal/competition/squads" },
-  async (req: {
-    tenantId: string;
-    enrollmentId: string;
-    athlete: { id: string; firstName: string; lastName: string; selfUserId?: string | null };
-    teamId: string;
-    jersey?: number | null;
-    active: boolean;
-  }): Promise<{ ok: boolean }> =>
-    guard(async () => {
-      await inTenant(req.tenantId, async (em) => {
-        await applyAthlete(em, req.tenantId, req.athlete);
-        await applySquad(em, req.tenantId, {
-          enrollmentId: req.enrollmentId,
-          athleteId: req.athlete.id,
-          teamId: req.teamId,
-          jersey: req.jersey,
-          active: req.active,
-        });
-      });
-      return { ok: true };
-    }),
-);
-
-export const syncGuardian = api(
-  { expose: false, method: "POST", path: "/internal/competition/guardians" },
-  async (req: {
-    tenantId: string;
-    userId: string;
-    athleteId: string;
-    linked: boolean;
-  }): Promise<{ ok: boolean }> =>
-    guard(async () => {
-      await inTenant(req.tenantId, (em) =>
-        applyGuardian(em, req.tenantId, req.userId, req.athleteId, req.linked),
-      );
-      return { ok: true };
-    }),
-);
-
 /**
  * Scheduling links a fixture to the match event it created for it (from `fixture-changed`),
  * and later the Coach Studio lineup on that event.

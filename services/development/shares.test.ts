@@ -6,7 +6,7 @@ import { envConfig } from "../lib/env-config";
 import { authAs, grant, idem } from "../lib/testing";
 import { ShareTokenRow } from "./entities";
 import { getOrm } from "./orm";
-import { code, devWorld, type DevWorld } from "./test-world";
+import { code, devWorld, type DevWorld, seedEnrollment } from "./test-world";
 
 /*
  * Share links against the real handlers, RLS and iam grants: who may create a link (consent,
@@ -58,7 +58,7 @@ beforeAll(async () => {
       selfUserId: adult.userID,
     },
   });
-  await development.syncEnrollment({
+  await seedEnrollment({
     tenantId: w.tenantId,
     enrollment: {
       id: enrollmentId,

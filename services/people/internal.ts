@@ -19,9 +19,8 @@ import { getOrm } from "./orm";
 /*
  * Internal endpoints (expose: false): callable only from other services of this app.
  *
- *   syncTeam / syncTrialSession   keep people's read models of teams (structure) and trial
- *                                 sessions (scheduling) current — until those services publish
- *                                 team / session events, the owner (or the dev seed) calls these
+ *   syncTeam                      keeps people's read model of teams (structure) current;
+ *                                 trial sessions arrive via `trial-session-changed`
  *   teamEnrollmentCounts          structure's archive guard ("a team with athletes can't go")
  *   teamRoster, athleteSummaries  names + placements for scheduling / attendance / commerce
  *   relationships                 the caller's children / coached teams / own athlete (iam
@@ -136,7 +135,7 @@ export interface TrialSessionSyncWire {
   status: string;
 }
 
-/** Upsert the read model of one trial session (sync endpoint + `trial-session-changed`). */
+/** Upsert the read model of one trial session (from `trial-session-changed`). */
 export async function applyTrialSession(tenantId: string, s: TrialSessionSyncWire): Promise<void> {
   fromPublicId("event", s.id);
   const orm = await getOrm();
@@ -165,16 +164,6 @@ export async function applyTrialSession(tenantId: string, s: TrialSessionSyncWir
     await em.flush();
   });
 }
-
-/** Upsert the read model of one trial session. Interim / dev-seed feed. */
-export const syncTrialSession = api(
-  { expose: false, method: "POST", path: "/internal/people/trial-sessions" },
-  async (req: { tenantId: string; session: TrialSessionSyncWire }): Promise<{ ok: boolean }> =>
-    guard(async () => {
-      await applyTrialSession(req.tenantId, req.session);
-      return { ok: true };
-    }),
-);
 
 /** Athletes counted against the plan (every non-archived one), for tenancy's plan usage. */
 export const athleteUsage = api(

@@ -106,10 +106,29 @@ describe("the coach console", () => {
     expect(consoleRoleCanOpen("coach", path)).toBe(false);
   });
 
-  it("keeps the whole workspace for every other console role", () => {
-    for (const role of CONSOLE_ROLE_KEYS.filter((r) => r !== "coach"))
-      for (const path of [...COACH_ALLOWED, ...COACH_DENIED])
-        expect([role, path, consoleRoleCanOpen(role, path)]).toEqual([role, path, true]);
+  // Every other role: by the permissions each area names (the persona table lives in the
+  // console's scripts/access-map.test.mjs). The owner opens all of it; the admin all but the
+  // owner's plan and billing.
+  it("keeps the whole workspace for the owner and the admin", () => {
+    for (const role of ["owner", "admin"])
+      for (const path of [...COACH_ALLOWED, ...COACH_DENIED]) {
+        const billing = path === "/settings/plan" || path === "/settings/billing";
+        expect([role, path, consoleRoleCanOpen(role, path)]).toEqual([
+          role,
+          path,
+          role === "owner" || !billing,
+        ]);
+      }
+  });
+
+  it("gates workspace pages by permission for the other roles", () => {
+    expect(CONSOLE_ROLE_KEYS).toContain("front_desk");
+    expect(consoleRoleCanOpen("front_desk", "/settings/payments")).toBe(false);
+    expect(consoleRoleCanOpen("front_desk", "/settings/general")).toBe(true);
+    expect(consoleRoleCanOpen("front_desk", "/front-desk")).toBe(true);
+    expect(consoleRoleCanOpen("finance", "/health/medical")).toBe(false);
+    expect(consoleRoleCanOpen("medical", "/health/medical")).toBe(true);
+    expect(consoleRoleCanOpen("medical", "/finance")).toBe(false);
   });
 
   it("opens nothing for families, athletes or no role", () => {
@@ -121,7 +140,9 @@ describe("the coach console", () => {
     expect(consoleAreaFor("/schedule/facility-bookings")?.id).toBe("bookings");
     expect(consoleAreaFor("/schedule/calendar/new")?.id).toBe("schedule");
     expect(consoleAreaFor("/people/athletes/ath_1/transfer")?.id).toBe("athletes-admin");
-    expect(consoleAreaFor("/finance")).toBeNull();
+    expect(consoleAreaFor("/finance")?.id).toBe("finance");
+    expect(consoleAreaFor("/settings/languages")?.id).toBe("settings-academy");
+    expect(consoleAreaFor("/some-new-module")).toBeNull();
   });
 
   it("never widens a coach's grants to the whole tenant", () => {

@@ -9,6 +9,7 @@ import {
   roundTestValue,
   sport,
 } from "@academorix/domain";
+import { BOARD_SHAPE, Y, docFromJson, toBase64 } from "@academorix/collaboration";
 import { development, people, studio, tenancy, wearables } from "~encore/clients";
 
 import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
@@ -584,25 +585,34 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
     let promoted = 0;
     if (devRows("promotions") === 0) {
       const board = await development.pathwayBoard({ id: pathwayId }, farah);
-      const pick = board.candidates.find(
+      const picks = board.candidates.filter(
         (c) =>
           !c.pendingTransfer &&
-          c.athleteId === others[0]?.athleteId &&
+          others.some((o) => o.athleteId === c.athleteId) &&
           c.toStage.teams.some((t) => t.id === riyadh.id),
       );
-      if (!pick) throw new Error("no promotable candidate in the swimming pathway");
-      await development.promoteAthlete(
-        {
-          idempotencyKey: ctx.key("dev", "promote", pathwayId, pick.athleteId),
-          pathwayId,
-          athleteId: pick.athleteId,
-          toTeamId: riyadh.id,
-          effectiveOn: day(21),
-          overrideReason: "Family relocating to Riyadh — joins the launch squad",
-        },
-        farah,
-      );
-      promoted++;
+      // A transfer the operations area opened may not show on the board yet: try the next one.
+      let last: unknown = new Error("no promotable candidate in the swimming pathway");
+      for (const pick of picks) {
+        try {
+          await development.promoteAthlete(
+            {
+              idempotencyKey: ctx.key("dev", "promote", pathwayId, pick.athleteId),
+              pathwayId,
+              athleteId: pick.athleteId,
+              toTeamId: riyadh.id,
+              effectiveOn: day(21),
+              overrideReason: "Family relocating to Riyadh — joins the launch squad",
+            },
+            farah,
+          );
+          promoted++;
+          break;
+        } catch (e) {
+          last = e;
+        }
+      }
+      if (!promoted) throw last;
     }
     return `1 pathway, ${recs} recommendations, ${promoted} promotion`;
   });
@@ -805,6 +815,21 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
         omar,
       );
       made.push("1 board");
+    }
+
+    // The board's Live Board document (spec 047), saved as studio-sync would.
+    if (rows("board_documents") === 0) {
+      const board = (await studio.studioBoards({ teamId: u10.id }, omar)).boards[0];
+      if (!board) throw new Error("no U10 board to open live");
+      const full = await studio.studioBoard({ id: board.id }, omar);
+      await studio.saveStudioBoardDocument(
+        {
+          id: board.id,
+          update: toBase64(Y.encodeStateAsUpdate(docFromJson(BOARD_SHAPE, full.content))),
+        },
+        omar,
+      );
+      made.push("1 live board document");
     }
 
     if (rows("session_plans") === 0) {

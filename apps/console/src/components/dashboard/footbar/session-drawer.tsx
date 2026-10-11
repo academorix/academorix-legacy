@@ -12,7 +12,8 @@ import { ErrorNote, DetailSkeleton } from "../ui";
 import { SplitsChart } from "./charts";
 import { EptsChip } from "./chips";
 import { EptsCostDrawer, EptsSection } from "./epts";
-import { formatDistance, formatDuration, formatPercent, formatSpeed } from "./units";
+import { formatDuration, formatPercent } from "./units";
+import { useUnitFormat } from "./use-units";
 
 /*
  * One imported Footbar session (lg; a bottom sheet below 900px), page-local over
@@ -79,6 +80,7 @@ function SessionBody({ id }: { id: Id<"wearableSession"> }) {
 }
 
 function SessionDetail({ session: s }: { session: WearableSessionDetail }) {
+  const { formatDistance, formatSpeed } = useUnitFormat();
   const t = useT();
   const [costOpen, setCostOpen] = useState(false);
   const timeline = useEptsTimeline(s.id);

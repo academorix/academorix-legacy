@@ -27,6 +27,8 @@ const TENANT_TABLES = [
   "consent_records",
   "sends",
   "marketing_settings",
+  "automations",
+  "automation_enrolments",
   "campaign_conversions",
 ];
 
@@ -44,6 +46,7 @@ let B: TestWorld;
 let campaignId: string;
 let audienceId: string;
 let templateId: string;
+let automationId: string;
 let guardianA: string;
 /** A guardian in both academies (one global user): B has their email opt-in, A has none. */
 let shared: string;
@@ -115,7 +118,59 @@ beforeAll(async () => {
       { authData: A.owner },
     )
   ).id;
+  automationId = (
+    await marketing.createAutomation(
+      {
+        idempotencyKey: idem(),
+        name: "A welcome",
+        audienceId,
+        channels: ["email"],
+        content,
+        delayDays: 0,
+      },
+      { authData: A.owner },
+    )
+  ).id;
 });
+
+/** B: A's automation is absent from the list and not found for update / switch on. */
+async function expectAutomationHidden() {
+  expect((await marketing.automations({ authData: B.owner })).items.map((x) => x.id)).not.toContain(
+    automationId,
+  );
+  expect(
+    await code(
+      marketing.updateAutomation(
+        { idempotencyKey: idem(), automationId, name: "Hijack" },
+        { authData: B.owner },
+      ),
+    ),
+  ).toBe("not_found");
+  expect(
+    await code(
+      marketing.setAutomationStatus(
+        { idempotencyKey: idem(), automationId, status: "active" },
+        { authData: B.owner },
+      ),
+    ),
+  ).toBe("not_found");
+  // B can't point its own automation at A's audience either.
+  expect(
+    await code(
+      marketing.createAutomation(
+        {
+          idempotencyKey: idem(),
+          name: "B on A",
+          audienceId,
+          channels: ["email"],
+          content,
+          delayDays: 0,
+        },
+        { authData: B.owner },
+      ),
+    ),
+  ).toBe("invalid_argument");
+}
 
 describe("marketing isolation", () => {
   it("list: B sees none of A's campaigns, audiences or templates", async () => {
@@ -159,6 +214,13 @@ describe("marketing isolation", () => {
         ),
       ),
     ).toBe("not_found");
+  });
+
+  it("automations: A's automation is invisible and not found for B", async () => {
+    expect((await marketing.automations({ authData: A.owner })).items.map((x) => x.id)).toContain(
+      automationId,
+    );
+    await expectAutomationHidden();
   });
 
   it("consent: A's guardian is not found in B, and B's audiences never include them", async () => {
@@ -348,6 +410,7 @@ describe("marketing isolation, application layer alone (RLS disabled)", () => {
       ).toBe("not_found");
       const bOverview = await marketing.marketingOverview({ authData: B.owner });
       expect(bOverview.latest.map((c) => c.id)).not.toContain(campaignId);
+      await expectAutomationHidden();
 
       await expectNotEligibleInA();
     });

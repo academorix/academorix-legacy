@@ -13,7 +13,7 @@ import { useT } from "@/lib/i18n";
 
 const TEMPLATE = [
   IMPORT_COLUMNS.join(","),
-  "Omar,Haddad,2014-03-09,male,Rania,Haddad,rania.haddad@example.com,+971500000001,mother,U12 Boys,7",
+  "Omar,Haddad,2014-03-09,male,Rania,Haddad,rania.haddad@example.com,+971500000001,mother,U12 Boys,7,",
 ].join("\r\n");
 
 export function ImportAthletesRoute() {

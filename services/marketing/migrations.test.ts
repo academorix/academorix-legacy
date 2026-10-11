@@ -15,6 +15,8 @@ describe("marketing migrations", () => {
       "campaigns",
       "consent_records",
       "sends",
+      "automations",
+      "automation_enrolments",
       "campaign_conversions",
     ])
       expect(s.get(t), t).toMatchObject({

@@ -30,6 +30,8 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "./crud";
+import { useOpenRecord } from "@/components/platform/records/use-open-record";
+
 import { SummariseChip, useAssistantContext } from "./assistant";
 import { useConsoleList, type TeamRecord } from "./refine";
 import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./format";
@@ -105,11 +107,11 @@ export function TeamsView() {
     module: "M3",
     list,
   });
-  const [openId, setOpenId] = useState<string | null>(null);
+  // `?open=<team id>` opens a team's drawer (record links, ⌘K, QR codes).
+  const [, setOpenId, selected] = useOpenRecord(teams.rows, (r) => r.team.id);
   const [assign, setAssign] = useState<AssignCoachTarget | null>(null);
   const [messaging, setMessaging] = useState<readonly MessageTarget[] | null>(null);
   const navigate = useNavigate();
-  const selected = teams.rows?.find((r) => r.team.id === openId) ?? null;
 
   const rows = teams.rows ?? [];
   const sports = [...new Set(rows.map((r) => r.team.sportKey))];
@@ -342,6 +344,7 @@ export function TeamsView() {
             match: (r, v) => r.branchName === v,
           },
         ]}
+        displayId={(r) => r.team.id}
         getRowId={(r) => r.team.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={teams}
@@ -415,6 +418,7 @@ export function TeamsView() {
               ),
             },
           ]}
+          record={{ type: "team", id: selected.team.id, history: "team" }}
           subtitle={`${selected.team.ageGroup} · ${selected.branchName}`}
           title={selected.team.name}
           onOpenChange={(o) => !o && setOpenId(null)}

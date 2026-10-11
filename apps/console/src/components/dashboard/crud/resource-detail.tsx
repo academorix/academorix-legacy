@@ -1,4 +1,10 @@
+import type { AuditTargetType } from "@academorix/audit";
+import type { RecordType } from "@academorix/domain";
 import type { ReactNode } from "react";
+
+import { ActivityPanel } from "@/components/platform/records/activity-panel";
+import { DisplayId } from "@/components/platform/records/display-id";
+import { useT } from "@/lib/i18n";
 
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 
@@ -13,6 +19,9 @@ export interface DetailSection {
  * Read-only record drawer (lg, 760px; a bottom sheet below 900px): header, sections of
  * label/value pairs, and footer actions (edit, archive … — pass GatedButtons for writes
  * that haven't landed). Page-local: for a route-bound detail use RouteDrawer.
+ *
+ * `record` (spec 056 §14, §16) adds the record's display id with Copy ID / QR under the title
+ * and its Activity (comments + history timeline) as the last section.
  */
 export function ResourceDetail({
   isOpen,
@@ -22,6 +31,7 @@ export function ResourceDetail({
   media,
   sections,
   actions,
+  record,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -30,7 +40,17 @@ export function ResourceDetail({
   media?: ReactNode;
   sections: readonly DetailSection[];
   actions?: ReactNode;
+  record?: { type: RecordType; id: string; history?: AuditTargetType };
 }) {
+  const t = useT();
+  const sub = media ? (
+    <span className="flex items-center gap-2">
+      {media}
+      <span>{subtitle}</span>
+    </span>
+  ) : (
+    subtitle
+  );
   return (
     <OverlaySheet
       ariaLabel={title}
@@ -42,13 +62,13 @@ export function ResourceDetail({
         cancelLabel="Close"
         footerEnd={actions}
         subtitle={
-          media ? (
-            <span className="flex items-center gap-2">
-              {media}
-              <span>{subtitle}</span>
+          record ? (
+            <span className="flex flex-wrap items-center gap-2">
+              {sub}
+              <DisplayId publicId={record.id} />
             </span>
           ) : (
-            subtitle
+            sub
           )
         }
         title={title}
@@ -60,6 +80,15 @@ export function ResourceDetail({
               {s.content}
             </DrawerSection>
           ))}
+          {record ? (
+            <DrawerSection title={t("console.activity.title")}>
+              <ActivityPanel
+                id={record.id}
+                type={record.type}
+                {...(record.history ? { history: record.history } : {})}
+              />
+            </DrawerSection>
+          ) : null}
         </div>
       </ResourceDrawer>
     </OverlaySheet>

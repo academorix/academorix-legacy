@@ -16,7 +16,9 @@ import {
   type MarketingLocale,
   type PersonalisationField,
 } from "@academorix/domain";
-import { ACADEMORIX_CATALOGS } from "@academorix/i18n/definitions";
+import ar from "@academorix/i18n/locales/ar.json";
+import en from "@academorix/i18n/locales/en.json";
+import ru from "@academorix/i18n/locales/ru.json";
 import { Bell, CircleExclamation } from "@gravity-ui/icons";
 import {
   Button,
@@ -352,10 +354,11 @@ function FieldNote({ count, max }: { count: number; max: number }) {
 // --- previews ------------------------------------------------------------------------------------
 
 /** A catalog line in the MESSAGE's language (not the UI's): previews show what recipients get. */
-function messageLine(locale: MarketingLocale, key: keyof (typeof ACADEMORIX_CATALOGS)["en"]) {
-  return (
-    (ACADEMORIX_CATALOGS[locale] as Record<string, string>)[key] ?? ACADEMORIX_CATALOGS.en[key]
-  );
+// The catalogs straight from the package (not ACADEMORIX_CATALOGS): this lazy chunk carries
+// them, the console's entry chunk loads only English (lib/i18n.tsx).
+const CATALOGS = { en, ar, ru } as const;
+function messageLine(locale: MarketingLocale, key: keyof typeof en) {
+  return (CATALOGS[locale] as Record<string, string>)[key] ?? en[key];
 }
 
 export function ChannelPreviews({

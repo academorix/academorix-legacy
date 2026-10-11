@@ -6,7 +6,8 @@ import { useState } from "react";
 import { useT } from "@/lib/i18n";
 
 import { formatShortDate, formatTime } from "../format";
-import { formatDistance, formatDuration, formatSpeed } from "./units";
+import { formatDuration } from "./units";
+import { useUnitFormat } from "./use-units";
 
 /*
  * Small hand-built SVG charts for wearable data (the Pro chart components need
@@ -92,6 +93,7 @@ function TableToggle({
 
 /** Distance per 5-minute slice, stacked walk / run / sprint. */
 export function SplitsChart({ splits }: { splits: readonly DistanceSplit[] }) {
+  const { formatDistance } = useUnitFormat();
   const t = useT();
   const [hover, setHover] = useState<number | null>(null);
   if (!splits.length)
@@ -233,6 +235,7 @@ export function WeeklyMiniBars({
 }: {
   weeks: readonly { weekStart: string; distanceM: number }[];
 }) {
+  const { formatDistance } = useUnitFormat();
   const t = useT();
   const max = Math.max(1, ...weeks.map((w) => w.distanceM));
   const H = 24;
@@ -284,6 +287,7 @@ export function SpeedBands({
 }: {
   bands: readonly { key: string; label: string; seconds: number; meters: number }[];
 }) {
+  const { formatDistance } = useUnitFormat();
   const max = Math.max(1, ...bands.map((b) => b.seconds));
   return (
     <ul className="space-y-2">
@@ -332,6 +336,7 @@ export function PhasesTimeline({
   startsAt: string;
   endsAt: string;
 }) {
+  const { formatSpeed } = useUnitFormat();
   const t = useT();
   const phaseLabel = usePhaseLabel();
   const s0 = Date.parse(startsAt);

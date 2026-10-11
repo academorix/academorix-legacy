@@ -22,6 +22,7 @@ import { useTenancyContext } from "@academorix/tenancy";
 import { Button, Chip } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
+import { Outlet } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
@@ -34,7 +35,8 @@ import { initialsOf } from "../labels";
 import { useConsoleList, type StaffRecord } from "../refine";
 import { ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
 import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
-import { ComingSoonCard, SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
+import { InvitesCard } from "./invites-card";
+import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
 
 /*
  * Settings → Users & access: everyone with access, with their grants (role @ scope), drawers to
@@ -44,8 +46,8 @@ import { ComingSoonCard, SettingsCard, SettingsPage, SettingsRow, SettingsRows }
  *
  * Who is listed: everyone holding a grant, plus staff records without one. Names and emails
  * come from the staff list when the backend serves it (it doesn't yet — see MODULE_FLAGS.staff);
- * otherwise a person shows as "Staff member". Inviting by email needs a backend endpoint that
- * doesn't exist yet: the page says so instead of pretending.
+ * otherwise a person shows as "Staff member". Staff invites by email: `InvitesCard` (iam invites),
+ * the invite drawer is the child route /settings/users/invite.
  */
 
 interface AccessPerson {
@@ -251,9 +253,7 @@ export function UsersAccessContent() {
           </SettingsRows>
         )}
       </SettingsCard>
-      <ComingSoonCard title={t("console.users.inviteTitle")}>
-        {t("console.users.inviteBody")}
-      </ComingSoonCard>
+      <InvitesCard />
       <SettingsCard
         flush
         helper={t("console.settings.users.rolesHelper")}
@@ -292,6 +292,7 @@ export function UsersAccessContent() {
           <ExplainDrawer grants={grants} person={drawer.person} root={root} scopes={scopes} />
         ) : null}
       </OverlaySheet>
+      <Outlet />
     </SettingsPage>
   );
 }

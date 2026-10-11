@@ -3,7 +3,7 @@ import type { AudienceFilters, CampaignSchedule, MarketingContent } from "@acade
 import { defineEntity, p } from "@mikro-orm/core";
 
 /*
- * marketing's tables (migrations/1_marketing.up.sql). Handlers read and write through
+ * marketing's tables (migrations/1_marketing.up.sql, 2_automations.up.sql). Handlers read and write through
  * `withTenant` with SQL; the entities keep the schema-drift check honest.
  */
 
@@ -136,6 +136,42 @@ export const SendRow = defineEntity({
   },
 });
 
+export const AutomationRow = defineEntity({
+  name: "AutomationRow",
+  tableName: "automations",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("marketingAutomation"),
+    ...tenantColumns(),
+    name: p.text(),
+    audienceId: publicIdRef("audience"),
+    channels: p.array().columnType("text[]"),
+    content: p.json<MarketingContent>(),
+    delayDays: p.integer(),
+    status: p.text(),
+    seededAt: tsNull(),
+    evaluatedAt: tsNull(),
+    createdBy: publicIdRef("user"),
+    updatedBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+export const AutomationEnrolmentRow = defineEntity({
+  name: "AutomationEnrolmentRow",
+  tableName: "automation_enrolments",
+  filters: tenantFilters(),
+  properties: {
+    ...tenantColumns(),
+    automationId: publicIdPk("marketingAutomation"),
+    userId: publicIdPk("user"),
+    state: p.text(),
+    enrolledAt: ts(),
+    dueAt: ts(),
+  },
+});
+
 export const ConversionRow = defineEntity({
   name: "ConversionRow",
   tableName: "campaign_conversions",
@@ -173,6 +209,8 @@ export const ENTITIES = [
   CampaignRow,
   ConsentRecordRow,
   SendRow,
+  AutomationRow,
+  AutomationEnrolmentRow,
   ConversionRow,
   KnownTenantRow,
 ];

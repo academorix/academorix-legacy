@@ -84,3 +84,18 @@ export const useCreateStaffInvite = () => {
     onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
 };
+
+export const useRevokeStaffInvite = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: WithKey<{ inviteId: Id<"staffInvite"> }>,
+    ): ReturnType<StaffApi["revokeStaffInvite"]> =>
+      api.revokeStaffInvite({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+  });
+};

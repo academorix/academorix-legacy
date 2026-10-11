@@ -58,6 +58,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   offers: ["/enrollment/offers", ["waitlist", "registrations", "leads"]],
   leads: ["/enrollment/leads", ["registrations", "trials", "marketing-campaigns"]],
   calendar: ["/schedule/calendar", ["matches", "bookings", "registers"]],
+  training: ["/schedule/training", ["calendar", "matches", "registers"]],
   matches: ["/schedule/matches", ["calendar", "fixtures", "teams"]],
   "private-sessions": ["/schedule/private-sessions", ["calendar", "coaches", "invoices"]],
   bookings: ["/schedule/facility-bookings", ["facilities", "calendar", "visitors"]],

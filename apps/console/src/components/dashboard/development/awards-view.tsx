@@ -347,6 +347,11 @@ function IssuedTable({ rows }: { rows: readonly AwardView[] }) {
       ariaLabel={t("console.development.awards.issuedAwards")}
       columns={columns}
       csvFilename="awards"
+      empty={{
+        title: t("console.empty.awards.title"),
+        description: t("console.empty.awards.body"),
+        illustration: "pennant-win",
+      }}
       getRowId={(r) => r.id}
       resource={resource}
       selectable={false}

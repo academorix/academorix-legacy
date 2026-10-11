@@ -304,6 +304,8 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
   return {
     loaded: Boolean(result) || !key,
     isError: query.isError,
+    error: query.error,
+    refetch: () => void query.refetch(),
     values,
     baseline,
     dirty,

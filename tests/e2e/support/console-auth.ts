@@ -42,13 +42,16 @@ export class ConsoleSignIn {
   /** Picks Elite Sports Academy when the lookup lists several academies (it may list none). */
   async pickAcademy(name = "Elite Sports Academy") {
     const picker = this.page.getByRole("list", { name: "Your academies" });
-    await picker.or(this.page.getByLabel("Password")).first().waitFor();
+    await picker
+      .or(this.page.getByLabel("Password", { exact: true }))
+      .first()
+      .waitFor();
     if (await picker.isVisible())
       await picker.getByRole("button", { name: new RegExp(name) }).click();
   }
 
   async withPassword(password = demoPassword()) {
-    await this.page.getByLabel("Password").fill(password);
+    await this.page.getByLabel("Password", { exact: true }).fill(password);
     await this.page.getByRole("button", { name: "Sign in", exact: true }).click();
   }
 

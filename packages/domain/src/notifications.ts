@@ -104,7 +104,12 @@ export const CATEGORY_INFO: Record<NotificationCategory, CategoryInfo> = {
 
 export interface ChannelInfo {
   label: string;
-  /** `false` until the provider is wired (SMS / WhatsApp are "later"). */
+  /**
+   * The default when no per-academy availability is known. SMS and WhatsApp are `false` here:
+   * their real availability is derived per academy (SMS: the academy's provider is verified;
+   * WhatsApp: Academorix's number is configured) and passed as `DeliveryContext.channelAvailable`
+   * — notifications' `channelAvailability()` feeds every reader (shouldDeliver, preference views).
+   */
   available: boolean;
 }
 

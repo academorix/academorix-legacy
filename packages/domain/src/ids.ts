@@ -156,6 +156,14 @@ export const ID_PREFIX = {
   payProfile: "ppf",
   /** Finance: a monthly pay run. */
   payRun: "prn",
+  /** Finance › staff file: an HR document (passport, visa, CV, contract …). */
+  staffDocument: "sdo",
+  /** Finance › staff file: one previous or current role (experience). */
+  staffExperience: "sxp",
+  /** Finance › staff file: a benefit (insurance, flights, annual leave …). */
+  staffBenefit: "sbf",
+  /** Finance › staff file: an achievement or milestone. */
+  staffAchievement: "sac",
   /** Notifications: a registered push device (Expo push token). */
   pushDevice: "pdv",
   /** Front desk (M9): one visitor-log entry (name redacted after retention). */
@@ -239,6 +247,17 @@ export const ID_PREFIX = {
   marketingConsent: "mcn",
   /** Marketing: one recipient × channel send of a campaign. */
   marketingSend: "msd",
+  /** Marketing: an automation (someone joins an audience → wait → message). */
+  marketingAutomation: "mat",
+  /** Activity (spec 056 §14): one comment (or reply) on a record's activity. */
+  activityComment: "acm",
+  /** Record identity (spec 056 §16): a revocable QR token for a record (never the id itself). */
+  recordQr: "rqr",
+  // --- settings (BL 3.1) ---
+  /** Identity: an academy API key (the secret is shown once; only its hash is stored). */
+  apiKey: "apk",
+  /** Tenancy: a custom domain an academy points at its site / console. */
+  customDomain: "cdo",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

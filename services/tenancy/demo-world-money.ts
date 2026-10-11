@@ -412,9 +412,16 @@ async function seedDeskCashAndCreditNote(
 ): Promise<string | null> {
   const out: string[] = [];
   const reference = "DESK-R-2041";
-  const memberships = (await commerce.adminInvoices({}, karim)).invoices.filter(
-    (i) => i.membershipId && candidates.some((p) => p.userId === i.payerUserId),
-  );
+  const membershipsOf = async () =>
+    (await commerce.adminInvoices({}, karim)).invoices.filter(
+      (i) => i.membershipId && candidates.some((p) => p.userId === i.payerUserId),
+    );
+  let memberships = await membershipsOf();
+  // Membership invoices are raised from events: give them a moment to land.
+  for (let i = 0; i < 10 && memberships.length === 0; i++) {
+    await new Promise((r) => setTimeout(r, 2_000));
+    memberships = await membershipsOf();
+  }
   const note = "Saturday session cancelled (pitch maintenance).";
   const refunds = (await commerce.adminRefunds({}, karim)).refunds;
   if (refunds.some((r) => r.note === note)) return null;

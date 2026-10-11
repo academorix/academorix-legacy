@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n";
 import { WithFieldHelp } from "../help/field-help";
 import { availableIn, type ModuleId } from "../nav";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
-import { EnumCombobox } from "../pickers";
+import { EnumCombobox, TeamCombobox } from "../pickers";
 import { ScopeField } from "../tenancy/scope-picker";
 import type { FieldValue, FormField, FormValues } from "./types";
 
@@ -243,35 +243,64 @@ export function Field<V extends FormValues>({
         field={f as unknown as FieldDef<any>}
         slots={{
           // Every select / multiselect is a picker (pickers/): select-style trigger, search in the popover for long lists, sections, chips.
-          select: ({ options }) => (
-            <EnumCombobox
-              description={f.description}
-              errorMessage={error}
-              isRequired={f.required}
-              label={f.label}
-              name={f.name}
-              options={options}
-              placeholder={f.placeholder}
-              value={typeof value === "string" ? value : null}
-              onBlur={onBlur}
-              onChange={(v) => onChange(v as FieldValue)}
-            />
-          ),
-          multiselect: ({ options }) => (
-            <EnumCombobox
-              description={f.description}
-              errorMessage={error}
-              isRequired={f.required}
-              label={f.label}
-              multiple
-              name={f.name}
-              options={options}
-              placeholder={f.placeholder}
-              value={Array.isArray(value) ? (value as readonly string[]) : []}
-              onBlur={onBlur}
-              onChange={(v) => onChange(v as FieldValue)}
-            />
-          ),
+          select: ({ options }) =>
+            f.kind === "select" && f.teams ? (
+              <TeamCombobox
+                description={f.description}
+                errorMessage={error}
+                isRequired={f.required}
+                label={f.label}
+                name={f.name}
+                placeholder={f.placeholder}
+                teams={f.teams}
+                value={typeof value === "string" ? value : null}
+                onBlur={onBlur}
+                onChange={(v) => onChange(v as FieldValue)}
+              />
+            ) : (
+              <EnumCombobox
+                description={f.description}
+                errorMessage={error}
+                isRequired={f.required}
+                label={f.label}
+                name={f.name}
+                options={options}
+                placeholder={f.placeholder}
+                value={typeof value === "string" ? value : null}
+                onBlur={onBlur}
+                onChange={(v) => onChange(v as FieldValue)}
+              />
+            ),
+          multiselect: ({ options }) =>
+            f.kind === "multiselect" && f.teams ? (
+              <TeamCombobox
+                description={f.description}
+                errorMessage={error}
+                isRequired={f.required}
+                label={f.label}
+                multiple
+                name={f.name}
+                placeholder={f.placeholder}
+                teams={f.teams}
+                value={Array.isArray(value) ? (value as readonly string[]) : []}
+                onBlur={onBlur}
+                onChange={(v) => onChange(v as FieldValue)}
+              />
+            ) : (
+              <EnumCombobox
+                description={f.description}
+                errorMessage={error}
+                isRequired={f.required}
+                label={f.label}
+                multiple
+                name={f.name}
+                options={options}
+                placeholder={f.placeholder}
+                value={Array.isArray(value) ? (value as readonly string[]) : []}
+                onBlur={onBlur}
+                onChange={(v) => onChange(v as FieldValue)}
+              />
+            ),
           scope: () =>
             f.kind === "scope" ? (
               <ScopeField

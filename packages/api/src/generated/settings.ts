@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1x8ue78";
+export const SETTINGS_REGISTRY_FINGERPRINT = "tyzz1x";
 
 export type SettingKey =
   | "appearance.density"
@@ -72,7 +72,8 @@ export type SettingKey =
   | "security.factor.requireFor"
   | "security.password.breachCheck"
   | "security.password.minLength"
-  | "security.session.maxAgeHours";
+  | "security.session.maxAgeHours"
+  | "units.system";
 
 export interface SettingValues {
   "appearance.density": "comfortable" | "compact" | "dense";
@@ -139,6 +140,7 @@ export interface SettingValues {
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
+  "units.system": "metric" | "imperial";
 }
 
 export type SettingValue<K extends SettingKey> = SettingValues[K];
@@ -2581,6 +2583,51 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": "max",
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "units.system": {
+    "key": "units.system",
+    "module": "tenancy",
+    "type": "enum",
+    "default": "metric",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.units.system",
+    "description": "setting.units.system.description",
+    "keywords": [
+      "units",
+      "metric",
+      "imperial",
+      "km",
+      "miles"
+    ],
+    "page": "general",
+    "group": "units",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "metric",
+        "i18n": "setting.option.units.metric"
+      },
+      {
+        "id": "imperial",
+        "i18n": "setting.option.units.imperial"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   }
 };
 
@@ -2608,6 +2655,17 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "appearance.density",
           "appearance.sidebar"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "general",
+    "groups": [
+      {
+        "id": "units",
+        "keys": [
+          "units.system"
         ]
       }
     ]
@@ -2819,6 +2877,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.timeFormat.h12",
   "setting.option.timeFormat.h24",
   "setting.option.timeFormat.locale",
+  "setting.option.units.imperial",
+  "setting.option.units.metric",
   "setting.platform.release.policy",
   "setting.platform.status",
   "setting.platform.status.message",
@@ -2835,5 +2895,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.session.maxAgeHours",
   "setting.security.session.maxAgeHours.description",
   "setting.unit.days",
-  "setting.unit.hours"
+  "setting.unit.hours",
+  "setting.units.system",
+  "setting.units.system.description"
 ];

@@ -151,6 +151,22 @@ describe("resolution and writes", () => {
         .rowVersion,
     ).toBe(4); // 12 → 14 → reset → 10
   });
+
+  it("tenantValues: each academy's own values, public keys only (identity, system jobs)", async () => {
+    const r = await settings.tenantValues({
+      tenantIds: [A.tenantId, B.tenantId],
+      keys: ["security.password.minLength", "security.session.maxAgeHours"],
+    });
+    const of = (t: string) => r.tenants.find((x) => x.tenantId === t)!.values;
+    expect(of(A.tenantId)["security.password.minLength"]).toBe(10);
+    expect(of(B.tenantId)["security.password.minLength"]).toBe(8);
+    expect(of(B.tenantId)["security.session.maxAgeHours"]).toBe(720);
+    expect(
+      await code(
+        settings.tenantValues({ tenantIds: [A.tenantId], keys: ["zztest.wps.employerId"] }),
+      ),
+    ).toBe("invalid_argument");
+  });
 });
 
 describe("platform scope and stricter-only clamps", () => {

@@ -126,6 +126,8 @@ jobs:
       - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       - name: Install Playwright browsers
         run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium firefox webkit
+      # The console suite signs in against the real API: encore run on :4000, demo world seeded.
+      - uses: ./.github/actions/local-backend
       - name: Run console E2E tests
         run: pnpm e2e:console
         env:
@@ -192,8 +194,11 @@ jobs:
       - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       - name: Install Playwright browsers
         run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+      - uses: ./.github/actions/local-backend
+      # --project=console: chromium only (the firefox / webkit console projects need browsers
+      # this job does not install).
       - name: Run accessibility tests (report only)
-        run: pnpm --filter @academorix/e2e e2e console/a11y.spec.ts
+        run: pnpm --filter @academorix/e2e e2e --project=console console/a11y.spec.ts
         env:
           E2E_ONLY: console
       - name: Upload accessibility audit
@@ -288,16 +293,35 @@ jobs:
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> $GITHUB_PATH
         shell: bash
-      - name: Build mobile dev client
-        run: pnpm --filter @academorix/mobile exec expo run:ios --no-install --configuration Debug
-      - name: Install app on simulator
+      # One simulator for the build and the tests: the runner image's newest iPhone 17 Pro, else
+      # its first available iPhone. Booted here so `expo run:ios` installs onto it.
+      - name: Pick and boot a simulator
+        id: sim
         run: |
-          DEVICE_ID=$(xcrun simctl list devices available | grep -m 1 "iPhone 17 Pro" | grep -oE '[0-9A-F-]{36}')
-          xcrun simctl install $DEVICE_ID /Users/runner/Library/Developer/CoreSimulator/Devices/*/data/Containers/Bundle/Application/app.academorix.mobile.app || echo "App already installed"
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available | grep -m 1 "iPhone 17 Pro (" | grep -oE '[0-9A-F-]{36}' || true)
+          [ -n "$udid" ] || udid=$(xcrun simctl list devices available | grep -m 1 "iPhone" | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          echo "device_id=$udid" >> "$GITHUB_OUTPUT"
+      - name: Build and install the mobile dev client
+        run: pnpm --filter @academorix/mobile exec expo run:ios --no-install --no-bundler --configuration Debug --device "$DEVICE_ID"
+        env:
+          DEVICE_ID: ${{ steps.sim.outputs.device_id }}
+      # The flows connect the dev client to Metro on :8082 (.maestro/subflows/launch.yaml).
+      - name: Start Metro (:8082)
+        working-directory: apps/mobile
+        run: |
+          nohup pnpm exec expo start --port 8082 > "$RUNNER_TEMP/metro.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -s -o /dev/null http://localhost:8082/status && exit 0
+            sleep 5
+          done
+          tail -n 60 "$RUNNER_TEMP/metro.log"; exit 1
       - name: Run Maestro tests
         run: pnpm e2e:mobile
         env:
-          MAESTRO_DEVICE: ${{ steps.install.outputs.device_id }}
+          MAESTRO_DEVICE: ${{ steps.sim.outputs.device_id }}
       - name: Upload Maestro screenshots
         uses: actions/upload-artifact@v4
         if: always()

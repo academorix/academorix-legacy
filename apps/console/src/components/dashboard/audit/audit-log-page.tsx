@@ -20,6 +20,7 @@ import { ErrorNote } from "../ui";
 import { AuditEventDrawer } from "./event-drawer";
 import {
   actionLabel,
+  auditRecordId,
   ChainBadge,
   changeSummary,
   formatWhen,
@@ -247,6 +248,7 @@ export function AuditLogSettingsPage() {
               onChange: setScope,
             },
           ]}
+          displayId={auditRecordId}
           getRowId={(e) => e.id}
           initialSort={{ column: "at", direction: "descending" }}
           pageSize={25}

@@ -1,4 +1,5 @@
 import type { GoalOptions } from "@academorix/api";
+import { notify } from "@/components/platform";
 import { useCreateGoal, useGoalOptions } from "@academorix/api/react";
 import {
   EMPTY_TARGET,
@@ -11,7 +12,6 @@ import {
   type Id,
   type IsoDate,
 } from "@academorix/domain";
-import { toast } from "@heroui/react";
 import { useMemo } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
@@ -262,7 +262,7 @@ export function GoalCreateFlow({
           target: targetOf(v, o),
           dueDate: v.dueDate as IsoDate,
         });
-        toast.success(
+        notify.success(
           goal.status === "proposed"
             ? t("console.goals.toast.proposed", { title: goal.title })
             : t("console.goals.toast.created", { title: goal.title }),

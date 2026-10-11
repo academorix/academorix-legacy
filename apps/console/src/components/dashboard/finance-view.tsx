@@ -5,6 +5,7 @@ import { Button, Chip } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
 
+import { SummaryTable } from "@/components/platform";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useI18n } from "@/lib/i18n";
 
@@ -192,57 +193,53 @@ function InvoiceDetail({
         {
           title: t("console.finance.invoices.detail.lines"),
           content: (
-            <table className="w-full text-sm">
-              <caption className="sr-only">
-                {t("console.finance.invoices.detail.linesCaption")}
-              </caption>
-              <thead>
-                <tr className="type-label text-muted">
-                  <th className="py-1 text-start font-semibold" scope="col">
-                    {t("console.finance.invoices.detail.item")}
-                  </th>
-                  <th className="py-1 text-end font-semibold" scope="col">
-                    {t("console.finance.invoices.detail.qty")}
-                  </th>
-                  <th className="py-1 text-end font-semibold" scope="col">
-                    {t("console.finance.invoices.detail.amount")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="type-data">
-                {row.lines.map((l, i) => (
-                  <tr key={i} className="border-t border-separator">
-                    <th className="py-1.5 text-start font-normal" scope="row">
-                      {l.description}
-                    </th>
-                    <td className="py-1.5 text-end">{l.quantity}</td>
-                    <td className="py-1.5 text-end">{money(l.total)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot className="type-data">
-                {row.discount.amountMinor ? (
-                  <tr className="border-t border-separator text-muted">
-                    <th className="py-1 text-start font-normal" colSpan={2} scope="row">
-                      {t("console.finance.invoices.detail.discount")}
-                    </th>
-                    <td className="py-1 text-end">−{money(row.discount)}</td>
-                  </tr>
-                ) : null}
-                <tr className="border-t border-separator text-muted">
-                  <th className="py-1 text-start font-normal" colSpan={2} scope="row">
-                    {t("console.finance.invoices.detail.tax")}
-                  </th>
-                  <td className="py-1 text-end">{money(row.tax)}</td>
-                </tr>
-                <tr className="border-t border-separator font-semibold">
-                  <th className="py-1 text-start" colSpan={2} scope="row">
-                    {t("console.finance.invoices.detail.total")}
-                  </th>
-                  <td className="py-1 text-end">{money(row.total)}</td>
-                </tr>
-              </tfoot>
-            </table>
+            <SummaryTable
+              caption={t("console.finance.invoices.detail.linesCaption")}
+              columns={[
+                {
+                  id: "item",
+                  header: t("console.finance.invoices.detail.item"),
+                  cell: (l) => l.description,
+                },
+                {
+                  id: "qty",
+                  header: t("console.finance.invoices.detail.qty"),
+                  align: "end",
+                  cell: (l) => l.quantity,
+                },
+                {
+                  id: "amount",
+                  header: t("console.finance.invoices.detail.amount"),
+                  align: "end",
+                  cell: (l) => money(l.total),
+                },
+              ]}
+              getRowId={(_, i) => String(i)}
+              minWidth={320}
+              rows={row.lines}
+              totals={[
+                ...(row.discount.amountMinor
+                  ? [
+                      {
+                        id: "discount",
+                        label: t("console.finance.invoices.detail.discount"),
+                        value: `−${money(row.discount)}`,
+                      },
+                    ]
+                  : []),
+                {
+                  id: "tax",
+                  label: t("console.finance.invoices.detail.tax"),
+                  value: money(row.tax),
+                },
+                {
+                  id: "total",
+                  label: t("console.finance.invoices.detail.total"),
+                  value: money(row.total),
+                  tone: "strong" as const,
+                },
+              ]}
+            />
           ),
         },
       ]}

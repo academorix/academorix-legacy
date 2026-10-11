@@ -26,6 +26,7 @@ import { useConsoleList, type TeamRecord } from "./refine";
 import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./format";
 import { LEVEL_LABEL } from "./labels";
 import { SportTag } from "./programme";
+import { ResourceKpis } from "@/components/platform";
 
 type TeamForm = {
   name: string;
@@ -106,6 +107,7 @@ function TeamSummarise({ id, name }: { id: string; name: string }) {
 }
 
 export function TeamsView() {
+  const t = useT();
   const list = useConsoleList<TeamRecord>("teams");
   const overlay = useTenantContext().data?.tenant.sports;
   const teams = useResource<AdminTeamRow, TeamForm>({
@@ -117,7 +119,6 @@ export function TeamsView() {
   // `?open=<team id>` opens a team's drawer (record links, ⌘K, QR codes).
   const [, setOpenId, selected] = useOpenRecord(teams.rows, (r) => r.team.id);
   const navigate = useNavigate();
-  const t = useT();
 
   const rows = teams.rows ?? [];
   const sports = [...new Set(rows.map((r) => r.team.sportKey))];
@@ -205,14 +206,42 @@ export function TeamsView() {
     <div className="space-y-6">
       <ResourcePageHeader
         count={teams.rows?.length}
-        description="Squads and classes this season — sport, branch, coaches and roster capacity."
+        description={t("console.teams.description")}
         module="M3"
-        primary={{ label: "Add team", module: "M3", onPress: () => void navigate("/teams/new") }}
+        primary={{
+          label: t("console.teams.new"),
+          module: "M3",
+          onPress: () => void navigate("/teams/new"),
+        }}
         status="live"
-        title="Teams"
+        title={t("console.teams.title")}
+      />
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.teams.kpi.total"), value: (r) => r.length },
+          {
+            id: "active",
+            label: t("console.teams.kpi.active"),
+            value: (r) => r.filter((x) => x.team.status !== "archived").length,
+          },
+          {
+            id: "full",
+            label: t("console.teams.kpi.full"),
+            value: (r) =>
+              r.filter((x) => x.team.capacity !== null && x.athleteCount >= x.team.capacity).length,
+          },
+          {
+            id: "noCoach",
+            label: t("console.teams.kpi.noCoach"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.team.status !== "archived" && !x.headCoach).length,
+          },
+        ]}
+        label={t("console.teams.kpi.label")}
+        rows={teams.rows}
       />
       <ResourceTable
-        ariaLabel="Teams"
+        ariaLabel={t("console.teams.title")}
         bulkActions={BULK}
         columns={columns}
         csvFilename="teams"
@@ -247,6 +276,7 @@ export function TeamsView() {
         initialSort={{ column: "name", direction: "ascending" }}
         resource={teams}
         rowActions={standardRowActions(teams, {
+          t,
           label: (r) => r.team.name,
           onView: (r) => setOpenId(r.team.id),
         })}

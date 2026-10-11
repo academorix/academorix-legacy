@@ -670,18 +670,44 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
       const { templates } = await documents.documentTemplates({}, owner);
       const photo = templates.find((t) => t.title === "Photo and video consent");
       if (!photo) throw new Error("no photo-consent template");
-      await documents.sendForSignature(
-        {
-          idempotencyKey: ctx.key("care-sig-request", "adam"),
-          templateId: photo.id,
-          athleteIds: [adam.athleteId],
-          dueOn: localDate(ctx.now, 14),
-        },
-        owner,
-      );
-      request = (await documents.signatureRequests({}, sara)).requests.find(
-        (r) => r.effectiveStatus === "pending",
-      );
+      // documents learns Adam's guardians from people's events: until they land the send skips
+      // him ("No guardian on record"), so send again (a fresh key per try; a second request is
+      // refused as "Already waiting") until Sara has hers. Bounded: 30 tries, 2 s apart.
+      let last = "";
+      for (let i = 0; i < 30 && !request; i++) {
+        if (i > 0) await new Promise((r) => setTimeout(r, 2_000));
+        const res = await documents.sendForSignature(
+          {
+            idempotencyKey: ctx.key("care-sig-request", `adam-${i}`),
+            templateId: photo.id,
+            athleteIds: [adam.athleteId],
+            dueOn: localDate(ctx.now, 14),
+          },
+          owner,
+        );
+        const mineNow = (await documents.signatureRequests({}, sara)).requests;
+        request = mineNow.find((r) => r.effectiveStatus === "pending");
+        if (!request && res.skipped.some((x) => x.reason === "Already waiting for a signature")) {
+          // An open request for Adam went out before Sara's guardian link reached documents
+          // (it names only the other signers): withdraw it so the next try reaches her.
+          const open = (
+            await documents.signatureRequests(
+              { templateId: photo.id, athleteId: adam.athleteId },
+              owner,
+            )
+          ).requests.filter(
+            (r) =>
+              r.effectiveStatus === "pending" && !r.signerUserIds.includes(sara.authData.userID),
+          );
+          for (const r of open)
+            await documents.cancelSignatureRequest(
+              { idempotencyKey: ctx.key("care-sig-cancel", r.id), requestId: r.id },
+              owner,
+            );
+        }
+        last = `sent to ${res.sent.map((r) => r.signerUserIds.join("+")).join(",") || "none"}; skipped: ${res.skipped.map((x) => x.reason).join(",") || "none"}; Sara has: ${mineNow.map((r) => r.effectiveStatus).join(",") || "none"}`;
+      }
+      if (!request) throw new Error(`no pending signature request for Sara (${last})`);
     }
     if (!request) throw new Error("no pending signature request for Sara");
     await documents.signDocument(
@@ -756,16 +782,24 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
       const subject2 = "Regional gala — 200m freestyle";
       const zainUser = ctx.userId("zain@student.elite.academy");
       if (zainUser && !linaInbox.threads.some((t) => t.subject === subject2)) {
-        const t2 = await messaging.startThread(
-          {
-            idempotencyKey: ctx.key("care-thread", "zain"),
-            subject: subject2,
-            userIds: [zainUser],
-            athleteId: zain.athleteId,
-            body: "Zain, you're entered in the 200m free at the regional gala. Taper starts Monday.",
-          },
-          lina,
-        );
+        // Contacts come from read models that events fill: retry "person not found" a while.
+        const start = () =>
+          messaging.startThread(
+            {
+              idempotencyKey: ctx.key("care-thread", "zain"),
+              subject: subject2,
+              userIds: [zainUser],
+              athleteId: zain.athleteId,
+              body: "Zain, you're entered in the 200m free at the regional gala. Taper starts Monday.",
+            },
+            lina,
+          );
+        let t2 = await start().catch((e) => e);
+        for (let i = 0; i < 10 && t2 instanceof Error; i++) {
+          await new Promise((r) => setTimeout(r, 2_000));
+          t2 = await start().catch((e) => e);
+        }
+        if (t2 instanceof Error) throw t2;
         await messaging.sendMessage(
           {
             idempotencyKey: ctx.key("care-msg", "zain-reply"),

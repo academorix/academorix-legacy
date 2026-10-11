@@ -8,7 +8,11 @@ import { FEED_LIMITS, limitedFeedIcs } from "./feeds";
  * are not limited per address.
  */
 
-const ip = () => `198.51.100.${Math.floor(Math.random() * 250)}`;
+// A fresh address per call: the first test spends one address's misses for the whole window, and
+// a random pick from a /24 collided with it often enough to fail the suite (1 in ~250 per call).
+const run = Math.random().toString(16).slice(2, 6);
+let seq = 0;
+const ip = () => `2001:db8:${run}::${(++seq).toString(16)}`;
 const feed = () => `fed_${Math.random().toString(36).slice(2)}`;
 const ICS = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n";
 const miss = async () => null;

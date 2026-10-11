@@ -34,13 +34,13 @@ const D = "";
 const ROUTES: Readonly<Record<string, Routes>> = {
   structure: {
     name: "branches",
-    create: `${D}/structure/branches/new`,
-    show: `${D}/structure/branches/:id`,
-    edit: `${D}/structure/branches/:id/edit`,
+    create: `${D}/academy/organizations/branches/new`,
+    show: `${D}/academy/organizations/branches/:id`,
+    edit: `${D}/academy/organizations/branches/:id/edit`,
   },
-  seasons: { create: `${D}/seasons/new`, show: `${D}/seasons/:id` },
+  seasons: { create: `${D}/academy/seasons/new`, show: `${D}/academy/seasons/:id` },
   sports: { edit: `${D}/settings/sports/:id` },
-  athletes: { create: `${D}/athletes/new` },
+  athletes: { create: `${D}/people/athletes/new` },
   coaches: { name: "staff" },
   calendar: { name: "events" },
   // Commerce — resource names match the access-control policies.
@@ -82,8 +82,8 @@ const fromNav: ResourceProps[] = NAV_ITEMS.map((item) => {
 const hidden: ResourceProps[] = [
   {
     name: "registration-windows",
-    create: `${D}/seasons/:seasonId/windows/new`,
-    edit: `${D}/seasons/:seasonId/windows/:id`,
+    create: `${D}/academy/seasons/:seasonId/windows/new`,
+    edit: `${D}/academy/seasons/:seasonId/windows/:id`,
     meta: {
       label: "Registration windows", // i18n-ignore: hidden resource, never shown
       module: "M1",
@@ -94,8 +94,8 @@ const hidden: ResourceProps[] = [
   },
   {
     name: "age-rules",
-    create: `${D}/seasons/:seasonId/age-rules/new`,
-    edit: `${D}/seasons/:seasonId/age-rules/:id`,
+    create: `${D}/academy/seasons/:seasonId/age-rules/new`,
+    edit: `${D}/academy/seasons/:seasonId/age-rules/:id`,
     meta: {
       label: "Age rules", // i18n-ignore: hidden resource, never shown
       module: "M1",

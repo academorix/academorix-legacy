@@ -700,7 +700,10 @@ export function MembershipRoute() {
               </p>
             </DrawerSection>
             <DrawerSection title={t("console.finance.memberships.drawer.athlete")}>
-              <Link className="text-sm font-medium text-link" to={`/athletes/${row.athlete.id}`}>
+              <Link
+                className="text-sm font-medium text-link"
+                to={`/people/athletes/${row.athlete.id}`}
+              >
                 {t("console.finance.memberships.drawer.openProfile", { name: row.athlete.name })}
               </Link>
             </DrawerSection>

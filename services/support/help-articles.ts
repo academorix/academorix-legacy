@@ -17,7 +17,7 @@ export const HELP_ARTICLES: Readonly<Record<string, readonly HelpArticleDef[]>> 
     a("getting-started", "Getting started with Academorix", "البدء مع Academorix"),
     a("support-access", "Letting support see your account", "السماح للدعم بالاطلاع على حسابك"),
   ],
-  "/athletes": [
+  "/people/athletes": [
     a("add-athletes", "Adding and importing athletes", "إضافة الرياضيين واستيرادهم"),
     a("athlete-status", "Suspending, reactivating and archiving", "الإيقاف وإعادة التفعيل والأرشفة"),
   ],

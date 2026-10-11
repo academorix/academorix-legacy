@@ -36,7 +36,7 @@ test.describe("schedule (owner)", () => {
   });
 
   test("create a one-off session through the 8-step flow", async ({ page }) => {
-    await openConsole(page, "/schedule");
+    await openConsole(page, "/schedule/calendar");
     await page.getByRole("button", { name: "New session" }).click();
     const flow = page.getByRole("dialog", { name: "New session" });
 
@@ -69,7 +69,7 @@ test.describe("schedule (owner)", () => {
   });
 
   test("drag onto a clash previews the conflict and cannot be committed", async ({ page }) => {
-    await openConsole(page, "/schedule");
+    await openConsole(page, "/schedule/calendar");
     const session = day(page, "2026-09-28")
       .locator("[data-session-id]")
       .filter({ hasText: "U10 Boys" })
@@ -91,7 +91,7 @@ test.describe("schedule (owner)", () => {
   });
 
   test("drag onto a free slot moves the session", async ({ page }) => {
-    await openConsole(page, "/schedule");
+    await openConsole(page, "/schedule/calendar");
     const session = day(page, "2026-09-28")
       .locator("[data-session-id]")
       .filter({ hasText: "U10 Boys" })
@@ -115,7 +115,7 @@ test.describe("schedule (owner)", () => {
   });
 
   test("map view lists sessions per venue", async ({ page }) => {
-    await openConsole(page, "/schedule");
+    await openConsole(page, "/schedule/calendar");
     // View switches are ViewSegment (a single-selection toggle group → radios).
     await page.getByRole("radio", { name: "Map" }).click();
     await expect(page.getByRole("radio", { name: "Map" })).toHaveAttribute("aria-checked", "true");

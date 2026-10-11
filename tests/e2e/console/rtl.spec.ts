@@ -51,7 +51,7 @@ test.describe("Arabic console at 1440px", () => {
   test("a table page reads right-to-left with the row header column at the start", async ({
     page,
   }) => {
-    await page.goto("/athletes");
+    await page.goto("/people/athletes");
     const grid = page.getByRole("grid").first();
     await expect(grid.getByRole("row").nth(1)).toBeVisible();
     const rowHeader = grid.getByRole("rowheader").first();
@@ -63,7 +63,7 @@ test.describe("Arabic console at 1440px", () => {
   });
 
   test("a drawer slides in from the inline end (the left in Arabic)", async ({ page }) => {
-    await page.goto("/families");
+    await page.goto("/people/guardians");
     const grid = page.getByRole("grid").first();
     await expect(grid.getByRole("row").nth(1)).toBeVisible();
     await grid.getByRole("rowheader").first().click();
@@ -97,7 +97,7 @@ test.describe("Arabic console at 1440px", () => {
 test.describe("Arabic console at 375px", () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 
-  for (const path of ["/", "/athletes", "/families", "/settings/general"]) {
+  for (const path of ["/", "/people/athletes", "/people/guardians", "/settings/general"]) {
     test(`${path} has no horizontal overflow`, async ({ page }) => {
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
@@ -117,7 +117,7 @@ test.describe("Arabic console at 375px", () => {
   });
 
   test("a drawer is a bottom sheet on a phone", async ({ page }) => {
-    await page.goto("/families");
+    await page.goto("/people/guardians");
     await page.getByRole("heading", { level: 1 }).first().waitFor();
     await page
       // A household row ("Al Mansoori household"), not the "Households" KPI filter above the list.

@@ -9,6 +9,7 @@ import { Link, useLocation } from "react-router";
 import { areaKey, areaWhat, useRoleCanOpen } from "@/lib/access";
 import { moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
+import { canonicalPath } from "@/lib/legacy-routes";
 import { moduleForPath, pathEnabled } from "@/lib/modules";
 
 import { ComingSoon } from "./coming-soon";
@@ -32,7 +33,8 @@ const isSupportPath = (p: string) => SUPPORT_PATHS.some((s) => p === s || p.star
 export function RouteGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const canOpen = useRoleCanOpen();
-  if (isSupportPath(pathname)) return <>{children}</>;
+  // A pre-§88 URL only redirects; its canonical URL is gated on arrival.
+  if (isSupportPath(pathname) || canonicalPath(pathname) !== null) return <>{children}</>;
   // A module that is off in this environment is "Coming soon" for everyone, whatever the role.
   if (!pathEnabled(pathname)) return <ComingSoonRoute pathname={pathname} />;
   if (canOpen(pathname)) return <>{children}</>;

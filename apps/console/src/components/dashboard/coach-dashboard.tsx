@@ -108,7 +108,7 @@ export function CoachDashboard() {
               detail={t("console.analytics.coach.rsvpsPending", {
                 count: today.data.pendingRsvps,
               })}
-              href="/schedule"
+              href="/schedule/calendar"
               label={t("console.analytics.coach.sessionsToday")}
               value={today.data.today.length}
             />
@@ -170,7 +170,7 @@ export function CoachDashboard() {
         <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
           <Panel
             action={
-              <Link className={link} to="/schedule">
+              <Link className={link} to="/schedule/calendar">
                 {t("console.studio.dashboard.schedule")}
               </Link>
             }

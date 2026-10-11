@@ -188,7 +188,7 @@ export const raiseApprovalRequest = api(
           title: `Play up · ${req.athleteName ?? "Athlete"}`,
           summary: `→ ${req.teamName ?? "older team"} · ${reason}`,
           athlete: { id: req.athleteId, name: req.athleteName ?? "Athlete" },
-          href: `/athletes/${req.athleteId}`,
+          href: `/people/athletes/${req.athleteId}`,
           payload: { athleteId: req.athleteId, teamId: req.teamId },
           scopePath:
             req.scopePath && a.grantedPaths.some((g) => isWithin(req.scopePath!, g))
@@ -211,7 +211,7 @@ export const raiseApprovalRequest = api(
         Object.assign(base, {
           title: `Leave · ${req.staffName ?? a.displayName}`,
           summary: `${req.from} → ${req.until} · ${reason}`,
-          href: "/staff",
+          href: "/people/staff",
           payload: { from: req.from, until: req.until },
         });
       } else throw APIError.invalidArgument("kind is playing_up | discount | leave");
@@ -449,7 +449,7 @@ export const _transfers = new Subscription(transferChanged, "frontdesk-approvals
       requestedAt: new Date(m.requestedAt),
       amount: null,
       athlete: { id: m.athleteId, name: m.athleteName },
-      href: `/athletes/${m.athleteId}`,
+      href: `/people/athletes/${m.athleteId}`,
       priority: m.effectiveOn <= soon ? "high" : "normal",
       payload: {},
     }));
@@ -471,7 +471,7 @@ export const _documents = new Subscription(documentChanged, "frontdesk-approvals
       requestedAt: new Date(m.uploadedAt),
       amount: null,
       athlete: { id: m.athleteId, name: m.athleteName },
-      href: `/athletes/${m.athleteId}`,
+      href: `/people/athletes/${m.athleteId}`,
       // A medical form gates eligibility — it goes to the top.
       priority: m.type === "medical_form" ? "high" : "normal",
       payload: {},

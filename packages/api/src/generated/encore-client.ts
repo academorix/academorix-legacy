@@ -9564,8 +9564,8 @@ export namespace frontdesk {
         }
 
         /**
-         * Raise a playing-up, discount or leave request (interim: those modules have no request API
-         * yet). Any console role may ask; the inbox shows it to whoever decides it.
+         * Raise a playing-up, discount or leave request. Any console role may ask; the inbox shows it
+         * to whoever decides it, and approving applies it in the owning module.
          */
         public async raiseApprovalRequest(params: front_desk.RaiseRequest): Promise<front_desk.ApprovalWire> {
             // Convert our params into the objects we need for the request
@@ -13088,7 +13088,7 @@ export namespace notifications {
  * their drafts and the "start with sample data" loads. It stores progress only: every setting a
  * step configures is written by its owner (tenancy, notifications, iam, settings) through the
  * owner's API with a per-record idempotency key, and the sample data itself is generated and
- * removed by the seed engine (INTEGRATION(seed), see sample-engine.ts).
+ * removed by tenancy's sample engine (`tenancy.seedSampleTenant` / `removeSampleData`).
  */
 export namespace onboarding {
     export type AnswerValue = string | number | boolean | string[] | null
@@ -13194,10 +13194,6 @@ export namespace onboarding {
         loadedAt: string | null
         removedAt: string | null
         error: string | null
-        /**
-         * True while the engine is the INTEGRATION(seed) stub (it creates no rows yet).
-         */
-        engineStub: boolean
     }
 
     export interface StartRequest {

@@ -4,7 +4,7 @@ import { api } from "encore.dev/api";
 import { guard } from "../lib/errors";
 import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
-import { liveBranchCount, planOf } from "./plans";
+import { liveBranchCount, planOf, planUsageCounts } from "./plans";
 
 /*
  * Internal, for the Support Service's Operator Console (spec 046, criteria 5.4 / 5.5): every
@@ -24,6 +24,8 @@ export interface OperatorDirectoryEntry {
   plan: string | null;
   planStatus: string | null;
   branches: number | null;
+  athletes: number | null;
+  staffLogins: number | null;
 }
 
 export const operatorDirectory = api(
@@ -41,7 +43,8 @@ export const operatorDirectory = api(
         const extra = await withTenant(orm, { tenantID: id }, async (em) => ({
           plan: await planOf(em),
           branches: await liveBranchCount(em),
-        })).catch(() => ({ plan: null, branches: null }));
+          ...(await planUsageCounts(em)),
+        })).catch(() => ({ plan: null, branches: null, athletes: null, staffLogins: null }));
         tenants.push({
           id,
           name: t.name,
@@ -51,6 +54,8 @@ export const operatorDirectory = api(
           plan: extra.plan?.plan ?? null,
           planStatus: extra.plan?.status ?? null,
           branches: extra.branches,
+          athletes: extra.athletes,
+          staffLogins: extra.staffLogins,
         });
       }
       return { tenants };

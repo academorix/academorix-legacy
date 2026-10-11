@@ -433,4 +433,70 @@ describe("branches", () => {
       ),
     ).toBe("not_found");
   });
+
+  it("moves a branch to another organization with its teams (S.86)", async () => {
+    const t = await tenancy.provisionTenant({
+      accountId: null,
+      accountName: "Orgs group",
+      slug: testSlug("orgs"),
+      name: "Orgs academy",
+      businessType: "academy",
+      brandColor: "#123456",
+      reportingCurrency: "AED",
+      sports: [{ sportKey: "football", enabled: true }],
+      flags: {},
+      scopeConfig: { enabled: ["academy", "organization", "branch", "team"] },
+    });
+    const as = {
+      authData: authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] }),
+    };
+    const root = await tenancy.rootScope(as);
+    const org = (name: string) =>
+      tenancy.saveScopeNode(
+        { idempotencyKey: idem(), type: "organization", parentId: root.id, name },
+        as,
+      );
+    const north = await org("North");
+    const south = await org("South");
+    const regionId = (await tenancy.adminStructure(as)).regions[0]!.id;
+    const draft = {
+      organizationScopeId: north.id,
+      regionId,
+      name: "Harbour",
+      address: "Port Rd",
+      city: "Dubai",
+      sports: ["football"],
+      capacity: 40,
+      facilities: [],
+    };
+    const branch = await tenancy.upsertBranch({ ...draft, idempotencyKey: idem() }, as);
+    const team = await tenancy.upsertTeam(
+      {
+        idempotencyKey: idem(),
+        branchScopeId: branch.scopeId,
+        seasonId: null,
+        name: "U12 Mixed",
+        sportKey: "football",
+        ageGroup: "U12",
+        level: "development",
+        capacity: 16,
+        coaches: [],
+      },
+      as,
+    );
+
+    const moved = await tenancy.upsertBranch(
+      { ...draft, idempotencyKey: idem(), scopeId: branch.scopeId, organizationScopeId: south.id },
+      as,
+    );
+    expect(moved.organizationScopeId).toBe(south.id);
+    const scopes = (await tenancy.context(as)).scopes;
+    const node = (id: string) => scopes.find((s) => s.id === id)!;
+    expect(node(branch.scopeId).path).toBe(`${node(south.id).path}.harbour`);
+    expect(node(team.scopeId).path.startsWith(`${node(south.id).path}.harbour.`)).toBe(true);
+    const s = await tenancy.adminStructure(as);
+    const southBoard = s.organizations.find((o) => o.organization.scopeId === south.id)!;
+    expect(southBoard.branches.map((b) => b.branch.scopeId)).toEqual([branch.scopeId]);
+    expect(s.organizations.find((o) => o.organization.scopeId === north.id)!.branches).toEqual([]);
+  });
 });

@@ -75,7 +75,7 @@ the section each row points to; this table is the gate.
 | L.35 | Guardian consent for photos of minors (BL 7.8) | P1 | Y | [ ] |
 | L.36 | Data residency decision (BL 7.3, 6.1) — decided §8.5 (EU pilot, me-central-1 before KSA / GA); unblocks Global ID (`person-registry` off in `DEFAULT_HTTP_SERVICES`, S.5, X.34) | P1 | Y | [ ] |
 | L.37 | Security enrolment screens (passkey, TOTP, backup codes) on mobile + console; `/identity/me/security` + factor requirement (BL 2.5, 4.1; replaces the onboarding "coming soon" cards, S.25, S.42) | P1 | C | [ ] |
-| L.38 | Sample-data engine real (onboarding "load sample data" creates zero rows today) (BL 2.1, S.66) | P1 | C | [ ] |
+| L.38 | Sample-data engine real (onboarding "load sample data" creates zero rows today) (BL 2.1, S.66) | P1 | C | [x] front-desk-sample-support |
 | L.39 | Stripe Connect beyond the skeleton + Academorix Pay (BL 2.2, X.55) and Academorix subscription billing or a documented manual process (BL 2.3, S.10) | P1 | C + Y | [ ] |
 | L.40 | "Pending legal review" banner on the Arabic legal pages until L.19 (W.2) | P1 | C | [ ] |
 
@@ -481,7 +481,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.35 | `auth/auth-frame.tsx:31`; `settings/branding-page.tsx:56`, `settings/registry.ts:70` | 043 theme not on auth pages; branding plan flag not read | theme provider on auth pages; `useFlag("branding")` (INTEGRATION(042/043)) | P2 | C | [ ] (U.5) |
 | S.36 | `assistant/assistant-panel.tsx:48-52,239,290,367` | Assistant answers every prompt with a fixed "coming soon" note | real engine (BL 2.22) — owner: build before launch or ship without the panel | P1 | Y decide → C | [ ] |
 | S.37 | `platform/notify.ts:50`, `dashboard/ui.tsx:117-138` | generic "isn't available yet" / "Coming soon" on any `NotAvailableError` | no endpoint answers not-available; remove the copy | P1 | C | [~] unready-pages |
-| S.38 | `onboarding/sample-banner.tsx:50` | banner says sample data is a stub (honest) | goes away with S.66 | P1 | C | [ ] |
+| S.38 | `onboarding/sample-banner.tsx:50` | banner says sample data is a stub (honest) | goes away with S.66 | P1 | C | [x] front-desk-sample-support |
 
 ### 9B. Mobile (`apps/mobile`)
 
@@ -524,27 +524,27 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.63 | identity — `security-settings.ts:28-33` | `academySecurityValues()` returns an empty Map: academy password minimum + session lifetime ignored | batch `effectiveValues` read of `security.*` via `lib/settings-client.ts` | P0 | C | [x] |
 | S.64 | identity — `account-erase-job.ts:28-51` | cron re-erases every past deletion and republishes `accountErased` forever; phone not cleared; not one transaction | `erased_at` filter, one transaction, phone cleared | P0 | C | [x] |
 | S.65 | identity / `lib/env-config.ts:72-119` | prod Google + Microsoft sign-in ids, Google / Microsoft calendar ids, Footbar prod id, Stripe `pk_live_` empty → "not configured" in production; Apple sign-in secret expires 2027-04-01 | values set by a human (L.20); calendar a reminder for the Apple secret | P0 | Y | [ ] |
-| S.66 | onboarding — `sample-engine.ts:34-47` (`SAMPLE_ENGINE_STUB = true`), `sample.ts:36,49,63,131,183`, `packages/api/src/onboarding.ts:60` | "load sample data" creates zero rows | `tenancy.seedSampleTenant` / `removeSampleData` writing a marker table; stub flag deleted (BL 2.1, L.38) | P1 | C | [ ] |
-| S.67 | support — `settings-stub.ts:86-97`, `intercom.ts:81-82`, `help.ts:48,148` | hard-coded settings: chat off, Intercom app id `""` → identity endpoint always `off`, `IntercomIdentitySecret` never read; help URL + mailbox from the stub | `support.*` keys registered in `settings/definitions.ts`, resolved through 049 | P1 | C | [ ] |
-| S.68 | support / tenancy — `support/operator.ts:60`, `tenancy/plans.ts:124` | plan usage `athletes` / `staffLogins` always `null` (PENDING #13) | counts from people + identity | P2 | C | [ ] |
+| S.66 | onboarding — `sample-engine.ts:34-47` (`SAMPLE_ENGINE_STUB = true`), `sample.ts:36,49,63,131,183`, `packages/api/src/onboarding.ts:60` | "load sample data" creates zero rows | `tenancy.seedSampleTenant` / `removeSampleData` writing a marker table; stub flag deleted (BL 2.1, L.38) | P1 | C | [x] front-desk-sample-support |
+| S.67 | support — `settings-stub.ts:86-97`, `intercom.ts:81-82`, `help.ts:48,148` | hard-coded settings: chat off, Intercom app id `""` → identity endpoint always `off`, `IntercomIdentitySecret` never read; help URL + mailbox from the stub | `support.*` keys registered in `settings/definitions.ts`, resolved through 049 | P1 | C | [x] front-desk-sample-support |
+| S.68 | support / tenancy — `support/operator.ts:60`, `tenancy/plans.ts:124` | plan usage `athletes` / `staffLogins` always `null` (PENDING #13) | counts from people + identity | P2 | C | [x] front-desk-sample-support |
 | S.69 | notifications — `channels.ts:64-74` | missing `ResendApiKey` in staging / prod → every email "skipped" with `log.info` | outside local/test: error status + alert | P0 | C | [x] feat/notifications-delivery |
 | S.70 | notifications — `channels.ts:205` (`sendStub`), `core.ts:540,840`, `lead-messages.ts:33-41` | SMS digests + all WhatsApp (incl. lead messages) silently skipped | digests through the SMS provider; WhatsApp provider (5.12, BL 2.7) | P1 | C (+ Y account) | [x] feat/notifications-delivery |
 | S.71 | notifications — `sms-config.ts:135-200` | in-service stand-in for 049 secrets (`provider_credentials`) | `settings.writeSecret` / `readSecret`, rows migrated (BL 2.8) | P2 | C | [!] settings exposes `readSecret` only — no internal `writeSecret` to migrate into |
 | S.72 | domain — `packages/domain/src/notifications.ts:115-116` | `CHANNEL_INFO.sms.available: false` static; `notifications/api.ts:310` reports SMS unavailable | derived from SMS verification | P1 | C | [x] feat/notifications-delivery |
-| S.73 | marketing — `settings.ts:17,147,201` | own `marketing_settings` table; keys not in `settings/definitions.ts` | moved into 049 (BL 2.8) | P2 | C | [ ] |
+| S.73 | marketing — `settings.ts:17,147,201` | own `marketing_settings` table; keys not in `settings/definitions.ts` | moved into 049 (BL 2.8) | P2 | C | [x] front-desk-sample-support |
 | S.74 | marketing — `api-consent.ts:425` | no Resend webhook: opened / clicked always 0, async bounces never captured | signed Resend webhook publishing `deliveryUpdated` | P1 | C | [x] feat/notifications-delivery |
 | S.75 | marketing — `campaigns.ts:196`, `packages/domain/src/marketing.ts:563` | `conversions: 0` always | conversion tracking (pairs with S.30) | P2 | C | [ ] |
 | S.76 | commerce — `api-zatca.ts:22-26`, `billing.ts:397-400` | ZATCA Phase 2 not built (QR tags 1-5 only) | CSID onboarding, signing, clearance (BL 2.19) | P1 (KSA) | C + Y VAT no. | [ ] |
 | S.77 | commerce — `webhook.ts:130-315` | no `charge.refunded` / `refund.*` handling: dashboard or async refunds never reach the ledger | refund event handler into the ledger | P0 | C | [ ] |
 | S.78 | commerce — `internal.ts:453` | credit-expiry idempotency key includes `newPublicId(…)`: a replayed cron run double-expires | key on day + tenant | P1 | C | [ ] |
 | S.79 | commerce — Stripe Connect skeleton (`api-connect.ts`, `webhook.ts`) | no Express onboarding, payouts, disputes, live refunds, PaymentSheet + Apple / Google Pay | X.55, BL 2.2 | P0 | C + Y | [ ] (X.55) |
-| S.80 | front-desk — `approvals.ts:163,316` | approving a `discount` or `leave` request hits `default: break`: nothing applied, row closed | approval calls the owning module | P1 | C | [ ] |
-| S.81 | front-desk — `reception.ts:38` | stale "verifyPickup not available until safety ships" (it exists, `safety/coach.ts:337`) | comment removed (BL 2.26) | P3 | G | [ ] |
+| S.80 | front-desk — `approvals.ts:163,316` | approving a `discount` or `leave` request hits `default: break`: nothing applied, row closed | approval calls the owning module | P1 | C | [x] front-desk-sample-support |
+| S.81 | front-desk — `reception.ts:38` | stale "verifyPickup not available until safety ships" (it exists, `safety/coach.ts:337`) | comment removed (BL 2.26) | P3 | G | [x] front-desk-sample-support |
 | S.82 | reports — `analytics.ts:441` | refund metrics always `null` | refund read model | P2 | C | [ ] |
-| S.83 | config — `compose.ts:185,256`; `packages/api/src/config.ts:145` | `appearance: null` hard-coded in member config | composed from `identity/appearance.ts` (unblocks S.48) | P2 | C | [ ] |
-| S.84 | tenancy — `theme.ts:35`, `entities.ts:27` | branding not gated by the `branding` entitlement; theme not yet `branding.theme` | entitlement check; moved to 049 | P2 | C | [ ] |
-| S.85 | settings — `integration/config-042.ts`, `internal.ts:68` | stand-in for `services/config/settings.ts` | moved, `definitions.ts` updated (BL 2.9) | P2 | C | [ ] |
-| S.86 | tenancy — `console.ts:1056` | moving a branch between organizations "not supported yet" | supported (with scope-path rewrite) | P2 | C | [ ] |
+| S.83 | config — `compose.ts:185,256`; `packages/api/src/config.ts:145` | `appearance: null` hard-coded in member config | composed from `identity/appearance.ts` (unblocks S.48) | P2 | C | [x] front-desk-sample-support |
+| S.84 | tenancy — `theme.ts:35`, `entities.ts:27` | branding not gated by the `branding` entitlement; theme not yet `branding.theme` | entitlement check; moved to 049 | P2 | C | [~] gate done (front-desk-sample-support); `branding.theme` 049 move open |
+| S.85 | settings — `integration/config-042.ts`, `internal.ts:68` | stand-in for `services/config/settings.ts` | moved, `definitions.ts` updated (BL 2.9) | P2 | C | [x] front-desk-sample-support |
+| S.86 | tenancy — `console.ts:1056` | moving a branch between organizations "not supported yet" | supported (with scope-path rewrite) | P2 | C | [x] front-desk-sample-support |
 | S.87 | lib — `seed/policy.ts:81` (`openDevSeedAllowed`) | any Encore env of type `development` answers `/dev/seed-*` unauthenticated | local only, or SeedKey required | P1 | C | [x] |
 | S.88 | dead interim feeds — `calendar-sync/api.ts:480`, `development/internal.ts:256,265`, `competition/internal.ts:134,159`, `people/internal.ts:170` | endpoints with 0 callers | deleted (or a caller confirmed) | P2 | G | [ ] |
 | S.89 | test plumbing in prod modules — setters in `calendar-sync/config.ts:103`, `wearables/config.ts:80`, `wearables/access.ts:51`, `person-registry/registry.ts:67`, `notifications/providers/sms.ts:99`; `*/test-world.ts` (9), `people/testing.ts`, `settings/test-fixtures.ts`, `calendar-sync/test-recordings.ts` bundled | test-only code ships in services | guarded to test or excluded from the build | P2 | G | [ ] |

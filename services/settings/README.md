@@ -54,8 +54,8 @@ Consumers read through `services/lib/settings-client.ts` (per-tenant cache, inva
 
 ## INTEGRATION points (other specs built in parallel)
 
-- **042** `integration/config-042.ts` declares `modules.<key>`, `platform.status`,
-  `platform.release.policy` until `services/config/settings.ts` lands; `internal.ts`
+- **042** `services/config/settings.ts` declares `modules.<key>`, `platform.status` and
+  `platform.release.policy`; `internal.ts`
   `importLegacyOverrides` / `compareLegacyOverrides` move 042's override tables.
 - **046** `AuthData.operator` (set by the authHandler from the support roster, read in
   `operator.ts`) plus a second factor on this sign-in (`AuthData.secondFactor`, criterion 5.3,

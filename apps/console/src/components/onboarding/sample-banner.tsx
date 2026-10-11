@@ -46,9 +46,6 @@ export function SampleBanner() {
       <Flask aria-hidden className="size-4 shrink-0" />
       <p className="type-small min-w-0 flex-1 font-medium">
         {t("console.onb.banner.text")}
-        {s.engineStub ? (
-          <span className="font-normal opacity-80"> · {t("console.onb.banner.stub")}</span>
-        ) : null}
       </p>
       {canRemove ? (
         <>

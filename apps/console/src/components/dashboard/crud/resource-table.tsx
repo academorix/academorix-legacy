@@ -17,14 +17,14 @@ import {
   Skeleton,
 } from "@heroui/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { clsx } from "clsx";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "../filters";
 import { availableIn } from "../nav";
-import { Pictogram, type PictogramName } from "../pictogram";
-import { SpotIllustration, type SpotName } from "../spot-illustration";
+import { EmptyState as PlatformEmptyState } from "@/components/platform/empty-state";
+import { type PictogramName } from "../pictogram";
+import { type SpotName } from "../spot-illustration";
 import { ErrorNote } from "../ui";
 import { BulkActionBar } from "./bulk-action-bar";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -223,36 +223,23 @@ export function ResourceTable<T extends object>({
 
   const emptyNode: ReactNode =
     rows && rows.length === 0 && activeFilters.length === 0 && !q ? (
-      <EmptyState className="py-12">
-        <EmptyState.Header>
-          {empty?.illustration ? (
-            <EmptyState.Media>
-              <SpotIllustration className="max-w-[220px]" name={empty.illustration} />
-            </EmptyState.Media>
-          ) : (
-            <EmptyState.Media variant="icon">
-              <Pictogram name={empty?.pictogram ?? "report"} size={24} />
-            </EmptyState.Media>
-          )}
-          <EmptyState.Title>{empty?.title ?? `No ${resource.plural} yet`}</EmptyState.Title>
-          {empty?.description ? (
-            <EmptyState.Description>{empty.description}</EmptyState.Description>
-          ) : null}
-        </EmptyState.Header>
-        {empty?.action ? <EmptyState.Content>{empty.action}</EmptyState.Content> : null}
-      </EmptyState>
+      <PlatformEmptyState
+        action={empty?.action}
+        illustration={empty?.illustration}
+        pictogram={empty?.pictogram}
+        title={empty?.title ?? t("console.table.emptyTitle", { plural: resource.plural })}
+        why={empty?.description}
+      />
     ) : (
-      <EmptyState className="py-12">
-        <EmptyState.Header>
-          <EmptyState.Title>No {resource.plural} match</EmptyState.Title>
-          <EmptyState.Description>Try another search, or clear the filters.</EmptyState.Description>
-        </EmptyState.Header>
-        <EmptyState.Content>
+      <PlatformEmptyState
+        action={
           <Button size="sm" variant="secondary" onPress={clearAll}>
-            Clear filters
+            {t("console.table.clearFilters")}
           </Button>
-        </EmptyState.Content>
-      </EmptyState>
+        }
+        title={t("console.table.noMatch", { plural: resource.plural })}
+        why={t("console.table.noMatchHint")}
+      />
     );
 
   // --- states ---------------------------------------------------------------------
@@ -460,11 +447,17 @@ export function ResourceTable<T extends object>({
         </div>
       </div>
       {query.isError && rows ? (
-        <p className="type-small px-4 pb-2 text-danger" role="alert">
-          Couldn&apos;t refresh — showing the last loaded data.
-        </p>
+        <div
+          className="type-small flex flex-wrap items-center gap-2 px-4 pb-2 text-danger"
+          role="alert"
+        >
+          {t("console.table.staleData")}
+          <Button size="sm" variant="secondary" onPress={() => void query.refetch()}>
+            {t("console.state.retry")}
+          </Button>
+        </div>
       ) : null}
-      {body}
+      <div aria-busy={query.isFetching || undefined}>{body}</div>
 
       {selectable ? (
         <BulkActionBar

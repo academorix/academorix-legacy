@@ -5,6 +5,15 @@
 export { CommandCenter, type CommandCenterProps } from "./command-center/command-center";
 export { OPEN_HELP_EVENT } from "./events";
 export { rememberRecent, readRecents } from "./command-center/recents";
+export {
+  commandManifest,
+  runCommand,
+  usePageCommands,
+  type Command,
+  type CommandGroup,
+  type CommandManifestEntry,
+  type CommandShortcut,
+} from "./command-center/registry";
 export { ShortcutsSheet } from "./command-center/shortcuts-sheet";
 export { LanguageMenu } from "./language-menu";
 export {
@@ -28,9 +37,12 @@ export {
   type Attention,
   type Eligibility,
   type Lifecycle,
+  type StatusDimension,
   type StatusTone,
 } from "./status";
+export { ActivityTimeline, type ActivityEntry } from "./activity-timeline";
 export { EmptyState } from "./empty-state";
+export { ToolbarToggle } from "./toolbar-toggle";
 export { ErrorState } from "./error-state";
 export { classifyError, type ErrorAction, type ErrorCategory } from "./errors";
 export { errorSentence, notify, type NotifyOptions } from "./notify";
@@ -46,3 +58,9 @@ export { SummaryTable, type SummaryColumn } from "./summary-table";
 export { ActivityPanel } from "./records/activity-panel";
 export { DisplayId } from "./records/display-id";
 export { recordHref, recordLink } from "./records/record-links";
+export {
+  ImportDrawer,
+  type ImportCheck,
+  type ImportDrawerProps,
+  type ImportRowReport,
+} from "./import-drawer";

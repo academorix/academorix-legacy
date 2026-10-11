@@ -148,4 +148,53 @@ export const FINANCE_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.finance.markPayRunPaid(i.runId, { idempotencyKey: i.idempotencyKey })),
   },
+
+  // --- the staff file (Staff 360 / Coach 360) ---------------------------------------------------
+  staffFile: {
+    service: "finance",
+    endpoint: "GET /finance/staff/:staffId/file",
+    impl: (c) => (staffId) => wire(c.enc.finance.staffFile(staffId)),
+  },
+  saveStaffDocument: {
+    service: "finance",
+    endpoint: "POST /finance/staff/:staffId/documents",
+    impl:
+      (c) =>
+      ({ staffId, ...i }) =>
+        wire(c.enc.finance.saveStaffDocument(staffId, w(i))),
+  },
+  saveStaffExperience: {
+    service: "finance",
+    endpoint: "POST /finance/staff/:staffId/experience",
+    impl:
+      (c) =>
+      ({ staffId, ...i }) =>
+        wire(c.enc.finance.saveStaffExperience(staffId, w(i))),
+  },
+  saveStaffBenefit: {
+    service: "finance",
+    endpoint: "POST /finance/staff/:staffId/benefits",
+    impl:
+      (c) =>
+      ({ staffId, ...i }) =>
+        wire(c.enc.finance.saveStaffBenefit(staffId, w(i))),
+  },
+  saveStaffAchievement: {
+    service: "finance",
+    endpoint: "POST /finance/staff/:staffId/achievements",
+    impl:
+      (c) =>
+      ({ staffId, ...i }) =>
+        wire(c.enc.finance.saveStaffAchievement(staffId, w(i))),
+  },
+  archiveStaffFileEntry: {
+    service: "finance",
+    endpoint: "PUT /finance/staff/:staffId/file/:section/:entryId/archive",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.finance.archiveStaffFileEntry(i.staffId, i.section, i.entryId, {
+          idempotencyKey: i.idempotencyKey,
+        }),
+      ),
+  },
 };

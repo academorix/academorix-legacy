@@ -1,3 +1,4 @@
+import { parseIsoDateTime } from "@academorix/domain";
 import { check as iamCheck, type AcademorixPermission } from "@academorix/iam";
 import {
   assertLtreePath,
@@ -119,6 +120,8 @@ export const createGrant = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("user", req.subjectUserId);
+      if (req.startsAt) parseIsoDateTime(req.startsAt, "startsAt");
+      if (req.expiresAt) parseIsoDateTime(req.expiresAt, "expiresAt");
       if (!req.role === !req.permission)
         throw APIError.invalidArgument("give exactly one of role or permission");
       return idempotent(
@@ -216,6 +219,7 @@ export const updateGrant = api(
   async (req: UpdateGrantRequest): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (req.expiresAt) parseIsoDateTime(req.expiresAt, "expiresAt");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateGrant", key: req.idempotencyKey },

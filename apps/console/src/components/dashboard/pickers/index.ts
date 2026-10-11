@@ -15,6 +15,13 @@ export {
   type EntityMultiComboboxProps,
 } from "./entity-combobox";
 export {
+  TeamCombobox,
+  TeamFilterSelect,
+  teamDescription,
+  type TeamComboboxProps,
+  type TeamPickerTeam,
+} from "./team-combobox";
+export {
   HeaderScopeCombobox,
   ScopeCombobox,
   scopeOptions,

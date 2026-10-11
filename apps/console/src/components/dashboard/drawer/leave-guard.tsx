@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useBlocker } from "react-router";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
-import { DISCARD_SPEC } from "./layer";
+import { useDiscardSpec } from "./layer";
 
 /*
  * The unsaved-changes guard for a full page editor that is not inside an overlay layer
@@ -31,6 +31,7 @@ const successful = (state: unknown) =>
 
 export function useLeaveGuard(dirty: boolean): LeaveGuard {
   const dirtyRef = useRef(dirty);
+  const discardSpec = useDiscardSpec();
   dirtyRef.current = dirty;
   const released = useRef(false);
   const proceeding = useRef(false);
@@ -71,7 +72,7 @@ export function useLeaveGuard(dirty: boolean): LeaveGuard {
   const prompt = (
     <ConfirmDialog
       isOpen={asking || blocker.state === "blocked"}
-      spec={DISCARD_SPEC}
+      spec={discardSpec}
       onConfirm={() => {
         proceeding.current = true;
         const run = pending.current;

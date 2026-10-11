@@ -68,6 +68,7 @@ export type AuditTargetType =
   | "expense"
   | "vendor"
   | "pay_profile"
+  | "staff"
   | "pay_run"
   | "test_session"
   | "pb_suggestion"
@@ -162,6 +163,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   expense: "Expense",
   vendor: "Vendor",
   pay_profile: "Pay profile",
+  staff: "Staff member",
   pay_run: "Pay run",
   lead: "Lead",
   registration: "Registration",
@@ -301,6 +303,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "expense.paid": a("Expense paid", "billing", "expense", "transition", "financial"),
   "vendor.saved": a("Vendor saved", "billing", "vendor", "update", "financial"),
   "pay_profile.saved": a("Pay profile saved", "billing", "pay_profile", "update", "financial"),
+  "staff_record.saved": a("Staff file updated", "billing", "staff", "update", "financial"),
+  "staff_record.archived": a(
+    "Staff file entry archived",
+    "billing",
+    "staff",
+    "delete",
+    "financial",
+  ),
   "pay_run.prepared": a("Pay run prepared", "billing", "pay_run", "create", "financial"),
   "pay_run.approved": a("Pay run approved", "billing", "pay_run", "transition", "financial"),
   "pay_run.exported": a("Payroll file exported", "billing", "pay_run", "export", "financial"),

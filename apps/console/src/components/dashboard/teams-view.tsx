@@ -7,6 +7,8 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { useT } from "@/lib/i18n";
+
 import {
   GatedButton,
   ResourceDetail,
@@ -115,6 +117,7 @@ export function TeamsView() {
   // `?open=<team id>` opens a team's drawer (record links, ⌘K, QR codes).
   const [, setOpenId, selected] = useOpenRecord(teams.rows, (r) => r.team.id);
   const navigate = useNavigate();
+  const t = useT();
 
   const rows = teams.rows ?? [];
   const sports = [...new Set(rows.map((r) => r.team.sportKey))];
@@ -213,6 +216,16 @@ export function TeamsView() {
         bulkActions={BULK}
         columns={columns}
         csvFilename="teams"
+        empty={{
+          title: t("console.empty.teams.title"),
+          description: t("console.empty.teams.body"),
+          illustration: "empty-schedule",
+          action: (
+            <Button size="sm" onPress={() => void navigate("/teams/new")}>
+              {t("console.empty.teams.action")}
+            </Button>
+          ),
+        }}
         filters={[
           {
             id: "sport",

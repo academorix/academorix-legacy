@@ -45,6 +45,7 @@ import { KpiStrip, MetricKpi } from "../analytics";
 import { ALL } from "../filters";
 import { PageShell, PageTabs } from "../layout";
 import { formatWhen, ReviewPill, SignaturePill, useCareCan, useCareLabels } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 type Translate = ReturnType<typeof useT>;
 
@@ -899,6 +900,7 @@ function TemplateForm({ t, onDone }: { t: TemplateView | null; onDone: () => voi
           <Bound
             field={{
               name: "months",
+              help: fieldHelp("documentType", "months"),
               label: tr("console.care.care.documents.validFor"),
               kind: "number",
               min: 1,
@@ -911,6 +913,7 @@ function TemplateForm({ t, onDone }: { t: TemplateView | null; onDone: () => voi
           <Bound
             field={{
               name: "required",
+              help: fieldHelp("documentType", "required"),
               label: tr("console.care.care.documents.requiredAtRegistration"),
               kind: "switch",
             }}

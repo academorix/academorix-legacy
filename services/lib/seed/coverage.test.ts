@@ -40,9 +40,10 @@ function subscriptionModules(dir = ROOT): string[] {
   return out.sort();
 }
 
+// Importing every subscriber module transpiles most of the app: minutes on a loaded runner.
 beforeAll(async () => {
   for (const m of subscriptionModules()) await import(m);
-});
+}, 600_000);
 
 /** Rows per `service.table` for the demo tenants, from every service's private demoCoverage. */
 async function rowsByTable(): Promise<Map<string, number>> {

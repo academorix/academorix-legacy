@@ -1,8 +1,8 @@
 import type { AdminInvoiceRow } from "@academorix/api";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
-import { Bell, CircleXmark, CreditCard } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
-import { useNavigate } from "react-router";
+import { Bell, CircleXmark, CreditCard, Xmark } from "@gravity-ui/icons";
+import { Button, Chip } from "@heroui/react";
+import { useNavigate, useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
 
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
@@ -146,7 +146,12 @@ function InvoiceDetail({
               </Button>
             ) : null}
             {can.manage ? (
-              <Button size="sm" variant="secondary" onPress={() => void remind([row])}>
+              <Button
+                isPending={remind.isPending}
+                size="sm"
+                variant="secondary"
+                onPress={() => void remind([row])}
+              >
                 {t("console.finance.invoices.sendReminder")}
               </Button>
             ) : null}
@@ -295,7 +300,15 @@ function invoiceActions(
 export function FinanceView() {
   const { t } = useI18n();
   const INVOICE_COLUMNS = useMemo(() => invoiceColumns(t), [t]);
-  const list = useConsoleList<InvoiceRecord>("invoices");
+  const everyInvoice = useConsoleList<InvoiceRecord>("invoices");
+  // `/finance?payer=<userId>` — "All invoices" from a guardian opens the list for that payer.
+  const [params, setParams] = useSearchParams();
+  const payer = params.get("payer");
+  const list = useMemo(() => {
+    if (!payer) return everyInvoice;
+    const ids = payer.split(",");
+    return { ...everyInvoice, data: everyInvoice.data?.filter((i) => ids.includes(i.payerUserId)) };
+  }, [everyInvoice, payer]);
   const invoices = useResource<AdminInvoiceRow>({
     noun: "invoice",
     plural: "invoices",
@@ -345,6 +358,36 @@ export function FinanceView() {
         status="live"
         title={t("console.finance.invoices.title")}
       />
+
+      {payer ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip size="md" variant="soft">
+            <Chip.Label>
+              {t("console.finance.invoices.filter.payer", {
+                name: invoices.rows
+                  ? [...new Set(invoices.rows.map((r) => r.payerName))].join(", ") || payer
+                  : payer,
+              })}
+            </Chip.Label>
+          </Chip>
+          <Button
+            size="sm"
+            variant="ghost"
+            onPress={() =>
+              setParams(
+                (p) => {
+                  p.delete("payer");
+                  return p;
+                },
+                { replace: true },
+              )
+            }
+          >
+            <Xmark aria-hidden className="size-4" />
+            {t("console.finance.invoices.filter.clearPayer")}
+          </Button>
+        </div>
+      ) : null}
 
       {!invoices.rows ? (
         <KpiStripSkeleton count={3} label={t("console.finance.invoices.kpi.label")} />
@@ -398,6 +441,16 @@ export function FinanceView() {
         }
         columns={INVOICE_COLUMNS}
         csvFilename="invoices"
+        empty={{
+          title: t("console.empty.invoices.title"),
+          description: t("console.empty.invoices.body"),
+          illustration: "payment",
+          action: can.manage ? (
+            <Button size="sm" onPress={() => void navigate("new")}>
+              {t("console.empty.invoices.action")}
+            </Button>
+          ) : undefined,
+        }}
         filters={[
           {
             id: "status",
@@ -544,6 +597,20 @@ export function PaymentsView() {
         ariaLabel={t("console.finance.payments.title")}
         columns={PAYMENT_COLUMNS}
         csvFilename="payments"
+        empty={{
+          title: t("console.empty.payments.title"),
+          description: t("console.empty.payments.body"),
+          illustration: "payment",
+          action: (
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => void navigate("/finance?status=open")}
+            >
+              {t("console.empty.payments.action")}
+            </Button>
+          ),
+        }}
         getRowId={(r) => r.id}
         initialSort={{ column: "paidOn", direction: "descending" }}
         resource={payments}

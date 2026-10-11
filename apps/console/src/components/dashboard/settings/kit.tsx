@@ -11,7 +11,8 @@ import type { SettingsValues } from "@academorix/api";
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
-import { DISCARD_SPEC } from "../drawer";
+import { useDiscardSpec } from "../drawer";
+import { TitleWithHelp } from "../help/page-help";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -38,7 +39,9 @@ export function SettingsPage({
       <title>{t("console.settings.kit.documentTitle", { title })}</title>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="type-h2">{title}</h1>
+          <TitleWithHelp>
+            <h1 className="type-h2">{title}</h1>
+          </TitleWithHelp>
           {description ? <p className="type-small mt-1 text-muted">{description}</p> : null}
         </div>
         {actions}
@@ -218,6 +221,7 @@ export function ContextualSaveBar({
   onSave: () => void;
 }) {
   const t = useT();
+  const discardSpec = useDiscardSpec();
   const proceeding = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -254,7 +258,7 @@ export function ContextualSaveBar({
         : null}
       <ConfirmDialog
         isOpen={blocker.state === "blocked"}
-        spec={DISCARD_SPEC}
+        spec={discardSpec}
         onConfirm={() => {
           proceeding.current = true;
           onDiscard();
@@ -301,6 +305,8 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
   return {
     loaded: Boolean(result) || !key,
     isError: query.isError,
+    error: query.error,
+    refetch: () => void query.refetch(),
     values,
     baseline,
     dirty,

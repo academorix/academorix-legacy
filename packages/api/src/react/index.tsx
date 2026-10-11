@@ -367,6 +367,8 @@ export const useSetGuardianPreferences = () => useWrite("setGuardianPreferences"
 export const useAddDocument = () => useWrite("addDocument", ATHLETE_ROOTS);
 export const useUpdateDocument = () => useWrite("updateDocument", ATHLETE_ROOTS);
 export const useVerifyDocument = () => useWrite("verifyDocument", ATHLETE_ROOTS);
+export const useArchiveDocument = () => useWrite("archiveDocument", ATHLETE_ROOTS);
+export const useDeleteDocument = () => useWrite("deleteDocument", ATHLETE_ROOTS);
 export const useEnrollAthlete = () => useWrite("enrollAthlete", PLACEMENT_ROOTS);
 export const useEndEnrollment = () => useWrite("endEnrollment", PLACEMENT_ROOTS);
 export const useRequestTransfer = () => useWrite("requestTransfer", ATHLETE_ROOTS);
@@ -375,6 +377,7 @@ export const useCompleteTransfer = () => useWrite("completeTransfer", PLACEMENT_
 
 // --- notification center ---------------------------------------------------------------
 export * from "./notifications";
+export * from "./batched-refresh";
 
 // --- tenancy (TenantProvider data, switchers, structure builder) ------------------------
 export * from "./tenancy";
@@ -435,6 +438,7 @@ export * from "./competition";
 export * from "./messaging";
 export * from "./documents";
 export * from "./files";
+export * from "./search";
 export * from "./medical";
 export * from "./player-card";
 // --- console pages: regions, rosters, trials, private sessions, registers, memberships ----

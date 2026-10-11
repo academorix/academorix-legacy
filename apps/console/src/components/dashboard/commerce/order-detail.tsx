@@ -20,7 +20,7 @@ import {
   type DrawerAction,
 } from "../drawer";
 import { formatDate } from "../format";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, DetailSkeleton } from "../ui";
 import {
   formatDateTime,
   money,
@@ -86,7 +86,7 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
         cancelLabel={t("console.commerce.orders.detail.close")}
         title={t("console.commerce.orders.detail.order")}
       >
-        <RowsSkeleton label={t("console.commerce.orders.detail.loading")} rows={8} />
+        <DetailSkeleton label={t("console.commerce.orders.detail.loading")} rows={8} />
       </ResourceDrawer>
     );
 

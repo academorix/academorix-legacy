@@ -44,6 +44,7 @@ const PURPOSES = [
   "finance_document",
   // activity (spec 056 §14): a comment's attachment, read by the academy workspace.
   "activity_attachment",
+  "staff_document",
 ] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
@@ -211,6 +212,9 @@ export const downloadUrl = api(
           // lease, trade licence); a submitter without expenses.view reads only their own upload.
           ((f.purpose === "expense_receipt" || f.purpose === "finance_document") &&
             can(a, "expenses.view", null)) ||
+          // The staff file's HR papers (passport, visa, CV, contract …) — payroll staff only,
+          // once attached to the staff member (finance `saveStaffDocument`).
+          (f.purpose === "staff_document" && f.ownerId !== null && can(a, "payroll.view", null)) ||
           // A staff profile photo, once its owner (tenancy's staff record) attached it, is shown
           // across the academy — rosters, the family app's coach card, the front desk — so any
           // member of the tenant may read it (`withTenant` above already bounds the tenant).

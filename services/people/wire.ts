@@ -87,6 +87,7 @@ export interface DocumentViewWire {
   uploadedBy: string;
   uploadedAt: string;
   fileId: string | null;
+  archivedAt: string | null;
   rejection?: { rejectedBy: string; rejectedAt: string; reason: string } | null;
   typeLabel: string;
   numberMasked: string | null;
@@ -337,6 +338,9 @@ export interface BulkResultWire {
 export interface FieldErrorWire {
   field: string;
   message: string;
+  /** Stable reason the console translates (`import.ageRange`); the message stays the English fallback. */
+  code?: string;
+  params?: Record<string, string>;
 }
 
 export interface ImportRowWire {

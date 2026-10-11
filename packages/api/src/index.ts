@@ -31,6 +31,7 @@ export * from "./reports";
 export * from "./messaging";
 export * from "./documents";
 export * from "./files";
+export * from "./search";
 export * from "./medical";
 export * from "./player-card";
 export * from "./console-pages";

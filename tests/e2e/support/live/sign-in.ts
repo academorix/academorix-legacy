@@ -20,7 +20,7 @@ export class LiveSignIn {
 
     // One account may belong to several academies: choose, else go straight to the password.
     const picker = page.getByRole("list", { name: "Your academies" });
-    const passwordField = page.getByLabel("Password");
+    const passwordField = page.getByLabel("Password", { exact: true });
     await picker.or(passwordField).first().waitFor();
     if (await picker.isVisible()) {
       await picker.getByRole("button", { name: new RegExp(academy) }).click();

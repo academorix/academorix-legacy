@@ -38,7 +38,7 @@ export async function signUpAcademy(page: Page, prefix = "Falcon Swim"): Promise
     await page.getByLabel("First name").fill("Huda");
     await page.getByLabel("Last name").fill("Falcon");
     await page.getByLabel("Work email").fill(created.email);
-    await page.getByLabel("Password").fill(created.password);
+    await page.getByLabel("Password", { exact: true }).fill(created.password);
     await page.getByRole("button", { name: "Create account" }).click();
   });
 

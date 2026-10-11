@@ -20,6 +20,16 @@ Domains and the full pipeline picture: `docs/staging.md`.
 Scripts in this folder: `scripts/console-bundle-budget.mjs` (`pnpm budget:console`) — gzip budget
 for the console build, set at measured size + 10% on 2026-09-28.
 
+**App-owned vs manifest-owned config.** A file the tool also reads outside CI stays in the app and the
+platform only validates it: `wrangler.jsonc`, `open-next.config.ts`, `tests/e2e/playwright.config.ts`
+(the `wrangler-config` check asserts the wrangler file agrees with the manifest — name, a
+`compatibility_date` under a year old, routes within `cap-custom-domains`, `assets.directory` =
+`build.out_dir`, no secret-looking `vars`). What only CI reads lives in the member's `figentra.yaml`:
+the Lighthouse budgets under `checks.config.lighthouse` (there is no `lighthouserc.json` any more), the
+axe routes under `checks.config.a11y` (`package: @academorix/e2e` — the `a11y` / `a11y-rtl` Playwright
+projects in `tests/e2e/a11y/`). The console size budget is still the script above until the platform plans
+`size` from `check-size`.
+
 ## Secrets
 
 Referenced by **name only**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`,

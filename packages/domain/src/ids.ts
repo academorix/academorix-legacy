@@ -247,6 +247,12 @@ export const ID_PREFIX = {
   marketingConsent: "mcn",
   /** Marketing: one recipient × channel send of a campaign. */
   marketingSend: "msd",
+  /** Marketing: an automation (someone joins an audience → wait → message). */
+  marketingAutomation: "mat",
+  /** Activity (spec 056 §14): one comment (or reply) on a record's activity. */
+  activityComment: "acm",
+  /** Record identity (spec 056 §16): a revocable QR token for a record (never the id itself). */
+  recordQr: "rqr",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

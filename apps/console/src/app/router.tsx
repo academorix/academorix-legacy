@@ -132,7 +132,7 @@ const Announcements = named(
   "AnnouncementsView",
 );
 const MyProfile = named(() => import("@/components/dashboard/my-profile-view"), "MyProfileView");
-const Planned = named(() => import("@/routes/planned"), "PlannedRoute");
+const NotFound = named(() => import("@/routes/planned"), "NotFoundRoute");
 const Facilities = named(
   () => import("@/components/dashboard/facilities/facilities-view"),
   "FacilitiesView",
@@ -348,6 +348,10 @@ const MarketingAutomations = named(
   () => import("@/components/dashboard/marketing/automations-view"),
   "AutomationsView",
 );
+const AutomationEditor = named(
+  () => import("@/components/dashboard/marketing/automation-editor"),
+  "AutomationEditorRoute",
+);
 const Audiences = named(
   () => import("@/components/dashboard/marketing/audiences-view"),
   "AudiencesView",
@@ -372,6 +376,8 @@ const MarketingSettings = named(
   () => import("@/components/dashboard/marketing/settings-view"),
   "MarketingSettingsPage",
 );
+
+const RecordRedirect = named(() => import("@/routes/record-redirect"), "RecordRedirect");
 
 const page = (title: string, el: ReactNode, shape?: "list" | "kpi" | "form") => (
   <RoutePage shape={shape} title={title}>
@@ -781,6 +787,10 @@ export const routes: RouteObject[] = [
           {
             path: "marketing/automations",
             element: page("Automations", <MarketingAutomations />),
+            children: [
+              { path: "new", element: <AutomationEditor /> },
+              { path: ":automationId", element: <AutomationEditor /> },
+            ],
           },
           {
             path: "marketing/audiences",
@@ -839,6 +849,8 @@ export const routes: RouteObject[] = [
           },
           // AI has no pages: old links open the assistant panel instead.
           { path: "ai/:assistant?", element: <AiRedirect /> },
+          // Display ids and QR tokens (spec 056 §16): /r/ATH-000123 → the record.
+          { path: "r/:ref", element: page("Open record", <RecordRedirect />) },
           { path: "me", element: page("My profile", <MyProfile />) },
           { path: "me/security", element: page("Sign-in & security", <MySecurity />) },
           // The "support entered your account" notification links here (spec 046, 2.2).
@@ -899,7 +911,7 @@ export const routes: RouteObject[] = [
             path: "*",
             element: (
               <RoutePage>
-                <Planned />
+                <NotFound />
               </RoutePage>
             ),
           },

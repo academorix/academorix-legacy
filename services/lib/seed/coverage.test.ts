@@ -49,6 +49,7 @@ beforeAll(async () => {
 async function rowsByTable(): Promise<Map<string, number>> {
   const { tenantIds } = await tenancy.demoTenantIds();
   const calls = [
+    clients.activity.demoCoverage({ tenantIds }),
     clients.assistant.demoCoverage({ tenantIds }),
     clients.attendance.demoCoverage({ tenantIds }),
     clients.audit.demoCoverage({ tenantIds }),

@@ -433,6 +433,7 @@ export * from "./marketing";
 
 // --- share links (public, expiring snapshots of a card / award / goal) ------------------
 export * from "./shares";
+export * from "./activity";
 export * from "./competition";
 export * from "./messaging";
 export * from "./documents";

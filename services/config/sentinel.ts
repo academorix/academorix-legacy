@@ -27,6 +27,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "MicrosoftClientSecret",
   "PickupCodePepper",
   "ProviderCredentialKey",
+  "RecordQrSigningKey",
   "ResendApiKey",
   "ScanAwsAccessKeyId",
   "ScanAwsSecretAccessKey",

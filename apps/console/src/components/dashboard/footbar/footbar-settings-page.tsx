@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n";
 
 import { formatDate, formatShortDate, formatTime } from "../format";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../settings/kit";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { EmptyNote, ErrorNote, FormSkeleton } from "../ui";
 import { ConnectionChip } from "./chips";
 import { TIER_LABEL } from "./epts";
 
@@ -51,7 +51,7 @@ export function FootbarSettingsPage() {
         </SettingsCard>
       ) : !q.data ? (
         <SettingsCard title="Footbar">
-          <RowsSkeleton label={t("console.development.footbar.settings.loading")} rows={6} />
+          <FormSkeleton label={t("console.development.footbar.settings.loading")} rows={6} />
         </SettingsCard>
       ) : (
         <Overview data={q.data} />

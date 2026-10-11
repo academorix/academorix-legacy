@@ -1,6 +1,5 @@
-import { isApiError } from "@academorix/api";
-import { notify } from "@/components/platform";
-import { plainT } from "@/lib/i18n";
+import { errorSentence, notify } from "@/components/platform/notify";
+import { rememberFieldErrors } from "@/components/platform/errors";
 import { useCallback, useMemo, useRef } from "react";
 
 import { availableIn, type ModuleId } from "../nav";
@@ -49,24 +48,21 @@ export interface Resource<T, V extends FormValues = FormValues> {
   bulk: (id: string) => ((rows: readonly T[]) => Promise<boolean>) | undefined;
 }
 
-/** A toastable message for any failure; `aborted` means the record changed underneath us. */
-export function errorMessage(e: unknown): string {
-  if (isApiError(e)) {
-    if (e.code === "aborted") return plainT("console.error.aborted");
-    if (e.code === "permission_denied") return plainT("console.error.permissionDenied");
-    return e.message;
-  }
-  return plainT("console.error.generic");
-}
+/** A toastable message for any failure (translated; `aborted` means the record changed underneath us). */
+export const errorMessage = errorSentence;
 
-/** Run a write with success / failure toasts. Resolves to whether it succeeded. */
+/**
+ * Run a write with success / failure toasts. Resolves to whether it succeeded; a failure's
+ * field-level problems are kept for the form that submitted (`takeFieldErrors`).
+ */
 export async function runWithToast(fn: () => Promise<unknown>, success: string): Promise<boolean> {
   try {
     await fn();
     notify.success(success);
     return true;
   } catch (e) {
-    notify.danger(plainT("console.error.saveFailed"), { description: errorMessage(e) });
+    rememberFieldErrors(e);
+    notify.apiError(e);
     return false;
   }
 }

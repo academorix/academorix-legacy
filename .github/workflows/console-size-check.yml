@@ -1,95 +1,42 @@
 name: Console Bundle Size Check
 
+# The PRODUCTION console build against the one budget (ci/scripts/console-bundle-budget.mjs:
+# initial load, total tripwire, largest chunk — owner-set numbers, raised only in a reviewed
+# change). verify.yml's bundle-size job checks the staging build against the same budget.
 on:
   pull_request:
     branches: [main]
     paths:
-      - 'apps/console/**'
-      - 'packages/**'
+      - "apps/console/**"
+      - "packages/**"
+      - "ci/scripts/console-bundle-budget.mjs"
   push:
     branches: [main]
     paths:
-      - 'apps/console/**'
+      - "apps/console/**"
+
+permissions:
+  contents: read
+  id-token: write # OIDC → vault: HEROUI_AUTH_TOKEN for the @heroui-pro/react install
 
 jobs:
   size-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: ./.github/actions/vault-secrets
         with:
-          node-version: '20'
-      
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4 # version from package.json packageManager
-      
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: staging
+      - uses: ./.github/actions/setup
       - name: Build console (production)
-        run: |
-          cd apps/console
-          VITE_APP_ENV=production \
-          VITE_API_MODE=http \
-          VITE_API_URL=https://api.academorix.com \
-          pnpm build
-      
-      - name: Check bundle size
-        run: |
-          cd apps/console
-          
-          # Calculate total gzipped size of all JS bundles
-          TOTAL_SIZE=0
-          for file in dist/assets/*.js; do
-            SIZE=$(gzip -c "$file" | wc -c)
-            TOTAL_SIZE=$((TOTAL_SIZE + SIZE))
-          done
-          
-          # Budget: 1.5MB (1,500,000 bytes gzipped)
-          BUDGET=1500000
-          
-          echo "Total gzipped size: $TOTAL_SIZE bytes ($(($TOTAL_SIZE / 1024)) KB)"
-          echo "Budget: $BUDGET bytes ($(($BUDGET / 1024)) KB)"
-          
-          if [ $TOTAL_SIZE -gt $BUDGET ]; then
-            echo "❌ Bundle size exceeds budget!"
-            echo "Oversize: $((TOTAL_SIZE - BUDGET)) bytes"
-            exit 1
-          else
-            echo "✅ Bundle size within budget"
-            echo "Headroom: $((BUDGET - TOTAL_SIZE)) bytes"
-          fi
-      
-      - name: Check for large chunks (>500KB)
-        run: |
-          cd apps/console
-          
-          echo "Checking for chunks larger than 500KB..."
-          LARGE_CHUNKS=0
-          
-          for file in dist/assets/*.js; do
-            SIZE=$(stat -f%z "$file" 2>/dev/null || stat --printf="%s" "$file")
-            SIZE_KB=$((SIZE / 1024))
-            
-            if [ $SIZE -gt 512000 ]; then
-              # Expected large chunks (MapLibre, charts, etc.)
-              BASENAME=$(basename "$file")
-              
-              case "$BASENAME" in
-                pro-map-*|charts-*|aria-*|index-*|board-editor-*)
-                  echo "ℹ️  Expected large chunk: $BASENAME ($SIZE_KB KB)"
-                  ;;
-                *)
-                  echo "⚠️  Unexpected large chunk: $BASENAME ($SIZE_KB KB)"
-                  LARGE_CHUNKS=$((LARGE_CHUNKS + 1))
-                  ;;
-              esac
-            fi
-          done
-          
-          if [ $LARGE_CHUNKS -gt 0 ]; then
-            echo "⚠️  Found $LARGE_CHUNKS unexpected large chunks"
-            exit 1
-          fi
+        env:
+          VITE_APP_ENV: production
+          VITE_API_URL: https://api.academorix.com
+          VITE_COOKIE_DOMAIN: .academorix.com
+          VITE_LANDING_URL: https://academorix.com
+        run: pnpm --filter @academorix/console build
+      - name: Check console bundle size
+        run: pnpm budget:console

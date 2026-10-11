@@ -1,5 +1,10 @@
+import { useLoadRecordRefs, useRecordByDisplayId } from "@academorix/api/react";
+import { parseDisplayId } from "@academorix/domain";
+
+import { notify } from "@/components/platform/notify";
+import { DisplayId } from "@/components/platform/records/display-id";
 import { useT } from "@/lib/i18n";
-import { ArrowDownToLine, Ellipsis, LayoutRows3, Bars } from "@gravity-ui/icons";
+import { ArrowDownToLine, Ellipsis, Funnel, LayoutRows3, Bars } from "@gravity-ui/icons";
 import {
   Button,
   Card,
@@ -12,7 +17,6 @@ import {
   Skeleton,
 } from "@heroui/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
@@ -21,12 +25,14 @@ import { ColumnCustomizer } from "@/components/platform";
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "../filters";
 import { availableIn } from "../nav";
 import { EnumCombobox } from "../pickers";
-import { Pictogram, type PictogramName } from "../pictogram";
-import { SpotIllustration, type SpotName } from "../spot-illustration";
+import { EmptyState as PlatformEmptyState } from "@/components/platform/empty-state";
+import { type PictogramName } from "../pictogram";
+import { type SpotName } from "../spot-illustration";
+import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote } from "../ui";
 import { BulkActionBar } from "./bulk-action-bar";
 import { ConfirmDialog } from "./confirm-dialog";
-import { downloadCsv, toCsv } from "./csv";
+import { downloadCsv, toCsv, withDisplayIdColumn } from "./csv";
 import type { BulkAction, ConfirmSpec, ResourceColumn, ResourceFilter, RowAction } from "./types";
 import type { Resource } from "./use-resource";
 import {
@@ -41,7 +47,7 @@ import {
   type PageSize,
   type TableMemory,
 } from "./table-memory";
-import { useIsDesktopTable } from "./use-media-query";
+import { useIsDesktopTable, useMediaQuery } from "./use-media-query";
 
 type Direction = "ascending" | "descending";
 type Cell = string | number | null | undefined;
@@ -76,6 +82,12 @@ export interface ResourceTableProps<T extends object> {
   /** The first page size, before the person picks one (10, 20, 50 or 100; default 20). */
   pageSize?: number;
   selectable?: boolean;
+  /**
+   * The record's public id when rows are records with a display id (ATH-000123): adds an ID
+   * column with Copy ID, finds a row by its display id typed into search, and exports the ID
+   * column (the athlete import reads it back).
+   */
+  displayId?: (row: T) => string | null;
 }
 
 const compare = (a: Cell, b: Cell) => {
@@ -120,10 +132,32 @@ export function ResourceTable<T extends object>({
   initialSort,
   pageSize: initialPageSize = DEFAULT_PAGE_SIZE,
   selectable = true,
+  displayId,
 }: ResourceTableProps<T>) {
   const t = useT();
   const desktop = useIsDesktopTable();
+  const phone = useMediaQuery("(max-width: 639px)");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const { query, rows } = resource;
+  const loadRefs = useLoadRecordRefs();
+
+  // The ID column sits right after the primary one.
+  const withId = useMemo<readonly ResourceColumn<T>[]>(() => {
+    if (!displayId) return declared;
+    const idColumn: ResourceColumn<T> = {
+      id: "__displayId",
+      header: t("console.records.idColumn"),
+      cell: (row) => {
+        const publicId = displayId(row);
+        return publicId ? <DisplayId publicId={publicId} /> : "—";
+      },
+      card: "field",
+      csv: false,
+      minWidth: 180,
+    };
+    const at = declared.findIndex((c) => c.isPrimary) + 1;
+    return [...declared.slice(0, at), idColumn, ...declared.slice(at)];
+  }, [declared, displayId, t]);
 
   // Per person, per table: rows per page, column visibility / order / names (table-memory).
   const [mem, setMem] = useState<TableMemory>(() => readMemory(tableId));
@@ -139,14 +173,17 @@ export function ResourceTable<T extends object>({
     PAGE_SIZES[PAGE_SIZES.length - 1]!;
   const columns = useMemo(
     () =>
-      orderColumns(declared, mem.order).map((c) =>
+      orderColumns(withId, mem.order).map((c) =>
         mem.names?.[c.id] ? { ...c, header: mem.names[c.id]! } : c,
       ),
-    [declared, mem.order, mem.names],
+    [withId, mem.order, mem.names],
   );
 
   const [text, setText] = useState("");
   const q = useDebounced(text.trim().toLowerCase(), 150);
+  // A display id typed into search finds its record, wherever the text columns don't.
+  const typedRef = useRecordByDisplayId(displayId && parseDisplayId(q) ? q : null);
+  const refHit = typedRef.data?.publicId ?? null;
   const [local, setLocal] = useState<Record<string, string>>({});
   const [sort, setSort] = useState(initialSort);
   const [page, setPage] = useState(1);
@@ -174,7 +211,7 @@ export function ResourceTable<T extends object>({
     if (q && search !== false) {
       const hay = (r: T) =>
         (search ? search(r) : columns.map((c) => c.value?.(r) ?? "").join(" ")).toLowerCase();
-      list = list.filter((r) => hay(r).includes(q));
+      list = list.filter((r) => hay(r).includes(q) || (!!refHit && displayId?.(r) === refHit));
     }
     const col = sort && columns.find((c) => c.id === sort.column);
     if (sort && col?.value) {
@@ -185,7 +222,7 @@ export function ResourceTable<T extends object>({
       });
     }
     return list;
-  }, [rows, filters, local, q, search, columns, sort]);
+  }, [rows, filters, local, q, search, columns, sort, refHit, displayId]);
 
   const pages = Math.max(1, Math.ceil(view.length / pageSize));
   const current = Math.min(page, pages);
@@ -204,8 +241,19 @@ export function ResourceTable<T extends object>({
   const visible = columns.filter((c) => !hidden.has(c.id));
   const hasRowMenu = rowActions.length > 0;
 
-  const exportRows = (list: readonly T[], suffix = "") =>
-    downloadCsv(`${csvFilename}${suffix}`, toCsv(visible, list));
+  const exportRows = async (list: readonly T[], suffix = "") => {
+    let cols: readonly ResourceColumn<T>[] = visible;
+    if (displayId) {
+      try {
+        const refs = await loadRefs(list.flatMap((r) => displayId(r) ?? []));
+        cols = withDisplayIdColumn(visible, refs, displayId);
+      } catch (e) {
+        // The file still downloads, without the ID column; the toast says why.
+        notify.apiError(e);
+      }
+    }
+    downloadCsv(`${csvFilename}${suffix}`, toCsv(cols, list));
+  };
 
   const perform = (spec: ConfirmSpec | undefined, run: () => unknown) =>
     spec ? setConfirm({ spec, run }) : void run();
@@ -218,40 +266,23 @@ export function ResourceTable<T extends object>({
 
   const emptyNode: ReactNode =
     rows && rows.length === 0 && activeFilters.length === 0 && !q ? (
-      <EmptyState className="py-12">
-        <EmptyState.Header>
-          {empty?.illustration ? (
-            <EmptyState.Media>
-              <SpotIllustration className="max-w-[220px]" name={empty.illustration} />
-            </EmptyState.Media>
-          ) : (
-            <EmptyState.Media variant="icon">
-              <Pictogram name={empty?.pictogram ?? "report"} size={24} />
-            </EmptyState.Media>
-          )}
-          <EmptyState.Title>
-            {empty?.title ?? t("console.table.emptyTitle", { plural: resource.plural })}
-          </EmptyState.Title>
-          {empty?.description ? (
-            <EmptyState.Description>{empty.description}</EmptyState.Description>
-          ) : null}
-        </EmptyState.Header>
-        {empty?.action ? <EmptyState.Content>{empty.action}</EmptyState.Content> : null}
-      </EmptyState>
+      <PlatformEmptyState
+        action={empty?.action}
+        illustration={empty?.illustration}
+        pictogram={empty?.pictogram}
+        title={empty?.title ?? t("console.table.emptyTitle", { plural: resource.plural })}
+        why={empty?.description}
+      />
     ) : (
-      <EmptyState className="py-12">
-        <EmptyState.Header>
-          <EmptyState.Title>
-            {t("console.table.noMatch", { plural: resource.plural })}
-          </EmptyState.Title>
-          <EmptyState.Description>{t("console.table.noMatchHint")}</EmptyState.Description>
-        </EmptyState.Header>
-        <EmptyState.Content>
+      <PlatformEmptyState
+        action={
           <Button size="sm" variant="secondary" onPress={clearAll}>
             {t("console.table.clearFilters")}
           </Button>
-        </EmptyState.Content>
-      </EmptyState>
+        }
+        title={t("console.table.noMatch", { plural: resource.plural })}
+        why={t("console.table.noMatchHint")}
+      />
     );
 
   // --- states ---------------------------------------------------------------------
@@ -421,7 +452,44 @@ export function ResourceTable<T extends object>({
             onChange={setText}
           />
         ) : null}
-        {filters.length ? (
+        {filters.length && phone ? (
+          // Phones: the filters live in a bottom sheet behind one button.
+          <>
+            <Button size="sm" variant="secondary" onPress={() => setFiltersOpen(true)}>
+              <Funnel aria-hidden className="size-4" />
+              {t("console.table.filters")}
+              {activeFilters.length ? ` (${activeFilters.length})` : ""}
+            </Button>
+            <OverlaySheet
+              ariaLabel={t("console.table.filters")}
+              isOpen={filtersOpen}
+              size="sm"
+              onOpenChange={setFiltersOpen}
+            >
+              <ResourceDrawer
+                hideCancel
+                primary={{ label: t("console.prefs.done"), onPress: () => setFiltersOpen(false) }}
+                title={t("console.table.filters")}
+              >
+                <div className="flex flex-col gap-4">
+                  {filters.map((f) => (
+                    <FilterSelect
+                      key={f.id}
+                      allLabel={f.allLabel}
+                      className="w-full min-w-0 sm:w-52"
+                      label={f.label}
+                      options={f.options}
+                      value={filterValue(f)}
+                      onChange={(v) =>
+                        f.onChange ? f.onChange(v) : setLocal((s) => ({ ...s, [f.id]: v }))
+                      }
+                    />
+                  ))}
+                </div>
+              </ResourceDrawer>
+            </OverlaySheet>
+          </>
+        ) : filters.length ? (
           <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap">
             {filters.map((f) => (
               <FilterSelect
@@ -506,7 +574,7 @@ export function ResourceTable<T extends object>({
             isDisabled={view.length === 0}
             size="sm"
             variant="ghost"
-            onPress={() => exportRows(view)}
+            onPress={() => void exportRows(view)}
           >
             <ArrowDownToLine aria-hidden className="size-4" />
             {t("console.table.exportCsv")}
@@ -514,11 +582,17 @@ export function ResourceTable<T extends object>({
         </div>
       </div>
       {query.isError && rows ? (
-        <p className="type-small px-4 pb-2 text-danger" role="alert">
+        <div
+          className="type-small flex flex-wrap items-center gap-2 px-4 pb-2 text-danger"
+          role="alert"
+        >
           {t("console.table.staleData")}
-        </p>
+          <Button size="sm" variant="secondary" onPress={() => void query.refetch()}>
+            {t("console.state.retry")}
+          </Button>
+        </div>
       ) : null}
-      {body}
+      <div aria-busy={query.isFetching || undefined}>{body}</div>
 
       {selectable ? (
         <BulkActionBar
@@ -528,7 +602,7 @@ export function ResourceTable<T extends object>({
           rows={selectedRows}
           total={view.length}
           onClear={() => setSelected(new Set())}
-          onExport={() => exportRows(selectedRows, "-selected")}
+          onExport={() => void exportRows(selectedRows, "-selected")}
           onSelectAll={() => setSelected(new Set(view.map(getRowId)))}
         />
       ) : null}

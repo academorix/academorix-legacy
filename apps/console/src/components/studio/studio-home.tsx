@@ -105,6 +105,7 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
   const busy = saveBoard.isPending || savePlan.isPending || saveLineup.isPending;
 
   if (teams.isLoading) return <RowsSkeleton rows={2} />;
+  if (teams.error) return <ErrorNote error={teams.error} onRetry={() => void teams.refetch()} />;
   if (!team || !cfg)
     return <p className="type-small text-muted">{t("console.studio.home.noRole")}</p>;
 
@@ -329,6 +330,8 @@ export function StudioHome() {
         <Panel title={t("console.studio.home.sessionPlans")}>
           {plans.isLoading ? (
             <RowsSkeleton rows={3} />
+          ) : plans.error ? (
+            <ErrorNote error={plans.error} onRetry={() => void plans.refetch()} />
           ) : !plans.data?.length ? (
             <EmptyNote title={t("console.studio.home.noPlans")}>
               {t("console.studio.home.noPlansBody")}
@@ -363,6 +366,8 @@ export function StudioHome() {
         <Panel title={t("console.studio.home.lineups")}>
           {lineups.isLoading ? (
             <RowsSkeleton rows={3} />
+          ) : lineups.error ? (
+            <ErrorNote error={lineups.error} onRetry={() => void lineups.refetch()} />
           ) : !lineups.data?.length ? (
             <EmptyNote title={t("console.studio.home.noLineups")}>
               {t("console.studio.home.noLineupsBody")}

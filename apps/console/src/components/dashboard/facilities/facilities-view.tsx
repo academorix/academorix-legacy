@@ -15,7 +15,8 @@ import {
   type FacilityKind,
   type Id,
 } from "@academorix/domain";
-import { Button, Card, Switch } from "@heroui/react";
+import { Button, Card } from "@heroui/react";
+import { ToolbarToggle } from "@/components/platform";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -72,7 +73,7 @@ export function FacilitiesView() {
       actions={
         <div className="flex items-center gap-3">
           {data?.can.manage ? (
-            <Switch
+            <ToolbarToggle
               isDisabled={settings.isPending}
               isSelected={data.settings.publicBookingEnabled}
               onChange={(on) =>
@@ -90,13 +91,8 @@ export function FacilitiesView() {
                 )
               }
             >
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-              <Switch.Content className="text-sm">
-                {t("console.rest.facilities.appBooking")}
-              </Switch.Content>
-            </Switch>
+              {t("console.rest.facilities.appBooking")}
+            </ToolbarToggle>
           ) : null}
           <Button variant="primary" onPress={() => void navigate("/schedule/bookings")}>
             {t("console.rest.facilities.bookings")}

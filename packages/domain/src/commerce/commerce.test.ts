@@ -221,6 +221,9 @@ describe("wallet credit grants", () => {
     };
     expect(checkWalletAdjustment({ ...base, amountMinor: 500 })).toBeNull();
     expect(checkWalletAdjustment({ ...base, amountMinor: 0 })).toMatch(/non-zero/);
+    expect(checkWalletAdjustment({ ...base, amountMinor: 500, expiresOn: "2026-02-30" })).toMatch(
+      /must be a date/,
+    );
     expect(checkWalletAdjustment({ ...base, amountMinor: 500, reason: "x" })).toMatch(/reason/);
     expect(checkWalletAdjustment({ ...base, amountMinor: -1_500 })).toMatch(/below zero/);
     expect(checkWalletAdjustment({ ...base, amountMinor: 500, expiresOn: "2026-01-01" })).toMatch(

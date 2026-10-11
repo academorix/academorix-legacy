@@ -10,6 +10,7 @@ export {
   type ViewOption,
 } from "./page-shell";
 export {
+  ContextSidebar,
   ShellLayoutProvider,
   useShellChrome,
   useShellLayout,

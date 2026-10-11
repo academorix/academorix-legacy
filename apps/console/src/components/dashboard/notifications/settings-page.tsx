@@ -15,7 +15,7 @@ import { Link } from "react-router";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { ContextualSaveBar, SettingsCard, SettingsPage } from "../settings/kit";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, FormSkeleton } from "../ui";
 import { useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
 
@@ -66,7 +66,7 @@ export function NotificationSettingsPage() {
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
-        <RowsSkeleton label={t("console.ops.notifications.settings.loading")} rows={6} />
+        <FormSkeleton label={t("console.ops.notifications.settings.loading")} rows={6} />
       ) : (
         <Editor settings={q.data} />
       )}

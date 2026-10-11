@@ -24,6 +24,7 @@ import type { FieldValue } from "../crud/types";
 import { CreateFlow, defineCreateFlow, type FlowStep } from "../flows";
 import { useDebounced } from "../filters";
 import { Bound, money, MoneyText, useCommerceLabels } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 /*
  * /orders/new — the stepped order create (RouteFocusSheet via CreateFlow `focus`):
@@ -529,12 +530,14 @@ function useOrderFlow() {
         fields: () => [
           {
             name: "promoCode",
+            help: fieldHelp("newOrder", "promoCode"),
             label: t("console.commerce.orderCreate.field.promoCode"),
             kind: "text",
             placeholder: t("console.commerce.orderCreate.field.promoPlaceholder"),
           },
           {
             name: "applySiblingDiscount",
+            help: fieldHelp("newOrder", "siblingDiscount"),
             label: t("console.commerce.orderCreate.field.sibling"),
             kind: "switch",
             description: t("console.commerce.orderCreate.field.siblingHint"),

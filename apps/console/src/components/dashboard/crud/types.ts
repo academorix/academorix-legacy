@@ -2,6 +2,7 @@ import type { ScopeNode } from "@academorix/domain";
 import type { ReactNode } from "react";
 
 import type { FieldHelpRef } from "../help/registry";
+import type { TeamPickerTeam } from "../pickers/team-combobox";
 import type { ModuleId } from "../nav";
 
 /*
@@ -99,12 +100,19 @@ interface FieldBase<V extends FormValues> {
   hidden?: (values: V) => boolean;
   /** An ⓘ beside the label with `help.field.<flow>.<field>` — `fieldHelp(…)` from ../help. */
   help?: FieldHelpRef;
+  /** Group heading: a field whose `section` differs from the previous field starts a new group. */
+  section?: string;
 }
 
 export type FormField<V extends FormValues = FormValues> = FieldBase<V> &
   (
     | { kind: "text" | "email" | "phone" | "textarea" | "date" | "datetime" | "switch" }
-    | { kind: "select" | "multiselect"; options: readonly FilterOption[] }
+    | {
+        kind: "select" | "multiselect";
+        options: readonly FilterOption[];
+        /** A team field: renders the TeamPicker (avatar, sport, age group) over these teams. */
+        teams?: readonly TeamPickerTeam[];
+      }
     | { kind: "number"; min?: number; max?: number }
     /** Entered in major units, stored as integer minor units of `currency`. */
     | { kind: "money"; currency: string }

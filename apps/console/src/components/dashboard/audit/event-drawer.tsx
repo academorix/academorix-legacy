@@ -3,8 +3,9 @@ import { useRevealAuditEvent } from "@academorix/api/react";
 import { FIELD_CLASS_LABELS, RETENTION_CLASSES } from "@academorix/audit";
 import { Eye, Lock } from "@gravity-ui/icons";
 import { Button, Chip, Input, Label, TextField } from "@heroui/react";
-import { SummaryTable } from "@/components/platform";
+import { SummaryTable } from "@/components/platform/summary-table";
 import { notify } from "@/components/platform/notify";
+import { DisplayId } from "@/components/platform/records/display-id";
 import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
@@ -13,6 +14,7 @@ import { errorMessage } from "../crud/use-resource";
 import { DrawerFacts, DrawerSection, OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import {
   actionLabel,
+  auditRecordId,
   fieldLabel,
   formatAuditValue,
   formatWhen,
@@ -52,6 +54,7 @@ export function AuditEventDrawer({
 
 function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: AuditRevealGrant }) {
   const [shown, setShown] = useState<AuditEventView>(event);
+  const recordId = auditRecordId(shown);
   const [reason, setReason] = useState("");
   const reveal = useRevealAuditEvent();
   const t = useT();
@@ -103,7 +106,12 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
             },
             {
               label: t("console.finance.audit.event.record"),
-              value: targetLabel(shown),
+              value: (
+                <span className="flex flex-wrap items-center gap-2">
+                  <span>{targetLabel(shown)}</span>
+                  {recordId ? <DisplayId publicId={recordId} /> : null}
+                </span>
+              ),
               wide: true,
             },
             { label: t("console.finance.audit.event.scope"), value: shown.scopePath },

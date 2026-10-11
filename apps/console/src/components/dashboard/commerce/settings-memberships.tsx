@@ -15,8 +15,9 @@ import {
   SettingsFields,
   SettingsPage,
 } from "../settings/kit";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, FormSkeleton } from "../ui";
 import { fieldErrors, useCommerceToasts } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 /*
  * Settings → Memberships & discounts (/settings/memberships): the academy-wide commerce
@@ -114,7 +115,7 @@ export function MembershipsSettingsPage() {
   if (!q.data || !baseline)
     return (
       <SettingsPage title={title}>
-        <RowsSkeleton label={t("console.commerce.settings.memberships.loading")} rows={6} />
+        <FormSkeleton label={t("console.commerce.settings.memberships.loading")} rows={6} />
       </SettingsPage>
     );
 
@@ -183,6 +184,7 @@ export function MembershipsSettingsPage() {
         {card([
           {
             name: "refundApprovalThreshold",
+            help: fieldHelp("membershipSettings", "refundApprovalThreshold"),
             label: t("console.commerce.settings.memberships.refund.threshold"),
             kind: "money",
             currency: s.currency,
@@ -205,6 +207,7 @@ export function MembershipsSettingsPage() {
         {card([
           {
             name: "secondChildPct",
+            help: fieldHelp("membershipSettings", "secondChildPct"),
             label: t("console.commerce.settings.memberships.sibling.second"),
             kind: "number",
             min: 0,
@@ -232,12 +235,14 @@ export function MembershipsSettingsPage() {
           },
           {
             name: "freezeMax",
+            help: fieldHelp("membershipSettings", "freezeMax"),
             label: t("console.commerce.settings.memberships.freeze.max"),
             kind: "number",
             min: 1,
           },
           {
             name: "freezeYear",
+            help: fieldHelp("membershipSettings", "freezeYear"),
             label: t("console.commerce.settings.memberships.freeze.year"),
             kind: "number",
             min: 1,
@@ -263,12 +268,14 @@ export function MembershipsSettingsPage() {
           },
           {
             name: "retryDays",
+            help: fieldHelp("membershipSettings", "retryDays"),
             label: t("console.commerce.settings.memberships.dunning.retries"),
             kind: "text",
             placeholder: "1, 3, 7",
           },
           {
             name: "suspendAfterDays",
+            help: fieldHelp("membershipSettings", "suspendAfterDays"),
             label: t("console.commerce.settings.memberships.dunning.suspend"),
             kind: "number",
             min: 3,
@@ -281,6 +288,7 @@ export function MembershipsSettingsPage() {
         {card([
           {
             name: "prorateFirstPeriod",
+            help: fieldHelp("membershipSettings", "prorateFirstPeriod"),
             label: t("console.commerce.settings.memberships.billing.prorate"),
             kind: "switch",
             wide: true,
@@ -308,6 +316,7 @@ export function MembershipsSettingsPage() {
           },
           {
             name: "makeUpCreditExpiryDays",
+            help: fieldHelp("membershipSettings", "makeUpCreditExpiryDays"),
             label: t("console.commerce.settings.memberships.makeUp.expires"),
             kind: "number",
             min: 7,

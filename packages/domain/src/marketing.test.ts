@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   audienceBucket,
+  canTransitionAutomation,
   canTransitionCampaign,
   copyFor,
   effectiveConsent,
@@ -217,6 +218,16 @@ describe("campaign state machine", () => {
     expect(canTransitionCampaign("sent", "draft")).toBe(false);
     expect(canTransitionCampaign("cancelled", "scheduled")).toBe(false);
     expect(canTransitionCampaign("sending", "cancelled")).toBe(false);
+  });
+});
+
+describe("automation status machine", () => {
+  it("activates, pauses and resumes; archived is final", () => {
+    expect(canTransitionAutomation("draft", "active")).toBe(true);
+    expect(canTransitionAutomation("active", "paused")).toBe(true);
+    expect(canTransitionAutomation("paused", "active")).toBe(true);
+    expect(canTransitionAutomation("draft", "paused")).toBe(false);
+    expect(canTransitionAutomation("archived", "active")).toBe(false);
   });
 });
 

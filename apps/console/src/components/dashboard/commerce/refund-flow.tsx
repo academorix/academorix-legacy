@@ -8,6 +8,7 @@ import { useT } from "@/lib/i18n";
 
 import { CreateFlow, defineCreateFlow, type FlowMode } from "../flows";
 import { money, useCommerceLabels } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 /*
  * Issue refund — a drawer-tier CreateFlow with a Review step (it moves money). Used at
@@ -141,6 +142,7 @@ function useRefundFlow() {
                     ]),
                 {
                   name: "amountMinor",
+                  help: fieldHelp("refund", "amount"),
                   label: t("console.commerce.refunds.flow.amount"),
                   kind: "money" as const,
                   currency,
@@ -148,6 +150,7 @@ function useRefundFlow() {
                 },
                 {
                   name: "destination",
+                  help: fieldHelp("refund", "destination"),
                   label: t("console.commerce.refunds.flow.destination"),
                   kind: "select" as const,
                   required: true,
@@ -158,6 +161,7 @@ function useRefundFlow() {
                 },
                 {
                   name: "reason",
+                  help: fieldHelp("refund", "reason"),
                   label: t("console.commerce.refunds.flow.reason"),
                   kind: "select" as const,
                   required: true,

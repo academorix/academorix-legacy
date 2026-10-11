@@ -12,8 +12,8 @@ import { formatShortDate } from "../format";
 import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { WeeklyMiniBars } from "./charts";
 import { ConnectionChip } from "./chips";
-import { formatDistance, formatSpeed } from "./units";
-import { EntityCombobox } from "../pickers";
+import { useUnitFormat } from "./use-units";
+import { TeamCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
 
 /*
@@ -33,7 +33,13 @@ export function TeamLoadView() {
     () =>
       (teams.data ?? [])
         .filter((x) => x.team.status === "active" && PROVIDER.sports.includes(x.team.sportKey))
-        .map((x) => ({ id: x.team.id, label: x.team.name, branch: x.branchName })),
+        .map((x) => ({
+          id: x.team.id,
+          name: x.team.name,
+          sportKey: x.team.sportKey,
+          ageGroup: x.team.ageGroup,
+          group: x.branchName,
+        })),
     [teams.data],
   );
   const [teamId, setTeamId] = useState<Id<"team"> | null>(null);
@@ -53,13 +59,13 @@ export function TeamLoadView() {
         title={t("console.development.footbar.teamLoad.title")}
       />
       <div className="flex flex-wrap items-end gap-4">
-        <EntityCombobox
+        <TeamCombobox
           className="w-full sm:w-64"
           clearable={false}
           isDisabled={!options.length}
           isLoading={teams.isPending}
           label={t("console.development.footbar.teamLoad.team")}
-          options={options.map((o) => ({ id: o.id, label: o.label, group: o.branch }))}
+          teams={options}
           placeholder={
             teams.isPending
               ? t("console.development.footbar.teamLoad.loadingTeams")
@@ -110,6 +116,7 @@ export function TeamLoadView() {
 }
 
 function LoadTable({ report: r }: { report: TeamLoadReport }) {
+  const { formatDistance, formatSpeed } = useUnitFormat();
   const rows = useMemo(
     () =>
       [...r.rows].sort(

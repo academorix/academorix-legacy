@@ -545,8 +545,9 @@ export function RtpClearanceRoute() {
       subtitle={
         incident ? `${incident.athleteName} · ${labels.incidentKind(incident.kind)}` : undefined
       }
-      onSubmit={async (v) => {
+      onSubmit={async (v, { idempotencyKey }) => {
         await record.mutateAsync({
+          idempotencyKey,
           incidentId: incidentId!,
           clinician: v.clinician.trim(),
           reference: v.reference.trim(),

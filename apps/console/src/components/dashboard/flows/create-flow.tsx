@@ -1,3 +1,4 @@
+import { newIdempotencyKey } from "@academorix/api";
 import { useMe } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
 import { ArrowLeft, ClockArrowRotateLeft, TriangleExclamation } from "@gravity-ui/icons";
@@ -5,7 +6,7 @@ import { Button } from "@heroui/react";
 import { useTrack } from "@academorix/analytics/react";
 import { useT } from "@/lib/i18n";
 import { clsx } from "clsx";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Field, validateField } from "../crud/resource-form";
 import { ScopeNames } from "../tenancy/scope-picker";
@@ -27,6 +28,7 @@ import {
 import { formatDate } from "../format";
 import { FieldHelp } from "../help/field-help";
 import { isPlanLimitFailure, isReadOnlyFailure, UpgradePrompt } from "../plan/upgrade-prompt";
+import { fieldErrorsOf, mapFieldErrors } from "@/components/platform/errors";
 import { describeError } from "../refine/http-error";
 import {
   browserDraftStorage,
@@ -57,7 +59,11 @@ export interface CreateFlowProps<V extends FlowValues, D> {
   flow: CreateFlowDefinition<V, D>;
   /** What the steps need (options, suggestions). `undefined` while it loads. */
   data: D | undefined;
-  onSubmit?: (values: V) => Promise<FlowResult | void>;
+  /**
+   * `ctx.idempotencyKey` is stable for one create: it survives a refresh (kept with the draft)
+   * and a failed attempt, and is replaced after success or "Start over".
+   */
+  onSubmit?: (values: V, ctx: { idempotencyKey: string }) => Promise<FlowResult | void>;
   mode?: FlowMode;
   /** Draft key suffix when one flow runs per parent (e.g. per season). */
   draftScope?: string;
@@ -69,6 +75,8 @@ export interface CreateFlowProps<V extends FlowValues, D> {
   secondary?: readonly DrawerAction[];
   /** Header subtitle override (e.g. the record being edited). */
   subtitle?: ReactNode;
+  /** Route mode: where Cancel / close goes (default: the parent route). */
+  prev?: string;
 }
 
 // --- review formatting ---------------------------------------------------------------
@@ -159,6 +167,7 @@ function FlowBody<V extends FlowValues, D>({
     return changed || draft.stepIndex > 0 ? { ...draft, values: merged } : null;
   });
   const [values, setValues] = useState<V>(() => restored?.values ?? initial);
+  const [intentKey, setIntentKey] = useState(() => restored?.key ?? newIdempotencyKey());
   const [showRestored, setShowRestored] = useState(Boolean(restored));
 
   const freshStatus = () =>
@@ -192,6 +201,8 @@ function FlowBody<V extends FlowValues, D>({
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  // Backend field problems, by form field name; a field's entry clears when it is edited.
+  const [serverFields, setServerFields] = useState<Record<string, string>>({});
   // The academy's plan refused the write: an upgrade prompt instead of a plain error.
   const [planLimited, setPlanLimited] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
@@ -215,10 +226,14 @@ function FlowBody<V extends FlowValues, D>({
     // Worth keeping once something was typed or a step was passed.
     const keep = dirty || index > 0;
     pending.current = () =>
-      writeDraft(storage, draftKey, keep ? { values, stepIndex: index, completed } : null);
+      writeDraft(
+        storage,
+        draftKey,
+        keep ? { values, stepIndex: index, completed, key: intentKey } : null,
+      );
     const timer = setTimeout(flush, 250);
     return () => clearTimeout(timer);
-  }, [draftKey, storage, values, dirty, index, status, flush]);
+  }, [draftKey, storage, values, dirty, index, status, flush, intentKey]);
   useEffect(() => {
     if (!draftKey) return;
     const onHidden = () => {
@@ -247,7 +262,7 @@ function FlowBody<V extends FlowValues, D>({
     const s = steps[i]!;
     const e: Record<string, string> = {};
     for (const f of s.fields?.(data, values) ?? []) {
-      const msg = validateField(f, values as FormValues);
+      const msg = validateField(f, values as FormValues, t) ?? serverFields[f.name];
       if (msg) e[f.name] = msg;
     }
     return { ...e, ...s.validate?.(values, data) };
@@ -258,6 +273,7 @@ function FlowBody<V extends FlowValues, D>({
   const set = <K extends keyof V & string>(name: K, value: V[K]) => {
     setValues((v) => ({ ...v, [name]: value }));
     setServerError(null);
+    setServerFields(({ [name]: _gone, ...rest }) => rest);
   };
 
   const goTo = (i: number) => {
@@ -269,8 +285,9 @@ function FlowBody<V extends FlowValues, D>({
     if (!onSubmit) return;
     setBusy(true);
     setServerError(null);
+    setServerFields({});
     try {
-      const result = await onSubmit(values);
+      const result = await onSubmit(values, { idempotencyKey: intentKey });
       track("form_submitted", { form_id: flow.id });
       done.current = true;
       pending.current = null;
@@ -283,7 +300,22 @@ function FlowBody<V extends FlowValues, D>({
         (e as { code?: unknown; statusCode?: unknown } | null)?.code ??
         (e as { statusCode?: unknown } | null)?.statusCode;
       track("form_submit_failed", { form_id: flow.id, error_code: String(code ?? "unknown") });
-      setServerError(describeError(e));
+      // Fields the backend named are marked where they live (back to that step); the rest
+      // of its words join the form-level message.
+      const names = steps.map((s) => (s.fields?.(data, values) ?? []).map((f) => f.name));
+      const { mapped, rest } = mapFieldErrors(fieldErrorsOf(e), names.flat());
+      const target = names.findIndex((n) => n.some((x) => x in mapped));
+      if (target >= 0) {
+        setServerFields(mapped);
+        setSubmitted((s) => new Set(s).add(target));
+        goTo(target);
+        setStatus((s) => s.map((x, j) => (j === target ? "in-progress" : x)));
+      }
+      setServerError(
+        target >= 0 && !rest.length
+          ? t("console.form.fixBelow")
+          : [describeError(e), ...rest].join(" "),
+      );
       setPlanLimited(isPlanLimitFailure(e));
       setReadOnly(isReadOnlyFailure(e));
     } finally {
@@ -386,6 +418,7 @@ function FlowBody<V extends FlowValues, D>({
               variant="ghost"
               onPress={() => {
                 setValues(initial);
+                setIntentKey(newIdempotencyKey());
                 pending.current = null;
                 writeDraft(storage, draftKey, null);
                 setShowRestored(false);
@@ -433,27 +466,35 @@ function FlowBody<V extends FlowValues, D>({
             <div className="space-y-5">
               {fields.length ? (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {fields.map((f) => (
-                    <div
-                      key={f.name}
-                      className={
-                        f.wide ||
-                        f.kind === "textarea" ||
-                        f.kind === "multiselect" ||
-                        (f.kind === "scope" && f.multiple)
-                          ? "sm:col-span-2"
-                          : undefined
-                      }
-                      data-field={f.name}
-                    >
-                      <Field
-                        error={showErrors || touched.has(f.name) ? errors[f.name] : undefined}
-                        field={f}
-                        value={(values[f.name] ?? null) as FieldValue}
-                        onBlur={() => setTouched((t) => new Set(t).add(f.name))}
-                        onChange={(v) => set(f.name as keyof V & string, v as V[keyof V & string])}
-                      />
-                    </div>
+                  {fields.map((f, i) => (
+                    <Fragment key={f.name}>
+                      {f.section && f.section !== fields[i - 1]?.section ? (
+                        <h4 className="type-label border-b border-separator pb-1 pt-2 text-muted sm:col-span-2">
+                          {f.section}
+                        </h4>
+                      ) : null}
+                      <div
+                        className={
+                          f.wide ||
+                          f.kind === "textarea" ||
+                          f.kind === "multiselect" ||
+                          (f.kind === "scope" && f.multiple)
+                            ? "sm:col-span-2"
+                            : undefined
+                        }
+                        data-field={f.name}
+                      >
+                        <Field
+                          error={showErrors || touched.has(f.name) ? errors[f.name] : undefined}
+                          field={f}
+                          value={(values[f.name] ?? null) as FieldValue}
+                          onBlur={() => setTouched((t) => new Set(t).add(f.name))}
+                          onChange={(v) =>
+                            set(f.name as keyof V & string, v as V[keyof V & string])
+                          }
+                        />
+                      </div>
+                    </Fragment>
                   ))}
                 </div>
               ) : null}
@@ -558,9 +599,11 @@ export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>
       </StackedDrawer>
     );
   return props.flow.tier === "focus" ? (
-    <RouteFocusSheet ariaLabel={props.flow.title}>{body}</RouteFocusSheet>
+    <RouteFocusSheet ariaLabel={props.flow.title} prev={props.prev}>
+      {body}
+    </RouteFocusSheet>
   ) : (
-    <RouteDrawer ariaLabel={props.flow.title} size={props.size}>
+    <RouteDrawer ariaLabel={props.flow.title} prev={props.prev} size={props.size}>
       {body}
     </RouteDrawer>
   );

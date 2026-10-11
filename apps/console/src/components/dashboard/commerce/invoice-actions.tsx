@@ -20,6 +20,7 @@ import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../d
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ReasonDialog } from "../reason-dialog";
 import { Bound, fieldErrors, money, useCommerceToasts } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 /*
  * Finance › Invoices writes: issue a one-off invoice, record a bank-transfer / cash payment
@@ -118,6 +119,7 @@ function useInvoiceFlow() {
               },
               {
                 name: "dueOn",
+                help: fieldHelp("newInvoice", "dueOn"),
                 label: t("console.commerce.invoices.field.dueOn"),
                 kind: "date",
                 required: true,
@@ -318,6 +320,7 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
           error={errors.reference}
           field={{
             name: "reference",
+            help: fieldHelp("takePayment", "reference"),
             label:
               method === "cash"
                 ? t("console.commerce.invoices.record.receiptNumber")
@@ -382,7 +385,7 @@ export function useRemind() {
   const t = useT();
   const { bulkToast, toastError } = useCommerceToasts();
   const remind = useRemindInvoices();
-  return async (rows: readonly AdminInvoiceRow[]) => {
+  const send = async (rows: readonly AdminInvoiceRow[]) => {
     try {
       bulkToast(
         await remind.mutateAsync({
@@ -394,4 +397,6 @@ export function useRemind() {
       toastError(e, t("console.commerce.invoices.remind.failed"));
     }
   };
+  // `isPending` lets the button that calls it show its spinner.
+  return Object.assign(send, { isPending: remind.isPending });
 }

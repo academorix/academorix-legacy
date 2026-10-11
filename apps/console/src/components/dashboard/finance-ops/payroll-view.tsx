@@ -65,6 +65,7 @@ import {
   useFinanceCan,
   useMonthLabel,
 } from "./kit";
+import { fieldHelp } from "../help/registry";
 /*
  * /finance/payroll — coaches and staff. Pay runs: a draft is computed from each pay
  * profile (salary, per-session from delivered sessions in the schedule + registers,
@@ -1083,6 +1084,7 @@ function profileFlow(t: Translate, edit: boolean) {
         fields: ({ setup }) => [
           {
             name: "salaryMinor",
+            help: fieldHelp("payProfile", "salary"),
             label: t("console.finance.payroll.field.salary"),
             kind: "money",
             currency: setup.currency,
@@ -1101,6 +1103,7 @@ function profileFlow(t: Translate, edit: boolean) {
           },
           {
             name: "perSessionMinor",
+            help: fieldHelp("payProfile", "perSession"),
             label: t("console.finance.payroll.field.perSession"),
             kind: "money",
             currency: setup.currency,
@@ -1114,6 +1117,7 @@ function profileFlow(t: Translate, edit: boolean) {
           },
           {
             name: "assistantPct",
+            help: fieldHelp("payProfile", "assistantPct"),
             label: t("console.finance.payroll.field.assistantRate"),
             kind: "number",
             min: 0,
@@ -1121,6 +1125,7 @@ function profileFlow(t: Translate, edit: boolean) {
           },
           {
             name: "commissionPct",
+            help: fieldHelp("payProfile", "commissionPct"),
             label: t("console.finance.payroll.field.commission"),
             kind: "number",
             min: 0,
@@ -1147,6 +1152,7 @@ function profileFlow(t: Translate, edit: boolean) {
           },
           {
             name: "iban",
+            help: fieldHelp("payProfile", "iban"),
             label: t("console.finance.payroll.field.iban"),
             kind: "text",
             wide: true,
@@ -1155,12 +1161,14 @@ function profileFlow(t: Translate, edit: boolean) {
           },
           {
             name: "routingCode",
+            help: fieldHelp("payProfile", "routingCode"),
             label: t("console.finance.payroll.field.routingCode"),
             kind: "text",
             description: t("console.finance.payroll.field.routingCodeHelp"),
           },
           {
             name: "wpsPersonId",
+            help: fieldHelp("payProfile", "wpsPersonId"),
             label: t("console.finance.payroll.field.molNumber"),
             kind: "text",
             placeholder: profile?.wpsPersonIdMasked ?? t("console.finance.payroll.error.digits14"),

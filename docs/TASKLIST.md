@@ -593,16 +593,16 @@ Owner: C unless noted. Everything ships working end to end — no stubs or "comi
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
-| X.25 | People 360 shell shared by athlete / guardian / staff / coach (cover, avatar, name, status, •••, ID · role · org, tabs, footer) | P0 | C | [~] ux-wave-a `people` |
-| X.26 | Athlete 360: wider, photo + cover, Global ID, team, age / category, guardians, documents, consents, enrollment, transfers (normal-width drawer), goals, billing with KPIs, attendance, performance, player card with photo, ••• with icons | P0 | C | [~] ux-wave-a `people` |
-| X.27 | Guardians: relationship badges (Mother / Father / Primary / Emergency), stacked edit, wider grouped edit form, "All invoices" → Finance filtered by payer, better "Link a guardian", Cancel returns to the guardian drawer | P1 | C | [~] ux-wave-a `people` |
-| X.28 | Documents: view (PDF), edit, replace (status becomes valid again), archive, delete where authorised, expiry, drop zone, metadata with info (type combobox, name, number, issued, expiry) | P0 | C | [~] ux-wave-a `people` |
-| X.29 | Staff 360: documents, certificates, experience, CV, passport, visa, expiries, own expenses, payroll, salary, insurance, flights, annual benefits, compensation, timeline | P1 | C | [~] ux-wave-a `staff-coach` |
-| X.30 | Coach 360: teams, matches, schedule, sessions, KPIs, performance, achievements, milestones, attendance, player outcomes, career timeline, certifications | P1 | C | [~] ux-wave-a `staff-coach` |
-| X.31 | Team selectors with team avatar / logo, sport, age group (one TeamPicker) | P2 | C | [~] ux-wave-a `staff-coach` |
-| X.32 | History = HeroUI Pro Timeline everywhere | P1 | C | [~] ux-wave-a `people` |
-| X.33 | Collaboration capability: Activity (timeline + comments, mentions, replies, attachments, reactions, edit / delete / resolve / pin) on every relevant entity (D10) | P1 | C | [~] ux-wave-a `global-id-activity` |
-| X.34 | Global ID day one: display id per entity type, Copy ID everywhere, in URLs / search / ⌘K / audit / import-export / QR (signed token) (D8); Global ID link end to end | P0 | C | [~] ux-wave-a `global-id-activity` |
+| X.25 | People 360 shell shared by athlete / guardian / staff / coach (cover, avatar, name, status, •••, ID · role · org, tabs, footer) | P0 | C | [ ] |
+| X.26 | Athlete 360: wider, photo + cover, Global ID, team, age / category, guardians, documents, consents, enrollment, transfers (normal-width drawer), goals, billing with KPIs, attendance, performance, player card with photo, ••• with icons | P0 | C | [ ] |
+| X.27 | Guardians: relationship badges (Mother / Father / Primary / Emergency), stacked edit, wider grouped edit form, "All invoices" → Finance filtered by payer, better "Link a guardian", Cancel returns to the guardian drawer | P1 | C | [ ] |
+| X.28 | Documents: view (PDF), edit, replace (status becomes valid again), archive, delete where authorised, expiry, drop zone, metadata with info (type combobox, name, number, issued, expiry) | P0 | C | [ ] |
+| X.29 | Staff 360: documents, certificates, experience, CV, passport, visa, expiries, own expenses, payroll, salary, insurance, flights, annual benefits, compensation, timeline | P1 | C | [x] |
+| X.30 | Coach 360: teams, matches, schedule, sessions, KPIs, performance, achievements, milestones, attendance, player outcomes, career timeline, certifications | P1 | C | [x] |
+| X.31 | Team selectors with team avatar / logo, sport, age group (one TeamPicker) | P2 | C | [x] |
+| X.32 | History = HeroUI Pro Timeline everywhere | P1 | C | [ ] |
+| X.33 | Collaboration capability: Activity (timeline + comments, mentions, replies, attachments, reactions, edit / delete / resolve / pin) on every relevant entity (D10) | P1 | C | [ ] |
+| X.34 | Global ID day one: display id per entity type, Copy ID everywhere, in URLs / search / ⌘K / audit / import-export / QR (signed token) (D8); Global ID link end to end | P0 | C | [ ] |
 
 ### 10C. Academy structure
 

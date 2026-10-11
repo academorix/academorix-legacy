@@ -717,6 +717,51 @@ export const STRINGS: Record<string, string> = {
     "Мы будем обновлять эту политику при изменении используемых файлов cookie и указывать дату последней редакции вверху страницы.",
   "Questions: legal@academorix.com. Figentra Technologies FZ-LLC, VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
     "Вопросы: legal@academorix.com. Figentra Technologies FZ-LLC, VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.",
+  // delete-account
+  "Delete your account": "Удаление аккаунта",
+  "How to delete your Academorix account, in the app or by email, what we delete and what is kept.":
+    "Как удалить аккаунт Academorix в приложении или по электронной почте, что мы удаляем и что сохраняется.",
+  "In the app: Me → Settings → Delete account.": "В приложении: Я → Настройки → Удалить аккаунт.",
+  "Without the app: write to legal@academorix.com from the email address on your account.":
+    "Без приложения: напишите на legal@academorix.com с адреса электронной почты, указанного в аккаунте.",
+  "Sign-in stops at once. We erase your account data 30 days later.":
+    "Вход прекращается сразу. Данные аккаунта мы стираем через 30 дней.",
+  "Records an academy keeps, such as invoices, attendance and safeguarding records, stay with the academy.":
+    "Записи, которые ведёт академия, — счета, посещаемость, записи по защите детей — остаются у академии.",
+  "1. Delete your account in the app": "1. Удаление аккаунта в приложении",
+  "Sign in to the Academorix app, then:": "Войдите в приложение Academorix, затем:",
+  "open Me, then Settings;": "откройте «Я», затем «Настройки»;",
+  "tap Delete account;": "нажмите «Удалить аккаунт»;",
+  "type DELETE to confirm, then tap Delete account.":
+    "введите DELETE для подтверждения и нажмите «Удалить аккаунт».",
+  "You are signed out on every device straight away and can no longer sign in. Asking again changes nothing.":
+    "Вы сразу выходите из аккаунта на всех устройствах и больше не можете войти. Повторный запрос ничего не меняет.",
+  "2. Ask us without the app": "2. Запрос без приложения",
+  "If you can't use the app, write to legal@academorix.com from the email address on your account and ask us to delete it. We may ask you to confirm your identity. We then delete the account in the same way as the app does.":
+    "Если вы не можете воспользоваться приложением, напишите на legal@academorix.com с адреса электронной почты, указанного в аккаунте, и попросите удалить его. Мы можем попросить подтвердить вашу личность. Затем мы удалим аккаунт так же, как это делает приложение.",
+  "3. What we delete": "3. Что мы удаляем",
+  "When you ask, we end all your sessions and refuse new sign-ins. 30 days later we erase your account data:":
+    "После запроса мы завершаем все ваши сеансы и отклоняем новые входы. Через 30 дней мы стираем данные аккаунта:",
+  "your name is replaced with “Deleted user” and your email address with an address that cannot receive mail;":
+    "ваше имя заменяется на «Deleted user» (удалённый пользователь), а адрес электронной почты — на адрес, который не принимает письма;",
+  "your profile photo is removed;": "фото профиля удаляется;",
+  "your password, social sign-in links, passkeys and two-step verification are deleted.":
+    "удаляются пароль, привязки входа через другие сервисы, ключи доступа и двухэтапная проверка.",
+  "4. What is kept, and for how long": "4. Что сохраняется и как долго",
+  "Some records are not part of your account and are kept after it is deleted, linked only to “Deleted user”:":
+    "Некоторые записи не входят в ваш аккаунт и сохраняются после его удаления, связанные только с «Deleted user» (удалённый пользователь):",
+  "records an academy keeps about you or your child, such as attendance, payments, messages, and medical and safeguarding records: the academy controls these and they are kept as the academy instructs. Ask the academy about them;":
+    "записи, которые академия ведёт о вас или вашем ребёнке, — посещаемость, платежи, сообщения, медицинские записи и записи по защите детей: ими распоряжается академия, и они хранятся по её указаниям. Узнавайте о них в академии;",
+  "invoices, billing and tax records: for as long as tax and accounting laws require, currently up to seven years in the UAE;":
+    "счета, платёжные и налоговые записи: столько, сколько требуют налоговое законодательство и законодательство о бухгалтерском учёте, — сейчас до семи лет в ОАЭ;",
+  "consent records: for as long as we need to show the consent was given.":
+    "записи о согласиях: столько, сколько нам нужно, чтобы подтвердить, что согласие было дано.",
+  "Backups are overwritten on their normal cycle and are protected until then. Our privacy policy explains these periods in full.":
+    "Резервные копии перезаписываются в обычном цикле и до этого защищены. Подробно эти сроки описаны в нашей политике конфиденциальности.",
+  "5. Children's accounts": "5. Аккаунты детей",
+  "An account an academy manages for a child is deleted by the child's guardian or by the academy. Ask the academy first. If you write to us instead, we will pass your request to the academy and help it respond.":
+    "Аккаунт, который академия ведёт для ребёнка, удаляет его законный представитель или академия. Сначала обратитесь в академию. Если вы напишете нам, мы передадим запрос академии и поможем ей ответить.",
+  "6. Contact": "6. Контакты",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

@@ -423,7 +423,7 @@ function LinkGrid({ section }: SectionProps<LinkGridSection>) {
             <p className="text-sm text-muted">{l.body}</p>
             <ArrowRight
               aria-hidden
-              className="mt-auto size-4 text-link transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:-scale-x-100"
+              className="mt-auto size-4 text-link transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:-scale-x-100 rtl:group-hover:-translate-x-1"
             />
           </li>
         ))}

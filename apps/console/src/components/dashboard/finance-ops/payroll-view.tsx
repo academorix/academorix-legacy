@@ -1,3 +1,4 @@
+import { ResourceKpis, SummaryTable } from "@/components/platform";
 import {
   newIdempotencyKey,
   type FinanceSetup,
@@ -176,23 +177,49 @@ function RunsTab() {
     list,
   });
   return (
-    <ResourceTable
-      ariaLabel={t("console.finance.payroll.runs.title")}
-      columns={RUN_COLUMNS}
-      csvFilename="pay-runs"
-      empty={{ title: t("console.finance.payroll.runs.empty"), illustration: "payment" }}
-      getRowId={(r) => r.id}
-      initialSort={{ column: "period", direction: "descending" }}
-      resource={resource}
-      rowActions={[
-        {
-          id: "open",
-          label: t("console.finance.payroll.runs.open"),
-          onAction: (r) => void navigate(`${BASE}/runs/${r.id}`),
-        },
-      ]}
-      searchPlaceholder={t("console.finance.payroll.runs.search")}
-    />
+    <div className="space-y-4">
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.finance.payroll.kpi.total"), value: (r) => r.length },
+          {
+            id: "draft",
+            label: t("console.finance.payroll.kpi.draft"),
+            value: (r) => r.filter((x) => x.status === "draft").length,
+          },
+          {
+            id: "approved",
+            label: t("console.finance.payroll.kpi.approved"),
+            value: (r) =>
+              r.filter((x) => x.status === "approved" || x.status === "exported").length,
+          },
+          {
+            id: "warnings",
+            label: t("console.finance.payroll.kpi.warnings"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.warnings > 0).length,
+          },
+        ]}
+        label={t("console.finance.payroll.kpi.label")}
+        rows={resource.rows}
+      />
+      <ResourceTable
+        ariaLabel={t("console.finance.payroll.runs.title")}
+        columns={RUN_COLUMNS}
+        csvFilename="pay-runs"
+        empty={{ title: t("console.finance.payroll.runs.empty"), illustration: "payment" }}
+        getRowId={(r) => r.id}
+        initialSort={{ column: "period", direction: "descending" }}
+        resource={resource}
+        rowActions={[
+          {
+            id: "open",
+            label: t("console.finance.payroll.runs.open"),
+            onAction: (r) => void navigate(`${BASE}/runs/${r.id}`),
+          },
+        ]}
+        searchPlaceholder={t("console.finance.payroll.runs.search")}
+      />
+    </div>
   );
 }
 
@@ -416,67 +443,59 @@ function PayslipCard({
         </span>
       </summary>
       <div className="space-y-3 border-t border-separator px-3 py-3">
-        <table className="w-full text-sm">
-          <caption className="sr-only">
-            {t("console.finance.payroll.slip.caption", { name: slip.staff.name })}
-          </caption>
-          <thead>
-            <tr className="text-xs text-muted">
-              <th className="py-1 text-start font-semibold" scope="col">
-                {t("console.finance.payroll.slip.line")}
-              </th>
-              <th className="py-1 text-end font-semibold" scope="col">
-                {t("console.finance.payroll.slip.qty")}
-              </th>
-              <th className="py-1 text-end font-semibold" scope="col">
-                {t("console.finance.payroll.slip.rate")}
-              </th>
-              <th className="py-1 text-end font-semibold" scope="col">
-                {t("console.finance.payroll.slip.amount")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="type-data">
-            {slip.lines.map((l, i) => (
-              <tr key={i} className="border-t border-separator">
-                <th className="py-1 text-start font-normal" scope="row">
-                  {l.label}
-                </th>
-                <td className="py-1 text-end">{l.quantity ?? ""}</td>
-                <td className="py-1 text-end">{l.rateMinor !== null ? m(l.rateMinor) : ""}</td>
-                <td className={l.amountMinor < 0 ? "py-1 text-end text-danger" : "py-1 text-end"}>
+        <SummaryTable
+          caption={t("console.finance.payroll.slip.caption", { name: slip.staff.name })}
+          columns={[
+            {
+              id: "line",
+              header: t("console.finance.payroll.slip.line"),
+              cell: (l) => l.label,
+            },
+            {
+              id: "qty",
+              header: t("console.finance.payroll.slip.qty"),
+              align: "end",
+              cell: (l) => l.quantity ?? "",
+            },
+            {
+              id: "rate",
+              header: t("console.finance.payroll.slip.rate"),
+              align: "end",
+              cell: (l) => (l.rateMinor !== null ? m(l.rateMinor) : ""),
+            },
+            {
+              id: "amount",
+              header: t("console.finance.payroll.slip.amount"),
+              align: "end",
+              cell: (l) => (
+                <span className={l.amountMinor < 0 ? "text-danger" : undefined}>
                   {m(l.amountMinor)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot className="type-data">
-            <tr className="border-t border-separator">
-              <th className="py-1 text-start" scope="row">
-                {t("console.finance.payroll.slip.gross")}
-              </th>
-              <td colSpan={3} className="py-1 text-end">
-                {money(slip.gross)}
-              </td>
-            </tr>
-            <tr>
-              <th className="py-1 text-start" scope="row">
-                {t("console.finance.payroll.slip.deductions")}
-              </th>
-              <td colSpan={3} className="py-1 text-end">
-                {money(slip.deductions)}
-              </td>
-            </tr>
-            <tr>
-              <th className="py-1 text-start" scope="row">
-                {t("console.finance.payroll.slip.netPay")}
-              </th>
-              <td colSpan={3} className="py-1 text-end font-semibold">
-                {money(slip.net)}
-              </td>
-            </tr>
-          </tfoot>
-        </table>
+                </span>
+              ),
+            },
+          ]}
+          getRowId={(_, i) => String(i)}
+          minWidth={360}
+          rows={slip.lines}
+          totals={[
+            {
+              id: "gross",
+              label: t("console.finance.payroll.slip.gross"),
+              value: money(slip.gross),
+            },
+            {
+              id: "deductions",
+              label: t("console.finance.payroll.slip.deductions"),
+              value: money(slip.deductions),
+            },
+            {
+              id: "net",
+              label: t("console.finance.payroll.slip.netPay"),
+              value: money(slip.net),
+              tone: "strong",
+            },
+          ]}
+        />
         <p className="type-small text-muted">
           {t("console.finance.payroll.slip.wpsSplit", {
             fixed: money(slip.fixed),

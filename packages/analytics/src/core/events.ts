@@ -118,6 +118,58 @@ export const ACADEMORIX_EVENTS = defineEvents({
     size: p.enum(["none", "minimal", "full"]),
   },
 
+  // --- walkthrough stories + push primer (spec 053): coded ids and enums only --------------
+  story_shown: {
+    story_id: p.label(),
+    surface: p.enum(["console", "mobile"]),
+    trigger: p.enum(["first_visit", "info_button", "settings"]),
+    version: p.number(),
+    slide_count: p.number(),
+  },
+  story_slide_viewed: {
+    story_id: p.label(),
+    surface: p.enum(["console", "mobile"]),
+    slide_index: p.number(),
+    advance: p.enum(["auto", "tap", "swipe", "key", "button", "a11y"]),
+  },
+  story_completed: {
+    story_id: p.label(),
+    surface: p.enum(["console", "mobile"]),
+    trigger: p.enum(["first_visit", "info_button", "settings"]),
+    version: p.number(),
+    seconds: p.number(),
+  },
+  story_skipped: {
+    story_id: p.label(),
+    surface: p.enum(["console", "mobile"]),
+    trigger: p.enum(["first_visit", "info_button", "settings"]),
+    slide_index: p.number(),
+    method: p.enum(["skip", "close", "escape", "backdrop", "swipe_down"]),
+  },
+  story_cta_tapped: {
+    story_id: p.label(),
+    surface: p.enum(["console", "mobile"]),
+    cta_id: p.label(),
+    cta_kind: p.enum(["route", "action"]),
+  },
+  tours_reset: {
+    surface: p.enum(["console", "mobile"]),
+    scope: p.enum(["all", "one"]),
+  },
+  tours_autoplay_changed: {
+    surface: p.enum(["console", "mobile"]),
+    enabled: p.boolean(),
+  },
+  push_primer_shown: {
+    trigger: p.enum(["onboarding", "inbox", "story", "settings"]),
+    permission: p.enum(["undetermined", "denied"]),
+  },
+  push_primer_answered: {
+    trigger: p.enum(["onboarding", "inbox", "story", "settings"]),
+    choice: p.enum(["turn_on", "not_now", "open_settings"]),
+    result: p.enum(["granted", "denied", "undetermined", "unavailable"]),
+  },
+
   // --- key domain events ----------------------------------------------------------------
   rsvp_answered: {
     event_id: p.id(),
@@ -196,7 +248,7 @@ export const ACADEMORIX_EVENTS = defineEvents({
   },
   help_opened: {
     route: p.path(),
-    category: p.enum(["panel", "settings", "profile"]),
+    category: p.enum(["panel", "settings", "profile", "story"]),
   },
   help_ticket: {
     route: p.path(),

@@ -34,6 +34,8 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/me"],
     anyOf: ["console.access"],
   },
+  // Record links (/r/ATH-000123, scanned QR codes): a redirect; the record's own area decides.
+  { id: "record-link", what: "this record", paths: ["/r"], anyOf: ["console.access"] },
   // Coach-reachable areas (their teams).
   { id: "schedule", what: "the schedule", paths: ["/schedule"], anyOf: [W, "attendance.view"] },
   // Facility bookings are an academy-wide calendar.

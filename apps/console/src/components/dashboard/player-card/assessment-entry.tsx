@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useUpdateAttributes } from "@academorix/api/react";
 import {
   buildPlayerCard,
@@ -78,16 +79,19 @@ function orderedFields(sportKey: string): AttributeDef[] {
 export function AssessmentEntry({
   enrollment,
   athlete,
+  photoUrl,
   canAssess,
   suggested,
   onSaved,
 }: {
   enrollment: AssessmentEnrollment;
   athlete: { firstName: string; lastName: string };
+  photoUrl?: string | null;
   canAssess: boolean;
   suggested?: AttributeValues;
   onSaved?: () => void;
 }) {
+  const t = useT();
   const fields = useMemo(() => orderedFields(enrollment.sportKey), [enrollment.sportKey]);
   const [initialDraft] = useState<Draft>(() => ({ ...enrollment.attributes, ...suggested }));
   const [draft, setDraft] = useState<Draft>(initialDraft);
@@ -160,7 +164,9 @@ export function AssessmentEntry({
       .then(() => {
         setBaseline(saved);
         notify.success(
-          evolution ? `Saved — card evolved to ${evolution.toLabel}` : "Assessment saved",
+          evolution
+            ? t("console.playerCard.savedEvolved", { to: evolution.toLabel })
+            : t("console.playerCard.assessmentSaved"),
         );
         onSaved?.();
       })
@@ -170,7 +176,10 @@ export function AssessmentEntry({
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
       <form
-        aria-label={`Assess ${athlete.firstName} · ${enrollment.team.name}`}
+        aria-label={t("console.playerCard.assessAthlete", {
+          athlete: athlete.firstName,
+          team: enrollment.team.name,
+        })}
         className="grid gap-4 sm:grid-cols-2"
         onSubmit={(e) => {
           e.preventDefault();
@@ -185,9 +194,9 @@ export function AssessmentEntry({
             text={times[f.key] ?? ""}
             value={draft[f.key]}
             onChange={(v) => set(f.key, v)}
-            onText={(t) => {
-              setTimes((s) => ({ ...s, [f.key]: t }));
-              const n = t.trim() === "" ? undefined : parseSwimTime(t);
+            onText={(text) => {
+              setTimes((s) => ({ ...s, [f.key]: text }));
+              const n = text.trim() === "" ? undefined : parseSwimTime(text);
               if (n !== null) set(f.key, n);
             }}
           />
@@ -199,14 +208,17 @@ export function AssessmentEntry({
               isPending={update.isPending}
               type="submit"
             >
-              Save assessment
+              {t("console.player-card.assessmentEntry.saveAssessment")}
             </Button>
           ) : (
-            <p className="text-sm text-muted">Only this team's coaches can assess.</p>
+            <p className="text-sm text-muted">
+              {t("console.player-card.assessmentEntry.onlyThisTeamSCoaches")}
+            </p>
           )}
           {evolution ? (
             <p aria-live="polite" className="text-sm font-semibold">
-              Evolves the card: <FromTo from={evolution.fromLabel} to={evolution.toLabel} />
+              {t("console.player-card.assessmentEntry.evolvesTheCard")}{" "}
+              <FromTo from={evolution.fromLabel} to={evolution.toLabel} />
             </p>
           ) : null}
           {badTimes.length ? (
@@ -216,7 +228,7 @@ export function AssessmentEntry({
           ) : null}
         </div>
       </form>
-      <PlayerCardPreview card={preview} />
+      <PlayerCardPreview card={preview} photoUrl={photoUrl} />
       {discardPrompt}
     </div>
   );
@@ -297,8 +309,9 @@ function Field({
   text: string;
   disabled: boolean;
   onChange: (v: Value | undefined) => void;
-  onText: (t: string) => void;
+  onText: (text: string) => void;
 }) {
+  const t = useT();
   switch (def.type) {
     case "rating":
     case "number":
@@ -337,7 +350,7 @@ function Field({
           <Input
             className="w-full tabular-nums"
             inputMode="decimal"
-            placeholder="31.42 or 1:04.10"
+            placeholder={t("console.playerCard.timePlaceholder")}
           />
         </TextField>
       );

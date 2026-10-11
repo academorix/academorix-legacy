@@ -1,3 +1,4 @@
+import { ResourceKpis } from "@/components/platform";
 import {
   newIdempotencyKey,
   type ExpenseView,
@@ -378,7 +379,35 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
 
   const statuses = ["submitted", "approved", "paid", "rejected"] as const;
   return (
-    <>
+    <div className="space-y-4">
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.finance.expenses.kpi.total"), value: (r) => r.length },
+          {
+            id: "submitted",
+            label: t("console.finance.expenses.kpi.submitted"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.status === "submitted").length,
+          },
+          {
+            id: "submittedValue",
+            label: t("console.finance.expenses.kpi.submittedValue"),
+            money: (r) => r.filter((x) => x.status === "submitted").map((x) => x.total),
+          },
+          {
+            id: "approved",
+            label: t("console.finance.expenses.kpi.approved"),
+            value: (r) => r.filter((x) => x.status === "approved").length,
+          },
+          {
+            id: "paid",
+            label: t("console.finance.expenses.kpi.paid"),
+            value: (r) => r.filter((x) => x.status === "paid").length,
+          },
+        ]}
+        label={t("console.finance.expenses.kpi.label")}
+        rows={resource.rows}
+      />
       <ResourceTable
         ariaLabel={t("console.finance.expenses.title")}
         bulkActions={bulkActions}
@@ -444,7 +473,7 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
           )
         }
       />
-    </>
+    </div>
   );
 }
 
@@ -1030,7 +1059,8 @@ function ReceiptSlot({
   );
 }
 
-const expenseFlow = (t: Translate) =>
+/** `payee` presets the payee (`staff:<staff id>` from a staff profile's "Record an expense"). */
+const expenseFlow = (t: Translate, payee: string | null = null) =>
   defineCreateFlow<ExpenseValues, FinanceSetup>({
     id: "finance.expense.submit",
     resource: "expenses",
@@ -1043,7 +1073,7 @@ const expenseFlow = (t: Translate) =>
     initialValues: () => ({
       branchScopeId: null,
       categoryId: null,
-      payee: null,
+      payee: payee && payeeFrom(payee) ? payee : null,
       description: "",
       incurredOn: today(),
       totalMinor: null,
@@ -1170,7 +1200,9 @@ const expenseFlow = (t: Translate) =>
 
 export function ExpenseCreateRoute() {
   const t = useT();
-  const flow = useMemo(() => expenseFlow(t), [t]);
+  const [params] = useSearchParams();
+  const payee = params.get("payee");
+  const flow = useMemo(() => expenseFlow(t, payee), [t, payee]);
   const setup = useFinanceSetup();
   const submit = useSubmitExpense();
   return (

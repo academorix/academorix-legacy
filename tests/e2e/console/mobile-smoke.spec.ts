@@ -120,3 +120,16 @@ test("375px: the navigation opens from a menu button", async ({ page }) => {
   }
   await expect(page.getByRole("treegrid", { name: "Console sections" })).toBeVisible();
 });
+
+test("375px: the account menu opens as a bottom sheet, not a popover", async ({ page }) => {
+  await page.goto("/athletes");
+  await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
+  await page
+    .locator("header")
+    .first()
+    .getByRole("button", { name: /^Account/ })
+    .click();
+  const sheet = page.getByRole("dialog").last();
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Sign out" })).toBeVisible();
+});

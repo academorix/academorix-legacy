@@ -1,6 +1,6 @@
 import type { GoalView } from "@academorix/api";
 import { useAdminTeams, useTeamGoals } from "@academorix/api/react";
-import { sport, type Id } from "@academorix/domain";
+import type { Id } from "@academorix/domain";
 import { ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import { Card } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n";
 import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { ALL } from "../filters";
 import { PageShell } from "../layout";
-import { EntityCombobox } from "../pickers";
+import { TeamCombobox } from "../pickers";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { GoalDetailDrawer, GoalRow } from "./goals-kit";
 
@@ -38,8 +38,9 @@ export function GoalsView() {
     () =>
       (teams.data ?? []).map((r) => ({
         id: r.team.id,
-        label: r.team.name,
-        description: sport(r.team.sportKey).name,
+        name: r.team.name,
+        sportKey: r.team.sportKey,
+        ageGroup: r.team.ageGroup,
       })),
     [teams.data],
   );
@@ -72,10 +73,10 @@ export function GoalsView() {
     >
       <div className="space-y-5">
         <div className="flex flex-wrap items-end gap-3">
-          <EntityCombobox
+          <TeamCombobox
             className="w-full sm:w-72"
             label={t("console.goals.team.filter")}
-            options={teamOptions}
+            teams={teamOptions}
             placeholder={t("console.goals.team.all")}
             value={teamId}
             onChange={(id) => setParams(id ? { team: id } : {}, { replace: true })}

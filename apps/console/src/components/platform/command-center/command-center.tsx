@@ -1,8 +1,9 @@
 import type { SearchHit } from "@academorix/api";
-import { useEntitySearch, MIN_SEARCH_LENGTH } from "@academorix/api/react";
+import { useEntitySearch, useResolveRecord, MIN_SEARCH_LENGTH } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
+import { parseDisplayId } from "@academorix/domain";
 import { useActiveScope, useScopeLabel } from "@academorix/tenancy";
-import { Cube, FileText, MapPin, Person, Persons, Magnifier } from "@gravity-ui/icons";
+import { Cube, FileText, Hashtag, MapPin, Person, Persons, Magnifier } from "@gravity-ui/icons";
 import { Kbd } from "@heroui/react";
 import { Command as CommandUi } from "@heroui-pro/react/command";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -12,6 +13,9 @@ import { useDebounced } from "@/components/dashboard/filters";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
+
+import { notify } from "../notify";
+import { recordHref } from "../records/record-links";
 
 import { readFrequent, readRecents, rememberFrequent, topFrequent } from "./recents";
 import {
@@ -82,8 +86,25 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   const pageGroups = usePageCommandGroups();
   const { commands, navHeadings } = useBuiltInCommands(handlers);
   const userId = me?.user.id ?? null;
-
   const [input, setInput] = useState("");
+  // A display id typed or pasted (ATH-000123) opens that record (spec 056 §16).
+  const displayId = parseDisplayId(input) ? input.trim().toUpperCase() : null;
+  const resolve = useResolveRecord();
+  const recordCommands: Command[] = displayId
+    ? [
+        {
+          id: "entity.record.open",
+          title: t("console.palette.openRecord", { id: displayId }),
+          group: "navigate",
+          icon: <Hashtag aria-hidden className="size-4 shrink-0 text-muted" />,
+          run: () =>
+            resolve.mutate(displayId, {
+              onSuccess: (r) => void navigate(recordHref(r.type, r.publicId)),
+              onError: (e) => notify.apiError(e),
+            }),
+        },
+      ]
+    : [];
   useEffect(() => {
     if (!isOpen) setInput("");
   }, [isOpen]);
@@ -230,6 +251,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
               }
               onAction={(key) => run(String(key), lookup)}
             >
+              {group(t("console.palette.records"), "record", recordCommands, input)}
               {pageGroups.map((g, i) => group(g.heading, `page${i}`, g.commands))}
               {!input ? (
                 <>

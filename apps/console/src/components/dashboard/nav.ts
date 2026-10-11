@@ -3,7 +3,7 @@ import type { PictogramName } from "@academorix/brand/pictograms";
 /*
  * The academy console's information architecture — every module of the domain
  * blueprint (Part IV, §10–§16) has a place and a route here. Pure data: safe to
- * import from server components (metadata, the planned-module catch-all route).
+ * import from server components (metadata, the not-found catch-all route).
  *
  * `status` says how much of the item works today:
  *   live     — real data from `@academorix/api` (writes may still be gated)
@@ -41,7 +41,7 @@ export const MODULES: Readonly<Record<ModuleId, ModuleInfo>> = {
 };
 
 export interface NavItem {
-  /** Stable id; also the key into the planned-module catalogue. */
+  /** Stable id; also the i18n key (`nav.item.<id>`). */
   id: string;
   label: string;
   href: string;
@@ -893,8 +893,8 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/marketing/automations`,
         pictogram: "schedule",
         module: "M10",
-        status: "soon",
-        keywords: ["trigger", "drip", "journey", "birthday", "renewal"],
+        status: "live",
+        keywords: ["trigger", "drip", "journey", "welcome", "wait"],
       },
       {
         id: "marketing-audiences",
@@ -982,7 +982,7 @@ export const NAV: readonly NavEntry[] = [
 
 /**
  * Nav ids key the sidebar's React Aria collection (group AND item ids share one key
- * space), the Refine resources and the planned-module catalogue. A duplicate — a group
+ * space) and the Refine resources. A duplicate — a group
  * "teams" beside an item "teams" — crashed the sidebar once; this fails fast instead.
  */
 export function assertUniqueNavIds(nav: readonly NavEntry[]): void {

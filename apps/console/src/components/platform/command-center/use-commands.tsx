@@ -148,7 +148,7 @@ export function useBuiltInCommands({
         id: "action.sidebar",
         title: t("console.palette.cmd.sidebar"),
         group: "action",
-        icon: <LayoutSideContentLeft aria-hidden className={icon} />,
+        icon: <LayoutSideContentLeft aria-hidden className={`${icon} rtl:-scale-x-100`} />,
         shortcut: { mod: true, key: "B" },
         run: onToggleSidebar,
       });

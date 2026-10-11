@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { beltSwatch, tierFrame } from "@academorix/brand/card-frames";
 import type { PictogramName } from "@academorix/brand/pictograms";
 import { PICTOGRAMS } from "@academorix/brand/pictograms";
@@ -15,7 +16,14 @@ import { sportPatternDataUri } from "./sport-surface";
  * `buildPlayerCard()` (`SportConfig.card`); this only switches on `card.layout`.
  * Reduced motion: HoloCard stays flat on its own (it reads `prefers-reduced-motion`).
  */
-export function PlayerCardPreview({ card }: { card: PlayerCardView }) {
+export function PlayerCardPreview({
+  card,
+  photoUrl,
+}: {
+  card: PlayerCardView;
+  /** The athlete's photo, shown on the card beside the name. */
+  photoUrl?: string | null;
+}) {
   const frame = tierFrame(card.tier);
   // Literal colours for the texture (a data URI can't resolve CSS variables).
   const texture = sportPatternDataUri(card.pattern, frame.light.pattern);
@@ -70,13 +78,23 @@ export function PlayerCardPreview({ card }: { card: PlayerCardView }) {
                   <div className="flex-1">
                     <Body card={card} edge={frame.token.edge} />
                   </div>
-                  <div>
-                    <div className="truncate font-[family-name:var(--font-display)] text-2xl font-extrabold uppercase">
-                      {card.athleteName}
-                    </div>
-                    {card.group ? (
-                      <div className="truncate text-sm opacity-70">{card.group}</div>
+                  <div className="flex items-end gap-3">
+                    {photoUrl ? (
+                      <img
+                        alt=""
+                        className="size-14 shrink-0 rounded-md object-cover"
+                        style={{ outline: `2px solid ${frame.token.edge}` }}
+                        src={photoUrl}
+                      />
                     ) : null}
+                    <div className="min-w-0">
+                      <div className="truncate font-[family-name:var(--font-display)] text-2xl font-extrabold uppercase">
+                        {card.athleteName}
+                      </div>
+                      {card.group ? (
+                        <div className="truncate text-sm opacity-70">{card.group}</div>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               </HoloCard.Content>
@@ -155,6 +173,7 @@ function Rows({
 }
 
 function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
+  const t = useT();
   switch (card.layout) {
     case "rating":
       return (
@@ -213,7 +232,7 @@ function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
               </div>
             </div>
           ) : (
-            <div className="text-sm opacity-75">No times recorded yet</div>
+            <div className="text-sm opacity-75">{t("mobile.playerCard.card.noTimes")}</div>
           )}
           <Rows
             rows={card.events.map((e) => ({
@@ -246,17 +265,19 @@ function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
             ))}
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-lg font-bold">{p.belt ?? DASH} belt</span>
+            <span className="text-lg font-bold">
+              {t("console.playerCard.belt", { belt: p.belt ?? DASH })}
+            </span>
             <span className="text-xs tabular-nums opacity-75">
-              {p.stripes}/{p.maxStripes} stripes
+              {t("console.playerCard.stripes", { count: p.stripes, max: p.maxStripes })}
             </span>
           </div>
           <div className="text-sm font-semibold">
             {p.isTop
-              ? "Top belt"
+              ? t("console.playerCard.topBelt")
               : p.readyToGrade
-                ? `Ready to grade for ${p.next}`
-                : `Next: ${p.next ?? DASH}`}
+                ? t("console.playerCard.readyToGrade", { next: p.next ?? DASH })
+                : t("console.playerCard.nextBelt", { next: p.next ?? DASH })}
             {card.nextGrading ? ` · ${card.nextGrading}` : ""}
           </div>
           <Grid stats={card.techniques} />

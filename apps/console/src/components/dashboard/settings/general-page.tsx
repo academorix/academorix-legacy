@@ -1,3 +1,4 @@
+import { formatBps } from "@/components/dashboard/format";
 import { newIdempotencyKey } from "@academorix/api";
 import {
   invoicingEntityFor,
@@ -15,8 +16,9 @@ import type { SettingsValues } from "@academorix/api";
 import type { FieldValue } from "../crud/types";
 import { useConsoleList } from "../refine";
 import { ErrorNote, FormSkeleton } from "../ui";
+import { FrameworkCards } from "./framework/framework-page";
+import { IdFormatsCard } from "./id-formats-card";
 import {
-  ComingSoonCard,
   ContextualSaveBar,
   ReadOnlyNote,
   SettingsCard,
@@ -36,7 +38,7 @@ import { useT } from "@/lib/i18n";
  * scope's settings. Region, currency and time zone come from the branch's region.
  */
 
-const pct = (bps: number) => `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
+const pct = formatBps;
 
 export function GeneralSettingsPage() {
   const t = useT();
@@ -234,9 +236,8 @@ export function GeneralSettingsPage() {
         </SettingsRows>
       </SettingsCard>
 
-      <ComingSoonCard title={t("console.settings.general.unitsTitle")}>
-        {t("console.settings.general.unitsBody")}
-      </ComingSoonCard>
+      <FrameworkCards page="general" scope="tenant" />
+      <IdFormatsCard />
 
       <ContextualSaveBar
         dirty={dirty}

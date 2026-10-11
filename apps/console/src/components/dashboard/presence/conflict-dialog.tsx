@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { AlertDialog, Button } from "@heroui/react";
 import { useState } from "react";
 
@@ -22,12 +23,13 @@ export function ConflictDialog({
   onOverwrite: () => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const [confirming, setConfirming] = useState(false);
   const done = (f: () => void) => () => {
     setConfirming(false);
     f();
   };
-  const who = by || "Someone";
+  const who = by || t("console.presence.conflict.someone");
   return (
     <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(open) => !open && done(onCancel)()}>
       <AlertDialog.Container>
@@ -35,33 +37,35 @@ export function ConflictDialog({
           <AlertDialog.Header>
             <AlertDialog.Icon status={confirming ? "danger" : "warning"} />
             <AlertDialog.Heading>
-              {confirming ? `Overwrite ${who}’s changes?` : `This ${noun} changed while you edited`}
+              {confirming
+                ? t("console.presence.conflict.overwriteTitle", { who })
+                : t("console.presence.conflict.changedTitle", { noun })}
             </AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body>
             <p className="text-sm text-muted">
               {confirming
-                ? `Your version replaces the one ${who} saved. Their changes are kept only in the history.`
-                : `${who} saved a newer version. Reload to see their changes (your unsaved edits are discarded), or overwrite theirs with yours.`}
+                ? t("console.presence.conflict.overwriteBody", { who })
+                : t("console.presence.conflict.changedBody", { who })}
             </p>
           </AlertDialog.Body>
           <AlertDialog.Footer>
             {confirming ? (
               <>
                 <Button variant="tertiary" onPress={() => setConfirming(false)}>
-                  Back
+                  {t("console.onb.back")}
                 </Button>
                 <Button variant="danger" onPress={done(onOverwrite)}>
-                  Overwrite {who}’s changes
+                  {t("console.presence.conflict.overwriteConfirm", { who })}
                 </Button>
               </>
             ) : (
               <>
                 <Button variant="tertiary" onPress={() => setConfirming(true)}>
-                  Overwrite
+                  {t("console.presence.conflictDialog.overwrite")}
                 </Button>
                 <Button variant="primary" onPress={done(onReload)}>
-                  Reload their changes
+                  {t("console.presence.conflictDialog.reloadTheirChanges")}
                 </Button>
               </>
             )}

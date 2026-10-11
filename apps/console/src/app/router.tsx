@@ -1,3 +1,4 @@
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { isValidElement, lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import {
   createBrowserRouter,
@@ -46,6 +47,16 @@ const Staff = named(() => import("@/components/dashboard/staff-view"), "StaffVie
 const StaffInvite = named(
   () => import("@/components/dashboard/staff/staff-invite-flow"),
   "StaffInviteRoute",
+);
+const staffProfile = () => import("@/components/dashboard/staff/staff-profile");
+const StaffProfile = named(staffProfile, "StaffProfileRoute");
+const StaffFileEntry = named(
+  () => import("@/components/dashboard/staff/staff-file-forms"),
+  "StaffFileEntryRoute",
+);
+const StaffCredential = named(
+  () => import("@/components/dashboard/safety/credentials-view"),
+  "StaffCredentialRoute",
 );
 const Teams = named(() => import("@/components/dashboard/teams-view"), "TeamsView");
 const TeamCreate = named(
@@ -129,7 +140,7 @@ const Announcements = named(
   "AnnouncementsView",
 );
 const MyProfile = named(() => import("@/components/dashboard/my-profile-view"), "MyProfileView");
-const Planned = named(() => import("@/routes/planned"), "PlannedRoute");
+const NotFound = named(() => import("@/routes/planned"), "NotFoundRoute");
 const Facilities = named(
   () => import("@/components/dashboard/facilities/facilities-view"),
   "FacilitiesView",
@@ -178,6 +189,7 @@ const EntityEdit = named(settings, "EntityEditRoute");
 const AcademyCreate = named(settings, "AcademyCreateRoute");
 const GeneralSettings = named(settings, "GeneralSettingsPage");
 const UsersSettings = named(settings, "UsersSettingsPage");
+const NumberingDrawer = named(settings, "NumberingDrawerRoute");
 const PlanSettings = named(settings, "PlanSettingsPage");
 const BrandingSettings = named(settings, "BrandingSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
@@ -345,6 +357,10 @@ const MarketingAutomations = named(
   () => import("@/components/dashboard/marketing/automations-view"),
   "AutomationsView",
 );
+const AutomationEditor = named(
+  () => import("@/components/dashboard/marketing/automation-editor"),
+  "AutomationEditorRoute",
+);
 const Audiences = named(
   () => import("@/components/dashboard/marketing/audiences-view"),
   "AudiencesView",
@@ -370,13 +386,15 @@ const MarketingSettings = named(
   "MarketingSettingsPage",
 );
 
-const page = (title: string, el: ReactNode, shape?: "list" | "kpi" | "form") => (
+const RecordRedirect = named(() => import("@/routes/record-redirect"), "RecordRedirect");
+
+const page = (title: AcademorixMessageKey, el: ReactNode, shape?: "list" | "kpi" | "form") => (
   <RoutePage shape={shape} title={title}>
     {el}
   </RoutePage>
 );
 /** A page outside the shell (auth, onboarding): loads behind a spinner, not a table skeleton. */
-const fullPage = (title: string | undefined, el: ReactNode) => (
+const fullPage = (title: AcademorixMessageKey | undefined, el: ReactNode) => (
   <RoutePage fullScreen title={title}>
     {el}
   </RoutePage>
@@ -418,16 +436,25 @@ export const routes: RouteObject[] = [
     element: <AppRoot />,
     errorElement: <RouteError />,
     children: [
-      { path: "sign-in", element: fullPage("Sign in", <SignIn />) },
+      { path: "sign-in", element: fullPage("console.signup.signIn", <SignIn />) },
       // Self-serve sign-up (public, like sign-in): account → verify → academy → the console.
-      { path: "sign-up", element: fullPage("Create your academy", <SignUp />) },
+      { path: "sign-up", element: fullPage("console.signup.title", <SignUp />) },
       // Password reset (public): request a link, then set a new password from the emailed
       // link (`?token=`). Account-exists / new-sign-in emails link to /forgot-password.
-      { path: "forgot-password", element: fullPage("Forgot password", <ForgotPassword />) },
-      { path: "reset-password", element: fullPage("Reset password", <ResetPassword />) },
+      {
+        path: "forgot-password",
+        element: fullPage("console.routeTitle.forgotPassword", <ForgotPassword />),
+      },
+      {
+        path: "reset-password",
+        element: fullPage("console.routeTitle.resetPassword", <ResetPassword />),
+      },
       // Spec 044 Requirement 9: where an expired session and a sign-out land (public).
-      { path: "session-expired", element: fullPage("Session ended", <SessionExpired />) },
-      { path: "signed-out", element: fullPage("Signed out", <SignedOut />) },
+      {
+        path: "session-expired",
+        element: fullPage("mobile.safety.stage.ended", <SessionExpired />),
+      },
+      { path: "signed-out", element: fullPage("mobile.me.signedOut", <SignedOut />) },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
       {
         element: <OnboardingGate />,
@@ -439,10 +466,10 @@ export const routes: RouteObject[] = [
       {
         element: <ConsoleGate />,
         children: [
-          { index: true, element: page("Overview", <Overview />, "kpi") },
+          { index: true, element: page("nav.item.overview", <Overview />, "kpi") },
           {
             path: "academy/organizations",
-            element: page("Structure", <Structure />),
+            element: page("settings.item.structure", <Structure />),
             children: [
               { path: "branches/new", element: <BranchCreate /> },
               {
@@ -454,12 +481,12 @@ export const routes: RouteObject[] = [
           },
           {
             path: "academy/seasons",
-            element: page("Seasons", <Seasons />),
+            element: page("nav.item.seasons", <Seasons />),
             children: [{ path: "new", element: <SeasonCreate /> }],
           },
           {
             path: "academy/seasons/:id",
-            element: page("Season", <SeasonDetail />),
+            element: page("console.athletes.rosters.season", <SeasonDetail />),
             children: [
               { path: "windows/new", element: <WindowForm /> },
               { path: "windows/:windowId", element: <WindowForm /> },
@@ -485,8 +512,16 @@ export const routes: RouteObject[] = [
                   { path: "academies/new", element: <AcademyCreate /> },
                 ],
               },
-              { path: "general", element: <GeneralSettings /> },
-              { path: "users", element: <UsersSettings /> },
+              {
+                path: "general",
+                element: <GeneralSettings />,
+                children: [{ path: "numbering", element: <NumberingDrawer /> }],
+              },
+              {
+                path: "users",
+                element: <UsersSettings />,
+                children: [{ path: "invite", element: <StaffInvite returnTo="/settings/users" /> }],
+              },
               { path: "plan", element: <PlanSettings /> },
               { path: "branding", element: <BrandingSettings /> },
               { path: "structure", element: <StructureSettings /> },
@@ -514,7 +549,7 @@ export const routes: RouteObject[] = [
           },
           {
             path: "people/athletes",
-            element: page("Athletes", <Athletes />),
+            element: page("nav.item.athletes", <Athletes />),
             children: [
               { path: "new", element: <RegisterAthlete /> },
               { path: "import", element: <ImportAthletes /> },
@@ -527,34 +562,53 @@ export const routes: RouteObject[] = [
           },
           {
             path: "people/guardians",
-            element: page("Families & guardians", <Families />),
+            element: page("nav.item.families", <Families />),
             children: [
               { path: "link", element: <LinkGuardian /> },
               { path: ":householdId", element: <Household /> },
             ],
           },
           // Training is the schedule's list view, on its own URL.
-          { path: "schedule/training", element: page("Training", <Schedule view="list" />) },
+          {
+            path: "schedule/training",
+            element: page("nav.item.training", <Schedule view="list" />),
+          },
           // Notification deep links (`DEEP_LINKS` in @academorix/domain) → the day, drawer open.
-          { path: "schedule/events/:eventId", element: page("Event", <EventLink />) },
+          {
+            path: "schedule/events/:eventId",
+            element: page("console.route.openRecord", <EventLink />),
+          },
           {
             path: "schedule/matches",
-            element: page("Matches", <Matches />),
+            element: page("nav.item.matches", <Matches />),
             children: [{ path: "new", element: <NewSession /> }],
           },
           {
             path: "people/staff",
-            element: page("Staff", <Staff />),
-            children: [{ path: "invite", element: <StaffInvite /> }],
+            element: page("nav.item.staff", <Staff />),
+            children: [
+              { path: "invite", element: <StaffInvite /> },
+              {
+                path: ":id",
+                element: <StaffProfile />,
+                children: [
+                  { path: "certifications/new", element: <StaffCredential /> },
+                  { path: ":section/:entryId", element: <StaffFileEntry /> },
+                ],
+              },
+            ],
           },
-          { path: "development/team-load", element: page("Team load", <TeamLoad />) },
+          {
+            path: "development/team-load",
+            element: page("console.development.footbar.teamLoad.title", <TeamLoad />),
+          },
           {
             path: "development/suggestions",
-            element: page("Footbar suggestions", <FootbarSuggestions />),
+            element: page("nav.item.footbar-suggestions", <FootbarSuggestions />),
           },
           {
             path: "development/performance",
-            element: page("Performance tests", <Performance />),
+            element: page("nav.item.performance", <Performance />),
             children: [
               { path: "record", element: <RecordResults /> },
               { path: "sessions/:sessionId", element: <TestSessionDrawer /> },
@@ -563,7 +617,7 @@ export const routes: RouteObject[] = [
           },
           {
             path: "development/pathways",
-            element: page("Pathways & scouting", <Pathways />),
+            element: page("nav.item.pathways", <Pathways />),
             children: [
               { path: ":pathwayId/promote/:athleteId", element: <Promote /> },
               { path: "prospects/new", element: <ProspectCreate /> },
@@ -574,17 +628,17 @@ export const routes: RouteObject[] = [
           },
           {
             path: "development/awards",
-            element: page("Awards & certificates", <Awards />),
+            element: page("nav.item.awards", <Awards />),
             children: [
               { path: "issue", element: <IssueAward /> },
               { path: "templates/new", element: <AwardTemplateCreate /> },
               { path: ":awardId", element: <AwardDetail /> },
             ],
           },
-          { path: "development/goals", element: page("Goals", <Goals />) },
+          { path: "development/goals", element: page("mobile.tab.goals", <Goals />) },
           {
             path: "competition",
-            element: page("Competitions", <Competitions />),
+            element: page("nav.item.competitions", <Competitions />),
             children: [
               { path: "new", element: <CompetitionCreate /> },
               { path: ":competitionId", element: <CompetitionDetail /> },
@@ -592,34 +646,44 @@ export const routes: RouteObject[] = [
           },
           {
             path: "competition/fixtures",
-            element: page("Fixtures", <Fixtures />),
+            element: page("nav.item.fixtures", <Fixtures />),
             children: [{ path: ":fixtureId", element: <FixtureDetail /> }],
           },
-          { path: "competition/standings", element: page("Standings", <Standings />) },
+          { path: "competition/standings", element: page("nav.item.standings", <Standings />) },
           {
             path: "people/coaches",
-            element: page("Coaches", <Staff coaches />),
-            children: [{ path: "invite", element: <StaffInvite coaches /> }],
+            element: page("nav.item.coaches", <Staff coaches />),
+            children: [
+              { path: "invite", element: <StaffInvite coaches /> },
+              {
+                path: ":id",
+                element: <StaffProfile coaches />,
+                children: [
+                  { path: "certifications/new", element: <StaffCredential /> },
+                  { path: ":section/:entryId", element: <StaffFileEntry /> },
+                ],
+              },
+            ],
           },
-          { path: "academy/facilities", element: page("Facilities & resources", <Facilities />) },
+          { path: "academy/facilities", element: page("nav.item.facilities", <Facilities />) },
           {
             path: "schedule/facility-bookings",
-            element: page("Facility bookings", <FacilityBookings />),
+            element: page("nav.item.bookings", <FacilityBookings />),
           },
-          { path: "people/global-id", element: page("Global ID links", <GlobalIdLinks />) },
+          { path: "people/global-id", element: page("nav.item.global-ids", <GlobalIdLinks />) },
           {
             path: "teams",
-            element: page("Teams", <Teams />),
+            element: page("scope.team.other", <Teams />),
             children: [{ path: "new", element: <TeamCreate /> }],
           },
           {
             path: "teams/rosters",
-            element: page("Rosters", <Rosters />),
+            element: page("nav.item.rosters", <Rosters />),
             children: [{ path: "add", element: <RosterAdd /> }],
           },
           {
             path: "teams/trials",
-            element: page("Trials", <Trials />),
+            element: page("nav.item.trials", <Trials />),
             children: [
               { path: "invite", element: <TrialInviteFlow /> },
               { path: "sessions/new", element: <TrialSlotCreate /> },
@@ -628,21 +692,21 @@ export const routes: RouteObject[] = [
           },
           {
             path: "schedule/private-sessions",
-            element: page("Private sessions", <PrivateSessions />),
+            element: page("nav.item.private-sessions", <PrivateSessions />),
             children: [
               { path: "new", element: <PrivateBookingCreate /> },
               { path: ":bookingId", element: <PrivateBooking /> },
             ],
           },
-          { path: "attendance/registers", element: page("Registers", <Registers />) },
+          { path: "attendance/registers", element: page("nav.item.registers", <Registers />) },
           {
             path: "finance/memberships",
-            element: page("Memberships", <Memberships />),
+            element: page("nav.item.memberships", <Memberships />),
             children: [{ path: ":membershipId", element: <MembershipDetail /> }],
           },
           {
             path: "academy/regions",
-            element: page("Regions", <Regions />),
+            element: page("scope.region.other", <Regions />),
             children: [
               { path: "new", element: <RegionCreate /> },
               { path: ":regionId", element: <RegionDetail /> },
@@ -650,17 +714,17 @@ export const routes: RouteObject[] = [
           },
           {
             path: "schedule/calendar",
-            element: page("Schedule", <Schedule />),
+            element: page("nav.group.schedule", <Schedule />),
             children: [{ path: "new", element: <NewSession /> }],
           },
           {
             path: "finance",
-            element: page("Finance", <Finance />),
+            element: page("nav.group.finance", <Finance />),
             children: [{ path: "new", element: <InvoiceCreate /> }],
           },
           {
             path: "finance/expenses",
-            element: page("Expenses", <Expenses />),
+            element: page("nav.item.expenses", <Expenses />),
             children: [
               { path: "new", element: <ExpenseCreate /> },
               { path: "recurring/new", element: <RecurringCreate /> },
@@ -671,7 +735,7 @@ export const routes: RouteObject[] = [
           },
           {
             path: "finance/payroll",
-            element: page("Payroll", <Payroll />),
+            element: page("nav.item.payroll", <Payroll />),
             children: [
               { path: "new", element: <PrepareRun /> },
               { path: "runs/:id", element: <PayRunDetail /> },
@@ -679,24 +743,27 @@ export const routes: RouteObject[] = [
               { path: "profiles/:id", element: <PayProfileEdit /> },
             ],
           },
-          { path: "finance/overview", element: page("Finance overview", <FinanceOverview />) },
+          {
+            path: "finance/overview",
+            element: page("console.finance.overview.title", <FinanceOverview />),
+          },
           {
             path: "attendance/analytics",
-            element: page("Attendance analytics", <AttendanceAnalytics />),
+            element: page("setting.modules.attendanceAnalytics", <AttendanceAnalytics />),
             children: [{ path: "athletes/:id", element: <AthleteAttendance /> }],
           },
           {
             path: "reports",
-            element: page("Reports & exports", <ReportsHome />),
+            element: page("nav.item.reports", <ReportsHome />),
             children: [
               { path: "schedules/new", element: <ReportSchedule /> },
               { path: "schedules/:id", element: <ReportSchedule /> },
             ],
           },
-          { path: "reports/:key", element: page("Report", <ReportView />) },
+          { path: "reports/:key", element: page("mobile.messages.report", <ReportView />) },
           {
             path: "orders",
-            element: page("Orders", <Orders />),
+            element: page("nav.item.orders", <Orders />),
             children: [
               { path: "new", element: <OrderCreate /> },
               { path: ":id", element: <OrderDetail /> },
@@ -704,18 +771,18 @@ export const routes: RouteObject[] = [
           },
           {
             path: "refunds",
-            element: page("Refunds", <Refunds />),
+            element: page("nav.item.commerce-refunds", <Refunds />),
             children: [{ path: "new", element: <RefundCreate /> }],
           },
-          { path: "returns", element: page("Returns", <Returns />) },
+          { path: "returns", element: page("nav.item.returns", <Returns />) },
           {
             path: "disputes",
-            element: page("Disputes", <Disputes />),
+            element: page("nav.item.disputes", <Disputes />),
             children: [{ path: ":id", element: <DisputeDetail /> }],
           },
           {
             path: "cases",
-            element: page("Resolution cases", <Cases />),
+            element: page("nav.item.cases", <Cases />),
             children: [
               { path: "new", element: <CaseCreate /> },
               { path: ":id", element: <CaseDetail /> },
@@ -723,12 +790,12 @@ export const routes: RouteObject[] = [
           },
           {
             path: "wallets",
-            element: page("Wallets", <Wallets />),
+            element: page("nav.item.wallets", <Wallets />),
             children: [{ path: "adjust", element: <WalletAdjust /> }],
           },
           {
             path: "discounts",
-            element: page("Discounts & promo codes", <Discounts />),
+            element: page("nav.item.discounts", <Discounts />),
             children: [
               { path: "new", element: <DiscountCreate /> },
               { path: ":id", element: <DiscountEdit /> },
@@ -736,12 +803,12 @@ export const routes: RouteObject[] = [
           },
           {
             path: "payment-plans",
-            element: page("Payment plans", <PaymentPlans />),
+            element: page("nav.item.payment-plans", <PaymentPlans />),
             children: [{ path: "new", element: <PaymentPlanCreate /> }],
           },
           {
             path: "enrollment/leads",
-            element: page("Leads", <Leads />),
+            element: page("console.enrollment.list.leads", <Leads />),
             children: [
               { path: "new", element: <LeadCreate /> },
               { path: ":id", element: <LeadDetail /> },
@@ -749,35 +816,45 @@ export const routes: RouteObject[] = [
           },
           {
             path: "enrollment/registrations",
-            element: page("Registrations", <Registrations />),
+            element: page("nav.item.registrations", <Registrations />),
             children: [{ path: ":id", element: <RegistrationDetail /> }],
           },
-          { path: "enrollment/waitlist", element: page("Waitlist", <Waitlist />) },
-          { path: "enrollment/offers", element: page("Offers", <Offers />) },
+          { path: "enrollment/waitlist", element: page("nav.item.waitlist", <Waitlist />) },
+          { path: "enrollment/offers", element: page("nav.item.offers", <Offers />) },
           {
             path: "announcements",
-            element: page("Announcements", <Announcements />),
+            element: page("nav.item.announcements", <Announcements />),
             children: [{ path: "new", element: <SendAnnouncement /> }],
           },
-          { path: "notifications/log", element: page("Delivery log", <DeliveryLog />) },
+          { path: "notifications/log", element: page("nav.item.delivery-log", <DeliveryLog />) },
           { path: "marketing", element: <Navigate replace to="/marketing/campaigns" /> },
-          { path: "marketing/campaigns", element: page("Campaigns", <Campaigns />) },
-          { path: "marketing/campaigns/new", element: page("New campaign", <NewCampaign />) },
+          {
+            path: "marketing/campaigns",
+            element: page("nav.item.marketing-campaigns", <Campaigns />),
+          },
+          {
+            path: "marketing/campaigns/new",
+            element: page("nav.create.marketing-campaigns", <NewCampaign />),
+          },
           {
             path: "marketing/campaigns/:campaignId",
-            element: page("Campaign", <CampaignDetail />),
+            element: page("marketing.campaign.name", <CampaignDetail />),
           },
           {
             path: "marketing/campaigns/:campaignId/edit",
-            element: page("Edit campaign", <EditCampaign />),
+            element: page("marketing.wizard.editTitle", <EditCampaign />),
           },
           {
             path: "marketing/automations",
-            element: page("Automations", <MarketingAutomations />),
+            element: page("nav.item.marketing-automations", <MarketingAutomations />),
+            children: [
+              { path: "new", element: <AutomationEditor /> },
+              { path: ":automationId", element: <AutomationEditor /> },
+            ],
           },
           {
             path: "marketing/audiences",
-            element: page("Audiences", <Audiences />),
+            element: page("nav.item.marketing-audiences", <Audiences />),
             children: [
               { path: "new", element: <AudienceBuilder /> },
               { path: ":audienceId", element: <AudienceBuilder /> },
@@ -785,28 +862,31 @@ export const routes: RouteObject[] = [
           },
           {
             path: "marketing/templates",
-            element: page("Marketing templates", <MarketingTemplates />),
+            element: page("console.routeTitle.marketingTemplates", <MarketingTemplates />),
             children: [
               { path: "new", element: <TemplateEditor /> },
               { path: ":templateId", element: <TemplateEditor /> },
             ],
           },
-          { path: "marketing/reports", element: page("Marketing reports", <MarketingReports />) },
+          {
+            path: "marketing/reports",
+            element: page("marketing.report.pageTitle", <MarketingReports />),
+          },
           {
             path: "marketing/settings",
-            element: page("Marketing settings", <MarketingSettings />),
+            element: page("marketing.settings.pageTitle", <MarketingSettings />),
           },
-          { path: "messages", element: page("Messages", <Messages />) },
-          { path: "people/documents", element: page("Documents & forms", <Documents />) },
-          { path: "health/medical", element: page("Medical & clearances", <Medical />) },
+          { path: "messages", element: page("nav.item.messages", <Messages />) },
+          { path: "people/documents", element: page("nav.item.documents", <Documents />) },
+          { path: "health/medical", element: page("nav.item.medical", <Medical />) },
           {
             path: "health/safeguarding",
-            element: page("Safeguarding", <Safeguarding />),
+            element: page("settings.item.safeguarding", <Safeguarding />),
             children: [{ path: ":caseId", element: <SafeguardingCase /> }],
           },
           {
             path: "health/incidents",
-            element: page("Incidents & injuries", <Incidents />),
+            element: page("nav.item.injuries", <Incidents />),
             children: [
               {
                 path: ":incidentId",
@@ -817,14 +897,14 @@ export const routes: RouteObject[] = [
           },
           {
             path: "health/credentials",
-            element: page("Staff credentials", <Credentials />),
+            element: page("nav.item.background-checks", <Credentials />),
             children: [{ path: "new", element: <CredentialCreate /> }],
           },
-          { path: "health/consents", element: page("Consents", <ConsentReport />) },
-          { path: "health/access-log", element: page("Access log", <AccessLog />) },
+          { path: "health/consents", element: page("nav.item.consents", <ConsentReport />) },
+          { path: "health/access-log", element: page("nav.item.access-log", <AccessLog />) },
           {
             path: "health/emergency",
-            element: page("Emergency alerts", <Emergency />),
+            element: page("nav.item.emergency", <Emergency />),
             children: [
               { path: "new", element: <EmergencyCreate /> },
               { path: ":broadcastId", element: <EmergencyRollCall /> },
@@ -832,12 +912,17 @@ export const routes: RouteObject[] = [
           },
           // AI has no pages: old links open the assistant panel instead.
           { path: "ai/:assistant?", element: <AiRedirect /> },
-          { path: "me", element: page("My profile", <MyProfile />) },
-          { path: "me/security", element: page("Sign-in & security", <MySecurity />) },
+          // Display ids and QR tokens (spec 056 §16): /r/ATH-000123 → the record.
+          { path: "r/:ref", element: page("console.route.openRecord", <RecordRedirect />) },
+          { path: "me", element: page("console.shell.myProfile", <MyProfile />) },
+          { path: "me/security", element: page("auth.security.title", <MySecurity />) },
           // The "support entered your account" notification links here (spec 046, 2.2).
-          { path: "help/support-access", element: page("Support access", <SupportAccess />) },
+          {
+            path: "help/support-access",
+            element: page("support.help.manageAccess", <SupportAccess />),
+          },
           // Gated by the server's Operator Flag inside the page (spec 046, 3.1).
-          { path: "operator", element: page("Operator console", <Operator />) },
+          { path: "operator", element: page("support.operator.title", <Operator />) },
           {
             path: "studio",
             element: (
@@ -878,22 +963,22 @@ export const routes: RouteObject[] = [
               </RoutePage>
             ),
           },
-          { path: "front-desk", element: page("Reception", <Reception />) },
+          { path: "front-desk", element: page("nav.item.reception", <Reception />) },
           {
             path: "front-desk/visitors",
-            element: page("Visitors & day passes", <Visitors />),
+            element: page("nav.item.visitors", <Visitors />),
             children: [
               { path: "new", element: <VisitorCreate /> },
               { path: "day-pass", element: <DayPassSale /> },
             ],
           },
-          { path: "front-desk/approvals", element: page("Approvals", <Approvals />) },
+          { path: "front-desk/approvals", element: page("nav.item.approvals", <Approvals />) },
           ...legacyRedirectRoutes,
           {
             path: "*",
             element: (
               <RoutePage>
-                <Planned />
+                <NotFound />
               </RoutePage>
             ),
           },

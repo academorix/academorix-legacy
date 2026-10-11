@@ -22,23 +22,33 @@ function MyTeams() {
   if (teams.isPending)
     return <RowsSkeleton label={t("console.common.loading.yourTeams")} rows={3} />;
   if (teams.isError || !teams.data?.length)
-    return <EmptyNote title="No teams yet">An admin assigns coaches to teams.</EmptyNote>;
+    return (
+      <EmptyNote title={t("mobile.coach.roster.emptyTitle")}>
+        {t("console.myProfile.anAdminAssignsCoachesTo")}
+      </EmptyNote>
+    );
   return (
     <ul className="divide-y divide-separator">
-      {teams.data.map((t) => (
-        <li key={t.team.id} className="flex min-h-11 items-center justify-between gap-3 py-2">
+      {teams.data.map((tm) => (
+        <li key={tm.team.id} className="flex min-h-11 items-center justify-between gap-3 py-2">
           <span className="min-w-0">
-            <span className="block truncate font-medium">{t.team.name}</span>
+            <span className="block truncate font-medium">{tm.team.name}</span>
             <span className="type-small block text-muted">
-              {t.branchName} · {t.role === "head_coach" ? "Head coach" : "Assistant coach"} ·{" "}
-              {t.athleteCount} athletes
+              {t("console.myProfile.teamLine", {
+                branch: tm.branchName,
+                role:
+                  tm.role === "head_coach"
+                    ? t("console.labels.staffTitle.head_coach")
+                    : t("console.labels.staffTitle.assistant_coach"),
+                athletes: t("console.myProfile.athletesCount", { count: tm.athleteCount }),
+              })}
             </span>
           </span>
           <Link
             className="type-small shrink-0 font-semibold underline-offset-4 hover:underline"
             to="/teams"
           >
-            Roster
+            {t("console.athletes.rosters.roster")}
           </Link>
         </li>
       ))}
@@ -54,20 +64,20 @@ export function MyProfileView() {
   const role = me.consoleRole ? fromDomainRole(me.consoleRole) : null;
   return (
     <PageShell
-      description="Your own details in this academy."
-      title="My profile"
+      description={t("console.myProfile.yourOwnDetailsInThis")}
+      title={t("console.shell.myProfile")}
       variant="document"
     >
       <div className="space-y-6">
-        <Panel title="You">
+        <Panel title={t("mobile.cases.detail.you")}>
           <div className="flex items-center gap-4">
             <InitialsAvatar className="size-14 text-lg" text={initials(me.user)} />
             <dl className="grid min-w-0 gap-1 text-sm">
-              <dt className="sr-only">Name</dt>
+              <dt className="sr-only">{t("console.onb.staff.name")}</dt>
               <dd className="truncate text-base font-semibold">{fullName(me.user)}</dd>
-              <dt className="sr-only">Email</dt>
+              <dt className="sr-only">{t("console.onb.channel.email")}</dt>
               <dd className="truncate text-muted">{me.user.email}</dd>
-              <dt className="sr-only">Role</dt>
+              <dt className="sr-only">{t("console.onb.staff.role")}</dt>
               <dd className="text-muted">
                 {role ? ACADEMORIX_ROLES[role].label : "Staff"}
                 {role ? ` — ${ACADEMORIX_ROLES[role].description}` : ""}
@@ -77,8 +87,8 @@ export function MyProfileView() {
         </Panel>
         {coach || me.personas.includes("coach") ? (
           <Panel
-            description="What you see in the console is limited to these teams."
-            title="My teams"
+            description={t("console.myProfile.whatYouSeeInThe")}
+            title={t("console.myProfile.myTeams")}
           >
             <MyTeams />
           </Panel>

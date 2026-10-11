@@ -1,4 +1,5 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
+import { EMPTY_TOURS, validateToursValue } from "@academorix/domain";
 import { checkAcademySecurityValues } from "@academorix/identity";
 import { defineSettings } from "@academorix/settings";
 
@@ -164,6 +165,158 @@ export default defineSettings("identity", {
         { id: "ru", i18n: "setting.option.locale.ru" },
       ],
     },
+    surfaces: ["console", "mobile"],
+  },
+  // A person's console preferences (spec 051 D4): their own, across devices.
+  "appearance.density": {
+    type: "enum",
+    default: "comfortable",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.density",
+      description: "setting.appearance.density.description",
+    },
+    keywords: ["compact", "dense", "spacing", "rows"],
+    page: "appearance",
+    group: "layout",
+    order: 1,
+    ui: {
+      options: [
+        { id: "comfortable", i18n: "setting.option.density.comfortable" },
+        { id: "compact", i18n: "setting.option.density.compact" },
+        { id: "dense", i18n: "setting.option.density.dense" },
+      ],
+    },
+    surfaces: ["console"],
+  },
+  "appearance.sidebar": {
+    type: "enum",
+    default: "auto",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.sidebar",
+      description: "setting.appearance.sidebar.description",
+    },
+    keywords: ["navigation", "menu", "collapse"],
+    page: "appearance",
+    group: "layout",
+    order: 2,
+    ui: {
+      options: [
+        { id: "auto", i18n: "setting.option.sidebar.auto" },
+        { id: "expanded", i18n: "setting.option.sidebar.expanded" },
+        { id: "collapsed", i18n: "setting.option.sidebar.collapsed" },
+      ],
+    },
+    surfaces: ["console"],
+  },
+  "locale.dateFormat": {
+    type: "enum",
+    default: "locale",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.locale.dateFormat",
+      description: "setting.locale.dateFormat.description",
+    },
+    keywords: ["date", "day", "month"],
+    page: "appearance",
+    group: "formats",
+    order: 1,
+    ui: {
+      options: [
+        { id: "locale", i18n: "setting.option.dateFormat.locale" },
+        { id: "dmy", i18n: "setting.option.dateFormat.dmy" },
+        { id: "mdy", i18n: "setting.option.dateFormat.mdy" },
+        { id: "ymd", i18n: "setting.option.dateFormat.ymd" },
+      ],
+    },
+    surfaces: ["console", "mobile"],
+  },
+  "locale.timeFormat": {
+    type: "enum",
+    default: "locale",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.locale.timeFormat",
+      description: "setting.locale.timeFormat.description",
+    },
+    keywords: ["time", "clock", "24-hour", "12-hour"],
+    page: "appearance",
+    group: "formats",
+    order: 2,
+    ui: {
+      options: [
+        { id: "locale", i18n: "setting.option.timeFormat.locale" },
+        { id: "h12", i18n: "setting.option.timeFormat.h12" },
+        { id: "h24", i18n: "setting.option.timeFormat.h24" },
+      ],
+    },
+    surfaces: ["console", "mobile"],
+  },
+  "locale.timezone": {
+    type: "string",
+    default: "academy",
+    scopes: ["user"],
+    permission: {},
+    // "academy" (the academy's own zone) or an IANA zone the runtime knows.
+    validate: (v) => {
+      if (v === "academy") return null;
+      try {
+        return Intl.DateTimeFormat("en", { timeZone: String(v) }).resolvedOptions().timeZone
+          ? null
+          : "must be a time zone such as Asia/Dubai";
+      } catch {
+        return "must be a time zone such as Asia/Dubai";
+      }
+    },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.locale.timezone",
+      description: "setting.locale.timezone.description",
+    },
+    keywords: ["timezone", "time zone", "clock"],
+    page: "appearance",
+    group: "formats",
+    order: 3,
+    surfaces: ["console", "mobile"],
+  },
+  "tours.autoplay": {
+    type: "boolean",
+    default: true,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.tours.autoplay",
+      description: "setting.tours.autoplay.description",
+    },
+    keywords: ["tour", "walkthrough", "onboarding", "intro"],
+    page: "appearance",
+    group: "tours",
+    order: 1,
+    surfaces: ["console", "mobile"],
+  },
+  // Spec 053: which stories this person has seen — coded ids only, written by the player.
+  "tours.seen": {
+    type: "json",
+    default: EMPTY_TOURS,
+    scopes: ["user"],
+    permission: {},
+    validate: validateToursValue,
+    sensitivity: "public",
+    i18n: { label: "setting.tours.seen" },
+    page: "appearance",
+    group: "tours",
+    order: 2,
+    ui: { customPage: "tours" },
     surfaces: ["console", "mobile"],
   },
 });

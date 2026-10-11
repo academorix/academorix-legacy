@@ -16,9 +16,8 @@ import { useRolloverPreview, useSeasonDetail } from "./refine";
 import {
   PickOne,
   RegistrationChip,
-  SEASON_LABEL,
+  seasonLabelKey,
   SeasonChip,
-  TRANSITION_VERB,
   ViewOnlyNote,
 } from "./structure-kit";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "./ui";
@@ -34,13 +33,25 @@ import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-
 type Window = AdminSeasonDetail["windows"][number];
 type Rule = AdminSeasonDetail["ageRules"][number];
 
-const TRANSITION_NOTE: Record<SeasonStatus, string> = {
-  upcoming: "",
-  active:
-    "Registration and scheduling switch to this season. Only one season per organization can be active.",
-  closed: "The season's teams are archived and stay readable. This can't be undone.",
-  archived: "The season leaves day-to-day views. This can't be undone.",
-};
+const ACTION_KEY = {
+  upcoming: "console.seasonDetail.action.upcoming",
+  active: "console.seasonDetail.action.active",
+  closed: "console.seasonDetail.action.closed",
+  archived: "console.seasonDetail.action.archived",
+} as const;
+const TITLE_KEY = {
+  upcoming: "console.seasonDetail.title.upcoming",
+  active: "console.seasonDetail.title.active",
+  closed: "console.seasonDetail.title.closed",
+  archived: "console.seasonDetail.title.archived",
+} as const;
+const NOTE_KEY = {
+  upcoming: null,
+  active: "console.seasonDetail.note.active",
+  closed: "console.seasonDetail.note.closed",
+  archived: "console.seasonDetail.note.archived",
+} as const;
+type Translate = ReturnType<typeof useT>;
 
 /** Route entry: /seasons/:id. */
 export function SeasonDetailPage() {
@@ -60,7 +71,7 @@ export function SeasonDetailView({ id }: { id: string }) {
   const back = (
     <Link className="type-small inline-flex items-center gap-1 text-muted" href="/academy/seasons">
       <ArrowLeft aria-hidden className="size-3.5 rtl:-scale-x-100" />
-      Seasons
+      {t("console.settings.specs.seasons.manageTitle")}
     </Link>
   );
 
@@ -68,7 +79,7 @@ export function SeasonDetailView({ id }: { id: string }) {
     return (
       <div className="space-y-4">
         {back}
-        <Panel title="Season">
+        <Panel title={t("console.athletes.rosters.season")}>
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         </Panel>
       </div>
@@ -83,26 +94,26 @@ export function SeasonDetailView({ id }: { id: string }) {
           d.canManage ? (
             <div className="flex flex-col items-end gap-1.5">
               <div className="flex flex-wrap gap-2">
-                {d.transitions.map((t, i) => (
+                {d.transitions.map((tr, i) => (
                   <Button
-                    key={t.to}
-                    isDisabled={t.blockedReason !== null}
-                    variant={i === 0 && t.blockedReason === null ? "primary" : "secondary"}
-                    onPress={() => setConfirm(t.to)}
+                    key={tr.to}
+                    isDisabled={tr.blockedReason !== null}
+                    variant={i === 0 && tr.blockedReason === null ? "primary" : "secondary"}
+                    onPress={() => setConfirm(tr.to)}
                   >
-                    {TRANSITION_VERB[t.to]} season
+                    {t(ACTION_KEY[tr.to])}
                   </Button>
                 ))}
               </div>
               {d.transitions
-                .filter((t) => t.blockedReason)
-                .map((t) => (
+                .filter((tr) => tr.blockedReason)
+                .map((tr) => (
                   <p
-                    key={t.to}
+                    key={tr.to}
                     className="type-small flex max-w-sm items-start gap-1.5 text-end text-muted"
                   >
                     <CircleInfo aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                    {t.blockedReason}
+                    {tr.blockedReason}
                   </p>
                 ))}
             </div>
@@ -117,28 +128,32 @@ export function SeasonDetailView({ id }: { id: string }) {
             <SeasonChip status={d.season.status} />
             <span className="type-data">
               {d.organizationName} · {formatDate(d.season.startsOn)} – {formatDate(d.season.endsOn)}{" "}
-              · age cut-off {formatDate(d.season.ageCutoff)}
+              · {t("console.seasonDetail.ageCutoffOn", { date: formatDate(d.season.ageCutoff) })}
             </span>
           </span>
         ) : (
           t("console.common.loading.season")
         )
       }
-      title={d ? `Season ${d.season.name}` : "Season"}
+      title={
+        d
+          ? t("console.seasonDetail.seasonTitle", { name: d.season.name })
+          : t("console.athletes.rosters.season")
+      }
     >
       {d ? (
-        <KpiStrip label="Season summary">
-          <MetricKpi label="Teams" value={d.teamCount} />
-          <MetricKpi label="Athletes enrolled" value={d.athleteCount} />
+        <KpiStrip label={t("console.seasonDetail.seasonSummary")}>
+          <MetricKpi label={t("console.analytics.coach.teams")} value={d.teamCount} />
+          <MetricKpi label={t("console.seasonDetail.athletesEnrolled")} value={d.athleteCount} />
           <MetricKpi
             detail={<RegistrationChip state={d.registration} />}
-            label="Registration windows"
+            label={t("console.flows.m1.registrationWindows")}
             value={d.windowCount}
           />
-          <MetricKpi label="Age rules" value={d.ageRules.length} />
+          <MetricKpi label={t("console.flows.m1.ageRules")} value={d.ageRules.length} />
         </KpiStrip>
       ) : (
-        <KpiStripSkeleton count={4} label="Season summary" />
+        <KpiStripSkeleton count={4} label={t("console.seasonDetail.seasonSummary")} />
       )}
 
       <Panel
@@ -146,13 +161,13 @@ export function SeasonDetailView({ id }: { id: string }) {
           editable ? (
             <Button size="sm" variant="secondary" onPress={() => go("windows/new")}>
               <Plus aria-hidden className="size-4" />
-              Add window
+              {t("console.flows.m1.addWindow")}
             </Button>
           ) : null
         }
         bodyClassName="px-0 pb-0"
-        description="When registrations are accepted, and how many places each window has."
-        title="Registration windows"
+        description={t("console.seasonDetail.whenRegistrationsAreAcceptedAnd")}
+        title={t("console.flows.m1.registrationWindows")}
       >
         {!d ? (
           <div className="px-4 pb-4">
@@ -173,13 +188,13 @@ export function SeasonDetailView({ id }: { id: string }) {
             editable ? (
               <Button size="sm" variant="secondary" onPress={() => go("age-rules/new")}>
                 <Plus aria-hidden className="size-4" />
-                Add rule
+                {t("console.care.safety.settings.addRule")}
               </Button>
             ) : null
           }
           bodyClassName="px-0 pb-0"
-          description="Age on the cut-off date decides the group: U10 = under 10."
-          title="Age cut-off rules"
+          description={t("console.seasonDetail.ageOnTheCutOff")}
+          title={t("console.seasonDetail.ageCutOffRules")}
         >
           {!d ? (
             <div className="px-4 pb-4">
@@ -194,14 +209,14 @@ export function SeasonDetailView({ id }: { id: string }) {
           )}
         </Panel>
 
-        <Panel bodyClassName="px-0 pb-0" title="Teams">
+        <Panel bodyClassName="px-0 pb-0" title={t("console.analytics.coach.teams")}>
           {!d ? (
             <div className="px-4 pb-4">
               <RowsSkeleton rows={4} label={t("console.common.loading.teams")} />
             </div>
           ) : d.teams.length === 0 ? (
-            <EmptyNote title="No teams in this season">
-              Roll teams over from the previous season, or create them in Teams.
+            <EmptyNote title={t("console.seasonDetail.noTeamsInThisSeason")}>
+              {t("console.seasonDetail.rollTeamsOverFromThe")}
             </EmptyNote>
           ) : (
             <ul className="divide-y divide-separator border-t border-separator">
@@ -213,7 +228,9 @@ export function SeasonDetailView({ id }: { id: string }) {
                       <span className="block truncate font-medium">{team.name}</span>
                       <span className="type-small text-muted">
                         {team.ageGroup} · {branchName}
-                        {team.status === "archived" ? " · Archived" : ""}
+                        {team.status === "archived"
+                          ? ` · ${t("console.athletes.status.archived")}`
+                          : ""}
                       </span>
                     </span>
                   </span>
@@ -229,7 +246,10 @@ export function SeasonDetailView({ id }: { id: string }) {
 
       {d && d.rolloverTargets.length > 0 ? <RolloverPanel detail={d} /> : null}
 
-      <Panel description="Who changed this season, and when." title="History">
+      <Panel
+        description={t("console.seasonDetail.whoChangedThisSeasonAnd")}
+        title={t("console.athletes.profile.tab.history")}
+      >
         <HistoryTab id={id} limit={10} targetType="season" />
       </Panel>
 
@@ -241,17 +261,18 @@ export function SeasonDetailView({ id }: { id: string }) {
 const when = (iso: string) => `${formatShortDate(iso)} ${formatTime(iso)}`;
 
 const WINDOWS_COLUMNS = (
+  t: Translate,
   editable: boolean,
   onEdit: (w: Window) => void,
 ): readonly SummaryColumn<Window>[] => [
   {
     id: "window",
-    header: "Window",
+    header: t("console.seasonDetail.window"),
     cell: (w) => <span className="font-semibold">{w.name}</span>,
   },
   {
     id: "for",
-    header: "For",
+    header: t("support.grant.duration"),
     cell: (w) =>
       w.scope.kind === "programme" ? (
         <SportTag sportKey={w.scope.sportKey} />
@@ -261,7 +282,7 @@ const WINDOWS_COLUMNS = (
   },
   {
     id: "opens-closes",
-    header: "Opens – closes",
+    header: t("console.seasonDetail.opensCloses"),
     cell: (w) => (
       <span className="type-data text-sm">
         {when(w.opensAt)} – {when(w.closesAt)}
@@ -270,7 +291,7 @@ const WINDOWS_COLUMNS = (
   },
   {
     id: "places",
-    header: "Places",
+    header: t("console.enrollment.trials.places"),
     cell: (w) => {
       const pct = w.capacity ? Math.min(100, Math.round((w.registered / w.capacity) * 100)) : null;
       return (
@@ -278,16 +299,19 @@ const WINDOWS_COLUMNS = (
           <span className="type-data text-sm">
             <span className="font-semibold">{w.registered}</span>
             <span className="text-muted">
-              {w.capacity !== null ? ` / ${w.capacity}` : " · uncapped"}
+              {w.capacity !== null ? ` / ${w.capacity}` : ` · ${t("console.flows.m1.uncapped")}`}
             </span>
           </span>
           {pct !== null ? (
             <div
-              aria-label={`${w.name} places taken`}
+              aria-label={t("console.seasonDetail.placesTaken", { name: w.name })}
               aria-valuemax={w.capacity ?? 0}
               aria-valuemin={0}
               aria-valuenow={w.registered}
-              aria-valuetext={`${w.registered} of ${w.capacity}`}
+              aria-valuetext={t("console.seasonDetail.ofCapacity", {
+                registered: w.registered,
+                capacity: w.capacity ?? 0,
+              })}
               className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-surface-secondary"
               role="meter"
             >
@@ -303,17 +327,17 @@ const WINDOWS_COLUMNS = (
   },
   {
     id: "state",
-    header: "State",
+    header: t("marketing.campaign.state"),
     cell: (w) => <RegistrationChip state={w.state} />,
   },
   {
     id: "actions",
-    header: <span className="sr-only">Actions</span>,
+    header: <span className="sr-only">{t("console.table.actions")}</span>,
     align: "end",
     cell: (w) =>
       editable ? (
         <Button
-          aria-label={`Edit ${w.name}`}
+          aria-label={t("console.seasons.editName", { name: w.name })}
           isIconOnly
           size="sm"
           variant="ghost"
@@ -334,17 +358,18 @@ function WindowsTable({
   editable: boolean;
   onEdit: (w: Window) => void;
 }) {
+  const t = useT();
   if (windows.length === 0) {
     return (
-      <EmptyNote title="No registration windows">
-        Registration is closed until a window opens.
+      <EmptyNote title={t("console.seasonDetail.noRegistrationWindows")}>
+        {t("console.seasonDetail.registrationIsClosedUntilA")}
       </EmptyNote>
     );
   }
   return (
     <SummaryTable
-      caption="Registration windows"
-      columns={WINDOWS_COLUMNS(editable, onEdit)}
+      caption={t("console.flows.m1.registrationWindows")}
+      columns={WINDOWS_COLUMNS(t, editable, onEdit)}
       rows={windows}
       getRowId={(w) => w.id}
       minWidth={720}
@@ -354,31 +379,34 @@ function WindowsTable({
 }
 
 const RULES_COLUMNS = (
+  t: Translate,
   editable: boolean,
   onEdit: (r: Rule) => void,
 ): readonly SummaryColumn<Rule>[] => [
   {
     id: "group",
-    header: "Group",
+    header: t("mobile.sport.terms.tennis.squad"),
     cell: (r) => <span className="font-semibold">{r.ageGroup}</span>,
   },
   {
     id: "ages",
-    header: "Ages on cut-off",
+    header: t("console.seasonDetail.agesOnCutOff"),
     cell: (r) => (
       <span className="type-data">
-        {r.minAge !== null ? `${r.minAge}–${r.maxAge}` : `up to ${r.maxAge}`}
+        {r.minAge !== null
+          ? `${r.minAge}–${r.maxAge}`
+          : t("console.flows.m1.upTo", { max: r.maxAge })}
       </span>
     ),
   },
   {
     id: "cutoff",
-    header: "Cut-off",
+    header: t("console.seasonDetail.cutOff"),
     cell: (r) => <span className="type-data text-sm">{formatDate(r.cutoff)}</span>,
   },
   {
     id: "eligible",
-    header: "Eligible",
+    header: t("console.athletes.eligibility.eligible"),
     align: "end",
     cell: (r) =>
       r.athletes === 0 ? (
@@ -391,12 +419,12 @@ const RULES_COLUMNS = (
   },
   {
     id: "actions",
-    header: <span className="sr-only">Actions</span>,
+    header: <span className="sr-only">{t("console.table.actions")}</span>,
     align: "end",
     cell: (r) =>
       editable ? (
         <Button
-          aria-label={`Edit ${r.ageGroup} rule`}
+          aria-label={t("console.seasonDetail.editRule", { group: r.ageGroup })}
           isIconOnly
           size="sm"
           variant="ghost"
@@ -417,13 +445,18 @@ function RulesTable({
   editable: boolean;
   onEdit: (r: Rule) => void;
 }) {
+  const t = useT();
   if (rules.length === 0) {
-    return <EmptyNote title="No age rules">Any age may register.</EmptyNote>;
+    return (
+      <EmptyNote title={t("console.seasonDetail.noAgeRules")}>
+        {t("console.seasonDetail.anyAgeMayRegister")}
+      </EmptyNote>
+    );
   }
   return (
     <SummaryTable
-      caption="Age cut-off rules"
-      columns={RULES_COLUMNS(editable, onEdit)}
+      caption={t("console.seasonDetail.ageCutOffRules")}
+      columns={RULES_COLUMNS(t, editable, onEdit)}
       rows={rules}
       getRowId={(r) => r.id}
       minWidth={480}
@@ -441,6 +474,7 @@ function TransitionConfirm({
   to: SeasonStatus | null;
   onClose: () => void;
 }) {
+  const t = useT();
   const update = useUpdate<{ name: string; status: SeasonStatus }, HttpError>();
   const irreversible = to === "closed" || to === "archived";
   return (
@@ -449,9 +483,9 @@ function TransitionConfirm({
       spec={
         to
           ? {
-              title: `${TRANSITION_VERB[to]} ${detail.season.name}?`,
+              title: t(TITLE_KEY[to], { name: detail.season.name }),
               tone: irreversible ? "danger" : "default",
-              confirmLabel: `${TRANSITION_VERB[to]} season`,
+              confirmLabel: t(ACTION_KEY[to]),
               body: (
                 <span className="space-y-3">
                   <span className="flex items-center gap-2">
@@ -459,7 +493,7 @@ function TransitionConfirm({
                     <ArrowRight aria-hidden className="size-4 text-muted rtl:-scale-x-100" />
                     <SeasonChip status={to} />
                   </span>
-                  <span className="block">{TRANSITION_NOTE[to]}</span>
+                  <span className="block">{NOTE_KEY[to] ? t(NOTE_KEY[to]) : null}</span>
                 </span>
               ),
             }
@@ -474,7 +508,10 @@ function TransitionConfirm({
             values: { status: to },
             successNotification: (res) => ({
               type: "success",
-              message: `${res?.data.name ?? detail.season.name} is now ${SEASON_LABEL(to).toLowerCase()}`,
+              message: t("console.seasonDetail.nowStatus", {
+                name: res?.data.name ?? detail.season.name,
+                status: t(seasonLabelKey(to)).toLowerCase(),
+              }),
             }),
           })
           .catch(() => undefined); // the error toast comes from Refine's notification provider
@@ -485,6 +522,7 @@ function TransitionConfirm({
 }
 
 function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
+  const t = useT();
   const [targetId, setTargetId] = useState<string>(detail.rolloverTargets[0]!.id);
   const [planned, setPlanned] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -494,20 +532,20 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
   const roll = useCustomMutation<RolloverResult & { id?: string }, HttpError>();
   // One key per plan: confirming twice (or retrying) replays the same rollover.
   const [rollKey, setRollKey] = useState(newIdempotencyKey);
-  const target = detail.rolloverTargets.find((t) => t.id === targetId);
+  const target = detail.rolloverTargets.find((x) => x.id === targetId);
   const creating = preview.data?.items.filter((i) => i.action === "create") ?? [];
 
   return (
     <Panel
       bodyClassName="px-0 pb-0"
-      description="Copies this season's teams into the next one a year older (U10 → U11), keeping sport, level, branch and capacity. Athletes re-register through the new season's windows."
-      title="Plan rollover"
+      description={t("console.seasonDetail.copiesThisSeasonSTeams")}
+      title={t("console.seasonDetail.planRollover")}
     >
       <div className="flex flex-wrap items-end gap-3 px-4 pb-4">
         <PickOne
           className="w-full sm:w-60"
-          label="Roll into"
-          options={detail.rolloverTargets.map((t) => ({ id: t.id, label: t.name }))}
+          label={t("console.seasonDetail.rollInto")}
+          options={detail.rolloverTargets.map((x) => ({ id: x.id, label: x.name }))}
           value={targetId}
           onChange={(x) => {
             setTargetId(x);
@@ -520,7 +558,7 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
           variant="secondary"
           onPress={() => (planned ? void preview.refetch() : setPlanned(true))}
         >
-          Preview plan
+          {t("console.seasonDetail.previewPlan")}
         </Button>
       </div>
       {planned ? (
@@ -528,12 +566,12 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
           <ErrorNote error={preview.error} onRetry={() => void preview.refetch()} />
         ) : !preview.data ? (
           <div className="px-4 pb-4">
-            <RowsSkeleton rows={4} label="Planning rollover" />
+            <RowsSkeleton rows={4} label={t("console.seasonDetail.planningRollover")} />
           </div>
         ) : (
           <>
             <SummaryTable
-              caption={`Rollover plan into ${preview.data.to.name}`}
+              caption={t("console.seasonDetail.rolloverInto", { name: preview.data.to.name })}
               columns={[
                 {
                   id: "from",
@@ -544,7 +582,7 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
                       <span>
                         <span className="block">{i.sourceName}</span>
                         <span className="type-small type-data text-muted">
-                          {i.athletes} athletes
+                          {t("console.seasonDetail.athletesCount", { count: i.athletes })}
                         </span>
                       </span>
                     </span>
@@ -564,28 +602,30 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
                 },
                 {
                   id: "branch",
-                  header: "Branch",
+                  header: t("console.analytics.branches.branch"),
                   cell: (i) => <span className="text-sm">{i.branchName}</span>,
                 },
                 {
                   id: "places",
-                  header: "Places",
+                  header: t("console.enrollment.trials.places"),
                   align: "end",
                   cell: (i) => <span className="type-data text-end">{i.capacity}</span>,
                 },
                 {
                   id: "plan",
-                  header: "Plan",
+                  header: t("console.plan.page.title"),
                   cell: (i) =>
                     i.action === "create" ? (
                       <Chip color="success" size="sm" variant="soft">
                         <CircleCheck aria-hidden className="size-3" />
-                        <Chip.Label>Create</Chip.Label>
+                        <Chip.Label>{t("console.palette.create")}</Chip.Label>
                       </Chip>
                     ) : (
                       <Chip size="sm" variant="soft">
                         <CircleInfo aria-hidden className="size-3" />
-                        <Chip.Label>Skip — {i.reason}</Chip.Label>
+                        <Chip.Label>
+                          {t("console.seasonDetail.skipReason", { reason: i.reason })}
+                        </Chip.Label>
                       </Chip>
                     ),
                 },
@@ -602,7 +642,10 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
                   variant="secondary"
                   onPress={() => setConfirming(true)}
                 >
-                  Create {creating.length} team{creating.length === 1 ? "" : "s"} in {target?.name}
+                  {t("console.seasonDetail.createTeamsIn", {
+                    count: creating.length,
+                    target: target?.name ?? "",
+                  })}
                 </Button>
               ) : (
                 <ViewOnlyNote />
@@ -614,14 +657,16 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
       <ConfirmDialog
         isOpen={confirming}
         spec={{
-          title: "Confirm rollover",
+          title: t("console.seasonDetail.confirmRollover"),
           tone: "default",
-          confirmLabel: "Create teams",
+          confirmLabel: t("console.seasonDetail.createTeams"),
           body: (
             <span className="space-y-2">
               <span className="block">
-                {creating.length} team{creating.length === 1 ? "" : "s"} will be created in{" "}
-                {target?.name}. Running the plan again skips teams that already exist.
+                {t("console.seasonDetail.willBeCreated", {
+                  count: creating.length,
+                  target: target?.name ?? "",
+                })}
               </span>
               <span className="type-small block space-y-0.5">
                 {creating.map((i) => (
@@ -645,7 +690,10 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
                 const n = res?.data.created.length ?? 0;
                 return {
                   type: "success",
-                  message: `${n} team${n === 1 ? "" : "s"} created in ${target?.name}`,
+                  message: t("console.seasonDetail.teamsCreatedIn", {
+                    count: n,
+                    target: target?.name ?? "",
+                  }),
                 };
               },
             })

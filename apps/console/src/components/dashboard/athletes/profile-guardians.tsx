@@ -1,71 +1,38 @@
 import type { AdminAthleteDetail, GuardianView } from "@academorix/api";
-import {
-  useRemoveGuardianLink,
-  useSetConsents,
-  useUpsertGuardianLink,
-} from "@academorix/api/react";
-import {
-  channelLabel,
-  CONSENT_KINDS,
-  fullName,
-  type ConsentKind,
-  type Id,
-} from "@academorix/domain";
-import {
-  CircleCheck,
-  CircleXmark,
-  Envelope,
-  Handset,
-  Pencil,
-  Plus,
-  TrashBin,
-} from "@gravity-ui/icons";
-import { Button, Chip, Switch } from "@heroui/react";
+import { useSetConsents, useUpsertGuardianLink } from "@academorix/api/react";
+import { channelLabel, CONSENT_KINDS, initials, type ConsentKind } from "@academorix/domain";
+import { ChevronRight, CircleCheck, CircleXmark, Envelope, Handset, Plus } from "@gravity-ui/icons";
+import { Button, Switch } from "@heroui/react";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 
+import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
-import { useStackedOverlay } from "../drawer";
+import { StackedDrawer, useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { formatDate } from "../format";
+import { InitialsAvatar } from "../ui";
+import {
+  GUARDIAN_STACK_ID,
+  GuardianBadges,
+  GuardianProfile,
+  guardianName,
+  guardianUpsertInput,
+} from "./guardian-360";
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
 import { TabHeader } from "./profile-kit";
-import {
-  CONSENT_LABEL,
-  guardianFormFlow,
-  RELATIONSHIP_LABEL,
-  useExistingGuardians,
-  type GuardianEntry,
-} from "./register-flow";
+import { CONSENT_LABEL, guardianFormFlow, useExistingGuardians } from "./register-flow";
 
 /*
- * Profile tabs: Guardians (contact order, payer, pick-up, custody, preferences — add,
- * edit, make primary, remove) and Consents (the effective consent per kind + each
+ * Profile tabs: Guardians (relationship badges, payer, pick-up, custody; a row opens the
+ * guardian's own drawer — guardian-360.tsx — where edit / make primary / remove live; "Add"
+ * links an account or creates one) and Consents (the effective consent per kind + each
  * guardian's latest decision; staff record a decision on a named guardian's behalf).
  * Every write is gated by the server's `can` on the detail read.
  */
 
-const name = (g: GuardianView) => fullName(g.user);
-
-function toEntry(g: GuardianView): GuardianEntry {
-  return {
-    key: g.userId,
-    userId: g.userId,
-    existingName: name(g),
-    firstName: g.user.firstName,
-    lastName: g.user.lastName,
-    email: g.user.email,
-    phone: g.user.phone ?? "",
-    relationship: g.relationship,
-    isPrimary: g.isPrimary,
-    canPickUp: g.canPickUp,
-    custodyNote: g.custodyNote ?? "",
-    consents: { ...g.consents },
-    channels: [...g.communication.channels],
-    language: g.communication.language,
-  };
-}
+const name = guardianName;
 
 export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
   const t = useT();
@@ -73,38 +40,31 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
   const stack = useStackedOverlay();
   const existing = useExistingGuardians();
   const upsert = useUpsertGuardianLink();
-  const remove = useRemoveGuardianLink();
-  const [editing, setEditing] = useState<{ entry: GuardianEntry | null; session: number }>({
-    entry: null,
-    session: 0,
-  });
-  const [confirm, setConfirm] = useState<NoteDialogSpec | null>(null);
+  const coach = useIsTeamScoped();
+  const [adding, setAdding] = useState(0);
+  const [openId, setOpenId] = useState<string | null>(null);
   const can = detail.can.manageGuardians;
   const athleteId = detail.athlete.id;
   const linked = new Set(detail.guardians.map((g) => g.userId as string));
+  const opened = detail.guardians.find((g) => g.userId === openId) ?? null;
 
-  const open = (entry: GuardianEntry | null) => {
-    setEditing((e) => ({ entry, session: e.session + 1 }));
-    stack.setIsOpen("profile-guardian", true);
+  const openGuardian = (g: GuardianView) => {
+    setOpenId(g.userId);
+    stack.setIsOpen(GUARDIAN_STACK_ID, true);
   };
-
-  const makePrimary = (g: GuardianView) =>
-    upsert
-      .mutateAsync({
-        athleteId,
-        guardian: { userId: g.userId },
-        relationship: g.relationship,
-        isPrimary: true,
-      })
-      .then(() => notify.success(t("console.athletes.guardians.nowPrimary", { name: name(g) })))
-      .catch((e: unknown) => notify.danger(errorSentence(e)));
 
   return (
     <div className="space-y-4">
       <TabHeader
         action={
           can ? (
-            <Button variant="primary" onPress={() => open(null)}>
+            <Button
+              variant="primary"
+              onPress={() => {
+                setAdding((n) => n + 1);
+                stack.setIsOpen("profile-guardian", true);
+              }}
+            >
               <Plus aria-hidden className="size-4" />
               {t("console.athletes.guardian.add")}
             </Button>
@@ -119,174 +79,80 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
           {t("console.athletes.guardians.empty")}
         </p>
       ) : (
-        <ol className="space-y-3">
+        <ul className="space-y-3">
           {detail.guardians.map((g) => (
-            <li key={g.userId} className="rounded-lg border border-separator p-4">
-              <div className="flex flex-wrap items-start gap-3">
-                <span
-                  aria-label={t("console.athletes.guardians.contactN", { n: g.order })}
-                  className="type-data inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-sm"
-                >
-                  {g.order}
-                </span>
-                <div className="min-w-0 flex-1 space-y-1">
-                  <p className="flex flex-wrap items-center gap-2 font-semibold">
+            <li key={g.userId}>
+              <button
+                aria-label={t("console.people360.guardian.open", { name: name(g) })}
+                className="flex w-full items-start gap-3 rounded-lg border border-separator p-4 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+                type="button"
+                onClick={() => openGuardian(g)}
+              >
+                <InitialsAvatar className="size-10 shrink-0 text-sm" text={initials(g.user)} />
+                <span className="min-w-0 flex-1 space-y-1.5">
+                  <span className="flex flex-wrap items-center gap-2 font-semibold">
                     {name(g)}
-                    <span className="type-small font-normal text-muted">
-                      {t(RELATIONSHIP_LABEL[g.relationship])}
-                    </span>
-                    {g.isPrimary ? (
-                      <Chip color="success" size="sm" variant="soft">
-                        <CircleCheck aria-hidden className="size-3" />
-                        <Chip.Label>{t("console.athletes.guardian.primary")}</Chip.Label>
-                      </Chip>
-                    ) : null}
-                    {g.isPayer ? (
-                      <Chip size="sm" variant="soft">
-                        <Chip.Label>{t("console.athletes.guardians.paysMembership")}</Chip.Label>
-                      </Chip>
-                    ) : null}
-                  </p>
-                  <p className="type-small flex flex-wrap gap-x-4 gap-y-1 text-muted">
-                    <a
-                      className="inline-flex items-center gap-1.5 underline-offset-4 hover:underline"
-                      href={`mailto:${g.user.email}`}
-                    >
+                    <GuardianBadges guardian={g} />
+                  </span>
+                  <span className="type-small flex flex-wrap gap-x-4 gap-y-1 text-muted">
+                    <span className="inline-flex items-center gap-1.5">
                       <Envelope aria-hidden className="size-3.5" />
                       {g.user.email}
-                    </a>
+                    </span>
                     {g.user.phone ? (
-                      <a
-                        className="type-data inline-flex items-center gap-1.5 underline-offset-4 hover:underline"
-                        href={`tel:${g.user.phone}`}
-                      >
+                      <span className="type-data inline-flex items-center gap-1.5" dir="ltr">
                         <Handset aria-hidden className="size-3.5" />
                         {g.user.phone}
-                      </a>
+                      </span>
                     ) : null}
-                  </p>
-                  <p className="type-small text-muted">
+                  </span>
+                  <span className="type-small block text-muted">
                     {g.canPickUp
                       ? t("console.athletes.guardians.mayCollect")
                       : t("console.athletes.guardians.mayNotCollect")}{" "}
-                    · {g.communication.channels.map(channelLabel).join(", ")} ·{" "}
-                    {g.communication.language === "ar"
-                      ? t("console.athletes.language.ar")
-                      : t("console.athletes.language.en")}
-                  </p>
+                    · {g.communication.channels.map(channelLabel).join(", ")}
+                  </span>
                   {g.custodyNote ? (
-                    <p className="type-small rounded-md bg-warning-soft px-2 py-1 text-warning-soft-foreground">
+                    <span className="type-small block rounded-md bg-warning-soft px-2 py-1 text-warning-soft-foreground">
                       {t("console.athletes.guardian.custody", { note: g.custodyNote })}
-                    </p>
+                    </span>
                   ) : null}
-                </div>
-                {can ? (
-                  <div className="flex shrink-0 flex-wrap gap-1">
-                    {!g.isPrimary ? (
-                      <Button
-                        isPending={upsert.isPending}
-                        size="sm"
-                        variant="ghost"
-                        onPress={() => void makePrimary(g)}
-                      >
-                        {t("console.athletes.guardians.makePrimary")}
-                      </Button>
-                    ) : null}
-                    <Button
-                      isIconOnly
-                      aria-label={t("console.athletes.common.editName", { name: name(g) })}
-                      size="sm"
-                      variant="ghost"
-                      onPress={() => open(toEntry(g))}
-                    >
-                      <Pencil aria-hidden className="size-4" />
-                    </Button>
-                    <Button
-                      isIconOnly
-                      aria-label={t("console.athletes.common.removeName", { name: name(g) })}
-                      size="sm"
-                      variant="ghost"
-                      onPress={() =>
-                        setConfirm({
-                          title: t("console.athletes.guardians.removeTitle", { name: name(g) }),
-                          body: t("console.athletes.guardians.removeBody"),
-                          confirmLabel: t("console.athletes.guardians.remove"),
-                          tone: "danger",
-                          run: () => remove.mutateAsync({ athleteId, userId: g.userId }),
-                        })
-                      }
-                    >
-                      <TrashBin aria-hidden className="size-4" />
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
+                </span>
+                <ChevronRight
+                  aria-hidden
+                  className="mt-2 size-4 shrink-0 text-muted rtl:-scale-x-100"
+                />
+              </button>
             </li>
           ))}
-        </ol>
+        </ul>
       )}
 
       {can ? (
         <CreateFlow
-          key={editing.session}
+          key={adding}
           data={{
-            initial: editing.entry,
-            // Editing keeps the same person; adding offers accounts not yet linked.
-            existing: editing.entry
-              ? [{ id: editing.entry.userId!, label: editing.entry.existingName ?? "" }]
-              : existing.filter((x) => !linked.has(x.id)),
-            takenEmails: editing.entry
-              ? []
-              : detail.guardians.map((g) => g.user.email.toLowerCase()),
+            initial: null,
+            existing: existing.filter((x) => !linked.has(x.id)),
+            takenEmails: detail.guardians.map((g) => g.user.email.toLowerCase()),
             isFirst: detail.guardians.length === 0,
           }}
           flow={{
             ...formFlow,
-            title: editing.entry
-              ? editing.entry.existingName
-                ? t("console.athletes.common.editName", { name: editing.entry.existingName })
-                : t("console.athletes.guardian.edit")
-              : t("console.athletes.guardian.add"),
-            submitLabel: editing.entry
-              ? t("console.athletes.guardian.save")
-              : t("console.athletes.guardians.link"),
+            title: t("console.athletes.guardian.add"),
+            submitLabel: t("console.athletes.guardians.link"),
           }}
           mode={{ kind: "stacked", id: "profile-guardian" }}
+          size="lg"
           onSubmit={async (v) => {
-            const isExisting = v.mode === "existing";
-            await upsert.mutateAsync({
-              athleteId,
-              guardian: isExisting
-                ? { userId: v.userId as Id<"user"> }
-                : {
-                    firstName: v.firstName.trim(),
-                    lastName: v.lastName.trim(),
-                    email: v.email.trim(),
-                    phone: v.phone.trim() || null,
-                  },
-              relationship: (v.relationship ?? "guardian") as GuardianView["relationship"],
-              isPrimary: v.isPrimary,
-              canPickUp: v.canPickUp,
-              custodyNote: v.custodyNote.trim() || null,
-              communication: {
-                channels: v.channels as GuardianView["communication"]["channels"],
-                language: v.language === "ar" ? "ar" : "en",
-              },
-              consents: {
-                photo: v.consentPhoto,
-                medical: v.consentMedical,
-                transport: v.consentTransport,
-              },
-            });
-            notify.success(
-              editing.entry
-                ? t("console.athletes.guardians.updated")
-                : t("console.athletes.guardians.linked"),
-            );
+            await upsert.mutateAsync(guardianUpsertInput(athleteId, v));
+            notify.success(t("console.athletes.guardians.linked"));
           }}
         />
       ) : null}
-      <NoteDialog spec={confirm} onClose={() => setConfirm(null)} />
+      <StackedDrawer ariaLabel={opened ? name(opened) : undefined} id={GUARDIAN_STACK_ID} size="lg">
+        {opened ? <GuardianProfile coach={coach} detail={detail} guardian={opened} /> : null}
+      </StackedDrawer>
     </div>
   );
 }
@@ -334,7 +200,28 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
     [detail.guardians],
   );
 
-  const record = (g: GuardianView, kind: ConsentKind, on: boolean) =>
+  // The switch follows the click at once; the server's answer replaces it when the read refreshes.
+  const [pending, setPending] = useState<Readonly<Record<string, boolean>>>({});
+  const apply = async (g: GuardianView, kind: ConsentKind, on: boolean) => {
+    const key = `${g.userId}-${kind}`;
+    setPending((p) => ({ ...p, [key]: on }));
+    try {
+      await setConsents.mutateAsync({
+        athleteId: detail.athlete.id,
+        consents: { [kind]: on },
+        guardianUserId: g.userId,
+      });
+      notify.success(t("console.athletes.consents.recorded"));
+    } finally {
+      setPending(({ [key]: _done, ...rest }) => rest);
+    }
+  };
+  const record = (g: GuardianView, kind: ConsentKind, on: boolean) => {
+    // Giving a consent is one click; withdrawing one asks first.
+    if (on) {
+      apply(g, kind, true).catch((e: unknown) => notify.danger(errorSentence(e)));
+      return;
+    }
     setConfirm({
       title: on
         ? t("console.athletes.consents.recordTitle", { name: name(g) })
@@ -347,15 +234,9 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
         ? t("console.athletes.consents.record")
         : t("console.athletes.consents.withdraw"),
       tone: on ? "default" : "danger",
-      run: async () => {
-        await setConsents.mutateAsync({
-          athleteId: detail.athlete.id,
-          consents: { [kind]: on },
-          guardianUserId: g.userId,
-        });
-        notify.success(t("console.athletes.consents.recorded"));
-      },
+      run: () => apply(g, kind, false),
     });
+  };
 
   return (
     <div className="space-y-5">
@@ -415,7 +296,8 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
                     {can ? (
                       <Switch
                         aria-label={`${t(CONSENT_LABEL[k])} — ${name(g)}`}
-                        isSelected={g.consents[k]}
+                        isDisabled={`${g.userId}-${k}` in pending}
+                        isSelected={pending[`${g.userId}-${k}`] ?? g.consents[k]}
                         onChange={(on) => record(g, k, on)}
                       >
                         <Switch.Control>

@@ -1,12 +1,17 @@
-import { useAcceptStaffInvite } from "@academorix/api/react";
+import { useAcceptStaffInvite, useSwitchTenant } from "@academorix/api/react";
 import { ArrowRight, CircleCheck, Clock } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
+import { authErrors } from "@/components/auth/field-errors";
 import { useAuthAcademy } from "@/lib/auth-branding";
-import { expiredSessionEmail, safeNext, useConsoleSession } from "@/lib/console-session";
+import { expiredSessionEmail, safeNext } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
+import { identity } from "@/lib/identity";
+import { forgetInvite, invitePath, rememberInvite } from "@/lib/invite-flow";
 
 /*
  * Spec 044 Requirement 9 — the two places a session ends:
@@ -86,46 +91,77 @@ export function InviteAcceptPage() {
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
   const academy = useAuthAcademy();
-  const { status } = useConsoleSession();
   const accept = useAcceptStaffInvite();
-  const back = `/invite/accept?token=${encodeURIComponent(token)}`;
+  const enter = useSwitchTenant();
+  // Kept while they sign in or create an account, so every way back lands here.
+  useEffect(() => rememberInvite(token), [token]);
+  // A brand-new invitee's session has no academy (no console `me`): ask identity directly.
+  const session = useQuery({
+    queryKey: ["invite-accept", "session"],
+    queryFn: () => identity.session().catch(() => null),
+    staleTime: 0,
+  });
+  const signedIn = Boolean(session.data);
+  const [error, setError] = useState<string | null>(null);
+  const [verifyPending, setVerifyPending] = useState(false);
+  const back = invitePath(token);
   const target = `/sign-in?next=${encodeURIComponent(back)}`;
   const name = academy?.name ?? t("auth.invite.thisAcademy");
+
+  const onAccept = () => {
+    setError(null);
+    accept.mutate(
+      { token },
+      {
+        onSuccess: async (r) => {
+          forgetInvite();
+          // `active: false` (an unverified account): spent, joins once the email is confirmed.
+          // Older servers have no `active` and refuse unverified accounts instead.
+          if ((r as { active?: boolean }).active === false) return setVerifyPending(true);
+          await enter.mutateAsync({ tenantId: r.tenantId }).catch(() => undefined);
+          // A full load, so the console session starts fresh inside the academy.
+          window.location.assign("/");
+        },
+        onError: (err) => {
+          const m = authErrors(err, "invite");
+          const key = m.fields.invite ?? m.form ?? "auth.invite.error";
+          setError(t.dynamic(key, key));
+        },
+      },
+    );
+  };
+
   return (
     <AuthFrame context="signin" docTitle={t("auth.invite.docTitle")}>
       <Card className="space-y-4 p-5" data-testid="invite-accept">
         <div className="space-y-1">
           <h1 className="type-h3">{t("auth.invite.title", { name })}</h1>
           <p className="type-small text-muted">
-            {t(status === "ready" ? "auth.invite.bodyIn" : "auth.invite.bodyOut")}
+            {verifyPending
+              ? t("auth.invite.verifyEmail", { name })
+              : t(signedIn ? "auth.invite.bodyIn" : "auth.invite.bodyOut")}
           </p>
         </div>
-        {accept.isError ? (
-          <p className="text-sm text-danger" role="alert">
-            {t("auth.invite.error")}
+        {error ? (
+          <p className="text-sm text-danger" data-testid="invite-error" role="alert">
+            {error}
           </p>
         ) : null}
-        {status === "ready" ? (
-          <Button
-            fullWidth
-            isPending={accept.isPending}
-            onPress={() =>
-              accept.mutate({ token }, { onSuccess: () => void navigate("/", { replace: true }) })
-            }
-          >
+        {verifyPending ? null : signedIn ? (
+          <Button fullWidth isPending={accept.isPending || enter.isPending} onPress={onAccept}>
             {t("auth.invite.accept")}
           </Button>
         ) : (
           <>
-            <Button
-              fullWidth
-              isPending={status === "loading"}
-              onPress={() => void navigate(target)}
-            >
+            <Button fullWidth isPending={session.isPending} onPress={() => void navigate(target)}>
               {t("auth.invite.signIn")}
               <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
             </Button>
-            <Button fullWidth variant="secondary" onPress={() => void navigate("/sign-up")}>
+            <Button
+              fullWidth
+              variant="secondary"
+              onPress={() => void navigate(`/sign-up?invite=${encodeURIComponent(token)}`)}
+            >
               {t("auth.invite.signUp")}
             </Button>
           </>

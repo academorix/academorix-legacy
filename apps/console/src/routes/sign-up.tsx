@@ -13,6 +13,7 @@ import { VerifyStep } from "@/components/signup/verify-step";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
+import { invitePath, pendingInvite, rememberInvite } from "@/lib/invite-flow";
 import { landingUrl } from "@/lib/landing";
 
 /*
@@ -42,6 +43,16 @@ export default function SignUpPage() {
   const [params] = useSearchParams();
   const planParam = params.get("plan");
   const verified = params.get("verified") === "1";
+  const navigate = useNavigate();
+  // A staff invitee (`?invite=` from the invite page or their verification link): after the
+  // account is verified they go back to the invite, never on to creating an academy.
+  const inviteParam = params.get("invite");
+  useEffect(() => rememberInvite(inviteParam), [inviteParam]);
+  const afterAccount = () => {
+    const invite = inviteParam ?? pendingInvite();
+    if (invite) void navigate(invitePath(invite), { replace: true });
+    else setStep("academy");
+  };
 
   const [pending, setPending] = useState<PendingSignup | null>(() =>
     verified ? null : readPending(),
@@ -82,7 +93,7 @@ export default function SignUpPage() {
         </>
       ) : step === "verify" ? (
         verified ? (
-          <ReturnedVerified onVerified={() => setStep("academy")} />
+          <ReturnedVerified onVerified={afterAccount} />
         ) : pending ? (
           <VerifyStep
             pending={pending}
@@ -98,7 +109,7 @@ export default function SignUpPage() {
             }}
             onSignedIn={() => {
               password.current = null;
-              setStep("academy");
+              afterAccount();
             }}
           />
         ) : null

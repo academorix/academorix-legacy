@@ -21,6 +21,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { pendingInvite } from "./invite-flow";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
 import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
 
@@ -127,7 +128,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
 
   // /sign-up runs with a session that has no academy (no console role) yet: don't load `me`
   // there, and don't sign that session out — the page drives it until the academy exists.
-  const onSignup = useLocation().pathname === "/sign-up";
+  // The staff invite page too: a brand-new invitee has no academy until they accept.
+  const path = useLocation().pathname;
+  const onSignup = path === "/sign-up" || path === "/invite/accept";
   const meQuery = useMe(signedIn === true && !onSignup);
 
   /**
@@ -176,7 +179,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         return { ok: false, reason: "error", message: "Sign-in failed. Try again." };
       const who = await api.me();
       try {
-        refuseOnConsole(Boolean(who.consoleRole));
+        // An invitee accepting a staff invite has no academy yet: keep the session for the
+        // invite page (lib/invite-flow.ts), which accepts and enters the academy.
+        if (!pendingInvite()) refuseOnConsole(Boolean(who.consoleRole));
       } catch {
         await identity.signOut();
         await api.signOut();

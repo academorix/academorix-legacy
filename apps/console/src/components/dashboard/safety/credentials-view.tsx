@@ -18,6 +18,7 @@ import { formatDate } from "../format";
 import { STAFF_TITLE } from "../labels";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { CredentialChip, useSafetyLabels, VerifiedBadge } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 type Translate = ReturnType<typeof useT>;
 
@@ -337,6 +338,7 @@ const credentialFlow = (t: Translate, labels: ReturnType<typeof useSafetyLabels>
           {
             kind: "text",
             name: "referenceLast4",
+            help: fieldHelp("credential", "referenceLast4"),
             label: t("console.care.safety.credentials.reference"),
             description: t("console.care.safety.credentials.referenceHint"),
             validate: (v) =>
@@ -353,6 +355,7 @@ const credentialFlow = (t: Translate, labels: ReturnType<typeof useSafetyLabels>
           {
             kind: "date",
             name: "expiresOn",
+            help: fieldHelp("credential", "expiresOn"),
             label: t("console.care.safety.credentials.expiresOnField"),
             required: true,
             validate: (v, values) =>
@@ -382,8 +385,9 @@ export function CredentialCreateRoute() {
     <CreateFlow
       data={data}
       flow={flow}
-      onSubmit={async (v) => {
+      onSubmit={async (v, { idempotencyKey }) => {
         const row = await save.mutateAsync({
+          idempotencyKey,
           staffId: v.staffId as Id<"staff">,
           kind: v.kind as CredentialKind,
           issuer: v.issuer.trim(),

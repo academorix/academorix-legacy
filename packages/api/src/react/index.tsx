@@ -375,6 +375,7 @@ export const useCompleteTransfer = () => useWrite("completeTransfer", PLACEMENT_
 
 // --- notification center ---------------------------------------------------------------
 export * from "./notifications";
+export * from "./batched-refresh";
 
 // --- tenancy (TenantProvider data, switchers, structure builder) ------------------------
 export * from "./tenancy";
@@ -434,6 +435,7 @@ export * from "./competition";
 export * from "./messaging";
 export * from "./documents";
 export * from "./files";
+export * from "./search";
 export * from "./medical";
 export * from "./player-card";
 // --- console pages: regions, rosters, trials, private sessions, registers, memberships ----

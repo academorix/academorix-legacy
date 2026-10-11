@@ -11,6 +11,7 @@ import { notify } from "@/components/platform/notify";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { LEVEL_LABEL } from "../labels";
 import { isBranch } from "../tenancy/scope-picker";
+import { fieldHelp } from "../help/registry";
 
 /*
  * Teams → New team (`/teams/new`): a real `saveTeam` (no `teamId` = a new team node under the
@@ -78,6 +79,7 @@ const teamFlow = defineCreateFlow<TeamValues, TeamFlowData>({
         { name: "ageGroup", label: "Age group", kind: "text", required: true, placeholder: "U10" },
         {
           name: "level",
+          help: fieldHelp("newTeam", "level"),
           label: "Level",
           kind: "select",
           required: true,
@@ -87,6 +89,7 @@ const teamFlow = defineCreateFlow<TeamValues, TeamFlowData>({
         { name: "branchScopeId", label: "Branch", kind: "scope", required: true, allow: isBranch },
         {
           name: "seasonId",
+          help: fieldHelp("newTeam", "season"),
           label: "Season",
           kind: "select",
           options: [
@@ -98,6 +101,7 @@ const teamFlow = defineCreateFlow<TeamValues, TeamFlowData>({
         },
         {
           name: "headCoachStaffId",
+          help: fieldHelp("newTeam", "headCoach"),
           label: "Head coach",
           kind: "select",
           options: [

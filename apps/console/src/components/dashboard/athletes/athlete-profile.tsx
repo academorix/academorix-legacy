@@ -1,3 +1,4 @@
+import { usePageCommands, type Command } from "@/components/platform/command-center/registry";
 import { notify } from "@/components/platform/notify";
 import type { AdminAthleteDetail } from "@academorix/api";
 import type { Translate } from "@academorix/i18n";
@@ -27,14 +28,17 @@ import {
   CirclePause,
   ClockArrowRotateLeft,
   Ellipsis,
+  Envelope,
+  FileText,
   Pencil,
   PersonPlus,
   PersonXmark,
+  Receipt,
   Star,
 } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Description, Tabs } from "@heroui/react";
-import { useMemo, useState } from "react";
-import { Outlet, useParams } from "react-router";
+import { useMemo, useState, type ReactNode } from "react";
+import { Outlet, useNavigate, useParams } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
@@ -57,13 +61,13 @@ import { AthleteFootbarTab } from "../footbar/athlete-footbar-tab";
 import { AthleteCardPanel } from "../player-card";
 import { useFootbarSuggestedValues } from "../footbar/use-suggested-values";
 import { MembershipChip, InvoiceChip } from "../status";
-import { EmptyNote, ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
+import { EmptyNote, ErrorNote, DetailSkeleton, InitialsAvatar, RowsSkeleton } from "../ui";
 import { AthleteStatusChip, CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
 import { ConsentsTab, GuardiansTab } from "./profile-guardians";
 import { DocumentsTab } from "./profile-documents";
 import { GoalsTab } from "./profile-goals";
 import { EnrollmentsTab } from "./profile-enrollments";
-import { TabHeader } from "./profile-kit";
+import { TabHeader, useOpenFromUrl } from "./profile-kit";
 import { mapErrors, today } from "./register-flow";
 import { STATUS_ACTION_LABEL, STATUS_ACTION_PAST, StatusActionDialog } from "./status-dialog";
 import { useUrlView } from "../layout";
@@ -119,6 +123,98 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const [statusAction, setStatusAction] = useState<AthleteStatusAction | null>(null);
   const setStatus = useSetAthleteStatus();
 
+  // Contextual ⌘K commands while this profile is open (spec 056 X.5). What shows follows the
+  // server's `can`; each one deep-links into the tab that owns the action.
+  const navigate = useNavigate();
+  const athlete = q.data;
+  const pageCommands = useMemo<Command[]>(() => {
+    if (!athlete) return [];
+    const base = `/athletes/${athlete.athlete.id}`;
+    const name = fullName(athlete.athlete);
+    const open = (key: string, title: string, to: string, icon: ReactNode, description: string) =>
+      ({
+        id: `athlete.${key}`,
+        title,
+        description,
+        group: "page",
+        keywords: [name, athlete.athlete.firstName],
+        icon,
+        run: () => void navigate(to),
+      }) satisfies Command;
+    const ic = "size-4 shrink-0 text-muted";
+    const acts: Command[] = [];
+    if (athlete.can.edit)
+      acts.push(
+        open(
+          "edit",
+          tr("console.palette.athlete.edit"),
+          `${base}?tab=overview&edit=1`,
+          <Pencil aria-hidden className={ic} />,
+          tr("console.palette.athlete.editHint", { name }),
+        ),
+      );
+    acts.push(
+      open(
+        "documents",
+        tr("console.palette.athlete.documents"),
+        `${base}?tab=documents`,
+        <FileText aria-hidden className={ic} />,
+        tr("console.palette.athlete.documentsHint", { name }),
+      ),
+    );
+    if (athlete.can.enroll && athlete.athlete.status !== "archived")
+      acts.push(
+        open(
+          "register",
+          tr("console.palette.athlete.register"),
+          `${base}?tab=enrollments&enroll=1`,
+          <PersonPlus aria-hidden className={ic} />,
+          tr("console.palette.athlete.registerHint", { name }),
+        ),
+      );
+    if (athlete.can.requestTransfer && athlete.athlete.status !== "archived")
+      acts.push(
+        open(
+          "transfer",
+          tr("console.palette.athlete.transfer"),
+          `${base}/transfer`,
+          <ArrowRightArrowLeft aria-hidden className={`${ic} rtl:-scale-x-100`} />,
+          tr("console.palette.athlete.transferHint", { name }),
+        ),
+      );
+    if (!coach)
+      acts.push(
+        open(
+          "invoices",
+          tr("console.palette.athlete.invoices"),
+          `${base}?tab=billing`,
+          <Receipt aria-hidden className={ic} />,
+          tr("console.palette.athlete.invoicesHint", { name }),
+        ),
+      );
+    acts.push(
+      open(
+        "message",
+        tr("console.palette.athlete.message"),
+        `/messages?compose=1&to=${encodeURIComponent(
+          fullName(
+            (athlete.guardians.find((g) => g.isPrimary) ?? athlete.guardians[0])?.user ?? {
+              firstName: "",
+              lastName: "",
+            },
+          ).trim(),
+        )}`,
+        <Envelope aria-hidden className={ic} />,
+        tr("console.palette.athlete.messageHint", { name }),
+      ),
+    );
+    return acts;
+  }, [athlete, coach, navigate, tr]);
+  usePageCommands(
+    athlete ? tr("console.palette.page.athlete", { name: fullName(athlete.athlete) }) : "",
+    pageCommands,
+  );
+
   if (q.isError)
     return (
       <ResourceDrawer
@@ -135,7 +231,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         cancelLabel={tr("console.athletes.common.close")}
         title={tr("console.athletes.profile.athlete")}
       >
-        <RowsSkeleton label={tr("console.athletes.profile.loading")} rows={8} />
+        <DetailSkeleton label={tr("console.athletes.profile.loading")} rows={8} />
       </ResourceDrawer>
     );
 
@@ -430,6 +526,10 @@ function OverviewTab({ detail: d }: { detail: AdminAthleteDetail }) {
   const update = useUpdateAthlete();
   const [session, setSession] = useState(0);
   const active = d.enrollments.filter((e) => e.endedOn === null);
+  useOpenFromUrl("edit", d.can.edit, () => {
+    setSession((s) => s + 1);
+    stack.setIsOpen("profile-edit", true);
+  });
 
   return (
     <div className="space-y-6">

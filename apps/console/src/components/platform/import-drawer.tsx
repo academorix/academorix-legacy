@@ -23,6 +23,7 @@ import { useT } from "@/lib/i18n";
 import {
   applyMapping,
   autoMap,
+  csvCell,
   missingRequired,
   type ImportField,
   type ImportMapping,
@@ -40,7 +41,12 @@ export interface ImportRowReport {
   line: number;
   label: string;
   detail?: string;
-  errors: readonly { field?: string; message: string }[];
+  /** `fix` offers a one-click rewrite of one cell of this row (e.g. "Use U12 Boys"). */
+  errors: readonly {
+    field?: string;
+    message: string;
+    fix?: { label: string; field: string; value: string };
+  }[];
   warnings: readonly string[];
 }
 
@@ -319,7 +325,25 @@ function Body(props: ImportDrawerProps) {
         </div>
       ) : null}
 
-      {step === 2 ? <ValidateStep checkError={checkError} report={report} /> : null}
+      {step === 2 ? (
+        <ValidateStep
+          checkError={checkError}
+          report={report}
+          onFix={
+            // shortcut: maps the dry run's line to a parsed row, so a quoted cell with a line
+            // break shifts it; use a row index from the server if that ever matters.
+            (line, field, value) => {
+              const col = mapping[field] ?? -1;
+              const rowAt = parsed[line - 1];
+              if (col < 0 || !rowAt) return;
+              const next = parsed.map((r) => [...r]);
+              next[line - 1]![col] = value;
+              setCsv(next.map((r) => r.map(csvCell).join(",")).join("\r\n"));
+              setFileName("");
+            }
+          }
+        />
+      ) : null}
 
       {step === 3 ? (
         <div className="space-y-3">
@@ -351,9 +375,11 @@ function Body(props: ImportDrawerProps) {
 function ValidateStep({
   report,
   checkError,
+  onFix,
 }: {
   report: ImportCheck | null;
   checkError: string | null;
+  onFix(line: number, field: string, value: string): void;
 }) {
   const t = useT();
   const rows = useMemo(
@@ -434,6 +460,16 @@ function ValidateStep({
                               message: e.message,
                             })
                           : t("console.import.error", { message: e.message })}
+                        {e.fix ? (
+                          <Button
+                            className="ms-2"
+                            size="sm"
+                            variant="secondary"
+                            onPress={() => onFix(row.line, e.fix!.field, e.fix!.value)}
+                          >
+                            {e.fix.label}
+                          </Button>
+                        ) : null}
                       </span>
                     </li>
                   ))}

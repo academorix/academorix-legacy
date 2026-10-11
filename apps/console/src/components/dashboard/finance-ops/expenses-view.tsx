@@ -50,7 +50,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { moneyTotals } from "../labels";
 import { PageShell, PageTabs } from "../layout";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import {
   formatDateTime,
   money,
@@ -60,6 +60,7 @@ import {
   useCommerceToasts,
 } from "../commerce/kit";
 import { expenseStatusLabel, ExpenseStatusPill, percentBps, useFinanceCan } from "./kit";
+import { fieldHelp } from "../help/registry";
 /*
  * /finance/expenses — the money-out side. Tabs: Expenses (approval queue first; bulk
  * approve / reject / pay), Recurring (templates that raise an expense each period), and
@@ -785,7 +786,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
   if (!q.data)
     return (
       <ResourceDrawer cancelLabel={CLOSE(t)} title={t("console.finance.expenses.detail.title")}>
-        <RowsSkeleton label={t("console.finance.expenses.detail.loading")} rows={6} />
+        <DetailSkeleton label={t("console.finance.expenses.detail.loading")} rows={6} />
       </ResourceDrawer>
     );
   const e = q.data.find((x) => x.id === id);
@@ -1107,6 +1108,7 @@ const expenseFlow = (t: Translate) =>
         fields: (s) => [
           {
             name: "totalMinor",
+            help: fieldHelp("newExpense", "total"),
             label: t("console.finance.expenses.field.totalInclVat"),
             kind: "money",
             currency: s.currency,
@@ -1114,6 +1116,7 @@ const expenseFlow = (t: Translate) =>
           },
           {
             name: "vatRate",
+            help: fieldHelp("newExpense", "vatRate"),
             label: t("console.finance.expenses.field.vat"),
             kind: "select",
             required: true,
@@ -1288,6 +1291,7 @@ const recurringFlow = (t: Translate) =>
           },
           {
             name: "cadence",
+            help: fieldHelp("recurringExpense", "cadence"),
             label: t("console.finance.expenses.field.every"),
             kind: "select",
             required: true,
@@ -1304,6 +1308,7 @@ const recurringFlow = (t: Translate) =>
           },
           {
             name: "endsOn",
+            help: fieldHelp("recurringExpense", "endsOn"),
             label: t("console.finance.expenses.field.endsOn"),
             kind: "date",
             description: t("console.finance.expenses.field.endsOnHelp"),
@@ -1483,6 +1488,7 @@ const categoryFlow = (t: Translate) =>
           },
           {
             name: "vatReclaimable",
+            help: fieldHelp("expenseCategory", "vatReclaimable"),
             label: t("console.finance.expenses.field.vatReclaimable"),
             kind: "switch",
           },

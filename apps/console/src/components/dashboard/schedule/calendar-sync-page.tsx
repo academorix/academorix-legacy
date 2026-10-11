@@ -13,7 +13,7 @@ import { useSearchParams } from "react-router";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../settings/kit";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, FormSkeleton } from "../ui";
 import { useScheduleCommand, useSync } from "./data";
 import { SubscribeDrawer } from "./subscribe-drawer";
 
@@ -134,7 +134,7 @@ export function CalendarSyncSettingsPage() {
       {sync.isError ? (
         <ErrorNote error={sync.error} onRetry={() => void sync.refetch()} />
       ) : !s ? (
-        <RowsSkeleton label={t("console.ops.schedule.sync.loading")} rows={3} />
+        <FormSkeleton label={t("console.ops.schedule.sync.loading")} rows={3} />
       ) : (
         <>
           <SettingsCard
@@ -162,6 +162,7 @@ export function CalendarSyncSettingsPage() {
                       s.canConnect ? (
                         mine?.status === "connected" ? (
                           <Button
+                            isPending={command.mutation.isPending}
                             size="sm"
                             variant="tertiary"
                             onPress={() =>
@@ -176,6 +177,7 @@ export function CalendarSyncSettingsPage() {
                           </Button>
                         ) : (
                           <Button
+                            isPending={command.mutation.isPending}
                             size="sm"
                             variant="secondary"
                             onPress={() =>

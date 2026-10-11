@@ -46,7 +46,27 @@ export function ImportAthletesRoute() {
             line: row.line,
             label: [row.raw.first_name, row.raw.last_name].filter(Boolean).join(" "),
             detail: [row.raw.date_of_birth, row.raw.team].filter(Boolean).join(" · ") || undefined,
-            errors: row.errors,
+            // An age-group mismatch reads as a sentence and offers the right team (3.13).
+            errors: row.errors.map((e) =>
+              e.code === "import.ageRange" && e.params
+                ? {
+                    message: t("console.athletes.import.ageRange", {
+                      team: e.params.team ?? "",
+                      from: e.params.from ?? "",
+                      to: e.params.to ?? "",
+                    }),
+                    fix: e.params.suggestedTeam
+                      ? {
+                          label: t("console.athletes.import.useAgeGroup", {
+                            team: e.params.suggestedTeam,
+                          }),
+                          field: "team",
+                          value: e.params.suggestedTeam,
+                        }
+                      : undefined,
+                  }
+                : e,
+            ),
             warnings: row.warnings.map((w) => w.message),
           })),
         };

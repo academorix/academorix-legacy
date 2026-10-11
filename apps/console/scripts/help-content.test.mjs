@@ -7,7 +7,7 @@
  *   node --test scripts/*.test.mjs    (= `pnpm --filter @academorix/console test`)
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -45,9 +45,10 @@ test("Related links point at console routes", () => {
 });
 
 test("Learn more targets name a real step or question", () => {
-  const sources = ["flows/m1.tsx", "regions/regions-view.tsx"].map((p) =>
-    readFileSync(new URL(`../src/components/dashboard/${p}`, import.meta.url), "utf8"),
-  );
+  const dir = new URL("../src/components/dashboard/", import.meta.url);
+  const sources = readdirSync(dir, { recursive: true })
+    .filter((p) => p.endsWith(".tsx"))
+    .map((p) => readFileSync(new URL(p, dir), "utf8"));
   const targets = sources.join("\n").matchAll(/page: "(\w+)",\s*tab: "(\w+)",\s*item: "(\w+)"/g);
   let n = 0;
   for (const [, page, tab, item] of targets) {
@@ -63,4 +64,13 @@ test("Learn more targets name a real step or question", () => {
       sources.some((s) => s.includes(`fieldHelp("${f.flow}", "${f.field}"`)),
       `${f.flow}.${f.field} is declared on a field`,
     );
+});
+
+test("every live top-level page with a plain route has a help page", async () => {
+  const { NAV_ITEMS } = await import("../src/components/dashboard/nav.ts");
+  const { helpIdForPath } = await import("../src/components/dashboard/help/registry.ts");
+  const missing = NAV_ITEMS.filter(
+    (i) => i.status !== "soon" && !i.href.includes("?") && helpIdForPath(i.href) !== i.id,
+  ).map((i) => i.id);
+  assert.deepEqual(missing, []);
 });

@@ -16,7 +16,7 @@ const norm = (h: string) =>
     .replace(/[\s-]+/g, "_");
 
 // Kept dependency-free so scripts/import-mapping.test.mjs can load it under node:test.
-const cell = (v: string) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+export const csvCell = (v: string) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
 /** Match each field to the first column whose header equals its key or label. */
 export function autoMap(headers: readonly string[], fields: readonly ImportField[]): ImportMapping {
@@ -45,6 +45,6 @@ export function applyMapping(
   const [, ...body] = rows;
   return [
     mapped.map((f) => f.key).join(","),
-    ...body.map((r) => mapped.map((f) => cell(r[mapping[f.key]!] ?? "")).join(",")),
+    ...body.map((r) => mapped.map((f) => csvCell(r[mapping[f.key]!] ?? "")).join(",")),
   ].join("\r\n");
 }

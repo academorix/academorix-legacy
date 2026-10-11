@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Key } from "react-aria-components";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 
@@ -20,6 +20,7 @@ import { useOptionalAssistant } from "../assistant";
 import { useOverlayPlacement } from "../drawer/sizes";
 import {
   faqKey,
+  helpIdForPath,
   howToKey,
   overviewKey,
   PAGE_HELP,
@@ -103,6 +104,18 @@ export function PageHelpButton({ page, className }: { page: PageHelpId; classNam
   );
 }
 
+/** The page help for this route: the explicit id, else the one registered for the URL. */
+export function useRouteHelp(explicit?: PageHelpId): PageHelpId | undefined {
+  const { pathname } = useLocation();
+  return explicit ?? helpIdForPath(pathname);
+}
+
+/** The ⓘ for the current page — `help` overrides the route's own. Renders nothing without one. */
+export function RouteHelpButton({ help, className }: { help?: PageHelpId; className?: string }) {
+  const id = useRouteHelp(help);
+  return id ? <PageHelpButton className={className} page={id} /> : null;
+}
+
 /** A page title with its help button — for headers that render their own <h1>. */
 export function TitleWithHelp({
   help,
@@ -113,11 +126,12 @@ export function TitleWithHelp({
   className?: string;
   children: ReactNode;
 }) {
-  if (!help) return children;
+  const id = useRouteHelp(help);
+  if (!id) return children;
   return (
     <div className={clsx("flex min-w-0 items-center gap-1 [&>h1]:min-w-0", className)}>
       {children}
-      <PageHelpButton page={help} />
+      <PageHelpButton page={id} />
     </div>
   );
 }

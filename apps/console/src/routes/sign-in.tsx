@@ -17,6 +17,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
+import { authErrors } from "@/components/auth/field-errors";
 import { GOOGLE_CLIENT_ID, useGoogleOneTap } from "@/components/auth/google-one-tap";
 import { OtpField } from "@/components/auth/otp-field";
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
@@ -186,7 +187,10 @@ export default function SignInPage() {
       else setStep({ kind: "workspace", email: address, workspaces });
     } catch (e) {
       step$("email", "none", "failure");
-      setError(t(isNetworkFailure(e) ? "auth.error.network" : "auth.signIn.error.generic"));
+      // Shown on the email field (field-errors.ts): network, rate limit, an invalid address.
+      const m = authErrors(e, "signIn");
+      const key = m.fields.email ?? m.form ?? "auth.signIn.error.generic";
+      setError(t.dynamic(key, key));
     } finally {
       setBusy(null);
     }

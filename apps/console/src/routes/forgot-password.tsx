@@ -7,7 +7,7 @@ import { Link as RouterLink, useLocation } from "react-router";
 
 import { SignupShell } from "@/components/signup/signup-shell";
 import { useI18n } from "@/lib/i18n";
-import { isNetworkFailure } from "@/lib/network-error";
+import { authErrors } from "@/components/auth/field-errors";
 
 /*
  * /forgot-password (public, like /sign-in): email → `requestPasswordReset` in the console's UI
@@ -51,16 +51,19 @@ export default function ForgotPasswordPage() {
       { email: address, locale: locale === "ar" ? "ar" : "en" },
       {
         onSuccess: () => setSent(true),
-        onError: (err) =>
+        onError: (err) => {
+          // Server codes → the email field, in the person's language (field-errors.ts).
+          const m = authErrors(err, "forgot");
           setError(
             isApiError(err, "resource_exhausted")
               ? t("console.passwordReset.error.rateLimited")
-              : isApiError(err, "invalid_argument")
-                ? t("console.passwordReset.error.email")
-                : isNetworkFailure(err)
+              : m.fields.email
+                ? t.dynamic(m.fields.email, m.fields.email)
+                : m.form === "auth.error.network"
                   ? t("auth.error.network")
                   : t("console.passwordReset.error.generic"),
-          ),
+          );
+        },
       },
     );
   };

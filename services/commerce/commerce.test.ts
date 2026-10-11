@@ -551,8 +551,18 @@ describe("promo codes, instalments, returns, dunning", () => {
     expect(r1.stepsTaken).toBeGreaterThanOrEqual(1);
     const inv = await commerce.invoice({ id: o.invoiceId! }, { authData: W.family });
     expect(inv.status).toBe("overdue");
+    const steps = () =>
+      sql<{ n: string }>(
+        W,
+        `SELECT count(*)::text AS n FROM dunning_steps WHERE invoice_id = (SELECT id FROM invoices WHERE number = ?)`,
+        [inv.number],
+      ).then((r) => Number(r[0]!.n));
+    const taken = await steps();
+    expect(taken).toBeGreaterThanOrEqual(1);
+    // A replayed cron run (same day, same tenant) replays its result — no step taken twice.
     const r2 = await commerce.runDunning({ day });
-    expect(r2.stepsTaken).toBe(0);
+    expect(r2.stepsTaken).toBe(r1.stepsTaken);
+    expect(await steps()).toBe(taken);
   });
 });
 

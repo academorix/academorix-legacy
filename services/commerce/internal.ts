@@ -301,10 +301,11 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
  */
 export async function runDunningFor(tenantId: string, day: string): Promise<number> {
   const actor = systemActor(tenantId, "Dunning");
-  // A fresh key per run: each step is deduplicated by dunning_steps, each posting by its own key.
+  // Deterministic per day + tenant: a replayed cron run replays instead of re-running; each
+  // invoice's step is also deduplicated by dunning_steps, each posting by its own key.
   return writeOp(
     actor,
-    { op: "dunning", key: `dunning:${day}:${newPublicId("event")}`, request: { day } },
+    { op: "dunning", key: `dunning:${day}:${tenantId}`, request: { day } },
     async (tx: Tx) => {
       const { em } = tx;
       const s = await loadSettings(em);

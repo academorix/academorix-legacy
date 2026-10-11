@@ -22647,6 +22647,7 @@ export namespace tenancy {
             this.tenantTheme = this.tenantTheme.bind(this)
             this.updateBusinessEntity = this.updateBusinessEntity.bind(this)
             this.updateSeasonStatus = this.updateSeasonStatus.bind(this)
+            this.updateStaff = this.updateStaff.bind(this)
             this.upsertAgeRule = this.upsertAgeRule.bind(this)
             this.upsertBranch = this.upsertBranch.bind(this)
             this.upsertRegistrationWindow = this.upsertRegistrationWindow.bind(this)
@@ -23747,6 +23748,32 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/seasons/${encodeURIComponent(seasonId)}/status`, JSON.stringify(body), {headers})
             return await resp.json() as SeasonWire
+        }
+
+        /**
+         * `PUT /tenancy/staff/:staffId` — edit a staff member's name and title (owners / admins,
+         * `structure.edit`). The sign-in email stays the account's. Same values twice is a no-op;
+         * teams they coach get a fresh snapshot (`publishStaff`). Audited `staff.updated`.
+         */
+        public async updateStaff(staffId: string, params: {
+    idempotencyKey: string
+    name: string
+    title: string
+}): Promise<StaffWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                name:  params.name,
+                title: params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/staff/${encodeURIComponent(staffId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffWire
         }
 
         /**
@@ -25225,7 +25252,8 @@ export namespace src {
         clicked: number
         unsubscribed: number
         /**
-         * Phase 4 — always 0 until conversions ship.
+         * Signups and payments by someone this campaign reached, within CONVERSION_WINDOW_DAYS of
+         * the send (last touch: the latest send before the event wins, one count per event).
          */
         conversions: number
 

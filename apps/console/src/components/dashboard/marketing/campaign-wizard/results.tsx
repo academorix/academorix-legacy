@@ -1,5 +1,6 @@
 import { useCampaignResults } from "@academorix/api/react";
 import {
+  CONVERSION_WINDOW_DAYS,
   MARKETING_CHANNELS,
   type CampaignResults,
   type Id,
@@ -15,7 +16,8 @@ import { Metric, useChannelLabel, useFormatDateTime, useFormatNumber } from "../
 
 /*
  * Campaign results (2.1 Results, 5.1): sent, delivered, failed, opened, clicked, unsubscribed
- * and conversions (Phase 4 — always 0 for now), in total and per channel, plus the latest
+ * and conversions (signups / payments within CONVERSION_WINDOW_DAYS of a send, last touch), in
+ * total and per channel, plus the latest
  * recipient rows (names only). Refreshes every 30 s while the campaign is sending.
  */
 
@@ -64,7 +66,11 @@ export function CampaignResultsPanel({
         {MEASURES.map((m) => (
           <Metric
             key={m}
-            hint={m === "conversions" ? t("marketing.results.conversionsPhase4") : undefined}
+            hint={
+              m === "conversions"
+                ? t("marketing.results.conversionsHint", { days: CONVERSION_WINDOW_DAYS })
+                : undefined
+            }
             label={t(`marketing.results.${m}`)}
             value={n(r[m])}
           />

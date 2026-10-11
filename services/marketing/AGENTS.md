@@ -26,3 +26,4 @@
 | Audience filters                        | `audiences`, `campaigns.audience` | internal | ids and enums; a single send lists ≤ 10 user ids                    |
 | Automation content + enrolments (user id, state, due time) | `automations`, `automation_enrolments` | internal | user ids only; content is the academy's own words (allow-listed placeholders) |
 | Recipient first name, language, team    | —                       | pii      | read from people at send time to personalise, never stored                    |
+| Conversions (user id, campaign / send id, kind, source id, amount) | `campaign_conversions` | internal | signup (athlete id) or paid invoice (id + amount) within 14 days of a send, last touch; one row per source event; ids and amounts only, never names; shown only as counts in results |

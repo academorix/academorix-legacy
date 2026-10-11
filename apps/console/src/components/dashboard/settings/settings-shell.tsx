@@ -8,14 +8,14 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
-import { pathEnabled } from "@/lib/modules";
+import { useCanOpen } from "@/lib/access";
 import { useI18n, useLabel, useT } from "@/lib/i18n";
 
 import { useMediaQuery } from "../crud/use-media-query";
 import { initialsOf } from "../labels";
 import { TitleWithHelp } from "../help/page-help";
 import { InitialsAvatar, FormSkeleton } from "../ui";
-import { SETTINGS_ITEMS, settingsItemAllowed, type SettingsItem } from "./registry";
+import { SETTINGS_ITEMS, type SettingsItem } from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
 import { EnumCombobox } from "../pickers";
 import { FRAMEWORK_PAGES, searchSettings } from "./framework/model";
@@ -120,11 +120,10 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
   const { t, locale } = useI18n();
   const label = useLabel();
   const showTenant = tenantAccess.data?.can ?? false;
-  const role = me?.consoleRole ?? null;
-  // Items of a module switched off here, or owner-only ones for other roles, aren't listed.
-  const visible = SETTINGS_ITEMS.filter(
-    (i) => pathEnabled(`/settings/${i.id}`) && settingsItemAllowed(i, role),
-  );
+  const canOpen = useCanOpen();
+  // Sections of a module switched off here, or whose reads need a permission the person
+  // lacks (the shared map in @academorix/iam's CONSOLE_AREAS), aren't listed.
+  const visible = SETTINGS_ITEMS.filter((i) => canOpen(`/settings/${i.id}`));
   const tenantItems = visible.filter((i) => i.level === "tenant" && matches(i, q, label));
   const scopeItems = visible.filter((i) => i.level === "scope" && matches(i, q, label));
   const branchCount = structure?.organizations.reduce((n, o) => n + o.branches.length, 0) ?? 0;

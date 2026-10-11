@@ -286,13 +286,7 @@ export default function Settings() {
             </View>
           </>
         }
-        onApplied={{
-          "appearance.locale": (v) => {
-            const next = languages.find((l) => l.code === v);
-            if (next) setLocale(next.code);
-          },
-          "appearance.digits": (v) => setDigits(v === "arab" ? "arab" : "latn"),
-        }}
+        // Language and digits reach the device through PreferencesSync once the save lands.
       />
 
       {/* Help & support (spec 046, 6.1). */}

@@ -185,6 +185,31 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
         consent: "We need your permission to email you about the waitlist.",
       },
     },
+    beta: {
+      role: "You are",
+      roles: [
+        { id: "parent", label: "A guardian or family member" },
+        { id: "athlete", label: "An athlete" },
+        { id: "coach", label: "A coach" },
+        { id: "staff", label: "Academy staff" },
+        { id: "other", label: "Someone else" },
+      ],
+      platforms: "Your phone",
+      platformOptions: [
+        { id: "ios", label: "iPhone (TestFlight)" },
+        { id: "android", label: "Android (Google Play testing)" },
+      ],
+      consent: "Academorix may email me the beta invitation and ask for feedback on the app.",
+      submit: "Join the beta",
+      successTitle: "You're on the beta list, {name}",
+      successBody:
+        "We'll send the invitation to {email} for {picked}. Open it on your phone to install the app.",
+      errors: {
+        role: "Choose who you are.",
+        platforms: "Choose iPhone, Android or both.",
+        consent: "We need your permission to email you the beta invitation.",
+      },
+    },
     dpa: {
       formLabel: "Request the data processing agreement",
       organisation: "Organisation",
@@ -227,10 +252,12 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     store: {
       appStoreLine: "Download on the",
       appStore: "App Store",
-      appStoreLabel: "Download on the App Store (coming soon)",
+      appStoreLabel: "Download on the App Store",
       playLine: "Get it on",
       googlePlay: "Google Play",
-      playLabel: "Get it on Google Play (coming soon)",
+      playLabel: "Get it on Google Play",
+      appStoreBetaLabel: "App Store: join the iPhone beta",
+      playBetaLabel: "Google Play: join the Android beta",
     },
     pricing: {
       perMonth: "/ month",
@@ -421,8 +448,8 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
         "Illustration: {child}'s training moves through {stages}; a card confirms {child} was collected by {by} at {time}, {method}.",
       collected: "{child} is collected",
       residencyDiagram:
-        "Diagram: inside the UAE hosting region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never leave the region.",
-      customersRegion: "Hosting region: UAE",
+        "Diagram: inside the EU hosting region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never leave the region.",
+      customersRegion: "Hosting region: EU (Ireland)",
       noPersonalData: "No names, photos or medical notes",
       livePickup: "Live pickup",
       pickedUpBy: "By {by} at {time}",

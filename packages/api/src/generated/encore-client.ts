@@ -2349,7 +2349,11 @@ export namespace commerce {
         reason: string
         note: string
         status: string
-        requestedByUserId: string
+        /**
+         * Null when `requestedBy` is `provider` (refunded in Stripe directly).
+         */
+        requestedByUserId: string | null
+
         requestedBy: string
         requestedAt: string
         decidedByUserId: string | null
@@ -11215,6 +11219,8 @@ export namespace marketing {
         at: string
     }
 
+    export type LeadKind = "demo" | "waitlist" | "dpa" | "beta"
+
     export interface MyConsentInputWire {
         channel: string
         value: string
@@ -11376,6 +11382,34 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface WebsiteLeadField {
+        name: string
+        value: string
+    }
+
+    export interface WebsiteLeadRequest {
+        kind: LeadKind
+        /**
+         * The landing's reference for this submission; a repeated POST with it is a no-op.
+         */
+        ref: string
+
+        email: string
+        fields: WebsiteLeadField[]
+        /**
+         * Honeypot: humans never fill it. A filled one is accepted and dropped.
+         */
+        website?: string
+    }
+
+    export interface WebsiteLeadResponse {
+        ok: true
+        /**
+         * Whether the team inbox already has it (otherwise it is queued for retry).
+         */
+        delivered: boolean
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -11405,6 +11439,7 @@ export namespace marketing {
             this.scheduleCampaign = this.scheduleCampaign.bind(this)
             this.setAutomationStatus = this.setAutomationStatus.bind(this)
             this.setMyMarketingConsent = this.setMyMarketingConsent.bind(this)
+            this.submitWebsiteLead = this.submitWebsiteLead.bind(this)
             this.testSendCampaign = this.testSendCampaign.bind(this)
             this.unsubscribe = this.unsubscribe.bind(this)
             this.updateAudience = this.updateAudience.bind(this)
@@ -11806,6 +11841,17 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/me/marketing-consent`, JSON.stringify(body), {headers})
             return await resp.json() as MyConsentWire
+        }
+
+        /**
+         * `POST /public/marketing/website-leads` — PUBLIC (no sign-in by design): the landing's fallback
+         * when its own email delivery fails. Validated at the boundary, rate-limited per IP and overall,
+         * honeypot-guarded, idempotent on `ref`.
+         */
+        public async submitWebsiteLead(params: WebsiteLeadRequest): Promise<WebsiteLeadResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/public/marketing/website-leads`, JSON.stringify(params))
+            return await resp.json() as WebsiteLeadResponse
         }
 
         /**
@@ -22673,6 +22719,7 @@ export namespace tenancy {
             this.tenantTheme = this.tenantTheme.bind(this)
             this.updateBusinessEntity = this.updateBusinessEntity.bind(this)
             this.updateSeasonStatus = this.updateSeasonStatus.bind(this)
+            this.updateStaff = this.updateStaff.bind(this)
             this.upsertAgeRule = this.upsertAgeRule.bind(this)
             this.upsertBranch = this.upsertBranch.bind(this)
             this.upsertRegistrationWindow = this.upsertRegistrationWindow.bind(this)
@@ -23773,6 +23820,32 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/seasons/${encodeURIComponent(seasonId)}/status`, JSON.stringify(body), {headers})
             return await resp.json() as SeasonWire
+        }
+
+        /**
+         * `PUT /tenancy/staff/:staffId` — edit a staff member's name and title (owners / admins,
+         * `structure.edit`). The sign-in email stays the account's. Same values twice is a no-op;
+         * teams they coach get a fresh snapshot (`publishStaff`). Audited `staff.updated`.
+         */
+        public async updateStaff(staffId: string, params: {
+    idempotencyKey: string
+    name: string
+    title: string
+}): Promise<StaffWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                name:  params.name,
+                title: params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/staff/${encodeURIComponent(staffId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffWire
         }
 
         /**
@@ -25251,7 +25324,8 @@ export namespace src {
         clicked: number
         unsubscribed: number
         /**
-         * Phase 4 — always 0 until conversions ship.
+         * Signups and payments by someone this campaign reached, within CONVERSION_WINDOW_DAYS of
+         * the send (last touch: the latest send before the event wins, one count per event).
          */
         conversions: number
 

@@ -7,6 +7,8 @@ import { applyNativeTheme } from "@academorix/theming/native";
 import * as SecureStore from "expo-secure-store";
 import { Uniwind } from "uniwind";
 
+import { reportError } from "./error-reporting";
+
 import {
   computeMobileTheme,
   readStoredAppearance,
@@ -44,10 +46,7 @@ let current: ThemeOutput | null = null;
 /** The output currently applied (the runtime compares hashes). */
 export const appliedTheme = () => current;
 
-/**
- * Apply an output; on failure keep the previous theme and report token NAMES only (6.5).
- * INTEGRATION(error-tracker): the app has no crash/error tracker yet; this warns instead.
- */
+/** Apply an output; on failure keep the previous theme and report token NAMES only (6.5). */
 export function applyAppTheme(output: ThemeOutput): boolean {
   try {
     applyNativeTheme(
@@ -67,7 +66,7 @@ export function applyAppTheme(output: ThemeOutput): boolean {
     return true;
   } catch (e) {
     const tokens = e instanceof RuntimeApplyError ? e.tokens : ["unknown"];
-    console.warn(`[theme] apply failed; keeping the previous theme (${tokens.join(", ")})`);
+    reportError(e, { area: "theme.apply", tokens: tokens.join(",") });
     return false;
   }
 }

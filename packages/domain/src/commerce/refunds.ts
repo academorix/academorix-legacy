@@ -34,7 +34,8 @@ export const REFUND_REASONS: readonly { code: RefundReason; label: string }[] = 
   { code: "other", label: "Other" },
 ];
 
-export type RefundStatus = "pending_approval" | "processed" | "rejected";
+/** `failed`: Stripe could not return a processed card refund (the ledger posting is reversed). */
+export type RefundStatus = "pending_approval" | "processed" | "rejected" | "failed";
 
 export interface Refund {
   id: RefundId;
@@ -48,8 +49,8 @@ export interface Refund {
   note: string;
   status: RefundStatus;
   requestedByUserId: Id<"user">;
-  /** A family asked (always needs approval) vs staff issued. */
-  requestedBy: "family" | "staff";
+  /** A family asked (always needs approval) vs staff issued; `provider`: refunded in Stripe directly. */
+  requestedBy: "family" | "staff" | "provider";
   requestedAt: Iso;
   decidedByUserId: Id<"user"> | null;
   decidedAt: Iso | null;
@@ -61,13 +62,13 @@ export interface Refund {
 /** Default: refunds above AED/SAR 500.00 need a second person's approval. */
 export const DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR = 50_000;
 
-/** What can still be refunded: paid minus every refund that isn't rejected. */
+/** What can still be refunded: paid minus every refund that isn't rejected or failed. */
 export function refundableMinor(
   paidMinor: number,
   refunds: readonly Pick<Refund, "status" | "amount">[],
 ): number {
   const committed = refunds
-    .filter((r) => r.status !== "rejected")
+    .filter((r) => r.status !== "rejected" && r.status !== "failed")
     .reduce((s, r) => s + r.amount.amountMinor, 0);
   return Math.max(0, paidMinor - committed);
 }

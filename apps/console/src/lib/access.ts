@@ -1,28 +1,73 @@
-import { consoleAreaFor, consoleRoleCanOpen, isTeamScopedConsoleRole } from "@academorix/iam";
-import { useCallback } from "react";
+import {
+  canOpenConsolePath,
+  consoleAreaFor,
+  fromDomainRole,
+  isTeamScopedConsoleRole,
+  resolvePermissions,
+  roleMayHave,
+  type AcademorixGrant,
+  type AcademorixPermission,
+} from "@academorix/iam";
+import { useTenancyContext } from "@academorix/tenancy";
+import { useCallback, useMemo } from "react";
 
 import { useConsoleSession } from "./console-session";
 import { pathEnabled } from "./modules";
 
 /*
- * Which console areas the signed-in role may open (nav, ⌘K and the route gate) — a UI
- * mirror of `@academorix/iam`'s console areas; the server still answers every read.
+ * What the signed-in person may open (nav, settings menu, ⌘K and the route gate) — a UI
+ * mirror of `@academorix/iam`'s console areas (CONSOLE_AREAS: path → the permissions its
+ * reads need). Decided from the server's answers: the console role on each granted path of
+ * the tenancy snapshot, at the active scope. The server still answers every read.
  */
 
+/** The session's grants as iam grants (the console role on each granted path). */
+export function consoleGrants(model: {
+  consoleRole: string | null;
+  grantedPaths: readonly string[];
+}): AcademorixGrant[] {
+  const role = model.consoleRole ? fromDomainRole(model.consoleRole) : null;
+  return role
+    ? model.grantedPaths.map((path, i) => ({ id: `g${i}`, subjectId: "me", role, scopePath: path }))
+    : [];
+}
+
 /**
- * `(path) => boolean` for the session's console role AND the build's module flags: a module
+ * `(permission) => boolean`: held on a grant covering the active scope ("All": any grant),
+ * conditions allowed (a coach's own-teams permissions count). Before the tenancy snapshot
+ * loads, the session role's bundle answers.
+ */
+export function useHolds(): (permission: AcademorixPermission) => boolean {
+  const { model, activeScope } = useTenancyContext();
+  const role = useConsoleSession().me?.consoleRole ?? null;
+  const path = activeScope?.path ?? null;
+  const resolved = useMemo(
+    () => (model ? resolvePermissions(consoleGrants(model), path, { subjectId: "me" }) : null),
+    [model, path],
+  );
+  return useCallback(
+    (p: AcademorixPermission) => (resolved ? resolved.mayHave(p) : roleMayHave(role, p)),
+    [resolved, role],
+  );
+}
+
+/**
+ * `(path) => boolean` for the person's permissions AND the build's module flags: a module
  * that is off in this environment is not listed in the nav or ⌘K (the route gate shows its
  * "Coming soon" page for a typed link).
  */
 export function useCanOpen(): (path: string) => boolean {
-  const role = useConsoleSession().me?.consoleRole ?? null;
-  return useCallback((path: string) => pathEnabled(path) && consoleRoleCanOpen(role, path), [role]);
+  const holds = useHolds();
+  return useCallback(
+    (path: string) => pathEnabled(path) && canOpenConsolePath(holds, path),
+    [holds],
+  );
 }
 
-/** `(path) => boolean` for the role alone (the route gate tells "no access" from "coming soon"). */
+/** `(path) => boolean` for the permissions alone (the route gate tells "no access" from "coming soon"). */
 export function useRoleCanOpen(): (path: string) => boolean {
-  const role = useConsoleSession().me?.consoleRole ?? null;
-  return useCallback((path: string) => consoleRoleCanOpen(role, path), [role]);
+  const holds = useHolds();
+  return useCallback((path: string) => canOpenConsolePath(holds, path), [holds]);
 }
 
 /** True for a coach: the console shows their teams only. */

@@ -17,6 +17,7 @@ import { Outlet, useNavigate, useParams } from "react-router";
 import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 
+import { useAllowed } from "../athletes/use-allowed";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -264,6 +265,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
   const navigate = useNavigate();
   const { list, incident: i } = useIncidentFromList(id);
   const advance = useAdvanceRtp();
+  const canManage = useAllowed("rtp-clearances", "create");
 
   if (list.isError)
     return (
@@ -329,7 +331,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
         </>
       }
       primary={
-        rtp && !rtp.status.cleared
+        canManage && rtp && !rtp.status.cleared
           ? {
               label: t("console.care.safety.incidents.advanceStage"),
               icon: <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />,
@@ -340,7 +342,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
           : undefined
       }
       secondary={
-        needsClearance && moduleOn("medicalRecords")
+        canManage && needsClearance && moduleOn("medicalRecords")
           ? [
               {
                 label: t("console.care.safety.incidents.recordClearance"),

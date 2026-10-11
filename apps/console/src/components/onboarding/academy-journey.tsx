@@ -1,6 +1,7 @@
-import type { Answers } from "@academorix/api";
+import type { Answers, FileRef } from "@academorix/api";
 import { isApiError } from "@academorix/api";
 import {
+  useLogoUrl,
   useAcademyPlan,
   useAdminSeasons,
   useAdminSports,
@@ -20,6 +21,7 @@ import {
   type UseJourney,
 } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
+import { EMPTY_TENANT_THEME, validateTenantTheme } from "@academorix/theming";
 import {
   ATHLETE_BANDS,
   BUSINESS_TYPES,
@@ -58,10 +60,13 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { useI18n } from "@/lib/i18n";
+import { THEME_DEFS } from "@/lib/theme-defs";
 
+import { BRAND_SWATCHES } from "./brand-swatches";
 import { Celebration } from "./celebration";
-import { BRANDING_SETTINGS_KEY } from "./integrations";
+import { BRANDING_SETTINGS_KEY, useSaveAcademyTheme } from "./integrations";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
 import { StepShell } from "./wizard-frame";
 
@@ -364,8 +369,8 @@ function SportsStep({ ctx }: { ctx: StepContext }) {
 
 // --- branding ---------------------------------------------------------------------------------
 
-const BRAND_SWATCHES = ["#0E7C66", "#1D4ED8", "#7C3AED", "#DC2626", "#EA580C", "#0F172A"];
 const HEX = /^#[0-9A-Fa-f]{6}$/;
+const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 /** WCAG relative luminance contrast of white text on `hex`. */
 function whiteContrast(hex: string): number {
@@ -384,8 +389,19 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
     str(ctx.answers, "brandColor") ?? stored ?? BRAND_SWATCHES[0]!,
   );
   const valid = HEX.test(color);
+  // The same check PATCH /tenancy/theme runs: a primary that reads as danger / warning is refused.
+  const refused = valid
+    ? validateTenantTheme(
+        { ...EMPTY_TENANT_THEME, logo: { ...EMPTY_TENANT_THEME.logo }, primary: color },
+        THEME_DEFS,
+      ).filter((f) => f.severity === "error")
+    : [];
   const contrast = valid ? whiteContrast(color) : 0;
   const academyName = useAdminStructure().data?.tenant.name ?? "";
+  const saveTheme = useSaveAcademyTheme();
+  const [logo, setLogo] = useState<FileRef | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const logoUrl = useLogoUrl(logo?.id);
 
   function pick(c: string) {
     setColor(c);
@@ -394,17 +410,26 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
-      canContinue={valid}
+      canContinue={valid && refused.length === 0 && !uploading}
       illustration="onboarding"
       subtitle={t("console.onb.branding.subtitle")}
       title={t("console.onb.branding.title")}
       onContinue={async () => {
+        const brandColor = color.toUpperCase();
         await save.mutateAsync({
           key: BRANDING_SETTINGS_KEY,
-          values: { brandColor: color.toUpperCase() },
+          values: { brandColor },
           idempotencyKey: ctx.writeKey("brand"),
         });
-        await ctx.complete({ brandColor: color.toUpperCase() });
+        // The academy theme the console, app and emails render (spec 043).
+        await saveTheme(
+          (cur) => ({
+            primary: brandColor,
+            ...(logo ? { logo: { ...cur.logo, light: logo.id } } : {}),
+          }),
+          ctx.writeKey("theme"),
+        );
+        await ctx.complete({ brandColor, logo: logo?.id ?? null });
       }}
     >
       <div className="grid gap-5 sm:grid-cols-2">
@@ -435,14 +460,29 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
             <Input dir="ltr" placeholder="#0E7C66" />
             <FieldError>{t("console.onb.branding.hexInvalid")}</FieldError>
           </TextField>
-          {valid && contrast < 4.5 ? (
+          {refused.map((f) => (
+            <p key={f.code} className="type-small text-danger" role="alert">
+              {t.dynamic(`theming.finding.${f.code}`, f.code, {
+                colour: f.expected ? t.dynamic(`theming.semantic.${f.expected}`, f.expected) : "",
+                mode: "",
+              })}
+            </p>
+          ))}
+          {valid && refused.length === 0 && contrast < 4.5 ? (
             <p className="type-small text-warning" role="status">
               {t("console.onb.branding.contrast")}
             </p>
           ) : null}
-          <div className="rounded-md border border-dashed border-separator p-3">
-            <p className="text-sm font-medium">{t("console.onb.branding.logo")}</p>
-            <p className="type-small text-muted">{t("console.onb.branding.logoSoon")}</p>
+          <div className="space-y-1">
+            <FileDropzone
+              accept={LOGO_TYPES}
+              label={t("console.onb.branding.logo")}
+              purpose="brand_logo"
+              value={logo}
+              onBusyChange={setUploading}
+              onChange={setLogo}
+            />
+            <p className="type-small text-muted">{t("console.onb.branding.logoHint")}</p>
           </div>
         </div>
         {/* Live preview (043's renderer replaces this with the computed theme). */}
@@ -455,7 +495,15 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
               className="flex items-center gap-2 px-3 py-2"
               style={valid ? { backgroundColor: color } : undefined}
             >
-              <span className="size-5 rounded-full bg-white/90" />
+              {logoUrl ? (
+                <img
+                  alt=""
+                  className="size-5 rounded-sm bg-white/90 object-contain"
+                  src={logoUrl}
+                />
+              ) : (
+                <span className="size-5 rounded-full bg-white/90" />
+              )}
               <span
                 className={clsx(
                   "truncate text-sm font-semibold",

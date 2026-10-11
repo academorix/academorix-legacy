@@ -33,7 +33,8 @@ export interface RefundChangedV1 {
   version: 1;
   dedupeKey: string;
   tenantId: string;
-  kind: "requested" | "processed" | "rejected";
+  /** `failed`: Stripe could not return a processed card refund; the ledger posting is reversed. */
+  kind: "requested" | "processed" | "rejected" | "failed";
   refundId: string;
   orderId: string | null;
   invoiceId: string | null;

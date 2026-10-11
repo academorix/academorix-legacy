@@ -259,11 +259,29 @@ export const STRINGS: Record<string, string> = {
   "Our first academies shape what we build next.": "أكاديمياتنا الأولى تحدّد ما نبنيه بعد ذلك.",
   "Work on software that keeps children's sport safe and well run.":
     "اعمل على برنامج يحافظ على رياضة الأطفال آمنة وحسنة الإدارة.",
-  "We'll list open roles here. We care about craft, accessibility and getting the details right for families.":
-    "سننشر الوظائف المتاحة هنا. نهتم بالإتقان وسهولة الوصول وإتقان التفاصيل من أجل العائلات.",
-  "No open roles listed yet": "لا توجد وظائف متاحة بعد",
-  "Roles will be published here with a clear description, location and salary range.":
-    "ستُنشر الوظائف هنا مع وصف واضح والموقع ونطاق الراتب.",
+  "We care about craft, accessibility and getting the details right for families.":
+    "نهتم بالإتقان وسهولة الوصول وإتقان التفاصيل من أجل العائلات.",
+  "Want to work with us?": "هل تودّ العمل معنا؟",
+  "Every role we open is posted here with its description, location and salary range. Until one fits, tell us about yourself through the contact page — we read every message.":
+    "ننشر هنا كل وظيفة نفتحها مع وصفها وموقعها ونطاق راتبها. وإلى أن تجد ما يناسبك، عرّفنا بنفسك عبر صفحة التواصل — فنحن نقرأ كل رسالة.",
+  "Get the app": "احصل على التطبيق",
+  "Get the Academorix app": "احصل على تطبيق Academorix",
+  "The Academorix app for families, athletes and coaches on iPhone and Android. Join the beta through TestFlight or Google Play testing.":
+    "تطبيق Academorix للعائلات والرياضيين والمدربين على iPhone وAndroid. انضم إلى النسخة التجريبية عبر TestFlight أو اختبار Google Play.",
+  "Your academy in your pocket": "أكاديميتك في جيبك",
+  pocket: "جيبك",
+  "Schedules, attendance, progress and messages from your academy, on iPhone and Android. The app is free for families and athletes; your academy invites you.":
+    "الجداول والحضور والتقدّم والرسائل من أكاديميتك، على iPhone وAndroid. التطبيق مجاني للعائلات والرياضيين، وأكاديميتك هي من ترسل إليك الدعوة.",
+  Beta: "النسخة التجريبية",
+  "Join the app beta": "انضم إلى النسخة التجريبية من التطبيق",
+  beta: "التجريبية",
+  "We're testing the app with our first academies. Join the beta and we'll email you an invitation: TestFlight on iPhone, Google Play testing on Android.":
+    "نختبر التطبيق مع أولى أكاديمياتنا. انضم إلى النسخة التجريبية وسنرسل إليك دعوة بالبريد الإلكتروني: عبر TestFlight على iPhone، وعبر اختبار Google Play على Android.",
+  "Free for families and athletes": "مجاني للعائلات والرياضيين",
+  "Sign in with the account your academy invited you with":
+    "سجّل الدخول بالحساب الذي دعتك به أكاديميتك",
+  "Tell us what works and what doesn't — we read every report":
+    "أخبرنا بما ينجح وما لا ينجح — فنحن نقرأ كل بلاغ",
   "Talk to sales, get help, or find out how safeguarding concerns are handled.":
     "تحدّث إلى المبيعات، أو احصل على المساعدة، أو اعرف كيف تُعالَج مخاوف الحماية.",
   "Talk to us": "تحدّث إلينا",

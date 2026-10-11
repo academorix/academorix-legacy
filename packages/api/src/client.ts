@@ -887,7 +887,7 @@ export interface PlacementEligibility {
 export interface AthleteEligibility {
   /** Worst across active placements; null when not placed. */
   status: EligibilityStatus | null;
-  /** Placeholder until Medical & Clearance (M11). */
+  /** From medical's `medical-status-changed` (people keeps it on the athlete). */
   medicalClearance: MedicalClearance;
   placements: readonly PlacementEligibility[];
 }

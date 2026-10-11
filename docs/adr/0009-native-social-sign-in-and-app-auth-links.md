@@ -1,4 +1,4 @@
-# 0008 — Native social sign-in, native passkey sign-in and app magic links
+# 0009 — Native social sign-in, native passkey sign-in and app magic links
 
 - Status: Proposed
 - Date: 2026-10-11

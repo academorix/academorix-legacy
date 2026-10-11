@@ -19,18 +19,22 @@ export function standardRowActions<T>(
     t: ReturnType<typeof useT>;
     /** Module for duplicate/archive when it differs from the resource's. */
     module?: ModuleId;
+    /** The caller can't write: keep only "View". */
+    readOnly?: boolean;
   },
 ): RowAction<T>[] {
   const m = opts.module ?? resource.module;
   const remove = resource.remove;
+  const view: RowAction<T> = {
+    id: "view",
+    label: opts.t("console.row.view"),
+    icon: <Eye aria-hidden className="size-4" />,
+    onAction: opts.onView,
+    availableIn: m,
+  };
+  if (opts.readOnly) return [view];
   return [
-    {
-      id: "view",
-      label: opts.t("console.row.view"),
-      icon: <Eye aria-hidden className="size-4" />,
-      onAction: opts.onView,
-      availableIn: m,
-    },
+    view,
     {
       id: "edit",
       label: opts.t("console.row.edit"),

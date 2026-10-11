@@ -43,6 +43,7 @@ export const UPLOAD_PURPOSES = [
   "commerce_attachment",
   "expense_receipt",
   "finance_document",
+  "brand_logo",
   "activity_attachment",
   "staff_document",
 ] as const;

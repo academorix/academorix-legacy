@@ -86,8 +86,8 @@ const SECURITY_ROUTES = {
 } as const;
 
 // Mode and colour preset go through 043's theme runtime (`useAppTheme().setAppearance`: device
-// store + `PATCH /identity/me/appearance`). INTEGRATION(049): user-scope settings keys
-// (`appearance.locale`, `appearance.digits`, `appearance.mode`, `appearance.preset`).
+// store + `PATCH /identity/me/appearance`). Language and digits are set on the device here and
+// saved to the member's settings (`appearance.locale` / `.digits`) by `PreferencesSync`.
 
 export default function OnboardingScreen() {
   const { journey: param } = useLocalSearchParams<{ journey?: string }>();

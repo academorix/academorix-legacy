@@ -1,14 +1,17 @@
+import { useLogoUrl } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { ScopeChip } from "@academorix/tenancy/native";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
+import { useUniwind } from "uniwind";
 
 import { NotificationBell } from "@/components/notifications/bell";
 import { ProfileButton } from "@/components/tab-stack";
 import { Title, useEnergy } from "@/components/ui/typography";
 import { PERSONAS } from "@/lib/persona";
 import { useSignedIn } from "@/lib/session";
+import { useAppTheme } from "@/lib/theme-runtime";
 
 import { Crest } from "./crest";
 import { SpeedBar } from "./speed-bar";
@@ -31,7 +34,11 @@ export function AcademyHeader({ title, subtitle }: { title: string; subtitle?: s
   const membership = me.memberships.find((m) => m.tenant.id === me.activeTenantId);
   const name = branding?.name ?? membership?.tenant.name ?? "Your academy";
   const color = branding?.color ?? membership?.tenant.brandColor ?? "#2D2F29";
-  const logoUrl = branding?.logoUrl ?? membership?.tenant.logoUrl ?? null;
+  // The academy theme's logo for the current mode (spec 043), else the legacy profile logo.
+  const { output } = useAppTheme();
+  const { theme } = useUniwind();
+  const themeLogo = useLogoUrl(theme === "dark" ? output.logo.dark : output.logo.light);
+  const logoUrl = themeLogo ?? branding?.logoUrl ?? membership?.tenant.logoUrl ?? null;
   const personaLabel = t(PERSONAS[persona].labelKey);
 
   const lockup = (

@@ -41,7 +41,9 @@ import { bindFormatLocale } from "@/lib/format";
 
 /*
  * Mobile i18n. The language and digits choice live in SecureStore (read synchronously, like
- * the appearance), so the first frame is already in the right language.
+ * the appearance), so the first frame is already in the right language. Signed in, they are the
+ * member's settings `appearance.locale` / `.digits` on the server: `PreferencesSync`
+ * (lib/preferences-sync.tsx) keeps the two in step, so a new device inherits them.
  *
  * React Native fixes the layout direction when the JS bundle starts (`I18nManager.isRTL`).
  * - Start-up: `applyStoredDirection()` runs before the first render. If the native direction

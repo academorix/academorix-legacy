@@ -1,7 +1,7 @@
 import type { AdminStaffRow } from "@academorix/api";
 import { sport } from "@academorix/domain";
 import { Button } from "@heroui/react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router";
 
 import {
@@ -15,6 +15,7 @@ import { useConsoleList, type StaffRecord } from "./refine";
 import { COACH_TITLES, initialsOf } from "./labels";
 import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
+import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/lib/i18n";
 import { useStaffLabels } from "./staff/staff-labels";
 import { InitialsAvatar } from "./ui";
@@ -138,10 +139,15 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
     list: { ...list, data },
   });
   const navigate = useNavigate();
+  // `?open=<staff id>` (record links, ⌘K, QR codes) opens that person's 360 profile.
+  const [, , requested] = useOpenRecord(staff.rows, (r) => r.staff.id);
   const cols = useMemo(() => columns(t, l), [t, l]);
   const titles = [...new Set((staff.rows ?? []).map((r) => r.staff.title))];
   const sports = [...new Set((staff.rows ?? []).flatMap((r) => r.staff.sports))];
   const open = (r: AdminStaffRow) => void navigate(`${base}/${r.staff.id}`);
+  useEffect(() => {
+    if (requested) void navigate(`${base}/${requested.staff.id}`, { replace: true });
+  }, [requested, base, navigate]);
 
   return (
     <div className="space-y-6">
@@ -196,6 +202,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
             match: (r, v) => r.staff.sports.some((k) => k === v),
           },
         ]}
+        displayId={(r) => r.staff.id}
         getRowId={(r) => r.staff.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={staff}

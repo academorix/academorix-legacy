@@ -17,7 +17,9 @@
       "https://academorix.com",
       "https://staging.academorix.com",
       "https://academorix.app",
-      "https://*.academorix.app"
+      "https://*.academorix.app",
+      "https://*.console.academorix.com",
+      "https://*.staging.console.academorix.com"
     ]
   }
 }

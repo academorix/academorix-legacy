@@ -103,8 +103,10 @@ import type { ArchiveApi } from "./archive";
 import type { HouseholdsApi } from "./households";
 import type { SettingsApi } from "./settings";
 import type { SettingsFrameworkApi } from "./settings-fw";
+import type { AcademyAdminApi } from "./academy-admin";
 import type { TenancyApi } from "./tenancy";
 import type { FacilitiesApi } from "./facilities";
+import type { ActivityApi } from "./activity";
 import type { AssistantApi } from "./assistant";
 import type { SupportApi } from "./support";
 import type { PersonLinksApi } from "./person-links";
@@ -277,6 +279,7 @@ export interface AcademorixClient
     TenancyApi,
     SettingsApi,
     SettingsFrameworkApi,
+    AcademyAdminApi,
     ArchiveApi,
     HouseholdsApi,
     SafetyApi,
@@ -303,6 +306,7 @@ export interface AcademorixClient
     SharesApi,
     ConsolePagesApi,
     AssistantApi,
+    ActivityApi,
     SupportApi,
     AccessApi,
     SignupApi,

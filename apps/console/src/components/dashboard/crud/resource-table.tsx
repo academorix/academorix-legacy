@@ -1,5 +1,17 @@
+import { useLoadRecordRefs, useRecordByDisplayId } from "@academorix/api/react";
+import { parseDisplayId } from "@academorix/domain";
+
+import { notify } from "@/components/platform/notify";
+import { DisplayId } from "@/components/platform/records/display-id";
 import { useT } from "@/lib/i18n";
-import { ArrowDownToLine, Ellipsis, LayoutColumns3, LayoutRows3, Bars } from "@gravity-ui/icons";
+import {
+  ArrowDownToLine,
+  Ellipsis,
+  Funnel,
+  LayoutColumns3,
+  LayoutRows3,
+  Bars,
+} from "@gravity-ui/icons";
 import {
   Button,
   Card,
@@ -20,13 +32,14 @@ import { availableIn } from "../nav";
 import { EmptyState as PlatformEmptyState } from "@/components/platform/empty-state";
 import { type PictogramName } from "../pictogram";
 import { type SpotName } from "../spot-illustration";
+import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote } from "../ui";
 import { BulkActionBar } from "./bulk-action-bar";
 import { ConfirmDialog } from "./confirm-dialog";
-import { downloadCsv, toCsv } from "./csv";
+import { downloadCsv, toCsv, withDisplayIdColumn } from "./csv";
 import type { BulkAction, ConfirmSpec, ResourceColumn, ResourceFilter, RowAction } from "./types";
 import type { Resource } from "./use-resource";
-import { useIsDesktopTable } from "./use-media-query";
+import { useIsDesktopTable, useMediaQuery } from "./use-media-query";
 
 type Direction = "ascending" | "descending";
 type Cell = string | number | null | undefined;
@@ -58,6 +71,12 @@ export interface ResourceTableProps<T extends object> {
   initialSort?: { column: string; direction: Direction };
   pageSize?: number;
   selectable?: boolean;
+  /**
+   * The record's public id when rows are records with a display id (ATH-000123): adds an ID
+   * column with Copy ID, finds a row by its display id typed into search, and exports the ID
+   * column (the athlete import reads it back).
+   */
+  displayId?: (row: T) => string | null;
 }
 
 const compare = (a: Cell, b: Cell) => {
@@ -87,7 +106,7 @@ function bidi(node: ReactNode): ReactNode {
 
 export function ResourceTable<T extends object>({
   resource,
-  columns,
+  columns: baseColumns,
   getRowId,
   ariaLabel,
   searchPlaceholder,
@@ -101,13 +120,38 @@ export function ResourceTable<T extends object>({
   initialSort,
   pageSize = 25,
   selectable = true,
+  displayId,
 }: ResourceTableProps<T>) {
   const t = useT();
   const desktop = useIsDesktopTable();
+  const phone = useMediaQuery("(max-width: 639px)");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const { query, rows } = resource;
+  const loadRefs = useLoadRecordRefs();
+
+  // The ID column sits right after the primary one.
+  const columns = useMemo<readonly ResourceColumn<T>[]>(() => {
+    if (!displayId) return baseColumns;
+    const idColumn: ResourceColumn<T> = {
+      id: "__displayId",
+      header: t("console.records.idColumn"),
+      cell: (row) => {
+        const publicId = displayId(row);
+        return publicId ? <DisplayId publicId={publicId} /> : "—";
+      },
+      card: "field",
+      csv: false,
+      minWidth: 180,
+    };
+    const at = baseColumns.findIndex((c) => c.isPrimary) + 1;
+    return [...baseColumns.slice(0, at), idColumn, ...baseColumns.slice(at)];
+  }, [baseColumns, displayId, t]);
 
   const [text, setText] = useState("");
   const q = useDebounced(text.trim().toLowerCase(), 150);
+  // A display id typed into search finds its record, wherever the text columns don't.
+  const typedRef = useRecordByDisplayId(displayId && parseDisplayId(q) ? q : null);
+  const refHit = typedRef.data?.publicId ?? null;
   const [local, setLocal] = useState<Record<string, string>>({});
   const [sort, setSort] = useState(initialSort);
   const [page, setPage] = useState(1);
@@ -134,7 +178,7 @@ export function ResourceTable<T extends object>({
     if (q && search !== false) {
       const hay = (r: T) =>
         (search ? search(r) : columns.map((c) => c.value?.(r) ?? "").join(" ")).toLowerCase();
-      list = list.filter((r) => hay(r).includes(q));
+      list = list.filter((r) => hay(r).includes(q) || (!!refHit && displayId?.(r) === refHit));
     }
     const col = sort && columns.find((c) => c.id === sort.column);
     if (sort && col?.value) {
@@ -145,7 +189,7 @@ export function ResourceTable<T extends object>({
       });
     }
     return list;
-  }, [rows, filters, local, q, search, columns, sort]);
+  }, [rows, filters, local, q, search, columns, sort, refHit, displayId]);
 
   const pages = Math.max(1, Math.ceil(view.length / pageSize));
   const current = Math.min(page, pages);
@@ -164,8 +208,19 @@ export function ResourceTable<T extends object>({
   const visible = columns.filter((c) => !hidden.has(c.id));
   const hasRowMenu = rowActions.length > 0;
 
-  const exportRows = (list: readonly T[], suffix = "") =>
-    downloadCsv(`${csvFilename}${suffix}`, toCsv(visible, list));
+  const exportRows = async (list: readonly T[], suffix = "") => {
+    let cols: readonly ResourceColumn<T>[] = visible;
+    if (displayId) {
+      try {
+        const refs = await loadRefs(list.flatMap((r) => displayId(r) ?? []));
+        cols = withDisplayIdColumn(visible, refs, displayId);
+      } catch (e) {
+        // The file still downloads, without the ID column; the toast says why.
+        notify.apiError(e);
+      }
+    }
+    downloadCsv(`${csvFilename}${suffix}`, toCsv(cols, list));
+  };
 
   const perform = (spec: ConfirmSpec | undefined, run: () => unknown) =>
     spec ? setConfirm({ spec, run }) : void run();
@@ -353,7 +408,44 @@ export function ResourceTable<T extends object>({
             onChange={setText}
           />
         ) : null}
-        {filters.length ? (
+        {filters.length && phone ? (
+          // Phones: the filters live in a bottom sheet behind one button.
+          <>
+            <Button size="sm" variant="secondary" onPress={() => setFiltersOpen(true)}>
+              <Funnel aria-hidden className="size-4" />
+              {t("console.table.filters")}
+              {activeFilters.length ? ` (${activeFilters.length})` : ""}
+            </Button>
+            <OverlaySheet
+              ariaLabel={t("console.table.filters")}
+              isOpen={filtersOpen}
+              size="sm"
+              onOpenChange={setFiltersOpen}
+            >
+              <ResourceDrawer
+                hideCancel
+                primary={{ label: t("console.prefs.done"), onPress: () => setFiltersOpen(false) }}
+                title={t("console.table.filters")}
+              >
+                <div className="flex flex-col gap-4">
+                  {filters.map((f) => (
+                    <FilterSelect
+                      key={f.id}
+                      allLabel={f.allLabel}
+                      className="w-full min-w-0 sm:w-52"
+                      label={f.label}
+                      options={f.options}
+                      value={filterValue(f)}
+                      onChange={(v) =>
+                        f.onChange ? f.onChange(v) : setLocal((s) => ({ ...s, [f.id]: v }))
+                      }
+                    />
+                  ))}
+                </div>
+              </ResourceDrawer>
+            </OverlaySheet>
+          </>
+        ) : filters.length ? (
           <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap">
             {filters.map((f) => (
               <FilterSelect
@@ -394,7 +486,7 @@ export function ResourceTable<T extends object>({
             isDisabled={view.length === 0}
             size="sm"
             variant="ghost"
-            onPress={() => exportRows(view)}
+            onPress={() => void exportRows(view)}
           >
             <ArrowDownToLine aria-hidden className="size-4" />
             Export CSV
@@ -422,7 +514,7 @@ export function ResourceTable<T extends object>({
           rows={selectedRows}
           total={view.length}
           onClear={() => setSelected(new Set())}
-          onExport={() => exportRows(selectedRows, "-selected")}
+          onExport={() => void exportRows(selectedRows, "-selected")}
           onSelectAll={() => setSelected(new Set(view.map(getRowId)))}
         />
       ) : null}
@@ -518,25 +610,31 @@ function ColumnsMenu<T>({
   hidden: Set<string>;
   onChange: (next: Set<string>) => void;
 }) {
+  const t = useT();
   const hideable = columns.filter((c) => !c.isPrimary && c.hideable !== false);
   if (hideable.length === 0) return null;
+  const shown = new Set(hideable.filter((c) => !hidden.has(c.id)).map((c) => c.id));
+  const apply = (keys: Set<string>) =>
+    onChange(new Set(hideable.filter((c) => !keys.has(c.id)).map((c) => c.id)));
+  const button = (
+    <Button isIconOnly aria-label={t("console.table.columnsToggle")} size="sm" variant="ghost">
+      <LayoutColumns3 aria-hidden className="size-4" />
+    </Button>
+  );
   return (
     <Dropdown>
-      <Button isIconOnly aria-label="Show or hide columns" size="sm" variant="ghost">
-        <LayoutColumns3 aria-hidden className="size-4" />
-      </Button>
+      {button}
       <Dropdown.Popover className="min-w-[220px]" placement="bottom end">
         <Dropdown.Menu
-          aria-label="Visible columns"
-          selectedKeys={new Set(hideable.filter((c) => !hidden.has(c.id)).map((c) => c.id))}
+          aria-label={t("console.table.columnsVisible")}
+          selectedKeys={shown}
           selectionMode="multiple"
-          onSelectionChange={(keys) => {
-            const shown = keys === "all" ? new Set(hideable.map((c) => c.id)) : keys;
-            onChange(new Set(hideable.filter((c) => !shown.has(c.id)).map((c) => c.id)));
-          }}
+          onSelectionChange={(keys) =>
+            apply(keys === "all" ? new Set(hideable.map((c) => c.id)) : (keys as Set<string>))
+          }
         >
           <Dropdown.Section>
-            <Header>Columns</Header>
+            <Header>{t("console.table.columns")}</Header>
             {hideable.map((c) => (
               <Dropdown.Item key={c.id} id={c.id} textValue={c.header}>
                 <Dropdown.ItemIndicator />

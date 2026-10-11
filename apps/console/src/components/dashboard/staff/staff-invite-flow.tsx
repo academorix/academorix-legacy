@@ -98,7 +98,14 @@ function inviteFlow(coaches: boolean, t: Translate) {
   });
 }
 
-export function StaffInviteRoute({ coaches = false }: { coaches?: boolean }) {
+export function StaffInviteRoute({
+  coaches = false,
+  returnTo,
+}: {
+  coaches?: boolean;
+  /** Where to land after sending (default: the staff / coaches list). */
+  returnTo?: string;
+}) {
   const t = useT();
   const flow = useMemo(() => inviteFlow(coaches, t), [coaches, t]);
   const teams = useAdminTeams();
@@ -118,7 +125,7 @@ export function StaffInviteRoute({ coaches = false }: { coaches?: boolean }) {
           ...(coachRole(role) ? { teamIds: v.teamIds.map((id) => id as Id<"team">) } : {}),
         });
         notify.success(t("console.staff.invite.sent"), { description: sent.email });
-        return { to: coaches ? "/coaches" : "/staff" };
+        return { to: returnTo ?? (coaches ? "/coaches" : "/staff") };
       }}
     />
   );

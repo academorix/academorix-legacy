@@ -349,6 +349,7 @@ Route · permissions · loading/empty/error · responsive · a11y · theme + dar
 
 **Console**
 - [~] BL 3.1 **Implement, never hide** the fake Settings controls (Billing, Custom domain, Security, Data & privacy, API keys, ID formats) — P1 · lane unready-settings · rows in §9
+  - settings-controls: invites, Stripe Connect, units + document numbers, billing, privacy (DSAR), custom domains, API keys built; Security policy now enforced for password / session keys (identity reads the settings framework). Remains: factor requirement enforcement (L.37), webhooks, host → tenant resolution + edge TLS for custom domains, Academorix invoice automation (BL 2.3)
 - [ ] BL 3.2 Onboarding seams (localStorage-only prefs, branding step, `useSecurityStatus`) — P1
 - [ ] BL 3.4 Loading/error/empty, pagination, conflict UI under real latency — P1
 - [ ] BL 3.6 RTL CI check; English-locked formatters — P1
@@ -444,22 +445,22 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | # | Where | What is fake / missing | Done means | P | Owner | Status |
 |---|---|---|---|---|---|---|
 | S.1 | `packages/api/src/flags.ts` (25 × `pilot: false`) → `route-gate.tsx:37`, `lib/modules.ts` | 25 modules show "Coming soon" in production: bookings, staff, coaches, globalIds, trials, privateSessions, attendanceAnalytics, performance, pathways, awards, wearables, studio, competition, medicalRecords, safeguarding, raiseConcern, credentials, accessLog, expenses, payroll, financeOps, messages, marketing, reports, frontDesk | each module smoke-tested on staging (wiring audit says the code is wired) and `pilot: true`; the production "Coming soon" route never renders | P0 | C | [~] unready-pages |
-| S.2 | `marketing/automations-view.tsx:12`, `nav.ts:891` | `/marketing/automations` is `<ComingSoon>`; no API designed; only nav entry with status `soon` | automations builder (trigger → audience → message → schedule) on a `services/marketing` API | P1 | C | [~] unready-pages |
-| S.3 | `routes/planned.tsx`, `planned-module.tsx:27,63`, `catalog.ts` (45 entries) | catch-all `PlannedModulePage`: hard-coded empty list, no-op `refetch`, "Add" button with no `onPress` | delete the scaffold + catalog once every nav href has its route (true today); unknown paths → "Page not found" | P2 | C | [~] unready-pages |
+| S.2 | `marketing/automations-view.tsx:12`, `nav.ts:891` | `/marketing/automations` is `<ComingSoon>`; no API designed; only nav entry with status `soon` | automations builder (trigger → audience → message → schedule) on a `services/marketing` API | P1 | C | [x] unready-pages — `/marketing/automations` list + editor drawer on `GET/POST/PATCH /marketing/automations`, `PUT …/status`; dispatcher enrols joiners and sends through the campaign pipeline (`2_automations.up.sql`, RLS ENABLE + FORCE, isolation + e2e tests) |
+| S.3 | `routes/planned.tsx`, `planned-module.tsx:27,63`, `catalog.ts` (45 entries) | catch-all `PlannedModulePage`: hard-coded empty list, no-op `refetch`, "Add" button with no `onPress` | delete the scaffold + catalog once every nav href has its route (true today); unknown paths → "Page not found" | P2 | C | [x] unready-pages — scaffold + catalog deleted; `*` renders `NotFoundRoute` (i18n) |
 | S.4 | `nav.ts:95,113,122,185,375,427,436` | nav items with status `partial`: structure, seasons, sports, coaches, check-in, progress, assessments | every gated action on those pages wired (S.6–S.8), status removed | P1 | C | [ ] |
 | S.5 | `/people/links`; `person-registry` missing from `DEFAULT_HTTP_SERVICES` (`http/routes.ts:89`); `lib/env-config.ts:121` `PERSON_REGISTRY_ENABLED = false` | Global ID links reject with `NotAvailableError` | after the residency decision (L.36): service on, client mapped, page live | P1 | Y → C | [!] N2 · X.34 |
 | S.6 | `teams-view.tsx:72-95,246` | bulk Assign coach / Message families / Archive gated "available in M3/M10"; team Edit has no `onPress` | each calls a team mutation; Edit opens a saving drawer | P1 | C | [ ] (X.40) |
 | S.7 | `staff-view.tsx:159-162,196` | bulk Message / Assign team / Request documents gated, no handler; staff Edit has no `onPress` | wired to mutations; Edit saves | P1 | C | [~] ux-wave-a `staff-coach` (X.29) |
 | S.8 | `athletes-view.tsx:443` | bulk "Message guardians" has no handler | sends through messaging | P1 | C | [ ] |
-| S.9 | `settings/users-access-page.tsx:254` | Invite card is a `ComingSoonCard` ("email invites arrive in a later release") although `POST /iam/invites` exists | invite flow from Settings → Users (L.23, BL 2.4) | P1 | C | [~] unready-settings |
-| S.10 | `settings/specs.tsx:175` → `spec-page.tsx:71` | `/settings/billing` whole page "Coming soon" | Academorix subscription billing page: plan, invoices, payment method, change plan (BL 2.3) | P1 | C | [~] unready-settings |
-| S.11 | `settings/specs.tsx:215` | `/settings/privacy` whole page "Coming soon" | retention, DSAR export, consent policy on real endpoints (BL 2.6) | P1 | C | [~] unready-settings |
-| S.12 | `settings/specs.tsx:200` | custom domain card "Coming soon" | custom domain: add, DNS check, certificate, status (3.6, X.69) | P1 | C | [~] unready-settings |
-| S.13 | `settings/specs.tsx:244` | API keys / webhooks card "Coming soon" | API keys (create, scope, revoke, last used) + webhook endpoints, audited | P1 | C | [~] unready-settings |
-| S.14 | `settings/specs.tsx:292` | Payments → Stripe Connect row value is "Coming soon" | live Connect status + onboarding link (X.55) | P0 | C | [~] unready-settings |
-| S.15 | `settings/general-page.tsx:231` | "Units & ID formats" is a `ComingSoonCard` | units + ID format settings saved and applied (X.46) | P1 | C | [~] unready-settings |
-| S.16 | `settings/specs.tsx:208` | dead `security.comingSoon` spec (route goes to `FrameworkSettings`) | remove the dead spec data | P3 | C | [~] unready-settings |
-| S.17 | `settings/organization-page.tsx:42` | "Create academy" is a drawer stub | create academy under an organization end to end (BL 2.12) | P2 | C | [~] unready-settings |
+| S.9 | `settings/users-access-page.tsx:254` | Invite card is a `ComingSoonCard` ("email invites arrive in a later release") although `POST /iam/invites` exists | invite flow from Settings → Users (L.23, BL 2.4) | P1 | C | [x] feat/settings-controls-built |
+| S.10 | `settings/specs.tsx:175` → `spec-page.tsx:71` | `/settings/billing` whole page "Coming soon" | Academorix subscription billing page: plan, invoices, payment method, change plan (BL 2.3) | P1 | C | [~] feat/settings-controls-built — plan, price, status + billing requests; invoice list / card on file wait for BL 2.3 (Stripe Billing for Academorix: owner) |
+| S.11 | `settings/specs.tsx:215` | `/settings/privacy` whole page "Coming soon" | retention, DSAR export, consent policy on real endpoints (BL 2.6) | P1 | C | [~] feat/settings-controls-built — retention, DSAR export (people data), consents; cross-service export + tenant erasure remain (BL 2.6) |
+| S.12 | `settings/specs.tsx:200` | custom domain card "Coming soon" | custom domain: add, DNS check, certificate, status (3.6, X.69) | P1 | C | [~] feat/settings-controls-built — add, TXT + CNAME check, status, remove (any academy may add a pending host; only one verifies it). "Verified" means DNS ownership + routing only — the domain does not serve the workspace yet. Remaining: host → tenant resolution for custom domains (`workspace-host.ts` parses only `<slug>.CONSOLE_APEX`; needs a public verified-host lookup) and the TLS certificate at the edge (Cloudflare for SaaS + token, owner) |
+| S.13 | `settings/specs.tsx:244` | API keys / webhooks card "Coming soon" | API keys (create, scope, revoke, last used) + webhook endpoints, audited | P1 | C | [~] feat/settings-controls-built — API keys (hashed, shown once, read / write, revoke, last used, audited); webhook endpoints remain |
+| S.14 | `settings/specs.tsx:292` | Payments → Stripe Connect row value is "Coming soon" | live Connect status + onboarding link (X.55) | P0 | C | [x] feat/settings-controls-built |
+| S.15 | `settings/general-page.tsx:231` | "Units & ID formats" is a `ComingSoonCard` | units + ID format settings saved and applied (X.46) | P1 | C | [x] feat/settings-controls-built — `units.system` applied to wearable metrics; document-number prefixes editable |
+| S.16 | `settings/specs.tsx:208` | dead `security.comingSoon` spec (route goes to `FrameworkSettings`) | remove the dead spec data | P3 | C | [x] feat/settings-controls-built |
+| S.17 | `settings/organization-page.tsx:42` | "Create academy" is a drawer stub | create academy under an organization end to end (BL 2.12) | P2 | C | [x] feat/settings-controls-built — already wired (`POST /signup/academy`); stale comment fixed |
 | S.18 | `marketing/content-editor.tsx:187` | Russian locale tab hard-coded disabled "planned" | Russian content editable like en/ar | P2 | C | [ ] |
 | S.19 | `drawer/resource-drawer.tsx:81`, `crud/resource-form.tsx:138` | any drawer action without a handler becomes a disabled "available in M11" button; form preview "saving is available in …" | no caller left without a handler; remove the fallback text | P1 | C | [~] ux-wave-a `drawers` (X.14) |
 | S.20 | `notifications/delivery-log-view.tsx:203` | retry disabled with an "available in M10" reason | permission reason only | P3 | C | [ ] |
@@ -593,16 +594,16 @@ Owner: C unless noted. Everything ships working end to end — no stubs or "comi
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
-| X.25 | People 360 shell shared by athlete / guardian / staff / coach (cover, avatar, name, status, •••, ID · role · org, tabs, footer) | P0 | C | [ ] |
-| X.26 | Athlete 360: wider, photo + cover, Global ID, team, age / category, guardians, documents, consents, enrollment, transfers (normal-width drawer), goals, billing with KPIs, attendance, performance, player card with photo, ••• with icons | P0 | C | [ ] |
-| X.27 | Guardians: relationship badges (Mother / Father / Primary / Emergency), stacked edit, wider grouped edit form, "All invoices" → Finance filtered by payer, better "Link a guardian", Cancel returns to the guardian drawer | P1 | C | [ ] |
-| X.28 | Documents: view (PDF), edit, replace (status becomes valid again), archive, delete where authorised, expiry, drop zone, metadata with info (type combobox, name, number, issued, expiry) | P0 | C | [ ] |
-| X.29 | Staff 360: documents, certificates, experience, CV, passport, visa, expiries, own expenses, payroll, salary, insurance, flights, annual benefits, compensation, timeline | P1 | C | [x] |
-| X.30 | Coach 360: teams, matches, schedule, sessions, KPIs, performance, achievements, milestones, attendance, player outcomes, career timeline, certifications | P1 | C | [x] |
-| X.31 | Team selectors with team avatar / logo, sport, age group (one TeamPicker) | P2 | C | [x] |
-| X.32 | History = HeroUI Pro Timeline everywhere | P1 | C | [ ] |
-| X.33 | Collaboration capability: Activity (timeline + comments, mentions, replies, attachments, reactions, edit / delete / resolve / pin) on every relevant entity (D10) | P1 | C | [ ] |
-| X.34 | Global ID day one: display id per entity type, Copy ID everywhere, in URLs / search / ⌘K / audit / import-export / QR (signed token) (D8); Global ID link end to end | P0 | C | [ ] |
+| X.25 | People 360 shell shared by athlete / guardian / staff / coach (cover, avatar, name, status, •••, ID · role · org, tabs, footer) | P0 | C | [~] ux-wave-a `people` |
+| X.26 | Athlete 360: wider, photo + cover, Global ID, team, age / category, guardians, documents, consents, enrollment, transfers (normal-width drawer), goals, billing with KPIs, attendance, performance, player card with photo, ••• with icons | P0 | C | [~] ux-wave-a `people` |
+| X.27 | Guardians: relationship badges (Mother / Father / Primary / Emergency), stacked edit, wider grouped edit form, "All invoices" → Finance filtered by payer, better "Link a guardian", Cancel returns to the guardian drawer | P1 | C | [~] ux-wave-a `people` |
+| X.28 | Documents: view (PDF), edit, replace (status becomes valid again), archive, delete where authorised, expiry, drop zone, metadata with info (type combobox, name, number, issued, expiry) | P0 | C | [~] ux-wave-a `people` |
+| X.29 | Staff 360: documents, certificates, experience, CV, passport, visa, expiries, own expenses, payroll, salary, insurance, flights, annual benefits, compensation, timeline | P1 | C | [~] ux-wave-a `staff-coach` |
+| X.30 | Coach 360: teams, matches, schedule, sessions, KPIs, performance, achievements, milestones, attendance, player outcomes, career timeline, certifications | P1 | C | [~] ux-wave-a `staff-coach` |
+| X.31 | Team selectors with team avatar / logo, sport, age group (one TeamPicker) | P2 | C | [~] ux-wave-a `staff-coach` |
+| X.32 | History = HeroUI Pro Timeline everywhere | P1 | C | [~] ux-wave-a `people` |
+| X.33 | Collaboration capability: Activity (timeline + comments, mentions, replies, attachments, reactions, edit / delete / resolve / pin) on every relevant entity (D10) | P1 | C | [x] `services/activity` + `ActivityPanel` (athlete, team, session, document, invoice, order, staff, coach) |
+| X.34 | Global ID day one: display id per entity type, Copy ID everywhere, in URLs / search / ⌘K / audit / import-export / QR (signed token) (D8); Global ID link end to end | P0 | C | [~] display ids (`ATH-000123`, per tenant) with Copy ID on record drawers **and list rows** (athletes, teams, staff / coaches, documents, invoices, orders, seasons — batched, one request per page), `/r/<id>` URLs, ⌘K, list search by display id (athletes server-side), audit log + event drawer, CSV export `ID` column and athlete import reading it back (existing ids refused), revocable signed QR tokens done; only the Global ID link (S.5) open — blocked on L.36 |
 
 ### 10C. Academy structure
 
@@ -681,3 +682,15 @@ Owner: C unless noted. Everything ships working end to end — no stubs or "comi
 | X.80 | Tool set + contextual properties (select, move, draw, arrow, line, zone, text, player, ball, cone, marker, measure) | P1 | C | [ ] |
 | X.81 | Export PDF / PNG / SVG / share (MP4 / GIF later) | P2 | C | [ ] |
 | X.82 | Studio AI: command-driven agent producing reviewable operation proposals (Preview / Apply / Reject) | P2 | C | [ ] |
+
+## 11. v1.1 — spec 057
+
+App icons, branding everywhere, persona settings, first run (owner request 2026-10-11; after 1.0).
+Detail, sizes and "done means": [`docs/specs/057-app-icons-branding-persona-settings/tasks.md`](specs/057-app-icons-branding-persona-settings/tasks.md).
+
+- Decisions and spikes: V.1–V.3
+- Foundations: V.4–V.8
+- App icon and branding surfaces: V.9–V.21
+- Settings by persona: V.22–V.30
+- First run: V.31–V.40
+- MVP recommendations: V.41–V.47

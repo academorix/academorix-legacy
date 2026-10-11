@@ -148,6 +148,7 @@ export interface QueueDocumentWire {
   verifiedByName: string | null;
   verifiedAt: string | null;
   fileId: string | null;
+  archivedAt: string | null;
   /** "•••• 5678" — the full number stays in people. */
   numberMasked: string | null;
   /** The caller may edit the record (staff with documents.manage; the family until verified). */
@@ -278,6 +279,7 @@ async function queueRows(docs: Doc[], a?: AuthData): Promise<QueueDocumentWire[]
       verifiedByName: d.verifiedByName ?? null,
       verifiedAt: iso(d.verifiedAt ?? null),
       fileId: d.fileId ?? null,
+      archivedAt: d.state === "archived" ? iso(d.updatedAt) : null,
       numberMasked: d.numberMasked ?? null,
       canEdit: a ? can(a, "documents.manage", d.scopePath) || d.state !== "verified" : false,
     };
@@ -305,6 +307,10 @@ export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     await rememberTenant(em, msg.tenantId);
     let d = await em.findOne(DocRow, { id: msg.documentId as never });
+    if (msg.state === "deleted") {
+      if (d) em.remove(d);
+      return;
+    }
     if (!d)
       d = em.create(DocRow, {
         id: msg.documentId as never,
@@ -359,7 +365,14 @@ export const documentQueue = api(
       const a = tenantCaller();
       requirePermission(a, "documents.manage", null);
       const docs = await withTenant(await getOrm(), a, (em) =>
-        em.find(DocRow, q.athleteId ? { athleteId: q.athleteId as never } : {}, { limit: 1000 }),
+        em.find(
+          DocRow,
+          {
+            state: { $ne: "archived" },
+            ...(q.athleteId ? { athleteId: q.athleteId as never } : {}),
+          },
+          { limit: 1000 },
+        ),
       );
       const all = await queueRows(
         docs.filter((d) => can(a, "documents.manage", d.scopePath)),
@@ -515,7 +528,7 @@ async function remindTenant(
 ): Promise<{ sent: number; documents: number }> {
   const intents: NotificationIntent[] = [];
   const docs = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.find(DocRow, { expiresOn: { $ne: null } }),
+    em.find(DocRow, { expiresOn: { $ne: null }, state: { $ne: "archived" } }),
   );
   const kids = await careAthletes(
     docs.map((d) => d.athleteId),
@@ -1170,7 +1183,10 @@ export const myDocuments = api(
       const kids = await careAthletes(rel.childIds);
       return withTenant(await getOrm(), a, async (em) => {
         const docs = rel.childIds.length
-          ? await em.find(DocRow, { athleteId: { $in: rel.childIds as never[] } })
+          ? await em.find(DocRow, {
+              athleteId: { $in: rel.childIds as never[] },
+              state: { $ne: "archived" },
+            })
           : [];
         const rows = await queueRows(docs, a);
         const reqs = await em.find(

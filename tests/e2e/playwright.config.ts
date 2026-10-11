@@ -67,7 +67,14 @@ const landingServer = {
   stderr: "pipe" as const,
   // The forms route must never reach Resend from a test run.
   // SANITY_DISABLED serves the local TS content, so runs never depend on the Sanity CDN.
-  env: { RESEND_API_KEY: "", SANITY_DISABLED: "1", NEXT_TELEMETRY_DISABLED: "1" },
+  // NEXT_PUBLIC_CONSOLE_URL: a build without it hides Sign in / Open dashboard (no console yet,
+  // lib/marketing/site.ts); the suite runs as staging does, against the e2e console's origin.
+  env: {
+    RESEND_API_KEY: "",
+    SANITY_DISABLED: "1",
+    NEXT_TELEMETRY_DISABLED: "1",
+    NEXT_PUBLIC_CONSOLE_URL: CONSOLE_URL,
+  },
 };
 
 /** The live-backend projects exist only when asked for (E2E_ONLY=journeys), so `pnpm e2e` is unchanged. */

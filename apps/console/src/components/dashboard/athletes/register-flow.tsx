@@ -36,6 +36,7 @@ import { useT } from "@/lib/i18n";
 
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
+import { fieldHelp } from "../help/registry";
 import { useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";
@@ -400,126 +401,138 @@ export const guardianFormFlow = (t: T) =>
       {
         id: "guardian",
         title: t("console.athletes.guardian.details"),
-        fields: (d) => [
-          ...(d.existing.length
-            ? [
-                {
-                  name: "mode",
-                  label: t("console.athletes.guardian.title"),
-                  kind: "select" as const,
-                  options: [
-                    { id: "new", label: t("console.athletes.guardian.new") },
-                    { id: "existing", label: t("console.athletes.guardian.hasAccount") },
-                  ],
-                  wide: true,
-                },
-                {
-                  name: "userId",
-                  label: t("console.athletes.guardian.familyAccount"),
-                  kind: "select" as const,
-                  required: true,
-                  options: d.existing,
-                  wide: true,
-                  description: t("console.athletes.guardian.familyAccountHint"),
-                  hidden: (v: FormValues) => v.mode !== "existing",
-                },
-              ]
-            : []),
-          {
-            name: "firstName",
-            label: t("console.athletes.field.firstName"),
-            kind: "text",
-            required: true,
-            hidden: (v) => v.mode === "existing",
-          },
-          {
-            name: "lastName",
-            label: t("console.athletes.field.lastName"),
-            kind: "text",
-            required: true,
-            hidden: (v) => v.mode === "existing",
-          },
-          {
-            name: "email",
-            label: t("console.athletes.guardian.email"),
-            kind: "email",
-            required: true,
-            description: t("console.athletes.guardian.emailHint"),
-            hidden: (v) => v.mode === "existing",
-          },
-          {
-            name: "phone",
-            label: t("console.athletes.guardian.phone"),
-            kind: "phone",
-            placeholder: "+971 50 000 0000",
-            hidden: (v) => v.mode === "existing",
-          },
-          {
-            name: "relationship",
-            label: t("console.athletes.guardian.relationship"),
-            kind: "select",
-            required: true,
-            options: RELATIONSHIPS.map((r) => ({ id: r, label: t(RELATIONSHIP_LABEL[r]) })),
-          },
-          {
-            name: "language",
-            label: t("console.athletes.guardian.language"),
-            kind: "select",
-            options: [
-              { id: "en", label: t(LANGUAGE_LABEL.en) },
-              { id: "ar", label: t(LANGUAGE_LABEL.ar) },
-            ],
-          },
-          {
-            name: "channels",
-            label: t("console.athletes.guardian.contactBy"),
-            kind: "multiselect",
-            required: true,
-            options: COMMUNICATION_CHANNELS.map((c) => ({ id: c, label: channelLabel(c) })),
-          },
-          {
-            name: "isPrimary",
-            label: t("console.athletes.guardian.isPrimary"),
-            kind: "switch",
-            wide: true,
-          },
-          {
-            name: "canPickUp",
-            label: t("console.athletes.guardian.canPickUp"),
-            kind: "switch",
-            wide: true,
-          },
-          {
-            name: "consentPhoto",
-            label: t("console.athletes.guardian.consentsTo", {
-              consent: t(CONSENT_LABEL.photo).toLowerCase(),
-            }),
-            kind: "switch",
-            wide: true,
-          },
-          {
-            name: "consentMedical",
-            label: t("console.athletes.guardian.consentsTo", {
-              consent: t(CONSENT_LABEL.medical).toLowerCase(),
-            }),
-            kind: "switch",
-            wide: true,
-          },
-          {
-            name: "consentTransport",
-            label: t("console.athletes.guardian.consentsTo", {
-              consent: t(CONSENT_LABEL.transport).toLowerCase(),
-            }),
-            kind: "switch",
-            wide: true,
-          },
-          {
-            name: "custodyNote",
-            label: t("console.athletes.guardian.custodyNote"),
-            kind: "textarea",
-            description: t("console.athletes.guardian.custodyNoteHint"),
-          },
-        ],
+        fields: (d) => {
+          const contact = t("console.athletes.guardian.section.contact");
+          const role = t("console.athletes.guardian.section.role");
+          const comms = t("console.athletes.guardian.section.communication");
+          const consents = t("console.athletes.guardian.section.consents");
+          return [
+            ...(d.existing.length
+              ? [
+                  {
+                    name: "mode",
+                    label: t("console.athletes.guardian.title"),
+                    kind: "select" as const,
+                    options: [
+                      { id: "new", label: t("console.athletes.guardian.new") },
+                      { id: "existing", label: t("console.athletes.guardian.hasAccount") },
+                    ],
+                    wide: true,
+                    section: contact,
+                  },
+                  {
+                    name: "userId",
+                    label: t("console.athletes.guardian.familyAccount"),
+                    kind: "select" as const,
+                    required: true,
+                    options: d.existing,
+                    wide: true,
+                    section: contact,
+                    description: t("console.athletes.guardian.familyAccountHint"),
+                    hidden: (v: FormValues) => v.mode !== "existing",
+                  },
+                ]
+              : []),
+            {
+              name: "firstName",
+              label: t("console.athletes.field.firstName"),
+              kind: "text" as const,
+              required: true,
+              section: contact,
+              hidden: (v: FormValues) => v.mode === "existing",
+            },
+            {
+              name: "lastName",
+              label: t("console.athletes.field.lastName"),
+              kind: "text" as const,
+              required: true,
+              section: contact,
+              hidden: (v: FormValues) => v.mode === "existing",
+            },
+            {
+              name: "email",
+              label: t("console.athletes.guardian.email"),
+              kind: "email" as const,
+              required: true,
+              section: contact,
+              description: t("console.athletes.guardian.emailHint"),
+              hidden: (v: FormValues) => v.mode === "existing",
+            },
+            {
+              name: "phone",
+              label: t("console.athletes.guardian.phone"),
+              kind: "phone" as const,
+              placeholder: "+971 50 000 0000",
+              section: contact,
+              hidden: (v: FormValues) => v.mode === "existing",
+            },
+            {
+              name: "relationship",
+              label: t("console.athletes.guardian.relationship"),
+              kind: "select" as const,
+              required: true,
+              section: role,
+              help: fieldHelp("guardianLink", "relationship"),
+              options: RELATIONSHIPS.map((r) => ({ id: r, label: t(RELATIONSHIP_LABEL[r]) })),
+            },
+            {
+              name: "isPrimary",
+              label: t("console.athletes.guardian.isPrimary"),
+              kind: "switch" as const,
+              section: role,
+              help: fieldHelp("guardianLink", "isPrimary"),
+            },
+            {
+              name: "canPickUp",
+              label: t("console.athletes.guardian.canPickUp"),
+              kind: "switch" as const,
+              section: role,
+              help: fieldHelp("guardianLink", "canPickUp"),
+            },
+            {
+              name: "custodyNote",
+              label: t("console.athletes.guardian.custodyNote"),
+              kind: "textarea" as const,
+              section: role,
+              description: t("console.athletes.guardian.custodyNoteHint"),
+              help: fieldHelp("guardianLink", "custodyNote"),
+            },
+            {
+              name: "language",
+              label: t("console.athletes.guardian.language"),
+              kind: "select" as const,
+              section: comms,
+              options: [
+                { id: "en", label: t(LANGUAGE_LABEL.en) },
+                { id: "ar", label: t(LANGUAGE_LABEL.ar) },
+              ],
+            },
+            {
+              name: "channels",
+              label: t("console.athletes.guardian.contactBy"),
+              kind: "multiselect" as const,
+              required: true,
+              section: comms,
+              help: fieldHelp("guardianLink", "channels"),
+              options: COMMUNICATION_CHANNELS.map((c) => ({ id: c, label: channelLabel(c) })),
+            },
+            ...(
+              [
+                ["photo", "consentPhoto", fieldHelp("guardianLink", "consentPhoto")],
+                ["medical", "consentMedical", fieldHelp("guardianLink", "consentMedical")],
+                ["transport", "consentTransport", fieldHelp("guardianLink", "consentTransport")],
+              ] as const
+            ).map(([kind, name, help]) => ({
+              name,
+              label: t("console.athletes.guardian.consentsTo", {
+                consent: t(CONSENT_LABEL[kind]).toLowerCase(),
+              }),
+              kind: "switch" as const,
+              section: consents,
+              help,
+            })),
+          ];
+        },
         validate: (v, d) => {
           const g = toGuardianDraft(fromFormValues(v, "x", d.existing));
           const errs = validateAthleteDraft(
@@ -1120,6 +1133,7 @@ export function buildRegisterFlow(
           },
           {
             name: "dateOfBirth",
+            help: fieldHelp("registerAthlete", "dateOfBirth"),
             label: t("console.athletes.field.dateOfBirth"),
             kind: "date",
             required: true,
@@ -1137,6 +1151,7 @@ export function buildRegisterFlow(
           },
           {
             name: "medicalNotes",
+            help: fieldHelp("registerAthlete", "medicalNotes"),
             label: t("console.athletes.field.medicalNotes"),
             kind: "textarea",
             description: t("console.athletes.register.medicalHint"),
@@ -1201,6 +1216,7 @@ export function buildRegisterFlow(
         fields: (d, v) => [
           {
             name: "branchScopeId",
+            help: fieldHelp("registerAthlete", "branch"),
             label: t("console.athletes.register.branch"),
             kind: "scope",
             wide: true,
@@ -1209,6 +1225,7 @@ export function buildRegisterFlow(
           },
           {
             name: "teamId",
+            help: fieldHelp("registerAthlete", "team"),
             label: t("console.athletes.register.team"),
             kind: "select",
             wide: true,
@@ -1268,6 +1285,7 @@ export function buildRegisterFlow(
         fields: (d, v) => [
           {
             name: "planId",
+            help: fieldHelp("registerAthlete", "membershipPlan"),
             label: t("console.athletes.register.membershipPlan"),
             kind: "select",
             wide: true,
@@ -1282,6 +1300,7 @@ export function buildRegisterFlow(
           },
           {
             name: "payer",
+            help: fieldHelp("registerAthlete", "payer"),
             label: t("console.athletes.field.paidBy"),
             kind: "select",
             required: true,

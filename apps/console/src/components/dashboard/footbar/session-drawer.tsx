@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n";
 
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import { formatDate, formatTime, formatTimeRange } from "../format";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, DetailSkeleton } from "../ui";
 import { SplitsChart } from "./charts";
 import { EptsChip } from "./chips";
 import { EptsCostDrawer, EptsSection } from "./epts";
@@ -73,7 +73,7 @@ function SessionBody({ id }: { id: Id<"wearableSession"> }) {
         cancelLabel={t("console.development.footbar.session.close")}
         title={t("console.development.footbar.session.title")}
       >
-        <RowsSkeleton label={t("console.development.footbar.session.loading")} rows={6} />
+        <DetailSkeleton label={t("console.development.footbar.session.loading")} rows={6} />
       </ResourceDrawer>
     );
   return <SessionDetail session={q.data} />;

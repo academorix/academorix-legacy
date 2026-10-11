@@ -156,6 +156,14 @@ export const ID_PREFIX = {
   payProfile: "ppf",
   /** Finance: a monthly pay run. */
   payRun: "prn",
+  /** Finance › staff file: an HR document (passport, visa, CV, contract …). */
+  staffDocument: "sdo",
+  /** Finance › staff file: one previous or current role (experience). */
+  staffExperience: "sxp",
+  /** Finance › staff file: a benefit (insurance, flights, annual leave …). */
+  staffBenefit: "sbf",
+  /** Finance › staff file: an achievement or milestone. */
+  staffAchievement: "sac",
   /** Notifications: a registered push device (Expo push token). */
   pushDevice: "pdv",
   /** Front desk (M9): one visitor-log entry (name redacted after retention). */
@@ -239,6 +247,12 @@ export const ID_PREFIX = {
   marketingConsent: "mcn",
   /** Marketing: one recipient × channel send of a campaign. */
   marketingSend: "msd",
+  /** Marketing: an automation (someone joins an audience → wait → message). */
+  marketingAutomation: "mat",
+  /** Activity (spec 056 §14): one comment (or reply) on a record's activity. */
+  activityComment: "acm",
+  /** Record identity (spec 056 §16): a revocable QR token for a record (never the id itself). */
+  recordQr: "rqr",
   // --- settings (BL 3.1) ---
   /** Identity: an academy API key (the secret is shown once; only its hash is stored). */
   apiKey: "apk",
@@ -256,9 +270,59 @@ export function isId<K extends IdKind>(kind: K, value: string): value is Id<K> {
   return value.startsWith(`${ID_PREFIX[kind]}_`) && value.length > ID_PREFIX[kind].length + 1;
 }
 
+/** Bad client input at a service boundary; `services/lib/errors.ts` maps it to `invalid_argument`. */
+export class InvalidInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidInputError";
+  }
+}
+
+const clip = (v: unknown) => String(v).slice(0, 40);
+
 export function parseId<K extends IdKind>(kind: K, value: string): Id<K> {
-  if (!isId(kind, value))
-    throw new Error(`Expected a ${kind} id (${ID_PREFIX[kind]}_…), got "${value}"`);
+  if (typeof value !== "string" || value.length > 64 || !isId(kind, value))
+    throw new InvalidInputError(
+      `Expected a ${kind} id (${ID_PREFIX[kind]}_…), got "${clip(value)}"`,
+    );
+  return value;
+}
+
+/** `YYYY-MM-DD` that is a real calendar day. */
+export function parseIsoDate(value: unknown, field = "date"): string {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+    new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) !== value
+  )
+    throw new InvalidInputError(`${field} must be a calendar date like 2026-09-01`);
+  return value;
+}
+
+/** An ISO-8601 timestamp (date-time with a zone or a bare date); returns the original string. */
+export function parseIsoDateTime(value: unknown, field = "timestamp"): string {
+  if (
+    typeof value !== "string" ||
+    value.length > 40 ||
+    !/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(value) ||
+    Number.isNaN(Date.parse(value))
+  )
+    throw new InvalidInputError(`${field} must be an ISO date-time like 2026-09-01T10:00:00Z`);
+  return value;
+}
+
+/** An opaque list cursor: bounded string, otherwise `invalid_argument` instead of a decode crash. */
+export function parseCursor(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value !== "string" || value.length > 512)
+    throw new InvalidInputError("cursor is not valid; restart the list from the first page");
+  return value;
+}
+
+/** Reject a string longer than `max` before it reaches a varchar column. */
+export function requireMaxLength(value: unknown, max: number, field: string): string {
+  if (typeof value !== "string" || value.length > max)
+    throw new InvalidInputError(`${field} must be at most ${max} characters`);
   return value;
 }
 

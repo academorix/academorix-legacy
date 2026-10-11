@@ -2,8 +2,10 @@ import type { AuditEventView } from "@academorix/api";
 import { useRecordHistory } from "@academorix/api/react";
 import type { AuditTargetType } from "@academorix/audit";
 import { isApiError } from "@academorix/api";
+import { ClockArrowRotateLeft } from "@gravity-ui/icons";
 import { useState } from "react";
 
+import { ActivityTimeline } from "@/components/platform/activity-timeline";
 import { useT } from "@/lib/i18n";
 
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -67,34 +69,31 @@ export function HistoryTab({
         <ChainBadge chain={q.data.chain} />
       </div>
       {items.length ? (
-        <ol aria-label={title} className="relative space-y-1 border-s border-separator ps-4">
-          {items.map((e) => (
-            <li key={e.id} className="relative">
-              <span
-                aria-hidden
-                className="absolute -start-[21px] top-3 size-2.5 rounded-full border-2 border-background bg-accent"
-              />
-              <button
-                className="w-full rounded-md px-2 py-2 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
-                type="button"
-                onClick={() => setOpen(e)}
-              >
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="font-semibold">{actionLabel(e)}</span>
-                  {e.target.id !== id ? (
-                    <span className="type-small text-muted">{targetLabel(e)}</span>
-                  ) : null}
-                  <RedactedChip e={e} />
-                </span>
-                <span className="type-small mt-0.5 block text-muted">
-                  {e.actor.name} · {roleLabel(t, e.actor.role)} ·{" "}
-                  <time dateTime={e.occurredAt}>{formatWhen(e.occurredAt)}</time>
-                </span>
-                <span className="type-small mt-0.5 block line-clamp-2">{changeSummary(t, e)}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
+        <ActivityTimeline
+          entries={items.map((e) => ({
+            id: e.id,
+            icon: <ClockArrowRotateLeft />,
+            title: (
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-semibold">{actionLabel(e)}</span>
+                {e.target.id !== id ? (
+                  <span className="type-small font-normal text-muted">{targetLabel(e)}</span>
+                ) : null}
+                <RedactedChip e={e} />
+              </span>
+            ),
+            meta: (
+              <>
+                {e.actor.name} · {roleLabel(t, e.actor.role)} ·{" "}
+                <time dateTime={e.occurredAt}>{formatWhen(e.occurredAt)}</time>
+              </>
+            ),
+            detail: <span className="line-clamp-2">{changeSummary(t, e)}</span>,
+            pressLabel: actionLabel(e),
+            onPress: () => setOpen(e),
+          }))}
+          label={title}
+        />
       ) : null}
       {limit && q.data.items.length > limit ? (
         <p className="type-small text-muted">

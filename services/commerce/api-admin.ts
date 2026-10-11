@@ -1,5 +1,8 @@
 import {
+  isIsoDate,
   canTransitionDispute,
+  CASE_CATEGORY_LABELS,
+  CASE_SLA_HOURS,
   canTransitionReturn,
   caseSlaDue,
   caseTransitionBlocker,
@@ -8,6 +11,8 @@ import {
   disputeSubmitBlocker,
   dunningState,
   normalizePromoCode,
+  parseIsoDate,
+  requireMaxLength,
   refreshPlan,
   scheduleInstalments,
   usableCredit,
@@ -281,6 +286,9 @@ export const quoteOrder = api(
         const issuer = await resolveIssuer(userActor(a), scopeId, s.currency);
         staff(a, "orders.manage", issuer.scopePath);
         const p = await priceDraft(em, { ...req, scopeId }, issuer, s, today());
+        // Shape errors are the caller's mistake (4xx); price/stock problems stay in `problems` for the form.
+        const bad = p.problems.find((x) => x.shape);
+        if (bad) throw APIError.invalidArgument(bad.message);
         const c = p.currency;
         return {
           lines: p.lines.map((l, i) => ({
@@ -485,6 +493,7 @@ export const recordDeskPayment = api(
   ): Promise<OrderViewOutWire> =>
     guard(async () => {
       const a = me();
+      staff(a, "payments.record_desk"); // permission before any lookup: no existence leak
       if (req.method !== "cash" && req.method !== "card_terminal")
         throw APIError.invalidArgument("method is cash or card_terminal");
       const reference = req.reference.trim();
@@ -570,6 +579,7 @@ export const issueRefund = api(
   async (req: IssueRefundRequest): Promise<RefundOutWire> =>
     guard(async () => {
       const a = me();
+      staff(a, "refunds.request");
       if (req.destination !== "card" && req.destination !== "wallet")
         throw APIError.invalidArgument("destination is card or wallet");
       const done = await writeOp(
@@ -892,6 +902,12 @@ export const createCase = api(
       const a = me();
       staff(a, "cases.manage");
       fromPublicId("user", req.payerUserId);
+      if (!Object.hasOwn(CASE_CATEGORY_LABELS, req.category))
+        throw APIError.invalidArgument("Pick a case category from the list");
+      if (req.priority != null && !Object.hasOwn(CASE_SLA_HOURS, req.priority))
+        throw APIError.invalidArgument("Priority is low, normal or high");
+      if (!req.subject?.trim() || !req.description?.trim())
+        throw APIError.invalidArgument("Give the case a subject and a description");
       const done = await writeOp(
         userActor(a),
         { op: "createCase", key: req.idempotencyKey, request: req },
@@ -947,6 +963,8 @@ export const updateCase = api(
     guard(async () => {
       const a = me();
       staff(a, "cases.manage");
+      if (req.priority != null && !Object.hasOwn(CASE_SLA_HOURS, req.priority))
+        throw APIError.invalidArgument("Priority is low, normal or high");
       const done = await writeOp(
         userActor(a),
         { op: "updateCase", key: req.idempotencyKey, request: req },
@@ -1142,6 +1160,8 @@ export const adjustWallet = api(
       const a = me();
       staff(a, "wallet.adjust");
       fromPublicId("user", req.payerUserId);
+      if (req.currency != null && !/^[A-Z]{3}$/.test(req.currency))
+        throw APIError.invalidArgument("currency is a 3-letter upper-case code such as AED");
       const done = await writeOp(
         userActor(a),
         { op: "adjustWallet", key: req.idempotencyKey, request: req },
@@ -1304,6 +1324,10 @@ export const upsertDiscount = api(
     guard(async () => {
       const a = me();
       staff(a, "discounts.manage");
+      requireMaxLength(req.name, 120, "name");
+      if (req.currency !== null) requireMaxLength(req.currency, 3, "currency");
+      if (req.validFrom) parseIsoDate(req.validFrom, "validFrom");
+      if (req.validUntil) parseIsoDate(req.validUntil, "validUntil");
       const draft = {
         name: req.name,
         code: req.code ? normalizePromoCode(req.code) : null,
@@ -1433,6 +1457,10 @@ export const createPaymentPlan = api(
       const a = me();
       staff(a, "payment_plans.manage");
       fromPublicId("invoice", req.invoiceId);
+      if (!isIsoDate(req.firstDueOn))
+        throw APIError.invalidArgument("The first due date must be a date (YYYY-MM-DD)");
+      if (req.firstDueOn < today())
+        throw APIError.invalidArgument("The first due date can't be in the past");
       const done = await writeOp(
         userActor(a),
         { op: "createPaymentPlan", key: req.idempotencyKey, request: req },
@@ -1742,6 +1770,7 @@ export const upsertPlan = api(
     guard(async () => {
       const a = me();
       staff(a, "discounts.manage");
+      if (!req.name?.trim()) throw APIError.invalidArgument("Give the plan a name");
       if (!["monthly", "termly", "annual"].includes(req.cadence))
         throw APIError.invalidArgument("cadence is monthly, termly or annual");
       if (!Number.isSafeInteger(req.priceMinor) || req.priceMinor < 0)

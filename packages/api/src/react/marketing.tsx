@@ -22,6 +22,7 @@ export const marketingKeys = {
   audienceOptions: ["marketing", "audience-options"] as const,
   preview: (input: AudiencePreviewInput) => ["marketing", "preview", input] as const,
   templates: ["marketing", "templates"] as const,
+  automations: ["marketing", "automations"] as const,
   report: (q?: MarketingReportQuery) => ["marketing", "report", q ?? {}] as const,
   settings: ["marketing", "settings"] as const,
   personConsent: (userId: string) => ["marketing", "consent", userId] as const,
@@ -127,6 +128,11 @@ export const useMarketingTemplates = () => {
   return useQuery({ queryKey: marketingKeys.templates, queryFn: () => api.marketingTemplates() });
 };
 
+export const useMarketingAutomations = () => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.automations, queryFn: () => api.automations() });
+};
+
 export const useMarketingReport = (q?: MarketingReportQuery) => {
   const api = useApi();
   return useQuery({ queryKey: marketingKeys.report(q), queryFn: () => api.marketingReport(q) });
@@ -177,6 +183,9 @@ export const useCreateAudience = () => useMarketingWrite("createAudience");
 export const useUpdateAudience = () => useMarketingWrite("updateAudience");
 export const useCreateMarketingTemplate = () => useMarketingWrite("createMarketingTemplate");
 export const useUpdateMarketingTemplate = () => useMarketingWrite("updateMarketingTemplate");
+export const useCreateAutomation = () => useMarketingWrite("createAutomation");
+export const useUpdateAutomation = () => useMarketingWrite("updateAutomation");
+export const useSetAutomationStatus = () => useMarketingWrite("setAutomationStatus");
 export const useUpdateMarketingSettings = () => useMarketingWrite("updateMarketingSettings");
 export const useRecordMarketingConsent = () => useMarketingWrite("recordMarketingConsent");
 export const useSetMyMarketingConsent = () => useMarketingWrite("setMyMarketingConsent");

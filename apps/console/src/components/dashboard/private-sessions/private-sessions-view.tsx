@@ -29,6 +29,7 @@ import { useUrlView, ViewSegment } from "../layout";
 import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { fieldHelp } from "../help/registry";
 
 /*
  * /schedule/private-sessions — 1:1 and small-group (≤ 4) sessions with a coach: Bookings (list)
@@ -742,6 +743,7 @@ const bookFlow = (t: Translate, weekdays: readonly string[]) =>
           },
           {
             name: "charge",
+            help: fieldHelp("privateSession", "charge"),
             label: t("console.enrollment.privateSessions.invoiceFamily"),
             kind: "switch",
             description: t("console.enrollment.privateSessions.invoiceFamilyHint"),

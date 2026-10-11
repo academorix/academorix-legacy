@@ -1,5 +1,11 @@
-import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
-import { createBrowserRouter, Navigate, useParams, type RouteObject } from "react-router";
+import { isValidElement, lazy, Suspense, type ComponentType, type ReactNode } from "react";
+import {
+  createBrowserRouter,
+  matchRoutes,
+  Navigate,
+  useParams,
+  type RouteObject,
+} from "react-router";
 
 import { AppRoot, ConsoleGate, OnboardingGate, PageSkeleton, RouteError, RoutePage } from "./root";
 
@@ -10,11 +16,15 @@ import { AppRoot, ConsoleGate, OnboardingGate, PageSkeleton, RouteError, RoutePa
  * a shared link rebuilds page + drawer.
  */
 
-/** `lazy()` for a named export — each import() is its own chunk. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function named<M, K extends keyof M>(load: () => Promise<M>, key: K): ComponentType<any> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return lazy(async () => ({ default: (await load())[key] as ComponentType<any> }));
+type Preloadable = ComponentType<any> & { preload?: () => Promise<unknown> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** `lazy()` for a named export — each import() is its own chunk; `.preload()` fetches it early. */
+function named<M, K extends keyof M>(load: () => Promise<M>, key: K): Preloadable {
+  const component: Preloadable = lazy(async () => ({
+    default: (await load())[key] as ComponentType<any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+  }));
+  component.preload = load;
+  return component;
 }
 
 const Overview = named(() => import("@/components/dashboard/overview-view"), "OverviewView");
@@ -33,6 +43,16 @@ const Staff = named(() => import("@/components/dashboard/staff-view"), "StaffVie
 const StaffInvite = named(
   () => import("@/components/dashboard/staff/staff-invite-flow"),
   "StaffInviteRoute",
+);
+const staffProfile = () => import("@/components/dashboard/staff/staff-profile");
+const StaffProfile = named(staffProfile, "StaffProfileRoute");
+const StaffFileEntry = named(
+  () => import("@/components/dashboard/staff/staff-file-forms"),
+  "StaffFileEntryRoute",
+);
+const StaffCredential = named(
+  () => import("@/components/dashboard/safety/credentials-view"),
+  "StaffCredentialRoute",
 );
 const Teams = named(() => import("@/components/dashboard/teams-view"), "TeamsView");
 const TeamCreate = named(
@@ -112,7 +132,7 @@ const Announcements = named(
   "AnnouncementsView",
 );
 const MyProfile = named(() => import("@/components/dashboard/my-profile-view"), "MyProfileView");
-const Planned = named(() => import("@/routes/planned"), "PlannedRoute");
+const NotFound = named(() => import("@/routes/planned"), "NotFoundRoute");
 const Facilities = named(
   () => import("@/components/dashboard/facilities/facilities-view"),
   "FacilitiesView",
@@ -329,6 +349,10 @@ const MarketingAutomations = named(
   () => import("@/components/dashboard/marketing/automations-view"),
   "AutomationsView",
 );
+const AutomationEditor = named(
+  () => import("@/components/dashboard/marketing/automation-editor"),
+  "AutomationEditorRoute",
+);
 const Audiences = named(
   () => import("@/components/dashboard/marketing/audiences-view"),
   "AudiencesView",
@@ -354,7 +378,13 @@ const MarketingSettings = named(
   "MarketingSettingsPage",
 );
 
-const page = (title: string, el: ReactNode) => <RoutePage title={title}>{el}</RoutePage>;
+const RecordRedirect = named(() => import("@/routes/record-redirect"), "RecordRedirect");
+
+const page = (title: string, el: ReactNode, shape?: "list" | "kpi" | "form") => (
+  <RoutePage shape={shape} title={title}>
+    {el}
+  </RoutePage>
+);
 /** A page outside the shell (auth, onboarding): loads behind a spinner, not a table skeleton. */
 const fullPage = (title: string | undefined, el: ReactNode) => (
   <RoutePage fullScreen title={title}>
@@ -382,7 +412,7 @@ function AiRedirect() {
   return <Navigate replace to={`${from}?assistant=${kind}`} />;
 }
 
-const routes: RouteObject[] = [
+export const routes: RouteObject[] = [
   {
     element: <AppRoot />,
     errorElement: <RouteError />,
@@ -408,7 +438,7 @@ const routes: RouteObject[] = [
       {
         element: <ConsoleGate />,
         children: [
-          { index: true, element: page("Overview", <Overview />) },
+          { index: true, element: page("Overview", <Overview />, "kpi") },
           {
             path: "structure",
             element: page("Structure", <Structure />),
@@ -440,7 +470,7 @@ const routes: RouteObject[] = [
             path: "settings",
             // The layout renders its own <Outlet /> (secondary sidebar + content column).
             element: (
-              <Suspense fallback={<PageSkeleton />}>
+              <Suspense fallback={<PageSkeleton shape="form" />}>
                 <SettingsLayout />
               </Suspense>
             ),
@@ -520,7 +550,17 @@ const routes: RouteObject[] = [
           {
             path: "staff",
             element: page("Staff", <Staff />),
-            children: [{ path: "invite", element: <StaffInvite /> }],
+            children: [
+              { path: "invite", element: <StaffInvite /> },
+              {
+                path: ":id",
+                element: <StaffProfile />,
+                children: [
+                  { path: "certifications/new", element: <StaffCredential /> },
+                  { path: ":section/:entryId", element: <StaffFileEntry /> },
+                ],
+              },
+            ],
           },
           { path: "development/team-load", element: page("Team load", <TeamLoad />) },
           {
@@ -574,7 +614,17 @@ const routes: RouteObject[] = [
           {
             path: "coaches",
             element: page("Coaches", <Staff coaches />),
-            children: [{ path: "invite", element: <StaffInvite coaches /> }],
+            children: [
+              { path: "invite", element: <StaffInvite coaches /> },
+              {
+                path: ":id",
+                element: <StaffProfile coaches />,
+                children: [
+                  { path: "certifications/new", element: <StaffCredential /> },
+                  { path: ":section/:entryId", element: <StaffFileEntry /> },
+                ],
+              },
+            ],
           },
           { path: "facilities", element: page("Facilities & resources", <Facilities />) },
           { path: "schedule/bookings", element: page("Facility bookings", <FacilityBookings />) },
@@ -746,6 +796,10 @@ const routes: RouteObject[] = [
           {
             path: "marketing/automations",
             element: page("Automations", <MarketingAutomations />),
+            children: [
+              { path: "new", element: <AutomationEditor /> },
+              { path: ":automationId", element: <AutomationEditor /> },
+            ],
           },
           {
             path: "marketing/audiences",
@@ -804,6 +858,8 @@ const routes: RouteObject[] = [
           },
           // AI has no pages: old links open the assistant panel instead.
           { path: "ai/:assistant?", element: <AiRedirect /> },
+          // Display ids and QR tokens (spec 056 §16): /r/ATH-000123 → the record.
+          { path: "r/:ref", element: page("Open record", <RecordRedirect />) },
           { path: "me", element: page("My profile", <MyProfile />) },
           { path: "me/security", element: page("Sign-in & security", <MySecurity />) },
           // The "support entered your account" notification links here (spec 046, 2.2).
@@ -864,7 +920,7 @@ const routes: RouteObject[] = [
             path: "*",
             element: (
               <RoutePage>
-                <Planned />
+                <NotFound />
               </RoutePage>
             ),
           },
@@ -875,3 +931,30 @@ const routes: RouteObject[] = [
 ];
 
 export const router = createBrowserRouter(routes);
+
+// shortcut: one Set entry per visited path (dynamic ids included), bounded by a session's browsing.
+const prefetched = new Set<string>();
+
+/** The `.preload` of every lazy page in an element tree (depth 4, `children` only — router.test.tsx pins this) (RoutePage > Suspense > Page …). */
+export function preloaders(node: ReactNode, depth = 0): Array<() => Promise<unknown>> {
+  if (!isValidElement(node) || depth > 4) return [];
+  const type = node.type as Preloadable;
+  const own = typeof type.preload === "function" ? [type.preload] : [];
+  const children = (node.props as { children?: ReactNode }).children;
+  return [
+    ...own,
+    ...(Array.isArray(children) ? children : [children]).flatMap((c) => preloaders(c, depth + 1)),
+  ];
+}
+
+/**
+ * Fetch the chunks a link will need before it is clicked (hover / focus / idle), so the first
+ * navigation never waits on a network round trip. Safe to call repeatedly; failures are ignored
+ * (the real navigation retries and shows its own error).
+ */
+export function prefetchRoute(pathname: string): void {
+  if (prefetched.has(pathname)) return;
+  prefetched.add(pathname);
+  for (const m of matchRoutes(routes, pathname) ?? [])
+    for (const load of preloaders(m.route.element as ReactNode)) void load().catch(() => {});
+}

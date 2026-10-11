@@ -1,4 +1,5 @@
 import type { Id, Iso, IsoDate } from "../ids";
+import { isIsoDate } from "../athletes";
 import { assertMinor } from "./amounts";
 import type { CreditGrantId, LedgerTxnId } from "./ids";
 
@@ -423,6 +424,8 @@ export function checkWalletAdjustment(input: {
   if (input.amountMinor < 0 && input.balanceMinor + input.amountMinor < 0)
     return "A debit can't take the wallet below zero";
   if (input.amountMinor < 0 && input.expiresOn) return "Only credits can carry an expiry";
+  if (input.expiresOn && !isIsoDate(input.expiresOn))
+    return "The expiry must be a date (YYYY-MM-DD)";
   if (input.expiresOn && input.expiresOn < input.today) return "The expiry date is in the past";
   return null;
 }

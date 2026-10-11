@@ -2537,6 +2537,8 @@ test.describe("commerce: payment methods and Connect", () => {
     }
 
     const hook = actor(anon, "anonymous");
+    // 4xx with a signing secret configured; 503 "webhook not configured" without one (local dev).
+    const refusedHook = (s: number) => (s >= 400 && s < 500) || s === 503;
     for (const path of ["/webhooks/stripe", "/webhooks/stripe/connect"]) {
       const none = await hook.call("POST", path, {
         rawBody: '{"id":"evt_e2e","type":"ping"}',
@@ -2544,10 +2546,10 @@ test.describe("commerce: payment methods and Connect", () => {
         idempotencyKey: false,
       });
       check(
-        none.status >= 400 && none.status < 500,
+        refusedHook(none.status),
         none,
         hook,
-        `${path}: unsigned webhook is a client error`,
+        `${path}: unsigned webhook is refused (4xx, or 503 without a local secret)`,
         "isolation",
       );
       const bad = await hook.call("POST", path, {
@@ -2556,10 +2558,10 @@ test.describe("commerce: payment methods and Connect", () => {
         idempotencyKey: false,
       });
       check(
-        bad.status >= 400 && bad.status < 500,
+        refusedHook(bad.status),
         bad,
         hook,
-        `${path}: bad signature is a client error`,
+        `${path}: bad signature is refused (4xx, or 503 without a local secret)`,
         "isolation",
       );
     }

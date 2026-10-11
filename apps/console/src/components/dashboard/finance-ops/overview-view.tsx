@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip } from "../crud";
 import { PageShell, ViewSwitcher } from "../layout";
-import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, Panel, KpiSkeleton } from "../ui";
 import { Bound, NoAccess } from "../commerce/kit";
 import { useFinanceCan, useMonthLabel } from "./kit";
 
@@ -116,7 +116,7 @@ export function FinanceOverviewView() {
         {q.isError ? (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : !o || !total ? (
-          <RowsSkeleton label={t("console.finance.overview.loading")} rows={8} />
+          <KpiSkeleton label={t("console.finance.overview.loading")} rows={8} />
         ) : (
           <>
             <KpiStrip label={t("console.finance.overview.kpiLabel")}>

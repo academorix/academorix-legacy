@@ -10,9 +10,9 @@ import { CONSOLE_ROLE_KEYS } from "./roles";
 
 const COACH_ALLOWED = [
   "/",
-  "/schedule",
-  "/schedule/new",
-  "/schedule?view=list",
+  "/schedule/calendar",
+  "/schedule/calendar/new",
+  "/schedule/training",
   "/attendance/registers",
   "/teams",
   "/teams/rosters",
@@ -20,8 +20,8 @@ const COACH_ALLOWED = [
   "/teams/trials",
   "/teams/trials/tcd_001",
   "/schedule/private-sessions",
-  "/athletes",
-  "/athletes/ath_adam",
+  "/people/athletes",
+  "/people/athletes/ath_adam",
   "/development/performance",
   "/development/pathways",
   "/development/awards",
@@ -37,8 +37,8 @@ const COACH_ALLOWED = [
 
 const COACH_DENIED = [
   // workspace-only console pages
-  "/regions",
-  "/regions/new",
+  "/academy/regions",
+  "/academy/regions/new",
   "/finance/memberships",
   "/finance/memberships/mem_1",
   "/schedule/private-sessions/new",
@@ -78,15 +78,15 @@ const COACH_DENIED = [
   "/enrollment/offers",
   "/front-desk",
   // academy-wide admin
-  "/structure",
-  "/staff",
-  "/families",
+  "/academy/organizations",
+  "/people/staff",
+  "/people/guardians",
   "/reports",
   "/attendance/analytics",
-  "/schedule/bookings",
-  "/athletes/new",
-  "/athletes/import",
-  "/athletes/ath_adam/transfer",
+  "/schedule/facility-bookings",
+  "/people/athletes/new",
+  "/people/athletes/import",
+  "/people/athletes/ath_adam/transfer",
   // an unknown route fails closed
   "/some-new-module",
 ];
@@ -118,9 +118,9 @@ describe("the coach console", () => {
   });
 
   it("matches the most specific area", () => {
-    expect(consoleAreaFor("/schedule/bookings")?.id).toBe("bookings");
-    expect(consoleAreaFor("/schedule/new")?.id).toBe("schedule");
-    expect(consoleAreaFor("/athletes/ath_1/transfer")?.id).toBe("athletes-admin");
+    expect(consoleAreaFor("/schedule/facility-bookings")?.id).toBe("bookings");
+    expect(consoleAreaFor("/schedule/calendar/new")?.id).toBe("schedule");
+    expect(consoleAreaFor("/people/athletes/ath_1/transfer")?.id).toBe("athletes-admin");
     expect(consoleAreaFor("/finance")).toBeNull();
   });
 

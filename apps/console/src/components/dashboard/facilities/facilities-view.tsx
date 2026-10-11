@@ -94,7 +94,7 @@ export function FacilitiesView() {
               {t("console.rest.facilities.appBooking")}
             </ToolbarToggle>
           ) : null}
-          <Button variant="primary" onPress={() => void navigate("/schedule/bookings")}>
+          <Button variant="primary" onPress={() => void navigate("/schedule/facility-bookings")}>
             {t("console.rest.facilities.bookings")}
           </Button>
         </div>

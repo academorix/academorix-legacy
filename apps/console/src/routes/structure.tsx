@@ -75,7 +75,7 @@ export function BranchCreateRoute() {
           }),
           errorNotification: false,
         });
-        return { to: `/structure/branches/${data.scopeId}` };
+        return { to: `/academy/organizations/branches/${data.scopeId}` };
       }}
     />
   );

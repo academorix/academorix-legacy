@@ -26,7 +26,7 @@ export const accountDeletionRequested = new Topic<AccountDeletionRequestedV1>(
 /**
  * `identity.account-erased` v1 — the cron erased a deleted account's PII.
  * The user row lives on (attendance, invoices, audit logs reference it), but the
- * name, email, phone and image are anonymised.
+ * name, email and image are anonymised (identity holds no phone number).
  */
 export interface AccountErasedV1 {
   version: 1;

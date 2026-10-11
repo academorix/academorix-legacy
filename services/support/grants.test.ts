@@ -223,7 +223,7 @@ describe("support grants", () => {
       {
         idempotencyKey: idem(),
         surface: "mobile",
-        route: "/schedule",
+        route: "/schedule/calendar",
         category: "problem",
         message: "The schedule does not load for me",
         appVersion: "2.3.0",

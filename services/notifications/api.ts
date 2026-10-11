@@ -28,6 +28,7 @@ import { idempotent } from "../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
+  channelAvailability,
   defaultsFrom,
   deliverIntent,
   dispatchDue,
@@ -304,11 +305,12 @@ const categoryViews = (): CategoryViewWire[] =>
     mandatoryReason: (CATEGORY_INFO[c] as { mandatoryReason?: string }).mandatoryReason ?? null,
     locked: NOTIFICATION_CHANNELS.filter((ch) => isLockedCell(c, ch)),
   }));
-const channelViews = () =>
+/** Labels from CHANNEL_INFO; availability per academy (`channelAvailability`), never static. */
+const channelViews = (avail: Partial<Record<string, boolean>>) =>
   NOTIFICATION_CHANNELS.map((c) => ({
     channel: c as string,
     label: CHANNEL_INFO[c].label,
-    available: CHANNEL_INFO[c].available,
+    available: avail[c] ?? CHANNEL_INFO[c].available,
   }));
 
 export interface PreferenceWire {
@@ -336,7 +338,7 @@ async function preferencesView(em: import("@mikro-orm/postgresql").EntityManager
   return {
     preference,
     categories: categoryViews(),
-    channels: channelViews(),
+    channels: channelViews(await channelAvailability(em)),
     pushDevices: devices,
   };
 }
@@ -374,11 +376,14 @@ function checkPatch(p: PreferencePatchWire) {
   for (const [c, row] of Object.entries(p.matrix ?? {})) {
     if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(c))
       throw APIError.invalidArgument(`unknown category ${c}`);
-    for (const [ch, on] of Object.entries(row))
+    for (const [ch, on] of Object.entries(row)) {
+      if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(ch))
+        throw APIError.invalidArgument(`unknown channel ${ch}`);
       if (!on && isLockedCell(c as NotificationCategory, ch as NotificationChannel))
         throw APIError.invalidArgument(
           `${CATEGORY_INFO[c as NotificationCategory].label} can't be turned off on ${ch}`,
         );
+    }
   }
   for (const hhmm of [p.quietHours?.start, p.quietHours?.end, p.digestAt])
     if (hhmm !== undefined)
@@ -524,7 +529,8 @@ async function sentByTemplate(
 const adminView = (
   d: AcademyDefaults,
   canEdit: boolean,
-  sent: Map<string, number> = new Map(),
+  sent: Map<string, number>,
+  avail: Partial<Record<string, boolean>>,
 ): AdminSettingsWire => ({
   templates: NOTIFICATION_TEMPLATES.map((t) => ({
     ...t,
@@ -540,7 +546,7 @@ const adminView = (
   digestAt: d.digestAt,
   timezone: d.timezone,
   categories: categoryViews(),
-  channels: channelViews(),
+  channels: channelViews(avail),
   canEdit,
 });
 
@@ -557,6 +563,7 @@ export const adminNotificationSettings = api(
           await loadDefaults(em),
           can(a, "notifications.settings.edit", null),
           await sentByTemplate(em, tenantUuid),
+          await channelAvailability(em),
         );
       });
     }),
@@ -593,7 +600,11 @@ export const updateNotificationDefaults = api(
              ON CONFLICT (tenant_id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`,
               [tenantUuid, JSON.stringify(d)],
             );
-            return { d, sent: await sentByTemplate(em, tenantUuid) };
+            return {
+              d,
+              sent: await sentByTemplate(em, tenantUuid),
+              avail: await channelAvailability(em),
+            };
           });
           await recordAudit(a, a.tenantID, {
             action: "settings.updated",
@@ -608,7 +619,7 @@ export const updateNotificationDefaults = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return adminView(next.d, true, next.sent);
+          return adminView(next.d, true, next.sent, next.avail);
         },
       );
     }),
@@ -844,6 +855,10 @@ export const sendAnnouncement = api(
       for (const c of req.channels)
         if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(c))
           throw APIError.invalidArgument(`unknown channel ${c}`);
+      if (!req.channels.length) throw APIError.invalidArgument("Pick at least one channel");
+      for (const p of req.audience.personas)
+        if (!Object.hasOwn(ANNOUNCEMENT_PERSONA_LABELS, p))
+          throw APIError.invalidArgument(`unknown persona ${p}`);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "sendAnnouncement", key: req.idempotencyKey },

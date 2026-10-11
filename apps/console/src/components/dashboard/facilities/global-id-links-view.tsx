@@ -38,7 +38,7 @@ import { EmptyNote } from "../ui";
 import { LinkStatusPill, LINK_PILL, useIamCan } from "./kit";
 
 /*
- * /people/links — Global ID links (Academorix ID, cross-academy). Requests this academy sent
+ * /people/global-id — Global ID links (Academorix ID, cross-academy). Requests this academy sent
  * (with the shared record once a family approves) and requests other academies sent about
  * our athletes (the family decides in the app — the academy only sees the status). A lookup
  * answers found / not found, nothing more; lookups are rate limited and every one is logged.

@@ -116,7 +116,7 @@ export function SeasonsView() {
             ? {
                 label: t("console.seasons.new"),
                 module: "M1",
-                onPress: () => void navigate("/seasons/new"),
+                onPress: () => void navigate("/academy/seasons/new"),
               }
             : undefined
         }
@@ -170,7 +170,7 @@ export function SeasonsView() {
             getRowId={(r) => r.season.id}
             resource={resource}
             selectable={false}
-            onView={(r) => void navigate(`/seasons/${r.season.id}`)}
+            onView={(r) => void navigate(`/academy/seasons/${r.season.id}`)}
           />
         </>
       )}

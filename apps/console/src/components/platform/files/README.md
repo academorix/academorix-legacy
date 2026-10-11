@@ -9,8 +9,8 @@ uploader, and never `fetch` a bucket URL from a screen.
 
 `requestUpload` (`POST /files/uploads`, Idempotency-Key, purpose, name, mime, size, SHA-256)
 → signed PUT straight to the private bucket (XMLHttpRequest, so there is progress and abort)
-→ `completeUpload` (`PUT /files/:fileId/complete`) → `scanning` → the virus-scan subscription
-marks it `clean` or `infected`. Files are private. The form keeps **FileRefs** and nothing else
+→ `completeUpload` (`PUT /files/:fileId/complete`) → `scanning` → the virus scan (GuardDuty in the
+cloud, an EICAR check locally) marks it `clean`, `infected` or `unscannable`. Files are private. The form keeps **FileRefs** and nothing else
 (`{ id, name, mime, sizeBytes, status }`). The owning service attaches them to its record. A
 download URL is signed for each read and expires after 5 minutes (`useFileDownloadUrl`).
 
@@ -45,13 +45,13 @@ Multiple: `multiple value={refs} onChange={setRefs} maxFiles={5}` (`FileRef[]`).
 
 The field has drag and drop, plus a "Choose files" button that works with click and keyboard.
 Each file gets a row with its name, size and a progress bar. A row shows one of these states:
-preparing, uploading %, checking for viruses, ready, failed the scan, or failed. Every row has
+preparing, uploading %, checking for viruses, ready, failed the scan, couldn't be scanned, or failed. Every row has
 remove, and a failed row also has try again. JPEG, PNG and WebP files show a thumbnail. It
 comes from a local object URL, revoked on remove and on unmount. A file that is already saved
 gets its thumbnail from a signed URL instead. Type, size, name and count problems appear in a
 `role="alert"` list.
 
-A file that fails the virus scan is removed from `value` and its row stays to explain why. A
+A file that fails the virus scan (or can't be scanned) is removed from `value` and its row stays to explain why. A
 file can still be `scanning` when the form is saved. The owning service accepts it, and it
 can't be downloaded until it is clean. All strings are `files.*` keys (en / ar / ru). The
 layout uses logical properties only, and the file names are wrapped in `<bdi>`.

@@ -592,7 +592,7 @@ function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
           <p className="type-small mt-2 text-muted">
             <Link
               className="text-link underline-offset-4 hover:underline"
-              to={`/athletes/${d.athlete.id}`}
+              to={`/people/athletes/${d.athlete.id}`}
             >
               {t("console.reports.attendanceAnalytics.openTheAthleteProfile")}
             </Link>

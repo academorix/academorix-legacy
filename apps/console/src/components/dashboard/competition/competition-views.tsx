@@ -1001,7 +1001,7 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
               value: f.eventId ? (
                 <Link
                   className="inline-flex items-center gap-1 text-accent hover:underline"
-                  to="/schedule?view=list"
+                  to="/schedule/training"
                 >
                   {t("console.rest.competition.onSchedule")}{" "}
                   <ArrowUpRightFromSquare aria-hidden className="size-3 rtl:-scale-x-100" />

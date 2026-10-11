@@ -157,7 +157,6 @@ function world(
     const kids = list(obj(fam.json).children)
       .map((c) => str(c.athleteId))
       .filter(Boolean);
-    const other = (ids.ath ?? []).find((x) => !kids.includes(x));
     let session: World["session"];
     const cands = await (await as("owner")).get("/safety/emergency-candidates");
     const coach = await as("coach");
@@ -174,6 +173,8 @@ function world(
         break;
       }
     }
+    // Someone else's child who is not on the session's roster either ("not on the roster" checks).
+    const other = (ids.ath ?? []).find((x) => !kids.includes(x) && !session?.roster.includes(x));
     return { kids, adam: kids[0], other, session };
   })();
   return worldP;
@@ -388,6 +389,18 @@ const person = (athleteId: string, over: Rec = {}): Rec => ({
 });
 
 test.describe("safety: pickup", () => {
+  // One shared list (the seeded child's): the 10-person test fills it, so these run one at a time.
+  test.describe.configure({ mode: "serial" });
+  // Start from a list with room: revoke what an interrupted earlier run left behind (e2e names only).
+  test.beforeAll(async ({ as, ids }) => {
+    const w = await world(as, ids);
+    if (!w.adam) return;
+    const g = await as("guardian");
+    const ov = await g.get(`/safety/pickup-overview/${w.adam}`);
+    for (const p of list(obj(ov.json).people))
+      if (!p.revokedAt && str(p.name).startsWith("e2e-pickup-"))
+        await g.put(`/safety/pickup-people/${str(p.id)}/revoke`);
+  });
   let cleanup: Cleanup;
   test.beforeEach(() => {
     cleanup = new Cleanup();
@@ -515,13 +528,16 @@ test.describe("safety: pickup", () => {
       "guardian",
       "bad athlete id",
     );
-    must(
+    const oversize = must(
       await g.post("/safety/pickup-people", person(w.adam!, { name: "x".repeat(50000) })),
       noServerError,
       "savePickupPerson",
       "guardian",
       "oversize name",
     );
+    // Accepted (clipped) or refused, it must not stay on the list for later tests.
+    const leftover = str(obj(oversize.json).id);
+    if (oversize.status < 300 && leftover) await g.put(`/safety/pickup-people/${leftover}/revoke`);
   });
 
   test("the pickup list holds at most 10 people", async ({ as, ids }) => {

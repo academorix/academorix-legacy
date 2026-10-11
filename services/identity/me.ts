@@ -78,6 +78,8 @@ export interface MeWire {
     phone: string | null;
     avatarUrl: string | null;
     locale: "en" | "ar" | "ru";
+    /** false until the address is verified; the app offers a soft, skippable prompt. */
+    emailVerified: boolean;
   };
   memberships: {
     tenant: { id: string; name: string; slug: string; logoUrl: string | null; brandColor: string };
@@ -102,8 +104,9 @@ export const me = api(
         email: string;
         image: string | null;
         locale: string | null;
+        emailVerified: boolean;
       }>`
-        SELECT name, email, image, locale FROM "user" WHERE id = ${fromPublicId("user", a.userID)}`;
+        SELECT name, email, image, locale, "emailVerified" FROM "user" WHERE id = ${fromPublicId("user", a.userID)}`;
       const [first, ...rest] = (user?.name ?? a.displayName).trim().split(/\s+/);
       const rows = await activeMembershipsOf(a.userID);
       const summaries = rows.length
@@ -162,6 +165,7 @@ export const me = api(
           phone: null,
           avatarUrl: user?.image ?? null,
           locale: user?.locale === "ar" ? "ar" : user?.locale === "ru" ? "ru" : "en",
+          emailVerified: user?.emailVerified ?? false,
         },
         memberships,
         activeTenantId: active ? a.tenantID : null,

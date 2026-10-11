@@ -20,7 +20,7 @@ export type AssistantKind = "coach" | "academy" | "athlete" | "parent";
 export { ASSISTANT_DENIED_KINDS, isDeniedAssistantKind } from "@academorix/domain";
 
 export interface AssistantContextRef {
-  /** The console route the assistant was opened from ("/athletes/ath_adam"). */
+  /** The console route the assistant was opened from ("/people/athletes/ath_adam"). */
   route: string;
   /** What the page is showing ("athlete", "team", "register", "thread", "dashboard"). */
   kind?: string | null;

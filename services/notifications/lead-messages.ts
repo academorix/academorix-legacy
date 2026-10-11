@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { withTenant } from "@academorix/db";
 import { emailLocale, renderEmail } from "@academorix/emails";
 import log from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
@@ -7,15 +8,20 @@ import { identity } from "~encore/clients";
 
 import { authAs } from "../lib/synthetic-auth";
 import { leadMessageRequested, type LeadMessageRequestedV1 } from "../people/events";
-import { sendEmail, sendStub, type SendOutcome } from "./channels";
+import { sendEmail, type SendOutcome } from "./channels";
 import { academyOf } from "./core";
+import { getOrm } from "./orm";
+import { isE164 } from "./providers/sms";
+import { callbackDataFor, sendWhatsApp } from "./whatsapp-send";
 
 /*
  * `people.lead-message-requested` → the CRM "Message leads" email (`lead-message` template,
  * academy frame). Consent is decided where the message is written: `messageLeads` publishes
  * only the leads `contactBlocker` lets through for the purpose (marketing needs a recorded
  * opt-in; a closed lead gets no service mail), so every recipient here may be emailed.
- * WhatsApp is not available yet (the channel stub skips). Leads have no account: no inbox row,
+ * WhatsApp goes through Academorix's WhatsApp number (whatsapp.ts: the approved template, or a
+ * session text when the lead wrote within 24 h; a STOP from the number skips it); a lead
+ * without a valid mobile number is skipped. Leads have no account: no inbox row,
  * no preferences; the lead's activity log in people is the record. Redelivery-safe: one Resend
  * idempotency key per (message, lead). Never logs an address or the body.
  */
@@ -30,17 +36,31 @@ export interface LeadMessageResult {
 export async function onLeadMessage(m: LeadMessageRequestedV1): Promise<LeadMessageResult> {
   const result: LeadMessageResult = { sent: 0, skipped: 0, failed: 0 };
   if (m.version !== 1) return result;
-  if (m.channel !== "email") {
-    const out = await sendStub("whatsapp");
-    result.skipped = m.recipients.length;
-    log.info("lead message not sent: channel unavailable", {
-      channel: m.channel,
-      recipients: m.recipients.length,
-      status: out.status,
+  const academy = await academyOf(m.tenantId);
+  if (m.channel === "whatsapp") {
+    const orm = await getOrm();
+    await withTenant(orm, { tenantID: m.tenantId }, async (em) => {
+      for (const r of m.recipients) {
+        const to = r.phone?.replace(/[\s()-]/g, "") ?? "";
+        if (!isE164(to)) {
+          result.skipped++;
+          continue;
+        }
+        const { outcome } = await sendWhatsApp(em, {
+          to,
+          text: m.body,
+          academyName: academy.name,
+          locale: academy.defaultLocale,
+          callbackData: callbackDataFor(m.tenantId, null),
+        });
+        if (outcome.status === "sent") result.sent++;
+        else if (outcome.status === "skipped") result.skipped++;
+        else result.failed++;
+      }
     });
+    log.info("lead message handled", { tenant: m.tenantId, purpose: m.purpose, ...result });
     return result;
   }
-  const academy = await academyOf(m.tenantId);
   const sender = await identity
     .contacts(
       { userIds: [m.sentByUserId] },

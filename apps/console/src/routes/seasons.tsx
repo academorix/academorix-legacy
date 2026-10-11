@@ -101,7 +101,7 @@ export function SeasonCreateRoute() {
             ...quiet,
           });
         open?.({ type: "success", message: t("console.seasons.created", { name: season.name }) });
-        return { to: `/seasons/${season.id}` };
+        return { to: `/academy/seasons/${season.id}` };
       }}
     />
   );

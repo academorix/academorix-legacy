@@ -29,6 +29,9 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "ProviderCredentialKey",
   "RecordQrSigningKey",
   "ResendApiKey",
+  "ResendWebhookSecret",
+  "ScanAwsAccessKeyId",
+  "ScanAwsSecretAccessKey",
   "SeedKey",
   "SettingsEnvelopeKey",
   "StripeConnectWebhookSecret",
@@ -38,6 +41,9 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "TwilioAuthToken",
   "UnifonicAppSid",
   "UnifonicWebhookSecret",
+  "WhatsAppAccessToken",
+  "WhatsAppAppSecret",
+  "WhatsAppWebhookVerifyToken",
 ];
 
 const SECRET_SHAPE = /^(sk|rk|whsec)_/;

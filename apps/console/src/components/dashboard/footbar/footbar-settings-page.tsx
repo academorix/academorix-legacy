@@ -322,7 +322,7 @@ function PlayersCard({
                 <>
                   <Link
                     className="font-medium underline-offset-4 hover:underline"
-                    to={`/athletes/${c.athleteId}`}
+                    to={`/people/athletes/${c.athleteId}`}
                   >
                     {c.athleteName}
                   </Link>

@@ -9,8 +9,9 @@ import { Topic } from "encore.dev/pubsub";
  * No address, number or body: ids, channel, status, provider facts.
  *
  * `inbound-keyword` v1 — a signed provider webhook carried an opt-out keyword (STOP, إيقاف …)
- * from a number this academy messaged. marketing appends an opt-out (`keyword`) for the
- * recipient (6.3, 6.4). The number itself never leaves notifications.
+ * from a number this academy messaged (channel `sms`), or Resend reported a spam complaint on
+ * a marketing email (channel `email`, keyword `complaint`). marketing appends an opt-out
+ * (`keyword`) for the recipient (6.3, 6.4). The number / address never leaves notifications.
  */
 export interface DeliveryUpdatedV1 {
   version: 1;
@@ -38,7 +39,7 @@ export interface InboundKeywordV1 {
   dedupeKey: string;
   tenantId: string;
   recipientUserId: string;
-  channel: "sms";
+  channel: "sms" | "email";
   keyword: string;
   occurredAt: string;
 }

@@ -81,7 +81,7 @@ test("a call to action sits on the last slide and lands somewhere real", () => {
 });
 
 test("create actions resolve to the list's /new route", () => {
-  assert.equal(createPathFor("openCreate:athletes", hrefOf), "/athletes/new");
-  assert.equal(createPathFor("openCreate:calendar", hrefOf), "/schedule/new");
+  assert.equal(createPathFor("openCreate:athletes", hrefOf), "/people/athletes/new");
+  assert.equal(createPathFor("openCreate:calendar", hrefOf), "/schedule/calendar/new");
   assert.equal(createPathFor("openCreate:nope", hrefOf), null);
 });

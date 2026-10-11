@@ -387,7 +387,7 @@ function WalkIns({
               <Button
                 size="sm"
                 variant="tertiary"
-                onPress={() => void navigate(`/athletes/${m.id}`)}
+                onPress={() => void navigate(`/people/athletes/${m.id}`)}
               >
                 {t("console.rest.reception.profile")}
               </Button>

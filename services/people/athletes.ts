@@ -527,6 +527,7 @@ export async function placeChild(
       rejectedBy: null,
       rejectedAt: null,
       rejectionReason: null,
+      archivedAt: null,
       updatedAt: now,
     });
   const enrollment = input.team

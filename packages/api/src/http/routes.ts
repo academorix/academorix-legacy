@@ -739,6 +739,17 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PUT /people/athletes/:athleteId/guardians",
     impl: (c) => (i) => wire(c.enc.people.upsertGuardianLink(i.athleteId, w(i))),
   },
+  archiveDocument: {
+    service: "people",
+    endpoint: "PUT /people/documents/:documentId/archive",
+    impl: (c) => (i) => wire(c.enc.people.archiveDocument(i.documentId, w(i))),
+  },
+  deleteDocument: {
+    service: "people",
+    endpoint: "DELETE /people/documents/:documentId",
+    impl: (c) => (i) =>
+      wire(c.enc.people.deleteDocument(i.documentId, { idempotencyKey: i.idempotencyKey })),
+  },
   verifyDocument: {
     service: "people",
     endpoint: "PUT /people/documents/:documentId/verify",

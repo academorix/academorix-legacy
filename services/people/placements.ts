@@ -262,7 +262,7 @@ export const eligibilityPreview = api(
         if (!dob || !isIsoDate(dob))
           throw APIError.invalidArgument("a date of birth (or athleteId) is required");
         const stored = athlete
-          ? await em.find(DocumentRow, { athleteId: athlete.id as never })
+          ? await em.find(DocumentRow, { athleteId: athlete.id as never, archivedAt: null })
           : [];
         const docs = [
           ...stored.map((d) => ({
@@ -390,7 +390,10 @@ export const transferPreview = api(
           "(preview)",
         );
         const kind = kindOf(fromTeam, toTeam);
-        const docs = await em.find(DocumentRow, { athleteId: athlete.id as never });
+        const docs = await em.find(DocumentRow, {
+          athleteId: athlete.id as never,
+          archivedAt: null,
+        });
         const place = (t: TeamRef) => ({
           team: teamRefWire(t),
           branchName: t.branchName,

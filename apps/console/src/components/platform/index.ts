@@ -40,6 +40,7 @@ export {
   type StatusDimension,
   type StatusTone,
 } from "./status";
+export { ActivityTimeline, type ActivityEntry } from "./activity-timeline";
 export { EmptyState } from "./empty-state";
 export { ToolbarToggle } from "./toolbar-toggle";
 export { ErrorState } from "./error-state";

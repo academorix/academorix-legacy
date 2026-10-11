@@ -181,7 +181,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
             <Text className="flex-1 font-body text-sm text-foreground">{t.notice}</Text>
           </View>
         ) : null}
-        {/* Academorix AI (coming soon), family only: summarise / translate open the sheet. */}
+        {/* Academorix AI, family only: summarise / translate open the sheet. */}
         {persona === "family" && t.messages.length ? (
           <ThreadAiActions threadId={t.id} subject={t.subject} />
         ) : null}

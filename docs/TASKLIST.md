@@ -66,7 +66,7 @@ the section each row points to; this table is the gate.
 | L.26 | Cash payment: console says receipt no. optional, API rejects empty (BL 2.25) | P1 | C | [ ] |
 | L.27 | Stale backend tests green in CI (B.1) | P1 | C | [~] |
 | L.28 | No `audit-append` errors on staging / prod (B.2) | P1 | C | [ ] |
-| L.29 | Sentry in the app (M.10; removes `INTEGRATION(error-tracker)` in `mobile/lib/appearance.ts`) | P1 | C | [ ] |
+| L.29 | Sentry in the app (M.10; removes `INTEGRATION(error-tracker)` in `mobile/lib/appearance.ts`) | P1 | C | [x] prefs-sync |
 | L.30 | `apple-app-site-association` + `assetlinks.json` served on academorix.com (BL 4.3) | P1 | C | [ ] |
 | L.31 | Arabic store screenshots re-captured (BL 4.6, M.6) | P1 | C | [ ] |
 | L.32 | Maestro flows green against staging (BL 4.11) | P1 | C | [ ] |
@@ -74,9 +74,9 @@ the section each row points to; this table is the gate.
 | L.34 | Child-data DPIA, PDPL review, sub-processors, DPA (BL 7.1; `OWNER-ACTIONS.md` §8) | P1 | Y + DPO | [ ] |
 | L.35 | Guardian consent for photos of minors (BL 7.8) | P1 | Y | [ ] |
 | L.36 | Data residency decision (BL 7.3, 6.1) — decided §8.5 (EU pilot, me-central-1 before KSA / GA); unblocks Global ID (`person-registry` off in `DEFAULT_HTTP_SERVICES`, S.5, X.34) | P1 | Y | [ ] |
-| L.37 | Security enrolment screens (passkey, TOTP, backup codes) on mobile + console; `/identity/me/security` + factor requirement (BL 2.5, 4.1; replaces the onboarding "coming soon" cards, S.25, S.42) | P1 | C | [ ] |
+| L.37 | Security enrolment screens (passkey, TOTP, backup codes) on mobile + console; `/identity/me/security` + factor requirement (BL 2.5, 4.1; replaces the onboarding "coming soon" cards, S.25, S.42) | P1 | C | [x] feat/passkeys-2fa-enrolment: `GET /identity/me/security` (grace from `memberships.factor_grace_started_at`), console `/me/security` banner + codes left, mobile `/security/passkeys` + `/security/two-factor` (react-native-passkey, ADR 0005), AASA on academorix.com; owner: native build + Android cert SHA-256 |
 | L.38 | Sample-data engine real (onboarding "load sample data" creates zero rows today) (BL 2.1, S.66) | P1 | C | [x] front-desk-sample-support |
-| L.39 | Stripe Connect beyond the skeleton + Academorix Pay (BL 2.2, X.55) and Academorix subscription billing or a documented manual process (BL 2.3, S.10) | P1 | C + Y | [ ] |
+| L.39 | Stripe Connect beyond the skeleton + Academorix Pay (BL 2.2, X.55) and Academorix subscription billing or a documented manual process (BL 2.3, S.10) | P1 | C + Y | [~] code done (ADR 0006, lane billing-connect): destination charges + fee, payouts → ledger, merchant wallet, Stripe Billing subscriptions with trial carry-over / proration / portal / dunning → plan status; left (Y): Stripe live keys, webhook endpoints + signing secrets, portal + retry settings in the Dashboard, fee rate confirmed |
 | L.40 | "Pending legal review" banner on the Arabic legal pages until L.19 (W.2) | P1 | C | [ ] |
 
 ---
@@ -175,7 +175,7 @@ the section each row points to; this table is the gate.
 | M.7 | Families policy check for SDKs (PostHog, Sentry) since target audience includes under-13 | P1 | C | [ ] |
 | M.8 | FCM V1 key (push on Android) | P1 | Y | [ ] (BL 4.4) |
 | M.9 | Delete the Play drafts `com.academorix.app`, `com.academorix.coach` | P3 | Y | [ ] |
-| M.10 | Sentry in the app (sentry-wiring brief ran, 15 files uncommitted in `.claude/worktrees/glm-sentry-wiring`) | P1 | C | [ ] |
+| M.10 | Sentry in the app (sentry-wiring brief ran, 15 files uncommitted in `.claude/worktrees/glm-sentry-wiring`) | P1 | C | [x] prefs-sync |
 
 ### Landing (web)
 
@@ -449,37 +449,37 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.3 | `routes/planned.tsx`, `planned-module.tsx:27,63`, `catalog.ts` (45 entries) | catch-all `PlannedModulePage`: hard-coded empty list, no-op `refetch`, "Add" button with no `onPress` | delete the scaffold + catalog once every nav href has its route (true today); unknown paths → "Page not found" | P2 | C | [x] unready-pages — scaffold + catalog deleted; `*` renders `NotFoundRoute` (i18n) |
 | S.4 | `nav.ts:95,113,122,185,375,427,436` | nav items with status `partial`: structure, seasons, sports, coaches, check-in, progress, assessments | every gated action on those pages wired (S.6–S.8), status removed | P1 | C | [ ] |
 | S.5 | `/people/links`; `person-registry` missing from `DEFAULT_HTTP_SERVICES` (`http/routes.ts:89`); `lib/env-config.ts:121` `PERSON_REGISTRY_ENABLED = false` | Global ID links reject with `NotAvailableError` | after the residency decision (L.36): service on, client mapped, page live | P1 | Y → C | [!] N2 · X.34 |
-| S.6 | `teams-view.tsx:72-95,246` | bulk Assign coach / Message families / Archive gated "available in M3/M10"; team Edit has no `onPress` | each calls a team mutation; Edit opens a saving drawer | P1 | C | [ ] (X.40) |
-| S.7 | `staff-view.tsx:159-162,196` | bulk Message / Assign team / Request documents gated, no handler; staff Edit has no `onPress` | wired to mutations; Edit saves | P1 | C | [~] ux-wave-a `staff-coach` (X.29) |
-| S.8 | `athletes-view.tsx:443` | bulk "Message guardians" has no handler | sends through messaging | P1 | C | [ ] |
+| S.6 | `teams-view.tsx:72-95,246` | bulk Assign coach / Message families / Archive gated "available in M3/M10"; team Edit has no `onPress` | each calls a team mutation; Edit opens a saving drawer | P1 | C | [~] console-stubs |
+| S.7 | `staff-view.tsx:159-162,196` | bulk Message / Assign team / Request documents gated, no handler; staff Edit has no `onPress` | wired to mutations; Edit saves | P1 | C | [~] console-stubs |
+| S.8 | `athletes-view.tsx:443` | bulk "Message guardians" has no handler | sends through messaging | P1 | C | [~] console-stubs |
 | S.9 | `settings/users-access-page.tsx:254` | Invite card is a `ComingSoonCard` ("email invites arrive in a later release") although `POST /iam/invites` exists | invite flow from Settings → Users (L.23, BL 2.4) | P1 | C | [x] feat/settings-controls-built |
-| S.10 | `settings/specs.tsx:175` → `spec-page.tsx:71` | `/settings/billing` whole page "Coming soon" | Academorix subscription billing page: plan, invoices, payment method, change plan (BL 2.3) | P1 | C | [~] feat/settings-controls-built — plan, price, status + billing requests; invoice list / card on file wait for BL 2.3 (Stripe Billing for Academorix: owner) |
+| S.10 | `settings/specs.tsx:175` → `spec-page.tsx:71` | `/settings/billing` whole page "Coming soon" | Academorix subscription billing page: plan, invoices, payment method, change plan (BL 2.3) | P1 | C | [x] feat/settings-controls-built + feat/stripe-connect-billing — subscription (Stripe Billing), invoices (hosted + PDF), card via Stripe portal, plan change monthly / yearly with proration |
 | S.11 | `settings/specs.tsx:215` | `/settings/privacy` whole page "Coming soon" | retention, DSAR export, consent policy on real endpoints (BL 2.6) | P1 | C | [~] feat/settings-controls-built — retention, DSAR export (people data), consents; cross-service export + tenant erasure remain (BL 2.6) |
 | S.12 | `settings/specs.tsx:200` | custom domain card "Coming soon" | custom domain: add, DNS check, certificate, status (3.6, X.69) | P1 | C | [~] feat/settings-controls-built — add, TXT + CNAME check, status, remove (any academy may add a pending host; only one verifies it). "Verified" means DNS ownership + routing only — the domain does not serve the workspace yet. Remaining: host → tenant resolution for custom domains (`workspace-host.ts` parses only `<slug>.CONSOLE_APEX`; needs a public verified-host lookup) and the TLS certificate at the edge (Cloudflare for SaaS + token, owner) |
 | S.13 | `settings/specs.tsx:244` | API keys / webhooks card "Coming soon" | API keys (create, scope, revoke, last used) + webhook endpoints, audited | P1 | C | [~] feat/settings-controls-built — API keys (hashed, shown once, read / write, revoke, last used, audited); webhook endpoints remain |
-| S.14 | `settings/specs.tsx:292` | Payments → Stripe Connect row value is "Coming soon" | live Connect status + onboarding link (X.55) | P0 | C | [x] feat/settings-controls-built |
+| S.14 | `settings/specs.tsx:292` | Payments → Stripe Connect row value is "Coming soon" | live Connect status + onboarding link (X.55) | P0 | C | [x] feat/settings-controls-built; merchant wallet + payouts cards: feat/stripe-connect-billing |
 | S.15 | `settings/general-page.tsx:231` | "Units & ID formats" is a `ComingSoonCard` | units + ID format settings saved and applied (X.46) | P1 | C | [x] feat/settings-controls-built — `units.system` applied to wearable metrics; document-number prefixes editable |
 | S.16 | `settings/specs.tsx:208` | dead `security.comingSoon` spec (route goes to `FrameworkSettings`) | remove the dead spec data | P3 | C | [x] feat/settings-controls-built |
 | S.17 | `settings/organization-page.tsx:42` | "Create academy" is a drawer stub | create academy under an organization end to end (BL 2.12) | P2 | C | [x] feat/settings-controls-built — already wired (`POST /signup/academy`); stale comment fixed |
-| S.18 | `marketing/content-editor.tsx:187` | Russian locale tab hard-coded disabled "planned" | Russian content editable like en/ar | P2 | C | [ ] |
+| S.18 | `marketing/content-editor.tsx:187` | Russian locale tab hard-coded disabled "planned" | Russian content editable like en/ar | P2 | C | [~] console-stubs |
 | S.19 | `drawer/resource-drawer.tsx:81`, `crud/resource-form.tsx:138` | any drawer action without a handler becomes a disabled "available in M11" button; form preview "saving is available in …" | no caller left without a handler; remove the fallback text | P1 | C | [~] ux-wave-a `drawers` (X.14) |
 | S.20 | `notifications/delivery-log-view.tsx:203` | retry disabled with an "available in M10" reason | permission reason only | P3 | C | [ ] |
 | S.21 | `development/awards-view.tsx:335`, `pathways-view.tsx:595` | `refetch: () => {}` | pass the parent query's `refetch` | P3 | G | [ ] |
-| S.22 | `components/onboarding/integrations.ts:13-31` (`academorix.console.userSettings`) | onboarding locale / digits / mode answers only in localStorage, reported as saved | `PUT /settings/values` user scope (INTEGRATION(049)) | P1 | C | [ ] (BL 3.2) |
-| S.23 | `components/onboarding/integrations.ts:36-50` (`academorix.console.preset`) | colour preset only on this device | `PATCH /identity/me/appearance` (INTEGRATION(043)) | P1 | C | [ ] (BL 3.2) |
-| S.24 | `components/onboarding/integrations.ts:53` | academy theme write in onboarding not sent | `PATCH /tenancy/theme` → `branding.theme` | P1 | C | [ ] (BL 3.2) |
-| S.25 | `components/onboarding/integrations.ts:60-76`, used at `personal-journey.tsx:558` | `useSecurityStatus()` always "recommended", 0 passkeys, no TOTP; `SECURITY_ENROLMENT_READY` constant | reads `GET /identity/me/security`; capability from the API (BL 2.5) | P1 | C | [ ] |
+| S.22 | `components/onboarding/integrations.ts:13-31` (`academorix.console.userSettings`) | onboarding locale / digits / mode answers only in localStorage, reported as saved | `PUT /settings/values` user scope (INTEGRATION(049)) | P1 | C | [x] prefs-sync |
+| S.23 | `components/onboarding/integrations.ts:36-50` (`academorix.console.preset`) | colour preset only on this device | `PATCH /identity/me/appearance` (INTEGRATION(043)) | P1 | C | [x] prefs-sync |
+| S.24 | `components/onboarding/integrations.ts:53` | academy theme write in onboarding not sent | `PATCH /tenancy/theme` → `branding.theme` | P1 | C | [x] prefs-sync |
+| S.25 | `components/onboarding/integrations.ts:60-76`, used at `personal-journey.tsx:558` | `useSecurityStatus()` always "recommended", 0 passkeys, no TOTP; `SECURITY_ENROLMENT_READY` constant | reads `GET /identity/me/security`; capability from the API (BL 2.5) | P1 | C | [x] `useMySecurity()`; stub + constant removed |
 | S.26 | `lib/i18n.tsx:20-21` | locale + digits browser-only; `setLocale` never writes the server | sync through `useSaveSetting` user scope | P1 | C | [~] ux-wave-a `shell` (X.3) |
 | S.27 | `lib/auth-branding.ts:27,73` (`knownAcademies`) | sign-in academy branding from this browser's memory | from bootstrap `academy` payload (INTEGRATION(042)) | P1 | C | [ ] (3.6) |
 | S.28 | `onboarding/onboarding-checklist.tsx:28`, `help/academy-notice.tsx:16` | checklist / support-notice dismissals per browser | per-user server flag | P2 | C | [ ] |
 | S.29 | `athletes/saved-views.ts:85`, `crud/table-memory.ts:63` | saved views + column layouts per browser, never shared | server-side saved views (6.3, X.9) | P2 | C | [ ] |
-| S.30 | `marketing/campaign-wizard/results.tsx:17,30,66` | "conversions" always 0 ("Phase 4") | real conversion attribution (S.66) | P2 | C | [ ] |
+| S.30 | `marketing/campaign-wizard/results.tsx:17,30,66` | "conversions" always 0 ("Phase 4") | real conversion attribution (S.66) | P2 | C | [~] console-stubs |
 | S.31 | `auth/slides.tsx:338-342` | sign-in slide shows invented KPIs (AED 48,200, 91 %, 214) | labelled as illustration, or real screens | P2 | C | [ ] |
-| S.32 | `dashboard/datetime.ts:19` | "academy" timezone = device zone | academy region's zone (INTEGRATION(051)) | P1 | C | [ ] |
-| S.33 | `schedule-page.tsx:51`, `facilities-view.tsx:58,191`, `bookings-view.tsx:272`, `match-drawer.tsx:137`, `wallets-view.tsx:548`, `invoice-actions.tsx:190`, `payroll-view.tsx:528`, `report-view.tsx:83`, `refund-flow.tsx:125,198,211`, `discounts-view.tsx:47` | hard-coded `"Asia/Dubai"` / `"AED"` fallbacks | tenant currency + zone everywhere | P1 | C | [ ] |
-| S.34 | `appearance/brand-logo.tsx:9` | `fil_…` logo refs never display | signed URLs (INTEGRATION(files), 3.4, BL 3.3) | P1 | C | [ ] |
+| S.32 | `dashboard/datetime.ts:19` | "academy" timezone = device zone | academy region's zone (INTEGRATION(051)) | P1 | C | [x] prefs-sync |
+| S.33 | `schedule-page.tsx:51`, `facilities-view.tsx:58,191`, `bookings-view.tsx:272`, `match-drawer.tsx:137`, `wallets-view.tsx:548`, `invoice-actions.tsx:190`, `payroll-view.tsx:528`, `report-view.tsx:83`, `refund-flow.tsx:125,198,211`, `discounts-view.tsx:47` | hard-coded `"Asia/Dubai"` / `"AED"` fallbacks | tenant currency + zone everywhere | P1 | C | [x] prefs-sync |
+| S.34 | `appearance/brand-logo.tsx:9` | `fil_…` logo refs never display | signed URLs (INTEGRATION(files), 3.4, BL 3.3) | P1 | C | [x] prefs-sync (signed in; before sign-in waits on 3.4 brand-assets) |
 | S.35 | `auth/auth-frame.tsx:31`; `settings/branding-page.tsx:56`, `settings/registry.ts:70` | 043 theme not on auth pages; branding plan flag not read | theme provider on auth pages; `useFlag("branding")` (INTEGRATION(042/043)) | P2 | C | [ ] (U.5) |
-| S.36 | `assistant/assistant-panel.tsx:48-52,239,290,367` | Assistant answers every prompt with a fixed "coming soon" note | real engine (BL 2.22) — owner: build before launch or ship without the panel | P1 | Y decide → C | [ ] |
+| S.36 | `assistant/assistant-panel.tsx:48-52,239,290,367` | Assistant answers every prompt with a fixed "coming soon" note | real engine (BL 2.22) — owner: build before launch or ship without the panel | P1 | Y decide → C | [x] feat/ai-assistant-engine: streaming chat, quick drafts, AI switch in the panel |
 | S.37 | `platform/notify.ts:50`, `dashboard/ui.tsx:117-138` | generic "isn't available yet" / "Coming soon" on any `NotAvailableError` | no endpoint answers not-available; remove the copy | P1 | C | [~] unready-pages |
 | S.38 | `onboarding/sample-banner.tsx:50` | banner says sample data is a stub (honest) | goes away with S.66 | P1 | C | [x] front-desk-sample-support |
 
@@ -487,31 +487,31 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 
 | # | Where | What is fake / missing | Done means | P | Owner | Status |
 |---|---|---|---|---|---|---|
-| S.39 | `components/ai/assistant.tsx:93` (`available: !!persona`) + `tab-stack.tsx:68`, `_layout.tsx:599`, `ai/assistant-sheet.tsx:51`, `coach/(today)/index.tsx:302`, `players/[id].tsx:61`, `event/coach-panel.tsx:258`, `coach/assess-sheet.tsx:174`, `athlete/(progress)/progress.tsx:38,43`, `family/(home)/index.tsx:75`, `messages/[id].tsx:186` → `ai/thread-ai-actions.tsx:40` | 11 "Coming soon" AI entry points shown to every signed-in user in production | real engine behind each (BL 2.22, DPO review PENDING #68) — owner decides: engine before launch, or launch without them | P0 | Y decide → C | [ ] |
+| S.39 | `components/ai/assistant.tsx:93` (`available: !!persona`) + `tab-stack.tsx:68`, `_layout.tsx:599`, `ai/assistant-sheet.tsx:51`, `coach/(today)/index.tsx:302`, `players/[id].tsx:61`, `event/coach-panel.tsx:258`, `coach/assess-sheet.tsx:174`, `athlete/(progress)/progress.tsx:38,43`, `family/(home)/index.tsx:75`, `messages/[id].tsx:186` → `ai/thread-ai-actions.tsx:40` | 11 "Coming soon" AI entry points shown to every signed-in user in production | real engine behind each (BL 2.22, DPO review PENDING #68) — owner decides: engine before launch, or launch without them | P0 | Y decide → C | [x] feat/ai-assistant-engine: every entry point runs a real capability (editable AI drafts) |
 | S.40 | `components/ai/assistant.tsx:46,75` (`academorix.ai.notifyMe`) | "notify me" saved on the device only | stored server-side (`services/assistant`) | P2 | C | [ ] |
 | S.41 | `app/coming-soon.tsx`, `lib/modules.ts:16-60`, `_layout.tsx:63-76` | 40+ routes go to "Coming soon" when the module is off | every module on in production (S.1) | P0 | C | [~] unready-pages |
-| S.42 | `app/onboarding.tsx:74,788,803` | `SECURITY_ENROLMENT_READY = false`: passkey + two-step cards disabled "Coming soon" | working `/security/passkeys` + `/security/two-factor` screens (BL 4.1, L.37) | P1 | C | [ ] |
-| S.43 | `app/onboarding.tsx:79-82` | `securityStatus` hard-coded "recommended", no grace date | from the 044 factor-status API | P1 | C | [ ] |
-| S.44 | `app/sign-in.tsx:179` | INTEGRATION(044) auth redesign marker | redesign landed, marker gone | P2 | C | [ ] |
+| S.42 | `app/onboarding.tsx:74,788,803` | `SECURITY_ENROLMENT_READY = false`: passkey + two-step cards disabled "Coming soon" | working `/security/passkeys` + `/security/two-factor` screens (BL 4.1, L.37) | P1 | C | [x] cards open the working screens |
+| S.43 | `app/onboarding.tsx:79-82` | `securityStatus` hard-coded "recommended", no grace date | from the 044 factor-status API | P1 | C | [x] `useMySecurity()` (requirement + grace date) |
+| S.44 | `app/sign-in.tsx:179` | INTEGRATION(044) auth redesign marker | redesign landed, marker gone | P2 | C | [x] marker removed |
 | S.45 | `lib/screens/squads/MatchDayScreen.tsx`, `PrivateSessionScreen.tsx`, `SquadDetailScreen.tsx`; `components/placeholder.tsx` | orphan fake screens (no imports): text-only match day, Book → alert, Add member with no `onPress`; unused placeholder component | delete them + their strings (`mobile.squads.*`, `mobile.placeholder.*`); real screens live elsewhere (BL 4.13) | P2 | G | [ ] |
-| S.46 | `lib/i18n.tsx:67-68,187` | language + digits saved on the device only | user settings keys `appearance.locale` / `.digits` (INTEGRATION(049)) | P1 | C | [ ] |
-| S.47 | `lib/analytics.tsx:41-52` | analytics consent per device | consent recorded per member server-side | P2 | C | [ ] |
-| S.48 | `lib/theme-store.ts:25`, `lib/theme-runtime.tsx:43` | theme read from a local cache | `useMyConfig()` member config (INTEGRATION(042)) | P2 | C | [ ] |
-| S.49 | `lib/support-chat.ts:21-23` | `mobileChatFlag()` always false | reads `support.chat.mobile` (after S.67) | P2 | C | [ ] |
-| S.50 | `lib/appearance.ts:49` | no error tracker, `console.warn` only | Sentry (M.10, L.29) | P1 | C | [ ] |
+| S.46 | `lib/i18n.tsx:67-68,187` | language + digits saved on the device only | user settings keys `appearance.locale` / `.digits` (INTEGRATION(049)) | P1 | C | [x] prefs-sync |
+| S.47 | `lib/analytics.tsx:41-52` | analytics consent per device | consent recorded per member server-side | P2 | C | [x] prefs-sync |
+| S.48 | `lib/theme-store.ts:25`, `lib/theme-runtime.tsx:43` | theme read from a local cache | `useMyConfig()` member config (INTEGRATION(042)) | P2 | C | [x] prefs-sync |
+| S.49 | `lib/support-chat.ts:21-23` | `mobileChatFlag()` always false | reads `support.chat.mobile` (after S.67) | P2 | C | [x] prefs-sync |
+| S.50 | `lib/appearance.ts:49` | no error tracker, `console.warn` only | Sentry (M.10, L.29) | P1 | C | [x] prefs-sync |
 | S.51 | `screenshots/*ai*.png` (5) | store screenshots of AI features that are not live | removed from the store folder (until S.39 ships) | P1 | C | [ ] |
 
 ### 9C. Landing + Studio (`apps/web`, `apps/studio`)
 
 | # | Where | What is fake / missing | Done means | P | Owner | Status |
 |---|---|---|---|---|---|---|
-| S.52 | `components/marketing/store-badges.tsx:21,28` (used `sections/core.tsx:669`, `share/share-route.tsx:129`; copy `content/docs/site.ts:230,233`) | App Store / Google Play badges link to `#`, labelled "(coming soon)" | real store URLs once L.17 lands | P0 | C | [ ] |
+| S.52 | `components/marketing/store-badges.tsx:21,28` (used `sections/core.tsx:669`, `share/share-route.tsx:129`; copy `content/docs/site.ts:230,233`) | App Store / Google Play badges link to `#`, labelled "(coming soon)" | real store URLs once L.17 lands | P0 | C || [x] |
 | S.53 | `lib/marketing/content/docs/legal.ts:21,95,226,357-358,396,560,736,768,886` (+ 9 each in `ar/legal.ts`, `ru/legal.ts`) | bracketed placeholders: effective date, fee refund, liability caps, breach notice, retention, cookie names; draft banner | counsel signs off, every bracket replaced, banner removed (L.19) | P0 | Y + 3rd → C | [ ] |
 | S.54 | `lib/marketing/content/docs/safety.ts:641-711` | 7 sub-processor regions "To be confirmed" | confirmed regions filled in (BL 7.1, 7.4) | P0 | Y → C | [ ] |
 | S.55 | `content/docs/ai.ts:24-259`, `content/navigation.ts:300,352-357`, `content/docs/pricing.ts:171,291` | `/ai` page, nav badge, "What's new" and pricing rows all "Coming soon" + waitlist | follows S.39's decision: live AI, or the AI copy is not on the site | P1 | Y decide → C | [ ] |
 | S.56 | `content/docs/solutions.ts:847-1984` | 13 integrations marked "planned" | each built (and listed as live) or not listed | P1 | C | [ ] |
 | S.57 | `content/docs/solutions.ts:120,277,459,615,764,991,1219,1461,1686,1904` | 10 "Benefits in numbers" blocks with invented figures ("Illustrative") | measured figures from pilots | P1 | Y facts → C | [ ] |
-| S.58 | `content/docs/pages.ts:506` | Careers: "No open roles listed yet" | real roles or page out of the nav | P2 | Y | [ ] |
+| S.58 | `content/docs/pages.ts:506` | Careers: "No open roles listed yet" | real roles or page out of the nav | P2 | Y || [x] |
 | S.59 | `content/docs/safety.ts:731-741` | SOC 2 / ISO 27001 "planned" | status updated as each is achieved | P3 | Y | [ ] |
 | S.60 | `public/brand/crest.placeholder.svg` | unreferenced placeholder crest | deleted | P3 | C | [ ] |
 | S.61 | `apps/studio/scripts/case-study-drafts.ts:1-40`; `scripts/seed.ts:135-148`; `schemaTypes/sections/core.ts:174`, `sections/ai.ts` | made-up case-study drafts; stale Free-plan comments; `comingSoon` section type | real stories with written permission (BL 9.11); comments trimmed + `page-pricing` re-imported (L.16); `comingSoon` section retired | P2 | Y + C | [ ] |
@@ -537,7 +537,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.76 | commerce — `api-zatca.ts:22-26`, `billing.ts:397-400` | ZATCA Phase 2 not built (QR tags 1-5 only) | CSID onboarding, signing, clearance (BL 2.19) | P1 (KSA) | C + Y VAT no. | [ ] |
 | S.77 | commerce — `webhook.ts:130-315` | no `charge.refunded` / `refund.*` handling: dashboard or async refunds never reach the ledger | refund event handler into the ledger | P0 | C | [ ] |
 | S.78 | commerce — `internal.ts:453` | credit-expiry idempotency key includes `newPublicId(…)`: a replayed cron run double-expires | key on day + tenant | P1 | C | [ ] |
-| S.79 | commerce — Stripe Connect skeleton (`api-connect.ts`, `webhook.ts`) | no Express onboarding, payouts, disputes, live refunds, PaymentSheet + Apple / Google Pay | X.55, BL 2.2 | P0 | C + Y | [ ] (X.55) |
+| S.79 | commerce — Stripe Connect skeleton (`api-connect.ts`, `webhook.ts`) | no Express onboarding, payouts, disputes, live refunds, PaymentSheet + Apple / Google Pay | X.55, BL 2.2 | P0 | C + Y | [~] Express onboarding, destination charges + fee, payouts, reverse-transfer refunds done (feat/stripe-connect-billing); left: mobile PaymentSheet + Apple / Google Pay, dispute evidence upload |
 | S.80 | front-desk — `approvals.ts:163,316` | approving a `discount` or `leave` request hits `default: break`: nothing applied, row closed | approval calls the owning module | P1 | C | [x] front-desk-sample-support |
 | S.81 | front-desk — `reception.ts:38` | stale "verifyPickup not available until safety ships" (it exists, `safety/coach.ts:337`) | comment removed (BL 2.26) | P3 | G | [x] front-desk-sample-support |
 | S.82 | reports — `analytics.ts:441` | refund metrics always `null` | refund read model | P2 | C | [ ] |
@@ -549,7 +549,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.88 | dead interim feeds — `calendar-sync/api.ts:480`, `development/internal.ts:256,265`, `competition/internal.ts:134,159`, `people/internal.ts:170` | endpoints with 0 callers | deleted (or a caller confirmed) | P2 | G | [ ] |
 | S.89 | test plumbing in prod modules — setters in `calendar-sync/config.ts:103`, `wearables/config.ts:80`, `wearables/access.ts:51`, `person-registry/registry.ts:67`, `notifications/providers/sms.ts:99`; `*/test-world.ts` (9), `people/testing.ts`, `settings/test-fixtures.ts`, `calendar-sync/test-recordings.ts` bundled | test-only code ships in services | guarded to test or excluded from the build | P2 | G | [ ] |
 | S.90 | packages — `flags.ts:56-61` (staff note), `flags.ts:95-100` (safeguarding "stay on the fixture"), `wearables.ts:209`, `client.ts:874`, `documents.ts:4`, `packages/domain/src/athletes.ts:312,479`, `ids.ts:110`; `services/identity/settings.ts:11-12` | stale "no backend / placeholder / until M11" comments on wired code | comments corrected when S.1 flips the flags (BL 2.26) | P3 | G | [ ] |
-| S.91 | assistant — `services/assistant/*` | records interest only; no engine | engine (BL 2.22) per S.39 / S.36 decision | P1 | Y decide → C | [ ] |
+| S.91 | assistant — `services/assistant/*` | records interest only; no engine | engine (BL 2.22) per S.39 / S.36 decision | P1 | Y decide → C | [x] `services/ai` engine + capabilities in `services/assistant` (docs/adr/0007-ai-engine.md) |
 | S.92 | tests — `tests/e2e/journeys/05-trial-expiry.spec.ts:51` (`test.fixme`) | trial-expiry journey skipped: no local-only expire-trial hook | `POST /dev/expire-trial` (local only, tenant from AuthData) + test green (BL 2.26) | P1 | C | [ ] |
 | S.93 | API e2e findings (`docs/audits/api-findings-2026-10-10.md`) | 36 × 5xx (structure 17, commerce 6, facilities 5 …), 3 isolation (attendance athlete read, audit admin mask, identity), 74 wrong status, 2 schema gaps | zero findings on re-run (L.1) | P0 | C | [~] #35 #36 #37 #57 merged; household-balance visibility waits for the owner; `/webhooks/stripe` 503 without a secret (by design) |
 | S.94 | `INTEGRATION(042/043/044/045/049/051)` seams not covered above — `packages/api/src/theming.ts:4,7`, `react/theming.tsx:10`, `react/onboarding.tsx:466`, `tenancy/events.ts:218`, `identity/appearance.ts:21-22`, `domain/src/onboarding.ts:240`, `console/appearance/appearance-editor.tsx:18`, `mobile/components/appearance/appearance-editor.tsx:16` | stand-ins until 042 / 049 / 045 land | 049 settings migration (BL 2.8) + 042 member config; `rg 'INTEGRATION\('` returns nothing (§7 emptied) | P1 | C | [ ] |
@@ -639,7 +639,7 @@ Owner: C unless noted. Everything ships working end to end — no stubs or "comi
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
-| X.55 | Academorix Pay (Stripe Connect destination charges) + merchant wallet (derived ledger balance, payouts) (D6) | P0 | C + Y Stripe | [ ] |
+| X.55 | Academorix Pay (Stripe Connect destination charges) + merchant wallet (derived ledger balance, payouts) (D6) | P0 | C + Y Stripe | [~] code done (ADR 0006, feat/stripe-connect-billing); left (Y): Connect platform approval + live keys |
 | X.56 | Payment methods as apps in the App directory; enabled ones appear in Payments; cards / methods shown properly | P1 | C | [ ] |
 | X.57 | Parent wallet settings + where wallet lives (Payments settings, Commerce views) | P1 | C | [ ] |
 | X.58 | Promotions engine: coupon codes + automatic discounts for sessions, memberships, programmes, products (D7) | P1 | C | [ ] |

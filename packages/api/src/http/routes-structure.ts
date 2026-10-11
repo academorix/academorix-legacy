@@ -263,6 +263,18 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  updateStaff: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/staff/:staffId",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.updateStaff(i.staffId, {
+          idempotencyKey: i.idempotencyKey,
+          name: i.name,
+          title: i.title,
+        }),
+      ),
+  },
   adminStaff: {
     service: "tenancy",
     endpoint: "GET /tenancy/staff",

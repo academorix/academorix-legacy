@@ -287,6 +287,8 @@ export async function processRefund(
       const re = await paymentProvider().refund({
         paymentIntentRef: pi.providerRef,
         amountMinor: r.amountMinor,
+        // A destination charge is refunded out of the academy's connected account, not ours.
+        reverseTransfer: !!pi.destinationRef,
         metadata: { tenant_id: tx.tenantID, refund_id: r.id, invoice_id: inv.id },
         idempotencyKey: `${tx.tenantID}:refund:${r.id}`,
       });

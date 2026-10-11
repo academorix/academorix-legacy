@@ -6,6 +6,7 @@ import {
   useAdminTeams,
   useApi,
   useBulkUpdateAthletes,
+  useStartThread,
   useLoadRecordRefs,
 } from "@academorix/api/react";
 import {
@@ -67,6 +68,7 @@ import {
   StatusActionDialog,
 } from "./athletes/status-dialog";
 import { useAllowed } from "./athletes/use-allowed";
+import { BulkMessageSheet, type MessageTarget } from "./bulk/bulk-message-sheet";
 import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "./analytics";
@@ -458,14 +460,42 @@ export function AthletesView() {
         onAction: (list: readonly AdminAthleteRow[]) => askStatus(action, list),
       }))
     : [];
+  // One private thread per athlete with their guardians (never one thread across families).
+  const startThread = useStartThread();
+  const canMessage = useAllowed("messages", "list");
+  const [messaging, setMessaging] = useState<readonly MessageTarget[] | null>(null);
+  const messageGuardians = (list: readonly AdminAthleteRow[]) => {
+    const reachable = list.filter((r) => r.guardians.length > 0);
+    if (reachable.length < list.length)
+      notify.warning(
+        t("console.athletes.list.noGuardians", { count: list.length - reachable.length }),
+      );
+    if (!reachable.length) return;
+    setMessaging(
+      reachable.map((r) => ({
+        id: r.athlete.id,
+        label: fullName(r.athlete),
+        send: (m) =>
+          startThread.mutateAsync({
+            ...m,
+            userIds: r.guardians.map((g) => g.userId),
+            athleteId: r.athlete.id,
+          }),
+      })),
+    );
+  };
   const bulkActions: BulkAction<AdminAthleteRow>[] = [
     ...statusBulk,
-    {
-      id: "message",
-      label: t("console.athletes.list.messageGuardians"),
-      icon: <Envelope aria-hidden className="size-4" />,
-      availableIn: "M10",
-    },
+    ...(canMessage
+      ? [
+          {
+            id: "message",
+            label: t("console.athletes.list.messageGuardians"),
+            icon: <Envelope aria-hidden className="size-4" />,
+            onAction: messageGuardians,
+          },
+        ]
+      : []),
   ];
 
   const exportAll = async () => {
@@ -830,6 +860,13 @@ export function AthletesView() {
         </ResourceDrawer>
       </OverlaySheet>
 
+      <BulkMessageSheet
+        note={t("console.athletes.list.messageNote")}
+        subtitle={t("console.athletes.list.messageThreads", { count: messaging?.length ?? 0 })}
+        targets={messaging}
+        title={t("console.athletes.list.messageGuardians")}
+        onClose={() => setMessaging(null)}
+      />
       <StatusActionDialog
         action={pending?.action ?? null}
         isOpen={pending !== null}

@@ -1,3 +1,4 @@
+import { useMySecurity } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import Constants from "expo-constants";
 import { router } from "expo-router";
@@ -32,6 +33,7 @@ export default function Settings() {
       : Constants.expoConfig?.android?.versionCode?.toString();
   // QA pseudo-locales (accented / RTL English) only in development builds.
   const languages = ACADEMORIX_LOCALES.list({ includeQa: __DEV__ });
+  const factors = useMySecurity().data;
   const { prefs, kind } = useBiometrics();
   const faceId = biometricName(kind);
   const canUseBiometrics = kind !== null && kind !== "none";
@@ -93,6 +95,41 @@ export default function Settings() {
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.settings.security")}</Eyebrow>
         <ListGroup className="rounded-md">
+          {/* Spec 044: the account's sign-in factors. */}
+          <ListGroup.Item
+            accessibilityRole="button"
+            accessibilityLabel={t("auth.security.passkeys")}
+            onPress={() => router.push("/security/passkeys")}
+          >
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("auth.security.passkeys")}
+              </ListGroup.ItemTitle>
+              {factors ? (
+                <ListGroup.ItemDescription className="font-body">
+                  {t("mobile.settings.passkeyCount", { count: factors.passkeys })}
+                </ListGroup.ItemDescription>
+              ) : null}
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix />
+          </ListGroup.Item>
+          <ListGroup.Item
+            accessibilityRole="button"
+            accessibilityLabel={t("auth.security.twoFactor")}
+            onPress={() => router.push("/security/two-factor")}
+          >
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("auth.security.twoFactor")}
+              </ListGroup.ItemTitle>
+              {factors ? (
+                <ListGroup.ItemDescription className="font-body">
+                  {t(factors.totp ? "auth.security.on" : "auth.security.off")}
+                </ListGroup.ItemDescription>
+              ) : null}
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix />
+          </ListGroup.Item>
           <ListGroup.Item accessible={false}>
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle className="font-body-semibold">
@@ -249,13 +286,7 @@ export default function Settings() {
             </View>
           </>
         }
-        onApplied={{
-          "appearance.locale": (v) => {
-            const next = languages.find((l) => l.code === v);
-            if (next) setLocale(next.code);
-          },
-          "appearance.digits": (v) => setDigits(v === "arab" ? "arab" : "latn"),
-        }}
+        // Language and digits reach the device through PreferencesSync once the save lands.
       />
 
       {/* Help & support (spec 046, 6.1). */}

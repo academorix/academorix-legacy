@@ -56,7 +56,7 @@ export default function PlayerDetail() {
               <Stack.Screen options={{ title: name }} />
               <Header d={d} />
               {d.athlete.medicalNotes ? <MedicalNote note={d.athlete.medicalNotes} /> : null}
-              {/* Academorix AI (coming soon), coach view only. Only kind/id/name reach it. */}
+              {/* Academorix AI, coach view only. Only kind/id/name reach it. */}
               {d.canEditAttributes ? (
                 <AiCard
                   topic="coach.player-summary"

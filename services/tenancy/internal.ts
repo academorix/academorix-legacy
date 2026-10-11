@@ -4,7 +4,7 @@ import {
   scopeLabelFromName,
   type BusinessType,
 } from "@academorix/domain";
-import { newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 
@@ -12,6 +12,7 @@ import { tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
+import { countryTimezone } from "./console";
 import { themeWire } from "./theme";
 import type { TenantThemeInputWire } from "../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
@@ -120,12 +121,20 @@ export interface AcademyProfile {
   brandColor: string;
   defaultLocale: string | null;
   reportingCurrency: string;
+  /** The academy theme (logo refs, colours …); null = the Academorix baseline. */
+  theme: TenantThemeInputWire | null;
+  /**
+   * The academy's IANA time zone — its first region's, else its country's. Resolved for a
+   * `tenantId` request (the member payload) only; a slug request answers null.
+   */
+  timezone: string | null;
 }
 
 /**
  * The academy fields remote config (spec 042) composes: the public branding by workspace slug
- * (sign-in pages) or by the session's tenant, plus the locale and currency the member payload
- * needs. Only `active` academies answer; anything else is `null` — no existence leak.
+ * (sign-in pages) or by the session's tenant, plus the locale, currency, theme and zone the
+ * member payload needs. Only `active` academies answer; anything else is `null` — no
+ * existence leak.
  */
 export const academyProfile = api(
   { expose: false, method: "POST", path: "/internal/tenancy/academy-profile" },
@@ -134,26 +143,46 @@ export const academyProfile = api(
       const slug = req.slug?.trim().toLowerCase();
       if (!slug && !req.tenantId) return { academy: null };
       const orm = await getOrm();
-      return withGlobal(orm, async (em) => {
-        const t = await em.findOne(
+      const t = await withGlobal(orm, (em) =>
+        em.findOne(
           TenantRow,
           slug ? { slug, status: "active" } : { id: req.tenantId as never, status: "active" },
-        );
-        if (!t) return { academy: null };
-        return {
-          academy: {
-            id: t.id,
-            slug: t.slug,
-            name: t.name,
-            logoUrl: t.logoUrl ?? null,
-            brandColor: t.brandColor,
-            defaultLocale: t.defaultLocale ?? null,
-            reportingCurrency: t.reportingCurrency,
-          },
-        };
-      });
+        ),
+      );
+      if (!t) return { academy: null };
+      return {
+        academy: {
+          id: t.id,
+          slug: t.slug,
+          name: t.name,
+          logoUrl: t.logoUrl ?? null,
+          brandColor: t.brandColor,
+          defaultLocale: t.defaultLocale ?? null,
+          reportingCurrency: t.reportingCurrency,
+          theme: themeWire(t.theme),
+          timezone: req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
+        },
+      };
     }),
 );
+
+/**
+ * The first-created region's zone (region ids are UUIDv7, so `region_id` order is creation order and
+ * editing a region never moves it). Tenant-owned: RLS context plus an explicit tenant filter.
+ */
+async function academyTimezone(
+  orm: Awaited<ReturnType<typeof getOrm>>,
+  tenantId: string,
+  country: string | null | undefined,
+): Promise<string> {
+  const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<{ timezone: string | null }[]>(
+      `SELECT profile->>'timezone' AS timezone FROM structure_regions WHERE tenant_id = ?::uuid ORDER BY region_id LIMIT 1`,
+      [fromPublicId("tenant", tenantId)],
+    ),
+  );
+  return rows[0]?.timezone || countryTimezone(country);
+}
 
 export interface ProvisionTenantRequest {
   /** Existing account, or null to create one named `accountName`. */

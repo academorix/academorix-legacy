@@ -454,6 +454,28 @@ export const useConnectStatus = (enabled = true) => {
   });
 };
 
+/** Recent payouts of the academy's connected account (Settings › Payments). */
+export const useConnectPayouts = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["admin", "connect-payouts"],
+    queryFn: () => api.connectPayouts(),
+    enabled,
+    retry: false,
+  });
+};
+
+/** The Academorix Pay merchant wallet (ledger-derived balance per currency). */
+export const useConnectBalance = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["admin", "connect-balance"],
+    queryFn: () => api.connectBalance(),
+    enabled,
+    retry: false,
+  });
+};
+
 export const useStartConnectOnboarding = () => {
   const api = useApi();
   return useMutation({

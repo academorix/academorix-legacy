@@ -1,0 +1,17 @@
+# ai — agent notes
+
+- os tier: never import from or call a product service (`assistant`, `people`, …). Product
+  services call `ai.generate` / `ai.stream`; context building and allow-lists live with them.
+- Never store, log or audit a prompt or an output. `ai_usage` and the audit carry counts only.
+- Keys are `secret("BedrockApiKey")` / `secret("AnthropicApiKey")`; a human sets the values. Never
+  read or print them; never add a `.env`.
+- The fake engine is selected only by the test environment — never by a request field.
+- Redaction (`redact.ts`) runs on everything sent; extend it with a test, never weaken it.
+
+## PII
+
+| Data                                        | Table / place  | Class    | Notes                                              |
+| ------------------------------------------- | -------------- | -------- | -------------------------------------------------- |
+| Caller's user id per call                   | `ai_usage`     | internal | counts + capability + model only; RLS ENABLE+FORCE |
+| Who changed the AI settings                 | `ai_settings`  | internal | `updated_by`; the change is audited                |
+| Prompt / output text (may name a child)     | memory only    | personal | redacted before the provider; never persisted here |

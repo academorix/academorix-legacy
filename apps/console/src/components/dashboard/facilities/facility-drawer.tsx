@@ -31,6 +31,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { errorMessage } from "../crud";
 import { DrawerSection, OverlayForm, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { notify } from "@/components/platform/notify";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { BlockPill, formatSlot, minor, wallToIso } from "./kit";
 
 /*
@@ -133,10 +134,11 @@ export function FacilityDrawer({
 }) {
   const t = useT();
   const update = useUpdateFacility();
+  const academy = useAcademyDefaults();
   const layer = useOverlayLayer();
   const r = f.resource;
   const isRoot = r.parentId === null;
-  const currency = f.pricing?.currency ?? f.profile.pricing?.currency ?? "AED";
+  const currency = f.pricing?.currency ?? f.profile.pricing?.currency ?? academy.currency;
 
   // details
   const [name, setName] = useState(r.name);

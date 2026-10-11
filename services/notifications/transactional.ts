@@ -18,6 +18,8 @@ interface TransactionalEmailRequest {
   text: string;
   /** Dedupes provider-side retries of the same message. */
   idempotencyKey: string;
+  /** Reply-To (marketing's website leads: the visitor who filled the form). */
+  replyTo?: string;
 }
 
 interface TransactionalEmailResult {

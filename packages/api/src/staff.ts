@@ -1,4 +1,12 @@
-import type { CoachRole, Id, SportKey, Team, TeamLevel } from "@academorix/domain";
+import type {
+  CoachRole,
+  Id,
+  SportKey,
+  Staff,
+  StaffTitle,
+  Team,
+  TeamLevel,
+} from "@academorix/domain";
 
 /*
  * Staff + team setup for the pilot console (BE-2, 2026-09-30):
@@ -70,6 +78,10 @@ export interface StaffApi {
   setStaffPhoto(
     input: Idempotent & { staffId: Id<"staff">; fileId: Id<"file"> | null },
   ): Promise<{ staffId: Id<"staff">; photoFileId: Id<"file"> | null }>;
+  /** Owner / admin: a staff member's name and title (the sign-in email stays the account's). */
+  updateStaff(
+    input: Idempotent & { staffId: Id<"staff">; name: string; title: StaffTitle },
+  ): Promise<Staff>;
   revokeStaffInvite(input: Idempotent & { inviteId: Id<"staffInvite"> }): Promise<StaffInviteView>;
   /** The signed-in invitee; their account email must be the invited one (else `not_found`). */
   acceptStaffInvite(

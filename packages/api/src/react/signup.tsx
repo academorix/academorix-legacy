@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { newIdempotencyKey } from "../idempotency";
-import type { AcademyPlanId } from "@academorix/domain";
+import type { AcademyPlanId, BillingInterval } from "@academorix/domain";
 
 import {
   signupClaimExpired,
@@ -23,6 +23,7 @@ export const signupKeys = {
   // The claim stays out of the key (React Query devtools / persisters); one sign-up per tab.
   status: ["signup", "status"] as const,
   plan: ["academyPlan"] as const,
+  billing: ["academyBilling"] as const,
 };
 
 export const useRegisterAccount = () => {
@@ -139,5 +140,51 @@ export const useChooseAcademyPlan = () => {
       qc.setQueryData(signupKeys.plan, view);
       void qc.invalidateQueries();
     },
+  });
+};
+
+/** The Academorix subscription and its invoices (Settings › Billing). */
+export const useAcademyBilling = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: signupKeys.billing,
+    queryFn: () => api.academyBilling(),
+    enabled,
+    retry: false,
+  });
+};
+
+/**
+ * Subscribe to / change the Academorix plan. The first time the answer carries a Stripe
+ * Checkout link to open; a change on a live subscription applies at once (every query refetched,
+ * like choosing a plan).
+ */
+export const useSubscribeAcademyPlan = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      plan: AcademyPlanId;
+      interval: BillingInterval;
+      successUrl: string;
+      cancelUrl: string;
+      idempotencyKey?: string;
+    }) =>
+      api.subscribeAcademyPlan({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSuccess: (r) => {
+      qc.setQueryData(signupKeys.plan, r.plan);
+      if (!r.checkoutUrl) void qc.invalidateQueries();
+    },
+  });
+};
+
+/** A one-time link to Stripe's hosted billing portal (card, invoices, cancellation). */
+export const useAcademyBillingPortal = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: { returnUrl: string }) => api.academyBillingPortal(input),
   });
 };

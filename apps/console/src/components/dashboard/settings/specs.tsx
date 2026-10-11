@@ -9,8 +9,8 @@ import { workspaceHost } from "@/lib/workspace-host";
 
 import type { SettingsScope } from "./scope";
 import { ApiKeysRows } from "./api-keys-card";
-import { BillingRequest, SubscriptionRows } from "./billing-cards";
-import { StripeConnectRows } from "./connect-card";
+import { BillingRequest, InvoiceRows, SubscriptionRows } from "./billing-cards";
+import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
 import { CustomDomainsBody } from "./domains-card";
 import { DataExportBody, RetentionRows } from "./privacy-cards";
 
@@ -188,6 +188,12 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           render: () => <SubscriptionRows />,
         },
         {
+          id: "invoices",
+          title: t("console.settings.billing.invoicesTitle"),
+          flush: true,
+          render: () => <InvoiceRows />,
+        },
+        {
           id: "requests",
           title: t("console.settings.billing.requestsTitle"),
           helper: t("console.settings.billing.requestsHelper"),
@@ -337,6 +343,19 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           helper: t("console.settings.specs.payments.stripeHelper"),
           flush: true,
           render: () => <StripeConnectRows />,
+        },
+        {
+          id: "wallet",
+          title: t("console.settings.connect.walletTitle"),
+          helper: t("console.settings.connect.walletHelper"),
+          flush: true,
+          render: () => <MerchantWalletRows />,
+        },
+        {
+          id: "payouts",
+          title: t("console.settings.connect.payoutsTitle"),
+          flush: true,
+          render: () => <PayoutRows />,
         },
         {
           id: "methods",

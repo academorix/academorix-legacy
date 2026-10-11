@@ -38,13 +38,12 @@ import { useChannelLabel, useFormatNumber } from "./shared";
 
 /*
  * The content editor shared by the campaign wizard and the template editor (2.3, 3.3, 3.4):
- * English / Arabic tabs (Russian shown as planned, never sent), the personalisation field
+ * English / Arabic / Russian tabs (each sent to recipients in that language), the personalisation field
  * picker (allow-listed fields only), optional SMS-specific text, inline problems, and the
  * per-channel previews in the language being edited.
  */
 
 type FieldSlot = "subject" | "title" | "body" | "sms";
-type TabId = MarketingLocale | "ru";
 
 const isEmptyCopy = (c: MarketingCopy | undefined) =>
   !c || (!c.subject?.trim() && !c.title?.trim() && !c.body?.trim());
@@ -124,8 +123,7 @@ export function ContentEditor({
   toolbar?: ReactNode;
 }) {
   const t = useT();
-  const [tab, setTab] = useState<TabId>("en");
-  const locale: MarketingLocale = tab === "ru" ? "en" : tab;
+  const [locale, setLocale] = useState<MarketingLocale>("en");
   const [focus, setFocus] = useState<FieldSlot>("body");
   const refs = useRef<Partial<Record<FieldSlot, HTMLInputElement | HTMLTextAreaElement | null>>>(
     {},
@@ -174,7 +172,10 @@ export function ContentEditor({
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
       <div className="min-w-0 space-y-4">
         {toolbar}
-        <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(String(k) as TabId)}>
+        <Tabs
+          selectedKey={locale}
+          onSelectionChange={(k) => setLocale(String(k) as MarketingLocale)}
+        >
           <Tabs.ListContainer>
             <Tabs.List aria-label={t("marketing.content.languages")} className="w-max">
               {MARKETING_LOCALES.map((l) => (
@@ -186,11 +187,6 @@ export function ContentEditor({
                   <Tabs.Indicator />
                 </Tabs.Tab>
               ))}
-              <Tabs.Tab key="ru" isDisabled id="ru">
-                {t("marketing.locale.ru")}
-                <span className="ms-1 text-xs text-muted">{t("marketing.content.planned")}</span>
-                <Tabs.Indicator />
-              </Tabs.Tab>
             </Tabs.List>
           </Tabs.ListContainer>
         </Tabs>

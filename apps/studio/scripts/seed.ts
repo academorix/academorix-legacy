@@ -98,64 +98,32 @@ const REPLACE_EN = new Set([
   "resource-webinars",
   "resource-help",
   "resource-changelog",
-  // 2026-09-29: owner-approved pricing — five plans (Free, Starter, Pro, Business, Enterprise)
-  // with yearly prices, athlete overage, payment fee, storage and staff limits, and the grouped
-  // comparison matrix. siteSettings-en (above) gained the pricing labels; page-home (above)
-  // gained the pricing teaser; page-ai's FAQ says which plans get AI assistants; the
-  // sports-academies solution's safeguarding line now matches the plan matrix.
+  // 2026-09-29 / 2026-10-04: pricing (plans, limits and trial from `@academorix/domain`; VAT
+  // "not currently charged"), shared on page-home's teaser.
   "page-pricing",
   "solution-sports-academies",
-  // 2026-09-29: owner terminology decision — "Guardian" for the role and legal acts, "Family"
-  // for people-facing places, never "Parent". The family solution page moved from
-  // `/solutions/parents` to `/solutions/families` (`solution-families` replaces
-  // `solution-parents`; next.config.mjs redirects the old URL), and user-facing "parent"
-  // copy changed on these pages. Pricing (page-pricing, above) also gained the onboarding and
-  // guardian-view rows, the VAT and card-fee footnote and the "Get started free" button;
-  // siteSettings-en (above) gained `forms.demo.freePlanNotice`.
+  // 2026-09-29: "Guardian" for the role and legal acts, "Family" for people-facing places
+  // (`solution-families` replaces `solution-parents`; next.config.mjs redirects the old URL).
   "page-solutions",
   "solution-families",
   "solution-academy-owners",
   "solution-gyms-and-activity-centres",
   "solution-schools",
   "solution-swim-schools",
-  // 2026-09-29: legal drafts for counsel review — terms, privacy, DPA and cookies rewritten in
-  // full for Figentra Technologies FZ-LLC (RAKEZ licence 47034892), each with the "Pending
-  // legal review — English prevails" notice, "The short version" box and a contents list
-  // (prose `tocLabel`, block `anchor` / `boxed`). The legal hub lists the new summaries; About
-  // gained "Who we are"; the Trust center names its sub-processors (row `vendor`) and states
-  // UAE hosting (AWS me-central-1), as do page-safety and page-ai (above); pricing's VAT line
-  // says Figentra is not VAT-registered; siteSettings-en (above) gained `footer.legalNotice`,
-  // the Figentra copyright line and the "Pending legal review" notice title.
+  // 2026-09-29: legal drafts for counsel review (Figentra Technologies FZ-LLC), each with the
+  // "Pending legal review — English prevails" notice; About gained "Who we are".
   "legal-terms",
   "legal-privacy",
   "legal-dpa",
   "legal-cookies",
   "page-legal",
   "page-about",
-  // 2026-09-29 (landing polish): "Start free" is the primary action (`console:/sign-up?plan=free`)
-  // — navigation-en gained `ctas.startFree` / `ctas.dashboard`, sign in became `console:/sign-in`,
-  // and the Solutions menu previews real screenshots (`preview.kind: "screen"`, optional
-  // `image`); page-pricing gained the free-plan band (`freeBand`) and "Get started" on
-  // Starter/Pro; page-home gained Start free in the hero and CTA band and the empty
-  // `trustLogos` slot; page-about was restructured (story, beliefs, company, how we build);
-  // siteSettings-en gained `careersVisible: false` and `labels.nav.learnMore`. All of these ids
-  // are already listed above.
-  // 2026-10-03: owner pricing decision — the Free plan is gone; every new academy starts a
-  // 15-day free trial with Pro features (read-only after it until a plan is chosen). Prices are
-  // AED 249 / 449 / 799 / from 2,500 (SAR same numbers; USD 68 / 122 / 218 / from 681), Pro is
-  // "Most popular", and every paid card starts the trial (`console:/sign-up?plan=<id>`).
-  // page-pricing lost the Free card and `freeForever`, and `freeBand` became `trialBand` (with
-  // its own `cta`); navigation-en's `ctas.startFree` (`console:/sign-up?plan=free`) became
-  // `ctas.startTrial` ("Start free trial", `console:/sign-up`); siteSettings-en lost
-  // `forms.demo.freePlanNotice` and `labels.pricing.free` / `freeForever`; page-home's hero,
-  // pricing teaser and CTA band, page-about's CTA and legal-terms (trial + read-only clauses)
-  // were reworded. All of these ids are already listed above.
-  // 2026-10-04 (launch blocker, landing pricing): page-pricing's plan names, limits, trial length
-  // and trial limits now come from `@academorix/domain` (`ACADEMY_PLANS`, `TRIAL_DAYS`); its
-  // footnote, estimator note and VAT FAQ say "VAT is not currently charged" (Figentra is not
-  // VAT-registered); the home pricing teaser shows that footnote under its prices. Re-import
-  // page-pricing (EN `--replace`, AR from `landing-ar-full.ndjson`); page-home / page-about
-  // text is unchanged. Already listed above.
+  // 2026-10-11 (landing launch): hosting stated truthfully as EU (Encore Cloud, Ireland) in the
+  // Trust center, page-safety, page-ai and the legal drafts (above); sub-processor rows for
+  // Neon, Twilio / Unifonic and Intercom; Careers points to the contact page; siteSettings-en
+  // gained `forms.beta` and the store buttons' beta labels. page-download is new (imported by
+  // `--missing`).
+  "page-careers",
 ]);
 /**
  * Documents that were imported before and no longer exist in the snapshot. A human deletes

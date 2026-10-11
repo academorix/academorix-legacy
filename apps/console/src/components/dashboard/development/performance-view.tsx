@@ -26,6 +26,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
+import { useHolds } from "@/lib/access";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
@@ -75,14 +76,17 @@ export function PerformanceView() {
     setParams(next, { replace: true });
   };
   const pending = usePbSuggestions({ status: "pending" });
+  const canRecord = useHolds()("development.tests.record");
 
   return (
     <PageShell
       actions={
-        <Button onPress={() => void navigate(`record${teamId ? `?team=${teamId}` : ""}`)}>
-          <Plus aria-hidden className="size-4" />
-          {t("console.development.performance.recordResults")}
-        </Button>
+        canRecord ? (
+          <Button onPress={() => void navigate(`record${teamId ? `?team=${teamId}` : ""}`)}>
+            <Plus aria-hidden className="size-4" />
+            {t("console.development.performance.recordResults")}
+          </Button>
+        ) : undefined
       }
       description={t("console.development.performance.description")}
       title={t("console.development.performance.title")}

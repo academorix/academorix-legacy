@@ -493,13 +493,13 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.42 | `app/onboarding.tsx:74,788,803` | `SECURITY_ENROLMENT_READY = false`: passkey + two-step cards disabled "Coming soon" | working `/security/passkeys` + `/security/two-factor` screens (BL 4.1, L.37) | P1 | C | [x] cards open the working screens |
 | S.43 | `app/onboarding.tsx:79-82` | `securityStatus` hard-coded "recommended", no grace date | from the 044 factor-status API | P1 | C | [x] `useMySecurity()` (requirement + grace date) |
 | S.44 | `app/sign-in.tsx:179` | INTEGRATION(044) auth redesign marker | redesign landed, marker gone | P2 | C | [x] marker removed |
-| S.45 | `lib/screens/squads/MatchDayScreen.tsx`, `PrivateSessionScreen.tsx`, `SquadDetailScreen.tsx`; `components/placeholder.tsx` | orphan fake screens (no imports): text-only match day, Book → alert, Add member with no `onPress`; unused placeholder component | delete them + their strings (`mobile.squads.*`, `mobile.placeholder.*`); real screens live elsewhere (BL 4.13) | P2 | G | [ ] |
+| S.45 | `lib/screens/squads/MatchDayScreen.tsx`, `PrivateSessionScreen.tsx`, `SquadDetailScreen.tsx`; `components/placeholder.tsx` | orphan fake screens (no imports): text-only match day, Book → alert, Add member with no `onPress`; unused placeholder component | delete them + their strings (`mobile.squads.*`, `mobile.placeholder.*`); real screens live elsewhere (BL 4.13) | P2 | G | [x] |
 | S.46 | `lib/i18n.tsx:67-68,187` | language + digits saved on the device only | user settings keys `appearance.locale` / `.digits` (INTEGRATION(049)) | P1 | C | [x] prefs-sync |
 | S.47 | `lib/analytics.tsx:41-52` | analytics consent per device | consent recorded per member server-side | P2 | C | [x] prefs-sync |
 | S.48 | `lib/theme-store.ts:25`, `lib/theme-runtime.tsx:43` | theme read from a local cache | `useMyConfig()` member config (INTEGRATION(042)) | P2 | C | [x] prefs-sync |
 | S.49 | `lib/support-chat.ts:21-23` | `mobileChatFlag()` always false | reads `support.chat.mobile` (after S.67) | P2 | C | [x] prefs-sync |
 | S.50 | `lib/appearance.ts:49` | no error tracker, `console.warn` only | Sentry (M.10, L.29) | P1 | C | [x] prefs-sync |
-| S.51 | `screenshots/*ai*.png` (5) | store screenshots of AI features that are not live | removed from the store folder (until S.39 ships) | P1 | C | [ ] |
+| S.51 | `screenshots/*ai*.png` (5) | store screenshots of AI features that are not live | removed from the store folder (until S.39 ships) | P1 | C | [x] |
 
 ### 9C. Landing + Studio (`apps/web`, `apps/studio`)
 
@@ -513,7 +513,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.57 | `content/docs/solutions.ts:120,277,459,615,764,991,1219,1461,1686,1904` | 10 "Benefits in numbers" blocks with invented figures ("Illustrative") | measured figures from pilots | P1 | Y facts → C | [ ] |
 | S.58 | `content/docs/pages.ts:506` | Careers: "No open roles listed yet" | real roles or page out of the nav | P2 | Y || [x] |
 | S.59 | `content/docs/safety.ts:731-741` | SOC 2 / ISO 27001 "planned" | status updated as each is achieved | P3 | Y | [ ] |
-| S.60 | `public/brand/crest.placeholder.svg` | unreferenced placeholder crest | deleted | P3 | C | [ ] |
+| S.60 | `public/brand/crest.placeholder.svg` | unreferenced placeholder crest | deleted | P3 | C | [x] |
 | S.61 | `apps/studio/scripts/case-study-drafts.ts:1-40`; `scripts/seed.ts:135-148`; `schemaTypes/sections/core.ts:174`, `sections/ai.ts` | made-up case-study drafts; stale Free-plan comments; `comingSoon` section type | real stories with written permission (BL 9.11); comments trimmed + `page-pricing` re-imported (L.16); `comingSoon` section retired | P2 | Y + C | [ ] |
 
 ### 9D. Backend (`services/`, `packages/`)
@@ -535,20 +535,20 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.74 | marketing — `api-consent.ts:425` | no Resend webhook: opened / clicked always 0, async bounces never captured | signed Resend webhook publishing `deliveryUpdated` | P1 | C | [x] feat/notifications-delivery |
 | S.75 | marketing — `campaigns.ts:196`, `packages/domain/src/marketing.ts:563` | `conversions: 0` always | conversion tracking (pairs with S.30) | P2 | C | [ ] |
 | S.76 | commerce — `api-zatca.ts:22-26`, `billing.ts:397-400` | ZATCA Phase 2 not built (QR tags 1-5 only) | CSID onboarding, signing, clearance (BL 2.19) | P1 (KSA) | C + Y VAT no. | [ ] |
-| S.77 | commerce — `webhook.ts:130-315` | no `charge.refunded` / `refund.*` handling: dashboard or async refunds never reach the ledger | refund event handler into the ledger | P0 | C | [ ] |
-| S.78 | commerce — `internal.ts:453` | credit-expiry idempotency key includes `newPublicId(…)`: a replayed cron run double-expires | key on day + tenant | P1 | C | [ ] |
+| S.77 | commerce — `webhook.ts:130-315` | no `charge.refunded` / `refund.*` handling: dashboard or async refunds never reach the ledger | refund event handler into the ledger | P0 | C | [~] feat/commerce-refunds |
+| S.78 | commerce — `internal.ts:453` | credit-expiry idempotency key includes `newPublicId(…)`: a replayed cron run double-expires | key on day + tenant | P1 | C | [~] feat/commerce-refunds |
 | S.79 | commerce — Stripe Connect skeleton (`api-connect.ts`, `webhook.ts`) | no Express onboarding, payouts, disputes, live refunds, PaymentSheet + Apple / Google Pay | X.55, BL 2.2 | P0 | C + Y | [~] Express onboarding, destination charges + fee, payouts, reverse-transfer refunds done (feat/stripe-connect-billing); left: mobile PaymentSheet + Apple / Google Pay, dispute evidence upload |
 | S.80 | front-desk — `approvals.ts:163,316` | approving a `discount` or `leave` request hits `default: break`: nothing applied, row closed | approval calls the owning module | P1 | C | [x] front-desk-sample-support |
 | S.81 | front-desk — `reception.ts:38` | stale "verifyPickup not available until safety ships" (it exists, `safety/coach.ts:337`) | comment removed (BL 2.26) | P3 | G | [x] front-desk-sample-support |
-| S.82 | reports — `analytics.ts:441` | refund metrics always `null` | refund read model | P2 | C | [ ] |
+| S.82 | reports — `analytics.ts:441` | refund metrics always `null` | refund read model | P2 | C | [~] feat/commerce-refunds |
 | S.83 | config — `compose.ts:185,256`; `packages/api/src/config.ts:145` | `appearance: null` hard-coded in member config | composed from `identity/appearance.ts` (unblocks S.48) | P2 | C | [x] front-desk-sample-support |
 | S.84 | tenancy — `theme.ts:35`, `entities.ts:27` | branding not gated by the `branding` entitlement; theme not yet `branding.theme` | entitlement check; moved to 049 | P2 | C | [~] gate done (front-desk-sample-support); `branding.theme` 049 move open |
 | S.85 | settings — `integration/config-042.ts`, `internal.ts:68` | stand-in for `services/config/settings.ts` | moved, `definitions.ts` updated (BL 2.9) | P2 | C | [x] front-desk-sample-support |
 | S.86 | tenancy — `console.ts:1056` | moving a branch between organizations "not supported yet" | supported (with scope-path rewrite) | P2 | C | [x] front-desk-sample-support |
 | S.87 | lib — `seed/policy.ts:81` (`openDevSeedAllowed`) | any Encore env of type `development` answers `/dev/seed-*` unauthenticated | local only, or SeedKey required | P1 | C | [x] |
-| S.88 | dead interim feeds — `calendar-sync/api.ts:480`, `development/internal.ts:256,265`, `competition/internal.ts:134,159`, `people/internal.ts:170` | endpoints with 0 callers | deleted (or a caller confirmed) | P2 | G | [ ] |
-| S.89 | test plumbing in prod modules — setters in `calendar-sync/config.ts:103`, `wearables/config.ts:80`, `wearables/access.ts:51`, `person-registry/registry.ts:67`, `notifications/providers/sms.ts:99`; `*/test-world.ts` (9), `people/testing.ts`, `settings/test-fixtures.ts`, `calendar-sync/test-recordings.ts` bundled | test-only code ships in services | guarded to test or excluded from the build | P2 | G | [ ] |
-| S.90 | packages — `flags.ts:56-61` (staff note), `flags.ts:95-100` (safeguarding "stay on the fixture"), `wearables.ts:209`, `client.ts:874`, `documents.ts:4`, `packages/domain/src/athletes.ts:312,479`, `ids.ts:110`; `services/identity/settings.ts:11-12` | stale "no backend / placeholder / until M11" comments on wired code | comments corrected when S.1 flips the flags (BL 2.26) | P3 | G | [ ] |
+| S.88 | dead interim feeds — `calendar-sync/api.ts:480`, `development/internal.ts:256,265`, `competition/internal.ts:134,159`, `people/internal.ts:170` | endpoints with 0 callers | deleted (or a caller confirmed) | P2 | G | [x] |
+| S.89 | test plumbing in prod modules — setters in `calendar-sync/config.ts:103`, `wearables/config.ts:80`, `wearables/access.ts:51`, `person-registry/registry.ts:67`, `notifications/providers/sms.ts:99`; `*/test-world.ts` (9), `people/testing.ts`, `settings/test-fixtures.ts`, `calendar-sync/test-recordings.ts` bundled | test-only code ships in services | guarded to test or excluded from the build | P2 | G | [x] |
+| S.90 | packages — `flags.ts:56-61` (staff note), `flags.ts:95-100` (safeguarding "stay on the fixture"), `wearables.ts:209`, `client.ts:874`, `documents.ts:4`, `packages/domain/src/athletes.ts:312,479`, `ids.ts:110`; `services/identity/settings.ts:11-12` | stale "no backend / placeholder / until M11" comments on wired code | comments corrected when S.1 flips the flags (BL 2.26) | P3 | G | [x] |
 | S.91 | assistant — `services/assistant/*` | records interest only; no engine | engine (BL 2.22) per S.39 / S.36 decision | P1 | Y decide → C | [x] `services/ai` engine + capabilities in `services/assistant` (docs/adr/0007-ai-engine.md) |
 | S.92 | tests — `tests/e2e/journeys/05-trial-expiry.spec.ts:51` (`test.fixme`) | trial-expiry journey skipped: no local-only expire-trial hook | `POST /dev/expire-trial` (local only, tenant from AuthData) + test green (BL 2.26) | P1 | C | [ ] |
 | S.93 | API e2e findings (`docs/audits/api-findings-2026-10-10.md`) | 36 × 5xx (structure 17, commerce 6, facilities 5 …), 3 isolation (attendance athlete read, audit admin mask, identity), 74 wrong status, 2 schema gaps | zero findings on re-run (L.1) | P0 | C | [~] #35 #36 #37 #57 merged; household-balance visibility waits for the owner; `/webhooks/stripe` 503 without a secret (by design) |

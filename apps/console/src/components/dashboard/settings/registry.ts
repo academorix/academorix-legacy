@@ -33,8 +33,6 @@ import {
  * Each item is a route: /settings/<id>.
  */
 
-import { roleMayHave, type AcademorixPermission } from "@academorix/iam";
-
 export type SettingsLevel = "tenant" | "scope";
 
 export interface SettingsItem {
@@ -44,8 +42,6 @@ export interface SettingsItem {
   icon: typeof Gear;
   description: string;
   keywords?: readonly string[];
-  /** Only roles holding this permission see the item and its page (Plan and Billing: the owner). */
-  requires?: AcademorixPermission;
 }
 
 export const SETTINGS_ITEMS: readonly SettingsItem[] = [
@@ -98,7 +94,6 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     icon: Star,
     description: "Your Academorix plan and its limits.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["subscription", "tier", "limits"],
-    requires: "settings.billing.manage",
   },
   {
     id: "billing",
@@ -107,7 +102,6 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     icon: CreditCard,
     description: "How you pay Academorix: method, invoices.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["subscription", "invoices", "card"],
-    requires: "settings.billing.manage",
   },
   {
     id: "domains",
@@ -271,9 +265,5 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     keywords: ["terms", "refund", "privacy"],
   },
 ];
-
-/** Whether a role sees a settings item (Plan and Billing: `settings.billing.manage`, the owner). */
-export const settingsItemAllowed = (item: SettingsItem, role: string | null | undefined) =>
-  !item.requires || roleMayHave(role, item.requires);
 
 export const settingsItem = (id: string | undefined) => SETTINGS_ITEMS.find((i) => i.id === id);

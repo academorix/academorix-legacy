@@ -140,6 +140,23 @@ export const RptCollectionRow = defineEntity({
   },
 });
 
+/** One refund (commerce `refund-changed`), its latest state; finance counts processed ones. */
+export const RptRefundRow = defineEntity({
+  name: "RptRefundRow",
+  tableName: "rpt_refunds",
+  filters: tenantFilters(),
+  properties: {
+    refundId: publicIdPk("refund").fieldName("refund_id"),
+    ...tenantColumns(),
+    invoiceId: publicIdRef("invoice").nullable(),
+    amountMinor: p.integer(),
+    currency: p.text(),
+    status: p.text(),
+    processedAt: p.datetime().columnType("timestamptz").nullable(),
+    updatedAt: ts(),
+  },
+});
+
 export const RptLeadRow = defineEntity({
   name: "RptLeadRow",
   tableName: "rpt_leads",
@@ -244,6 +261,7 @@ export const ENTITIES = [
   RptMarkRow,
   RptInvoiceRow,
   RptCollectionRow,
+  RptRefundRow,
   RptLeadRow,
   RptPersonRow,
   RptSettingsRow,

@@ -1,4 +1,5 @@
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { CronJob } from "encore.dev/cron";
@@ -10,7 +11,7 @@ import { envConfig, type EnvName } from "../lib/env-config";
 import { authAs } from "../lib/synthetic-auth";
 import { recordSystemAudit } from "./audit-publish";
 import { careFiles } from "./bucket";
-import { FileRow } from "./entities";
+import { FileRow, type FileEntity } from "./entities";
 import { fileQuarantined, fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
@@ -157,15 +158,23 @@ export const OVERDUE_MINUTES = 15;
 
 // --- queue -------------------------------------------------------------------------------------------
 
-/** Queue an object for a verdict (from `completeUpload`). */
-export async function enqueueScan(tenantId: string, fileId: string, objectKey: string) {
-  await withGlobal(await getOrm(), (em) =>
-    em.execute(
+/**
+ * Queue an object for a verdict. `completeUpload` passes its own transaction's `em`, so the
+ * `scanning` status and the queue row commit together (a file is never scanning and unqueued).
+ */
+export async function enqueueScan(
+  tenantId: string,
+  fileId: string,
+  objectKey: string,
+  em?: EntityManager,
+) {
+  const insert = (m: EntityManager) =>
+    m.execute(
       `INSERT INTO scan_queue (object_key, tenant_id, file_id, queued_at) VALUES (?, ?, ?, now())
        ON CONFLICT (object_key) DO NOTHING`,
       [objectKey, fromPublicId("tenant", tenantId), fromPublicId("file", fileId)],
-    ),
-  );
+    );
+  await (em ? insert(em) : withGlobal(await getOrm(), insert));
 }
 
 /** Drop a queued object (a verdict landed, or the file was deleted). */
@@ -177,9 +186,61 @@ export async function dequeueScan(objectKey: string) {
 
 // --- verdicts ----------------------------------------------------------------------------------------
 
+const isVerdict = (s: string): s is Verdict =>
+  s === "clean" || s === "infected" || s === "unscannable";
+
+const loadFile = async (tenantId: string, fileId: string) =>
+  withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.findOne(FileRow, { id: fileId as never }),
+  );
+
 /**
- * Record a verdict for a `scanning` file (any other status: a no-op, so redeliveries and a late
- * second verdict change nothing). Answers the status the file ends in, or null if unknown.
+ * The side effects of a recorded verdict, then the dequeue. Idempotent (the audit entry and the
+ * notification carry dedupe keys; removing a removed object is a no-op), so it is replayed for a
+ * file whose verdict committed but whose side effects failed: the queue row stays until this
+ * finishes, and the next sweep or redelivery runs it again. A missing file only dequeues.
+ */
+async function settle(
+  tenantId: string,
+  f: FileEntity | null,
+  objectKey: string,
+  source: ScanProvider["name"],
+): Promise<void> {
+  if (f && isVerdict(f.status)) {
+    const verdict = f.status;
+    if (verdict !== "clean")
+      await careFiles
+        .remove(f.objectKey)
+        .catch((e) =>
+          log.warn("files: quarantine remove failed", { fileId: f.id, error: String(e) }),
+        );
+    await recordSystemAudit(tenantId, "Virus scan", {
+      action: verdict === "clean" ? "file.scanned" : "file.quarantined",
+      scopePath: "",
+      target: { type: "file", id: f.id, label: verdict },
+      changes: [{ field: "scanner", after: source, class: "internal" }],
+      dedupeKey: `file.scanned:${f.id}`,
+    });
+    if (verdict !== "clean")
+      await fileQuarantined.publish({
+        version: 1,
+        dedupeKey: `file-quarantined:${f.id}`,
+        tenantId,
+        fileId: f.id,
+        purpose: f.purpose,
+        verdict,
+        uploadedBy: f.uploadedBy,
+        recipientUserIds: [...new Set([f.uploadedBy, ...(await auditViewers(tenantId))])],
+        occurredAt: new Date().toISOString(),
+      });
+  }
+  await dequeueScan(objectKey);
+}
+
+/**
+ * Record a verdict for a `scanning` file. Any other status keeps its verdict (a redelivery or a
+ * late second verdict changes nothing), but its side effects are replayed, idempotently.
+ * Answers the status the file ends in, or null if the file is gone.
  */
 export async function applyVerdict(
   tenantId: string,
@@ -187,48 +248,19 @@ export async function applyVerdict(
   verdict: Verdict,
   source: ScanProvider["name"],
 ): Promise<string | null> {
-  const orm = await getOrm();
-  const done = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const f = await em.findOne(FileRow, { id: fileId as never });
-    if (!f) return null;
-    if (f.status !== "scanning") return { status: f.status, fresh: false, f };
-    f.status = verdict;
-    f.scannedAt = new Date();
-    return { status: verdict, fresh: true, f };
+  const f = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const row = await em.findOne(FileRow, { id: fileId as never });
+    if (row?.status === "scanning") {
+      row.status = verdict;
+      row.scannedAt = new Date();
+      if (verdict !== "clean")
+        log.warn("files: upload quarantined", { fileId, purpose: row.purpose, verdict, source });
+    }
+    return row;
   });
-  if (!done) return null;
-  const { f } = done;
-  if (!done.fresh) {
-    await dequeueScan(f.objectKey);
-    return done.status;
-  }
-  if (verdict !== "clean")
-    await careFiles
-      .remove(f.objectKey)
-      .catch((e) => log.warn("files: quarantine remove failed", { fileId, error: String(e) }));
-  await recordSystemAudit(tenantId, "Virus scan", {
-    action: verdict === "clean" ? "file.scanned" : "file.quarantined",
-    scopePath: "",
-    target: { type: "file", id: f.id, label: verdict },
-    changes: [{ field: "scanner", after: source, class: "internal" }],
-    dedupeKey: `file.scanned:${f.id}`,
-  });
-  if (verdict !== "clean") {
-    log.warn("files: upload quarantined", { fileId, purpose: f.purpose, verdict, source });
-    await fileQuarantined.publish({
-      version: 1,
-      dedupeKey: `file-quarantined:${f.id}`,
-      tenantId,
-      fileId: f.id,
-      purpose: f.purpose,
-      verdict,
-      uploadedBy: f.uploadedBy,
-      recipientUserIds: [...new Set([f.uploadedBy, ...(await auditViewers(tenantId))])],
-      occurredAt: new Date().toISOString(),
-    });
-  }
-  await dequeueScan(f.objectKey);
-  return verdict;
+  if (!f) return null;
+  await settle(tenantId, f, f.objectKey, source);
+  return f.status;
 }
 
 /** The academy's owners / admins (`audit.view`); empty if iam can't answer (the uploader still hears). */
@@ -252,11 +284,13 @@ export async function onFileUploaded(
   msg: FileUploadedV1,
   provider: ScanProvider = scanProvider(),
 ): Promise<void> {
-  const f = await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
-    em.findOne(FileRow, { id: msg.fileId as never }),
-  );
-  if (!f || f.status !== "scanning") return;
-  await enqueueScan(msg.tenantId, f.id, f.objectKey);
+  const f = await loadFile(msg.tenantId, msg.fileId);
+  if (!f) return;
+  // Already decided (a redelivery, or side effects that failed after the verdict): replay them.
+  if (f.status !== "scanning") {
+    if (isVerdict(f.status)) await settle(msg.tenantId, f, f.objectKey, provider.name);
+    return;
+  }
   let verdict: Verdict | null;
   try {
     verdict = await provider.scan(f.objectKey);
@@ -276,6 +310,11 @@ export const _scan = new Subscription(fileUploaded, "files-virus-scan", {
 });
 
 // --- sweeper -----------------------------------------------------------------------------------------
+
+/** Rows one run claims, the time it may spend on them, and how long an unreleased claim holds. */
+const SWEEP_BATCH = 100;
+const SWEEP_BUDGET_MS = 45_000;
+const CLAIM_MS = 3 * 60_000;
 
 /**
  * Ask the provider again for every queued file older than `minAgeMs` (local: a lost message;
@@ -297,17 +336,35 @@ export async function sweepScans(
         alerted_at: Date | null;
       }[]
     >(
-      "SELECT object_key, tenant_id::text, file_id::text, queued_at, alerted_at FROM scan_queue WHERE queued_at < ? ORDER BY queued_at LIMIT 500",
-      [new Date(now.getTime() - minAgeMs)],
+      // Claimed rows are skipped by an overlapping run (a slow GuardDuty submission can outlast
+      // the 1-minute schedule); a claim is released per row below, or lapses after CLAIM_MS.
+      `UPDATE scan_queue SET claimed_at = ? WHERE object_key IN (
+         SELECT object_key FROM scan_queue
+          WHERE queued_at < ? AND (claimed_at IS NULL OR claimed_at < ?)
+          ORDER BY queued_at LIMIT ${SWEEP_BATCH} FOR UPDATE SKIP LOCKED)
+       RETURNING object_key, tenant_id::text, file_id::text, queued_at, alerted_at`,
+      [now, new Date(now.getTime() - minAgeMs), new Date(now.getTime() - CLAIM_MS)],
     ),
   );
+  rows.sort((a, b) => new Date(a.queued_at).getTime() - new Date(b.queued_at).getTime());
+  const started = Date.now();
   let settled = 0;
   let overdue = 0;
   for (const r of rows) {
+    // The rest stay claimed until CLAIM_MS lapses, then the next run takes them.
+    if (Date.now() - started > SWEEP_BUDGET_MS) break;
     const tenantId = toPublicId("tenant", r.tenant_id);
     const fileId = toPublicId("file", r.file_id);
     let error = "";
     try {
+      // Check the file first: a decided file (side effects failed after the verdict) or a removed
+      // one is settled without asking the provider, whose copy / object may already be gone.
+      const f = await loadFile(tenantId, fileId);
+      if (f?.status !== "scanning") {
+        await settle(tenantId, f, r.object_key, provider.name);
+        settled++;
+        continue;
+      }
       const verdict = await provider.scan(r.object_key);
       if (verdict) {
         await applyVerdict(tenantId, fileId, verdict, provider.name);
@@ -318,18 +375,23 @@ export async function sweepScans(
       error = e instanceof Error ? e.message : "unknown";
     }
     const age = now.getTime() - new Date(r.queued_at).getTime();
-    if (age < OVERDUE_MINUTES * 60_000 || r.alerted_at) continue;
-    overdue++;
-    log.error("files: virus-scan verdict overdue — the file stays undownloadable", {
-      fileId,
-      minutes: Math.round(age / 60_000),
-      provider: provider.name,
-      error,
-      check:
-        "ScanAwsAccessKeyId / ScanAwsSecretAccessKey are set, GuardDuty Malware Protection for S3 protects the scan-staging bucket with object tagging on, and the IAM user may s3:PutObject / s3:GetObjectTagging / s3:DeleteObject on it",
-    });
+    const alert = age >= OVERDUE_MINUTES * 60_000 && !r.alerted_at;
+    if (alert) {
+      overdue++;
+      log.error("files: virus-scan verdict overdue — the file stays undownloadable", {
+        fileId,
+        minutes: Math.round(age / 60_000),
+        provider: provider.name,
+        error,
+        check:
+          "ScanAwsAccessKeyId / ScanAwsSecretAccessKey are set, GuardDuty Malware Protection for S3 protects the scan-staging bucket with object tagging on, and the IAM user may s3:PutObject / s3:GetObjectTagging / s3:DeleteObject on it",
+      });
+    }
     await withGlobal(await getOrm(), (em) =>
-      em.execute("UPDATE scan_queue SET alerted_at = ? WHERE object_key = ?", [now, r.object_key]),
+      em.execute(
+        "UPDATE scan_queue SET claimed_at = NULL, alerted_at = COALESCE(alerted_at, ?) WHERE object_key = ?",
+        [alert ? now : null, r.object_key],
+      ),
     );
   }
   return { settled, overdue };

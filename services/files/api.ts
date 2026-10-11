@@ -147,7 +147,6 @@ export const completeUpload = api(
       const a = tenantCaller();
       fromPublicId("file", req.fileId);
       let event: FileUploadedV1 | null = null;
-      let objectKey = "";
       const out = await withTenant(await getOrm(), a, async (em) => {
         const f = await em.findOne(FileRow, { id: req.fileId as never });
         if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
@@ -161,7 +160,9 @@ export const completeUpload = api(
         }
         f.status = "scanning";
         f.uploadedAt = new Date();
-        objectKey = f.objectKey;
+        // Same transaction as the status: a file is never `scanning` without a queue row, so a
+        // lost publish or a crash here still reaches the sweeper (and its overdue alert).
+        await enqueueScan(a.tenantID, f.id, f.objectKey, em);
         event = {
           version: 1,
           dedupeKey: `file-uploaded:${f.id}`,
@@ -185,11 +186,7 @@ export const completeUpload = api(
         });
         return fileWire(f);
       });
-      if (event) {
-        // Queue first: if the publish is lost, the sweeper still finds the file.
-        await enqueueScan(a.tenantID, out.id, objectKey);
-        await fileUploaded.publish(event);
-      }
+      if (event) await fileUploaded.publish(event);
       return out;
     }),
 );

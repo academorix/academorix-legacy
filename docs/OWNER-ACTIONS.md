@@ -144,7 +144,7 @@ PR and redeploys.
 ## 5. Virus scanning — needs you (L.12, decision 3)
 
 **Why:** the scanner is built (`services/files/scan.ts`, ADR 0002, branch `feat/files-malware-scan`)
-but has no AWS side yet: until steps 1–7 are done, staging / production uploads stay "checking for
+but has no AWS side yet: until steps 1–8 are done, staging / production uploads stay "checking for
 viruses" and can't be opened (fail closed — nothing is marked clean unscanned).
 
 **Important finding:** the bucket `care-files` is **Encore-managed** (Encore Cloud, euw1), not in
@@ -165,20 +165,29 @@ copy.
    `NO_THREATS_FOUND` / `THREATS_FOUND` / `UNSUPPORTED` / `ACCESS_DENIED` / `FAILED`).
 5. **Service access:** *Create and use a new service role* — GuardDuty creates the IAM role that
    lets it read, tag and receive events from that bucket. Enable. Repeat for staging.
-6. IAM → Users → `academorix-files-scanner` (no console access) → inline policy limited to the
-   two buckets: `s3:ListBucket` on `arn:aws:s3:::academorix-scan-prod` and
-   `arn:aws:s3:::academorix-scan-staging` (so a missing copy answers 404, not 403), and
-   `s3:PutObject`, `s3:GetObjectTagging`, `s3:DeleteObject` on `arn:aws:s3:::academorix-scan-prod/*`
-   and `arn:aws:s3:::academorix-scan-staging/*`. Create an access key (one per environment is better:
-   a second user `academorix-files-scanner-staging` limited to the staging bucket).
-7. Set the names Claude will declare (values from step 6):
+6. IAM → Users → **one user per environment** (required, so a staging key can never touch
+   production bytes), no console access:
+   - `academorix-files-scanner-prod` — inline policy: `s3:ListBucket` on
+     `arn:aws:s3:::academorix-scan-prod` (so a missing copy answers 404, not 403), and
+     `s3:PutObject`, `s3:GetObjectTagging`, `s3:DeleteObject` on `arn:aws:s3:::academorix-scan-prod/*`.
+   - `academorix-files-scanner-staging` — the same, on `academorix-scan-staging` only.
+   Create one access key per user. **Rotate** every 90 days, and at once if a key may have been
+   exposed or someone with access leaves: create the second key, set it (step 7), confirm a staging
+   EICAR run (step 8), then deactivate and delete the old key. IAM → the user → *Security
+   credentials* shows each key's age.
+7. Set the secrets (values from step 6, the matching user for each environment):
    `encore secret set --type production ScanAwsAccessKeyId`,
-   `encore secret set --type production ScanAwsSecretAccessKey` (and `--env staging`).
+   `encore secret set --type production ScanAwsSecretAccessKey`, then the same with
+   `--env staging` and the staging user's key.
+8. **DPIA:** record that upload bytes (documents and photos of minors included) are copied from
+   Encore's account into the Figentra AWS account in the same region (eu-west-1) for at most one
+   day (normally minutes), are scanned by AWS GuardDuty there and are then deleted. Confirm this is
+   acceptable before step 7 in production.
 
 **Cost:** GuardDuty S3 malware protection is billed per GB scanned plus per object evaluated
 (see <https://aws.amazon.com/guardduty/pricing/>); at pilot volume (thousands of files, a few GB a
 month) expect a few US dollars a month. S3 cost is negligible with 1-day expiry.
-8. Check on staging: upload a file containing the EICAR test string (eicar.org) as a document in
+9. Check on staging: upload a file containing the EICAR test string (eicar.org) as a document in
    the console → within about two minutes the row reads "Failed the virus scan and was removed" and
    an "An upload was blocked" notification arrives; a normal PDF turns "Ready". If a file stays
    "checking" for 15 minutes the logs show `virus-scan verdict overdue` with what to check.

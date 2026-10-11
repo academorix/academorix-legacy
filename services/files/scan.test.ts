@@ -1,11 +1,12 @@
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
 import { idem } from "../lib/testing";
 import { opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { careFiles } from "./bucket";
 import { FileRow } from "./entities";
+import { fileQuarantined } from "./events";
 import { getOrm } from "./orm";
 import { signV4 } from "./s3";
 import {
@@ -150,7 +151,9 @@ describe("virus scan", () => {
   });
 
   it("a completed upload is queued and not downloadable until a verdict", async () => {
-    expect((await completed()).status).toBe("scanning");
+    const done = await completed();
+    expect(done.status).toBe("scanning");
+    expect(await queueRow(done.id)).not.toBeNull(); // queued in the same transaction
     const f = await inFlight();
     expect(await queueRow(f.id)).not.toBeNull();
     expect(await code(files.downloadUrl({ fileId: f.id }, { authData: w.guardian }))).toBe(
@@ -258,6 +261,50 @@ describe("virus scan", () => {
     expect(auth).toBe(
       "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request,SignedHeaders=host;range;x-amz-content-sha256;x-amz-date,Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41",
     );
+  });
+
+  it("a side effect failing after the verdict commits is replayed by the next sweep", async () => {
+    const f = await inFlight(EICAR);
+    const publish = vi
+      .spyOn(fileQuarantined, "publish")
+      .mockRejectedValueOnce(new Error("pubsub down"));
+    try {
+      await expect(onFileUploaded(uploadedMsg(f.id, f.sizeBytes))).rejects.toThrow("pubsub down");
+      expect(await statusOf(f.id)).toBe("infected"); // the verdict committed …
+      expect(await queueRow(f.id)).not.toBeNull(); // … and the file stays queued
+      // The provider is never asked again: the object is already gone.
+      const never: ScanProvider = {
+        name: "local",
+        scan: async () => {
+          throw new Error("provider called for a decided file");
+        },
+      };
+      await sweepScans(never, new Date(Date.now() + 60_000));
+      expect(await queueRow(f.id)).toBeNull();
+      const sent = publish.mock.calls.filter(([m]) => m.fileId === f.id);
+      expect(sent).toHaveLength(2);
+      expect(sent[1]![0]).toMatchObject({
+        dedupeKey: `file-quarantined:${f.id}`,
+        verdict: "infected",
+      });
+    } finally {
+      publish.mockRestore();
+    }
+  });
+
+  it("a queued file whose row is gone is dequeued, not retried forever", async () => {
+    const f = await inFlight();
+    await withTenant(await getOrm(), w.guardian, (em) =>
+      em.nativeDelete(FileRow, { id: f.id as never }),
+    );
+    const never: ScanProvider = {
+      name: "local",
+      scan: async () => {
+        throw new Error("provider called for a removed file");
+      },
+    };
+    await sweepScans(never, new Date(Date.now() + 60_000));
+    expect(await queueRow(f.id)).toBeNull();
   });
 
   it("the sweeper re-scans a lost message and alerts once on an overdue verdict", async () => {

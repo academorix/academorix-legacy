@@ -1,4 +1,4 @@
-import { test as setup } from "@playwright/test";
+import { expect, test as setup, type Page } from "@playwright/test";
 
 import { ConsoleSignIn } from "../support/console-auth";
 import { personas, storageStatePath, type ConsolePersona } from "../support/personas";
@@ -7,6 +7,29 @@ import { personas, storageStatePath, type ConsolePersona } from "../support/pers
  * Signs each console persona in once through the real UI and saves the storage state
  * (the Better Auth session cookie + the "necessary only" consent choice) for the journeys.
  */
+
+/**
+ * A fresh seeded account opens its onboarding journey on the first visit (spec 045 1.1), which
+ * would cover every page under test. "Finish later" is recorded server-side (the summary stops
+ * saying `autoOpen`), so doing it once here keeps every later test on the page it asked for.
+ */
+async function putOffJourneys(page: Page) {
+  const later = page.getByRole("button", { name: "Finish later" });
+  for (let i = 0; i < 3; i++) {
+    const summary = page.waitForResponse((r) => r.url().includes("/onboarding/summary"));
+    await page.goto("/");
+    await summary;
+    const opened = await page
+      .waitForURL(/\/onboarding\//, { timeout: 3_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!opened) break;
+    await later.click();
+    await page.waitForURL((u) => !u.pathname.startsWith("/onboarding"));
+  }
+  await expect(page.getByRole("complementary", { name: "Console navigation" })).toBeVisible();
+}
+
 for (const key of [
   "owner",
   "frontDesk",
@@ -14,6 +37,7 @@ for (const key of [
 ] as const satisfies readonly ConsolePersona[]) {
   setup(`sign in as ${key}`, async ({ page }) => {
     await new ConsoleSignIn(page).signIn(personas[key].email);
+    await putOffJourneys(page);
     await page.context().storageState({ path: storageStatePath(key) });
   });
 }

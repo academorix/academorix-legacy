@@ -6,6 +6,7 @@ import { people } from "~encore/clients";
 import type { AuthData } from "../lib/auth-data";
 import { can } from "../lib/authz";
 import { allowedOn, type Relations } from "../lib/relations";
+import { isTest } from "./config";
 import { PlacementRow, type Placement } from "./entities";
 
 /*
@@ -49,6 +50,7 @@ export async function athleteAccess(em: EntityManager, athleteId: string): Promi
 let relationsOverride: ((a: AuthData) => Relations) | null = null;
 /** Tests only: answer the caller's relationships without calling people. */
 export function setRelationsForTests(f: ((a: AuthData) => Relations) | null) {
+  if (!isTest()) throw new Error("setRelationsForTests is for tests only");
   relationsOverride = f;
 }
 

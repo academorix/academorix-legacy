@@ -313,7 +313,7 @@ export function documentAlerts(
 
 // --- eligibility -------------------------------------------------------------------
 
-/** Placeholder until Medical & Clearance (§14.3, M11) owns it. */
+/** Medical clearance as medical reports it (§14.3, `medical-status-changed`). */
 export type MedicalClearance = "valid" | "expired" | "unknown";
 
 /**
@@ -406,7 +406,7 @@ const STATUS_RANK: Record<DocumentStatus, number> = { valid: 2, expiring: 1, exp
 
 /**
  * Eligibility for one placement (§12.1): age cut-off (M1's `isEligible`),
- * document completeness and a medical-clearance placeholder. Any failing check
+ * document completeness and medical clearance. Any failing check
  * → ineligible; any warning → action needed.
  */
 export function checkEligibility(input: {
@@ -501,7 +501,7 @@ export function checkEligibility(input: {
           },
   );
 
-  // Medical (placeholder until M11)
+  // Medical clearance (from medical)
   checks.push(
     input.medicalClearance === "valid"
       ? { key: "medical", state: "pass", label: "Medical clearance", detail: "Cleared to play" }

@@ -3,7 +3,7 @@ import { development } from "~encore/clients";
 
 import { authAs, grant, idem } from "../lib/testing";
 import { runGoalsFor, seedGoalsFor } from "./api-goals";
-import { code, daysAgo, devWorld, type DevWorld } from "./test-world";
+import { code, daysAgo, devWorld, type DevWorld, seedGuardian } from "./test-world";
 
 /*
  * Goals against the real handlers, RLS and iam grants — the rules of
@@ -138,7 +138,7 @@ describe("goals: who sets them", () => {
       grants: [grant("guardian", w.rootPath)],
       name: "Nadia Parent",
     });
-    await development.syncGuardian({
+    await seedGuardian({
       tenantId: w.tenantId,
       userId: parent.userID,
       athleteId: teen,

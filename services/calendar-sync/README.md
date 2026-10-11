@@ -8,7 +8,7 @@ tokens are sealed at rest.
 - The cron `calendar-sync-renew-channels` renews anything that expires within 24 h.
 - **Free/busy only:** reads ask for times only, parsers drop anything else, and busy intervals are
   stored with a hashed provider id. They go to `scheduling.replaceBusyBlocks` for each staff record
-  of the user (read model `staff_links`, fed by `POST /internal/calendar-sync/staff-links`).
+  of the user (read model `staff_links`, fed by the `tenancy.staff-changed` subscription).
 - **Push:** scheduling's `session-changed` → `sessionInfo` → the coaches' connected calendars
   (create / update / delete, tracked in `pushed_events`).
 - ICS feeds stay in scheduling.

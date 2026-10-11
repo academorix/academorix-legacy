@@ -63,7 +63,7 @@ Required sets, per locale (en-US and ar-SA; Arabic screenshots should show the a
 - 1 to 10 per set; 3 to 5 is enough. Suggested order: family Home (next session) → safe pickup
   code → coach register → schedule → invoices → documents / sign.
 - Screenshots must show **only** features that are on in production. Do **not** use the existing
-  `apps/mobile/screenshots/*ai*` images (AI brief and summary are "coming soon"), Studio, Footbar,
+  `apps/mobile/screenshots/_unreleased/` images (AI features, not live yet), Studio, Footbar,
   messaging or medical profile screens.
 - Use the fictional demo world only. No real child's name or face.
 

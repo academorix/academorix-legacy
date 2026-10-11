@@ -72,8 +72,8 @@ date has come. Writes that set a deadline or free a place mark their tenant due.
 ## Read models (interim)
 
 `team_refs` (structure owns teams, seasons, age rules, windows; commerce owns plans) and
-`trial_sessions` (scheduling owns sessions) are written by `people.syncTeam` /
-`people.syncTrialSession` until those services publish team / session events. The first
+`trial_sessions` (scheduling owns sessions) are written by `people.syncTeam` and the
+`trial-session-changed` subscription. The first
 membership, invoice and `payLink` come from commerce; `membership` / `invoice` in the create
 result are null and `offer.payLink` stays null until commerce reports the invoice back.
 

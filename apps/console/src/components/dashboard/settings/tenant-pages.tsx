@@ -7,7 +7,7 @@ import type { SettingsValues } from "@academorix/api";
 import { GatedButton } from "../crud/gated-button";
 import { initialsOf, STAFF_TITLE } from "../labels";
 import { useConsoleList, type StaffRecord } from "../refine";
-import { ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
+import { ErrorNote, InitialsAvatar, FormSkeleton } from "../ui";
 import { ROLE_LABEL } from "../workspace/labels";
 import {
   ContextualSaveBar,
@@ -69,7 +69,7 @@ export function StructureSettingsPage() {
   if (status === "loading")
     return (
       <SettingsPage title={t("console.settings.tenant.structureTitle")}>
-        <RowsSkeleton label={t("console.settings.tenant.loadingStructure")} rows={5} />
+        <FormSkeleton label={t("console.settings.tenant.loadingStructure")} rows={5} />
       </SettingsPage>
     );
   return (

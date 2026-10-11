@@ -25,7 +25,7 @@ import { HistoryTab } from "@/components/dashboard/audit";
 import { LEVEL_LABEL } from "@/components/dashboard/labels";
 import { SportTag } from "@/components/dashboard/programme";
 import { useStructure, type BranchRecord } from "@/components/dashboard/refine";
-import { ErrorNote, EmptyNote, RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, EmptyNote, DetailSkeleton } from "@/components/dashboard/ui";
 import { SummaryTable } from "@/components/platform/summary-table";
 
 /*
@@ -111,7 +111,7 @@ function BranchDetail({ id }: { id: string | undefined }) {
   if (!node)
     return (
       <ResourceDrawer cancelLabel="Close" title="Branch">
-        <RowsSkeleton label={tr("console.common.loading.branch")} rows={6} />
+        <DetailSkeleton label={tr("console.common.loading.branch")} rows={6} />
       </ResourceDrawer>
     );
 

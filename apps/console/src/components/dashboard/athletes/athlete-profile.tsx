@@ -61,7 +61,7 @@ import { AthleteFootbarTab } from "../footbar/athlete-footbar-tab";
 import { AthleteCardPanel } from "../player-card";
 import { useFootbarSuggestedValues } from "../footbar/use-suggested-values";
 import { MembershipChip, InvoiceChip } from "../status";
-import { EmptyNote, ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
+import { EmptyNote, ErrorNote, DetailSkeleton, InitialsAvatar, RowsSkeleton } from "../ui";
 import { AthleteStatusChip, CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
 import { ConsentsTab, GuardiansTab } from "./profile-guardians";
 import { DocumentsTab } from "./profile-documents";
@@ -231,7 +231,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         cancelLabel={tr("console.athletes.common.close")}
         title={tr("console.athletes.profile.athlete")}
       >
-        <RowsSkeleton label={tr("console.athletes.profile.loading")} rows={8} />
+        <DetailSkeleton label={tr("console.athletes.profile.loading")} rows={8} />
       </ResourceDrawer>
     );
 

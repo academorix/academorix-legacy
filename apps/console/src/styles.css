@@ -524,7 +524,7 @@ body {
   opacity: 1;
 }
 
-/* Loading fallbacks appear only after 300ms, so a fast chunk or session load never flashes. */
+/* A route skeleton appears only after 150ms, so a cached chunk never flashes it. */
 @keyframes loading-delayed-in {
   from {
     opacity: 0;
@@ -534,5 +534,5 @@ body {
   }
 }
 .loading-delayed {
-  animation: loading-delayed-in 150ms ease-out 300ms both;
+  animation: loading-delayed-in 100ms ease-out 150ms both;
 }

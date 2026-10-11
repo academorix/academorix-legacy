@@ -42,7 +42,7 @@ import { THEME_DEFS } from "@/lib/theme-defs";
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { ViewSegment } from "../layout/view-segment";
 import { EnumCombobox } from "../pickers";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, FormSkeleton } from "../ui";
 import { BrandingPreview } from "./branding-preview";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
 
@@ -98,7 +98,7 @@ export function BrandingSettingsPage() {
       title={t("theming.branding.title")}
     >
       {view.isPending ? (
-        <RowsSkeleton label={t("console.settings.loading")} rows={6} />
+        <FormSkeleton label={t("console.settings.loading")} rows={6} />
       ) : view.isError ? (
         <ErrorNote error={view.error} onRetry={() => void view.refetch()} />
       ) : (

@@ -36,7 +36,7 @@ import {
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { LEVEL_LABEL } from "../labels";
-import { EnumCombobox } from "../pickers";
+import { EnumCombobox, teamDescription } from "../pickers";
 import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
 import { ErrorNote } from "../ui";
@@ -570,6 +570,13 @@ const makeAddFlow = (t: T) =>
               options: d.board.teams.map((x) => ({
                 id: x.teamId,
                 label: `${x.name} · ${x.players.length}/${x.capacity}`,
+              })),
+              teams: d.board.teams.map((x) => ({
+                id: x.teamId,
+                name: x.name,
+                sportKey: x.sportKey,
+                ageGroup: x.ageGroup,
+                description: `${teamDescription(x)} · ${x.players.length}/${x.capacity}`,
               })),
             },
             {

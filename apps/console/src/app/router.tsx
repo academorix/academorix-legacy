@@ -44,6 +44,16 @@ const StaffInvite = named(
   () => import("@/components/dashboard/staff/staff-invite-flow"),
   "StaffInviteRoute",
 );
+const staffProfile = () => import("@/components/dashboard/staff/staff-profile");
+const StaffProfile = named(staffProfile, "StaffProfileRoute");
+const StaffFileEntry = named(
+  () => import("@/components/dashboard/staff/staff-file-forms"),
+  "StaffFileEntryRoute",
+);
+const StaffCredential = named(
+  () => import("@/components/dashboard/safety/credentials-view"),
+  "StaffCredentialRoute",
+);
 const Teams = named(() => import("@/components/dashboard/teams-view"), "TeamsView");
 const TeamCreate = named(
   () => import("@/components/dashboard/teams/team-create-flow"),
@@ -525,7 +535,17 @@ export const routes: RouteObject[] = [
           {
             path: "staff",
             element: page("Staff", <Staff />),
-            children: [{ path: "invite", element: <StaffInvite /> }],
+            children: [
+              { path: "invite", element: <StaffInvite /> },
+              {
+                path: ":id",
+                element: <StaffProfile />,
+                children: [
+                  { path: "certifications/new", element: <StaffCredential /> },
+                  { path: ":section/:entryId", element: <StaffFileEntry /> },
+                ],
+              },
+            ],
           },
           { path: "development/team-load", element: page("Team load", <TeamLoad />) },
           {
@@ -579,7 +599,17 @@ export const routes: RouteObject[] = [
           {
             path: "coaches",
             element: page("Coaches", <Staff coaches />),
-            children: [{ path: "invite", element: <StaffInvite coaches /> }],
+            children: [
+              { path: "invite", element: <StaffInvite coaches /> },
+              {
+                path: ":id",
+                element: <StaffProfile coaches />,
+                children: [
+                  { path: "certifications/new", element: <StaffCredential /> },
+                  { path: ":section/:entryId", element: <StaffFileEntry /> },
+                ],
+              },
+            ],
           },
           { path: "facilities", element: page("Facilities & resources", <Facilities />) },
           { path: "schedule/bookings", element: page("Facility bookings", <FacilityBookings />) },

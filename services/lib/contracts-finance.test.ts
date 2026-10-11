@@ -8,6 +8,11 @@ import type {
   PayrollExportFile,
   PayslipView,
   RecurringExpenseView,
+  StaffAchievementView,
+  StaffBenefitView,
+  StaffDocumentView,
+  StaffExperienceView,
+  StaffFile,
   VendorView,
 } from "@academorix/api";
 import type { ExpenseCategory } from "@academorix/domain";
@@ -47,6 +52,11 @@ describe("finance wire types cover the client contract", () => {
       fits<Fits<PayRunView, F.PayRunViewWire>>(true),
       fits<Fits<PayrollExportFile, F.PayrollExportFileWire>>(true),
       fits<Fits<CommerceBulkResult, F.BulkResultWire>>(true),
-    ]).toHaveLength(11);
+      fits<Fits<StaffFile, F.StaffFileWire>>(true),
+      fits<Fits<StaffDocumentView, F.StaffDocumentWire>>(true),
+      fits<Fits<StaffExperienceView, F.StaffExperienceWire>>(true),
+      fits<Fits<StaffBenefitView, F.StaffBenefitWire>>(true),
+      fits<Fits<StaffAchievementView, F.StaffAchievementWire>>(true),
+    ]).toHaveLength(16);
   });
 });

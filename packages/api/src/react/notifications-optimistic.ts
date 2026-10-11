@@ -33,7 +33,7 @@ export function markReadInInbox<T>(
     // Every page carries the same totals, so each moves by all the newly read items.
     const moved = pages.map((p, i) => ({
       ...p,
-      counts: countsAfterRead(src[i].counts, newlyRead),
+      counts: countsAfterRead(src[i]!.counts, newlyRead),
     }));
     return { data: { ...d, pages: newlyRead.length ? moved : pages } as T, newlyRead };
   }

@@ -1,8 +1,8 @@
 import type { AdminInvoiceRow } from "@academorix/api";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
-import { Bell, CircleXmark, CreditCard } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
-import { useNavigate } from "react-router";
+import { Bell, CircleXmark, CreditCard, Xmark } from "@gravity-ui/icons";
+import { Button, Chip } from "@heroui/react";
+import { useNavigate, useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
@@ -303,7 +303,15 @@ function invoiceActions(
 export function FinanceView() {
   const { t } = useI18n();
   const INVOICE_COLUMNS = useMemo(() => invoiceColumns(t), [t]);
-  const list = useConsoleList<InvoiceRecord>("invoices");
+  const everyInvoice = useConsoleList<InvoiceRecord>("invoices");
+  // `/finance?payer=<userId>` — "All invoices" from a guardian opens the list for that payer.
+  const [params, setParams] = useSearchParams();
+  const payer = params.get("payer");
+  const list = useMemo(() => {
+    if (!payer) return everyInvoice;
+    const ids = payer.split(",");
+    return { ...everyInvoice, data: everyInvoice.data?.filter((i) => ids.includes(i.payerUserId)) };
+  }, [everyInvoice, payer]);
   const invoices = useResource<AdminInvoiceRow>({
     noun: "invoice",
     plural: "invoices",
@@ -353,6 +361,36 @@ export function FinanceView() {
         status="live"
         title={t("console.finance.invoices.title")}
       />
+
+      {payer ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip size="md" variant="soft">
+            <Chip.Label>
+              {t("console.finance.invoices.filter.payer", {
+                name: invoices.rows
+                  ? [...new Set(invoices.rows.map((r) => r.payerName))].join(", ") || payer
+                  : payer,
+              })}
+            </Chip.Label>
+          </Chip>
+          <Button
+            size="sm"
+            variant="ghost"
+            onPress={() =>
+              setParams(
+                (p) => {
+                  p.delete("payer");
+                  return p;
+                },
+                { replace: true },
+              )
+            }
+          >
+            <Xmark aria-hidden className="size-4" />
+            {t("console.finance.invoices.filter.clearPayer")}
+          </Button>
+        </div>
+      ) : null}
 
       {!invoices.rows ? (
         <KpiStripSkeleton count={3} label={t("console.finance.invoices.kpi.label")} />

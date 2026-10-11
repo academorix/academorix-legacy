@@ -153,6 +153,87 @@ export const PayRunRow = defineEntity({
   },
 });
 
+/*
+ * The staff file (3_staff_file.up.sql): HR documents, experience, benefits and achievements of a
+ * staff member. Academy-level (tenant filter only); archived, never deleted.
+ */
+const fileTail = () => ({
+  archived: p.boolean(),
+  recordedBy: publicIdRef("user"),
+  updatedAt: ts(),
+});
+
+export const StaffDocumentRow = defineEntity({
+  name: "StaffDocumentRow",
+  tableName: "staff_documents",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("staffDocument"),
+    ...tenantColumns(),
+    staffId: publicIdRef("staff"),
+    kind: p.text(),
+    title: p.text(),
+    numberLast4: p.text().nullable(),
+    issuedOn: p.date().nullable(),
+    expiresOn: p.date().nullable(),
+    fileId: publicIdRef("file").nullable(),
+    ...fileTail(),
+  },
+});
+
+export const StaffExperienceRow = defineEntity({
+  name: "StaffExperienceRow",
+  tableName: "staff_experience",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("staffExperience"),
+    ...tenantColumns(),
+    staffId: publicIdRef("staff"),
+    organisation: p.text(),
+    role: p.text(),
+    startsOn: p.date(),
+    endsOn: p.date().nullable(),
+    summary: p.text(),
+    ...fileTail(),
+  },
+});
+
+export const StaffBenefitRow = defineEntity({
+  name: "StaffBenefitRow",
+  tableName: "staff_benefits",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("staffBenefit"),
+    ...tenantColumns(),
+    staffId: publicIdRef("staff"),
+    kind: p.text(),
+    provider: p.text(),
+    currency: p.text(),
+    annualMinor: p.bigint("number").nullable(),
+    quantity: p.integer().nullable(),
+    renewsOn: p.date().nullable(),
+    notes: p.text(),
+    ...fileTail(),
+  },
+});
+
+export const StaffAchievementRow = defineEntity({
+  name: "StaffAchievementRow",
+  tableName: "staff_achievements",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("staffAchievement"),
+    ...tenantColumns(),
+    staffId: publicIdRef("staff"),
+    kind: p.text(),
+    title: p.text(),
+    achievedOn: p.date(),
+    details: p.text(),
+    teamId: publicIdRef("team").nullable(),
+    ...fileTail(),
+  },
+});
+
 export const ENTITIES = [
   CategoryRow,
   VendorRow,
@@ -160,6 +241,10 @@ export const ENTITIES = [
   RecurringRow,
   PayProfileRow,
   PayRunRow,
+  StaffDocumentRow,
+  StaffExperienceRow,
+  StaffBenefitRow,
+  StaffAchievementRow,
 ];
 
 export type Category = InferEntity<typeof CategoryRow>;
@@ -168,3 +253,7 @@ export type Expense = InferEntity<typeof ExpenseRow>;
 export type Recurring = InferEntity<typeof RecurringRow>;
 export type PayProfile = InferEntity<typeof PayProfileRow>;
 export type PayRun = InferEntity<typeof PayRunRow>;
+export type StaffDocument = InferEntity<typeof StaffDocumentRow>;
+export type StaffExperience = InferEntity<typeof StaffExperienceRow>;
+export type StaffBenefit = InferEntity<typeof StaffBenefitRow>;
+export type StaffAchievement = InferEntity<typeof StaffAchievementRow>;

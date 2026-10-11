@@ -5,6 +5,8 @@ import {
   type PasswordPolicy,
 } from "@academorix/identity";
 import { toPublicId } from "@academorix/db";
+import log from "encore.dev/log";
+import { settings } from "~encore/clients";
 
 import { activeMembershipsOf } from "./membership-store";
 
@@ -13,23 +15,47 @@ import { activeMembershipsOf } from "./membership-store";
  * password minimum and the shortest session lifetime across every active membership.
  *
  * The values are the settings framework's (spec 049) Stricter-Only Keys, declared in
- * `./settings.ts`. Until 049 lands there is no store: every academy answers the Platform
- * Minimum, so the effective rule IS the platform rule — callers already go through the
- * strictest-of path and nothing changes for them when the store arrives.
+ * `./settings.ts`; the Settings Service already clamps an academy value to the platform's, and
+ * `effectivePasswordPolicy` / `effectiveSessionMaxAgeHours` keep the Platform Minimum as the
+ * floor again (defence in depth).
+ *
+ * This is the batch Effective-Values read of spec 049 Req 11 (`settings.tenantValuesInternal`):
+ * one call for every membership, outside any tenant AuthData. It is made here rather than in
+ * `services/lib/settings-client.ts` because Encore only lets a service make the call.
  */
 
-/**
- * The Effective Values of the `security.*` keys for each tenant (`ten_…`); a tenant with no
- * academy override is absent from the map.
- */
-// INTEGRATION(049): replace with the batch read from `services/lib/settings-client.ts`
-// (`effectiveValues(tenantIds, ["security.password.minLength", "security.password.breachCheck",
-// "security.session.maxAgeHours"])`) — keys and comparators are declared in ./settings.ts.
+const KEYS = {
+  minLength: "security.password.minLength",
+  breachCheck: "security.password.breachCheck",
+  sessionMaxAgeHours: "security.session.maxAgeHours",
+} as const;
+
+/** The Effective Values of the `security.*` keys for each tenant (`ten_…`). */
 export async function academySecurityValues(
   tenantIds: readonly string[],
 ): Promise<Map<string, AcademySecurityValues>> {
-  void tenantIds;
-  return new Map();
+  if (!tenantIds.length) return new Map();
+  let tenants: { tenantId: string; entries: { key: string; value: unknown }[] }[];
+  try {
+    ({ tenants } = await settings.tenantValuesInternal({
+      tenantIds: [...tenantIds],
+      keys: Object.values(KEYS),
+    }));
+  } catch (e) {
+    // Settings unavailable: the Platform Minimum still applies (never weaker than the floor).
+    log.warn("security settings unavailable; platform minimum applies", { error: String(e) });
+    return new Map();
+  }
+  const out = new Map<string, AcademySecurityValues>();
+  for (const t of tenants) {
+    const v = new Map(t.entries.map((e) => [e.key, e.value]));
+    out.set(t.tenantId, {
+      minLength: v.get(KEYS.minLength) as number | null,
+      breachCheck: v.get(KEYS.breachCheck) as boolean | null,
+      sessionMaxAgeHours: v.get(KEYS.sessionMaxAgeHours) as number | null,
+    });
+  }
+  return out;
 }
 
 /** The values of every academy `userUuid` (Better Auth's user id) is an active member of. */

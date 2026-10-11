@@ -1,11 +1,11 @@
 import { fromPublicId, newPublicId, uuidv7, withGlobal, withTenant } from "@academorix/db";
-import { checkValue } from "@academorix/settings";
+import { checkValue, resolveKey } from "@academorix/settings";
 import { api, APIError } from "encore.dev/api";
 
 import { caller, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { publishChanged } from "./audit-publish";
-import { parseSelector } from "./chain";
+import { layerOf, parseSelector, type ValueRow } from "./chain";
 import { getOrm } from "./orm";
 import { effectiveSet } from "./read";
 import { definitionOf } from "./registry";
@@ -24,6 +24,64 @@ export const effectiveInternal = api(
   { expose: false, auth: true, method: "POST", path: "/internal/settings/effective" },
   async (req: { scope?: string }): Promise<EffectiveSetWire> =>
     guard(async () => effectiveSet(caller(), parseSelector(req.scope))),
+);
+
+export interface TenantValuesRequest {
+  /** ten_… — at most 50 (one account's academies). */
+  tenantIds: string[];
+  /** Public, tenant-scoped, ungated keys only. */
+  keys: string[];
+}
+
+export interface TenantValuesWire {
+  tenantId: string;
+  entries: { key: string; value: unknown }[];
+}
+
+/**
+ * Academy-scope Effective Values of a few public keys for several academies at once (spec 049
+ * Req 11; spec 044 Req 5.8 / 7.5): identity needs the strictest password minimum / shortest
+ * session across an account's memberships, at sign-in and password-set time, where no tenant
+ * AuthData exists. Values only (platform → tenant), never pii or secret keys, never a node or
+ * user layer. Each academy's rows are read inside its own `withTenant` (RLS).
+ */
+export const tenantValuesInternal = api(
+  { expose: false, method: "POST", path: "/internal/settings/tenant-values" },
+  async (req: TenantValuesRequest): Promise<{ tenants: TenantValuesWire[] }> =>
+    guard(async () => {
+      if (req.tenantIds.length > 50) throw APIError.invalidArgument("50 tenants per call at most");
+      const defs = req.keys.map(definitionOf);
+      for (const def of defs)
+        if (def.sensitivity !== "public" || !def.scopes.includes("tenant") || def.planGate)
+          throw APIError.invalidArgument(`${def.key} is not readable across academies`);
+      const orm = await getOrm();
+      const platform = layerOf(
+        "platform",
+        null,
+        await withGlobal(orm, (em) =>
+          em.execute<ValueRow[]>(
+            `SELECT key, value, enforced, cleared, version, seq FROM platform_values WHERE key = ANY(?::text[])`,
+            [`{${req.keys.join(",")}}`],
+          ),
+        ),
+      );
+      const tenants: TenantValuesWire[] = [];
+      for (const tenantId of new Set(req.tenantIds)) {
+        const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
+          em.execute<ValueRow[]>(
+            `SELECT key, value, enforced, cleared, version, seq FROM scope_values
+             WHERE tenant_id = ?::uuid AND scope_kind = 'tenant' AND key = ANY(?::text[])`,
+            [fromPublicId("tenant", tenantId), `{${req.keys.join(",")}}`],
+          ),
+        );
+        const layers = [platform, layerOf("tenant", null, rows)];
+        tenants.push({
+          tenantId,
+          entries: defs.map((def) => ({ key: def.key, value: resolveKey(def, layers).value })),
+        });
+      }
+      return { tenants };
+    }),
 );
 
 interface ReadSecretRequest {

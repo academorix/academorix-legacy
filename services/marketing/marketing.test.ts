@@ -1,7 +1,7 @@
 import { emptyAudience, type AudienceFilters, type MarketingContent } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { marketing, notifications, people } from "~encore/clients";
+import { marketing, notifications, people, settings } from "~encore/clients";
 
 import { authAs, grant, idem } from "../lib/testing";
 import { sha256Hex } from "../lib/token-crypto";
@@ -297,6 +297,45 @@ describe("templates and settings (Property 13; 6.5, 7.1)", () => {
         ),
       ),
     ).toBe("invalid_argument");
+  });
+
+  it("stores settings in the Settings Service and moves a former marketing_settings row (S.73)", async () => {
+    const s = await marketing.marketingSettings({ authData: W.owner });
+    const saved = await marketing.updateMarketingSettings(
+      { idempotencyKey: idem(), version: s.version, emailFromName: "Elite Academy" },
+      { authData: W.owner },
+    );
+    expect(saved.emailFromName).toBe("Elite Academy");
+    expect(saved.version).toBeGreaterThan(s.version);
+    const stored = await settings.effectiveValue(
+      { key: "marketing.emailFromName", scope: "tenant" },
+      { authData: W.owner },
+    );
+    expect(stored).toMatchObject({ value: "Elite Academy", source: "tenant" });
+
+    // A row written before the move: read once, it lands in Setting Values and is gone here.
+    const orm = await getOrm();
+    await withTenant(orm, { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO marketing_settings (tenant_id, "values", version, updated_by, updated_at)
+         VALUES (?::uuid, ?::jsonb, 4, NULL, now())`,
+        [fromPublicId("tenant", W.tenantId), JSON.stringify({ frequencyCap: 2 })],
+      ),
+    );
+    const moved = await marketing.marketingSettings({ authData: W.owner });
+    expect(moved.frequencyCap).toBe(2);
+    expect(moved.emailFromName).toBe("Elite Academy");
+    const left = await withTenant(orm, { tenantID: W.tenantId }, (em) =>
+      em.execute<{ n: string }[]>(
+        `SELECT count(*)::text AS n FROM marketing_settings WHERE tenant_id = ?::uuid`,
+        [fromPublicId("tenant", W.tenantId)],
+      ),
+    );
+    expect(left[0]!.n).toBe("0");
+    await marketing.updateMarketingSettings(
+      { idempotencyKey: idem(), version: moved.version, frequencyCap: 3 },
+      { authData: W.owner },
+    );
   });
 });
 

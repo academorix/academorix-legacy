@@ -1,6 +1,6 @@
 import { withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { support } from "~encore/clients";
+import { settings, support } from "~encore/clients";
 
 import { idem } from "../lib/testing";
 import { AccountGrantRow, SupportGrantRow } from "./entities";
@@ -244,5 +244,19 @@ describe("support grants", () => {
     expect(r.userHash).toBeNull();
     expect(r.attributes).toBeNull();
     expect(r.region).toBe("eu");
+    expect(r.reason).toBe("disabled");
+    // The academy turns chat on (spec 049 `support.chat.enabled`): next it needs the app id.
+    await settings.putValue(
+      { idempotencyKey: idem(), scope: "tenant", key: "support.chat.enabled", value: true },
+      { authData: W.owner },
+    );
+    // `settings-changed` drops support's cached set asynchronously.
+    let on = await support.intercomIdentity({}, { authData: W.owner });
+    for (let i = 0; i < 50 && on.reason === "disabled"; i++) {
+      await new Promise((done) => setTimeout(done, 100));
+      on = await support.intercomIdentity({}, { authData: W.owner });
+    }
+    expect(on.reason).toBe("not_configured");
+    expect(on.enabled).toBe(false);
   });
 });

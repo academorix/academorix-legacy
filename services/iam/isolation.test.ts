@@ -1,10 +1,17 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, tenancy } from "~encore/clients";
+import { iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../lib/testing";
 import { GrantRow } from "./entities";
 import { getOrm } from "./orm";
+
+/** A real member of the academy (createGrant refuses anyone else). */
+async function member(tenantId: string): Promise<string> {
+  const userId = newPublicId("user");
+  await identity.addMembership({ userId, tenantId, personas: [], requireVerified: false });
+  return userId;
+}
 
 async function provision(label: string) {
   const t = await tenancy.provisionTenant({
@@ -33,7 +40,7 @@ describe("iam isolation", () => {
     const g = await iam.createGrant(
       {
         idempotencyKey: idem(),
-        subjectUserId: newPublicId("user"),
+        subjectUserId: await member(A.tenantId),
         role: "front_desk",
         scopeId: A.rootScopeId,
       },
@@ -99,7 +106,7 @@ describe("iam isolation", () => {
     const g2 = await iam.createGrant(
       {
         idempotencyKey: idem(),
-        subjectUserId: newPublicId("user"),
+        subjectUserId: await member(A.tenantId),
         role: "coach",
         scopeId: team.id,
       },
@@ -119,7 +126,7 @@ describe("iam isolation", () => {
       iam.createGrant(
         {
           idempotencyKey: idem(),
-          subjectUserId: newPublicId("user"),
+          subjectUserId: await member(A.tenantId),
           role: "dsl",
           scopeId: A.rootScopeId,
         },

@@ -624,3 +624,9 @@ lane lands to confirm.
 | scheduling: resource list | Real | scheduling lane |
 | support: exit an unknown session returns 400 | Probe expectation: the probe sends a malformed id, so 400 is right | probe fixture uses a well-formed unknown id |
 | tenancy: frontDesk 403 on `/tenancy/structure` | Real: front desk needs `structure.view` or the console must not call it | owner decision on the role |
+
+## Found on the 2026-10-11 re-run
+
+| Service | Finding | Status |
+| --- | --- | --- |
+| iam | `POST /iam/grants` accepted a `subjectUserId` that is not an active member of the caller's academy (probe "a grant for someone who is not a member of the academy is refused", expects 400/404). The grant was inert, since the active tenant comes from identity memberships | Fixed: `createGrant` calls `identity.memberCheck` before writing and answers `404 not_found` "user not found" (no existence leak); test in `services/iam/grants.test.ts` |

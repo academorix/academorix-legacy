@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 
 import { api, backend } from "@/lib/api";
 import { APP_ENV } from "@/lib/config";
+import { PreferencesProvider } from "@/components/platform";
 import { ConsoleI18n } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 
@@ -57,7 +58,9 @@ export function Providers({ children }: { children: ReactNode }) {
         <QueryClientProvider client={queryClient}>
           <ApiProvider client={api}>
             <ConfigEnvironment env={APP_ENV}>
-              <RealtimeProvider realtime={backend?.realtime ?? null}>{children}</RealtimeProvider>
+              <PreferencesProvider>
+                <RealtimeProvider realtime={backend?.realtime ?? null}>{children}</RealtimeProvider>
+              </PreferencesProvider>
               <Toast.Provider placement="bottom end" />
             </ConfigEnvironment>
           </ApiProvider>

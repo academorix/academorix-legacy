@@ -1,18 +1,20 @@
 import { type StaffTitle, type TeamLevel, formatMoney, type Money } from "@academorix/domain";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
-export const LEVEL_LABEL: Readonly<Record<TeamLevel, string>> = {
-  foundation: "Foundation",
-  development: "Development",
-  advanced: "Advanced",
-  elite: "Elite",
+/** Catalog keys of the team levels and staff titles — read them with `t(LEVEL_KEY[level])`. */
+export const LEVEL_KEY: Readonly<Record<TeamLevel, AcademorixMessageKey>> = {
+  foundation: "console.labels.level.foundation",
+  development: "console.labels.level.development",
+  advanced: "console.labels.level.advanced",
+  elite: "console.labels.level.elite",
 };
 
-export const STAFF_TITLE: Readonly<Record<StaffTitle, string>> = {
-  head_coach: "Head coach",
-  coach: "Coach",
-  assistant_coach: "Assistant coach",
-  front_desk: "Front desk",
-  admin: "Admin",
+export const STAFF_TITLE_KEY: Readonly<Record<StaffTitle, AcademorixMessageKey>> = {
+  head_coach: "console.labels.staffTitle.head_coach",
+  coach: "console.labels.staffTitle.coach",
+  assistant_coach: "console.labels.staffTitle.assistant_coach",
+  front_desk: "console.labels.staffTitle.front_desk",
+  admin: "console.labels.staffTitle.admin",
 };
 
 export const COACH_TITLES: ReadonlySet<StaffTitle> = new Set([

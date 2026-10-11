@@ -16,7 +16,6 @@ import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "r
 
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { OtpField } from "@/components/auth/otp-field";
-import { ROLE_LABEL } from "@/components/dashboard/workspace/labels";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
 import { PasswordField } from "@/components/password-field";
 import { useAuthAcademy } from "@/lib/auth-branding";
@@ -454,7 +453,8 @@ export default function SignInPage() {
               <div className="min-w-0">
                 <h2 className="truncate font-semibold">{w.name}</h2>
                 <p className="type-small truncate text-muted">
-                  <span dir="ltr">{step.email}</span> · {ROLE_LABEL[w.role] ?? w.role}
+                  <span dir="ltr">{step.email}</span> ·{" "}
+                  {t.dynamic(`console.shell.role.${w.role}`, w.role)}
                 </p>
               </div>
             </div>
@@ -583,7 +583,7 @@ export default function SignInPage() {
               ref={emailRef}
               autoComplete="username email"
               dir="ltr"
-              placeholder="you@academy.com"
+              placeholder="you@academy.com" /* i18n-ignore: example address */
             />
             <FieldError>{error}</FieldError>
           </TextField>
@@ -626,7 +626,7 @@ export default function SignInPage() {
       {consoleAccounts.length === 0 ? null : (
         <section aria-labelledby="demo-accounts" className="space-y-2">
           <h2 className="type-label text-muted" id="demo-accounts">
-            Dev seed accounts · local development
+            {t("mobile.auth.devSeed.title")}
           </h2>
           <ul className="space-y-2">
             {consoleAccounts.map((a) => (
@@ -646,7 +646,7 @@ export default function SignInPage() {
                       {a.name}
                       {a.consoleRole ? (
                         <span className="type-small ms-2 font-normal text-muted">
-                          {ROLE_LABEL[a.consoleRole] ?? a.consoleRole}
+                          {t.dynamic(`console.shell.role.${a.consoleRole}`, a.consoleRole)}
                         </span>
                       ) : null}
                     </span>
@@ -744,7 +744,11 @@ function FindYourAcademy({
           }}
         >
           <Label>{t("auth.signIn.email")}</Label>
-          <Input autoComplete="email" dir="ltr" placeholder="you@academy.com" />
+          <Input
+            autoComplete="email"
+            dir="ltr"
+            placeholder="you@academy.com" /* i18n-ignore: example address */
+          />
           <FieldError>{error}</FieldError>
         </TextField>
         <Button fullWidth type="submit">

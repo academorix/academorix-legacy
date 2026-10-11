@@ -1,4 +1,27 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { useSearchParams } from "react-router";
+
+/**
+ * `?<param>=1` opens a tab's action once (the command center deep-links here), then drops the
+ * param so a refresh or Back does not reopen it. Nothing opens unless `allowed`.
+ */
+export function useOpenFromUrl(param: string, allowed: boolean, open: () => void) {
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get(param) === "1";
+  useEffect(() => {
+    if (!wanted) return;
+    if (allowed) open();
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        n.delete(param);
+        return n;
+      },
+      { replace: true },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per wanted flip
+  }, [wanted, allowed]);
+}
 
 /** A profile tab's heading row: title + note, and the tab's one volt action. */
 export function TabHeader({

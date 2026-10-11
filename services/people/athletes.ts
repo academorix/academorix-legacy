@@ -1,4 +1,5 @@
 import {
+  acceptedBirthRange,
   ageOn,
   checkAthleteStatusChange,
   OPEN_TRANSFER_STATUSES,
@@ -526,6 +527,7 @@ export async function placeChild(
       rejectedBy: null,
       rejectedAt: null,
       rejectionReason: null,
+      archivedAt: null,
       updatedAt: now,
     });
   const enrollment = input.team
@@ -1140,16 +1142,46 @@ async function importReport(em: EntityManager, csv: string) {
   const rows = report.rows.map((r) => {
     if (!r.row?.teamId) return r;
     const team = byId.get(r.row.teamId)!;
-    const age = eligibilityFor({ dateOfBirth: r.row.dateOfBirth }, team, []).checks.find(
+    const dob = r.row.dateOfBirth;
+    const age = eligibilityFor({ dateOfBirth: dob }, team, []).checks.find(
       (c) => c.key === "age" && c.state === "fail",
     );
-    return age
-      ? {
-          ...r,
-          row: null,
-          errors: [{ field: "date_of_birth", message: `${team.name}: ${age.detail}` }],
-        }
-      : r;
+    if (!age) return r;
+    const range = team.ageRule ? acceptedBirthRange(team.ageRule) : null;
+    // The nearest fit: same sport, still open, and the date of birth passes its age check.
+    const fit = teams.find(
+      (t) =>
+        t.id !== team.id &&
+        t.sportKey === team.sportKey &&
+        active.filter((e) => e.teamId === t.id).length < t.capacity &&
+        !eligibilityFor({ dateOfBirth: dob }, t, []).checks.some(
+          (c) => c.key === "age" && c.state === "fail",
+        ),
+    );
+    const base = `${team.name}: ${age.detail}`;
+    return {
+      ...r,
+      row: null,
+      errors: [
+        {
+          field: "date_of_birth",
+          message: range
+            ? `${base}. ${team.name} accepts births from ${range.from} to ${range.to}${fit ? ` — ${fit.name} fits ${dob}` : ""}`
+            : base,
+          ...(range
+            ? {
+                code: "import.ageRange",
+                params: {
+                  team: team.name,
+                  from: range.from,
+                  to: range.to,
+                  ...(fit ? { suggestedTeam: fit.name } : {}),
+                },
+              }
+            : {}),
+        },
+      ],
+    };
   });
   const valid = rows.filter((r) => r.row).length;
   return { ...report, rows, valid, invalid: rows.length - valid };

@@ -98,6 +98,8 @@ interface FieldBase<V extends FormValues> {
   hidden?: (values: V) => boolean;
   /** An ⓘ beside the label with `help.field.<flow>.<field>` — `fieldHelp(…)` from ../help. */
   help?: FieldHelpRef;
+  /** Group heading: a field whose `section` differs from the previous field starts a new group. */
+  section?: string;
 }
 
 export type FormField<V extends FormValues = FormValues> = FieldBase<V> &

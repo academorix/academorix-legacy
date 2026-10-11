@@ -34,7 +34,7 @@ import { formatDate } from "../format";
 import { SportTag } from "../programme";
 import { CheckLine, TransferStatusChip } from "./chips";
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
-import { TabHeader } from "./profile-kit";
+import { TabHeader, useOpenFromUrl } from "./profile-kit";
 import { StepNote, today } from "./register-flow";
 
 /*
@@ -261,6 +261,10 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
       (x) => x.fromEnrollmentId === enrollmentId && OPEN_TRANSFER_STATUSES.includes(x.status),
     );
   const archived = detail.athlete.status === "archived";
+  useOpenFromUrl("enroll", detail.can.enroll && !archived, () => {
+    setSession((s) => s + 1);
+    stack.setIsOpen("profile-enroll", true);
+  });
 
   const decideSpec = (
     tr: TransferView,

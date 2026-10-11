@@ -7,6 +7,7 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
+import { fieldHelp } from "../help/registry";
 
 type Translate = ReturnType<typeof useT>;
 
@@ -60,6 +61,7 @@ function inviteFlow(coaches: boolean, t: Translate) {
           { name: "email", label: t("console.staff.invite.email"), kind: "email", required: true },
           {
             name: "role",
+            help: fieldHelp("inviteStaff", "role"),
             label: t("console.staff.invite.role"),
             kind: "select",
             required: true,
@@ -67,6 +69,7 @@ function inviteFlow(coaches: boolean, t: Translate) {
           },
           {
             name: "teamIds",
+            help: fieldHelp("inviteStaff", "teams"),
             label: t("console.staff.invite.teams"),
             kind: "multiselect",
             description: t("console.staff.invite.teamsHint"),

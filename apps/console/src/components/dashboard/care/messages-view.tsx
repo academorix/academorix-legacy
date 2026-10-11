@@ -14,7 +14,7 @@ import { Flag, Megaphone, Paperclip, ShieldCheck } from "@gravity-ui/icons";
 import { Button, Chip, TextArea } from "@heroui/react";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { SummariseChip, useAssistantContext } from "../assistant";
 import { useSearchParams } from "react-router";
@@ -39,7 +39,29 @@ export function MessagesView() {
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<"mine" | "oversight">("mine");
   const [composing, setComposing] = useState(false);
+  const [prefill, setPrefill] = useState("");
   const inbox = useMessageInbox({ scope, q });
+  // ?compose=1&to=<name> (the command center's "Send message" on an athlete): open the composer
+  // once with the recipient search prefilled, then drop the params.
+  const wantsCompose = params.get("compose") === "1";
+  const canCompose = inbox.data?.canCompose;
+  useEffect(() => {
+    if (!wantsCompose || canCompose === undefined) return;
+    if (canCompose) {
+      setPrefill(params.get("to") ?? "");
+      setComposing(true);
+    }
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        n.delete("compose");
+        n.delete("to");
+        return n;
+      },
+      { replace: true },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request
+  }, [wantsCompose, canCompose]);
   const selected =
     (params.get("thread") as Id<"thread"> | null) ?? inbox.data?.threads[0]?.id ?? null;
   const open = (id: string) => setParams({ thread: id }, { replace: true });
@@ -109,6 +131,7 @@ export function MessagesView() {
       </div>
       <Compose
         broadcastTargets={inbox.data?.broadcastTargets ?? []}
+        initialQuery={prefill}
         isOpen={composing}
         onDone={(id) => {
           setComposing(false);
@@ -367,7 +390,9 @@ function Compose({
   isOpen,
   onDone,
   broadcastTargets,
+  initialQuery,
 }: {
+  initialQuery: string;
   isOpen: boolean;
   onDone: (threadId: string | null) => void;
   broadcastTargets: readonly { teamId: string; label: string; recipients: number }[];
@@ -380,7 +405,13 @@ function Compose({
       size="md"
       onOpenChange={(o) => !o && onDone(null)}
     >
-      {isOpen ? <ComposeBody broadcastTargets={broadcastTargets} onDone={onDone} /> : null}
+      {isOpen ? (
+        <ComposeBody
+          broadcastTargets={broadcastTargets}
+          initialQuery={initialQuery}
+          onDone={onDone}
+        />
+      ) : null}
     </OverlaySheet>
   );
 }
@@ -388,13 +419,15 @@ function Compose({
 function ComposeBody({
   onDone,
   broadcastTargets,
+  initialQuery,
 }: {
+  initialQuery: string;
   onDone: (threadId: string | null) => void;
   broadcastTargets: readonly { teamId: string; label: string; recipients: number }[];
 }) {
   const tr = useT();
   const [mode, setMode] = useState<"people" | "team">("people");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQuery);
   const [picked, setPicked] = useState<MessageContact[]>([]);
   const [teamId, setTeamId] = useState<string>("");
   const [subject, setSubject] = useState("");

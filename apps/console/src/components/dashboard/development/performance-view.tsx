@@ -648,6 +648,7 @@ function SuggestionRow({ s }: { s: PbSuggestionView }) {
             </TextField>
             <Button
               isDisabled={!note.trim()}
+              isPending={decide.isPending}
               size="sm"
               variant="danger-soft"
               onPress={() => void run("reject")}

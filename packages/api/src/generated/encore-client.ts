@@ -6405,6 +6405,7 @@ export namespace documents {
         verifiedByName: string | null
         verifiedAt: string | null
         fileId: string | null
+        archivedAt: string | null
         /**
          * "•••• 5678" — the full number stays in people.
          */
@@ -12962,6 +12963,15 @@ export namespace people {
         }
     }
 
+    export interface ArchiveDocumentRequest {
+        /**
+         * true archives, false brings it back.
+         */
+        archived: boolean
+
+        idempotencyKey: string
+    }
+
     export interface ArchiveRequest {
         idempotencyKey: string
         ids: string[]
@@ -13148,6 +13158,10 @@ export namespace people {
         idempotencyKey: string
     }
 
+    export interface DocumentActionRequest {
+        idempotencyKey: string
+    }
+
     export interface DocumentDraftWire {
         type: string
         label?: string | null
@@ -13168,6 +13182,7 @@ export namespace people {
         uploadedBy: string
         uploadedAt: string
         fileId: string | null
+        archivedAt: string | null
         rejection?: {
             rejectedBy: string
             rejectedAt: string
@@ -13313,6 +13328,8 @@ export namespace people {
     export interface FieldErrorWire {
         field: string
         message: string
+        code?: string
+        params?: { [key: string]: string }
     }
 
     export interface GuardianDraftWire {
@@ -13741,6 +13758,32 @@ export namespace people {
         alert: string | null
     }
 
+    export type SearchHitKind = "athlete" | "guardian" | "team" | "document"
+
+    export interface SearchHitWire {
+        kind: SearchHitKind
+        /**
+         * The record to open: athlete id, guardian user id, team id or document id.
+         */
+        id: string
+
+        title: string
+        subtitle: string | null
+        /**
+         * The athlete a guardian / document belongs to (or the athlete itself), for deep links.
+         */
+        athleteId: string | null
+    }
+
+    export interface SearchRequest {
+        q: string
+        limit?: number
+    }
+
+    export interface SearchResponseWire {
+        items: SearchHitWire[]
+    }
+
     export interface SetConsentsRequest {
         idempotencyKey: string
         consents: { [key: string]: boolean }
@@ -14083,6 +14126,7 @@ export namespace people {
             this.addToRoster = this.addToRoster.bind(this)
             this.adminRosters = this.adminRosters.bind(this)
             this.archiveAthletes = this.archiveAthletes.bind(this)
+            this.archiveDocument = this.archiveDocument.bind(this)
             this.athleteProfile = this.athleteProfile.bind(this)
             this.athleteTimeline = this.athleteTimeline.bind(this)
             this.bookTrial = this.bookTrial.bind(this)
@@ -14095,6 +14139,7 @@ export namespace people {
             this.decideRegistration = this.decideRegistration.bind(this)
             this.decideTransfer = this.decideTransfer.bind(this)
             this.decideTrialCandidate = this.decideTrialCandidate.bind(this)
+            this.deleteDocument = this.deleteDocument.bind(this)
             this.eligibilityPreview = this.eligibilityPreview.bind(this)
             this.endEnrollment = this.endEnrollment.bind(this)
             this.enrollAthlete = this.enrollAthlete.bind(this)
@@ -14127,6 +14172,7 @@ export namespace people {
             this.requestTransfer = this.requestTransfer.bind(this)
             this.respondOffer = this.respondOffer.bind(this)
             this.runWaitlist = this.runWaitlist.bind(this)
+            this.search = this.search.bind(this)
             this.sendOffer = this.sendOffer.bind(this)
             this.setAthleteStatus = this.setAthleteStatus.bind(this)
             this.setConsents = this.setConsents.bind(this)
@@ -14257,6 +14303,25 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/people/archive/athletes`, JSON.stringify(body), {headers})
             return await resp.json() as ArchiveResultWire
+        }
+
+        /**
+         * Archive (or restore) a record: it stays in the history but stops counting (staff).
+         */
+        public async archiveDocument(documentId: string, params: ArchiveDocumentRequest): Promise<DocumentViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                archived: params.archived,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/documents/${encodeURIComponent(documentId)}/archive`, JSON.stringify(body), {headers})
+            return await resp.json() as DocumentViewWire
         }
 
         /**
@@ -14490,6 +14555,24 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/trials/candidates/${encodeURIComponent(candidateId)}/decision`, JSON.stringify(body), {headers})
             return await resp.json() as TrialCandidateViewWire
+        }
+
+        /**
+         * Delete a record for good: staff, or the guardian who added it until it is verified.
+         */
+        public async deleteDocument(documentId: string, params: DocumentActionRequest): Promise<{
+    deleted: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/people/documents/${encodeURIComponent(documentId)}`, undefined, {headers})
+            return await resp.json() as {
+    deleted: true
+}
         }
 
         /**
@@ -15059,6 +15142,21 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/people/waitlist/run`, JSON.stringify(body), {headers})
             return await resp.json() as WaitlistRunResultWire
+        }
+
+        /**
+         * `GET /people/search?q=` — up to `limit` (1–10, default 5) hits per kind. `athletes.view`.
+         */
+        public async search(params: SearchRequest): Promise<SearchResponseWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+                q:     params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/search`, undefined, {query})
+            return await resp.json() as SearchResponseWire
         }
 
         /**

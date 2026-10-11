@@ -30,6 +30,7 @@ import { formatTimeRange } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { ReadOnlyNote, SettingsCard, SettingsPage } from "../settings/kit";
 import { ToneChip, formatWhen, useSafetyLabels } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 /*
  * Settings → Safeguarding (/settings/safeguarding): supervision ratios (with a live
@@ -201,6 +202,7 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
               field={{
                 kind: "number",
                 name: "underAge",
+                help: fieldHelp("safetySettings", "underAge"),
                 label: t("console.care.safety.settings.underAge"),
                 min: 3,
                 max: 21,
@@ -215,6 +217,7 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
               field={{
                 kind: "number",
                 name: "athletesPerStaff",
+                help: fieldHelp("safetySettings", "athletesPerStaff"),
                 label: t("console.care.safety.settings.athletesPerStaff"),
                 min: 1,
                 max: 40,
@@ -227,6 +230,7 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
               field={{
                 kind: "number",
                 name: "minStaff",
+                help: fieldHelp("safetySettings", "minStaff"),
                 label: t("console.care.safety.settings.minStaff"),
                 min: 1,
                 max: 5,
@@ -377,6 +381,7 @@ function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: 
           field={{
             kind: "switch",
             name: "requireCodeForNonGuardians",
+            help: fieldHelp("safetySettings", "requireCode"),
             label: t("console.care.safety.settings.requireCode"),
             description: t("console.care.safety.settings.requireCodeHint"),
           }}
@@ -390,6 +395,7 @@ function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: 
             field={{
               kind: "number",
               name: "codeTtlMinutes",
+              help: fieldHelp("safetySettings", "codeLifetime"),
               label: t("console.care.safety.settings.codeLifetime"),
               min: 15,
               max: 1440,
@@ -403,6 +409,7 @@ function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: 
             field={{
               kind: "select",
               name: "alertUserId",
+              help: fieldHelp("safetySettings", "alertUser"),
               label: t("console.care.safety.settings.pickupLead"),
               description: t("console.care.safety.settings.pickupLeadHint"),
               options: [

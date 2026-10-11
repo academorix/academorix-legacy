@@ -1,5 +1,6 @@
 import type { AdminStaffRow } from "@academorix/api";
 import { sport } from "@academorix/domain";
+import { Button } from "@heroui/react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
@@ -166,6 +167,19 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         ariaLabel={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
         columns={cols}
         csvFilename={coaches ? "coaches" : "staff"}
+        empty={{
+          title: t(coaches ? "console.empty.coaches.title" : "console.empty.staff.title"),
+          description: t(coaches ? "console.empty.coaches.body" : "console.empty.staff.body"),
+          pictogram: "coach",
+          action: (
+            <Button
+              size="sm"
+              onPress={() => void navigate(coaches ? "/coaches/invite" : "/staff/invite")}
+            >
+              {t(coaches ? "console.empty.coaches.action" : "console.empty.staff.action")}
+            </Button>
+          ),
+        }}
         filters={[
           {
             id: "role",

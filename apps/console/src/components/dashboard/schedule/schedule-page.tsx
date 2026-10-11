@@ -1,7 +1,7 @@
 import type { Id } from "@academorix/domain";
 import { Calendar, MapPin, Plus } from "@gravity-ui/icons";
 import { useAgenda, type AgendaView, type UseAgendaReturn } from "@heroui-pro/react/agenda";
-import { Button, Label, Switch } from "@heroui/react";
+import { Button } from "@heroui/react";
 import {
   type CalendarDate,
   CalendarDateTime,
@@ -12,6 +12,7 @@ import {
 import { useCallback, useMemo, useRef, useState, type SetStateAction } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { ToolbarToggle } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 
 import { useMediaQuery } from "../crud/use-media-query";
@@ -347,14 +348,9 @@ export function SchedulePage() {
         value={venue}
         onChange={setVenue}
       />
-      <Switch isSelected={showBusy} onChange={setShowBusy}>
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
-        <Switch.Content>
-          <Label className="text-sm">{t("console.ops.schedule.filter.coachAvailability")}</Label>
-        </Switch.Content>
-      </Switch>
+      <ToolbarToggle isSelected={showBusy} onChange={setShowBusy}>
+        {t("console.ops.schedule.filter.coachAvailability")}
+      </ToolbarToggle>
     </>
   );
 

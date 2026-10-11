@@ -13,7 +13,8 @@ import { useI18n, useLabel, useT } from "@/lib/i18n";
 
 import { useMediaQuery } from "../crud/use-media-query";
 import { initialsOf } from "../labels";
-import { InitialsAvatar, RowsSkeleton } from "../ui";
+import { TitleWithHelp } from "../help/page-help";
+import { InitialsAvatar, FormSkeleton } from "../ui";
 import { SETTINGS_ITEMS, settingsItemAllowed, type SettingsItem } from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
 import { EnumCombobox } from "../pickers";
@@ -312,7 +313,7 @@ function ContentSkeleton() {
   const t = useT();
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 py-6">
-      <RowsSkeleton label={t("console.settings.loading")} rows={6} />
+      <FormSkeleton label={t("console.settings.loading")} rows={6} />
     </div>
   );
 }
@@ -354,7 +355,9 @@ export function SettingsLayout() {
       ) : atIndex ? (
         <div className="mx-auto w-full max-w-[720px] px-4 py-5">
           <title>{t("console.settings.documentTitle")}</title>
-          <h1 className="type-h2 mb-4">{t("console.settings.title")}</h1>
+          <TitleWithHelp className="mb-4">
+            <h1 className="type-h2">{t("console.settings.title")}</h1>
+          </TitleWithHelp>
           <SettingsNav variant="index" />
           <div className="mt-6">
             <OnboardingResumeCard always />

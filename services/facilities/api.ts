@@ -36,6 +36,9 @@ import {
   type ScheduleSlot,
   type SchedulingResource,
   type WeeklyHours,
+  parseId,
+  parseIsoDateTime,
+  requireMaxLength,
 } from "@academorix/domain";
 import { newPublicId, withScope, withTenant } from "@academorix/db";
 import { resolvePermissions } from "@academorix/iam";
@@ -199,6 +202,15 @@ interface BookingDraftWire {
   end: string;
   headcount: number;
   customer: CustomerInput;
+}
+
+/** Shape-check a booking draft before any query; throws `InvalidInputError` (-> invalid_argument). */
+function checkDraftShape(d: BookingDraftWire) {
+  parseId("resource", d.resourceId);
+  requireMaxLength(d.kind, 16, "kind");
+  requireMaxLength(d.title, 120, "title");
+  parseIsoDateTime(d.start, "start");
+  parseIsoDateTime(d.end, "end");
 }
 
 // --- context ----------------------------------------------------------------------------------
@@ -994,6 +1006,7 @@ export const previewFacilityBooking = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "facilities.book", null);
+      checkDraftShape(d);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const c = await loadCtx(em, a, new Date(d.start), new Date(d.end));
@@ -1047,6 +1060,7 @@ async function createBooking(
   d: BookingDraftWire,
   opts: { acknowledgeWarnings: boolean; source: "console" | "family"; idempotencyKey: string },
 ): Promise<BookingViewWire> {
+  checkDraftShape(d);
   const title = d.title.trim();
   if (!title) throw APIError.invalidArgument("give the booking a title");
   if (title.length > 120) throw APIError.invalidArgument("keep the title under 120 characters");

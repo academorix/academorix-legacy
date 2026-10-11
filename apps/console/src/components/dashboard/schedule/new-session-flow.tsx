@@ -21,6 +21,7 @@ import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";
 import { isBranch } from "../tenancy/scope-picker";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { fieldHelp } from "../help/registry";
 import { useBoard, useDraftPreview, useScheduleCommand } from "./data";
 import { ConflictList } from "./move-dialog";
 import { formatClockRange, formatDay } from "./time";
@@ -326,6 +327,7 @@ export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>) {
         fields: () => [
           {
             name: "kind",
+            help: fieldHelp("newSession", "kind"),
             label: t("console.ops.schedule.newFlow.sessionType"),
             kind: "select",
             required: true,
@@ -357,6 +359,7 @@ export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>) {
           return [
             {
               name: "resourceIds",
+              help: fieldHelp("newSession", "resources"),
               label: t("console.ops.schedule.newFlow.resource"),
               kind: "multiselect",
               wide: true,
@@ -381,6 +384,7 @@ export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>) {
           return [
             {
               name: "coachStaffIds",
+              help: fieldHelp("newSession", "coaches"),
               label: t("console.ops.schedule.panel.coaches"),
               kind: "multiselect",
               wide: true,
@@ -422,6 +426,7 @@ export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>) {
           },
           {
             name: "repeat",
+            help: fieldHelp("newSession", "repeat"),
             label: t("console.ops.schedule.panel.repeats"),
             kind: "select",
             required: true,
@@ -470,6 +475,7 @@ export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>) {
           },
           {
             name: "skipBreaks",
+            help: fieldHelp("newSession", "skipBreaks"),
             label: t("console.ops.schedule.newFlow.skipBreaks"),
             kind: "switch",
             hidden: (v) => v.repeat === "none",
@@ -501,12 +507,14 @@ export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>) {
         fields: () => [
           {
             name: "rsvpRequired",
+            help: fieldHelp("newSession", "rsvpRequired"),
             label: t("console.ops.schedule.newFlow.rsvpRequired"),
             kind: "switch",
             wide: true,
           },
           {
             name: "opensDaysBefore",
+            help: fieldHelp("newSession", "opensDaysBefore"),
             label: t("console.ops.schedule.newFlow.opensDaysBefore"),
             kind: "number",
             min: 0,
@@ -515,6 +523,7 @@ export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>) {
           },
           {
             name: "closesHoursBefore",
+            help: fieldHelp("newSession", "closesHoursBefore"),
             label: t("console.ops.schedule.newFlow.closesHoursBefore"),
             kind: "number",
             min: 0,

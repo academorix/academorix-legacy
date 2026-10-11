@@ -1,4 +1,5 @@
 import type { GoalDetail, GoalEventView, GoalView } from "@academorix/api";
+import { notify } from "@/components/platform";
 import {
   useConfirmMilestone,
   useDecideGoal,
@@ -20,7 +21,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Timeline } from "@heroui-pro/react/timeline";
-import { Button, Dropdown, ProgressBar, toast } from "@heroui/react";
+import { Button, Dropdown, ProgressBar } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
@@ -207,7 +208,7 @@ export function GoalActions({ goal }: { goal: GoalView }) {
   ];
   if (!can.approve && !can.decline && !can.confirmMilestone && more.length === 0) return null;
 
-  const fail = (e: unknown) => toast.danger(describeError(e));
+  const fail = (e: unknown) => notify.danger(describeError(e));
   const size = "sm";
 
   return (
@@ -222,7 +223,7 @@ export function GoalActions({ goal }: { goal: GoalView }) {
               { goalId: goal.id, decision: "approve" },
               {
                 onSuccess: () =>
-                  toast.success(t("console.goals.toast.approved", { title: goal.title })),
+                  notify.success(t("console.goals.toast.approved", { title: goal.title })),
                 onError: fail,
               },
             )
@@ -246,7 +247,7 @@ export function GoalActions({ goal }: { goal: GoalView }) {
               { goalId: goal.id },
               {
                 onSuccess: () =>
-                  toast.success(t("console.goals.toast.confirmed", { title: goal.title })),
+                  notify.success(t("console.goals.toast.confirmed", { title: goal.title })),
                 onError: fail,
               },
             )
@@ -298,7 +299,7 @@ export function GoalActions({ goal }: { goal: GoalView }) {
         title={t("console.goals.decline.title", { title: goal.title })}
         onConfirm={async (reason) => {
           await decide.mutateAsync({ goalId: goal.id, decision: "decline", reason });
-          toast.success(t("console.goals.toast.declined", { title: goal.title }));
+          notify.success(t("console.goals.toast.declined", { title: goal.title }));
         }}
         onOpenChange={(open) => !open && setDialog(null)}
       />
@@ -311,7 +312,7 @@ export function GoalActions({ goal }: { goal: GoalView }) {
         title={t("console.goals.drop.title", { title: goal.title })}
         onConfirm={async (reason) => {
           await drop.mutateAsync({ goalId: goal.id, reason });
-          toast.success(t("console.goals.toast.dropped", { title: goal.title }));
+          notify.success(t("console.goals.toast.dropped", { title: goal.title }));
         }}
         onOpenChange={(open) => !open && setDialog(null)}
       />
@@ -344,7 +345,7 @@ export function GoalActions({ goal }: { goal: GoalView }) {
             dueDate: dueDate as IsoDate,
             reason: reason || null,
           });
-          toast.success(t("console.goals.toast.extended", { title: goal.title }));
+          notify.success(t("console.goals.toast.extended", { title: goal.title }));
         }}
         onOpenChange={(open) => !open && setDialog(null)}
       />

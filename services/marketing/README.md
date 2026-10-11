@@ -82,7 +82,11 @@ academy per run.
 - publishes `marketing-consent-changed` v1, `campaign-state-changed` v1 (`events.ts`), audit
   events for every campaign step, consent change and settings change (`audit-publish.ts`);
 - subscribes to notifications' `delivery-updated` (results) and `inbound-keyword` (SMS STOP →
-  opt-out, source `keyword`).
+  opt-out, source `keyword`);
+- subscribes to people's `athlete-registered` (signup: the guardians) and commerce's
+  `invoice-changed` kind `paid` (payment: the payer) → `campaign_conversions` (`conversions.ts`):
+  the latest `sent` / `delivered` send to that person in the last `CONVERSION_WINDOW_DAYS` (14)
+  gets the conversion (last touch), once per source event. Results count them per channel.
 
 ## Integration stubs (parallel build)
 
@@ -95,5 +99,5 @@ academy per run.
 ## Not in Phase 1
 
 WhatsApp, credits / top-ups and metering (Phase 2 — SMS already records provider, account model
-and units per send), conversions, A/B tests, referrals (Phase 4), CSV
+and units per send), A/B tests, referrals (Phase 4), CSV
 import with double opt-in (6.8), open / click tracking (provider events not wired yet).

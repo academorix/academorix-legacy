@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { DrawerFacts, OverlaySheet } from "../drawer";
 import { formatShortDate, formatTime } from "../format";
@@ -47,6 +48,7 @@ function MatchBody({ row, onClose }: { row: MatchRow; onClose: () => void }) {
   const t = useT();
   const navigate = useNavigate();
   const e = row.summary.event;
+  const academyZone = useAcademyDefaults().timezone;
   const [pending, setPending] = useState<PendingChange | null>(null);
   const range = useMemo(
     () => ({
@@ -134,7 +136,7 @@ function MatchBody({ row, onClose }: { row: MatchRow; onClose: () => void }) {
       </section>
       <ChangeDialog
         pending={pending}
-        timeZone={board.data?.timeZone ?? "Asia/Dubai"}
+        timeZone={board.data?.timeZone ?? academyZone}
         onClose={() => setPending(null)}
       />
     </>

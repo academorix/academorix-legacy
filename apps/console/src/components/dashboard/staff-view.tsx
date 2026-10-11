@@ -1,20 +1,29 @@
 import type { AdminStaffRow } from "@academorix/api";
-import { sport } from "@academorix/domain";
+import { useStartThread } from "@academorix/api/react";
+import { sport, type Id } from "@academorix/domain";
+import { Envelope, Eye, FileArrowUp, Pencil, PersonPlus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { notify } from "@/components/platform/notify";
+
+import { useAllowed } from "./athletes/use-allowed";
+import { AssignCoachSheet, type AssignCoachTarget } from "./bulk/assign-coach-sheet";
+import { BulkMessageSheet, type MessageTarget } from "./bulk/bulk-message-sheet";
 import {
   ResourcePageHeader,
   ResourceTable,
-  standardRowActions,
   useResource,
+  type BulkAction,
   type ResourceColumn,
+  type RowAction,
 } from "./crud";
 import { useConsoleList, type StaffRecord } from "./refine";
 import { COACH_TITLES, initialsOf } from "./labels";
 import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
+import { ResourceKpis } from "@/components/platform";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/lib/i18n";
 import { useStaffLabels } from "./staff/staff-labels";
@@ -127,7 +136,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
   const l = useStaffLabels();
   const list = useConsoleList<StaffRecord>("staff");
   const module: ModuleId = coaches ? "M3" : "M8";
-  const base = coaches ? "/coaches" : "/staff";
+  const base = coaches ? "/people/coaches" : "/people/staff";
   const data = useMemo(
     () => (coaches ? list.data?.filter((r) => COACH_TITLES.has(r.staff.title)) : list.data),
     [list.data, coaches],
@@ -145,6 +154,85 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
   const titles = [...new Set((staff.rows ?? []).map((r) => r.staff.title))];
   const sports = [...new Set((staff.rows ?? []).flatMap((r) => r.staff.sports))];
   const open = (r: AdminStaffRow) => void navigate(`${base}/${r.staff.id}`);
+  const start = useStartThread();
+  const canEdit = useAllowed("branches", "edit");
+  const canMessage = useAllowed("messages", "list");
+  const [assign, setAssign] = useState<AssignCoachTarget | null>(null);
+  const [message, setMessage] = useState<{
+    targets: readonly MessageTarget[];
+    documents: boolean;
+  } | null>(null);
+
+  /** One private thread per staff member; members without a login can't be messaged. */
+  const openMessage = (rows: readonly AdminStaffRow[], documents: boolean) => {
+    const reachable = rows.filter((r) => r.staff.userId);
+    const skipped = rows.length - reachable.length;
+    if (skipped)
+      notify.warning(t("console.staff.bulk.noLogin", { count: skipped }), {
+        description: t("console.staff.bulk.noLoginBody"),
+      });
+    if (!reachable.length) return;
+    setMessage({
+      documents,
+      targets: reachable.map((r) => ({
+        id: r.staff.id,
+        label: r.staff.displayName,
+        send: (m) =>
+          start.mutateAsync({ ...m, userIds: [r.staff.userId as Id<"user">], athleteId: null }),
+      })),
+    });
+  };
+
+  const bulkActions: BulkAction<AdminStaffRow>[] = [
+    ...(canMessage
+      ? [
+          {
+            id: "message",
+            label: t("console.staff.bulk.message"),
+            icon: <Envelope aria-hidden className="size-4" />,
+            onAction: (rows: readonly AdminStaffRow[]) => openMessage(rows, false),
+          },
+        ]
+      : []),
+    ...(canEdit
+      ? [
+          {
+            id: "team",
+            label: t("console.staff.bulk.assignTeam"),
+            icon: <PersonPlus aria-hidden className="size-4" />,
+            onAction: (rows: readonly AdminStaffRow[]) => setAssign({ kind: "staff", staff: rows }),
+          },
+        ]
+      : []),
+    ...(canMessage
+      ? [
+          {
+            id: "documents",
+            label: t("console.staff.bulk.requestDocuments"),
+            icon: <FileArrowUp aria-hidden className="size-4" />,
+            onAction: (rows: readonly AdminStaffRow[]) => openMessage(rows, true),
+          },
+        ]
+      : []),
+  ];
+  const rowActions: RowAction<AdminStaffRow>[] = [
+    {
+      id: "view",
+      label: t("console.staff.action.view"),
+      icon: <Eye aria-hidden className="size-4" />,
+      onAction: open,
+    },
+    ...(canEdit
+      ? [
+          {
+            id: "edit",
+            label: t("console.staff.edit.action"),
+            icon: <Pencil aria-hidden className="size-4" />,
+            onAction: (r: AdminStaffRow) => void navigate(`${base}/${r.staff.id}/edit`),
+          },
+        ]
+      : []),
+  ];
   useEffect(() => {
     if (requested) void navigate(`${base}/${requested.staff.id}`, { replace: true });
   }, [requested, base, navigate]);
@@ -169,8 +257,37 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         status="live"
         title={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
       />
+      <ResourceKpis
+        items={[
+          {
+            id: "total",
+            label: coaches ? t("console.staff.kpi.coaches") : t("console.staff.kpi.total"),
+            value: (r) => r.length,
+          },
+          {
+            id: "coaches",
+            label: t("console.staff.kpi.coachingTitles"),
+            value: (r) => r.filter((x) => COACH_TITLES.has(x.staff.title)).length,
+          },
+          {
+            id: "sports",
+            label: t("console.staff.kpi.sports"),
+            value: (r) => new Set(r.flatMap((x) => x.staff.sports)).size,
+          },
+          {
+            id: "unassigned",
+            label: t("console.staff.kpi.noTeam"),
+            warn: "warning",
+            value: (r) =>
+              r.filter((x) => COACH_TITLES.has(x.staff.title) && x.teams.length === 0).length,
+          },
+        ]}
+        label={t("console.staff.kpi.label")}
+        rows={staff.rows}
+      />
       <ResourceTable
         ariaLabel={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
+        bulkActions={bulkActions}
         columns={cols}
         csvFilename={coaches ? "coaches" : "staff"}
         empty={{
@@ -180,7 +297,9 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
           action: (
             <Button
               size="sm"
-              onPress={() => void navigate(coaches ? "/coaches/invite" : "/staff/invite")}
+              onPress={() =>
+                void navigate(coaches ? "/people/coaches/invite" : "/people/staff/invite")
+              }
             >
               {t(coaches ? "console.empty.coaches.action" : "console.empty.staff.action")}
             </Button>
@@ -206,12 +325,23 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         getRowId={(r) => r.staff.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={staff}
-        rowActions={standardRowActions(staff, {
-          label: (r) => r.staff.displayName,
-          onView: open,
-        })}
+        rowActions={rowActions}
         searchPlaceholder={t("console.staff.list.search")}
         onView={open}
+      />
+      <AssignCoachSheet target={assign} onClose={() => setAssign(null)} />
+      <BulkMessageSheet
+        initialBody={message?.documents ? t("console.staff.bulk.documentsBody") : undefined}
+        initialSubject={message?.documents ? t("console.staff.bulk.documentsSubject") : undefined}
+        note={t("console.staff.bulk.note")}
+        subtitle={t("console.staff.bulk.recipients", { count: message?.targets.length ?? 0 })}
+        targets={message?.targets ?? null}
+        title={
+          message?.documents
+            ? t("console.staff.bulk.requestDocuments")
+            : t("console.staff.bulk.message")
+        }
+        onClose={() => setMessage(null)}
       />
     </div>
   );

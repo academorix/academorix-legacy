@@ -11,5 +11,5 @@ export {
   type OpenAssistantOptions,
 } from "./assistant-context";
 export { AssistantPanel } from "./assistant-panel";
-export { ASSISTANT_ABILITIES, suggestedPrompts } from "./prompts";
+export { quickActions, suggestedPrompts } from "./prompts";
 export { SummariseChip } from "./summarise-chip";

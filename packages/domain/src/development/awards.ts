@@ -22,6 +22,12 @@ export const AWARD_KIND_LABEL: Readonly<Record<AwardKind, string>> = {
 
 /** Certificate accents come from the brand's fixed palette (never volt). */
 export type CertificateAccent = "gold" | "silver" | "bronze" | "navy";
+export const CERTIFICATE_ACCENTS: readonly CertificateAccent[] = [
+  "gold",
+  "silver",
+  "bronze",
+  "navy",
+];
 
 export interface AwardTemplate {
   id: Id<"awardTemplate">;
@@ -79,6 +85,8 @@ export function validateAwardTemplate(
   if (new Set(t.levels.map((l) => l.trim().toLowerCase())).size !== t.levels.length)
     errors.levels = "Each level must be different";
   if (!t.certificate.title.trim()) errors["certificate.title"] = "Give the certificate a title";
+  if (!CERTIFICATE_ACCENTS.includes(t.certificate.accent))
+    errors["certificate.accent"] = "Pick a certificate colour: gold, silver, bronze or navy";
   const unknown = [...t.certificate.body.matchAll(/\{(\w+)\}/g)]
     .map((m) => m[1]!)
     .filter((k) => !(CERTIFICATE_PLACEHOLDERS as readonly string[]).includes(k));

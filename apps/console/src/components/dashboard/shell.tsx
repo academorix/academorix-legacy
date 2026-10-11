@@ -4,16 +4,16 @@ import {
   ArrowRightFromSquare,
   Bars,
   ChevronsExpandVertical,
+  LayoutSideContentLeft,
   Magnifier,
-  Moon,
-  Palette,
   Person,
   Shield,
   ShieldKeyhole,
+  Sliders,
   Sparkles,
-  Sun,
 } from "@gravity-ui/icons";
-import { Button, Dropdown, Header, Kbd, Label, SearchField, Skeleton } from "@heroui/react";
+import { Breadcrumbs, Button, Dropdown, Kbd, Label, SearchField, Skeleton } from "@heroui/react";
+import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Sidebar } from "@heroui-pro/react/sidebar";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
@@ -21,23 +21,21 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { useConsent, useTrack } from "@academorix/analytics/react";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
-import type { AssistantKind } from "@academorix/api";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
-import {
-  SHOW_QA_LOCALES,
-  TenantLabels,
-  useDigitsPreference,
-  useI18n,
-  useLabel,
-  useT,
-} from "@/lib/i18n";
+import { TenantLabels, useI18n, useLabel, useT } from "@/lib/i18n";
 import { physicalSide } from "@academorix/i18n";
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import { useTenant } from "@academorix/tenancy";
-import { useTheme } from "@/lib/theme";
-import { OPEN_PALETTE_EVENT, StoryProvider } from "@/components/platform";
-import { AppearanceDialog } from "@/components/appearance/appearance-editor";
+import {
+  LanguageMenu,
+  OPEN_PALETTE_EVENT,
+  OPEN_PREFERENCES_EVENT,
+  PreferencesDrawer,
+  resolveSidebarOpen,
+  StoryProvider,
+  type SidebarMode,
+  usePreferences,
+} from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
 import { CommandCenter, ShortcutsSheet, rememberRecent } from "@/components/platform";
@@ -53,13 +51,22 @@ import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 
 import { AssistantPanel, useAssistant } from "./assistant";
 import { useMediaQuery } from "./crud/use-media-query";
-import { MODULES, NAV, currentNavItem, groupOf, type NavEntry, type NavItem } from "./nav";
+import { OverlaySheet, ResourceDrawer } from "./drawer";
+import {
+  MODULES,
+  NAV,
+  NAV_ITEMS,
+  currentNavItem,
+  groupOf,
+  type NavEntry,
+  type NavItem,
+} from "./nav";
 import { NotificationBell } from "./notifications/bell";
 import { HeaderScopeCombobox } from "./pickers";
 import { Pictogram } from "./pictogram";
 import { rememberRoute } from "./settings/settings-shell";
 import { InitialsAvatar } from "./ui";
-import { ShellLayoutProvider, useShellLayoutState } from "./layout/shell-layout";
+import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
 import { Wordmark } from "./wordmark";
 
 /** Below this width the sidebar folds into the top bar + a nav sheet (brand rule). */
@@ -216,7 +223,7 @@ function NavSearch({ value, onChange }: { value: string; onChange: (v: string) =
   );
 }
 
-function AcademyHeader() {
+function AcademyHeader({ compact = false }: { compact?: boolean }) {
   const ctx = useTenantContext();
   // Name and logo come from TenantProvider (the session's active tenant); the season line
   // from the tenant bootstrap.
@@ -232,20 +239,27 @@ function AcademyHeader() {
         aria-label={t("console.shell.switchAcademy", {
           academy: academy?.name ?? t("common.academy"),
         })}
-        className="-mx-1.5 flex min-w-0 items-center gap-2.5 rounded-md px-1.5 py-1 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+        className={
+          compact
+            ? "flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:size-9"
+            : "flex min-w-0 items-center gap-3 rounded-lg border border-separator bg-surface px-2.5 py-2 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+        }
         type="button"
         onClick={() => setOpen(true)}
       >
         {academy ? (
-          <BrandLogo fallback={<WorkspaceLogo size={32} workspace={academy} />} size={32} />
+          <BrandLogo
+            fallback={<WorkspaceLogo size={compact ? 28 : 40} workspace={academy} />}
+            size={compact ? 28 : 40}
+          />
         ) : (
-          <Skeleton className="size-8 rounded-md" />
+          <Skeleton className={compact ? "size-7 rounded-md" : "size-10 rounded-md"} />
         )}
-        <span className="min-w-0 flex-1">
+        <span className={compact ? "sr-only" : "min-w-0 flex-1"}>
           {!academy ? (
             <Skeleton className="h-4 w-32 rounded-sm" />
           ) : (
-            <span className="bidi-name block truncate font-semibold" dir="auto">
+            <span className="bidi-name block truncate text-base font-semibold" dir="auto">
               {academy.name}
             </span>
           )}
@@ -253,7 +267,9 @@ function AcademyHeader() {
             {season ? season.name : ctx.isPending ? " " : t("console.shell.noActiveSeason")}
           </span>
         </span>
-        <ChevronsExpandVertical aria-hidden className="size-4 shrink-0 text-muted" />
+        {compact ? null : (
+          <ChevronsExpandVertical aria-hidden className="size-4 shrink-0 text-muted" />
+        )}
       </button>
       <WorkspaceSwitcher isOpen={open} onOpenChange={setOpen} />
     </>
@@ -276,9 +292,7 @@ function NavPanel({
       <Sidebar.Header>
         {rail ? (
           <div className="flex justify-center pt-2 pb-2">
-            <span className="h-6 w-6 overflow-hidden">
-              <Wordmark className="h-6 text-[0px]" />
-            </span>
+            <AcademyHeader compact />
           </div>
         ) : (
           <div className="flex flex-col gap-4 px-2 pt-2 pb-2">
@@ -312,8 +326,6 @@ const roleLabel = (role: string) => {
   return key ? ACADEMORIX_ROLES[key].label : role;
 };
 
-const ASSISTANT_KINDS: readonly AssistantKind[] = ["coach", "academy", "athlete", "parent"];
-
 /** ✨ — opens the Academorix Assistant (every width; ⌘J / Ctrl+J). */
 function AssistantButton({ wide }: { wide: boolean }) {
   const { open, isOpen } = useAssistant();
@@ -335,139 +347,166 @@ function AssistantButton({ wide }: { wide: boolean }) {
   );
 }
 
-function UserMenu() {
+/** The account menu: account things only (spec 056 §2). Language and display choices live in
+ * the header language switcher and the Preferences drawer. */
+function UserMenu({ phone }: { phone: boolean }) {
+  const [sheetOpen, setSheetOpen] = useState(false);
   const { me, signOut } = useConsoleSession();
   const navigate = useNavigate();
-  const { t, locale, setLocale } = useI18n();
-  const { digits, setDigits } = useDigitsPreference();
+  const t = useT();
   const { openSettings: openPrivacyChoices } = useConsent();
-  // The theme toggle lives here (not as a header icon) so the phone header stays uncrowded.
-  const { resolvedTheme, setTheme, modeLocked } = useTheme();
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const dark = mounted && resolvedTheme === "dark";
   // The operator console entry: only when the server's Operator Flag is set (spec 046, 3.1).
   const support = useSupportSession().data;
   const operator = support?.operator === true && !support.actingFor;
   if (!me) return null;
   const name = fullName(me.user);
-  const languages = ACADEMORIX_LOCALES.list({ includeQa: SHOW_QA_LOCALES });
-  return (
-    <>
-      <AppearanceDialog isOpen={appearanceOpen} onOpenChange={setAppearanceOpen} />
-      <Dropdown>
-        <Button
-          aria-label={t("console.shell.accountOf", { name })}
-          className="h-11 min-w-11 gap-2 px-1.5 sm:h-9 sm:min-w-9"
+  const run = (key: string) => {
+    if (key === "preferences") window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
+    if (key === "profile") void navigate("/me");
+    if (key === "operator") void navigate("/operator");
+    if (key === "privacy") openPrivacyChoices();
+    if (key === "sign-out") void signOut().then(() => navigate("/signed-out", { replace: true }));
+  };
+  const entries = [
+    {
+      id: "profile",
+      label: t("console.shell.myProfile"),
+      icon: <Person aria-hidden className="size-4" />,
+    },
+    {
+      id: "preferences",
+      label: t("console.prefs.title"),
+      icon: <Sliders aria-hidden className="size-4" />,
+    },
+    {
+      id: "privacy",
+      label: t("console.shell.privacyChoices"),
+      icon: <Shield aria-hidden className="size-4" />,
+    },
+    ...(operator
+      ? [
+          {
+            id: "operator",
+            label: t("support.operator.title"),
+            icon: <ShieldKeyhole aria-hidden className="size-4" />,
+          },
+        ]
+      : []),
+    {
+      id: "sign-out",
+      label: t("console.shell.signOut"),
+      icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
+    },
+  ];
+  const trigger = (
+    <Button
+      aria-label={t("console.shell.accountOf", { name })}
+      className="h-11 min-w-11 gap-2 px-1.5 sm:h-9 sm:min-w-9"
+      size="sm"
+      variant="ghost"
+      onPress={phone ? () => setSheetOpen(true) : undefined}
+    >
+      <InitialsAvatar className="size-7" text={initials(me.user)} />
+      <span className="hidden text-start lg:block">
+        <span className="block text-sm leading-tight font-semibold">{name}</span>
+        <span className="block text-xs leading-tight text-muted">
+          {me.consoleRole
+            ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
+            : ""}
+        </span>
+      </span>
+    </Button>
+  );
+  // Phones get a bottom sheet instead of a popover (spec 056 §2).
+  if (phone)
+    return (
+      <>
+        {trigger}
+        <OverlaySheet
+          ariaLabel={t("console.shell.account")}
+          isOpen={sheetOpen}
           size="sm"
-          variant="ghost"
+          onOpenChange={setSheetOpen}
         >
-          <InitialsAvatar className="size-7" text={initials(me.user)} />
-          <span className="hidden text-start lg:block">
-            <span className="block text-sm leading-tight font-semibold">{name}</span>
-            <span className="block text-xs leading-tight text-muted">
-              {me.consoleRole
-                ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
-                : ""}
-            </span>
-          </span>
-        </Button>
-        <Dropdown.Popover placement="bottom end">
-          <div className="px-3 pt-2 pb-1">
-            <p className="text-sm font-semibold">{name}</p>
-            <p className="text-xs text-muted">{me.user.email}</p>
-          </div>
-          <Dropdown.Menu
-            aria-label={t("console.shell.account")}
-            onAction={(key) => {
-              if (key === "theme") setTheme(dark ? "light" : "dark");
-              if (key === "appearance") setAppearanceOpen(true);
-              if (key === "profile") void navigate("/me");
-              if (key === "operator") void navigate("/operator");
-              if (key === "privacy") openPrivacyChoices();
-              if (key === "sign-out")
-                void signOut().then(() => navigate("/signed-out", { replace: true }));
-            }}
-          >
-            {/* Language: sets lang + dir on <html> (I18nProvider syncDocument). */}
-            <Dropdown.Section
-              selectedKeys={new Set([locale])}
-              selectionMode="single"
-              onSelectionChange={(keys) => {
-                const next = keys === "all" ? null : [...keys][0];
-                if (next && ACADEMORIX_LOCALES.isLocale(next)) setLocale(next as AcademorixLocale);
-              }}
-            >
-              <Header>{t("console.shell.language")}</Header>
-              {languages.map((l) => (
-                <Dropdown.Item key={l.code} id={l.code} textValue={`${l.nativeLabel} ${l.label}`}>
-                  <Dropdown.ItemIndicator />
-                  <Label lang={l.pseudo ? undefined : l.code}>{l.nativeLabel}</Label>
+          <ResourceDrawer hideCancel subtitle={me.user.email} title={name}>
+            <ul className="flex flex-col gap-1">
+              {entries.map((e) => (
+                <li key={e.id}>
+                  <Button
+                    className={`h-11 w-full justify-start gap-3 ${e.id === "sign-out" ? "text-danger" : ""}`}
+                    variant="ghost"
+                    onPress={() => {
+                      setSheetOpen(false);
+                      run(e.id);
+                    }}
+                  >
+                    {e.icon}
+                    {e.label}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </ResourceDrawer>
+        </OverlaySheet>
+      </>
+    );
+  return (
+    <Dropdown>
+      {trigger}
+      <Dropdown.Popover placement="bottom end">
+        <div className="px-3 pt-2 pb-1">
+          <p className="text-sm font-semibold">{name}</p>
+          <p className="text-xs text-muted">{me.user.email}</p>
+        </div>
+        <Dropdown.Menu aria-label={t("console.shell.account")} onAction={(key) => run(String(key))}>
+          <Dropdown.Section>
+            {entries
+              .filter((e) => e.id !== "sign-out" && e.id !== "operator")
+              .map((e) => (
+                <Dropdown.Item key={e.id} id={e.id} textValue={e.label}>
+                  {e.icon}
+                  <Label>{e.label}</Label>
                 </Dropdown.Item>
               ))}
-            </Dropdown.Section>
-            <Dropdown.Section
-              selectedKeys={digits === "arab" ? new Set(["arab"]) : new Set<string>()}
-              selectionMode="multiple"
-              onSelectionChange={(keys) =>
-                setDigits(keys !== "all" && keys.has("arab") ? "arab" : "latn")
-              }
-            >
-              <Header>{t("common.digits")}</Header>
-              <Dropdown.Item id="arab" textValue={t("common.digits.arab")}>
-                <Dropdown.ItemIndicator />
-                <Label>{t("common.digits.arab")}</Label>
-              </Dropdown.Item>
-            </Dropdown.Section>
+          </Dropdown.Section>
+          {operator ? (
             <Dropdown.Section>
-              <Dropdown.Item id="profile" textValue={t("console.shell.myProfile")}>
-                <Person aria-hidden className="size-4" />
-                <Label>{t("console.shell.myProfile")}</Label>
-              </Dropdown.Item>
-              <Dropdown.Item id="privacy" textValue={t("console.shell.privacyChoices")}>
-                <Shield aria-hidden className="size-4" />
-                <Label>{t("console.shell.privacyChoices")}</Label>
-              </Dropdown.Item>
+              {entries
+                .filter((e) => e.id === "operator")
+                .map((e) => (
+                  <Dropdown.Item key={e.id} id={e.id} textValue={e.label}>
+                    {e.icon}
+                    <Label>{e.label}</Label>
+                  </Dropdown.Item>
+                ))}
             </Dropdown.Section>
-            {operator ? (
-              <Dropdown.Section>
-                <Dropdown.Item id="operator" textValue={t("support.operator.title")}>
-                  <ShieldKeyhole aria-hidden className="size-4" />
-                  <Label>{t("support.operator.title")}</Label>
-                </Dropdown.Item>
-              </Dropdown.Section>
-            ) : null}
-            <Dropdown.Section>
-              <Dropdown.Item id="appearance" textValue={t("theming.appearance.open")}>
-                <Palette aria-hidden className="size-4" />
-                <Label>{t("theming.appearance.open")}</Label>
-              </Dropdown.Item>
-              <Dropdown.Item
-                id="theme"
-                isDisabled={modeLocked}
-                textValue={dark ? t("console.shell.themeToLight") : t("console.shell.themeToDark")}
-              >
-                {dark ? (
-                  <Sun aria-hidden className="size-4" />
-                ) : (
-                  <Moon aria-hidden className="size-4" />
-                )}
-                <Label>
-                  {dark ? t("console.shell.themeToLight") : t("console.shell.themeToDark")}
-                </Label>
-              </Dropdown.Item>
-            </Dropdown.Section>
-            <Dropdown.Section>
-              <Dropdown.Item id="sign-out" textValue={t("console.shell.signOut")} variant="danger">
-                <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
-                <Label>{t("console.shell.signOut")}</Label>
-              </Dropdown.Item>
-            </Dropdown.Section>
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
-    </>
+          ) : null}
+          <Dropdown.Section>
+            <Dropdown.Item id="sign-out" textValue={t("console.shell.signOut")} variant="danger">
+              {entries[entries.length - 1]!.icon}
+              <Label>{t("console.shell.signOut")}</Label>
+            </Dropdown.Item>
+          </Dropdown.Section>
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
+  );
+}
+
+/** Group › page, from the nav tree (wide screens only). */
+function HeaderBreadcrumb({ pathname }: { pathname: string }) {
+  const label = useLabel();
+  const item = currentNavItem(pathname);
+  if (!item) return null;
+  const gid = groupOf(item.id);
+  const group = NAV.find((e) => e.kind === "group" && e.id === gid);
+  return (
+    <Breadcrumbs className="min-w-0" data-testid="header-breadcrumb">
+      {group ? (
+        <Breadcrumbs.Item>{label("nav.group", group.id, group.label)}</Breadcrumbs.Item>
+      ) : null}
+      <Breadcrumbs.Item>{label("nav.item", item.id, item.label)}</Breadcrumbs.Item>
+    </Breadcrumbs>
   );
 }
 
@@ -492,7 +531,24 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   // Pages declare their frame through PageShell (document / list / canvas); a canvas
   // page in Focus collapses the sidebar to its icon rail, like Settings does.
   const layout = useShellLayoutState();
-  const railed = wide && (inSettings || layout.focus);
+  // Sidebar mode (spec 056 §2): expanded / collapsed are the person's choice; auto folds the
+  // sidebar to its icon rail below 1280px. Settings and a page's Focus rail it regardless.
+  const xl = useMediaQuery("(min-width: 1280px)");
+  const { prefs } = usePreferences();
+  // The header toggle is a session-only override: it never overwrites the stored mode (so Auto
+  // keeps folding at < 1280px); picking a mode in Preferences clears it.
+  const [override, setOverride] = useState<{ open: boolean; mode: SidebarMode } | null>(null);
+  const sidebarOpen =
+    override?.mode === prefs.sidebar ? override.open : resolveSidebarOpen(prefs.sidebar, xl);
+  const toggleSidebar = () => setOverride({ open: !sidebarOpen, mode: prefs.sidebar });
+  const sidebarForced = inSettings || layout.focus;
+  const railed = wide && (sidebarForced || !sidebarOpen);
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setPrefsOpen(true);
+    window.addEventListener(OPEN_PREFERENCES_EVENT, open);
+    return () => window.removeEventListener(OPEN_PREFERENCES_EVENT, open);
+  }, []);
   useEffect(() => rememberRoute(pathname, search), [pathname, search]);
   const [filter, setFilter] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -522,8 +578,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const openAssistant = assistant.open;
   useEffect(() => {
     if (wanted === null) return;
-    const kind = ASSISTANT_KINDS.find((k) => k === wanted);
-    openAssistant(kind ? { assistant: kind } : {});
+    openAssistant();
     setParams(
       (p) => {
         const n = new URLSearchParams(p);
@@ -567,20 +622,149 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     <TenantLabels>
       <StoryProvider>
         <ShellLayoutProvider value={layout}>
-          <Sidebar.Provider
-            collapsible="icon"
+          {/* HeroUI Pro App Layout: sidebar + navbar + main + the right contextual aside. */}
+          <AppLayout
+            aside={layout.asideTitle ? <ContextAside title={layout.asideTitle} /> : undefined}
+            asideMobile="sheet"
+            defaultAsideOpen={false}
+            navbar={
+              <div className="bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+                {/* The Impersonation Banner (spec 046) sits above the top bar and sticks with it, so
+                    it stays on screen on every page while a support session is active. */}
+                <ImpersonationBanner />
+                <div className="flex min-h-14 items-center gap-1 border-b border-separator ps-1.5 pe-1.5 sm:gap-1.5 sm:px-4">
+                  <Button
+                    isIconOnly
+                    aria-expanded={wide ? !railed : sheetOpen}
+                    aria-label={
+                      wide
+                        ? !railed
+                          ? t("console.shell.collapseSidebar")
+                          : t("console.shell.expandSidebar")
+                        : t("console.shell.openNavigation")
+                    }
+                    className="size-11 shrink-0 sm:size-9"
+                    data-testid="sidebar-toggle"
+                    isDisabled={wide && sidebarForced}
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => (wide ? toggleSidebar() : setSheetOpen(true))}
+                  >
+                    {wide ? (
+                      <LayoutSideContentLeft aria-hidden className="size-5 rtl:-scale-x-100" />
+                    ) : (
+                      <Bars aria-hidden className="size-5" />
+                    )}
+                  </Button>
+                  {wide ? (
+                    lg ? (
+                      <HeaderBreadcrumb pathname={pathname} />
+                    ) : null
+                  ) : (
+                    <>
+                      <span className="flex h-6 shrink-0 items-center">
+                        {/* Phone: the A mark only (never clipped); tablet: the full lockup. */}
+                        <Wordmark className="h-5 text-base" markOnly={!sm} />
+                      </span>
+                      {sm ? <AcademyHeader compact /> : null}
+                      <p
+                        className="min-w-0 flex-1 truncate ps-1.5 text-sm font-semibold sm:hidden"
+                        data-testid="header-title"
+                      >
+                        {inSettings
+                          ? label("nav.item", "settings", "Settings")
+                          : navItem
+                            ? label("nav.item", navItem.id, navItem.label)
+                            : ""}
+                      </p>
+                    </>
+                  )}
+                  <div className="min-w-0 flex-1" />
+                  {/* Filters every list to a scope inside the caller's grants; hidden with one
+                    scope. Phones: at the top of the nav sheet instead. */}
+                  {sm ? (
+                    <HeaderScopeCombobox
+                      className={lg ? "me-1 w-60" : "me-1 w-40"}
+                      compact={!lg}
+                      label={t("console.shell.scope")}
+                    />
+                  ) : null}
+                  <Button
+                    aria-label={t("console.shell.jumpLabel")}
+                    className={
+                      lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"
+                    }
+                    isIconOnly={!lg}
+                    size="sm"
+                    variant={lg ? "secondary" : "ghost"}
+                    onPress={() => setPaletteOpen(true)}
+                  >
+                    <Magnifier aria-hidden className="size-4" />
+                    {lg ? (
+                      <>
+                        <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
+                        <Kbd className="ms-auto">
+                          <Kbd.Abbr keyValue="command" />
+                          <Kbd.Content>K</Kbd.Content>
+                        </Kbd>
+                      </>
+                    ) : null}
+                  </Button>
+                  <AssistantButton wide={sm} />
+                  <HelpButton chat={chat} wide={sm} />
+                  <NotificationBell />
+                  {layout.asideTitle ? (
+                    <AppLayout.AsideTrigger
+                      aria-label={layout.asideTitle}
+                      className="size-11 shrink-0 sm:size-9"
+                    />
+                  ) : null}
+                  {/* The language switcher lives in the header (spec 056 §2); phones keep it in
+                      the Preferences sheet to leave room for the title. */}
+                  {sm ? <LanguageMenu /> : null}
+                  <UserMenu phone={!sm} />
+                </div>
+              </div>
+            }
             navigate={(href: string) => void navigate(href)}
-            // Below 900px the sidebar is replaced by the menu sheet, so only collapse when wide.
-            open={!railed}
+            scrollMode={layout.chrome === "canvas" && !inSettings ? "content" : "page"}
+            sidebar={
+              <Sidebar
+                aria-label={t("console.shell.consoleNavigation")}
+                className="max-[899px]:!hidden"
+              >
+                <NavPanel filter={railed ? "" : filter} rail={railed} onFilter={setFilter} />
+              </Sidebar>
+            }
+            sidebarCollapsible="icon"
+            sidebarOpen={!railed}
             toggleShortcut={false}
-            onOpenChange={() => undefined}
+            onSidebarOpenChange={() => undefined}
           >
-            <Sidebar
-              aria-label={t("console.shell.consoleNavigation")}
-              className="max-[899px]:!hidden"
+            <div
+              className={`flex flex-col ${layout.chrome === "canvas" && !inSettings ? "h-full min-h-0" : "min-h-full"}`}
             >
-              <NavPanel filter={railed ? "" : filter} rail={railed} onFilter={setFilter} />
-            </Sidebar>
+              <PlanBanner />
+              <SampleBanner />
+              <AcademyNotice />
+              {inSettings ? (
+                // The settings shell brings its own secondary sidebar and centred column.
+                children
+              ) : (
+                <div
+                  className={
+                    layout.chrome === "canvas"
+                      ? // Full-bleed, the rest of the viewport under the top bar (and the plan
+                        // banner, when shown); the page scrolls inside.
+                        "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
+                      : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8`
+                  }
+                  data-shell-chrome={layout.chrome}
+                >
+                  {children}
+                </div>
+              )}
+            </div>
 
             {/* The nav sheet slides from the start edge: left in LTR, right in RTL. */}
             <Sheet
@@ -616,117 +800,30 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               </Sheet.Backdrop>
             </Sheet>
 
-            {/* Sidebar.Main is a flex column (min-height 100svh). The canvas chrome pins it to the
-              viewport and the page area takes what the header and plan banner leave, so neither
-              adds a page scroll; other chromes grow with their content. */}
-            <Sidebar.Main
-              className={layout.chrome === "canvas" && !inSettings ? "h-dvh min-w-0" : "min-w-0"}
-            >
-              {/* The Impersonation Banner (spec 046) sits above the top bar and sticks with it, so
-                it stays on screen on every page while a support session is active. */}
-              <div className="sticky top-0 z-20 bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
-                <ImpersonationBanner />
-                <header className="flex min-h-14 items-center gap-1 border-b border-separator ps-1.5 pe-1.5 sm:gap-1.5 sm:px-4">
-                  {!wide ? (
-                    <>
-                      <Button
-                        isIconOnly
-                        aria-expanded={sheetOpen}
-                        aria-label={t("console.shell.openNavigation")}
-                        className="size-11 shrink-0 sm:size-9"
-                        size="sm"
-                        variant="ghost"
-                        onPress={() => setSheetOpen(true)}
-                      >
-                        <Bars aria-hidden className="size-5" />
-                      </Button>
-                      <span className="flex h-6 shrink-0 items-center">
-                        {/* Phone: the A mark only (never clipped); tablet: the full lockup. */}
-                        <Wordmark className="h-5 text-base" markOnly={!sm} />
-                      </span>
-                      <p
-                        className="min-w-0 flex-1 truncate ps-1.5 text-sm font-semibold sm:hidden"
-                        data-testid="header-title"
-                      >
-                        {inSettings
-                          ? label("nav.item", "settings", "Settings")
-                          : navItem
-                            ? label("nav.item", navItem.id, navItem.label)
-                            : ""}
-                      </p>
-                      <div className="hidden flex-1 sm:block" />
-                    </>
-                  ) : (
-                    <div className="flex-1" />
-                  )}
-                  {/* Filters every list to a scope inside the caller's grants; hidden with one
-                  scope. Phones: at the top of the nav sheet instead. */}
-                  {sm ? (
-                    <HeaderScopeCombobox
-                      className={lg ? "me-1 w-60" : "me-1 w-40"}
-                      compact={!lg}
-                      label={t("console.shell.scope")}
-                    />
-                  ) : null}
-                  <Button
-                    aria-label={t("console.shell.jumpLabel")}
-                    className={
-                      lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"
-                    }
-                    isIconOnly={!lg}
-                    size="sm"
-                    variant={lg ? "secondary" : "ghost"}
-                    onPress={() => setPaletteOpen(true)}
-                  >
-                    <Magnifier aria-hidden className="size-4" />
-                    {lg ? (
-                      <>
-                        <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
-                        <Kbd className="ms-auto">
-                          <Kbd.Abbr keyValue="command" />
-                          <Kbd.Content>K</Kbd.Content>
-                        </Kbd>
-                      </>
-                    ) : null}
-                  </Button>
-                  <AssistantButton wide={sm} />
-                  <HelpButton chat={chat} wide={sm} />
-                  <NotificationBell />
-                  <UserMenu />
-                </header>
-              </div>
-              <PlanBanner />
-              <SampleBanner />
-              <AcademyNotice />
-              {inSettings ? (
-                // The settings shell brings its own secondary sidebar and centred column.
-                children
-              ) : (
-                <div
-                  className={
-                    layout.chrome === "canvas"
-                      ? // Full-bleed, the rest of the viewport under the top bar (and the plan
-                        // banner, when shown); the page scrolls inside.
-                        "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
-                      : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8`
-                  }
-                  data-shell-chrome={layout.chrome}
-                >
-                  {children}
-                </div>
-              )}
-            </Sidebar.Main>
-
             <CommandCenter
               isOpen={paletteOpen}
               onOpenChange={setPaletteOpen}
+              onOpenPreferences={() => setPrefsOpen(true)}
               onOpenShortcuts={() => setShortcutsOpen(true)}
+              onToggleSidebar={wide && !sidebarForced ? toggleSidebar : undefined}
             />
             <ShortcutsSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
             <AssistantPanel />
-          </Sidebar.Provider>
+            <PreferencesDrawer isOpen={prefsOpen} onOpenChange={setPrefsOpen} />
+          </AppLayout>
         </ShellLayoutProvider>
       </StoryProvider>
     </TenantLabels>
+  );
+}
+
+/** The right contextual sidebar's frame: a page's `ContextSidebar` content lands in the slot. */
+function ContextAside({ title }: { title: string }) {
+  const setEl = useShellLayout()?.setAsideEl;
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <h2 className="type-h3">{title}</h2>
+      <div ref={setEl} />
+    </div>
   );
 }

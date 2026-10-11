@@ -1,5 +1,5 @@
 import { useTrack } from "@academorix/analytics/react";
-import { isApiError, type TenantThemeInputWire } from "@academorix/api";
+import { isApiError, type FileRef, type TenantThemeInputWire } from "@academorix/api";
 import { useSaveTenantTheme, useTenantTheme } from "@academorix/api/react";
 import {
   EMPTY_TENANT_THEME,
@@ -30,6 +30,7 @@ import {
   Switch,
   TextField,
 } from "@heroui/react";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import { ArrowRotateLeft } from "@gravity-ui/icons";
 import { motion, useReducedMotion } from "motion/react";
@@ -70,6 +71,8 @@ const toWire = (t: TenantThemeInput): TenantThemeInputWire => ({
 });
 
 /** Which control a finding belongs beside (7.3). */
+const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
 function controlOf(
   f: Pick<Finding, "subject">,
 ): "primary" | "accent" | "fontId" | "radius" | "defaultMode" | "logo" {
@@ -123,6 +126,10 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
     Pick<Finding, "code" | "subject" | "expected">[]
   >([]);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [uploads, setUploads] = useState<Record<"light" | "dark", FileRef | null>>({
+    light: null,
+    dark: null,
+  });
   const reduce = useReducedMotion();
 
   // 7.2: recompute on every edit; the deferred value keeps typing responsive (well under 100 ms).
@@ -218,25 +225,38 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
       >
         <div className="grid gap-4 sm:grid-cols-2">
           {(["light", "dark"] as const).map((m) => (
-            <TextField
-              key={m}
-              isDisabled={!canEdit}
-              isInvalid={at("logo").length > 0}
-              value={draft.logo[m] ?? ""}
-              onChange={(v) => set({ logo: { ...draft.logo, [m]: v.trim() || null } })}
-            >
-              <Label>{t(`theming.branding.logo.${m}`)}</Label>
-              <Input
-                dir="ltr"
-                inputMode="url"
-                placeholder="https://" /* i18n-ignore: URL scheme */
+            <div key={m} className="space-y-3">
+              {/* An upload (`brand_logo`) or an https address; the save attaches the upload. */}
+              <FileDropzone
+                accept={LOGO_TYPES}
+                isDisabled={!canEdit}
+                label={t(`theming.branding.logo.${m}`)}
+                purpose="brand_logo"
+                value={uploads[m]}
+                onChange={(f) => {
+                  setUploads((u) => ({ ...u, [m]: f }));
+                  set({ logo: { ...draft.logo, [m]: f?.id ?? null } });
+                }}
               />
-              <Description>
-                {m === "dark" && output.logo.darkDerived
-                  ? t("theming.branding.logo.derived")
-                  : t("theming.branding.logo.hint")}
-              </Description>
-            </TextField>
+              <TextField
+                isDisabled={!canEdit}
+                isInvalid={at("logo").length > 0}
+                value={draft.logo[m]?.startsWith("fil_") ? "" : (draft.logo[m] ?? "")}
+                onChange={(v) => set({ logo: { ...draft.logo, [m]: v.trim() || null } })}
+              >
+                <Label>{t("theming.branding.logo.or")}</Label>
+                <Input
+                  dir="ltr"
+                  inputMode="url"
+                  placeholder="https://" /* i18n-ignore: URL scheme */
+                />
+                <Description>
+                  {m === "dark" && output.logo.darkDerived
+                    ? t("theming.branding.logo.derived")
+                    : t("theming.branding.logo.hint")}
+                </Description>
+              </TextField>
+            </div>
           ))}
         </div>
         <FindingList findings={at("logo")} />
@@ -338,7 +358,7 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
       {canEdit ? (
         <div className="flex justify-end">
           <Button variant="tertiary" onPress={() => setConfirmReset(true)}>
-            <ArrowRotateLeft aria-hidden className="size-4" />
+            <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
             {t("theming.branding.reset")}
           </Button>
         </div>

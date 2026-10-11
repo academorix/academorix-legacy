@@ -1,17 +1,21 @@
 /**
- * The Academorix Assistant — interest capture before the engine exists (the contract).
+ * The Academorix Assistant (the contract) — services/assistant (capabilities) over services/ai
+ * (the engine; docs/adr/0007-ai-engine.md).
  *
- * FIXTURE ONLY TODAY. There is no model behind the console's ✨ assistant yet, so nothing
- * here answers a prompt. `assistantInterest` records that someone asked (and what they were
- * looking at) so the product team can see demand, and `notify: true` puts them on the
- * "tell me when it's live" list. The reply the console shows is its own copy, never a
- * generated answer.
+ *   assistantRun        one capability for the record on screen -> an AI-labelled DRAFT the
+ *                       person edits before using it (nothing is written to a record)
+ *   aiSettings          whether AI is on for this academy (+ provider / secrets / usage for staff)
+ *   updateAiSettings    the academy's switch, provider and monthly cap (settings.tenant.edit)
+ *   assistantInterest / assistantRequests   the caller's own saved prompts
  *
+ * The console chat streams over `/assistant/chat` (http/assistant-chat.ts, via `Realtime`).
  * The context is route + record kind + record id only. Safeguarding and medical kinds are
  * refused (`invalid_argument`): the assistant never receives those records, not even
- * their ids — the console's context registry drops them first; this is the backstop.
+ * their ids — the clients' context registries drop them first; the server is the backstop.
  */
 import { isDeniedAssistantKind, type Iso } from "@academorix/domain";
+
+import { isApiError } from "./errors";
 
 /** The four assistants the console's "What I can do" grid shows. */
 export type AssistantKind = "coach" | "academy" | "athlete" | "parent";
@@ -20,7 +24,7 @@ export type AssistantKind = "coach" | "academy" | "athlete" | "parent";
 export { ASSISTANT_DENIED_KINDS, isDeniedAssistantKind } from "@academorix/domain";
 
 export interface AssistantContextRef {
-  /** The console route the assistant was opened from ("/athletes/ath_adam"). */
+  /** The console route the assistant was opened from ("/people/athletes/ath_adam"). */
   route: string;
   /** What the page is showing ("athlete", "team", "register", "thread", "dashboard"). */
   kind?: string | null;
@@ -53,8 +57,113 @@ export interface AssistantSavedRequest {
   kind: string | null;
 }
 
+/** The AI capabilities behind the apps' entry points (wire ids). */
+export type AssistantCapability =
+  | "coach.brief"
+  | "coach.player-summary"
+  | "coach.session-notes"
+  | "coach.assessment-wording"
+  | "athlete.progress"
+  | "athlete.drill"
+  | "family.week"
+  | "family.thread-summary"
+  | "family.translate"
+  /** A free question about the record on screen (`text`, with `subjectKind` + `subjectId`). */
+  | "assistant.ask";
+
+export type AssistantLocale = "en" | "ar" | "ru";
+
+export interface AssistantRunInput {
+  idempotencyKey: string;
+  capability: AssistantCapability;
+  /** The athlete / event / thread the capability is about, when it needs one. */
+  subjectId?: string | null;
+  locale: AssistantLocale;
+  /** What the person typed (observation, rough notes); at most 2000 characters. */
+  text?: string | null;
+  /** family.translate: the language to translate into. */
+  targetLocale?: AssistantLocale | null;
+  /** coach.assessment-wording: which placement. */
+  enrollmentId?: string | null;
+  /** assistant.ask: what `subjectId` is ("athlete" | "event" | "thread" | …). */
+  subjectKind?: string | null;
+}
+
+export interface AttributeSuggestion {
+  key: string;
+  label: string;
+  value: number | string | boolean;
+}
+
+export interface AssistantRunResult {
+  /** The metered engine call (`aic_...`). */
+  id: string;
+  capability: string;
+  /** A draft: show it labelled AI-generated and editable. */
+  text: string;
+  aiGenerated: boolean;
+  model: string;
+  /** coach.assessment-wording only: validated attribute values to pre-fill. */
+  suggestions: readonly AttributeSuggestion[];
+}
+
+export interface AiSettings {
+  enabled: boolean;
+  canManage: boolean;
+  /** Staff with settings.tenant.view only (null / [] for everyone else). */
+  provider: string | null;
+  monthlyCap: number | null;
+  providers: readonly { id: string; configured: boolean; secretName: string }[];
+  usage: { since: Iso; calls: number; inputTokens: number; outputTokens: number } | null;
+}
+
+export interface UpdateAiSettingsInput {
+  idempotencyKey: string;
+  enabled: boolean;
+  provider: "bedrock" | "anthropic";
+  monthlyCap: number | null;
+}
+
+/** Stable server refusals the apps key their copy on. */
+export const AI_OFF_MESSAGE = "Academorix AI is turned off for this academy";
+export const AI_CAP_MESSAGE = "This academy has used this month's AI allowance";
+
+/** Why the engine didn't answer — one id per message the apps show (and the fix they offer). */
+export type AiFailure =
+  | "off"
+  | "notConfigured"
+  | "cap"
+  | "rate"
+  | "denied"
+  | "notFound"
+  | "generic";
+
+export function aiFailure(code: string, message: string): AiFailure {
+  if (code === "failed_precondition" && message === AI_OFF_MESSAGE) return "off";
+  if (code === "failed_precondition" && /not configured/.test(message)) return "notConfigured";
+  if (code === "resource_exhausted") return message === AI_CAP_MESSAGE ? "cap" : "rate";
+  if (code === "invalid_argument" && /safeguarding or medical/.test(message)) return "denied";
+  if (code === "not_found") return "notFound";
+  return "generic";
+}
+
+export const aiFailureOf = (e: unknown): AiFailure =>
+  isApiError(e) ? aiFailure(e.code, e.message) : "generic";
+
+/** The answer language for an app locale (pseudo-locales answer in English). */
+export function assistantLocale(locale: string): AssistantLocale {
+  const l = locale.slice(0, 2);
+  return l === "ar" || l === "ru" ? l : "en";
+}
+
 export interface AssistantApi {
-  /** Records a prompt / waitlist request. Never returns an answer — the engine isn't built. */
+  /** Runs one AI capability; the answer is a draft the person reviews (never saved here). */
+  assistantRun(input: AssistantRunInput): Promise<AssistantRunResult>;
+  /** Whether AI is on for this academy, and (staff) provider, secrets and usage. */
+  aiSettings(): Promise<AiSettings>;
+  /** Turn AI on / off, pick the provider, set the monthly cap (owner / admin). */
+  updateAiSettings(input: UpdateAiSettingsInput): Promise<AiSettings>;
+  /** Saves a prompt to the caller's history (`notify` also joins the old launch list). */
   assistantInterest(input: AssistantInterestInput): Promise<AssistantInterest>;
   /** Whether the caller already asked to be told at launch. */
   assistantWaitlist(): Promise<{ notifying: boolean }>;

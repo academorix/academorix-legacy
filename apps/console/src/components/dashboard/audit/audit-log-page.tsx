@@ -251,7 +251,6 @@ export function AuditLogSettingsPage() {
           displayId={auditRecordId}
           getRowId={(e) => e.id}
           initialSort={{ column: "at", direction: "descending" }}
-          pageSize={25}
           resource={log}
           searchPlaceholder={t("console.finance.audit.search")}
           onView={setOpen}

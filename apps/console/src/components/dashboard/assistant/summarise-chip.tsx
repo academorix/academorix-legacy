@@ -8,7 +8,7 @@ import { useOptionalAssistant } from "./assistant-context";
 
 /*
  * "✨ Summarise" — opens the assistant on the record the page registered with
- * `useAssistantContext`, and sends `prompt` (recorded as interest; no engine yet).
+ * `useAssistantContext`, and asks `prompt` (the chat streams the answer).
  */
 export function SummariseChip({
   prompt,

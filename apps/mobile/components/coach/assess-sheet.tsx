@@ -15,7 +15,7 @@ import {
   View,
 } from "react-native";
 
-import { AiCard } from "@/components/ai/ai-card";
+import { AiAssessSuggest } from "@/components/ai/ai-assess-suggest";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -45,7 +45,7 @@ export function AssessSheet({
 }: {
   open: boolean;
   onClose: () => void;
-  enrollment: Pick<Enrollment, "id" | "sportKey" | "attributes">;
+  enrollment: Pick<Enrollment, "id" | "athleteId" | "sportKey" | "attributes">;
   athleteName: string;
   teamName: string;
 }) {
@@ -75,7 +75,7 @@ function Editor({
   teamName,
 }: {
   onClose: () => void;
-  enrollment: Pick<Enrollment, "id" | "sportKey" | "attributes">;
+  enrollment: Pick<Enrollment, "id" | "athleteId" | "sportKey" | "attributes">;
   athleteName: string;
   teamName: string;
 }) {
@@ -170,12 +170,15 @@ function Editor({
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-6 px-4 pb-10 pt-4"
       >
-        {/* Academorix AI (coming soon): will only pre-fill; never writes an assessment. */}
-        <AiCard
-          inline
-          topic="coach.assessment-wording"
-          title={t("mobile.coach.assess.suggestTitle")}
-          description={t("mobile.coach.assess.suggestBody")}
+        {/* Academorix AI: suggests values; each is applied only when the coach taps it. */}
+        <AiAssessSuggest
+          athleteId={enrollment.athleteId}
+          enrollmentId={enrollment.id}
+          onApply={(s) => {
+            set(s.key, s.value);
+            if (typeof s.value === "number")
+              setText((prev) => (s.key in prev ? { ...prev, [s.key]: String(s.value) } : prev));
+          }}
         />
         {groups.map(([group, defs]) => (
           <View key={group} className="gap-3">

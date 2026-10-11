@@ -296,8 +296,10 @@ export const replaceBusyBlocks = api(
       const blocks = toFreeBusy(req.staffId as Id<"staff">, req.provider, req.blocks);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
+        // Only this provider's blocks: approved leave (provider "leave") survives a calendar sync.
         await em.nativeDelete(BusyRow, {
           staffId: req.staffId as never,
+          provider: req.provider,
           startsAt: { $lt: to },
           endsAt: { $gt: from },
         });
@@ -312,6 +314,55 @@ export const replaceBusyBlocks = api(
           });
         await em.flush();
         return { blocks: blocks.length };
+      });
+    }),
+);
+
+const DAY_MS = 86_400_000;
+const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
+
+/**
+ * Approved staff leave (the front desk's approvals inbox): every staff profile linked to the
+ * user is busy from `from` through `until` (whole days), so the planner and private-session
+ * booking route around them. Re-running with the same dates is a no-op.
+ */
+export const recordStaffLeave = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/leave" },
+  async (req: { userId: string; from: string; until: string }): Promise<{ staffIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("user", req.userId);
+      if (!isDay(req.from) || !isDay(req.until) || req.until < req.from)
+        throw APIError.invalidArgument("leave needs a from and until day (YYYY-MM-DD)");
+      // shortcut: whole UTC days, not branch-local midnight; upgrade when branches carry a time zone here.
+      const startsAt = new Date(`${req.from}T00:00:00Z`);
+      const endsAt = new Date(Date.parse(`${req.until}T00:00:00Z`) + DAY_MS);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const links = await em.find(PersonLinkRow, {
+          userId: req.userId as never,
+          relation: "staff",
+        });
+        if (!links.length)
+          throw APIError.failedPrecondition("this person has no staff profile to put on leave");
+        const staffIds = links.map((l) => l.targetId);
+        await em.nativeDelete(BusyRow, {
+          staffId: { $in: staffIds as never[] },
+          provider: "leave",
+          startsAt,
+          endsAt,
+        });
+        for (const staffId of staffIds)
+          em.create(BusyRow, {
+            id: randomUUID(),
+            tenantId: a.tenantID as never,
+            staffId: staffId as never,
+            provider: "leave",
+            startsAt,
+            endsAt,
+          });
+        await em.flush();
+        return { staffIds };
       });
     }),
 );

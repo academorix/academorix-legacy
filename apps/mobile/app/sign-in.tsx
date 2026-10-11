@@ -175,8 +175,7 @@ export default function SignIn() {
           </ListGroup>
         </View>
       )}
-      {/* Spec 043, 4.2 — the last academy's brand is active: the platform stays visible.
-              INTEGRATION(044): the redesigned auth screens keep this mark. */}
+      {/* Spec 043, 4.2 — the last academy's brand is active: the platform stays visible. */}
       <PoweredBy />
     </AuthFrame>
   );

@@ -8,6 +8,7 @@ import {
 } from "@academorix/api";
 import { useBootstrapConfig, useConfigForeground, useMyConfig } from "@academorix/api/react";
 import { Button } from "@heroui/react";
+import { setAcademyZone } from "@/components/dashboard/datetime";
 import { notify } from "@/components/platform/notify";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "react-router";
@@ -23,6 +24,7 @@ import {
   storeBootstrap,
   storeMember,
 } from "@/lib/remote-config";
+import { formatDateTime } from "@/components/dashboard/format";
 import { useI18n } from "@/lib/i18n";
 import { currentWorkspaceHint } from "@/lib/workspace-host";
 
@@ -78,6 +80,7 @@ function inviteHint(): string | null {
 }
 
 export function ConfigGate({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   const track = useTrack();
   const input = useMemo<BootstrapInput>(
     () => ({
@@ -132,8 +135,8 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (decision !== "notice" || !updateNoticeDue(lastUpdateNotice(), Date.now())) return;
     markUpdateNotice();
-    notify.info("A newer version of the console is available.", {
-      action: { label: "Reload", onPress: () => window.location.reload() },
+    notify.info(t("console.configGate.newerVersion"), {
+      action: { label: t("console.configGate.reload"), onPress: () => window.location.reload() },
     });
     track("config_update_required", {
       platform: "web",
@@ -141,7 +144,7 @@ export function ConfigGate({ children }: { children: ReactNode }) {
       outcome: "notice",
       cache_age: cacheAgeBucket(cached?.storedAt ?? null, Date.now()),
     });
-  }, [decision, cached, track]);
+  }, [decision, cached, track, t]);
 
   const maintenance = config?.status.state === "maintenance";
   useEffect(() => {
@@ -184,6 +187,8 @@ export function MemberConfigSync({ tenantId }: { tenantId: string | null }) {
   useEffect(() => {
     if (!q.data) return;
     setLiveMember(q.data);
+    // "Academy time" in every formatter is the academy's own zone (S.32).
+    setAcademyZone(q.data.academy?.timezone ?? null);
     if (q.isFetchedAfterMount && q.status === "success") storeMember(q.data);
   }, [q.data, q.isFetchedAfterMount, q.status]);
   return null;
@@ -201,20 +206,16 @@ function FullScreen({ children }: { children: ReactNode }) {
 }
 
 export function UpdateScreen({ url }: { url: string | null }) {
+  const { t } = useI18n();
   return (
     <FullScreen>
-      <h1 className="type-h2">Update required</h1>
-      <p className="type-small text-muted">
-        This version of the console is no longer supported. Reload to get the latest one.
-      </p>
-      <p className="type-small text-muted" dir="rtl" lang="ar">
-        لم يعد هذا الإصدار مدعومًا. أعد التحميل للحصول على أحدث إصدار.
-      </p>
+      <h1 className="type-h2">{t("console.configGate.updateTitle")}</h1>
+      <p className="type-small text-muted">{t("console.configGate.updateBody")}</p>
       <Button
         onPress={() => (url ? window.location.assign(url) : window.location.reload())}
         variant="primary"
       >
-        Reload
+        {t("console.configGate.reload")}
       </Button>
     </FullScreen>
   );
@@ -227,21 +228,17 @@ export function MaintenanceScreen({
   message: string | null;
   until: string | null;
 }) {
+  const { t } = useI18n();
   const back = until ? new Date(until) : null;
   return (
     <FullScreen>
-      <h1 className="type-h2">Down for maintenance</h1>
-      <p className="type-small text-muted">
-        {message ?? "Academorix is being updated. Your data is safe — please check back shortly."}
-      </p>
+      <h1 className="type-h2">{t("console.configGate.maintenanceTitle")}</h1>
+      <p className="type-small text-muted">{message ?? t("console.configGate.maintenanceBody")}</p>
       {back && !Number.isNaN(back.getTime()) ? (
         <p className="type-small text-muted">
-          Expected back <time dateTime={back.toISOString()}>{back.toLocaleString()}</time>
+          {t("console.configGate.expectedBack", { time: formatDateTime(back.toISOString()) })}
         </p>
       ) : null}
-      <p className="type-small text-muted" dir="rtl" lang="ar">
-        نقوم بأعمال صيانة. بياناتك آمنة — يرجى المحاولة لاحقًا.
-      </p>
     </FullScreen>
   );
 }
@@ -259,14 +256,13 @@ function AuthOfflineBanner() {
 }
 
 function OfflineBanner({ limited }: { limited: boolean }) {
+  const { t } = useI18n();
   return (
     <div
       className="sticky top-0 z-50 bg-warning-soft px-4 py-2 text-center type-small text-warning-soft-foreground"
       role="status"
     >
-      {limited
-        ? "You're offline. Some settings may be out of date until the connection is back."
-        : "You're offline — showing your academy's last saved settings."}
+      {limited ? t("console.configGate.offlineLimited") : t("console.configGate.offlineCached")}
     </div>
   );
 }

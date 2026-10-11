@@ -534,3 +534,28 @@ describe("console structure isolation", () => {
     }
   });
 });
+
+describe("staff edit (S.7)", () => {
+  it("renames and retitles; replay and same values are no-ops; coaches and B are refused", async () => {
+    const input = { idempotencyKey: idem(), staffId, name: "Omar Haddad", title: "coach" };
+    const saved = await tenancy.updateStaff(input, { authData: A.owner });
+    expect(saved).toMatchObject({ id: staffId, displayName: "Omar Haddad", title: "coach" });
+    expect(await tenancy.updateStaff(input, { authData: A.owner })).toEqual(saved);
+    const same = await tenancy.updateStaff(
+      { ...input, idempotencyKey: idem() },
+      { authData: A.owner },
+    );
+    expect(same).toEqual(saved);
+    const row = (await tenancy.adminStaff({ authData: A.owner })).staff.find(
+      (s) => s.staff.id === staffId,
+    );
+    expect(row?.staff).toMatchObject({ displayName: "Omar Haddad", title: "coach" });
+    expect(row?.teams.map((t) => t.id)).toEqual([teamId]);
+    const bad = (patch: Partial<typeof input>, authData: AuthData = A.owner) =>
+      code(tenancy.updateStaff({ ...input, idempotencyKey: idem(), ...patch }, { authData }));
+    expect(await bad({ title: "captain" })).toBe("invalid_argument");
+    expect(await bad({ name: "  " })).toBe("invalid_argument");
+    expect(await bad({}, coach)).toBe("permission_denied");
+    expect(await bad({}, B.owner)).toBe("not_found");
+  });
+});

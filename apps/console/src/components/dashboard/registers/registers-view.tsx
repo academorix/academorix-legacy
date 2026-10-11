@@ -1,9 +1,5 @@
-import {
-  REGISTER_STATUS_LABEL,
-  type EventSummary,
-  type RegisterRow,
-  type RegisterStatus,
-} from "@academorix/api";
+import { type EventSummary, type RegisterRow, type RegisterStatus } from "@academorix/api";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useAttendanceRegisters } from "@academorix/api/react";
 import { CircleCheck, CircleInfo, Clock, TriangleExclamation } from "@gravity-ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
@@ -29,9 +25,9 @@ import { ErrorNote } from "../ui";
  */
 
 const RANGES = [
-  { id: "today", label: "Today", days: 0 },
-  { id: "week", label: "7 days", days: 6 },
-  { id: "month", label: "30 days", days: 29 },
+  { id: "today", label: "console.analytics.overview.today" as const, days: 0 },
+  { id: "week", label: "console.registers.registers.7Days" as const, days: 6 },
+  { id: "month", label: "console.registers.registers.30Days" as const, days: 29 },
 ] as const;
 type RangeId = (typeof RANGES)[number]["id"];
 
@@ -41,6 +37,13 @@ const STATUS_TONE: Record<RegisterStatus, { tone: ChipTone; icon: typeof CircleI
   submitted: { tone: "warning", icon: CircleInfo },
   confirmed: { tone: "success", icon: CircleCheck },
 };
+
+const STATUS_KEY = {
+  open: "console.registers.status.open",
+  late: "console.registers.status.late",
+  submitted: "console.registers.status.submitted",
+  confirmed: "console.registers.status.confirmed",
+} as const satisfies Record<RegisterStatus, AcademorixMessageKey>;
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -91,7 +94,7 @@ export function RegistersView() {
     () => [
       {
         id: "session",
-        header: "Session",
+        header: t("console.development.performance.colSession"),
         isPrimary: true,
         sortable: true,
         value: (r) => `${r.session.team.name} · ${r.session.event.title}`,
@@ -106,7 +109,7 @@ export function RegistersView() {
       },
       {
         id: "when",
-        header: "When",
+        header: t("console.care.safety.settings.when"),
         sortable: true,
         card: "subtitle",
         value: (r) => r.session.event.startsAt,
@@ -119,17 +122,15 @@ export function RegistersView() {
       },
       {
         id: "status",
-        header: "Status",
+        header: t("console.goals.fact.status"),
         card: "status",
         sortable: true,
-        value: (r) => REGISTER_STATUS_LABEL[r.status],
-        cell: (r) => (
-          <ToneChip {...STATUS_TONE[r.status]} label={REGISTER_STATUS_LABEL[r.status]} />
-        ),
+        value: (r) => t(STATUS_KEY[r.status]),
+        cell: (r) => <ToneChip {...STATUS_TONE[r.status]} label={t(STATUS_KEY[r.status])} />,
       },
       {
         id: "marked",
-        header: "Marked",
+        header: t("console.registers.registers.marked"),
         align: "end",
         card: "field",
         value: (r) => `${r.marked}/${r.rosterSize}`,
@@ -141,7 +142,7 @@ export function RegistersView() {
       },
       {
         id: "present",
-        header: "Present",
+        header: t("console.athletes.attendance.present"),
         align: "end",
         card: "field",
         value: (r) => (r.marked ? r.present : ""),
@@ -154,13 +155,13 @@ export function RegistersView() {
       },
       {
         id: "coaches",
-        header: "Coaches",
+        header: t("console.enrollment.privateSessions.coaches"),
         card: "field",
         value: (r) => r.coachNames.join(", "),
       },
       {
         id: "submitted",
-        header: "Submitted by",
+        header: t("console.finance.expenses.col.submittedBy"),
         defaultHidden: true,
         value: (r) =>
           r.submittedByName
@@ -177,16 +178,16 @@ export function RegistersView() {
         count={registers.data ? rows.length : null}
         description={
           teamScoped
-            ? "Your teams' registers. Open one to take or finish attendance — a register is late 24 hours after the session ends."
-            : "Every session's register. Open or late ones still need the coach; submitted ones wait to be confirmed. A register is late 24 hours after the session ends."
+            ? t("console.registers.teamScopedDescription")
+            : t("console.registers.allDescription")
         }
         module="M5"
         status="live"
-        title="Registers"
+        title={t("nav.item.registers")}
       >
         <ViewSegment
-          ariaLabel="Date range"
-          options={RANGES.map((r) => ({ id: r.id, label: r.label }))}
+          ariaLabel={t("console.registers.registers.dateRange")}
+          options={RANGES.map((r) => ({ id: r.id, label: t(r.label) }))}
           value={range}
           onChange={setRange}
         />
@@ -197,43 +198,47 @@ export function RegistersView() {
         <KpiStripSkeleton count={4} label={t("console.analytics.list.registers")} />
       ) : (
         <KpiStrip label={t("console.analytics.list.registers")}>
-          <MetricKpi label={REGISTER_STATUS_LABEL.open} value={count("open")} {...toggle("open")} />
+          <MetricKpi label={t(STATUS_KEY.open)} value={count("open")} {...toggle("open")} />
           <MetricKpi
-            detail={count("late") ? "Chase the coach" : "Nothing overdue"}
-            label={REGISTER_STATUS_LABEL.late}
+            detail={
+              count("late")
+                ? t("console.registers.chaseCoach")
+                : t("console.registers.nothingOverdue")
+            }
+            label={t(STATUS_KEY.late)}
             tone={count("late") ? "danger" : undefined}
             value={count("late")}
             {...toggle("late")}
           />
           <MetricKpi
-            label={REGISTER_STATUS_LABEL.submitted}
+            label={t(STATUS_KEY.submitted)}
             value={count("submitted")}
             {...toggle("submitted")}
           />
           <MetricKpi
-            label={REGISTER_STATUS_LABEL.confirmed}
+            label={t(STATUS_KEY.confirmed)}
             value={count("confirmed")}
             {...toggle("confirmed")}
           />
         </KpiStrip>
       )}
       <ResourceTable<RegisterRow>
-        ariaLabel="Registers"
+        ariaLabel={t("nav.item.registers")}
         columns={columns}
         csvFilename="registers"
         empty={{
-          title: "No registers in this range",
-          description: "Registers appear once a session starts. Try a longer range.",
+          title: t("console.registers.registers.noRegistersInThisRange"),
+          description: t("console.registers.registers.registersAppearOnceASession"),
           illustration: "attendance",
         }}
         filters={[
           {
             id: "status",
-            label: "Status",
-            allLabel: "Any status",
-            options: (Object.keys(REGISTER_STATUS_LABEL) as RegisterStatus[]).map((s) => ({
+            label: t("console.goals.fact.status"),
+            allLabel: t("console.registers.anyStatus"),
+            options: (Object.keys(STATUS_KEY) as RegisterStatus[]).map((s) => ({
               id: s,
-              label: REGISTER_STATUS_LABEL[s],
+              label: t(STATUS_KEY[s]),
             })),
             match: (r, v) => r.status === v,
             value: status,
@@ -243,8 +248,8 @@ export function RegistersView() {
             ? [
                 {
                   id: "team",
-                  label: "Team",
-                  allLabel: "All teams",
+                  label: t("console.assistant.kind.team"),
+                  allLabel: t("console.registers.allTeams"),
                   options: teams,
                   match: (r: RegisterRow, v: string) => r.session.team.id === v,
                 },
@@ -257,12 +262,12 @@ export function RegistersView() {
         rowActions={[
           {
             id: "open",
-            label: "Open register",
+            label: t("console.registers.registers.openRegister"),
             onAction: (r) => setOpen(r.session),
           },
         ]}
         search={(r) => `${r.session.team.name} ${r.session.event.title} ${r.coachNames.join(" ")}`}
-        searchPlaceholder="Team, session or coach"
+        searchPlaceholder={t("console.registers.registers.teamSessionOrCoach")}
         selectable={false}
         onView={(r) => setOpen(r.session)}
       />

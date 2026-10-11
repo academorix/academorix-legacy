@@ -6,7 +6,7 @@ import { makeWorld, type World } from "../commerce/test-world";
 import { preferenceOf } from "./core";
 import { getOrm } from "./orm";
 import { onGuardianLinks } from "./subscriptions";
-import { onAward, onReportDigest, onWearableConnection } from "./wiring";
+import { onAward, onFileQuarantined, onReportDigest, onWearableConnection } from "./wiring";
 
 let W: World;
 beforeAll(async () => {
@@ -65,6 +65,29 @@ describe("notifications ← wearables / development / reports", () => {
     const mine = (await progress()).filter((n) => n.kind === "award_issued");
     expect(mine).toHaveLength(1);
     expect(mine[0]!.deepLink?.mobile).toBe(`/players/${W.athleteId}`);
+  });
+
+  it("a quarantined upload tells each recipient once (account, mandatory), without the file name", async () => {
+    const fileId = newPublicId("file");
+    const msg = {
+      version: 1 as const,
+      dedupeKey: `file-quarantined:${fileId}`,
+      tenantId: W.tenantId,
+      fileId,
+      purpose: "document",
+      verdict: "infected" as const,
+      uploadedBy: W.family.userID,
+      recipientUserIds: [W.family.userID, W.family.userID],
+      occurredAt: new Date().toISOString(),
+    };
+    await onFileQuarantined(msg);
+    await onFileQuarantined(msg); // redelivery
+    const mine = (
+      await notifications.notifications({ category: "account" }, { authData: W.family })
+    ).items.filter((n) => n.kind === "file_quarantined");
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.title).toBe("An upload was blocked");
+    expect(mine[0]!.deepLink?.mobile).toBe("/notifications");
   });
 
   it("a report digest renders the report-digest e-mail once per dedupe key (skipped: no provider key in tests)", async () => {

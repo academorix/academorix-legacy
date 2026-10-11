@@ -8,6 +8,7 @@ import {
   CalendarDateTime,
   getLocalTimeZone,
   parseAbsolute,
+  parseDate,
   startOfWeek,
   toCalendarDate,
   today,
@@ -17,6 +18,7 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import { ToolbarToggle } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { useMediaQuery } from "../crud/use-media-query";
 import { ALL, FilterSelect } from "../filters";
@@ -53,7 +55,6 @@ import {
 
 type View = AgendaView | "resources" | "list" | "map";
 type DropPreview = NonNullable<UseAgendaReturn["dropPreview"]>;
-const DEFAULT_TZ = "Asia/Dubai";
 const START_HOUR = 6;
 const END_HOUR = 22;
 const SLOT = 30;
@@ -75,20 +76,30 @@ const viewOptions = (
 ): ViewOption<View>[] =>
   views.map((v) => ({ id: v, label: t(VIEW_LABEL[v]), ...(v === "map" ? { icon: MapPin } : {}) }));
 
-export function SchedulePage() {
+/** `view` pins the opening view (Schedule › Training is the list view at /schedule/training). */
+export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   const { t, formatLocale } = useI18n();
   const navigate = useNavigate();
   const narrow = !useMediaQuery("(min-width: 900px)");
   // `?view=resources|map|…` deep-links a view (Facilities & resources → the resource view).
   const [params] = useSearchParams();
   const [view, setView] = useState<View>(() => {
-    const asked = params.get("view");
+    const asked = pinned ?? params.get("view");
     if (asked && asked in VIEW_LABEL) return asked as View;
     return typeof window !== "undefined" && window.matchMedia("(max-width: 899px)").matches
       ? "list"
       : "week";
   });
-  const [date, setDate] = useState<CalendarDate>(() => today(getLocalTimeZone()));
+  // `?date=YYYY-MM-DD&event=evt_…` opens a day with one session's drawer (/schedule/events/:id).
+  const [date, setDate] = useState<CalendarDate>(() => {
+    try {
+      const asked = params.get("date");
+      if (asked) return parseDate(asked);
+    } catch {
+      /* not a date: fall back to today */
+    }
+    return today(getLocalTimeZone());
+  });
   const [branch, setBranch] = useState(ALL);
   const [team, setTeam] = useState(ALL);
   const [coach, setCoach] = useState(ALL);
@@ -100,7 +111,9 @@ export function SchedulePage() {
   const [pending, setPending] = useState<PendingChange | null>(null);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [hint, setHint] = useState<Hint | null>(null);
-  const [tz, setTz] = useState(DEFAULT_TZ);
+  // The board answers its own zone; until then the academy's (S.33).
+  const academyZone = useAcademyDefaults().timezone;
+  const [tz, setTz] = useState(academyZone);
   if (narrow && (view === "week" || view === "month")) setView("list");
 
   // --- range for the query ---------------------------------------------------------------

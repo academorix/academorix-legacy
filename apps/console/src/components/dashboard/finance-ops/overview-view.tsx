@@ -5,7 +5,9 @@ import { BarChart } from "@heroui-pro/react/bar-chart";
 import { Chip } from "@heroui/react";
 import { useState } from "react";
 
+import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip } from "../crud";
@@ -46,6 +48,7 @@ export function FinanceOverviewView() {
   const monthLabel = useMonthLabel();
   const allowed = useFinanceCan("finance.manage");
   const setup = useFinanceSetup();
+  const academy = useAcademyDefaults();
   const [preset, setPreset] = useState<Preset>("quarter");
   const [branch, setBranch] = useState<string | null>(null);
   const q = useFinanceOverview({ ...range(preset), branchId: branch }, allowed.can);
@@ -58,7 +61,7 @@ export function FinanceOverviewView() {
     );
 
   const o = q.data;
-  const cur = o?.report.currency ?? setup.data?.currency ?? "AED";
+  const cur = o?.report.currency ?? setup.data?.currency ?? academy.currency;
   const m = (n: number) => formatMoney({ amountMinor: n, currency: cur });
   const major = (n: number) => n / 10 ** currencyExponent(cur);
   const total = o?.report.total;
@@ -313,53 +316,49 @@ function PnlTable({
 }) {
   const t = useT();
   const table = (
-    <div className="overflow-x-auto">
-      <table className="type-data mt-2 w-full min-w-[520px] text-sm">
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr className="text-xs text-muted">
-            {[
-              first,
-              t("console.finance.overview.revenue"),
-              t("console.finance.overview.refunds"),
-              t("console.finance.overview.expenses"),
-              t("console.finance.overview.payroll"),
-              t("console.finance.overview.net"),
-            ].map((h, i) => (
-              <th
-                key={h}
-                className={i ? "py-1 text-end font-semibold" : "py-1 text-start font-semibold"}
-                scope="col"
-              >
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key} className="border-t border-separator">
-              <th className="py-1.5 text-start font-normal" scope="row">
-                {r.label}
-              </th>
-              <td className="py-1.5 text-end">{m(r.f.revenueMinor)}</td>
-              <td className="py-1.5 text-end">{m(r.f.refundsMinor)}</td>
-              <td className="py-1.5 text-end">{m(r.f.expensesMinor)}</td>
-              <td className="py-1.5 text-end">{m(r.f.payrollMinor)}</td>
-              <td
-                className={
-                  r.f.netMinor < 0
-                    ? "py-1.5 text-end font-semibold text-danger"
-                    : "py-1.5 text-end font-semibold"
-                }
-              >
-                {m(r.f.netMinor)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <SummaryTable
+      caption={caption}
+      className="mt-2"
+      columns={[
+        { id: "label", header: first, cell: (r) => r.label },
+        {
+          id: "revenue",
+          header: t("console.finance.overview.revenue"),
+          align: "end",
+          cell: (r) => m(r.f.revenueMinor),
+        },
+        {
+          id: "refunds",
+          header: t("console.finance.overview.refunds"),
+          align: "end",
+          cell: (r) => m(r.f.refundsMinor),
+        },
+        {
+          id: "expenses",
+          header: t("console.finance.overview.expenses"),
+          align: "end",
+          cell: (r) => m(r.f.expensesMinor),
+        },
+        {
+          id: "payroll",
+          header: t("console.finance.overview.payroll"),
+          align: "end",
+          cell: (r) => m(r.f.payrollMinor),
+        },
+        {
+          id: "net",
+          header: t("console.finance.overview.net"),
+          align: "end",
+          cell: (r) => (
+            <span className={r.f.netMinor < 0 ? "font-semibold text-danger" : "font-semibold"}>
+              {m(r.f.netMinor)}
+            </span>
+          ),
+        },
+      ]}
+      getRowId={(r) => r.key}
+      rows={rows}
+    />
   );
   if (visible) return table;
   return (

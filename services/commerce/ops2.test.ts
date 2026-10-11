@@ -1,7 +1,7 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce, iam } from "~encore/clients";
+import { commerce, iam, identity } from "~encore/clients";
 
 import { idem } from "../lib/testing";
 import { InvoiceRow } from "./entities";
@@ -21,6 +21,12 @@ beforeAll(async () => {
   W = await makeWorld("ops2");
   // A real `finance` grant in iam, so the assignee list has someone to offer.
   caseHandler = newPublicId("user");
+  await identity.addMembership({
+    userId: caseHandler,
+    tenantId: W.tenantId,
+    personas: [],
+    requireVerified: false,
+  });
   await iam.createGrant(
     { idempotencyKey: idem(), subjectUserId: caseHandler, role: "finance", scopeId: W.rootScopeId },
     { authData: W.owner },

@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform";
 import type {
   PathwayBoard,
   ProspectView,
@@ -41,7 +42,7 @@ import {
   Plus,
   StarFill,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, toast } from "@heroui/react";
+import { Button, Card, Chip } from "@heroui/react";
 import { ToolbarToggle } from "@/components/platform";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
@@ -317,7 +318,7 @@ function CandidateRow({
                 void recommend
                   .mutateAsync({ pathwayId, athleteId: c.athleteId, recommended: !c.recommended })
                   .catch((e: unknown) =>
-                    toast.danger(
+                    notify.danger(
                       e instanceof Error ? e.message : t("console.development.pathways.saveFailed"),
                     ),
                   )
@@ -448,7 +449,7 @@ export function PromoteRoute() {
           effectiveOn: v.effectiveOn!,
           overrideReason: v.overrideReason.trim() || undefined,
         });
-        toast.success(
+        notify.success(
           candidate
             ? t("console.development.pathways.transferOpened", { name: candidate.athleteName })
             : t("console.development.pathways.transferOpenedGeneric"),
@@ -759,7 +760,7 @@ function WatchListCard({
                   void set
                     .mutateAsync({ watchListId: w.id, subject: e.subject.subject, on: false })
                     .catch((err: unknown) =>
-                      toast.danger(
+                      notify.danger(
                         err instanceof Error
                           ? err.message
                           : t("console.development.pathways.saveFailed"),
@@ -939,7 +940,7 @@ export function ScoutingNoteRoute() {
             ? { kind: "athlete", athleteId: id as Id<"athlete"> }
             : { kind: "prospect", prospectId: id as Id<"prospect"> };
         await add.mutateAsync({ idempotencyKey, subject, ...toScoutingNote(v) });
-        toast.success(t("console.development.pathways.noteSaved"));
+        notify.success(t("console.development.pathways.noteSaved"));
         return { to: "/development/pathways?tab=scouting" };
       }}
     />
@@ -1065,7 +1066,7 @@ export function ProspectCreateRoute() {
           contactName: v.contactName || null,
           contactEmail: v.contactEmail || null,
         });
-        toast.success(
+        notify.success(
           t("console.development.pathways.prospectAdded", { name: `${p.firstName} ${p.lastName}` }),
         );
         return { to: "/development/pathways?tab=scouting" };
@@ -1145,7 +1146,7 @@ export function TrialInviteRoute() {
           prospectId: prospectId as Id<"prospect">,
           trialOn: v.trialOn,
         });
-        toast.success(t("console.development.pathways.invitedToast", { name: out.firstName }), {
+        notify.success(t("console.development.pathways.invitedToast", { name: out.firstName }), {
           description: out.invite?.leadHref
             ? t("console.development.pathways.leadCreated")
             : undefined,

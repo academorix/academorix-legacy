@@ -503,7 +503,10 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
                         id="restore"
                         textValue={t("console.athletes.documents.restore")}
                       >
-                        <ArrowRotateLeft aria-hidden className="size-4 text-muted" />
+                        <ArrowRotateLeft
+                          aria-hidden
+                          className="size-4 text-muted rtl:-scale-x-100"
+                        />
                         <Label>{t("console.athletes.documents.restore")}</Label>
                       </Dropdown.Item>
                     ) : null}

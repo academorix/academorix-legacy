@@ -1,3 +1,7 @@
+import { useT } from "@/lib/i18n";
+
+type Translate = ReturnType<typeof useT>;
+import { formatBps } from "@/components/dashboard/format";
 import type { AdminSeasonRow, AdminStructure } from "@academorix/api";
 import {
   defaultAgeRule,
@@ -24,7 +28,7 @@ const isOrganization = (n: ScopeNode) => n.type === "organization";
  * provider). The region flow lives with its page (`regions/regions-view.tsx`).
  */
 
-const pct = (bps: number) => `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
+const pct = formatBps;
 let seq = 0;
 const key = () => `k${Date.now().toString(36)}${(seq++).toString(36)}`;
 
@@ -98,6 +102,7 @@ function WindowsStep({
   errors,
   showErrors,
 }: StepRenderProps<SeasonFlowValues, SeasonFlowData>) {
+  const t = useT();
   const update = (i: number, patch: Partial<WindowDraft>) =>
     set(
       "windows",
@@ -108,20 +113,21 @@ function WindowsStep({
     <div className="space-y-3">
       {values.windows.length === 0 ? (
         <p className="type-small rounded-md bg-surface-secondary px-3 py-3 text-muted">
-          No windows yet — registration stays closed until one opens. You can add windows later from
-          the season page.
+          {t("console.flows.m1.noWindowsYetRegistrationStays")}
         </p>
       ) : null}
       {values.windows.map((w, i) => {
         const e = (k: string) => (showErrors ? errors[`windows.${i}.${k}`] : undefined);
         return (
           <fieldset key={w.key} className="rounded-lg border border-separator p-4">
-            <legend className="sr-only">Window {i + 1}</legend>
+            <legend className="sr-only">{t("console.flows.m1.windowN", { n: i + 1 })}</legend>
             <div className="mb-3 flex items-center justify-between">
-              <span className="type-label text-muted">Window {i + 1}</span>
+              <span className="type-label text-muted">
+                {t("console.flows.m1.windowN", { n: i + 1 })}
+              </span>
               <Button
                 isIconOnly
-                aria-label={`Remove window ${w.name || i + 1}`}
+                aria-label={t("console.flows.m1.removeWindow", { name: w.name || String(i + 1) })}
                 size="sm"
                 variant="ghost"
                 onPress={() =>
@@ -139,10 +145,10 @@ function WindowsStep({
                 error={e("name")}
                 field={{
                   name: `windows.${i}.name`,
-                  label: "Name",
+                  label: t("console.onb.staff.name"),
                   kind: "text",
                   required: true,
-                  placeholder: "Early bird",
+                  placeholder: t("console.flows.m1.earlyBird"),
                 }}
                 value={w.name}
                 onChange={(v) => update(i, { name: String(v ?? "") })}
@@ -150,11 +156,11 @@ function WindowsStep({
               <SubField
                 field={{
                   name: `windows.${i}.kind`,
-                  label: "Admits into",
+                  label: t("console.flows.m1.admitsInto"),
                   kind: "select",
                   options: [
-                    { id: "season", label: "Whole season" },
-                    { id: "programme", label: "One sport" },
+                    { id: "season", label: t("console.flows.m1.wholeSeason") },
+                    { id: "programme", label: t("console.flows.m1.oneSport") },
                   ],
                 }}
                 value={w.kind}
@@ -164,7 +170,7 @@ function WindowsStep({
                 <SubField
                   field={{
                     name: `windows.${i}.sportKey`,
-                    label: "Sport",
+                    label: t("console.athletes.list.sport"),
                     kind: "select",
                     options: sports.map((k) => ({ id: k, label: sport(k).name })),
                   }}
@@ -175,7 +181,7 @@ function WindowsStep({
               <SubField
                 field={{
                   name: `windows.${i}.capacity`,
-                  label: "Places (empty = uncapped)",
+                  label: t("console.flows.m1.placesEmptyUncapped"),
                   kind: "number",
                   min: 1,
                 }}
@@ -185,7 +191,7 @@ function WindowsStep({
               <SubField
                 field={{
                   name: `windows.${i}.opensAt`,
-                  label: "Opens",
+                  label: t("console.flows.m1.opens"),
                   kind: "datetime",
                   required: true,
                 }}
@@ -196,7 +202,7 @@ function WindowsStep({
                 error={e("closesAt")}
                 field={{
                   name: `windows.${i}.closesAt`,
-                  label: "Closes",
+                  label: t("console.flows.m1.closes"),
                   kind: "datetime",
                   required: true,
                 }}
@@ -214,7 +220,7 @@ function WindowsStep({
             ...values.windows,
             {
               key: key(),
-              name: values.windows.length ? "" : "Main registration",
+              name: values.windows.length ? "" : t("console.flows.m1.mainRegistration"),
               opensAt: `${values.startsOn}T08:00`,
               closesAt: `${values.startsOn}T23:00`,
               capacity: null,
@@ -225,7 +231,7 @@ function WindowsStep({
         }
       >
         <Plus aria-hidden className="size-4" />
-        Add window
+        {t("console.flows.m1.addWindow")}
       </Button>
     </div>
   );
@@ -239,6 +245,7 @@ function RulesStep({
   errors,
   showErrors,
 }: StepRenderProps<SeasonFlowValues, SeasonFlowData>) {
+  const t = useT();
   const update = (i: number, patch: Partial<RuleDraft>) =>
     set(
       "rules",
@@ -251,7 +258,7 @@ function RulesStep({
     <div className="space-y-3">
       {values.rules.length === 0 ? (
         <p className="type-small rounded-md bg-surface-secondary px-3 py-3 text-muted">
-          No age rules — any age may register. Ages are whole years on the cut-off date.
+          {t("console.flows.m1.noAgeRulesAnyAge")}
         </p>
       ) : null}
       {values.rules.map((r, i) => {
@@ -262,7 +269,7 @@ function RulesStep({
               error={e("ageGroup")}
               field={{
                 name: `rules.${i}.ageGroup`,
-                label: "Age group",
+                label: t("console.athletes.register.ageGroup"),
                 kind: "text",
                 required: true,
                 placeholder: "U10",
@@ -273,7 +280,7 @@ function RulesStep({
             <SubField
               field={{
                 name: `rules.${i}.minAge`,
-                label: "Youngest",
+                label: t("console.flows.m1.youngest"),
                 kind: "number",
                 min: 3,
                 max: 60,
@@ -285,7 +292,7 @@ function RulesStep({
               error={e("maxAge")}
               field={{
                 name: `rules.${i}.maxAge`,
-                label: "Oldest",
+                label: t("console.ops.reports.chart.oldest"),
                 kind: "number",
                 min: 3,
                 max: 60,
@@ -296,7 +303,9 @@ function RulesStep({
             />
             <Button
               isIconOnly
-              aria-label={`Remove ${r.ageGroup || "rule"}`}
+              aria-label={t("console.flows.m1.removeRule", {
+                name: r.ageGroup || t("console.flows.m1.ruleFallback"),
+              })}
               className="mt-6"
               size="sm"
               variant="ghost"
@@ -323,7 +332,7 @@ function RulesStep({
           }
         >
           <Plus aria-hidden className="size-4" />
-          Add rule
+          {t("console.care.safety.settings.addRule")}
         </Button>
         {missing.length ? (
           <Button
@@ -340,7 +349,7 @@ function RulesStep({
               ])
             }
           >
-            Add the usual bands ({missing.join(", ")})
+            {t("console.flows.m1.addUsualBands", { groups: missing.join(", ") })}
           </Button>
         ) : null}
       </div>
@@ -348,161 +357,176 @@ function RulesStep({
   );
 }
 
-export const seasonFlow = defineCreateFlow<SeasonFlowValues, SeasonFlowData>({
-  id: "m1.season",
-  resource: "seasons",
-  tier: "focus",
-  module: "M1",
-  title: "New season",
-  description: "New seasons start as upcoming. Activate one when the current season closes.",
-  submitLabel: "Create season",
-  review: true,
-  initialValues: (d) => {
-    const org = d.organizations.find((o) => o.isDefault) ?? d.organizations[0];
-    const latest = d.seasons
-      .filter((s) => s.season.organizationScopeId === org?.scopeId)
-      .map((s) => s.season)
-      .sort((a, b) => b.startsOn.localeCompare(a.startsOn))[0];
-    const y = latest ? Number(latest.startsOn.slice(0, 4)) + 1 : new Date().getFullYear();
-    return {
-      organizationScopeId: org?.scopeId ?? "",
-      name: `${y}/${String(y + 1).slice(2)}`,
-      startsOn: `${y}-09-01`,
-      endsOn: `${y + 1}-06-30`,
-      ageCutoff: `${y}-12-31`,
-      windows: [],
-      rules: [],
-    };
-  },
-  steps: [
-    {
-      id: "details",
-      title: "Details",
-      description: "The organization, the dates, and the age cut-off date.",
-      fields: (d) => [
-        {
-          name: "organizationScopeId",
-          label: "Organization",
-          kind: "scope",
-          required: true,
-          allow: isOrganization,
-          help: fieldHelp("newSeason", "organization", {
-            page: "seasons",
-            tab: "faq",
-            item: "oneActive",
-          }),
-        },
-        {
-          name: "name",
-          label: "Name",
-          kind: "text",
-          required: true,
-          placeholder: "2027/28",
-          help: fieldHelp("newSeason", "name"),
-        },
-        {
-          name: "startsOn",
-          label: "Starts on",
-          kind: "date",
-          required: true,
-          help: fieldHelp("newSeason", "startsOn", {
-            page: "seasons",
-            tab: "howTo",
-            item: "create",
-          }),
-        },
-        {
-          name: "endsOn",
-          label: "Ends on",
-          kind: "date",
-          required: true,
-          help: fieldHelp("newSeason", "endsOn", { page: "seasons", tab: "faq", item: "undo" }),
-        },
-        {
-          name: "ageCutoff",
-          label: "Age cut-off",
-          kind: "date",
-          required: true,
-          description: "Age groups use age on this date (U10 = under 10).",
-          help: fieldHelp("newSeason", "ageCutoff", {
-            page: "seasons",
-            tab: "faq",
-            item: "cutoff",
-          }),
-        },
-      ],
-      validate: (v): Record<string, string> =>
-        v.endsOn && v.startsOn && v.endsOn <= v.startsOn
-          ? { endsOn: "Must be after the start date." }
-          : {},
+export const seasonFlow = (t: Translate) =>
+  defineCreateFlow<SeasonFlowValues, SeasonFlowData>({
+    id: "m1.season",
+    resource: "seasons",
+    tier: "focus",
+    module: "M1",
+    title: t("console.flows.m1.newSeason"),
+    description: t("console.flows.m1.newSeasonsStartAsUpcoming"),
+    submitLabel: t("console.flows.m1.createSeason"),
+    review: true,
+    initialValues: (d) => {
+      const org = d.organizations.find((o) => o.isDefault) ?? d.organizations[0];
+      const latest = d.seasons
+        .filter((s) => s.season.organizationScopeId === org?.scopeId)
+        .map((s) => s.season)
+        .sort((a, b) => b.startsOn.localeCompare(a.startsOn))[0];
+      const y = latest ? Number(latest.startsOn.slice(0, 4)) + 1 : new Date().getFullYear();
+      return {
+        organizationScopeId: org?.scopeId ?? "",
+        name: `${y}/${String(y + 1).slice(2)}`,
+        startsOn: `${y}-09-01`,
+        endsOn: `${y + 1}-06-30`,
+        ageCutoff: `${y}-12-31`,
+        windows: [],
+        rules: [],
+      };
     },
-    {
-      id: "windows",
-      title: "Registration windows",
-      description:
-        "When registrations are accepted, and how many places each window has. Optional.",
-      help: fieldHelp("newSeason", "windows", { page: "seasons", tab: "faq", item: "noWindows" }),
-      render: (p) => <WindowsStep {...p} />,
-      validate: (v) => {
-        const e: Record<string, string> = {};
-        v.windows.forEach((w, i) => {
-          if (!w.name.trim()) e[`windows.${i}.name`] = "Enter a name.";
-          if (!(w.closesAt > w.opensAt)) e[`windows.${i}.closesAt`] = "Must close after it opens.";
-        });
-        return e;
+    steps: [
+      {
+        id: "details",
+        title: t("console.goals.fact.description"),
+        description: t("console.flows.m1.theOrganizationTheDatesAnd"),
+        fields: (d) => [
+          {
+            name: "organizationScopeId",
+            label: t("console.settings.organization.title"),
+            kind: "scope",
+            required: true,
+            allow: isOrganization,
+            help: fieldHelp("newSeason", "organization", {
+              page: "seasons",
+              tab: "faq",
+              item: "oneActive",
+            }),
+          },
+          {
+            name: "name",
+            label: t("console.onb.staff.name"),
+            kind: "text",
+            required: true,
+            placeholder: "2027/28",
+            help: fieldHelp("newSeason", "name"),
+          },
+          {
+            name: "startsOn",
+            label: t("console.flows.m1.startsOn"),
+            kind: "date",
+            required: true,
+            help: fieldHelp("newSeason", "startsOn", {
+              page: "seasons",
+              tab: "howTo",
+              item: "create",
+            }),
+          },
+          {
+            name: "endsOn",
+            label: t("console.finance.expenses.field.endsOn"),
+            kind: "date",
+            required: true,
+            help: fieldHelp("newSeason", "endsOn", { page: "seasons", tab: "faq", item: "undo" }),
+          },
+          {
+            name: "ageCutoff",
+            label: t("console.flows.m1.ageCutOff"),
+            kind: "date",
+            required: true,
+            description: t("console.flows.m1.ageGroupsUseAgeOn"),
+            help: fieldHelp("newSeason", "ageCutoff", {
+              page: "seasons",
+              tab: "faq",
+              item: "cutoff",
+            }),
+          },
+        ],
+        validate: (v): Record<string, string> =>
+          v.endsOn && v.startsOn && v.endsOn <= v.startsOn
+            ? { endsOn: t("console.flows.m1.mustBeAfterStart") }
+            : {},
       },
-      summarize: (v) =>
-        v.windows.length
-          ? v.windows.map((w) => ({
-              label: w.name || "Window",
-              value: (
-                <span className="flex flex-wrap items-center gap-1.5">
-                  {w.kind === "programme" ? <SportTag sportKey={w.sportKey} /> : "Whole season"}
+      {
+        id: "windows",
+        title: t("console.flows.m1.registrationWindows"),
+        description: t("console.flows.m1.whenRegistrationsAreAcceptedAnd"),
+        help: fieldHelp("newSeason", "windows", { page: "seasons", tab: "faq", item: "noWindows" }),
+        render: (p) => <WindowsStep {...p} />,
+        validate: (v) => {
+          const e: Record<string, string> = {};
+          v.windows.forEach((w, i) => {
+            if (!w.name.trim()) e[`windows.${i}.name`] = t("console.flows.m1.enterName");
+            if (!(w.closesAt > w.opensAt))
+              e[`windows.${i}.closesAt`] = t("console.flows.m1.mustCloseAfterOpens");
+          });
+          return e;
+        },
+        summarize: (v) =>
+          v.windows.length
+            ? v.windows.map((w) => ({
+                label: w.name || t("console.seasonDetail.window"),
+                value: (
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {w.kind === "programme" ? (
+                      <SportTag sportKey={w.sportKey} />
+                    ) : (
+                      t("console.flows.m1.wholeSeason")
+                    )}
+                    <span className="type-data">
+                      {w.opensAt.replace("T", " ")} → {w.closesAt.replace("T", " ")}
+                    </span>
+                    <span className="text-muted">
+                      {w.capacity
+                        ? t("console.flows.m1.placesCount", { count: w.capacity })
+                        : t("console.flows.m1.uncapped")}
+                    </span>
+                  </span>
+                ),
+              }))
+            : [
+                {
+                  label: t("console.flows.m1.windows"),
+                  value: t("console.flows.m1.noneRegistrationClosed"),
+                },
+              ],
+      },
+      {
+        id: "age-rules",
+        title: t("console.flows.m1.ageRules"),
+        description: t("console.flows.m1.whichAgesEachGroupAdmits"),
+        help: fieldHelp("newSeason", "ageRules", { page: "seasons", tab: "howTo", item: "rules" }),
+        render: (p) => <RulesStep {...p} />,
+        validate: (v) => {
+          const e: Record<string, string> = {};
+          const seen = new Set<string>();
+          v.rules.forEach((r, i) => {
+            const g = r.ageGroup.trim().toUpperCase();
+            if (!g) e[`rules.${i}.ageGroup`] = t("console.flows.m1.enterAgeGroup");
+            else if (seen.has(g))
+              e[`rules.${i}.ageGroup`] = t("console.flows.m1.alreadyListed", { group: g });
+            seen.add(g);
+            if (r.maxAge === null) e[`rules.${i}.maxAge`] = t("console.flows.m1.enterOldest");
+            else if (r.minAge !== null && r.minAge > r.maxAge)
+              e[`rules.${i}.maxAge`] = t("console.flows.m1.oldestGeYoungest");
+          });
+          return e;
+        },
+        summarize: (v) =>
+          v.rules.length
+            ? v.rules.map((r) => ({
+                label: r.ageGroup || t("console.flows.m1.ruleLabel"),
+                value: (
                   <span className="type-data">
-                    {w.opensAt.replace("T", " ")} → {w.closesAt.replace("T", " ")}
+                    {r.minAge !== null
+                      ? `${r.minAge}–${r.maxAge}`
+                      : t("console.flows.m1.upTo", { max: r.maxAge })}
                   </span>
-                  <span className="text-muted">
-                    {w.capacity ? `${w.capacity} places` : "uncapped"}
-                  </span>
-                </span>
-              ),
-            }))
-          : [{ label: "Windows", value: "None — registration stays closed" }],
-    },
-    {
-      id: "age-rules",
-      title: "Age rules",
-      description: "Which ages each group admits on the cut-off date. Optional.",
-      help: fieldHelp("newSeason", "ageRules", { page: "seasons", tab: "howTo", item: "rules" }),
-      render: (p) => <RulesStep {...p} />,
-      validate: (v) => {
-        const e: Record<string, string> = {};
-        const seen = new Set<string>();
-        v.rules.forEach((r, i) => {
-          const g = r.ageGroup.trim().toUpperCase();
-          if (!g) e[`rules.${i}.ageGroup`] = "Enter an age group.";
-          else if (seen.has(g)) e[`rules.${i}.ageGroup`] = `${g} is already listed.`;
-          seen.add(g);
-          if (r.maxAge === null) e[`rules.${i}.maxAge`] = "Enter the oldest age.";
-          else if (r.minAge !== null && r.minAge > r.maxAge)
-            e[`rules.${i}.maxAge`] = "Oldest must be ≥ youngest.";
-        });
-        return e;
+                ),
+              }))
+            : [{ label: t("console.flows.m1.ageRules"), value: t("console.flows.m1.noneAnyAge") }],
       },
-      summarize: (v) =>
-        v.rules.length
-          ? v.rules.map((r) => ({
-              label: r.ageGroup || "Rule",
-              value: (
-                <span className="type-data">
-                  {r.minAge !== null ? `${r.minAge}–${r.maxAge}` : `up to ${r.maxAge}`}
-                </span>
-              ),
-            }))
-          : [{ label: "Age rules", value: "None — any age may register" }],
-    },
-  ],
-});
+    ],
+  });
 
 // --- branch (focus) ---------------------------------------------------------------------
 
@@ -518,66 +542,66 @@ export interface BranchFlowValues {
   facilities: string;
 }
 
-export const branchFlow = defineCreateFlow<BranchFlowValues, AdminStructure>({
-  id: "m1.branch",
-  resource: "branches",
-  tier: "focus",
-  module: "M1",
-  title: "New branch",
-  description: "A branch is a physical venue. It bills in its region's currency.",
-  submitLabel: "Add branch",
-  review: true,
-  initialValues: (s) => ({
-    name: "",
-    organizationScopeId:
-      s.organizations.find((o) => o.organization.isDefault)?.organization.scopeId ?? "",
-    address: "",
-    city: "",
-    regionId: s.regions[0]?.id ?? "",
-    sports: [],
-    capacity: null,
-    facilities: "",
-  }),
-  // Fields and rules come from @academorix/forms' `branchForm` (zod schema + coded fields);
-  // CreateFlow still paces, renders and reviews them exactly as before.
-  steps: [
-    {
-      id: "details",
-      title: "Details",
-      fields: (s) => stepFields(branchForm, "details", s),
-      validate: (v, s) => branchForm.validateStep("details", v, s),
-    },
-    {
-      id: "region",
-      title: "Region & currency",
-      description:
-        "The region decides the currency, VAT and time zone the branch bills and schedules in.",
-      fields: (s) => stepFields(branchForm, "region", s),
-      validate: (v, s) => branchForm.validateStep("region", v, s),
-      render: ({ values, data }) => {
-        const r = data.regions.find((x) => x.id === values.regionId);
-        return r ? (
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              ["Currency", r.currency],
-              ["VAT", pct(r.taxBps)],
-              ["Time zone", r.timezone],
-              ["Countries", r.countries.join(", ")],
-            ].map(([label, value]) => (
-              <div key={label} className="rounded-md bg-surface-secondary p-3">
-                <dt className="type-label text-muted">{label}</dt>
-                <dd className="type-data mt-1 font-semibold">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null;
+export const branchFlow = (t: Translate) =>
+  defineCreateFlow<BranchFlowValues, AdminStructure>({
+    id: "m1.branch",
+    resource: "branches",
+    tier: "focus",
+    module: "M1",
+    title: t("console.flows.m1.newBranch"),
+    description: t("console.flows.m1.aBranchIsAPhysical"),
+    submitLabel: t("console.flows.m1.addBranch"),
+    review: true,
+    initialValues: (s) => ({
+      name: "",
+      organizationScopeId:
+        s.organizations.find((o) => o.organization.isDefault)?.organization.scopeId ?? "",
+      address: "",
+      city: "",
+      regionId: s.regions[0]?.id ?? "",
+      sports: [],
+      capacity: null,
+      facilities: "",
+    }),
+    // Fields and rules come from @academorix/forms' `branchForm` (zod schema + coded fields);
+    // CreateFlow still paces, renders and reviews them exactly as before.
+    steps: [
+      {
+        id: "details",
+        title: t("console.goals.fact.description"),
+        fields: (s) => stepFields(branchForm, "details", s),
+        validate: (v, s) => branchForm.validateStep("details", v, s),
       },
-    },
-    {
-      id: "sports",
-      title: "Sports & facilities",
-      fields: (s) => stepFields(branchForm, "sports", s),
-      validate: (v, s) => branchForm.validateStep("sports", v, s),
-    },
-  ],
-});
+      {
+        id: "region",
+        title: t("console.settings.general.regionCurrency"),
+        description: t("console.flows.m1.theRegionDecidesTheCurrency"),
+        fields: (s) => stepFields(branchForm, "region", s),
+        validate: (v, s) => branchForm.validateStep("region", v, s),
+        render: ({ values, data }) => {
+          const r = data.regions.find((x) => x.id === values.regionId);
+          return r ? (
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                [t("console.settings.general.currency"), r.currency],
+                [t("console.commerce.orders.detail.vat"), pct(r.taxBps)],
+                [t("console.settings.general.timeZone"), r.timezone],
+                [t("console.flows.m1.countries"), r.countries.join(", ")],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-md bg-surface-secondary p-3">
+                  <dt className="type-label text-muted">{label}</dt>
+                  <dd className="type-data mt-1 font-semibold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null;
+        },
+      },
+      {
+        id: "sports",
+        title: t("console.flows.m1.sportsFacilities"),
+        fields: (s) => stepFields(branchForm, "sports", s),
+        validate: (v, s) => branchForm.validateStep("sports", v, s),
+      },
+    ],
+  });

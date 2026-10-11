@@ -1,15 +1,17 @@
+import type { CampaignSummary } from "@academorix/api";
 import { useCampaigns, useMarketingOverview } from "@academorix/api/react";
 import { CAMPAIGN_STATES, type CampaignState } from "@academorix/domain";
 import { Plus } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
 import { ALL } from "../filters";
 import { EnumCombobox } from "../pickers";
-import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "../ui";
+import { ResourceTable, useResource, type ResourceColumn } from "../crud";
+import { PageHeader } from "../ui";
 import {
   CampaignStateChip,
   Metric,
@@ -41,6 +43,87 @@ export function CampaignsView() {
     limit: 30,
   });
   const overview = useMarketingOverview();
+  const campaigns = useResource({
+    noun: t("marketing.campaign.noun"),
+    plural: t("marketing.campaign.plural"),
+    module: "M10",
+    list: { ...q, data: q.data?.items },
+  });
+  const columns: readonly ResourceColumn<CampaignSummary>[] = [
+    {
+      id: "name",
+      header: t("marketing.campaign.name"),
+      isPrimary: true,
+      sortable: true,
+      value: (r) => r.name,
+      cell: (r) => (
+        <>
+          <span className="font-semibold">{r.name}</span>
+          <span className="type-small block text-muted">
+            {r.kind === "single"
+              ? t("marketing.campaign.kind.single")
+              : t("marketing.campaign.kind.bulk")}{" "}
+            · {r.createdByName}
+          </span>
+        </>
+      ),
+    },
+    {
+      id: "state",
+      header: t("marketing.campaign.state"),
+      sortable: true,
+      card: "status",
+      value: (r) => t(`marketing.state.${r.state}`),
+      cell: (r) => <CampaignStateChip state={r.state} />,
+    },
+    {
+      id: "channels",
+      header: t("marketing.wizard.step.channels"),
+      card: "subtitle",
+      value: (r) => channels(r.channels),
+    },
+    {
+      id: "audience",
+      header: t("marketing.wizard.step.audience"),
+      card: "field",
+      value: (r) => r.audienceLabel,
+    },
+    {
+      id: "recipients",
+      header: t("marketing.results.recipients"),
+      align: "end",
+      sortable: true,
+      card: "field",
+      value: (r) => r.recipients,
+      cell: (r) => n(r.recipients),
+    },
+    {
+      id: "results",
+      header: t("marketing.campaign.results"),
+      align: "end",
+      card: "field",
+      value: (r) =>
+        r.state === "sent" || r.state === "sending" || r.results.sent > 0
+          ? t("marketing.campaign.resultsSummary", {
+              sent: n(r.results.sent),
+              opened: n(r.results.opened),
+              clicked: n(r.results.clicked),
+            })
+          : "—",
+    },
+    {
+      id: "when",
+      header: t("marketing.campaign.when"),
+      align: "end",
+      sortable: true,
+      card: "field",
+      value: (r) => r.sentAt ?? r.sendAt ?? "",
+      cell: (r) => {
+        const at = r.sentAt ?? r.sendAt;
+        return at ? <time dateTime={at}>{when(at)}</time> : "—";
+      },
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -91,86 +174,21 @@ export function CampaignsView() {
             }}
           />
         </div>
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : !q.data ? (
-          <div className="p-4">
-            <RowsSkeleton label={t("marketing.campaign.loading")} rows={5} />
-          </div>
-        ) : q.data.items.length === 0 ? (
-          <EmptyNote illustration="onboarding" title={t("marketing.campaign.empty")}>
-            {t("marketing.campaign.emptyHint")}
-          </EmptyNote>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-sm">
-              <caption className="sr-only">{t("marketing.campaign.pageTitle")}</caption>
-              <thead>
-                <tr className="border-b border-separator text-xs text-muted">
-                  <th className="px-4 py-2 text-start font-medium" scope="col">
-                    {t("marketing.campaign.name")}
-                  </th>
-                  <th className="px-4 py-2 text-start font-medium" scope="col">
-                    {t("marketing.campaign.state")}
-                  </th>
-                  <th className="px-4 py-2 text-start font-medium" scope="col">
-                    {t("marketing.wizard.step.channels")}
-                  </th>
-                  <th className="px-4 py-2 text-start font-medium" scope="col">
-                    {t("marketing.wizard.step.audience")}
-                  </th>
-                  <th className="px-4 py-2 text-end font-medium" scope="col">
-                    {t("marketing.results.recipients")}
-                  </th>
-                  <th className="px-4 py-2 text-end font-medium" scope="col">
-                    {t("marketing.campaign.results")}
-                  </th>
-                  <th className="px-4 py-2 text-end font-medium" scope="col">
-                    {t("marketing.campaign.when")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {q.data.items.map((c) => {
-                  const at = c.sentAt ?? c.sendAt;
-                  return (
-                    <tr key={c.id} className="border-b border-separator last:border-b-0">
-                      <th className="px-4 py-2.5 text-start font-medium" scope="row">
-                        <Link className="text-link" to={`/marketing/campaigns/${c.id}`}>
-                          {c.name}
-                        </Link>
-                        <span className="type-small block font-normal text-muted">
-                          {c.kind === "single"
-                            ? t("marketing.campaign.kind.single")
-                            : t("marketing.campaign.kind.bulk")}{" "}
-                          · {c.createdByName}
-                        </span>
-                      </th>
-                      <td className="px-4 py-2.5">
-                        <CampaignStateChip state={c.state} />
-                      </td>
-                      <td className="px-4 py-2.5 text-muted">{channels(c.channels)}</td>
-                      <td className="px-4 py-2.5 text-muted">{c.audienceLabel}</td>
-                      <td className="px-4 py-2.5 text-end tabular-nums">{n(c.recipients)}</td>
-                      <td className="px-4 py-2.5 text-end text-muted tabular-nums">
-                        {c.state === "sent" || c.state === "sending" || c.results.sent > 0
-                          ? t("marketing.campaign.resultsSummary", {
-                              sent: n(c.results.sent),
-                              opened: n(c.results.opened),
-                              clicked: n(c.results.clicked),
-                            })
-                          : "—"}
-                      </td>
-                      <td className="px-4 py-2.5 text-end text-muted">
-                        {at ? <time dateTime={at}>{when(at)}</time> : "—"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <ResourceTable
+          ariaLabel={t("marketing.campaign.pageTitle")}
+          columns={columns}
+          csvFilename="marketing-campaigns"
+          empty={{
+            title: t("marketing.campaign.empty"),
+            description: t("marketing.campaign.emptyHint"),
+            illustration: "onboarding",
+          }}
+          getRowId={(r) => r.id}
+          initialSort={{ column: "when", direction: "descending" }}
+          resource={campaigns}
+          selectable={false}
+          onView={(r) => void navigate(`/marketing/campaigns/${r.id}`)}
+        />
         {q.data?.nextCursor || cursor ? (
           <div className="flex justify-end gap-2 border-t border-separator px-4 py-3">
             {cursor ? (

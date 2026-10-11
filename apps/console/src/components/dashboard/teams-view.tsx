@@ -1,7 +1,12 @@
 import type { AdminTeamRow } from "@academorix/api";
-import { useTenantContext } from "@academorix/api/react";
+import {
+  useAdminStaff,
+  useSaveTeam,
+  useSendBroadcast,
+  useTenantContext,
+} from "@academorix/api/react";
 import { sport } from "@academorix/domain";
-import { Bell, PersonPlus } from "@gravity-ui/icons";
+import { Archive, Bell, Eye, Pencil, PersonPlus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
@@ -9,32 +14,30 @@ import { useNavigate } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
+import { notify } from "@/components/platform/notify";
+
+import { useAllowed } from "./athletes/use-allowed";
+import { AssignCoachSheet, type AssignCoachTarget } from "./bulk/assign-coach-sheet";
+import { BulkMessageSheet, type MessageTarget } from "./bulk/bulk-message-sheet";
+import { coachesOf, teamDraft } from "./bulk/coach-assignment";
 import {
-  GatedButton,
+  errorMessage,
   ResourceDetail,
   ResourcePageHeader,
   ResourceTable,
-  standardRowActions,
   useResource,
   type BulkAction,
   type ResourceColumn,
+  type RowAction,
 } from "./crud";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 
 import { SummariseChip, useAssistantContext } from "./assistant";
 import { useConsoleList, type TeamRecord } from "./refine";
 import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./format";
-import { LEVEL_LABEL } from "./labels";
+import { LEVEL_KEY } from "./labels";
 import { SportTag } from "./programme";
-
-type TeamForm = {
-  name: string;
-  sportKey: string | null;
-  ageGroup: string;
-  level: string | null;
-  capacity: number | null;
-  headCoach: string;
-};
+import { ResourceKpis } from "@/components/platform";
 
 /** Roster fill as a meter: count / capacity, "Full" in words when it is. */
 export function RosterMeter({
@@ -46,6 +49,7 @@ export function RosterMeter({
   capacity: number;
   label: string;
 }) {
+  const t = useT();
   const fill = capacity ? Math.min(100, Math.round((count / capacity) * 100)) : 0;
   const full = capacity > 0 && count >= capacity;
   return (
@@ -53,14 +57,18 @@ export function RosterMeter({
       <span className="type-data text-sm">
         <span className="font-semibold">{count}</span>
         <span className="text-muted"> / {capacity}</span>
-        {full ? <span className="ms-1.5 text-xs font-semibold text-warning">Full</span> : null}
+        {full ? (
+          <span className="ms-1.5 text-xs font-semibold text-warning">
+            {t("console.enrollment.registrations.full")}
+          </span>
+        ) : null}
       </span>
       <span
-        aria-label={`${label} roster`}
+        aria-label={t("console.teams.rosterOf", { label })}
         aria-valuemax={capacity}
         aria-valuemin={0}
         aria-valuenow={count}
-        aria-valuetext={`${count} of ${capacity} places`}
+        aria-valuetext={t("console.teams.roster.value", { count, capacity })}
         className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"
         role="meter"
       >
@@ -73,95 +81,189 @@ export function RosterMeter({
   );
 }
 
-const BULK: readonly BulkAction<AdminTeamRow>[] = [
-  {
-    id: "coach",
-    label: "Assign coach",
-    icon: <PersonPlus aria-hidden className="size-4" />,
-    availableIn: "M3",
-  },
-  {
-    id: "message",
-    label: "Message families",
-    icon: <Bell aria-hidden className="size-4" />,
-    availableIn: "M10",
-  },
-  {
-    id: "archive",
-    label: "Archive",
-    tone: "danger",
-    availableIn: "M3",
-    confirm: (rows) => ({
-      title: `Archive ${rows.length} team${rows.length === 1 ? "" : "s"}?`,
-      body: "Archived teams keep their season history but leave schedules and rosters.",
-      confirmLabel: "Archive",
-    }),
-  },
-];
-
 /** The open team as assistant context, and its "✨ Summarise" chip. */
 function TeamSummarise({ id, name }: { id: string; name: string }) {
   useAssistantContext({ kind: "team", recordId: id, label: name });
-  return <SummariseChip prompt={`Summarise ${name}'s month`} />;
+  const t = useT();
+  return <SummariseChip prompt={t("console.teams.summarise", { name })} />;
 }
 
+/*
+ * Teams (M3). Edit opens `/teams/:teamId/edit`; Archive, bulk Archive and bulk Assign coach
+ * are `saveTeam` writes that keep each team's other coaches; Message families sends one team
+ * broadcast per selected team (`messages.broadcast`, guardians + adult athletes). Buttons
+ * follow the role matrix (useAllowed); the server still decides every write.
+ */
 export function TeamsView() {
+  const t = useT();
   const list = useConsoleList<TeamRecord>("teams");
   const overlay = useTenantContext().data?.tenant.sports;
-  const teams = useResource<AdminTeamRow, TeamForm>({
-    noun: "team",
-    plural: "teams",
+  const staff = useAdminStaff();
+  const save = useSaveTeam();
+  const broadcast = useSendBroadcast();
+  const canEdit = useAllowed("branches", "edit");
+  const canMessage = useAllowed("messages", "list");
+  const teams = useResource<AdminTeamRow>({
+    noun: t("console.teams.noun"),
+    plural: t("console.teams.plural"),
     module: "M3",
     list,
   });
   // `?open=<team id>` opens a team's drawer (record links, ⌘K, QR codes).
   const [, setOpenId, selected] = useOpenRecord(teams.rows, (r) => r.team.id);
+  const [assign, setAssign] = useState<AssignCoachTarget | null>(null);
+  const [messaging, setMessaging] = useState<readonly MessageTarget[] | null>(null);
   const navigate = useNavigate();
-  const t = useT();
 
   const rows = teams.rows ?? [];
   const sports = [...new Set(rows.map((r) => r.team.sportKey))];
   const branches = [...new Set(rows.map((r) => r.branchName))].sort();
 
+  /** Archive through `saveTeam` (status `archived`), keeping the coaches. */
+  const archive = async (sel: readonly AdminTeamRow[]) => {
+    const failed: string[] = [];
+    for (const row of sel.filter((r) => r.team.status !== "archived")) {
+      try {
+        await save.mutateAsync(
+          teamDraft(row, coachesOf(row.team.id, staff.data ?? []), { status: "archived" }),
+        );
+      } catch (e) {
+        failed.push(`${row.team.name}: ${errorMessage(e)}`);
+      }
+    }
+    const ok = sel.length - failed.length;
+    if (ok) notify.success(t("console.teams.archive.done", { count: ok }));
+    if (failed.length)
+      notify.danger(t("console.teams.archive.failed", { count: failed.length }), {
+        description: failed.join("\n"),
+      });
+  };
+  const archiveConfirm = (count: number) => ({
+    title: t("console.teams.archive.title", { count }),
+    body: t("console.teams.archive.body"),
+    confirmLabel: t("console.teams.archive.confirm"),
+  });
+  const messageFamilies = (sel: readonly AdminTeamRow[]) =>
+    setMessaging(
+      sel.map((row) => ({
+        id: row.team.id,
+        label: row.team.name,
+        send: (m) => broadcast.mutateAsync({ ...m, teamId: row.team.id }),
+      })),
+    );
+  const edit = (r: AdminTeamRow) => void navigate(`/teams/${r.team.id}/edit`);
+
+  const bulkActions: BulkAction<AdminTeamRow>[] = [
+    ...(canEdit
+      ? [
+          {
+            id: "coach",
+            label: t("console.teams.bulk.assignCoach"),
+            icon: <PersonPlus aria-hidden className="size-4" />,
+            onAction: (sel: readonly AdminTeamRow[]) => setAssign({ kind: "teams", teams: sel }),
+          },
+        ]
+      : []),
+    ...(canMessage
+      ? [
+          {
+            id: "message",
+            label: t("console.teams.bulk.messageFamilies"),
+            icon: <Bell aria-hidden className="size-4" />,
+            onAction: messageFamilies,
+          },
+        ]
+      : []),
+    ...(canEdit
+      ? [
+          {
+            id: "archive",
+            label: t("console.teams.archive.confirm"),
+            tone: "danger" as const,
+            onAction: archive,
+            confirm: (sel: readonly AdminTeamRow[]) => archiveConfirm(sel.length),
+          },
+        ]
+      : []),
+  ];
+
+  const rowActions: RowAction<AdminTeamRow>[] = [
+    {
+      id: "view",
+      label: t("console.teams.action.view"),
+      icon: <Eye aria-hidden className="size-4" />,
+      onAction: (r) => setOpenId(r.team.id),
+    },
+    ...(canEdit
+      ? [
+          {
+            id: "edit",
+            label: t("console.teams.action.edit"),
+            icon: <Pencil aria-hidden className="size-4" />,
+            onAction: edit,
+          },
+          {
+            id: "archive",
+            label: t("console.teams.archive.confirm"),
+            tone: "danger" as const,
+            icon: <Archive aria-hidden className="size-4" />,
+            onAction: (r: AdminTeamRow) => archive([r]),
+            confirm: () => archiveConfirm(1),
+          },
+        ]
+      : []),
+  ];
+
   const columns = useMemo<ResourceColumn<AdminTeamRow>[]>(
     () => [
       {
         id: "name",
-        header: "Team",
+        header: t("console.assistant.kind.team"),
         isPrimary: true,
         sortable: true,
         minWidth: 200,
         value: (r) => r.team.name,
         cell: (r) => (
           <span className="min-w-0">
-            <span className="block font-semibold">{r.team.name}</span>
+            <span className="block font-semibold">
+              <bdi dir="auto">{r.team.name}</bdi>
+            </span>
             <span className="type-small block text-muted">
-              {r.team.ageGroup} · {LEVEL_LABEL[r.team.level]}
-              {r.team.status === "archived" ? " · Archived" : ""}
+              {r.team.ageGroup} · {t(LEVEL_KEY[r.team.level])}
+              {r.team.status === "archived" ? ` · ${t("console.labels.archivedSuffix")}` : ""}
             </span>
           </span>
         ),
       },
       {
         id: "sport",
-        header: "Sport",
+        header: t("console.athletes.list.sport"),
         card: "subtitle",
         sortable: true,
         value: (r) => sport(r.team.sportKey).name,
         cell: (r) => <SportTag sportKey={r.team.sportKey} />,
       },
-      { id: "branch", header: "Branch", sortable: true, card: "field", value: (r) => r.branchName },
+      {
+        id: "branch",
+        header: t("console.analytics.branches.branch"),
+        sortable: true,
+        card: "field",
+        value: (r) => r.branchName,
+      },
       {
         id: "coach",
-        header: "Head coach",
+        header: t("console.onb.staff.role.head_coach"),
         sortable: true,
         card: "field",
         value: (r) => r.headCoach ?? "",
-        cell: (r) => r.headCoach ?? <span className="text-muted">Unassigned</span>,
+        cell: (r) =>
+          r.headCoach ?? (
+            <span className="text-muted">{t("console.care.safety.safeguarding.unassigned")}</span>
+          ),
       },
       {
         id: "roster",
-        header: "Roster",
+        header: t("console.athletes.rosters.roster"),
         sortable: true,
         value: (r) => r.athleteCount,
         cell: (r) => (
@@ -170,7 +272,7 @@ export function TeamsView() {
       },
       {
         id: "attendance",
-        header: "Attendance",
+        header: t("console.matches.col.attendance"),
         align: "end",
         sortable: true,
         card: "field",
@@ -179,14 +281,14 @@ export function TeamsView() {
       },
       {
         id: "next",
-        header: "Next session",
+        header: t("console.teams.nextSession"),
         sortable: true,
         value: (r) => r.nextEvent?.event.startsAt ?? "",
         cell: (r) =>
           r.nextEvent ? (
             <span className="text-sm">
               <span className="block">
-                {eventKindLabel(r.nextEvent.event.kind, r.nextEvent.event.sportKey, overlay)}
+                {eventKindLabel(r.nextEvent.event.kind, r.nextEvent.event.sportKey, overlay, t)}
               </span>
               <span className="type-data type-small text-muted">
                 {formatShortDate(r.nextEvent.event.startsAt)} ·{" "}
@@ -194,26 +296,54 @@ export function TeamsView() {
               </span>
             </span>
           ) : (
-            <span className="text-muted">None scheduled</span>
+            <span className="text-muted">{t("console.teams.noneScheduled")}</span>
           ),
       },
     ],
-    [overlay],
+    [overlay, t],
   );
 
   return (
     <div className="space-y-6">
       <ResourcePageHeader
         count={teams.rows?.length}
-        description="Squads and classes this season — sport, branch, coaches and roster capacity."
+        description={t("console.teams.description")}
         module="M3"
-        primary={{ label: "Add team", module: "M3", onPress: () => void navigate("/teams/new") }}
+        primary={{
+          label: t("console.teams.new"),
+          module: "M3",
+          onPress: () => void navigate("/teams/new"),
+        }}
         status="live"
-        title="Teams"
+        title={t("console.teams.title")}
+      />
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.teams.kpi.total"), value: (r) => r.length },
+          {
+            id: "active",
+            label: t("console.teams.kpi.active"),
+            value: (r) => r.filter((x) => x.team.status !== "archived").length,
+          },
+          {
+            id: "full",
+            label: t("console.teams.kpi.full"),
+            value: (r) =>
+              r.filter((x) => x.team.capacity !== null && x.athleteCount >= x.team.capacity).length,
+          },
+          {
+            id: "noCoach",
+            label: t("console.teams.kpi.noCoach"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.team.status !== "archived" && !x.headCoach).length,
+          },
+        ]}
+        label={t("console.teams.kpi.label")}
+        rows={teams.rows}
       />
       <ResourceTable
-        ariaLabel="Teams"
-        bulkActions={BULK}
+        ariaLabel={t("console.teams.title")}
+        bulkActions={bulkActions}
         columns={columns}
         csvFilename="teams"
         empty={{
@@ -229,15 +359,15 @@ export function TeamsView() {
         filters={[
           {
             id: "sport",
-            label: "Sport",
-            allLabel: "All sports",
+            label: t("console.athletes.list.sport"),
+            allLabel: t("console.staff.allSports"),
             options: sports.map((k) => ({ id: k, label: sport(k).name })),
             match: (r, v) => r.team.sportKey === v,
           },
           {
             id: "branch",
-            label: "Branch",
-            allLabel: "All branches",
+            label: t("console.analytics.branches.branch"),
+            allLabel: t("console.teams.allBranches"),
             options: branches.map((b) => ({ id: b, label: b })),
             match: (r, v) => r.branchName === v,
           },
@@ -246,11 +376,8 @@ export function TeamsView() {
         getRowId={(r) => r.team.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={teams}
-        rowActions={standardRowActions(teams, {
-          label: (r) => r.team.name,
-          onView: (r) => setOpenId(r.team.id),
-        })}
-        searchPlaceholder="Team, coach or branch"
+        rowActions={rowActions}
+        searchPlaceholder={t("console.teams.teamCoachOrBranch")}
         onView={(r) => setOpenId(r.team.id)}
       />
       {selected ? (
@@ -259,21 +386,33 @@ export function TeamsView() {
           actions={
             <>
               <TeamSummarise id={selected.team.id} name={selected.team.name} />
-              <GatedButton module="M3" variant="secondary">
-                Edit
-              </GatedButton>
+              {canEdit ? (
+                <Button variant="secondary" onPress={() => edit(selected)}>
+                  <Pencil aria-hidden className="size-4" />
+                  {t("console.teams.action.edit")}
+                </Button>
+              ) : null}
             </>
           }
           sections={[
             {
-              title: "Squad",
+              title: t("console.studio.roster.squad"),
               fields: [
-                { label: "Sport", value: <SportTag sportKey={selected.team.sportKey} /> },
-                { label: "Level", value: LEVEL_LABEL[selected.team.level] },
-                { label: "Branch", value: selected.branchName },
-                { label: "Head coach", value: selected.headCoach ?? "Unassigned" },
                 {
-                  label: "Roster",
+                  label: t("console.athletes.list.sport"),
+                  value: <SportTag sportKey={selected.team.sportKey} />,
+                },
+                {
+                  label: t("console.care.safety.settings.level"),
+                  value: t(LEVEL_KEY[selected.team.level]),
+                },
+                { label: t("console.analytics.branches.branch"), value: selected.branchName },
+                {
+                  label: t("console.onb.staff.role.head_coach"),
+                  value: selected.headCoach ?? t("console.labels.unassigned"),
+                },
+                {
+                  label: t("console.athletes.rosters.roster"),
                   value: (
                     <RosterMeter
                       capacity={selected.team.capacity}
@@ -282,11 +421,14 @@ export function TeamsView() {
                     />
                   ),
                 },
-                { label: "Attendance", value: percent(selected.attendanceRate) },
+                {
+                  label: t("console.matches.col.attendance"),
+                  value: percent(selected.attendanceRate),
+                },
               ],
             },
             {
-              title: "Next session",
+              title: t("console.teams.nextSession"),
               content: selected.nextEvent ? (
                 <p className="text-sm">
                   <span className="font-semibold">{selected.nextEvent.event.title}</span>
@@ -300,7 +442,9 @@ export function TeamsView() {
                   </span>
                 </p>
               ) : (
-                <p className="type-small text-muted">Nothing scheduled.</p>
+                <p className="type-small text-muted">
+                  {t("console.studio.dashboard.nothingScheduled")}
+                </p>
               ),
             },
           ]}
@@ -310,6 +454,14 @@ export function TeamsView() {
           onOpenChange={(o) => !o && setOpenId(null)}
         />
       ) : null}
+      <AssignCoachSheet target={assign} onClose={() => setAssign(null)} />
+      <BulkMessageSheet
+        note={t("console.teams.message.note")}
+        subtitle={t("console.teams.message.subtitle", { count: messaging?.length ?? 0 })}
+        targets={messaging}
+        title={t("console.teams.bulk.messageFamilies")}
+        onClose={() => setMessaging(null)}
+      />
     </div>
   );
 }

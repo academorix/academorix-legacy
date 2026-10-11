@@ -1,3 +1,4 @@
+import { useMySecurity } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import Constants from "expo-constants";
 import { router } from "expo-router";
@@ -6,6 +7,7 @@ import { ListGroup, Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Platform, Text, View } from "react-native";
 
+import { ToursSettings } from "@/components/settings/tours-settings";
 import { UserSettings } from "@/components/settings/user-settings";
 import { Pill } from "@/components/ui/pill";
 import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
@@ -31,6 +33,7 @@ export default function Settings() {
       : Constants.expoConfig?.android?.versionCode?.toString();
   // QA pseudo-locales (accented / RTL English) only in development builds.
   const languages = ACADEMORIX_LOCALES.list({ includeQa: __DEV__ });
+  const factors = useMySecurity().data;
   const { prefs, kind } = useBiometrics();
   const faceId = biometricName(kind);
   const canUseBiometrics = kind !== null && kind !== "none";
@@ -92,6 +95,41 @@ export default function Settings() {
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.settings.security")}</Eyebrow>
         <ListGroup className="rounded-md">
+          {/* Spec 044: the account's sign-in factors. */}
+          <ListGroup.Item
+            accessibilityRole="button"
+            accessibilityLabel={t("auth.security.passkeys")}
+            onPress={() => router.push("/security/passkeys")}
+          >
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("auth.security.passkeys")}
+              </ListGroup.ItemTitle>
+              {factors ? (
+                <ListGroup.ItemDescription className="font-body">
+                  {t("mobile.settings.passkeyCount", { count: factors.passkeys })}
+                </ListGroup.ItemDescription>
+              ) : null}
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix />
+          </ListGroup.Item>
+          <ListGroup.Item
+            accessibilityRole="button"
+            accessibilityLabel={t("auth.security.twoFactor")}
+            onPress={() => router.push("/security/two-factor")}
+          >
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("auth.security.twoFactor")}
+              </ListGroup.ItemTitle>
+              {factors ? (
+                <ListGroup.ItemDescription className="font-body">
+                  {t(factors.totp ? "auth.security.on" : "auth.security.off")}
+                </ListGroup.ItemDescription>
+              ) : null}
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix />
+          </ListGroup.Item>
           <ListGroup.Item accessible={false}>
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle className="font-body-semibold">
@@ -147,6 +185,30 @@ export default function Settings() {
           </ListGroup.Item>
         </ListGroup>
       </View>
+
+      {me?.consoleRole ? (
+        <ListGroup className="rounded-md">
+          <ListGroup.Item
+            testID="settings.invite"
+            accessibilityRole="button"
+            accessibilityLabel={t("mobile.shareAcademy.row")}
+            accessibilityHint={t("mobile.shareAcademy.rowHint")}
+            onPress={() => router.push("/share-academy")}
+          >
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("mobile.shareAcademy.row")}
+              </ListGroup.ItemTitle>
+              <ListGroup.ItemDescription className="font-body">
+                {t("mobile.shareAcademy.rowHint")}
+              </ListGroup.ItemDescription>
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix />
+          </ListGroup.Item>
+        </ListGroup>
+      ) : null}
+
+      <ToursSettings />
 
       {/*
        * Language and digits are the person's own settings (spec 049, user scope): rendered from
@@ -224,13 +286,7 @@ export default function Settings() {
             </View>
           </>
         }
-        onApplied={{
-          "appearance.locale": (v) => {
-            const next = languages.find((l) => l.code === v);
-            if (next) setLocale(next.code);
-          },
-          "appearance.digits": (v) => setDigits(v === "arab" ? "arab" : "latn"),
-        }}
+        // Language and digits reach the device through PreferencesSync once the save lands.
       />
 
       {/* Help & support (spec 046, 6.1). */}

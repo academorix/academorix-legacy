@@ -314,6 +314,12 @@ describe("schedule board, move and cancel", () => {
       .filter((x) => x.series && x.status === "scheduled")
       .sort((x, y) => Date.parse(x.start) - Date.parse(y.start));
     const pivot = series[2]!;
+    // One earlier occurrence is already cancelled on its own; the split must not report it again.
+    const single = series[0]!;
+    await scheduling.cancelSession(
+      { idempotencyKey: idem(), eventId: single.eventId, scope: "this", reason: "Rain" },
+      as,
+    );
     expect(
       await failure(
         scheduling.cancelSession(
@@ -332,6 +338,7 @@ describe("schedule board, move and cancel", () => {
       as,
     );
     expect(r.cancelled).toContain(pivot.eventId);
+    expect(r.cancelled).not.toContain(single.eventId);
     const after = await scheduling.scheduleBoard({ ...range, teamId: w.u12.id }, as);
     const later = after.sessions.filter(
       (x) => x.series && Date.parse(x.start) >= Date.parse(pivot.start),
@@ -339,7 +346,8 @@ describe("schedule board, move and cancel", () => {
     expect(later.length).toBeGreaterThan(0);
     expect(later.every((x) => x.status === "cancelled")).toBe(true);
     const earlier = after.sessions.filter(
-      (x) => x.series && Date.parse(x.start) < Date.parse(pivot.start),
+      (x) =>
+        x.series && Date.parse(x.start) < Date.parse(pivot.start) && x.eventId !== single.eventId,
     );
     expect(earlier.every((x) => x.status === "scheduled")).toBe(true);
   });

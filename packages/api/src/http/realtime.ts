@@ -6,6 +6,7 @@ import {
   type SocketOpener,
 } from "@academorix/collaboration";
 
+import { createAssistantChat, type AssistantChat } from "./assistant-chat";
 import { createChangeFeed, type ChangeFeed } from "./live-changes";
 
 /*
@@ -42,6 +43,8 @@ export interface Realtime {
   liveDoc(boardId: string): LiveDocSession;
   /** The live-tables feed `/live/changes` (`api.streamOut`, `live-changes.ts`). */
   changes(): ChangeFeed;
+  /** The Assistant chat `/assistant/chat` (one socket per question, `assistant-chat.ts`). */
+  assistantChat(): AssistantChat;
   /** Close everything (sign-out, tenant switch). */
   close(): void;
 }
@@ -119,6 +122,7 @@ export function createRealtime(opts: RealtimeOptions): Realtime {
   return {
     presence: () => (presence ??= new PresenceSession(open, "/presence")),
     changes: () => (feed ??= createChangeFeed(open)),
+    assistantChat: () => createAssistantChat(open),
     liveDoc(boardId: string) {
       const s = new LiveDocSession(open, `/studio/sync/${encodeURIComponent(boardId)}`);
       docs.add(s);

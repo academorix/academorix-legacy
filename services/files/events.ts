@@ -2,8 +2,9 @@ import { Topic } from "encore.dev/pubsub";
 
 /**
  * `files.file-uploaded` v1 — an object landed in the bucket and needs scanning. The files
- * service's own scanner subscribes (a placeholder that marks the file clean until a scanning
- * provider is chosen); an owner service may subscribe to learn when an attachment is usable.
+ * service's own scanner subscribes (`scan.ts`: the local scanner answers at once; with GuardDuty
+ * the verdict arrives later, read from the scan-staging copy by the sweeper); an owner service may subscribe to
+ * learn when an attachment is usable.
  */
 export interface FileUploadedV1 {
   version: 1;
@@ -18,5 +19,27 @@ export interface FileUploadedV1 {
 }
 
 export const fileUploaded = new Topic<FileUploadedV1>("file-uploaded", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `files.file-quarantined` v1 — the scanner found malware in an upload (`infected`) or could not
+ * scan it (`unscannable`, e.g. a password-protected PDF). The object is already removed and the
+ * file is never downloadable. Notifications tells each recipient (the uploader and the academy's
+ * `audit.view` holders, resolved here at publish time). Ids only — never the file name.
+ */
+export interface FileQuarantinedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  fileId: string;
+  purpose: string;
+  verdict: "infected" | "unscannable";
+  uploadedBy: string;
+  recipientUserIds: string[];
+  occurredAt: string;
+}
+
+export const fileQuarantined = new Topic<FileQuarantinedV1>("file-quarantined", {
   deliveryGuarantee: "at-least-once",
 });

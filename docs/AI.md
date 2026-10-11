@@ -1,6 +1,9 @@
 # Academorix AI plan — the Academorix Engine
 
-Status: **plan, not built.** Written 2026-09-29. Every AI surface in the product today is
+Status: **engine built 2026-10-11** — `services/ai` (os tier) + capabilities in
+`services/assistant`, see `docs/adr/0007-ai-engine.md` for what shipped and what of this plan is
+still open (citation verifier, check pass, per-athlete AI consent, drafts table, family batch).
+The rest of this document is the original plan, written 2026-09-29. Every AI surface in the product today is
 "coming soon": the console assistant panel records interest through `assistantInterest`
 (`packages/api/src/assistant.ts`), the mobile ✨ cards describe what they will do, and the
 landing's `/ai` page (`apps/web/lib/marketing/content/docs/ai.ts`) describes the engine in

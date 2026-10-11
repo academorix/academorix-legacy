@@ -113,8 +113,9 @@ export function PersonalSetupRow() {
       ) : null}
       {p.securityReminder ? (
         <ListGroup.Item
-          accessible
+          accessibilityRole="button"
           accessibilityLabel={`${t("mobile.onb.resume.security")}. ${t("mobile.onb.resume.securityHint")}`}
+          onPress={() => router.push("/security/passkeys")}
         >
           <ListGroup.ItemPrefix>
             <Icon as={ShieldCheck} size={20} color="warning" />
@@ -127,6 +128,7 @@ export function PersonalSetupRow() {
               {t("mobile.onb.resume.securityHint")}
             </ListGroup.ItemDescription>
           </ListGroup.ItemContent>
+          <ListGroup.ItemSuffix />
         </ListGroup.Item>
       ) : null}
     </ListGroup>

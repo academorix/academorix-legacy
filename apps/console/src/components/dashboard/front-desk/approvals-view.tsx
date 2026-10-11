@@ -1,3 +1,4 @@
+import { ResourceKpis } from "@/components/platform";
 import { useApi, useDecideApprovals, frontDeskKeys } from "@academorix/api/react";
 import {
   APPROVAL_KIND_ORDER,
@@ -265,6 +266,34 @@ export function ApprovalsView() {
         module="M9"
         status="live"
         title={t("console.rest.approvals.title")}
+      />
+      <ResourceKpis
+        items={[
+          {
+            id: "total",
+            label: t("console.frontDesk.approvals.kpi.total"),
+            value: (r) => r.length,
+          },
+          {
+            id: "high",
+            label: t("console.frontDesk.approvals.kpi.high"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.priority === "high").length,
+          },
+          {
+            id: "overdue",
+            label: t("console.frontDesk.approvals.kpi.overdue"),
+            warn: "danger",
+            value: (r) => r.filter((x) => x.overdue).length,
+          },
+          {
+            id: "refunds",
+            label: t("console.frontDesk.approvals.kpi.refunds"),
+            value: (r) => r.filter((x) => x.kind === "refund").length,
+          },
+        ]}
+        label={t("console.frontDesk.approvals.kpi.label")}
+        rows={approvals.rows}
       />
       <ResourceTable
         ariaLabel={t("console.rest.approvals.title")}

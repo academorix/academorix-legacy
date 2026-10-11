@@ -1,5 +1,6 @@
 import { useCampaignResults } from "@academorix/api/react";
 import {
+  CONVERSION_WINDOW_DAYS,
   MARKETING_CHANNELS,
   type CampaignResults,
   type Id,
@@ -7,6 +8,7 @@ import {
 } from "@academorix/domain";
 import { ArrowsRotateRight } from "@gravity-ui/icons";
 
+import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { ErrorNote, RowsSkeleton } from "../../ui";
@@ -14,7 +16,8 @@ import { Metric, useChannelLabel, useFormatDateTime, useFormatNumber } from "../
 
 /*
  * Campaign results (2.1 Results, 5.1): sent, delivered, failed, opened, clicked, unsubscribed
- * and conversions (Phase 4 — always 0 for now), in total and per channel, plus the latest
+ * and conversions (signups / payments within CONVERSION_WINDOW_DAYS of a send, last touch), in
+ * total and per channel, plus the latest
  * recipient rows (names only). Refreshes every 30 s while the campaign is sending.
  */
 
@@ -63,7 +66,11 @@ export function CampaignResultsPanel({
         {MEASURES.map((m) => (
           <Metric
             key={m}
-            hint={m === "conversions" ? t("marketing.results.conversionsPhase4") : undefined}
+            hint={
+              m === "conversions"
+                ? t("marketing.results.conversionsHint", { days: CONVERSION_WINDOW_DAYS })
+                : undefined
+            }
             label={t(`marketing.results.${m}`)}
             value={n(r[m])}
           />
@@ -71,81 +78,63 @@ export function CampaignResultsPanel({
       </div>
 
       {channels.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
-            <caption className="type-label pb-2 text-start text-muted">
-              {t("marketing.results.byChannel")}
-            </caption>
-            <thead>
-              <tr className="border-b border-separator text-xs text-muted">
-                <th className="py-1.5 pe-2 text-start font-medium" scope="col">
-                  {t("marketing.audience.channel")}
-                </th>
-                {MEASURES.map((m) => (
-                  <th key={m} className="px-2 py-1.5 text-end font-medium" scope="col">
-                    {t(`marketing.results.${m}`)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {channels.map((c) => (
-                <tr key={c} className="border-b border-separator last:border-b-0">
-                  <th className="py-1.5 pe-2 text-start font-normal" scope="row">
-                    {channel(c)}
-                  </th>
-                  {MEASURES.map((m) => (
-                    <td key={m} className="px-2 py-1.5 text-end tabular-nums">
-                      {n(r.byChannel[c]?.[m] ?? 0)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="space-y-1">
+          <p className="type-label text-muted">{t("marketing.results.byChannel")}</p>
+          <SummaryTable
+            caption={t("marketing.results.byChannel")}
+            columns={[
+              { id: "channel", header: t("marketing.audience.channel"), cell: (c) => channel(c) },
+              ...MEASURES.map((m) => ({
+                id: m,
+                header: t(`marketing.results.${m}`),
+                align: "end" as const,
+                cell: (c: (typeof channels)[number]) => n(r.byChannel[c]?.[m] ?? 0),
+              })),
+            ]}
+            getRowId={(c) => c}
+            minWidth={640}
+            rows={channels}
+          />
         </div>
       ) : null}
 
       {q.data.recent.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-sm">
-            <caption className="type-label pb-2 text-start text-muted">
-              {t("marketing.results.recent")}
-            </caption>
-            <thead>
-              <tr className="border-b border-separator text-xs text-muted">
-                <th className="py-1.5 pe-2 text-start font-medium" scope="col">
-                  {t("marketing.results.recipient")}
-                </th>
-                <th className="px-2 py-1.5 text-start font-medium" scope="col">
-                  {t("marketing.audience.channel")}
-                </th>
-                <th className="px-2 py-1.5 text-start font-medium" scope="col">
-                  {t("marketing.results.status")}
-                </th>
-                <th className="py-1.5 ps-2 text-end font-medium" scope="col">
-                  {t("marketing.results.at")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {q.data.recent.map((row) => (
-                <tr key={row.id} className="border-b border-separator last:border-b-0">
-                  <th className="py-1.5 pe-2 text-start font-normal" scope="row">
-                    {row.recipientName}
-                  </th>
-                  <td className="px-2 py-1.5">{channel(row.channel)}</td>
-                  <td className="px-2 py-1.5">
+        <div className="space-y-1">
+          <p className="type-label text-muted">{t("marketing.results.recent")}</p>
+          <SummaryTable
+            caption={t("marketing.results.recent")}
+            columns={[
+              {
+                id: "recipient",
+                header: t("marketing.results.recipient"),
+                cell: (row) => row.recipientName,
+              },
+              {
+                id: "channel",
+                header: t("marketing.audience.channel"),
+                cell: (row) => channel(row.channel),
+              },
+              {
+                id: "status",
+                header: t("marketing.results.status"),
+                cell: (row) => (
+                  <>
                     {t(`marketing.sendStatus.${row.status}`)}
                     {row.reason ? <span className="text-muted"> · {row.reason}</span> : null}
-                  </td>
-                  <td className="py-1.5 ps-2 text-end text-muted">
-                    <time dateTime={row.at}>{when(row.at)}</time>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </>
+                ),
+              },
+              {
+                id: "at",
+                header: t("marketing.results.at"),
+                align: "end",
+                cell: (row) => <time dateTime={row.at}>{when(row.at)}</time>,
+              },
+            ]}
+            getRowId={(row) => row.id}
+            minWidth={520}
+            rows={q.data.recent}
+          />
         </div>
       ) : (
         <p className="type-small text-muted">{t("marketing.results.noSends")}</p>

@@ -1,3 +1,5 @@
+import { ResourceKpis } from "@/components/platform";
+import { notify } from "@/components/platform";
 import {
   newIdempotencyKey,
   type PayerOption,
@@ -13,11 +15,12 @@ import {
 } from "@academorix/api/react";
 import { formatMoney, type CreditSource, type Id } from "@academorix/domain";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
-import { Chip, toast, Tooltip } from "@heroui/react";
+import { Chip, Tooltip } from "@heroui/react";
 import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -300,7 +303,34 @@ export function WalletsView() {
           { id: "activity", label: t("console.commerce.wallets.tab.activity") },
         ]}
       >
-        <PageTabs.Panel className="pt-4" id="balances">
+        <PageTabs.Panel className="space-y-4 pt-4" id="balances">
+          <ResourceKpis
+            items={[
+              {
+                id: "total",
+                label: t("console.commerce.wallets.kpi.total"),
+                value: (r) => r.length,
+              },
+              {
+                id: "holding",
+                label: t("console.commerce.wallets.kpi.holding"),
+                value: (r) => r.filter((x) => x.balance.amountMinor > 0).length,
+              },
+              {
+                id: "balance",
+                label: t("console.commerce.wallets.kpi.balance"),
+                money: (r) => r.map((x) => x.balance),
+              },
+              {
+                id: "expiring",
+                label: t("console.commerce.wallets.kpi.expiring"),
+                warn: "warning",
+                money: (r) => r.map((x) => x.expiringSoon),
+              },
+            ]}
+            label={t("console.commerce.wallets.kpi.label")}
+            rows={balances.rows}
+          />
           <ResourceTable
             ariaLabel={t("console.commerce.wallets.balancesLabel")}
             columns={balanceColumns}
@@ -545,7 +575,8 @@ export function WalletAdjustRoute() {
   const wallets = useAdminWallets();
   const adjust = useAdjustWallet();
   const [params] = useSearchParams();
-  const fallbackCurrency = wallets.data?.[0]?.balance.currency ?? "AED";
+  const academy = useAcademyDefaults();
+  const fallbackCurrency = wallets.data?.[0]?.balance.currency ?? academy.currency;
   return (
     <CreateFlow
       data={
@@ -564,7 +595,7 @@ export function WalletAdjustRoute() {
           expiresOn: v.direction === "credit" ? v.expiresOn || null : null,
           idempotencyKey: v.idempotencyKey,
         });
-        toast.success(
+        notify.success(
           amount > 0
             ? t("console.commerce.wallets.toast.credited")
             : t("console.commerce.wallets.toast.debited"),

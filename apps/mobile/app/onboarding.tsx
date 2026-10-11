@@ -2,7 +2,7 @@ import { useTrack } from "@academorix/analytics/native";
 import { isApiError, type Answers } from "@academorix/api";
 import {
   useJourney,
-  useRegisterPushDevice,
+  useMySecurity,
   useUpdateNotificationPreferences,
   type UseJourney,
 } from "@academorix/api/react";
@@ -37,6 +37,7 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { storedAppearance, type Appearance } from "@/lib/appearance";
 import { useAppTheme } from "@/lib/theme-runtime";
+import { PushPrimer } from "@/components/notifications/push-primer";
 import { Illustration } from "@/components/brand/illustration";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -46,7 +47,6 @@ import { biometricName, setBiometricPref, useBiometrics } from "@/lib/biometrics
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
 import { biometricGate } from "@/lib/identity";
 import { deviceJourneyCache, journeyScope } from "@/lib/onboarding";
-import { push } from "@/lib/push";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useSession } from "@/lib/session";
 
@@ -69,21 +69,15 @@ const STEPS: readonly PersonalStepId[] = [
   "security",
 ];
 
-// INTEGRATION(044): factor status / requirement and the enrolment screens (passkey, TOTP with
-// backup codes). Until 044 lands the cards say "coming soon" and "later" records the reminder.
-const SECURITY_ENROLMENT_READY = false;
+// Spec 044's enrolment screens; the step reads the factor status from `useMySecurity()`.
 const SECURITY_ROUTES = {
   passkey: "/security/passkeys",
   twoFactor: "/security/two-factor",
 } as const;
-const securityStatus = {
-  requirement: "recommended" as "recommended" | "required",
-  graceEndsAt: null as string | null,
-};
 
 // Mode and colour preset go through 043's theme runtime (`useAppTheme().setAppearance`: device
-// store + `PATCH /identity/me/appearance`). INTEGRATION(049): user-scope settings keys
-// (`appearance.locale`, `appearance.digits`, `appearance.mode`, `appearance.preset`).
+// store + `PATCH /identity/me/appearance`). Language and digits are set on the device here and
+// saved to the member's settings (`appearance.locale` / `.digits`) by `PreferencesSync`.
 
 const str = (a: Answers | null, k: string): string | null =>
   a && typeof a[k] === "string" ? (a[k] as string) : null;
@@ -536,12 +530,10 @@ function AppearanceStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
 function NotificationsStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   const { t } = useI18n();
   const update = useUpdateNotificationPreferences();
-  const register = useRegisterPushDevice();
   const defaults = useMemo(() => onboardingNotificationDefaults(), []);
   const [pushState, setPushState] = useState<
     "unknown" | "granted" | "denied" | "unavailable" | "undetermined"
   >("unknown");
-  const [busy, setBusy] = useState(false);
   const [cats, setCats] = useState<Record<string, boolean>>(() => {
     const raw = str(ctx.answers, "push");
     return raw
@@ -552,36 +544,11 @@ function NotificationsStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   });
   const [quiet, setQuiet] = useState(bool(ctx.answers, "quietEnabled") ?? true);
 
-  useEffect(() => {
-    void push.getPermission().then(setPushState);
-  }, []);
-
   const answers = (over: { cats?: Record<string, boolean>; quiet?: boolean } = {}): Answers => ({
     push: JSON.stringify(over.cats ?? cats),
     quietEnabled: over.quiet ?? quiet,
     pushPermission: pushState,
   });
-
-  // The primer: value first, the OS prompt only after "Turn on" (3.1).
-  async function turnOn() {
-    setBusy(true);
-    try {
-      const permission = await push.requestPermission();
-      setPushState(permission);
-      if (permission === "granted") {
-        const token = await push.getToken();
-        if (token)
-          await register.mutateAsync({
-            platform: push.platform,
-            token,
-            idempotencyKey: ctx.writeKey("push-device"),
-          });
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <StepShell
@@ -604,40 +571,13 @@ function NotificationsStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
         await ctx.complete(answers());
       }}
     >
-      {pushState !== "granted" && pushState !== "unavailable" ? (
-        <View className="gap-3 rounded-lg bg-accent-soft p-4">
-          <Text className="font-body-semibold text-base text-foreground">
-            {t("mobile.onb.notifications.primerTitle")}
-          </Text>
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.onb.notifications.primerBody")}
-          </Text>
-          {pushState === "denied" ? (
-            <Text className="font-body text-sm text-muted">
-              {t("mobile.onb.notifications.denied")}
-            </Text>
-          ) : (
-            <Button
-              size="md"
-              isDisabled={busy}
-              onPress={() => void turnOn()}
-              accessibilityLabel={t("mobile.onb.notifications.turnOn")}
-            >
-              {busy ? <ButtonSpinner /> : null}
-              <Button.Label className="font-body-semibold">
-                {t("mobile.onb.notifications.turnOn")}
-              </Button.Label>
-            </Button>
-          )}
-        </View>
-      ) : pushState === "granted" ? (
-        <View className="flex-row items-center gap-2 px-1">
-          <Icon as={Check} size={18} color="success" />
-          <Text className="font-body text-sm text-foreground">
-            {t("mobile.onb.notifications.on")}
-          </Text>
-        </View>
-      ) : null}
+      {/* The one primer (components/notifications/push-primer.tsx): the OS prompt only after "Turn on". */}
+      <PushPrimer
+        variant="inline"
+        trigger="onboarding"
+        idempotencyKey={ctx.writeKey("push-device")}
+        onPermission={setPushState}
+      />
 
       <ListGroup className="rounded-md">
         {ONBOARDING_NOTIFICATION_CATEGORIES.map((c) => {
@@ -738,14 +678,29 @@ function PreferencesStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
 }
 
 function SecurityStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { prefs, kind } = useBiometrics();
   const method = biometricName(kind);
   const canUseBiometrics = kind !== null && kind !== "none";
-  const required = securityStatus.requirement === "required";
+  const status = useMySecurity().data;
+  const required = status?.requirement === "required";
+  const enrolled = (status?.passkeys ?? 0) > 0 || status?.totp === true;
+  const graceEnds = status?.graceEndsAt
+    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(status.graceEndsAt))
+    : null;
   const cards = [
-    { id: "passkey" as const, icon: Fingerprint, to: SECURITY_ROUTES.passkey },
-    { id: "twoFactor" as const, icon: KeyRound, to: SECURITY_ROUTES.twoFactor },
+    {
+      id: "passkey" as const,
+      icon: Fingerprint,
+      to: SECURITY_ROUTES.passkey,
+      done: (status?.passkeys ?? 0) > 0,
+    },
+    {
+      id: "twoFactor" as const,
+      icon: KeyRound,
+      to: SECURITY_ROUTES.twoFactor,
+      done: status?.totp === true,
+    },
   ];
 
   async function toggleUnlock(on: boolean) {
@@ -766,26 +721,34 @@ function SecurityStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
       nav={nav}
       skippable={false}
       title={t("mobile.onb.security.title")}
-      subtitle={t("mobile.onb.security.subtitle")}
-      continueLabel={t("mobile.onb.security.later")}
-      onContinue={() => ctx.complete({ later: true, required, biometric: Boolean(prefs?.unlock) })}
+      subtitle={
+        required && graceEnds
+          ? t("auth.security.requiredBy", { date: graceEnds })
+          : t("mobile.onb.security.subtitle")
+      }
+      continueLabel={enrolled ? t("mobile.onb.continue") : t("mobile.onb.security.later")}
+      onContinue={() =>
+        ctx.complete({ later: !enrolled, required, biometric: Boolean(prefs?.unlock) })
+      }
     >
-      <View className="flex-row">
-        <Pill
-          label={
-            required ? t("mobile.onb.security.required") : t("mobile.onb.security.recommended")
-          }
-          tone={required ? "warning" : "neutral"}
-        />
-      </View>
+      {status && status.requirement !== "none" ? (
+        <View className="flex-row">
+          <Pill
+            label={
+              required ? t("mobile.onb.security.required") : t("mobile.onb.security.recommended")
+            }
+            tone={required ? "warning" : "neutral"}
+          />
+        </View>
+      ) : null}
       <ListGroup className="rounded-md">
         {cards.map((c) => (
           <ListGroup.Item
             key={c.id}
             accessibilityRole="button"
             accessibilityLabel={`${t(`mobile.onb.security.${c.id}`)}. ${t(`mobile.onb.security.${c.id}Benefit`)}`}
-            disabled={!SECURITY_ENROLMENT_READY}
-            onPress={() => SECURITY_ENROLMENT_READY && router.push(c.to as never)}
+            accessibilityState={{ checked: c.done }}
+            onPress={() => router.push(c.to as never)}
           >
             <ListGroup.ItemPrefix>
               <Icon as={c.icon} size={22} color="accent" />
@@ -798,11 +761,13 @@ function SecurityStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
                 {t(`mobile.onb.security.${c.id}Benefit`)}
               </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              {SECURITY_ENROLMENT_READY ? null : (
-                <Pill label={t("mobile.onb.soon")} tone="neutral" />
-              )}
-            </ListGroup.ItemSuffix>
+            {c.done ? (
+              <ListGroup.ItemSuffix>
+                <Pill label={t("auth.security.on")} tone="success" />
+              </ListGroup.ItemSuffix>
+            ) : (
+              <ListGroup.ItemSuffix />
+            )}
           </ListGroup.Item>
         ))}
         <ListGroup.Item accessible={false}>

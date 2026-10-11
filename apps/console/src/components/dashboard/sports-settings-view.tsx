@@ -1,3 +1,4 @@
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useT } from "@/lib/i18n";
 import type { AdminSportRow } from "@academorix/api";
 import { usePlayerCardSettings, useSavePlayerCardSettings } from "@academorix/api/react";
@@ -27,26 +28,16 @@ import { ErrorNote, PageHeader, Panel } from "./ui";
  * the goals setting: active goals per athlete (`GoalSettingsPanel`).
  */
 
-export const TERM_LABEL: Record<keyof Terminology, string> = {
-  event: "Competitive event",
-  events: "Events (plural)",
-  training: "Training session",
-  venue: "Venue",
-  score: "Score",
-  mvp: "Best player award",
-  squad: "Squad",
-  position: "Position",
-};
-
-const CAPABILITY_LABEL: Record<string, string> = {
-  FORMATIONS: "Formations",
-  LINEUP_BUILDER: "Line-ups",
-  LEAGUE_TABLE: "League tables",
-  BRACKET_TOURNAMENT: "Brackets",
-  DRILL_LIBRARY: "Drills",
-  BELT_PROGRESSION: "Belt grading",
-  TIME_TRIALS: "Time trials",
-};
+export const TERM_LABEL = {
+  event: "console.sportsSettings.term.event",
+  events: "console.sportsSettings.term.events",
+  training: "console.sportsSettings.term.training",
+  venue: "console.sportsSettings.term.venue",
+  score: "console.sportsSettings.term.score",
+  mvp: "console.sportsSettings.term.mvp",
+  squad: "console.sportsSettings.term.squad",
+  position: "console.sportsSettings.term.position",
+} as const satisfies Record<keyof Terminology, AcademorixMessageKey>;
 
 export function SportsSettingsView() {
   const t = useT();
@@ -62,25 +53,21 @@ export function SportsSettingsView() {
         description={
           data ? (
             <span className="type-data">
-              {enabled} of {data.sports.length} registry sports enabled
+              {t("console.sportsSettings.enabledCount", { enabled, total: data.sports.length })}
             </span>
           ) : (
-            "Which sports the academy runs, and the words it uses for them"
+            t("console.sportsSettings.subtitle")
           )
         }
-        title="Sports"
+        title={t("console.signup.academy.sports")}
       />
-      <p className="type-small max-w-2xl text-muted">
-        Behaviour — scoring, capabilities, attribute cards — comes from the sport registry and is
-        the same for every academy. Here you choose which sports you run and relabel their words;
-        relabelling never changes behaviour.
-      </p>
+      <p className="type-small max-w-2xl text-muted">{t("console.sportsSettings.behaviourNote")}</p>
 
       <PlayerCardPanel />
       <GoalSettingsPanel />
 
       {q.isError ? (
-        <Panel title="Sports">
+        <Panel title={t("console.signup.academy.sports")}>
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         </Panel>
       ) : !data ? (
@@ -124,6 +111,7 @@ function SportCard({
   canManage: boolean;
   onEdit: () => void;
 }) {
+  const t = useT();
   const toggle = useUpdate<AdminSportRow, HttpError>();
   const blocked = row.enabled && row.disableBlockedReason !== null;
   const overridden = Object.keys(row.overrides).length;
@@ -136,8 +124,9 @@ function SportCard({
           <SportTag sportKey={row.sportKey} />
           <h2 className="type-h3 mt-2">{row.name}</h2>
           <p className="type-small text-muted">
-            {row.capabilities.map((c) => CAPABILITY_LABEL[c] ?? c).join(" · ") ||
-              "Core scheduling and attendance"}
+            {row.capabilities
+              .map((c) => t.dynamic(`console.sportsSettings.cap.${c}`, c))
+              .join(" · ") || t("console.sportsSettings.coreScheduling")}
           </p>
         </div>
         {canManage ? (
@@ -152,7 +141,12 @@ function SportCard({
                 values: { enabled: on },
                 successNotification: () => ({
                   type: "success",
-                  message: `${row.name} ${on ? "enabled" : "switched off"}`,
+                  message: t("console.sportsSettings.toggled", {
+                    name: row.name,
+                    state: on
+                      ? t("console.sportsSettings.stateEnabled")
+                      : t("console.sportsSettings.stateOff"),
+                  }),
                 }),
               })
             }
@@ -160,7 +154,11 @@ function SportCard({
             <Switch.Control>
               <Switch.Thumb />
             </Switch.Control>
-            <Switch.Content className="text-sm">{row.enabled ? "Enabled" : "Off"}</Switch.Content>
+            <Switch.Content className="text-sm">
+              {row.enabled
+                ? t("console.sportsSettings.switchEnabled")
+                : t("console.sportsSettings.switchOff")}
+            </Switch.Content>
           </Switch>
         ) : (
           <EnabledChip enabled={row.enabled} />
@@ -174,7 +172,7 @@ function SportCard({
         >
           <CircleInfo aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted" />
           <span>
-            <span className="font-semibold">Can&apos;t switch off. </span>
+            <span className="font-semibold">{t("console.sportsSettings.cantSwitchOff")} </span>
             {row.disableBlockedReason}
           </span>
         </p>
@@ -182,17 +180,19 @@ function SportCard({
 
       <dl className="grid grid-cols-3 gap-3 text-sm">
         <div>
-          <dt className="type-label text-muted">Enrolled</dt>
+          <dt className="type-label text-muted">{t("console.athletes.enrollments.enrolled")}</dt>
           <dd className="type-data mt-1 font-semibold">{row.activeEnrollments}</dd>
         </div>
         <div>
-          <dt className="type-label text-muted">Teams</dt>
+          <dt className="type-label text-muted">{t("console.analytics.coach.teams")}</dt>
           <dd className="type-data mt-1 font-semibold">{row.teamCount}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="type-label text-muted">Branches</dt>
+          <dt className="type-label text-muted">{t("console.plan.page.branches")}</dt>
           <dd className="mt-1 truncate">
-            {row.branches.join(", ") || <span className="text-muted">None</span>}
+            {row.branches.join(", ") || (
+              <span className="text-muted">{t("console.athletes.list.none")}</span>
+            )}
           </dd>
         </div>
       </dl>
@@ -200,23 +200,28 @@ function SportCard({
       <div className="mt-auto rounded-md bg-surface-secondary p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="type-label text-muted">
-            Terminology{overridden ? ` · ${overridden} relabelled` : ""}
+            {overridden
+              ? t("console.sportsSettings.terminologyRelabelled", { count: overridden })
+              : t("console.sportsSettings.terminology")}
           </p>
           {canManage ? (
             <Button size="sm" variant="ghost" onPress={onEdit}>
               <Pencil aria-hidden className="size-3.5" />
-              Relabel
+              {t("console.sportsSettings.relabel")}
             </Button>
           ) : null}
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
           {TERMINOLOGY_KEYS.map((k) => (
             <div key={k} className="flex justify-between gap-2">
-              <dt className="text-muted">{TERM_LABEL[k]}</dt>
+              <dt className="text-muted">{t(TERM_LABEL[k])}</dt>
               <dd className={row.overrides[k] ? "font-semibold" : undefined}>
                 {row.terminology[k]}
                 {row.overrides[k] ? (
-                  <span className="sr-only"> (relabelled from {row.defaults[k]})</span>
+                  <span className="sr-only">
+                    {" "}
+                    {t("console.sportsSettings.relabelledFrom", { value: row.defaults[k] })}
+                  </span>
                 ) : null}
               </dd>
             </div>
@@ -227,12 +232,9 @@ function SportCard({
   );
 }
 
-const AGE_OPTIONS = Array.from(
+const AGES = Array.from(
   { length: HIDE_NUMBERS_AGE_MAX - HIDE_NUMBERS_AGE_MIN + 1 },
-  (_, i) => {
-    const age = HIDE_NUMBERS_AGE_MIN + i;
-    return { id: String(age), label: `Under ${age}` };
-  },
+  (_, i) => HIDE_NUMBERS_AGE_MIN + i,
 );
 
 /**
@@ -242,6 +244,7 @@ const AGE_OPTIONS = Array.from(
  * recomputed by the apps.
  */
 function PlayerCardPanel() {
+  const t = useT();
   const q = usePlayerCardSettings();
   const save = useSavePlayerCardSettings();
   const limit = q.data?.settings.hideNumbersUnderAge ?? null;
@@ -255,18 +258,19 @@ function PlayerCardPanel() {
         onSuccess: () =>
           notify.success(
             next === null
-              ? "Player cards show numbers for everyone"
-              : `Numbers hidden on cards for players under ${next}`,
+              ? t("console.sportsSettings.numbersShown")
+              : t("console.sportsSettings.numbersHidden", { age: next }),
           ),
-        onError: (e) => notify.danger(e instanceof Error ? e.message : "Couldn't save"),
+        onError: (e) =>
+          notify.danger(e instanceof Error ? e.message : t("console.sportsSettings.couldntSave")),
       },
     );
 
   return (
     <Panel
       action={q.data && !canManage ? <ViewOnlyNote /> : null}
-      description="How the FIFA-style player card appears in the coach, family and athlete apps"
-      title="Player card"
+      description={t("console.sportsSettings.howTheFifaStylePlayer")}
+      title={t("console.sportsSettings.playerCard")}
     >
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
@@ -284,21 +288,21 @@ function PlayerCardPanel() {
                 <Switch.Thumb />
               </Switch.Control>
               <Switch.Content className="text-sm font-semibold">
-                Hide numbers for younger players
+                {t("console.sportsSettings.hideNumbersForYoungerPlayers")}
               </Switch.Content>
             </Switch>
-            <p className="type-small text-muted">
-              Their card shows only the tier colour and badges — no overall, stats or times. Ratings
-              are relative to each player&apos;s age group either way.
-            </p>
+            <p className="type-small text-muted">{t("console.sportsSettings.hideNote")}</p>
           </div>
           {limit !== null ? (
             <EnumCombobox
               className="w-48"
-              description="Players this age and older see numbers"
+              description={t("console.sportsSettings.playersThisAgeAndOlder")}
               isDisabled={disabled}
-              label="Hide for players"
-              options={AGE_OPTIONS}
+              label={t("console.sportsSettings.hideForPlayers")}
+              options={AGES.map((age) => ({
+                id: String(age),
+                label: t("console.sportsSettings.underAge", { age }),
+              }))}
               value={String(limit)}
               onChange={(id) => {
                 const age = id ? Number(id) : NaN;

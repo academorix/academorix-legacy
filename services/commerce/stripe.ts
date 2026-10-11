@@ -1,4 +1,4 @@
-import { createHmac, createHash, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
@@ -50,6 +50,11 @@ export interface PaymentProvider {
     paymentMethodRef: string | null;
     /** The payer's Stripe Customer (`cus_…`): required to charge a saved card off-session. */
     customerRef?: string | null;
+    /**
+     * Academorix Pay (D6): a destination charge — the money lands on the academy's connected
+     * account (`acct_…`) less Academorix's `application_fee_amount`. Null: the platform account.
+     */
+    destination?: ChargeDestination | null;
     metadata: Record<string, string>;
     idempotencyKey: string;
   }): Promise<CreatedIntent>;
@@ -69,6 +74,8 @@ export interface PaymentProvider {
   refund(p: {
     paymentIntentRef: string;
     amountMinor: number;
+    /** A destination charge: pull the refund back from the connected account (`reverse_transfer`). */
+    reverseTransfer?: boolean;
     metadata: Record<string, string>;
     idempotencyKey: string;
   }): Promise<{ id: string; status: string }>;
@@ -91,6 +98,11 @@ export interface PaymentProvider {
   retrieveAccount(ref: string): Promise<ConnectAccountState>;
   /** Recent payouts of the connected account to its bank. */
   listPayouts(accountRef: string, limit: number): Promise<ConnectPayout[]>;
+}
+
+export interface ChargeDestination {
+  accountRef: string;
+  applicationFeeMinor: number;
 }
 
 export interface ConnectAccountState {
@@ -238,6 +250,8 @@ function stripeProvider(key: string): PaymentProvider {
           confirm: p.paymentMethodRef ? true : undefined,
           off_session: p.paymentMethodRef ? true : undefined,
           "automatic_payment_methods[enabled]": p.paymentMethodRef ? undefined : true,
+          "transfer_data[destination]": p.destination?.accountRef,
+          application_fee_amount: p.destination?.applicationFeeMinor,
           metadata: p.metadata,
         }),
         p.idempotencyKey,
@@ -247,7 +261,12 @@ function stripeProvider(key: string): PaymentProvider {
     async refund(p) {
       const re = await call<{ id: string; status: string }>(
         "refunds",
-        form({ payment_intent: p.paymentIntentRef, amount: p.amountMinor, metadata: p.metadata }),
+        form({
+          payment_intent: p.paymentIntentRef,
+          amount: p.amountMinor,
+          reverse_transfer: p.reverseTransfer || undefined,
+          metadata: p.metadata,
+        }),
         p.idempotencyKey,
       );
       return { id: re.id, status: re.status };
@@ -373,44 +392,8 @@ export const webhookSecret = () => read(stripeWebhookSecret);
 /** The Connect webhook endpoint's signing secret, or undefined (then its webhooks are refused). */
 export const connectWebhookSecret = () => read(stripeConnectWebhookSecret);
 
-export const SIGNATURE_TOLERANCE_SECONDS = 300;
-
-/**
- * Verify a Stripe-Signature header against the raw body. Returns null when valid, otherwise why
- * not. The body is untrusted until this returns null.
- */
-export function verifyStripeSignature(
-  rawBody: string,
-  header: string | null | undefined,
-  secretValue: string,
-  now: Date = new Date(),
-): string | null {
-  if (!header) return "missing signature";
-  let t: number | null = null;
-  const v1: string[] = [];
-  for (const part of header.split(",")) {
-    const [k, v] = part.split("=", 2) as [string, string | undefined];
-    if (k === "t" && v && /^\d+$/.test(v)) t = Number(v);
-    else if (k === "v1" && v && /^[0-9a-f]{64}$/.test(v)) v1.push(v);
-  }
-  if (t === null || v1.length === 0) return "malformed signature";
-  if (Math.abs(now.getTime() / 1000 - t) > SIGNATURE_TOLERANCE_SECONDS)
-    return "timestamp outside tolerance";
-  const expected = createHmac("sha256", secretValue).update(`${t}.${rawBody}`).digest();
-  const ok = v1.some((sig) => {
-    const got = Buffer.from(sig, "hex");
-    return got.length === expected.length && timingSafeEqual(got, expected);
-  });
-  return ok ? null : "signature mismatch";
-}
-
-/** Build a Stripe-Signature header (used by tests' fake signer; Stripe's own format). */
-export function signStripePayload(
-  rawBody: string,
-  secretValue: string,
-  at: Date = new Date(),
-): string {
-  const t = Math.floor(at.getTime() / 1000);
-  const sig = createHmac("sha256", secretValue).update(`${t}.${rawBody}`).digest("hex");
-  return `t=${t},v1=${sig}`;
-}
+export {
+  SIGNATURE_TOLERANCE_SECONDS,
+  signStripePayload,
+  verifyStripeSignature,
+} from "../lib/stripe-signature";

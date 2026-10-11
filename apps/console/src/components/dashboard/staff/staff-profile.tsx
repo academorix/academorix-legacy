@@ -26,6 +26,7 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 import { useTenant } from "@academorix/tenancy";
 
+import { useAllowed } from "../athletes/use-allowed";
 import { HistoryTab } from "../audit";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { money, MoneyText } from "../commerce/kit";
@@ -94,7 +95,7 @@ export function StaffProfileRoute({ coaches = false }: { coaches?: boolean }) {
   return (
     <RouteDrawer
       ariaLabel={coaches ? t("console.staff.profile.coach") : t("console.staff.profile.staff")}
-      prev={coaches ? "/coaches" : "/staff"}
+      prev={coaches ? "/people/coaches" : "/people/staff"}
       size="xl"
     >
       <StaffProfile coaches={coaches} staffId={(id ?? null) as Id<"staff"> | null} />
@@ -118,8 +119,9 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
   const { tenant } = useTenant();
   const row = staff.data?.find((r) => r.staff.id === staffId) ?? null;
   const photo = useFileDownloadUrl(row?.staff.photoFileId ?? null);
-  const base = `${coaches ? "/coaches" : "/staff"}/${staffId ?? ""}`;
+  const base = `${coaches ? "/people/coaches" : "/people/staff"}/${staffId ?? ""}`;
   const child = useChild(base);
+  const canEdit = useAllowed("branches", "edit");
   const navigate = useNavigate();
   const recordExpense = () =>
     void navigate(`/finance/expenses/new?payee=${encodeURIComponent(`staff:${staffId ?? ""}`)}`);
@@ -197,6 +199,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
   const tabs = ids.map((k) => all[k]).filter((x) => x.show);
 
   const actions: Person360Action[] = [
+    ...(canEdit ? [{ id: "edit", label: t("console.staff.edit.action"), icon: Pencil }] : []),
     ...(f.can.manageRecords
       ? [
           { id: "documents/new", label: t("console.staff.file.document.add"), icon: FileArrowUp },

@@ -1133,6 +1133,7 @@ export function buildRegisterFlow(
           },
           {
             name: "dateOfBirth",
+            help: fieldHelp("registerAthlete", "dateOfBirth"),
             label: t("console.athletes.field.dateOfBirth"),
             kind: "date",
             required: true,
@@ -1150,6 +1151,7 @@ export function buildRegisterFlow(
           },
           {
             name: "medicalNotes",
+            help: fieldHelp("registerAthlete", "medicalNotes"),
             label: t("console.athletes.field.medicalNotes"),
             kind: "textarea",
             description: t("console.athletes.register.medicalHint"),
@@ -1214,6 +1216,7 @@ export function buildRegisterFlow(
         fields: (d, v) => [
           {
             name: "branchScopeId",
+            help: fieldHelp("registerAthlete", "branch"),
             label: t("console.athletes.register.branch"),
             kind: "scope",
             wide: true,
@@ -1222,6 +1225,7 @@ export function buildRegisterFlow(
           },
           {
             name: "teamId",
+            help: fieldHelp("registerAthlete", "team"),
             label: t("console.athletes.register.team"),
             kind: "select",
             wide: true,
@@ -1281,6 +1285,7 @@ export function buildRegisterFlow(
         fields: (d, v) => [
           {
             name: "planId",
+            help: fieldHelp("registerAthlete", "membershipPlan"),
             label: t("console.athletes.register.membershipPlan"),
             kind: "select",
             wide: true,
@@ -1295,6 +1300,7 @@ export function buildRegisterFlow(
           },
           {
             name: "payer",
+            help: fieldHelp("registerAthlete", "payer"),
             label: t("console.athletes.field.paidBy"),
             kind: "select",
             required: true,

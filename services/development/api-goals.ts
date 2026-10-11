@@ -357,6 +357,12 @@ export const createGoal = api(
             const team = en ? ctx.teams.get(en.teamId) : undefined;
             const sportKey = en?.sportKey ?? "generic";
             const type = req.type as GoalType;
+            if (!["skill", "performance", "commitment", "milestone"].includes(type))
+              throw APIError.invalidArgument(
+                "type is skill | performance | commitment | milestone",
+              );
+            if (!req.target || typeof req.target !== "object")
+              throw APIError.invalidArgument("give the goal a target");
             const target = normalizeTarget(type, req.target as GoalTarget);
             // Baselines are the record as it is today: the card, or the latest result.
             if (type === "skill" && target.baseline === null && en && target.attribute) {

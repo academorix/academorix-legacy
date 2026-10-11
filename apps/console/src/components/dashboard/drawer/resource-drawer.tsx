@@ -5,14 +5,16 @@ import { useCan } from "@refinedev/core";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import { useT } from "@/lib/i18n";
 import { availableIn, type ModuleId } from "../nav";
 import { useOverlayLayer } from "./layer";
 
 /*
- * The anatomy every drawer and focus sheet shares:
+ * The anatomy every drawer and focus sheet shares (spec 056 §10):
  *
- *   header  — title, subtitle, meta chips, optional header actions, close
- *   body    — the only scrolling region
+ *   header     — back (stacked layers), title, context (subtitle + meta chips), actions, close
+ *   sub-header — `toolbar`: tabs / steps / filter, pinned under the header
+ *   body       — the only scrolling region
  *   footer  — sticky; secondaries, then ONE primary (the view's single volt action)
  *
  * The primary is permission-aware: give it `access` and `useCan` decides; without an
@@ -115,12 +117,13 @@ export function ResourceDrawer({
   footerStart,
   footerEnd,
   hideCancel,
-  cancelLabel = "Cancel",
+  cancelLabel,
   bodyClassName,
   toolbar,
   hero,
-  backLabel = "Back",
-  closeLabel = "Close",
+  backLabel,
+  closeLabel,
+  onBack,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -146,8 +149,12 @@ export function ResourceDrawer({
   hero?: ReactNode;
   backLabel?: string;
   closeLabel?: string;
+  /** Header back for in-drawer steps. A stacked layer gets a back (to the layer below) anyway. */
+  onBack?: () => void;
 }) {
   const layer = useOverlayLayer();
+  const t = useT();
+  const stacked = layer.depth > 1;
   const hasFooter = Boolean(primary || secondary?.length || footerStart || !hideCancel);
   if (hero)
     return (
@@ -157,11 +164,11 @@ export function ResourceDrawer({
           <div className="absolute inset-x-2 top-[max(0.5rem,env(safe-area-inset-top))] flex items-center justify-between">
             <Button
               isIconOnly
-              aria-label={backLabel}
+              aria-label={backLabel ?? t("console.drawer.back")}
               className="bg-background/70 backdrop-blur"
               size="sm"
               variant="ghost"
-              onPress={() => layer.requestClose()}
+              onPress={() => (onBack ? onBack() : layer.requestClose())}
             >
               <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
             </Button>
@@ -169,7 +176,7 @@ export function ResourceDrawer({
               {headerActions}
               <Button
                 isIconOnly
-                aria-label={closeLabel}
+                aria-label={closeLabel ?? t("console.drawer.close")}
                 className="bg-background/70 backdrop-blur"
                 size="sm"
                 variant="ghost"
@@ -196,7 +203,7 @@ export function ResourceDrawer({
             <div className="me-auto flex items-center gap-2">{footerStart}</div>
             {!hideCancel ? (
               <Button variant="tertiary" onPress={() => layer.requestClose()}>
-                {cancelLabel}
+                {cancelLabel ?? t("console.drawer.cancel")}
               </Button>
             ) : null}
             {secondary?.map((a, i) => (
@@ -210,6 +217,19 @@ export function ResourceDrawer({
   return (
     <>
       <Sheet.Header className="flex flex-row items-start gap-3 border-b border-separator pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+        {stacked || onBack ? (
+          // Back: the previous step, or the drawer below (asks first when this layer is dirty).
+          <Button
+            isIconOnly
+            aria-label={t("console.drawer.back")}
+            className="-ms-1.5 shrink-0"
+            size="sm"
+            variant="ghost"
+            onPress={() => (onBack ? onBack() : layer.requestClose())}
+          >
+            <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+          </Button>
+        ) : null}
         <div className="min-w-0 flex-1">
           <Sheet.Heading className="type-h3 truncate">{title}</Sheet.Heading>
           {subtitle ? <div className="type-small mt-0.5 text-muted">{subtitle}</div> : null}
@@ -220,7 +240,7 @@ export function ResourceDrawer({
         ) : null}
         <Button
           isIconOnly
-          aria-label="Close"
+          aria-label={t("console.drawer.close")}
           className="-me-1.5 shrink-0"
           size="sm"
           variant="ghost"
@@ -240,7 +260,7 @@ export function ResourceDrawer({
           <div className="me-auto flex items-center gap-2">{footerStart}</div>
           {!hideCancel ? (
             <Button variant="tertiary" onPress={() => layer.requestClose()}>
-              {cancelLabel}
+              {cancelLabel ?? t("console.drawer.cancel")}
             </Button>
           ) : null}
           {secondary?.map((a, i) => (

@@ -111,6 +111,7 @@ import type { PersonLinksApi } from "./person-links";
 import type { MessagingApi } from "./messaging";
 import type { DocumentsApi } from "./documents";
 import type { FilesApi } from "./files";
+import type { SearchApi } from "./search";
 import type { MedicalApi } from "./medical";
 import type { PlayerCardApi } from "./player-card";
 import type { SharesApi } from "./shares";
@@ -296,6 +297,7 @@ export interface AcademorixClient
     MessagingApi,
     DocumentsApi,
     FilesApi,
+    SearchApi,
     MedicalApi,
     PlayerCardApi,
     SharesApi,

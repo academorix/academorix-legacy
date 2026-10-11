@@ -338,6 +338,9 @@ export interface BulkResultWire {
 export interface FieldErrorWire {
   field: string;
   message: string;
+  /** Stable reason the console translates (`import.ageRange`); the message stays the English fallback. */
+  code?: string;
+  params?: Record<string, string>;
 }
 
 export interface ImportRowWire {

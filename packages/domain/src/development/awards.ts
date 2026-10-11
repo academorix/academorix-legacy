@@ -73,6 +73,7 @@ export function validateAwardTemplate(
 ): Record<string, string> {
   const errors: Record<string, string> = {};
   if (!t.name.trim()) errors.name = "Name the award";
+  if (!Object.hasOwn(AWARD_KIND_LABEL, t.kind)) errors.kind = "Pick an award type from the list";
   if ((t.kind === "belt_grading" || t.kind === "swim_level") && t.levels.length < 2)
     errors.levels = "List at least two levels, lowest first";
   if (new Set(t.levels.map((l) => l.trim().toLowerCase())).size !== t.levels.length)

@@ -13006,6 +13006,8 @@ export namespace people {
     export interface FieldErrorWire {
         field: string
         message: string
+        code?: string
+        params?: { [key: string]: string }
     }
 
     export interface GuardianDraftWire {
@@ -13434,6 +13436,32 @@ export namespace people {
         alert: string | null
     }
 
+    export type SearchHitKind = "athlete" | "guardian" | "team" | "document"
+
+    export interface SearchHitWire {
+        kind: SearchHitKind
+        /**
+         * The record to open: athlete id, guardian user id, team id or document id.
+         */
+        id: string
+
+        title: string
+        subtitle: string | null
+        /**
+         * The athlete a guardian / document belongs to (or the athlete itself), for deep links.
+         */
+        athleteId: string | null
+    }
+
+    export interface SearchRequest {
+        q: string
+        limit?: number
+    }
+
+    export interface SearchResponseWire {
+        items: SearchHitWire[]
+    }
+
     export interface SetConsentsRequest {
         idempotencyKey: string
         consents: { [key: string]: boolean }
@@ -13822,6 +13850,7 @@ export namespace people {
             this.requestTransfer = this.requestTransfer.bind(this)
             this.respondOffer = this.respondOffer.bind(this)
             this.runWaitlist = this.runWaitlist.bind(this)
+            this.search = this.search.bind(this)
             this.sendOffer = this.sendOffer.bind(this)
             this.setAthleteStatus = this.setAthleteStatus.bind(this)
             this.setConsents = this.setConsents.bind(this)
@@ -14791,6 +14820,21 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/people/waitlist/run`, JSON.stringify(body), {headers})
             return await resp.json() as WaitlistRunResultWire
+        }
+
+        /**
+         * `GET /people/search?q=` — up to `limit` (1–10, default 5) hits per kind. `athletes.view`.
+         */
+        public async search(params: SearchRequest): Promise<SearchResponseWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+                q:     params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/search`, undefined, {query})
+            return await resp.json() as SearchResponseWire
         }
 
         /**

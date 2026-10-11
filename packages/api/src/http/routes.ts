@@ -19,6 +19,7 @@ import { FINANCE_ROUTES } from "./routes-finance";
 import { COMPETITION_ROUTES } from "./routes-competition";
 import { MONEY_ROUTES } from "./routes-money";
 import { FILES_ROUTES } from "./routes-files";
+import { SEARCH_ROUTES } from "./routes-search";
 import { OPS_ROUTES } from "./routes-ops";
 import { OPS2_ROUTES } from "./routes-ops2";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
@@ -1158,6 +1159,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   // Operations (BE-2): notifications, safety, medical status, documents + files.
   ...OPS_ROUTES,
   ...FILES_ROUTES,
+  ...SEARCH_ROUTES,
   // Structure, staff + invites, rosters, registers, the coach's teams (BE-2, afternoon).
   ...STRUCTURE_ROUTES,
 

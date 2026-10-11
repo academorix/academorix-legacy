@@ -7,6 +7,8 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { useT } from "@/lib/i18n";
+
 import {
   GatedButton,
   ResourceDetail,
@@ -112,6 +114,7 @@ export function TeamsView() {
   });
   const [openId, setOpenId] = useState<string | null>(null);
   const navigate = useNavigate();
+  const t = useT();
   const selected = teams.rows?.find((r) => r.team.id === openId) ?? null;
 
   const rows = teams.rows ?? [];
@@ -211,6 +214,16 @@ export function TeamsView() {
         bulkActions={BULK}
         columns={columns}
         csvFilename="teams"
+        empty={{
+          title: t("console.empty.teams.title"),
+          description: t("console.empty.teams.body"),
+          illustration: "empty-schedule",
+          action: (
+            <Button size="sm" onPress={() => void navigate("/teams/new")}>
+              {t("console.empty.teams.action")}
+            </Button>
+          ),
+        }}
         filters={[
           {
             id: "sport",

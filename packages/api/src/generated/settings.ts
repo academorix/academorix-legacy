@@ -6,11 +6,16 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1ruubcb";
+export const SETTINGS_REGISTRY_FINGERPRINT = "tmizga";
 
 export type SettingKey =
+  | "appearance.density"
   | "appearance.digits"
   | "appearance.locale"
+  | "appearance.sidebar"
+  | "locale.dateFormat"
+  | "locale.timeFormat"
+  | "locale.timezone"
   | "marketing.approvalThreshold"
   | "marketing.consentText"
   | "marketing.consentTextVersion"
@@ -83,8 +88,13 @@ export type SettingKey =
   | "support.mailbox";
 
 export interface SettingValues {
+  "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
   "appearance.locale": "en" | "ar" | "ru";
+  "appearance.sidebar": "auto" | "expanded" | "collapsed";
+  "locale.dateFormat": "locale" | "dmy" | "mdy" | "ymd";
+  "locale.timeFormat": "locale" | "h12" | "h24";
+  "locale.timezone": string;
   "marketing.approvalThreshold": number;
   "marketing.consentText": unknown;
   "marketing.consentTextVersion": string;
@@ -187,6 +197,54 @@ export interface SettingFormMeta {
 }
 
 export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
+  "appearance.density": {
+    "key": "appearance.density",
+    "module": "identity",
+    "type": "enum",
+    "default": "comfortable",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.density",
+    "description": "setting.appearance.density.description",
+    "keywords": [
+      "compact",
+      "dense",
+      "spacing",
+      "rows"
+    ],
+    "page": "appearance",
+    "group": "layout",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "comfortable",
+        "i18n": "setting.option.density.comfortable"
+      },
+      {
+        "id": "compact",
+        "i18n": "setting.option.density.compact"
+      },
+      {
+        "id": "dense",
+        "i18n": "setting.option.density.dense"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "appearance.digits": {
     "key": "appearance.digits",
     "module": "identity",
@@ -267,6 +325,189 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.locale.ru"
       }
     ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.sidebar": {
+    "key": "appearance.sidebar",
+    "module": "identity",
+    "type": "enum",
+    "default": "auto",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.sidebar",
+    "description": "setting.appearance.sidebar.description",
+    "keywords": [
+      "navigation",
+      "menu",
+      "collapse"
+    ],
+    "page": "appearance",
+    "group": "layout",
+    "order": 2,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "auto",
+        "i18n": "setting.option.sidebar.auto"
+      },
+      {
+        "id": "expanded",
+        "i18n": "setting.option.sidebar.expanded"
+      },
+      {
+        "id": "collapsed",
+        "i18n": "setting.option.sidebar.collapsed"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "locale.dateFormat": {
+    "key": "locale.dateFormat",
+    "module": "identity",
+    "type": "enum",
+    "default": "locale",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.locale.dateFormat",
+    "description": "setting.locale.dateFormat.description",
+    "keywords": [
+      "date",
+      "day",
+      "month"
+    ],
+    "page": "appearance",
+    "group": "formats",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "locale",
+        "i18n": "setting.option.dateFormat.locale"
+      },
+      {
+        "id": "dmy",
+        "i18n": "setting.option.dateFormat.dmy"
+      },
+      {
+        "id": "mdy",
+        "i18n": "setting.option.dateFormat.mdy"
+      },
+      {
+        "id": "ymd",
+        "i18n": "setting.option.dateFormat.ymd"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "locale.timeFormat": {
+    "key": "locale.timeFormat",
+    "module": "identity",
+    "type": "enum",
+    "default": "locale",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.locale.timeFormat",
+    "description": "setting.locale.timeFormat.description",
+    "keywords": [
+      "time",
+      "clock",
+      "24-hour",
+      "12-hour"
+    ],
+    "page": "appearance",
+    "group": "formats",
+    "order": 2,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "locale",
+        "i18n": "setting.option.timeFormat.locale"
+      },
+      {
+        "id": "h12",
+        "i18n": "setting.option.timeFormat.h12"
+      },
+      {
+        "id": "h24",
+        "i18n": "setting.option.timeFormat.h24"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "locale.timezone": {
+    "key": "locale.timezone",
+    "module": "identity",
+    "type": "string",
+    "default": "academy",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.locale.timezone",
+    "description": "setting.locale.timezone.description",
+    "keywords": [
+      "timezone",
+      "time zone",
+      "clock"
+    ],
+    "page": "appearance",
+    "group": "formats",
+    "order": 3,
+    "control": "text",
+    "customPage": null,
+    "options": [],
     "min": null,
     "max": null,
     "unit": null,
@@ -2791,10 +3032,25 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     "id": "appearance",
     "groups": [
       {
+        "id": "formats",
+        "keys": [
+          "locale.dateFormat",
+          "locale.timeFormat",
+          "locale.timezone"
+        ]
+      },
+      {
         "id": "language",
         "keys": [
           "appearance.locale",
           "appearance.digits"
+        ]
+      },
+      {
+        "id": "layout",
+        "keys": [
+          "appearance.density",
+          "appearance.sidebar"
         ]
       }
     ]
@@ -2962,10 +3218,20 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "marketing.settings.frequencyCap",
   "marketing.settings.quietHours",
   "marketing.settings.timezone",
+  "setting.appearance.density",
+  "setting.appearance.density.description",
   "setting.appearance.digits",
   "setting.appearance.digits.description",
   "setting.appearance.locale",
   "setting.appearance.locale.description",
+  "setting.appearance.sidebar",
+  "setting.appearance.sidebar.description",
+  "setting.locale.dateFormat",
+  "setting.locale.dateFormat.description",
+  "setting.locale.timeFormat",
+  "setting.locale.timeFormat.description",
+  "setting.locale.timezone",
+  "setting.locale.timezone.description",
   "setting.modules.accessLog",
   "setting.modules.announcements",
   "setting.modules.athletes",
@@ -3014,6 +3280,13 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.teams",
   "setting.modules.trials",
   "setting.modules.wearables",
+  "setting.option.dateFormat.dmy",
+  "setting.option.dateFormat.locale",
+  "setting.option.dateFormat.mdy",
+  "setting.option.dateFormat.ymd",
+  "setting.option.density.comfortable",
+  "setting.option.density.compact",
+  "setting.option.density.dense",
   "setting.option.intercomRegion.au",
   "setting.option.intercomRegion.eu",
   "setting.option.intercomRegion.us",
@@ -3029,6 +3302,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.role.front_desk",
   "setting.option.role.medical",
   "setting.option.role.owner",
+  "setting.option.sidebar.auto",
+  "setting.option.sidebar.collapsed",
+  "setting.option.sidebar.expanded",
+  "setting.option.timeFormat.h12",
+  "setting.option.timeFormat.h24",
+  "setting.option.timeFormat.locale",
   "setting.platform.release.policy",
   "setting.platform.status",
   "setting.platform.status.message",

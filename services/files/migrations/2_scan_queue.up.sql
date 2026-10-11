@@ -1,7 +1,7 @@
 -- files: the virus-scan work queue (S.62). One row per object waiting for a verdict, from
--- `completeUpload` until a verdict lands (the local scanner, or GuardDuty's result through the
--- authenticated `/files/scan-results` webhook). The sweeper reads it across tenants to re-scan
--- (local) or to alert on an overdue verdict (GuardDuty), so it is global by design: ids and the
+-- `completeUpload` until a verdict lands (the local scanner, or GuardDuty's tag on the
+-- scan-staging copy, read by the sweeper). The sweeper reads it across tenants to re-scan
+-- or read the tag and to alert on an overdue verdict, so it is global by design: ids and the
 -- object key (<tenant uuid>/<file uuid>) only — no name, uploader or content. The file row (and
 -- every read of it) stays in the tenant-owned, RLS-forced `files` table.
 -- `files.status` gains `unscannable` (the scanner skipped the object, e.g. a password-protected

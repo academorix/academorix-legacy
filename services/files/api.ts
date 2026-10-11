@@ -18,8 +18,8 @@ import { enqueueScan } from "./scan";
  * records a pending row and returns a signed PUT URL (15 minutes). The client uploads straight
  * to the bucket, then calls `completeUpload`: the object must exist with the declared size; the
  * file moves to `scanning`, joins the scan queue and `file-uploaded` goes out. The scanner
- * (`scan.ts`: local EICAR check, or GuardDuty Malware Protection for S3 through its result
- * webhook) marks it `clean`, or quarantines it (`infected` / `unscannable`: object removed,
+ * (`scan.ts`: local EICAR check, or GuardDuty Malware Protection for S3 via a scan-staging
+ * copy) marks it `clean`, or quarantines it (`infected` / `unscannable`: object removed,
  * never downloadable). Downloads: a signed GET URL (5 minutes) for a clean file, to its uploader, the readers
  * its owning service granted, or staff with `documents.manage` for document files (`disputes.manage`
  * for dispute evidence, `cases.manage` for commerce case attachments, `expenses.view` for expense

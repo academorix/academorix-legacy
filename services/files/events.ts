@@ -3,7 +3,7 @@ import { Topic } from "encore.dev/pubsub";
 /**
  * `files.file-uploaded` v1 — an object landed in the bucket and needs scanning. The files
  * service's own scanner subscribes (`scan.ts`: the local scanner answers at once; with GuardDuty
- * the verdict arrives later through the scan-result webhook); an owner service may subscribe to
+ * the verdict arrives later, read from the scan-staging copy by the sweeper); an owner service may subscribe to
  * learn when an attachment is usable.
  */
 export interface FileUploadedV1 {

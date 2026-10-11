@@ -6,14 +6,14 @@ import log from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
 
-import { envConfig } from "../lib/env-config";
+import { envConfig, type EnvName } from "../lib/env-config";
 import { authAs } from "../lib/synthetic-auth";
-import { safeEqual } from "../lib/token-crypto";
 import { recordSystemAudit } from "./audit-publish";
 import { careFiles } from "./bucket";
 import { FileRow } from "./entities";
 import { fileQuarantined, fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
+import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
 
 /*
  * Virus scanning (S.62, docs/adr/0002-malware-scanning-guardduty.md).
@@ -24,25 +24,24 @@ import { getOrm } from "./orm";
  *
  *   local     (encore run / encore test) — reads the object and answers at once, deterministically:
  *             the EICAR test string anywhere in the bytes ⇒ infected, else clean.
- *   guardduty (staging / production) — AWS GuardDuty Malware Protection for S3 scans the object
- *             in the bucket Encore provisions (same account and region; nothing leaves AWS). Its
- *             EventBridge "Object Scan Result" event is forwarded by an API destination to
- *             `POST /files/scan-results`, authenticated with the shared secret
- *             `FilesScanWebhookSecret` in the `x-scan-webhook-secret` header. No S3 SDK: the
- *             tag GuardDuty also writes is not read (the no-storage-SDK rule).
+ *   guardduty (staging / production) — `care-files` is Encore-managed, so GuardDuty Malware
+ *             Protection for S3 can't attach to it. The object is copied to a scan-staging bucket
+ *             in our AWS account (eu-west-1, the app's region, 1-day expiry) that GuardDuty
+ *             protects; its `GuardDutyMalwareScanStatus` tag is the verdict, read by the sweeper,
+ *             then the copy is deleted. Credentials: `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey`.
  *
  * Verdicts: clean ⇒ downloadable. infected / unscannable ⇒ quarantined: the object is removed,
  * the file is never downloadable, the uploader and the academy's `audit.view` holders are
- * notified (`file-quarantined`) and the audit log records it. The sweeper (every 5 min) re-scans
- * queued files with the local provider (a lost message) and, with GuardDuty, alerts once
- * (log.error) for any file still waiting after OVERDUE_MINUTES.
+ * notified (`file-quarantined`) and the audit log records it. The sweeper (every minute) asks
+ * the provider again for every queued file and alerts once (log.error) for any file still
+ * waiting after OVERDUE_MINUTES.
  */
 
 export type Verdict = "clean" | "infected" | "unscannable";
 
 export interface ScanProvider {
   readonly name: "local" | "guardduty";
-  /** A verdict now, or null when it arrives later (GuardDuty → webhook). */
+  /** A verdict now, or null while it is pending (GuardDuty: submitted, tag not written yet). */
   scan(objectKey: string): Promise<Verdict | null>;
 }
 
@@ -63,14 +62,97 @@ export const localProvider: ScanProvider = {
   scan: async (key) => localVerdict(await careFiles.download(key)),
 };
 
-export const guardDutyProvider: ScanProvider = { name: "guardduty", scan: async () => null };
+/** Scan-staging buckets (non-secret; created by the owner, docs/OWNER-ACTIONS.md §5). */
+const SCAN_BUCKET: Record<EnvName, string> = {
+  local: "",
+  test: "",
+  staging: "academorix-scan-staging",
+  production: "academorix-scan-prod",
+};
+const SCAN_REGION = "eu-west-1";
+
+const scanKeyId = secret("ScanAwsAccessKeyId");
+const scanKeySecret = secret("ScanAwsSecretAccessKey");
+
+const read = (s: () => string) => {
+  try {
+    return s() || "";
+  } catch {
+    return "";
+  }
+};
+
+/** The scan-staging target, or null until the bucket and both secrets exist here. */
+export function scanTarget(env: EnvName = envConfig().name): S3Target | null {
+  const bucket = SCAN_BUCKET[env];
+  const accessKeyId = read(scanKeyId);
+  const secretAccessKey = read(scanKeySecret);
+  if (!bucket || !accessKeyId || !secretAccessKey) return null;
+  return { bucket, region: SCAN_REGION, accessKeyId, secretAccessKey };
+}
+
+export const NOT_CONFIGURED =
+  "virus scan not configured: set ScanAwsAccessKeyId and ScanAwsSecretAccessKey (encore secret set) and enable GuardDuty Malware Protection for S3 on the scan-staging bucket";
+
+export const GUARDDUTY_TAG = "GuardDutyMalwareScanStatus";
+
+/** GuardDuty's tag value → a verdict; null = no verdict (ACCESS_DENIED / FAILED / not yet). */
+export function tagVerdict(status: string | undefined): Verdict | null {
+  return status === "NO_THREATS_FOUND"
+    ? "clean"
+    : status === "THREATS_FOUND"
+      ? "infected"
+      : status === "UNSUPPORTED"
+        ? "unscannable"
+        : null;
+}
+
+/** The S3 calls GuardDuty scanning needs (injectable for tests). */
+export interface ScanStore {
+  tags(t: S3Target, key: string): Promise<Map<string, string> | null>;
+  put(t: S3Target, key: string, body: Buffer): Promise<void>;
+  remove(t: S3Target, key: string): Promise<void>;
+}
+
+const s3Store: ScanStore = {
+  tags: objectTags,
+  put: (t, key, body) => putObject(t, key, body, "application/octet-stream"),
+  remove: deleteObject,
+};
+
+/** GuardDuty through a scan-staging copy. */
+export function guardDutyProvider(
+  target: () => S3Target | null = () => scanTarget(),
+  store: ScanStore = s3Store,
+): ScanProvider {
+  return {
+    name: "guardduty",
+    async scan(key) {
+      const t = target();
+      if (!t) throw new Error(NOT_CONFIGURED);
+      const tags = await store.tags(t, key);
+      if (!tags) {
+        // Not submitted yet (or the 1-day expiry removed it): copy it for GuardDuty.
+        await store.put(t, key, await careFiles.download(key));
+        return null;
+      }
+      const status = tags.get(GUARDDUTY_TAG);
+      if (!status) return null;
+      // A verdict, or ACCESS_DENIED / FAILED: drop the copy (the next sweep submits it again).
+      await store.remove(t, key);
+      const verdict = tagVerdict(status);
+      if (!verdict) log.error("files: GuardDuty could not scan an upload", { status });
+      return verdict;
+    },
+  };
+}
 
 export function scanProvider(): ScanProvider {
   const env = envConfig().name;
-  return env === "local" || env === "test" ? localProvider : guardDutyProvider;
+  return env === "local" || env === "test" ? localProvider : guardDutyProvider();
 }
 
-/** Minutes a file may wait for a GuardDuty verdict before the sweeper alerts. */
+/** Minutes a file may wait for a verdict before the sweeper alerts. */
 export const OVERDUE_MINUTES = 15;
 
 // --- queue -------------------------------------------------------------------------------------------
@@ -174,7 +256,17 @@ export async function onFileUploaded(
   );
   if (!f || f.status !== "scanning") return;
   await enqueueScan(msg.tenantId, f.id, f.objectKey);
-  const verdict = await provider.scan(f.objectKey);
+  let verdict: Verdict | null;
+  try {
+    verdict = await provider.scan(f.objectKey);
+  } catch (e) {
+    // Stays queued, never a silent clean: the sweeper retries and alerts when overdue.
+    log.error("files: virus scan could not start", {
+      fileId: f.id,
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return;
+  }
   if (verdict) await applyVerdict(msg.tenantId, f.id, verdict, provider.name);
 }
 
@@ -182,134 +274,18 @@ export const _scan = new Subscription(fileUploaded, "files-virus-scan", {
   handler: (m) => onFileUploaded(m),
 });
 
-// --- GuardDuty result webhook --------------------------------------------------------------------
-
-const webhookSecret = secret("FilesScanWebhookSecret");
-
-function configuredSecret(): string | null {
-  try {
-    return webhookSecret() || null;
-  } catch {
-    return null;
-  }
-}
-
-const GUARDDUTY_RESULT = "GuardDuty Malware Protection Object Scan Result";
-const KEY_RE = /^([0-9a-f-]{36})\/([0-9a-f-]{36})$/;
-
-export type ResultOutcome =
-  | "applied"
-  | "ignored"
-  | "unknown_file"
-  | "scan_failed"
-  | "unauthorized"
-  | "not_configured";
-
-/**
- * One GuardDuty scan-result event (exported for tests: the configured secret is passed in).
- * NO_THREATS_FOUND ⇒ clean · THREATS_FOUND ⇒ infected · UNSUPPORTED ⇒ unscannable ·
- * ACCESS_DENIED / FAILED ⇒ left `scanning` (a configuration or transient failure — never a
- * silent clean); the sweeper's overdue alert surfaces it.
- */
-export async function acceptScanResult(
-  presented: string,
-  configured: string | null,
-  body: string,
-): Promise<{ status: number; outcome: ResultOutcome }> {
-  if (!configured) return { status: 503, outcome: "not_configured" };
-  if (!presented || !safeEqual(presented, configured))
-    return { status: 401, outcome: "unauthorized" };
-  let e: {
-    source?: string;
-    "detail-type"?: string;
-    detail?: {
-      s3ObjectDetails?: { objectKey?: string };
-      scanResultDetails?: { scanResultStatus?: string };
-    };
-  };
-  try {
-    e = JSON.parse(body);
-  } catch {
-    return { status: 400, outcome: "ignored" };
-  }
-  if (e.source !== "aws.guardduty" || e["detail-type"] !== GUARDDUTY_RESULT)
-    return { status: 200, outcome: "ignored" };
-  const key = e.detail?.s3ObjectDetails?.objectKey ?? "";
-  const m = KEY_RE.exec(key);
-  if (!m) return { status: 200, outcome: "ignored" };
-  const result = e.detail?.scanResultDetails?.scanResultStatus;
-  const verdict: Verdict | null =
-    result === "NO_THREATS_FOUND"
-      ? "clean"
-      : result === "THREATS_FOUND"
-        ? "infected"
-        : result === "UNSUPPORTED"
-          ? "unscannable"
-          : null;
-  if (!verdict) {
-    log.error("files: GuardDuty could not scan an upload", { objectKey: key, result });
-    return { status: 200, outcome: "scan_failed" };
-  }
-  const status = await applyVerdict(
-    toPublicId("tenant", m[1]!),
-    toPublicId("file", m[2]!),
-    verdict,
-    "guardduty",
-  );
-  return { status: 200, outcome: status ? "applied" : "unknown_file" };
-}
-
-async function readBody(req: AsyncIterable<Buffer | string>): Promise<string> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const c of req) {
-    const b = typeof c === "string" ? Buffer.from(c) : c;
-    size += b.length;
-    if (size > 64_000) throw new Error("payload too large");
-    chunks.push(b);
-  }
-  return Buffer.concat(chunks).toString("utf8");
-}
-
-/**
- * `POST /files/scan-results` — PUBLIC by necessity (EventBridge API destination → us);
- * authenticated by the shared secret header, compared in constant time. 503 until configured.
- */
-export const scanResult = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/files/scan-results", sensitive: true },
-  async (req, resp) => {
-    let r: { status: number; outcome: ResultOutcome };
-    try {
-      const h = req.headers["x-scan-webhook-secret"];
-      r = await acceptScanResult(
-        Array.isArray(h) ? (h[0] ?? "") : (h ?? ""),
-        configuredSecret(),
-        await readBody(req),
-      );
-    } catch (e) {
-      log.error("files: scan result intake failed", {
-        error: e instanceof Error ? e.message : "unknown",
-      });
-      r = { status: 500, outcome: "ignored" };
-    }
-    if (r.outcome === "not_configured")
-      log.error("files: scan result received but FilesScanWebhookSecret is not set");
-    resp.statusCode = r.status;
-    resp.setHeader("content-type", "application/json");
-    resp.end(JSON.stringify({ outcome: r.outcome }));
-  },
-);
-
 // --- sweeper -----------------------------------------------------------------------------------------
 
 /**
- * Re-check queued files older than a minute. Local: scan again (the message was lost). GuardDuty:
- * alert once per file waiting longer than OVERDUE_MINUTES, saying what to check.
+ * Ask the provider again for every queued file older than `minAgeMs` (local: a lost message;
+ * GuardDuty: read the tag, or submit the copy again). Alerts once per file waiting longer than
+ * OVERDUE_MINUTES, saying what to check.
  */
 export async function sweepScans(
   provider: ScanProvider = scanProvider(),
   now = new Date(),
-): Promise<{ rescanned: number; overdue: number }> {
+  minAgeMs = 30_000,
+): Promise<{ settled: number; overdue: number }> {
   const rows = await withGlobal(await getOrm(), (em) =>
     em.execute<
       {
@@ -321,23 +297,24 @@ export async function sweepScans(
       }[]
     >(
       "SELECT object_key, tenant_id::text, file_id::text, queued_at, alerted_at FROM scan_queue WHERE queued_at < ? ORDER BY queued_at LIMIT 500",
-      [new Date(now.getTime() - 60_000)],
+      [new Date(now.getTime() - minAgeMs)],
     ),
   );
-  let rescanned = 0;
+  let settled = 0;
   let overdue = 0;
   for (const r of rows) {
     const tenantId = toPublicId("tenant", r.tenant_id);
     const fileId = toPublicId("file", r.file_id);
+    let error = "";
     try {
       const verdict = await provider.scan(r.object_key);
       if (verdict) {
         await applyVerdict(tenantId, fileId, verdict, provider.name);
-        rescanned++;
+        settled++;
         continue;
       }
     } catch (e) {
-      log.warn("files: re-scan failed", { fileId, error: String(e) });
+      error = e instanceof Error ? e.message : "unknown";
     }
     const age = now.getTime() - new Date(r.queued_at).getTime();
     if (age < OVERDUE_MINUTES * 60_000 || r.alerted_at) continue;
@@ -346,24 +323,24 @@ export async function sweepScans(
       fileId,
       minutes: Math.round(age / 60_000),
       provider: provider.name,
+      error,
       check:
-        "GuardDuty Malware Protection for S3 is enabled on the care-files bucket, the EventBridge rule targets POST /files/scan-results, and FilesScanWebhookSecret matches the connection's header",
-      secretConfigured: configuredSecret() !== null,
+        "ScanAwsAccessKeyId / ScanAwsSecretAccessKey are set, GuardDuty Malware Protection for S3 protects the scan-staging bucket with object tagging on, and the IAM user may s3:PutObject / s3:GetObjectTagging / s3:DeleteObject on it",
     });
     await withGlobal(await getOrm(), (em) =>
       em.execute("UPDATE scan_queue SET alerted_at = ? WHERE object_key = ?", [now, r.object_key]),
     );
   }
-  return { rescanned, overdue };
+  return { settled, overdue };
 }
 
 export const scanSweep = api(
   { expose: false, method: "POST", path: "/internal/files/scan-sweep" },
-  async (): Promise<{ rescanned: number; overdue: number }> => sweepScans(),
+  async (): Promise<{ settled: number; overdue: number }> => sweepScans(),
 );
 
 export const _scanSweep = new CronJob("files-scan-sweep", {
-  title: "Re-check uploads waiting for a virus-scan verdict; alert when one is overdue",
-  every: "5m",
+  title: "Read virus-scan verdicts for queued uploads; alert when one is overdue",
+  every: "1m",
   endpoint: scanSweep,
 });

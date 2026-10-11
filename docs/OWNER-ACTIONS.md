@@ -143,8 +143,9 @@ PR and redeploys.
 
 ## 5. Virus scanning — needs you (L.12, decision 3)
 
-**Why:** every upload (including medical and safeguarding files) is marked `clean` unscanned
-(`services/files/api.ts` `scan()`).
+**Why:** the scanner is built (`services/files/scan.ts`, ADR 0002, branch `feat/files-malware-scan`)
+but has no AWS side yet: until steps 1–7 are done, staging / production uploads stay "checking for
+viruses" and can't be opened (fail closed — nothing is marked clean unscanned).
 
 **Important finding:** the bucket `care-files` is **Encore-managed** (Encore Cloud, euw1), not in
 an AWS account of ours, so GuardDuty cannot attach to it directly.
@@ -165,7 +166,11 @@ copy.
 5. **Service access:** *Create and use a new service role* — GuardDuty creates the IAM role that
    lets it read, tag and receive events from that bucket. Enable. Repeat for staging.
 6. IAM → Users → `academorix-files-scanner` (no console access) → inline policy limited to the
-   two buckets: `s3:PutObject`, `s3:GetObjectTagging`, `s3:DeleteObject`. Create an access key.
+   two buckets: `s3:ListBucket` on `arn:aws:s3:::academorix-scan-prod` and
+   `arn:aws:s3:::academorix-scan-staging` (so a missing copy answers 404, not 403), and
+   `s3:PutObject`, `s3:GetObjectTagging`, `s3:DeleteObject` on `arn:aws:s3:::academorix-scan-prod/*`
+   and `arn:aws:s3:::academorix-scan-staging/*`. Create an access key (one per environment is better:
+   a second user `academorix-files-scanner-staging` limited to the staging bucket).
 7. Set the names Claude will declare (values from step 6):
    `encore secret set --type production ScanAwsAccessKeyId`,
    `encore secret set --type production ScanAwsSecretAccessKey` (and `--env staging`).
@@ -173,8 +178,12 @@ copy.
 **Cost:** GuardDuty S3 malware protection is billed per GB scanned plus per object evaluated
 (see <https://aws.amazon.com/guardduty/pricing/>); at pilot volume (thousands of files, a few GB a
 month) expect a few US dollars a month. S3 cost is negligible with 1-day expiry.
-**Tell Claude:** "scan buckets ready" — Claude implements `scan()` (L.12) and tests with the EICAR
-string on staging.
+8. Check on staging: upload a file containing the EICAR test string (eicar.org) as a document in
+   the console → within about two minutes the row reads "Failed the virus scan and was removed" and
+   an "An upload was blocked" notification arrives; a normal PDF turns "Ready". If a file stays
+   "checking" for 15 minutes the logs show `virus-scan verdict overdue` with what to check.
+
+**Tell Claude:** "scan buckets ready" — Claude verifies the EICAR run on staging and closes L.12.
 
 ## 6. App Store Connect key, EAS, Firebase, push — needs you (L.15, L.24)
 

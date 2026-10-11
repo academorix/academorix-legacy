@@ -22,19 +22,26 @@ import { useI18n } from "@/lib/i18n";
 const MESSAGE_MIN = 10;
 const MESSAGE_MAX = 5000;
 
-export function ContactSupportForm({ onDone }: { onDone?: () => void }) {
+export function ContactSupportForm({
+  onDone,
+  initialCategory = null,
+}: {
+  onDone?: () => void;
+  /** Preselected category (Settings → Billing sends `billing`). */
+  initialCategory?: SupportTicketCategory | null;
+}) {
   const { t, format, locale } = useI18n();
   const { pathname } = useLocation();
   const track = useTrack();
   const send = useCreateSupportTicket();
 
-  const [category, setCategory] = useState<SupportTicketCategory | null>(null);
+  const [category, setCategory] = useState<SupportTicketCategory | null>(initialCategory);
   const [message, setMessage] = useState("");
   const [tried, setTried] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // A drafted ticket: closing the enclosing sheet (×, Back, Esc, backdrop) asks first.
-  const dirty = category !== null || message.trim().length > 0;
+  const dirty = category !== initialCategory || message.trim().length > 0;
   const setLayerDirty = useOptionalOverlayLayer()?.setDirty;
   useEffect(() => setLayerDirty?.(dirty), [dirty, setLayerDirty]);
   useEffect(() => () => setLayerDirty?.(false), [setLayerDirty]);
@@ -60,7 +67,7 @@ export function ContactSupportForm({ onDone }: { onDone?: () => void }) {
           track("help_ticket", { route: pathname, category });
           notify.success(t("support.ticket.sent", { id: ticket.id }));
           setMessage("");
-          setCategory(null);
+          setCategory(initialCategory);
           setTried(false);
           onDone?.();
         },

@@ -9,6 +9,7 @@ import { iam, tenancy } from "~encore/clients";
 import type { ActingFor, AuthData, AuthMethod, SecondFactor } from "../lib/auth-data";
 import { toIamGrants } from "../lib/grants";
 import { SESSION_ENDED } from "../lib/support-access";
+import { API_KEY_PREFIX, resolveApiKey, type ApiKeyAccess } from "./api-key-lookup";
 import { getAuth } from "./better-auth";
 import { impersonationContextCached, isOperatorCached } from "./impersonation";
 import { verifyAccessJwt } from "./jwks";
@@ -17,8 +18,8 @@ import { asSecondFactor } from "./second-factor";
 import { sessionMaxAgeHoursFor } from "./security-settings";
 
 /*
- * The one authHandler. A session cookie, a bearer session token or a JWKS-verified JWT
- * becomes AuthData. The tenant is the session's `activeTenantId` (or the JWT's claim) and is
+ * The one authHandler. A session cookie, a bearer session token, a JWKS-verified JWT or an
+ * academy API key (`Bearer amx_…`, identity/api-keys.ts) becomes AuthData. The tenant is the session's `activeTenantId` (or the JWT's claim) and is
  * re-checked against an active membership; grants come from iam (cached per user × tenant),
  * and whether the academy is read-only (trial ended, no plan) from tenancy.
  * The only client header read besides credentials is X-Scope-Path, kept only inside a grant.
@@ -41,12 +42,28 @@ interface Identified {
   impersonationId?: string | null;
   /** The second factor the session's sign-in completed (identity/second-factor.ts). */
   secondFactor?: SecondFactor | null;
+  /** An API key's access (read-only keys have every write refused). */
+  apiKeyAccess?: ApiKeyAccess;
 }
 
 const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
 async function identify(p: AuthParams): Promise<Identified | null> {
   const bearer = p.authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+  if (bearer?.startsWith(API_KEY_PREFIX)) {
+    const k = await resolveApiKey(bearer);
+    if (!k) return null;
+    // The key acts as its creator, pinned to its academy; no session, never an operator.
+    return {
+      method: "api_key",
+      userUuid: k.userUuid,
+      name: k.userName,
+      personID: null,
+      sessionID: null,
+      activeTenantId: toPublicId("tenant", k.tenantUuid),
+      apiKeyAccess: k.access,
+    };
+  }
   if (bearer && JWT.test(bearer)) {
     const claims = await verifyAccessJwt(bearer);
     if (!claims) return null;
@@ -101,13 +118,18 @@ export async function sessionTooOld(userUuid: string, createdAt: Date | string, 
 /** Build AuthData for a known user (also used by switch-tenant and the dev seed). */
 export async function authDataFor(id: Identified, scopeHeader: string | null): Promise<AuthData> {
   const userID = toPublicId("user", id.userUuid);
-  const { operator, actingFor, pinnedTenantId } = await supportAccessOf(userID, id.impersonationId);
+  const support = await supportAccessOf(userID, id.impersonationId);
+  const { actingFor, pinnedTenantId } = support;
+  const apiKey = id.method === "api_key";
+  const operator = apiKey ? false : support.operator;
   const wantedTenant = pinnedTenantId ?? id.activeTenantId;
   let tenantID: string | null = null;
   if (wantedTenant && tryFromPublicId("tenant", wantedTenant)) {
     const m = await membershipOf(userID, wantedTenant);
     tenantID = m ? wantedTenant : null;
   }
+  // A key whose creator is no longer an active member of its academy is dead.
+  if (apiKey && !tenantID) throw APIError.unauthenticated("invalid or missing credentials");
   const base = {
     userID,
     displayName: id.name,
@@ -119,6 +141,7 @@ export async function authDataFor(id: Identified, scopeHeader: string | null): P
     // Never inside an Impersonation Session: the operator's own sign-in is not the member's.
     secondFactor: actingFor ? null : (id.secondFactor ?? null),
     actingFor,
+    ...(id.apiKeyAccess ? { apiKeyAccess: id.apiKeyAccess } : {}),
   };
   if (!tenantID)
     return {

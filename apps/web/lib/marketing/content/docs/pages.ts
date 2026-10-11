@@ -498,16 +498,56 @@ const CAREERS: PageDoc = {
       eyebrow: "Careers",
       title: "Build for the touchline",
       titleMark: "touchline",
-      body: "We'll list open roles here. We care about craft, accessibility and getting the details right for families.",
+      body: "We care about craft, accessibility and getting the details right for families.",
       visual: "none",
       pattern: "track",
     },
     {
-      _type: "comingSoon",
+      _type: "cta",
       _key: "roles",
-      title: "No open roles listed yet",
-      body: "Roles will be published here with a clear description, location and salary range.",
-      links: [{ label: "About Academorix", href: "/about" }],
+      title: "Want to work with us?",
+      body: "Every role we open is posted here with its description, location and salary range. Until one fits, tell us about yourself through the contact page — we read every message.",
+      primary: { label: "Contact us", href: "/contact" },
+      secondary: { label: "About Academorix", href: "/about" },
+    },
+  ],
+};
+
+const DOWNLOAD: PageDoc = {
+  _type: "page",
+  _id: "page.download",
+  slug: "download",
+  path: "/download",
+  title: "Get the app",
+  seo: {
+    title: "Get the Academorix app",
+    description:
+      "The Academorix app for families, athletes and coaches on iPhone and Android. Join the beta through TestFlight or Google Play testing.",
+  },
+  sections: [
+    {
+      _type: "hero",
+      _key: "hero",
+      eyebrow: "Mobile app",
+      title: "Your academy in your pocket",
+      titleMark: "pocket",
+      body: "Schedules, attendance, progress and messages from your academy, on iPhone and Android. The app is free for families and athletes; your academy invites you.",
+      visual: "none",
+      pattern: "track",
+    },
+    {
+      _type: "appBeta",
+      _key: "beta",
+      anchor: "beta",
+      eyebrow: "Beta",
+      title: "Join the app beta",
+      titleMark: "beta",
+      body: "We're testing the app with our first academies. Join the beta and we'll email you an invitation: TestFlight on iPhone, Google Play testing on Android.",
+      points: [
+        "Free for families and athletes",
+        "Sign in with the account your academy invited you with",
+        "Tell us what works and what doesn't — we read every report",
+      ],
     },
   ],
 };
@@ -626,4 +666,5 @@ export const CORE_PAGES: PageDoc[] = [
   ABOUT,
   CAREERS,
   CONTACT,
+  DOWNLOAD,
 ];

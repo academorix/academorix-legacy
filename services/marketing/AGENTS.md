@@ -26,4 +26,5 @@
 | Audience filters                        | `audiences`, `campaigns.audience` | internal | ids and enums; a single send lists ≤ 10 user ids                    |
 | Automation content + enrolments (user id, state, due time) | `automations`, `automation_enrolments` | internal | user ids only; content is the academy's own words (allow-listed placeholders) |
 | Recipient first name, language, team    | —                       | pii      | read from people at send time to personalise, never stored                    |
+| Website form fallback (form kind, visitor name / email / answers, attempts) | `website_leads` | pii | global by design (no tenant, no RLS): written only by the public `submitWebsiteLead`, read only by the retry job; deleted once emailed to the team inbox, purged after 30 days; logs carry only kind + short ref |
 | Conversions (user id, campaign / send id, kind, source id, amount) | `campaign_conversions` | internal | signup (athlete id) or paid invoice (id + amount) within 14 days of a send, last touch; one row per source event; ids and amounts only, never names; shown only as counts in results |

@@ -26,6 +26,21 @@ export const CONSOLE_AVAILABLE = CONSOLE_ORIGIN !== undefined;
 export const CONSOLE_URL = CONSOLE_ORIGIN ?? "/demo";
 
 export const SITE_NAME = "Academorix";
+
+/** An https store listing URL from the build environment, else `undefined`. */
+function storeUrl(value: string | undefined): string | undefined {
+  return value && /^https:\/\/\S+$/.test(value) ? value : undefined;
+}
+
+/**
+ * The mobile app's store listings (`NEXT_PUBLIC_APP_STORE_URL`, `NEXT_PUBLIC_PLAY_STORE_URL`).
+ * Until a listing is set, its store button opens `/download`, where people join the beta.
+ */
+export const STORE_URLS = {
+  appStore: storeUrl(process.env.NEXT_PUBLIC_APP_STORE_URL),
+  googlePlay: storeUrl(process.env.NEXT_PUBLIC_PLAY_STORE_URL),
+} as const;
+export const DOWNLOAD_HREF = "/download";
 export const DEMO_HREF = "/demo";
 
 /** Public status page (Better Stack), on its own subdomain. `/resources/status` redirects here. */

@@ -70,6 +70,8 @@ one afresh.
 | `myMarketingConsent` / `setMyMarketingConsent` | GET / PUT | `/me/marketing-consent` | the caller (opt-in: recipients only) |
 | `unsubscribe`              | GET / POST | `/marketing/unsubscribe/:token`          | **public** — random token, hashed; GET only confirms |
 | `runDispatch` (cron `marketing-dispatch`, 1 min) | POST | `/internal/marketing/dispatch/run` | internal |
+| `submitWebsiteLead`        | POST   | `/public/marketing/website-leads`            | **public** — the landing's fallback when its form email fails: validated, 10 / 10 min per IP + 300 / h overall, honeypot, idempotent on `ref`; emailed to the team inbox via notifications |
+| `retryWebsiteLeads` (cron `marketing-website-leads-retry`, 5 min) | POST | `/internal/marketing/website-leads/retry` | internal — backoff 5 min → 6 h, 12 tries; row deleted once sent, purged after 30 days |
 
 Writes carry `Idempotency-Key` (24 h replay, `cache.ts`). Schedules are limited to 30 per academy
 per hour and test sends to 20 per member per hour; the dispatcher hands at most 300 pairs per

@@ -11215,6 +11215,8 @@ export namespace marketing {
         at: string
     }
 
+    export type LeadKind = "demo" | "waitlist" | "dpa" | "beta"
+
     export interface MyConsentInputWire {
         channel: string
         value: string
@@ -11376,6 +11378,34 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface WebsiteLeadField {
+        name: string
+        value: string
+    }
+
+    export interface WebsiteLeadRequest {
+        kind: LeadKind
+        /**
+         * The landing's reference for this submission; a repeated POST with it is a no-op.
+         */
+        ref: string
+
+        email: string
+        fields: WebsiteLeadField[]
+        /**
+         * Honeypot: humans never fill it. A filled one is accepted and dropped.
+         */
+        website?: string
+    }
+
+    export interface WebsiteLeadResponse {
+        ok: true
+        /**
+         * Whether the team inbox already has it (otherwise it is queued for retry).
+         */
+        delivered: boolean
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -11405,6 +11435,7 @@ export namespace marketing {
             this.scheduleCampaign = this.scheduleCampaign.bind(this)
             this.setAutomationStatus = this.setAutomationStatus.bind(this)
             this.setMyMarketingConsent = this.setMyMarketingConsent.bind(this)
+            this.submitWebsiteLead = this.submitWebsiteLead.bind(this)
             this.testSendCampaign = this.testSendCampaign.bind(this)
             this.unsubscribe = this.unsubscribe.bind(this)
             this.updateAudience = this.updateAudience.bind(this)
@@ -11806,6 +11837,17 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/me/marketing-consent`, JSON.stringify(body), {headers})
             return await resp.json() as MyConsentWire
+        }
+
+        /**
+         * `POST /public/marketing/website-leads` — PUBLIC (no sign-in by design): the landing's fallback
+         * when its own email delivery fails. Validated at the boundary, rate-limited per IP and overall,
+         * honeypot-guarded, idempotent on `ref`.
+         */
+        public async submitWebsiteLead(params: WebsiteLeadRequest): Promise<WebsiteLeadResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/public/marketing/website-leads`, JSON.stringify(params))
+            return await resp.json() as WebsiteLeadResponse
         }
 
         /**

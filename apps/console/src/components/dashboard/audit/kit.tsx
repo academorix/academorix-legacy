@@ -16,7 +16,6 @@ import { useT } from "@/lib/i18n";
 type Translate = ReturnType<typeof useT>;
 
 import { formatShortDate, formatTime } from "../format";
-import { ROLE_LABEL } from "../workspace/labels";
 
 /*
  * Shared audit presentation: labels, value formatting, the chain-verified badge and
@@ -37,8 +36,10 @@ export const auditRecordId = (e: Pick<AuditEventView, "target">): string | null 
 export const roleLabel = (t: Translate, role: string) =>
   role === "system"
     ? t("console.finance.audit.role.system")
-    : (ROLE_LABEL[role as keyof typeof ROLE_LABEL] ??
-      role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, " "));
+    : t.dynamic(
+        `console.shell.role.${role}`,
+        role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, " "),
+      );
 
 export const formatWhen = (iso: string) =>
   `${formatShortDate(iso.slice(0, 10))} · ${formatTime(iso)}`;

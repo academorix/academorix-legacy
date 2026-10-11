@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { beltSwatch, tierFrame } from "@academorix/brand/card-frames";
 import type { PictogramName } from "@academorix/brand/pictograms";
 import { PICTOGRAMS } from "@academorix/brand/pictograms";
@@ -172,6 +173,7 @@ function Rows({
 }
 
 function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
+  const t = useT();
   switch (card.layout) {
     case "rating":
       return (
@@ -230,7 +232,7 @@ function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
               </div>
             </div>
           ) : (
-            <div className="text-sm opacity-75">No times recorded yet</div>
+            <div className="text-sm opacity-75">{t("mobile.playerCard.card.noTimes")}</div>
           )}
           <Rows
             rows={card.events.map((e) => ({
@@ -263,17 +265,19 @@ function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
             ))}
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-lg font-bold">{p.belt ?? DASH} belt</span>
+            <span className="text-lg font-bold">
+              {t("console.playerCard.belt", { belt: p.belt ?? DASH })}
+            </span>
             <span className="text-xs tabular-nums opacity-75">
-              {p.stripes}/{p.maxStripes} stripes
+              {t("console.playerCard.stripes", { count: p.stripes, max: p.maxStripes })}
             </span>
           </div>
           <div className="text-sm font-semibold">
             {p.isTop
-              ? "Top belt"
+              ? t("console.playerCard.topBelt")
               : p.readyToGrade
-                ? `Ready to grade for ${p.next}`
-                : `Next: ${p.next ?? DASH}`}
+                ? t("console.playerCard.readyToGrade", { next: p.next ?? DASH })
+                : t("console.playerCard.nextBelt", { next: p.next ?? DASH })}
             {card.nextGrading ? ` · ${card.nextGrading}` : ""}
           </div>
           <Grid stats={card.techniques} />

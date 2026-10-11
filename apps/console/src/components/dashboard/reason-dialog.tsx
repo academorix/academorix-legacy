@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import {
   AlertDialog,
   Button,
@@ -23,8 +24,8 @@ export function ReasonDialog({
   body,
   confirmLabel,
   tone = "danger",
-  reasonLabel = "Reason",
-  reasonHint = "Recorded on the history.",
+  reasonLabel,
+  reasonHint,
   reasonRequired = true,
   extra,
   onConfirm,
@@ -42,6 +43,9 @@ export function ReasonDialog({
   /** Resolve to close; throw to keep the dialog open with the error shown. */
   onConfirm: (reason: string) => Promise<unknown>;
 }) {
+  const t = useT();
+  reasonLabel ??= t("console.reasonDialog.reason");
+  reasonHint ??= t("console.reasonDialog.hint");
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -93,7 +97,7 @@ export function ReasonDialog({
               <Label>{reasonLabel}</Label>
               <TextArea className="w-full" maxLength={500} rows={3} />
               <Description>{reasonHint}</Description>
-              <FieldError>Give a reason</FieldError>
+              <FieldError>{t("console.athletes.statusAction.reasonRequired")}</FieldError>
             </TextField>
             {error ? (
               <p className="type-small text-danger" role="alert">
@@ -103,7 +107,7 @@ export function ReasonDialog({
           </AlertDialog.Body>
           <AlertDialog.Footer>
             <Button className="min-h-11 sm:min-h-9" slot="close" variant="tertiary">
-              Cancel
+              {t("console.onb.banner.cancel")}
             </Button>
             <Button
               className="min-h-11 sm:min-h-9"

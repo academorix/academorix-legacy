@@ -56,7 +56,9 @@ export {
   KpiStripSkeleton as KpiGroupSkeleton,
 } from "@/components/dashboard/analytics/kpi-strip";
 export { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
-export { SummaryTable, type SummaryColumn } from "./summary-table";
+export { SummaryTable, type SummaryColumn, type SummaryTotal } from "./summary-table";
+export { ColumnCustomizer, type CustomizableColumn } from "./column-customizer";
+export { ResourceKpis, type KpiSpec } from "./resource-kpis";
 export { StoryProvider, useStories, type StoryTrigger } from "./story-host";
 export { StoryInfoButton } from "./story-info-button";
 // Record identity + Activity (spec 056 §14, §16): Copy ID / QR, the Activity timeline.

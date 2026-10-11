@@ -1,6 +1,6 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce, iam, notifications } from "~encore/clients";
+import { commerce, iam, identity, notifications } from "~encore/clients";
 
 import { makeWorld, type World } from "../commerce/test-world";
 import { authAs, grant, idem } from "../lib/testing";
@@ -263,6 +263,12 @@ describe("events → intents", () => {
 
 describe("announcements", () => {
   it("resolves the audience from grants and delivers to each recipient", async () => {
+    await identity.addMembership({
+      userId: W.family.userID,
+      tenantId: W.tenantId,
+      personas: ["family"],
+      requireVerified: false,
+    });
     await iam.createGrant(
       {
         idempotencyKey: idem(),

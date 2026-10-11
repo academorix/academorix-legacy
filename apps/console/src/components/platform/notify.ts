@@ -22,8 +22,15 @@ export interface NotifyOptions {
   timeout?: number;
 }
 
-type Translate = (key: string, fallback: string) => string;
+type Translate = (
+  key: string,
+  fallback: string,
+  values?: Record<string, string | number>,
+) => string;
 let translate: Translate = (_key, fallback) => fallback;
+
+/** UI text from plain (non-React) code: the catalog entry in the current language, else `fallback`. */
+export const uiText: Translate = (key, fallback, values) => translate(key, fallback, values);
 
 /** Called by NotifyBridge whenever the language changes. */
 export function setNotifyTranslator(t: Translate): void {

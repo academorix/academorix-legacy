@@ -604,8 +604,8 @@ Re-run on 2026-10-11 against `main` after PRs #35 (5xx), #36 (validation) and #3
 were merged: `tools/scripts/api-e2e.sh` (2276 tests, `encore run` + `POST /dev/seed`) reported
 **42** findings, down from 115. With this PR, the full scenario run (`playwright test --project=api api/scenarios
 api/isolation.spec.ts api/personas.spec.ts`, 424 tests) reported 4 findings. Three were fixed
-and confirmed by re-running the development, notifications and scheduling specs. The one left
-is the iam row below, a follow-up. Every row below was then fixed in the server, fixed in the probe
+and confirmed by re-running the development, notifications and scheduling specs. The fourth,
+the iam row below, was fixed by its follow-up lane (50afec14). Every row below was then fixed in the server, fixed in the probe
 (the server answer was right and the probe's expectation or fixture was wrong), or is correct
 as-is with the reason. "This PR" = branch `fix/api-findings-rest`. The triage table that PR #36
 left here is replaced by this one. Nothing was fixed by loosening a check.
@@ -680,7 +680,7 @@ left here is replaced by this one. Nothing was fixed by loosening a check.
 | development | award template with the `volt` accent accepted | Fixed: gold, silver, bronze or navy | this PR, `packages/domain/src/development/awards.ts` |
 | finance | expense with a receipt → 404 "file not found" (2) | Probe: it invented a file id; the receipt is now a real clean `expense_receipt` upload by the submitter | this PR, `finance.spec.ts` |
 | frontdesk | declining a leave request without a note succeeds | Correct as-is: leave requests have `noteRequiredToReject: false` (`services/front-desk/approvals.ts`); the probe follows the row's flag | this PR, `front-desk.spec.ts` |
-| iam | `POST /iam/grants` to a user who is not a member → 200 | Open, not fixed here: the grant is inert (the tenant comes from an identity membership, which `switchTenant` checks), so nothing is exposed. Refusing it needs an `identity.memberCheck` call in `createGrant` and new fixtures in about ten test files that grant to synthetic users. Follow-up task | follow-up |
+| iam | `POST /iam/grants` to a user who is not a member → 200 | Fixed: `createGrant` calls `identity.memberCheck` before writing and answers 404 "user not found" (no existence leak); test in `services/iam/grants.test.ts` | 50afec14 (follow-up lane) |
 | marketing | approve replay → 409; schedule over the threshold → 412 "No one … has opted in" | Probe: the file's tests share the seeded guardians' consent and the approval threshold, and ran side by side, so one test's opt-out cleanup landed inside another's send. The file now runs in one worker, in order | this PR, `marketing.spec.ts` |
 | notifications | announcement to an unknown persona, or with no channel at all; preference for an unknown channel | Fixed: 400 | this PR, `notifications/api.ts` (+ test) |
 | reports | custom period that ends before it starts | Fixed: real dates, `from` ≤ `to` | this PR, `reports/engine.ts` |

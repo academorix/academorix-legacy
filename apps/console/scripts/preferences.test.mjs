@@ -6,7 +6,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { configureFormats, formatDate, formatTime } from "../src/components/dashboard/datetime.ts";
+import {
+  configureFormats,
+  formatBps,
+  formatDate,
+  formatNumber,
+  formatTime,
+  setFormatLocale,
+} from "../src/components/dashboard/datetime.ts";
 import {
   DEFAULT_PREFERENCES,
   PREFERENCE_KEYS,
@@ -58,4 +65,23 @@ test("time format and zone apply to timestamps", () => {
   configureFormats({ dateFormat: "locale", timeFormat: "h12", timezone: "Asia/Dubai" });
   assert.match(formatTime("2026-10-08T10:30:00Z"), /^0?2:30\s?PM$/);
   configureFormats({ dateFormat: "locale", timeFormat: "locale", timezone: "academy" });
+});
+
+test("numbers, percentages and dates follow the UI locale, not English", () => {
+  try {
+    setFormatLocale("en");
+    assert.equal(formatNumber(1234.5), "1,234.5");
+    assert.equal(formatBps(1250), "12.5%");
+    configureFormats({ dateFormat: "locale", timeFormat: "locale", timezone: "academy" });
+    assert.equal(formatDate("2026-12-31"), "Dec 31, 2026");
+    setFormatLocale("de");
+    assert.equal(formatNumber(1234.5), "1.234,5");
+    assert.match(formatBps(1250), /^12,5\s%$/);
+    assert.equal(formatDate("2026-12-31"), "31. Dez. 2026");
+    // Arabic-Indic digits when the digits preference says so (the tag carries `-u-nu-arab`).
+    setFormatLocale("ar-u-nu-arab");
+    assert.equal(formatNumber(1234), "١٬٢٣٤");
+  } finally {
+    setFormatLocale("en");
+  }
 });

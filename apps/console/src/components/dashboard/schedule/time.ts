@@ -11,6 +11,7 @@ import {
   type MovePreview,
   type ScheduleSlot,
 } from "@academorix/domain";
+import { formatInZone } from "../datetime";
 import { type CalendarDate, CalendarDateTime } from "@internationalized/date";
 
 /*
@@ -102,30 +103,11 @@ export { detectConflicts };
 export const minutesBetween = (a: string, b: string) =>
   Math.round((Date.parse(b) - Date.parse(a)) / 60_000);
 
-const timeFmt = new Map<string, Intl.DateTimeFormat>();
-/** "17:00" in the academy zone, for the viewer's locale. */
-export function formatClock(iso: string, timeZone: string): string {
-  let f = timeFmt.get(timeZone);
-  if (!f) {
-    f = new Intl.DateTimeFormat(undefined, { timeZone, hour: "numeric", minute: "2-digit" });
-    timeFmt.set(timeZone, f);
-  }
-  return f.format(new Date(iso));
-}
+/** "17:00" in the academy zone, in the UI locale. */
+export const formatClock = (iso: string, timeZone: string): string =>
+  formatInZone(iso, timeZone, { hour: "numeric", minute: "2-digit" });
 export const formatClockRange = (a: string, b: string, tz: string) =>
   `${formatClock(a, tz)} – ${formatClock(b, tz)}`;
 
-const dayFmt = new Map<string, Intl.DateTimeFormat>();
-export function formatDay(iso: string, timeZone: string): string {
-  let f = dayFmt.get(timeZone);
-  if (!f) {
-    f = new Intl.DateTimeFormat(undefined, {
-      timeZone,
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-    });
-    dayFmt.set(timeZone, f);
-  }
-  return f.format(new Date(iso));
-}
+export const formatDay = (iso: string, timeZone: string): string =>
+  formatInZone(iso, timeZone, { weekday: "short", day: "numeric", month: "short" });

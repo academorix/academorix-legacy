@@ -62,6 +62,11 @@ export interface EnvConfig {
    * `StripeSecretKey`, is a secret() and never appears in this file.
    */
   readonly stripePublishableKey: string;
+  /**
+   * The host an academy's custom domain points its CNAME at (Settings → Domains, TASKLIST 3.6:
+   * workspaces live under the console's host, custom domains land on the same edge).
+   */
+  readonly customDomainTarget: string;
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -73,7 +78,7 @@ export interface EnvConfig {
  */
 const GOOGLE_SIGN_IN_CLIENT_ID = {
   staging: "689451457252-jhves0lc8uu512jfdtf73n1lck1iq1ul.apps.googleusercontent.com",
-  production: "",
+  production: "79045770069-i5h8e6vvmjcogr8rfaumaas7mumhpcqr.apps.googleusercontent.com",
 } as const;
 /** Microsoft sign-in client id (public). Pair: secret `MicrosoftClientSecret`. */
 const MICROSOFT_SIGN_IN_CLIENT_ID = "";
@@ -120,11 +125,19 @@ const PUBLIC_API_ORIGIN = {
 const STRIPE_PUBLISHABLE_KEY = {
   staging:
     "pk_test_51ULBRTDmTrZ35Pgoc0WgsJJcc71Izv284w02WG9smbm6Fc16f1v8iay88qDgyx7KnxGb0cEjqEg1u9CJYHO7qo6B00L3aNbJZQ",
-  production: "pk_live_51ULBRTDmTrZ35PgoichSV4gSxKY7DI0VfLPg7ePaEqBnIsb9B76qtTWoXOTXSGWqaRfqkHyZfBT4MMMChYBv2amK009jkdJ9sS",
+  production:
+    "pk_live_51ULBRTDmTrZ35PgoichSV4gSxKY7DI0VfLPg7ePaEqBnIsb9B76qtTWoXOTXSGWqaRfqkHyZfBT4MMMChYBv2amK009jkdJ9sS",
 } as const;
 
 /** Residency decision pending: the registry stays off everywhere (tests enable it themselves). */
 const PERSON_REGISTRY_ENABLED = false;
+
+/** CNAME target of academy custom domains, per environment (Settings → Domains). */
+const CUSTOM_DOMAIN_TARGET = {
+  local: "domains.console.academorix.test",
+  staging: "domains.staging.console.academorix.com",
+  production: "domains.console.academorix.com",
+} as const;
 
 const ORIGINS = {
   local: { consoleUrl: "http://localhost:3200", siteUrl: "http://localhost:3000" },
@@ -194,6 +207,7 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
     stripePublishableKey: sandbox
       ? ""
       : STRIPE_PUBLISHABLE_KEY[name === "production" ? "production" : "staging"],
+    customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],
   };
 }
 

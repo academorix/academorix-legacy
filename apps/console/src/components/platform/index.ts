@@ -3,7 +3,7 @@
  * `@/components/platform`; a primitive moves to a package only when a second app needs it.
  */
 export { CommandCenter, type CommandCenterProps } from "./command-center/command-center";
-export { OPEN_HELP_EVENT } from "./events";
+export { OPEN_HELP_EVENT, OPEN_PALETTE_EVENT } from "./events";
 export { rememberRecent, readRecents } from "./command-center/recents";
 export {
   commandManifest,
@@ -40,6 +40,7 @@ export {
   type StatusDimension,
   type StatusTone,
 } from "./status";
+export { CopyValue } from "./copy-value";
 export { ActivityTimeline, type ActivityEntry } from "./activity-timeline";
 export { EmptyState } from "./empty-state";
 export { ToolbarToggle } from "./toolbar-toggle";
@@ -54,6 +55,8 @@ export {
 } from "@/components/dashboard/analytics/kpi-strip";
 export { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
 export { SummaryTable, type SummaryColumn } from "./summary-table";
+export { StoryProvider, useStories, type StoryTrigger } from "./story-host";
+export { StoryInfoButton } from "./story-info-button";
 // Record identity + Activity (spec 056 §14, §16): Copy ID / QR, the Activity timeline.
 export { ActivityPanel } from "./records/activity-panel";
 export { DisplayId } from "./records/display-id";

@@ -253,6 +253,11 @@ export const ID_PREFIX = {
   activityComment: "acm",
   /** Record identity (spec 056 §16): a revocable QR token for a record (never the id itself). */
   recordQr: "rqr",
+  // --- settings (BL 3.1) ---
+  /** Identity: an academy API key (the secret is shown once; only its hash is stored). */
+  apiKey: "apk",
+  /** Tenancy: a custom domain an academy points at its site / console. */
+  customDomain: "cdo",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

@@ -1,4 +1,5 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
+import { EMPTY_TOURS, validateToursValue } from "@academorix/domain";
 import { checkAcademySecurityValues } from "@academorix/identity";
 import { defineSettings } from "@academorix/settings";
 
@@ -166,8 +167,7 @@ export default defineSettings("identity", {
     },
     surfaces: ["console", "mobile"],
   },
-  // Console preferences (preferences-model.ts) — declared here so the generated metadata and
-  // the Registry agree (they had been in the generated file only).
+  // A person's console preferences (spec 051 D4): their own, across devices.
   "appearance.density": {
     type: "enum",
     default: "comfortable",
@@ -266,6 +266,17 @@ export default defineSettings("identity", {
     default: "academy",
     scopes: ["user"],
     permission: {},
+    // "academy" (the academy's own zone) or an IANA zone the runtime knows.
+    validate: (v) => {
+      if (v === "academy") return null;
+      try {
+        return Intl.DateTimeFormat("en", { timeZone: String(v) }).resolvedOptions().timeZone
+          ? null
+          : "must be a time zone such as Asia/Dubai";
+      } catch {
+        return "must be a time zone such as Asia/Dubai";
+      }
+    },
     sensitivity: "public",
     i18n: {
       label: "setting.locale.timezone",
@@ -275,6 +286,37 @@ export default defineSettings("identity", {
     page: "appearance",
     group: "formats",
     order: 3,
+    surfaces: ["console", "mobile"],
+  },
+  "tours.autoplay": {
+    type: "boolean",
+    default: true,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.tours.autoplay",
+      description: "setting.tours.autoplay.description",
+    },
+    keywords: ["tour", "walkthrough", "onboarding", "intro"],
+    page: "appearance",
+    group: "tours",
+    order: 1,
+    surfaces: ["console", "mobile"],
+  },
+  // Spec 053: which stories this person has seen — coded ids only, written by the player.
+  "tours.seen": {
+    type: "json",
+    default: EMPTY_TOURS,
+    scopes: ["user"],
+    permission: {},
+    validate: validateToursValue,
+    sensitivity: "public",
+    i18n: { label: "setting.tours.seen" },
+    page: "appearance",
+    group: "tours",
+    order: 2,
+    ui: { customPage: "tours" },
     surfaces: ["console", "mobile"],
   },
 });

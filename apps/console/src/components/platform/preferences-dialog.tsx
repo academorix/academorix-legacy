@@ -1,12 +1,18 @@
+import { useFlag } from "@academorix/api/react";
+import { useTrack } from "@academorix/analytics/react";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import { Palette } from "@gravity-ui/icons";
-import { Button, Description, Label, Modal } from "@heroui/react";
+import { Button, Description, Label, Modal, Switch } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { AppearanceDialog } from "@/components/appearance/appearance-editor";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
 import { SHOW_QA_LOCALES, useDigitsPreference, useI18n } from "@/lib/i18n";
+import { useConsoleTours } from "@/walkthroughs/use-console-tours";
+
+import { notify } from "./notify";
 
 import {
   usePreferences,
@@ -55,6 +61,10 @@ export function PreferencesDialog({
   const { digits, setDigits } = useDigitsPreference();
   const { prefs, setPreference } = usePreferences();
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const toursOn = useFlag("walkthroughs");
+  const tours = useConsoleTours();
+  const track = useTrack();
+  const [resetOpen, setResetOpen] = useState(false);
   const opt = (key: string, fallback: string) => t.dynamic(key, fallback);
   const zoneOptions = useMemo(
     () => [
@@ -68,6 +78,19 @@ export function PreferencesDialog({
   return (
     <>
       <AppearanceDialog isOpen={appearanceOpen} onOpenChange={setAppearanceOpen} />
+      <SupportConfirmDialog
+        confirmLabel={t("tours.reset.confirm")}
+        isOpen={resetOpen}
+        title={t("tours.reset.title")}
+        tone="accent"
+        body={t("tours.reset.body")}
+        onConfirm={async () => {
+          await tours.resetAll();
+          track("tours_reset", { surface: "console", scope: "all" });
+          notify.success(t("tours.reset.done"));
+        }}
+        onOpenChange={setResetOpen}
+      />
       <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
         <Modal.Container size="md">
           <Modal.Dialog data-testid="preferences-dialog">
@@ -175,6 +198,32 @@ export function PreferencesDialog({
                   onChange={(id) => setPreference("timezone", id ?? "academy")}
                 />
               </Row>
+              {toursOn ? (
+                <>
+                  <Row hint={t("tours.prefs.autoplay.hint")} label={t("tours.prefs.autoplay")}>
+                    <Switch
+                      aria-label={t("tours.prefs.autoplay")}
+                      isSelected={tours.autoplay}
+                      onChange={(on) =>
+                        void tours.setAutoplay(on).then(
+                          () =>
+                            track("tours_autoplay_changed", { surface: "console", enabled: on }),
+                          (e: unknown) => notify.apiError(e),
+                        )
+                      }
+                    >
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                    </Switch>
+                  </Row>
+                  <Row hint={t("tours.prefs.replay.hint")} label={t("tours.prefs.title")}>
+                    <Button size="sm" variant="secondary" onPress={() => setResetOpen(true)}>
+                      {t("tours.prefs.replay")}
+                    </Button>
+                  </Row>
+                </>
+              ) : null}
             </Modal.Body>
             <Modal.Footer>
               <Button slot="close" variant="primary">

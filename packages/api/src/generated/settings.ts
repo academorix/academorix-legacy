@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "tmizga";
+export const SETTINGS_REGISTRY_FINGERPRINT = "l5ozm7";
 
 export type SettingKey =
   | "appearance.density"
@@ -85,7 +85,10 @@ export type SettingKey =
   | "support.helpCentre.url"
   | "support.intercom.appId"
   | "support.intercom.region"
-  | "support.mailbox";
+  | "support.mailbox"
+  | "tours.autoplay"
+  | "tours.seen"
+  | "units.system";
 
 export interface SettingValues {
   "appearance.density": "comfortable" | "compact" | "dense";
@@ -165,6 +168,9 @@ export interface SettingValues {
   "support.intercom.appId": string;
   "support.intercom.region": "us" | "eu" | "au";
   "support.mailbox": string;
+  "tours.autoplay": boolean;
+  "tours.seen": unknown;
+  "units.system": "metric" | "imperial";
 }
 
 export type SettingValue<K extends SettingKey> = SettingValues[K];
@@ -3024,6 +3030,121 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": true
+  },
+  "tours.autoplay": {
+    "key": "tours.autoplay",
+    "module": "identity",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tours.autoplay",
+    "description": "setting.tours.autoplay.description",
+    "keywords": [
+      "tour",
+      "walkthrough",
+      "onboarding",
+      "intro"
+    ],
+    "page": "appearance",
+    "group": "tours",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "tours.seen": {
+    "key": "tours.seen",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "seen": {}
+    },
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tours.seen",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "tours",
+    "order": 2,
+    "control": "custom",
+    "customPage": "tours",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "units.system": {
+    "key": "units.system",
+    "module": "tenancy",
+    "type": "enum",
+    "default": "metric",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.units.system",
+    "description": "setting.units.system.description",
+    "keywords": [
+      "units",
+      "metric",
+      "imperial",
+      "km",
+      "miles"
+    ],
+    "page": "general",
+    "group": "units",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "metric",
+        "i18n": "setting.option.units.metric"
+      },
+      {
+        "id": "imperial",
+        "i18n": "setting.option.units.imperial"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   }
 };
 
@@ -3051,6 +3172,24 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "appearance.density",
           "appearance.sidebar"
+        ]
+      },
+      {
+        "id": "tours",
+        "keys": [
+          "tours.autoplay",
+          "tours.seen"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "general",
+    "groups": [
+      {
+        "id": "units",
+        "keys": [
+          "units.system"
         ]
       }
     ]
@@ -3308,6 +3447,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.timeFormat.h12",
   "setting.option.timeFormat.h24",
   "setting.option.timeFormat.locale",
+  "setting.option.units.imperial",
+  "setting.option.units.metric",
   "setting.platform.release.policy",
   "setting.platform.status",
   "setting.platform.status.message",
@@ -3329,6 +3470,11 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.support.intercom.appId.description",
   "setting.support.intercom.region",
   "setting.support.mailbox",
+  "setting.tours.autoplay",
+  "setting.tours.autoplay.description",
+  "setting.tours.seen",
   "setting.unit.days",
-  "setting.unit.hours"
+  "setting.unit.hours",
+  "setting.units.system",
+  "setting.units.system.description"
 ];

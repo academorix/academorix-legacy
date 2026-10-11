@@ -17,7 +17,7 @@ import { formatDate, formatShortDate, formatTime } from "../format";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { ConnectionChip, EptsChip } from "./chips";
 import { ACTIVITY_LABEL, WearableSessionDrawer } from "./session-drawer";
-import { formatDistance, formatSpeed } from "./units";
+import { useUnitFormat } from "./use-units";
 
 /*
  * The athlete profile's "Footbar" tab: connection status, season and 6-week totals, the
@@ -43,6 +43,7 @@ function totals(rows: readonly WearableSessionRow[]) {
 }
 
 export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const { formatDistance, formatSpeed } = useUnitFormat();
   const t = useT();
   const status = useFootbarStatus(athleteId);
   const sessions = useWearableSessions({ athleteId });

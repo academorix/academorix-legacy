@@ -76,7 +76,6 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
   const params = useParams();
   const page = fixedPage ?? params.page ?? "";
   const { t } = useI18n();
-  const { hash } = useLocation();
   const scopes = useSettingsScopes();
   const options = useMemo(
     () => (scopes.data ?? []).filter((o) => pageGroups(page, kindOf(o.selector)).length > 0),
@@ -84,20 +83,6 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
   );
   const [scope, setScope] = useFrameworkScope(options);
   const labels = useScopeLabels(scopes.data ?? []);
-  const set = useEffectiveSettings(scope);
-  const groups = scope ? pageGroups(page, kindOf(scope)) : [];
-  const byKey = useMemo(
-    () => new Map((set.data?.entries ?? []).map((e) => [e.key as string, e])),
-    [set.data],
-  );
-
-  // Deep link from the settings search: /settings/<page>#setting-<key>.
-  useEffect(() => {
-    if (!hash.startsWith("#setting-") || !set.data) return;
-    const el = document.getElementById(hash.slice(1));
-    el?.scrollIntoView({ block: "center" });
-    el?.focus();
-  }, [hash, set.data]);
 
   const title = t.dynamic(`settingPage.${page}`, page);
   return (
@@ -120,34 +105,70 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
       }
       title={title}
     >
-      {scopes.isError || set.isError ? (
+      {scopes.isError ? (
         <p className="type-small text-danger">{t("settings.fw.loadError")}</p>
-      ) : !scopes.data || (scope && !set.data) ? (
+      ) : !scopes.data ? (
         <RowsSkeleton label={title} rows={4} />
-      ) : !groups.length ? (
+      ) : !scope ? (
         <p className="type-small text-muted">{t("settings.fw.empty")}</p>
       ) : (
-        groups.map((g) => (
-          <SettingsCard key={g.id} title={t.dynamic(`settingGroup.${g.id}`, g.id)}>
-            <div className="divide-y divide-separator">
-              {g.keys.map((meta) => {
-                const entry = byKey.get(meta.key);
-                if (!entry || (meta.operatorOnly && !entry.editable)) return null;
-                return (
-                  <SettingField
-                    key={`${scope}:${meta.key}:${set.data?.version ?? 0}`}
-                    entry={entry}
-                    meta={meta}
-                    scope={scope!}
-                    scopes={scopes.data ?? []}
-                    sourceLabel={labels.sourceLabel}
-                  />
-                );
-              })}
-            </div>
-          </SettingsCard>
-        ))
+        <FrameworkCards page={page} scope={scope} />
       )}
     </SettingsPage>
+  );
+}
+
+/**
+ * One framework page's groups at one scope, as settings cards. The framework page renders it
+ * under its scope switcher; a coded page embeds it for its own keys (General → Units).
+ */
+export function FrameworkCards({ page, scope }: { page: string; scope: SettingsScopeSelector }) {
+  const { t } = useI18n();
+  const { hash } = useLocation();
+  const scopes = useSettingsScopes();
+  const labels = useScopeLabels(scopes.data ?? []);
+  const set = useEffectiveSettings(scope);
+  const groups = pageGroups(page, kindOf(scope));
+  const byKey = useMemo(
+    () => new Map((set.data?.entries ?? []).map((e) => [e.key as string, e])),
+    [set.data],
+  );
+
+  // Deep link from the settings search: /settings/<page>#setting-<key>.
+  useEffect(() => {
+    if (!hash.startsWith("#setting-") || !set.data) return;
+    const el = document.getElementById(hash.slice(1));
+    el?.scrollIntoView({ block: "center" });
+    el?.focus();
+  }, [hash, set.data]);
+
+  if (scopes.isError || set.isError)
+    return <p className="type-small text-danger">{t("settings.fw.loadError")}</p>;
+  if (!scopes.data || !set.data)
+    return <RowsSkeleton label={t.dynamic(`settingPage.${page}`, page)} rows={2} />;
+  if (!groups.length) return <p className="type-small text-muted">{t("settings.fw.empty")}</p>;
+  return (
+    <>
+      {groups.map((g) => (
+        <SettingsCard key={g.id} title={t.dynamic(`settingGroup.${g.id}`, g.id)}>
+          <div className="divide-y divide-separator">
+            {g.keys.map((meta) => {
+              const entry = byKey.get(meta.key);
+              if (!entry || (meta.operatorOnly && !entry.editable)) return null;
+              return (
+                <SettingField
+                  key={`${scope}:${meta.key}:${set.data?.version ?? 0}`}
+                  entry={entry}
+                  meta={meta}
+                  scope={scope}
+                  scopes={scopes.data ?? []}
+                  sourceLabel={labels.sourceLabel}
+                />
+              );
+            })}
+          </div>
+        </SettingsCard>
+      ))}
+    </>
   );
 }

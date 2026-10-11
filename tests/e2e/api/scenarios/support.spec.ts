@@ -348,7 +348,7 @@ test.describe("support grants", () => {
       [400, 404],
     );
     refused(
-      await c.put(`/support/sessions/${missingId("sps")}/exit`),
+      await c.put(`/support/sessions/${missingId("ims")}/exit`),
       "owner",
       "exit an unknown session",
       [404],

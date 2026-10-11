@@ -17,7 +17,7 @@ import { getOrm } from "./orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
 
 /*
- * Virus scanning (S.62, docs/adr/0002-malware-scanning-guardduty.md).
+ * Virus scanning (S.62, docs/adr/0004-malware-scanning-guardduty.md).
  *
  * A completed upload is `scanning` and sits in `scan_queue` until a verdict lands; it is never
  * downloadable before (`downloadUrl` answers failed_precondition). Two providers behind

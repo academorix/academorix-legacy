@@ -197,7 +197,8 @@ test.afterAll(async ({ as }) => {
 });
 
 const visitor = (over: Record<string, unknown> = {}) => ({
-  name: unique("Visitor"),
+  // Letters only: the name rule refuses 5+ digits in a row, which a random hex suffix can hold.
+  name: unique("Visitor").replace(/\d/g, (d) => "abcdefghij"[Number(d)]!),
   purpose: "meeting",
   hostName: "Reem",
   area: "Reception",
@@ -250,8 +251,16 @@ function todaysSession(owner: ApiClient) {
       "resource",
     );
     const resourceId = str(res.json, "id");
-    const created = ok(
-      await send(owner, "owner", "POST", "/schedule/sessions", {
+    // A session with athletes needs a coach, and the coach must be free: try the team's own
+    // coaches first, then the others on the board.
+    const coaches = [
+      ...new Set([
+        ...((team.coachStaffIds as string[] | undefined) ?? []),
+        ...arr(board.json, "coaches").map((c) => str(c, "staffId")),
+      ]),
+    ].filter(Boolean);
+    const book = (coachStaffIds: string[]) =>
+      send(owner, "owner", "POST", "/schedule/sessions", {
         body: {
           teamId: str(team, "id"),
           kind: "training",
@@ -259,7 +268,7 @@ function todaysSession(owner: ApiClient) {
           startLocal: localDateTime(now + 15 * 60_000, tz),
           durationMinutes: 60,
           resourceIds: [resourceId],
-          coachStaffIds: [],
+          coachStaffIds,
           recurrence: null,
           skipBreaks: false,
           rsvp: {
@@ -270,10 +279,13 @@ function todaysSession(owner: ApiClient) {
           },
           acknowledgeWarnings: true,
         },
-      }),
-      "owner",
-      "create today's session",
-    );
+      });
+    let attempt = await book(coaches.slice(0, 1));
+    for (const id of coaches.slice(1)) {
+      if (attempt.ok || attempt.status !== 412) break;
+      attempt = await book([id]);
+    }
+    const created = ok(attempt, "owner", "create today's session");
     const eventId = ((rec(created.json).eventIds ?? []) as string[])[0] as string;
     made.push(eventId);
     const sheet = await send(owner, "owner", "GET", `/attendance/${eventId}`);
@@ -924,22 +936,29 @@ test.describe("front desk: approvals", () => {
       "kind=refund excludes a leave request",
     );
 
-    // Rejecting needs a note; the failure is reported per request, the request stays pending.
-    const noNote = ok(
-      await send(owner, "owner", "POST", "/front-desk/approvals/decide", {
-        body: { approvalIds: [id], approve: false },
-      }),
-      "owner",
-      "decide without a note",
-    );
-    verify(
-      arr(noNote.json, "failed").some((f) => f.id === id) &&
-        !((rec(noNote.json).ok as string[]) ?? []).includes(id),
-      noNote,
-      "owner",
-      "wrong-status",
-      "rejecting without a note must fail for that request",
-    );
+    // Rejecting needs a note where the row says so (a leave request does not: services/front-desk
+    // approvals.ts); the failure is reported per request, and the request stays pending.
+    const row = arr(all.json, "rows").find((r) => r.id === id);
+    if (row?.noteRequiredToReject === true) {
+      const noNote = ok(
+        await send(owner, "owner", "POST", "/front-desk/approvals/decide", {
+          body: { approvalIds: [id], approve: false },
+        }),
+        "owner",
+        "decide without a note",
+      );
+      verify(
+        arr(noNote.json, "failed").some((f) => f.id === id) &&
+          !((rec(noNote.json).ok as string[]) ?? []).includes(id),
+        noNote,
+        "owner",
+        "wrong-status",
+        "rejecting without a note must fail for that request",
+      );
+    } else
+      expect(row?.noteRequiredToReject, "a leave request may be declined without a note").toBe(
+        false,
+      );
     const missing = ok(
       await send(owner, "owner", "POST", "/front-desk/approvals/decide", {
         body: { approvalIds: ["leave:apr_doesnotexist"], approve: true },

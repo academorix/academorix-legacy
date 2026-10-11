@@ -131,19 +131,20 @@ PR and redeploys.
    Sender is `notifications@academorix.com` (`services/notifications/channels.ts`).
 2. Check the prod key is a **sending-only** key scoped to `academorix.com` (API Keys → permission
    "Sending access"); if not, create one and `encore secret set --type production ResendApiKey`.
-3. **Webhook** (delivery / bounce / complaint): the endpoint arrives with the notifications PR on
-   branch `feat/notifications-delivery` — **not opened yet** (no PR on figentra as of today).
-   When it merges: Resend → Webhooks → Add endpoint `https://api.academorix.com/<path from that
-   PR>`, events `email.delivered`, `email.bounced`, `email.complained`, `email.delivery_delayed`
-   → copy the signing secret → `encore secret set --type production ResendWebhookSecret` (and
-   `--env staging` with a staging endpoint).
+3. **Webhook** (delivery / open / click / bounce / complaint; notifications PR on branch
+   `feat/notifications-delivery`). When it merges: Resend → Webhooks → Add endpoint
+   `https://api.academorix.com/notifications/webhooks/resend`, events `email.delivered`,
+   `email.opened`, `email.clicked`, `email.bounced`, `email.complained` → copy the signing
+   secret (`whsec_…`) → `encore secret set --type production ResendWebhookSecret` (and
+   `--env staging` with the staging API host). Opens / clicks need Resend's open and click
+   tracking switched on for `academorix.com` (Domains → Configuration).
 4. After 2 weeks of clean DMARC reports, tighten to `p=quarantine` in Cloudflare DNS.
 
 **Tell Claude:** "Resend verified" (+ "webhook secret set" once step 3 is done).
 
 ## 5. Virus scanning — needs you (L.12, decision 3)
 
-**Why:** the scanner is built (`services/files/scan.ts`, ADR 0002, branch `feat/files-malware-scan`)
+**Why:** the scanner is built (`services/files/scan.ts`, ADR 0004, branch `feat/files-malware-scan`)
 but has no AWS side yet: until steps 1–8 are done, staging / production uploads stay "checking for
 viruses" and can't be opened (fail closed — nothing is marked clean unscanned).
 
@@ -324,8 +325,16 @@ from §5.
    WhatsAppAppSecret` (signs the webhook).
 6. Templates (WhatsApp Manager → Message templates), category *Utility*, EN + AR: family invite,
    session reminder, payment due, pickup code. Claude supplies the exact text with the lane.
-7. Webhook: callback URL from the notifications lane, verify token from that lane; subscribe to
-   `messages`.
+6b. Template exactly: name `academy_update`, category *Utility*, languages English + Arabic,
+   body EN `New message from {{1}}: {{2}}`, AR `رسالة جديدة من {{1}}: {{2}}` (samples:
+   `Falcons Academy`, `Training moved to 6pm`). This one template carries every notification
+   outside the 24-hour window.
+7. Webhook: App → WhatsApp → Configuration → callback URL
+   `https://api.academorix.com/notifications/webhooks/whatsapp`, verify token = a random string
+   you also set with `encore secret set --type production WhatsAppWebhookVerifyToken` (set it
+   **before** pressing Verify); subscribe to `messages`.
+8. Put the Phone Number ID in `services/lib/env-config.ts` → `WHATSAPP_PHONE_NUMBER_ID`
+   (or tell Claude and it will).
 
 **Tell Claude:** the phone number id and WABA id (public) + "tokens set".
 

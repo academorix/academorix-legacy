@@ -6,14 +6,14 @@ import type { RecordType } from "@academorix/domain";
  * scanned QR codes and ⌘K.
  */
 const HREF: Record<RecordType, (id: string) => string> = {
-  athlete: (id) => `/athletes/${id}`,
+  athlete: (id) => `/people/athletes/${id}`,
   team: (id) => `/teams?open=${id}`,
-  session: (id) => `/schedule?open=${id}`,
-  document: (id) => `/documents?open=${id}`,
+  session: (id) => `/schedule/calendar?open=${id}`,
+  document: (id) => `/people/documents?open=${id}`,
   invoice: (id) => `/finance?open=${id}`,
   order: (id) => `/orders/${id}`,
-  staff: (id) => `/staff?open=${id}`,
-  season: (id) => `/seasons/${id}`,
+  staff: (id) => `/people/staff?open=${id}`,
+  season: (id) => `/academy/seasons/${id}`,
 };
 
 export const recordHref = (type: RecordType, publicId: string) =>

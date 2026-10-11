@@ -8,7 +8,7 @@ roles and conditions live there.
 | -------------- | ------ | ------------------------ | -------- | -------------------------------------------------------------------------------------------- |
 | `listGrants`   | GET    | `/iam/grants`            | yes      | `iam.grants.view`; cursor; limited to the caller's granted paths                             |
 | `getGrant`     | GET    | `/iam/grants/:id`        | yes      | not_found across tenants / outside grants                                                    |
-| `createGrant`  | POST   | `/iam/grants`            | yes      | `iam.grants.manage` on the node; no escalation of restricted permissions; `Idempotency-Key`  |
+| `createGrant`  | POST   | `/iam/grants`            | yes      | `iam.grants.manage` on the node; subject is an active member (else `not_found`); no escalation of restricted permissions; `Idempotency-Key` |
 | `updateGrant`  | PATCH  | `/iam/grants/:id`        | yes      | expiry, note, conditions; `Idempotency-Key`                                                  |
 | `revokeGrant`  | PUT    | `/iam/grants/:id/revoke` | yes      | soft, idempotent                                                                             |
 | `check`        | POST   | `/iam/check`             | yes      | the server's answer for the caller                                                           |

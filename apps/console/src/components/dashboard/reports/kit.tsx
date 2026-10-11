@@ -1,3 +1,4 @@
+import { formatNumber } from "@/components/dashboard/format";
 import type { ReportCatalog, ReportExport } from "@academorix/api";
 import { useExportReport } from "@academorix/api/react";
 import {
@@ -57,7 +58,7 @@ export function cellText(c: ReportCell, col: ReportColumn, currency: string | nu
   if (col.kind === "percent" && typeof c === "number") return pct(c);
   if (col.kind === "money" && typeof c === "number")
     return formatMoney({ amountMinor: c, currency: currency ?? "AED" });
-  if (col.kind === "number" && typeof c === "number") return c.toLocaleString("en");
+  if (col.kind === "number" && typeof c === "number") return formatNumber(c);
   return String(c);
 }
 

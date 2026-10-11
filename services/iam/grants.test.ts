@@ -1,10 +1,17 @@
 import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, tenancy } from "~encore/clients";
+import { iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../lib/testing";
 
 /* Ported from packages/api/src/fixtures/access.test.ts, against the real iam handlers. */
+
+/** A real member of the academy (createGrant refuses anyone else). */
+async function member(tenantId: string): Promise<string> {
+  const userId = newPublicId("user");
+  await identity.addMembership({ userId, tenantId, personas: [], requireVerified: false });
+  return userId;
+}
 
 async function provision(label: string) {
   const t = await tenancy.provisionTenant({
@@ -33,7 +40,7 @@ describe("access grants", () => {
     const given = await iam.createGrant(
       {
         idempotencyKey: idem(),
-        subjectUserId: newPublicId("user"),
+        subjectUserId: await member(A.tenantId),
         role: "front_desk",
         scopeId: A.rootScopeId,
       },
@@ -58,7 +65,7 @@ describe("access grants", () => {
   });
 
   it("is idempotent and refuses a grant with both or neither of role / permission", async () => {
-    const subjectUserId = newPublicId("user");
+    const subjectUserId = await member(A.tenantId);
     const k = idem();
     const req = { idempotencyKey: k, subjectUserId, role: "front_desk", scopeId: A.rootScopeId };
     const a = await iam.createGrant(req, { authData: A.owner });
@@ -83,5 +90,17 @@ describe("access grants", () => {
         { authData: A.owner },
       ),
     ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("refuses a grant for someone who is not a member of the academy", async () => {
+    const B = await provision("grantsb");
+    const elsewhere = await member(B.tenantId);
+    for (const subjectUserId of [newPublicId("user"), elsewhere])
+      await expect(
+        iam.createGrant(
+          { idempotencyKey: idem(), subjectUserId, role: "front_desk", scopeId: A.rootScopeId },
+          { authData: A.owner },
+        ),
+      ).rejects.toMatchObject({ code: "not_found", message: "user not found" });
   });
 });

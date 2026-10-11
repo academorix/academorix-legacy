@@ -5,9 +5,12 @@ import { TAB_ICON } from "@/components/brand/tab-icons";
 import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/lib/i18n";
 import { nativeTabsLabelStyle } from "@/lib/typography";
 import { useModuleOn } from "@/lib/modules";
+import { usePersonaTabStory } from "@/walkthroughs/use-tab-story";
 
 /** Athlete tab set (Brand System mock e): Home · Schedule · Progress · Goals · Me. */
 export default function AthleteTabs() {
+  // Spec 053: the focused tab's story, once, after it has settled.
+  usePersonaTabStory("athlete");
   // Active tab: the link role (grass-volt on paper, volt on night); idle: muted.
   const [tint, idle] = useThemeColor(["link", "muted"]);
   const t = useT();

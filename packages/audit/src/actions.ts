@@ -705,6 +705,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // documents & e-signature
   "document.rejected": a("Document returned for a new copy", "athletes", "document", "transition"),
   "document.file_attached": a("Document file attached", "athletes", "document", "update"),
+  "document.archived": a("Document archived", "athletes", "document", "transition"),
+  "document.restored": a("Document restored", "athletes", "document", "transition"),
+  "document.deleted": a("Document deleted", "athletes", "document", "delete"),
   "document_template.saved": a("Form template saved", "athletes", "document_template", "update"),
   "signature_request.sent": a("Form sent for signature", "athletes", "signature_request", "create"),
   "signature_request.signed": a("Form signed", "athletes", "signature_request", "transition"),

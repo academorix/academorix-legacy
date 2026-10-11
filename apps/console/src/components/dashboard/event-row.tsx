@@ -2,16 +2,19 @@ import type { EventSummary } from "@academorix/api";
 import { useTenantContext } from "@academorix/api/react";
 import { MapPin } from "@gravity-ui/icons";
 
+import { useT } from "@/lib/i18n";
+
 import { eventKindLabel, formatTimeRange } from "./format";
 import { ProgrammeTab } from "./programme";
 import { CancelledChip } from "./status";
 
 /** One event in an agenda: programme tab, time, registry-worded kind, team, venue, RSVPs. */
 export function EventRow({ item, compact = false }: { item: EventSummary; compact?: boolean }) {
+  const t = useT();
   const overlay = useTenantContext().data?.tenant.sports;
   const { event, team, rsvp, branchName } = item;
   const cancelled = event.status === "cancelled";
-  const kind = eventKindLabel(event.kind, event.sportKey, overlay);
+  const kind = eventKindLabel(event.kind, event.sportKey, overlay, t);
   return (
     <div className="flex gap-3 py-2.5">
       <ProgrammeTab sportKey={event.sportKey} />
@@ -31,7 +34,7 @@ export function EventRow({ item, compact = false }: { item: EventSummary; compac
         </p>
         <p className="type-small text-muted">
           <span className="font-medium text-foreground">{kind}</span> · {team.name}
-          {event.opponent ? ` · vs ${event.opponent}` : ""}
+          {event.opponent ? ` · ${t("console.eventRow.vs", { opponent: event.opponent })}` : ""}
         </p>
         <p className="type-small flex items-center gap-1 text-muted">
           <MapPin aria-hidden className="size-3 shrink-0" />
@@ -51,7 +54,7 @@ export function EventRow({ item, compact = false }: { item: EventSummary; compac
             going
             {rsvp.pending ? (
               <span className="block">
-                <span className="type-data">{rsvp.pending}</span> pending
+                <span className="type-data">{rsvp.pending}</span> {t("console.eventRow.pending")}
               </span>
             ) : null}
           </p>

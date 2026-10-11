@@ -104,7 +104,12 @@ export const CATEGORY_INFO: Record<NotificationCategory, CategoryInfo> = {
 
 export interface ChannelInfo {
   label: string;
-  /** `false` until the provider is wired (SMS / WhatsApp are "later"). */
+  /**
+   * The default when no per-academy availability is known. SMS and WhatsApp are `false` here:
+   * their real availability is derived per academy (SMS: the academy's provider is verified;
+   * WhatsApp: Academorix's number is configured) and passed as `DeliveryContext.channelAvailable`
+   * — notifications' `channelAvailability()` feeds every reader (shouldDeliver, preference views).
+   */
   available: boolean;
 }
 
@@ -714,23 +719,23 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   }),
   "progress.assessment_published": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
-    console: `/athletes/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
   }),
   "progress.goal_updated": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
-    console: `/athletes/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
   }),
   "progress.report_ready": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
-    console: `/athletes/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
   }),
   "progress.award_issued": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
-    console: `/athletes/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
   }),
   "progress.wearable_reconnect": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
-    console: `/athletes/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
   }),
   "payments.invoice_issued": (d) => ({
     mobile: `/invoices/${s(d.invoiceId)}`,
@@ -772,12 +777,12 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   }),
   "documents.document_expiring": () => ({
     mobile: "/documents",
-    console: "/documents?tab=expiring",
+    console: "/people/documents?tab=expiring",
   }),
-  "documents.document_rejected": () => ({ mobile: "/documents", console: "/documents" }),
+  "documents.document_rejected": () => ({ mobile: "/documents", console: "/people/documents" }),
   "documents.signature_requested": (d) => ({
     mobile: `/documents/sign/${s(d.requestId)}`,
-    console: "/documents?tab=signatures",
+    console: "/people/documents?tab=signatures",
   }),
   "safeguarding.pickup_notice": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,

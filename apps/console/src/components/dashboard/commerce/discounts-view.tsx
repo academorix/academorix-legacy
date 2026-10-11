@@ -1,3 +1,4 @@
+import { ResourceKpis } from "@/components/platform";
 import { ApiError, isApiError, newIdempotencyKey } from "@academorix/api";
 import {
   useAdminDiscounts,
@@ -27,7 +28,7 @@ import {
   type ResourceColumn,
 } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
-import { formatDate } from "../format";
+import { formatDate, formatBps } from "../format";
 import { NoAccess, Pill, useCommerceCan, useCommerceLabels, useCommerceToasts } from "./kit";
 import { fieldHelp } from "../help/registry";
 
@@ -41,7 +42,7 @@ type Labels = ReturnType<typeof useCommerceLabels>;
  * existing discount. Server field errors (ApiError.details) land on their fields.
  */
 
-const pct = (bps: number) => `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
+const pct = formatBps;
 const valueLabel = (d: Discount) =>
   d.kind === "percent"
     ? pct(d.value)
@@ -192,6 +193,33 @@ export function DiscountsView() {
         title={t("console.commerce.discounts.title")}
       />
       {!manage.can ? <NoAccess what={t("console.commerce.discounts.noAccessWhat")} /> : null}
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.commerce.discounts.kpi.total"), value: (r) => r.length },
+          {
+            id: "active",
+            label: t("console.commerce.discounts.kpi.active"),
+            value: (r) => r.filter((x) => x.active).length,
+          },
+          {
+            id: "expired",
+            label: t("console.commerce.discounts.kpi.expired"),
+            warn: "warning",
+            value: (r) =>
+              r.filter(
+                (x) =>
+                  x.validUntil !== null && x.validUntil < new Date().toISOString().slice(0, 10),
+              ).length,
+          },
+          {
+            id: "redemptions",
+            label: t("console.commerce.discounts.kpi.redemptions"),
+            value: (r) => r.reduce((n, x) => n + x.redemptions, 0),
+          },
+        ]}
+        label={t("console.commerce.discounts.kpi.label")}
+        rows={discounts.rows}
+      />
       <ResourceTable
         ariaLabel={t("console.commerce.discounts.ariaLabel")}
         bulkActions={bulkActions}

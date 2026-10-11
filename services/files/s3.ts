@@ -1,7 +1,7 @@
 import { createHash, createHmac } from "node:crypto";
 
 /*
- * The smallest S3 REST client the virus scan needs (ADR 0002): PUT an object, read its tags,
+ * The smallest S3 REST client the virus scan needs (ADR 0004): PUT an object, read its tags,
  * DELETE it — on the scan-staging bucket only, never on `care-files` (that stays Encore object
  * storage). AWS Signature V4 over `fetch`; no SDK, no dependency.
  */

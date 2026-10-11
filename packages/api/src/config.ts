@@ -162,7 +162,8 @@ export interface ConfigApi {
 
 // ── Versions and the update decision ─────────────────────────────────────────────────────────
 
-const VERSION = /^\d+(?:\.\d+){0,3}(?:[-+][0-9A-Za-z.-]+)?$/;
+// Semver-style: an optional pre-release (`-beta.1`) and/or build metadata (`+45`).
+const VERSION = /^\d+(?:\.\d+){0,3}(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 /** `1.2.3`, `1.2`, `45` (a build number) with an optional `-beta.1` / `+build` suffix. */
 export const isVersion = (v: string): boolean => VERSION.test(v.trim());

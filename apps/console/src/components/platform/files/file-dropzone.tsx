@@ -538,7 +538,7 @@ function FileRow({
           isDisabled={isDisabled}
           onPress={onRetry}
         >
-          <ArrowRotateLeft aria-hidden className="size-4" />
+          <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
           <span className="sr-only sm:not-sr-only sm:ms-1">{t("files.action.retry")}</span>
         </DropZone.FileRetryTrigger>
       ) : null}

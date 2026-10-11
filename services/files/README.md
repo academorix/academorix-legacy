@@ -10,7 +10,7 @@ Uploads / downloads for the care services through a **private Encore object-stor
 | `downloadUrl`                               | GET    | `/files/:fileId/download` | clean files only; uploader, granted readers, or `documents.manage` for document files; signed GET URL (5 min) |
 | `attachFiles` / `grantReaders` / `fileInfo` | POST   | `/internal/files/*`       | owner services (messaging, documents)                                                                         |
 
-**Virus scan** (`scan.ts`, ADR `docs/adr/0002-malware-scanning-guardduty.md`): a completed upload is
+**Virus scan** (`scan.ts`, ADR `docs/adr/0004-malware-scanning-guardduty.md`): a completed upload is
 `scanning` and queued in `scan_queue`; it is not downloadable or attachable until a verdict.
 
 - `local` provider (`encore run` / `encore test`): reads the object; the EICAR test string ⇒ `infected`, else `clean`.

@@ -1,3 +1,4 @@
+import { formatNumber } from "@/components/dashboard/format";
 import type { StudioPlayer } from "@academorix/api";
 import {
   formatSendOff,
@@ -235,9 +236,7 @@ export function SwimSetBuilder({
       <aside className="space-y-3">
         <Card className="gap-1 p-3">
           <p className="type-label text-muted">{t("console.studio.sets.totals")}</p>
-          <p className="text-2xl font-semibold tabular-nums">
-            {totals.distance.toLocaleString()} m
-          </p>
+          <p className="text-2xl font-semibold tabular-nums">{formatNumber(totals.distance)} m</p>
           <p className="type-small text-muted">
             {t("console.studio.sets.inWater", {
               time: formatSendOff(totals.seconds),

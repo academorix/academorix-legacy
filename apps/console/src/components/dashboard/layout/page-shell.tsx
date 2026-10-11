@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import {
   ArrowLeft,
   ArrowRight,
@@ -130,10 +131,11 @@ function ToolbarSearch({ search, className }: { search: PageSearch; className?: 
 }
 
 function FilterLabel({ count }: { count?: number }) {
+  const t = useT();
   return (
     <>
       <Sliders aria-hidden className="size-4" />
-      <span>Filters</span>
+      <span>{t("console.athletes.list.filters")}</span>
       {count ? (
         <span className="type-data ms-0.5 rounded-sm bg-accent px-1 text-[11px] leading-4 text-accent-foreground">
           {count}
@@ -154,6 +156,7 @@ export function FiltersPopover({
   /** Icon-only trigger (narrow headers). */
   compact?: boolean;
 }) {
+  const t = useT();
   return (
     <Popover>
       <Popover.Trigger>
@@ -167,7 +170,7 @@ export function FiltersPopover({
         </Button>
       </Popover.Trigger>
       <Popover.Content className="w-80 max-w-[calc(100vw-2rem)]" placement="bottom end">
-        <Popover.Dialog aria-label="Filters">
+        <Popover.Dialog aria-label={t("console.athletes.list.filters")}>
           <div className="flex flex-col gap-3">{children}</div>
         </Popover.Dialog>
       </Popover.Content>
@@ -191,13 +194,16 @@ export function DateNav({
   prevLabel?: string;
   nextLabel?: string;
 }) {
+  const t = useT();
   return (
     <div className="flex min-w-0 items-center gap-2">
       <ButtonGroup size="sm" variant="secondary">
         <Button isIconOnly aria-label={prevLabel} onPress={onPrev}>
           <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
         </Button>
-        {onToday ? <Button onPress={onToday}>Today</Button> : null}
+        {onToday ? (
+          <Button onPress={onToday}>{t("console.analytics.overview.today")}</Button>
+        ) : null}
         <Button isIconOnly aria-label={nextLabel} onPress={onNext}>
           <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
         </Button>
@@ -234,7 +240,8 @@ export function ViewSwitcher<T extends string>({
 }
 
 function FocusToggle({ focus, onChange }: { focus: boolean; onChange: (v: boolean) => void }) {
-  const label = focus ? "Exit focus" : "Focus";
+  const t = useT();
+  const label = focus ? t("console.layout.exitFocus") : t("console.layout.focus");
   return (
     <Tooltip delay={400}>
       <Button
@@ -248,7 +255,7 @@ function FocusToggle({ focus, onChange }: { focus: boolean; onChange: (v: boolea
         <ArrowsExpand aria-hidden className="size-4" />
       </Button>
       <Tooltip.Content>
-        {focus ? "Show the sidebar" : "Focus: collapse the sidebar"}
+        {focus ? t("console.layout.showSidebar") : t("console.layout.focusCollapse")}
       </Tooltip.Content>
     </Tooltip>
   );
@@ -341,6 +348,7 @@ function CanvasLayout({
   className,
   children,
 }: PageShellProps & { pageId: string }) {
+  const t = useT();
   const wide = useMediaQuery(WIDE);
   const [focus, setFocus] = usePersistentFlag(`academorix.console.focus:${pageId}`);
   const [railOpen, setRailOpen] = usePersistentFlag(
@@ -393,13 +401,15 @@ function CanvasLayout({
           rail ? (
             <Button
               aria-expanded={railOpen}
-              aria-label={railOpen ? "Hide filters" : "Show filters"}
+              aria-label={
+                railOpen ? t("console.layout.hideFilters") : t("console.layout.showFilters")
+              }
               size="sm"
               variant={railOpen ? "secondary" : "ghost"}
               onPress={() => setRailOpen(!railOpen)}
             >
-              <LayoutSideContentLeft aria-hidden className="size-4" />
-              <span>Filters</span>
+              <LayoutSideContentLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+              <span>{t("console.athletes.list.filters")}</span>
               {filterCount ? <span className="type-data text-[11px]">{filterCount}</span> : null}
             </Button>
           ) : wide ? (
@@ -412,7 +422,7 @@ function CanvasLayout({
       <div className="flex min-h-0 flex-1">
         {rail && railOpen ? (
           <aside
-            aria-label="Filters"
+            aria-label={t("console.athletes.list.filters")}
             className="flex w-60 shrink-0 flex-col gap-3 overflow-y-auto border-e border-separator p-3"
             data-slot="canvas-filter-rail"
           >

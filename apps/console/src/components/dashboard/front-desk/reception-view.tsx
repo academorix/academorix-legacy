@@ -1,3 +1,4 @@
+import { formatWeekday } from "../format";
 import { notify } from "@/components/platform/notify";
 import type {
   ArrivalRow,
@@ -82,7 +83,7 @@ export function ReceptionView() {
       }
       description={
         b
-          ? `${new Date(`${b.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} · ${t("console.rest.reception.sessions", { count: sessions.length })}`
+          ? `${formatWeekday(new Date(`${b.date}T12:00:00`))} · ${t("console.rest.reception.sessions", { count: sessions.length })}`
           : t("console.rest.reception.description")
       }
       search={{
@@ -386,7 +387,7 @@ function WalkIns({
               <Button
                 size="sm"
                 variant="tertiary"
-                onPress={() => void navigate(`/athletes/${m.id}`)}
+                onPress={() => void navigate(`/people/athletes/${m.id}`)}
               >
                 {t("console.rest.reception.profile")}
               </Button>

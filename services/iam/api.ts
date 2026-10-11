@@ -12,7 +12,7 @@ import {
 } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
-import { tenancy } from "~encore/clients";
+import { identity, tenancy } from "~encore/clients";
 
 import { scopeChanged } from "../tenancy/events";
 import { recordAudit } from "./audit-publish";
@@ -152,6 +152,12 @@ export const createGrant = api(
           for (const p of restrictedIn(draft))
             if (!can(a, p as AcademorixPermission, scope.path))
               throw APIError.permissionDenied(`you can't give ${p}`);
+          // Only an active member of this academy can hold a grant; notFound, so no existence leak.
+          const { member } = await identity.memberCheck({
+            userId: req.subjectUserId,
+            tenantId: a.tenantID,
+          });
+          if (!member) throw APIError.notFound("user not found");
           const orm = await getOrm();
           const g = await withTenant(orm, a, async (em) => {
             // The academy's plan caps who can sign in to the console (Free: 1 staff login).

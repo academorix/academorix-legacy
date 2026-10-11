@@ -529,6 +529,8 @@ export const enterFixtureResult = api(
                 rows,
               };
             }
+            if (req.swims?.length)
+              throw APIError.invalidArgument("Swims are entered on a gala, not this competition");
             if (!req.result) throw APIError.invalidArgument("Enter the result");
             const result = resultFromWire(req.result);
             const why = validateResult(cfg, b.c.format as CompetitionFormat, result);

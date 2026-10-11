@@ -11930,7 +11930,8 @@
          "type": "string"
         },
         "requestedByUserId": {
-         "type": "string"
+         "type": "string",
+         "nullable": true
         },
         "requestedBy": {
          "type": "string"
@@ -13131,7 +13132,8 @@
          "type": "string"
         },
         "requestedByUserId": {
-         "type": "string"
+         "type": "string",
+         "nullable": true
         },
         "requestedBy": {
          "type": "string"
@@ -15198,7 +15200,8 @@
          "type": "string"
         },
         "requestedByUserId": {
-         "type": "string"
+         "type": "string",
+         "nullable": true
         },
         "requestedBy": {
          "type": "string"
@@ -17357,7 +17360,8 @@
          "type": "string"
         },
         "requestedByUserId": {
-         "type": "string"
+         "type": "string",
+         "nullable": true
         },
         "requestedBy": {
          "type": "string"
@@ -17708,7 +17712,8 @@
       "type": "string"
      },
      "requestedByUserId": {
-      "type": "string"
+      "type": "string",
+      "nullable": true
      },
      "requestedBy": {
       "type": "string"
@@ -22796,7 +22801,8 @@
          "type": "string"
         },
         "requestedByUserId": {
-         "type": "string"
+         "type": "string",
+         "nullable": true
         },
         "requestedBy": {
          "type": "string"
@@ -25234,7 +25240,8 @@
       "type": "string"
      },
      "requestedByUserId": {
-      "type": "string"
+      "type": "string",
+      "nullable": true
      },
      "requestedBy": {
       "type": "string"
@@ -25847,7 +25854,7 @@
      "expired"
     ]
    },
-   "source": "services/commerce/internal.ts:469"
+   "source": "services/commerce/internal.ts:472"
   },
   {
    "service": "commerce",
@@ -25885,7 +25892,7 @@
      "expired"
     ]
    },
-   "source": "services/commerce/internal.ts:449"
+   "source": "services/commerce/internal.ts:450"
   },
   {
    "service": "commerce",
@@ -26322,7 +26329,7 @@
      "stepsTaken"
     ]
    },
-   "source": "services/commerce/internal.ts:437"
+   "source": "services/commerce/internal.ts:438"
   },
   {
    "service": "commerce",
@@ -26364,7 +26371,7 @@
      "stepsTaken"
     ]
    },
-   "source": "services/commerce/internal.ts:424"
+   "source": "services/commerce/internal.ts:425"
   },
   {
    "service": "commerce",
@@ -27400,7 +27407,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/commerce/webhook.ts:409"
+   "source": "services/commerce/webhook.ts:443"
   },
   {
    "service": "commerce",
@@ -27418,7 +27425,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/commerce/webhook.ts:383"
+   "source": "services/commerce/webhook.ts:417"
   },
   {
    "service": "competition",
@@ -119107,7 +119114,7 @@
      "ok"
     ]
    },
-   "source": "services/reports/internal.ts:358"
+   "source": "services/reports/internal.ts:381"
   },
   {
    "service": "reports",
@@ -119558,7 +119565,7 @@
      "ok"
     ]
    },
-   "source": "services/reports/internal.ts:508"
+   "source": "services/reports/internal.ts:531"
   },
   {
    "service": "reports",
@@ -119767,7 +119774,7 @@
      "ok"
     ]
    },
-   "source": "services/reports/internal.ts:517"
+   "source": "services/reports/internal.ts:540"
   },
   {
    "service": "reports",
@@ -119960,7 +119967,7 @@
      "ok"
     ]
    },
-   "source": "services/reports/internal.ts:499"
+   "source": "services/reports/internal.ts:522"
   },
   {
    "service": "reports",
@@ -120193,7 +120200,7 @@
      "ok"
     ]
    },
-   "source": "services/reports/internal.ts:526"
+   "source": "services/reports/internal.ts:549"
   },
   {
    "service": "reports",
@@ -120315,7 +120322,7 @@
      "ok"
     ]
    },
-   "source": "services/reports/internal.ts:453"
+   "source": "services/reports/internal.ts:476"
   },
   {
    "service": "reports",
@@ -120380,7 +120387,7 @@
      "ok"
     ]
    },
-   "source": "services/reports/internal.ts:463"
+   "source": "services/reports/internal.ts:486"
   },
   {
    "service": "reports",
@@ -120465,7 +120472,7 @@
      "ok"
     ]
    },
-   "source": "services/reports/internal.ts:424"
+   "source": "services/reports/internal.ts:447"
   },
   {
    "service": "reports",
@@ -120659,7 +120666,7 @@
      "ok"
     ]
    },
-   "source": "services/reports/internal.ts:386"
+   "source": "services/reports/internal.ts:409"
   },
   {
    "service": "reports",
@@ -120715,7 +120722,7 @@
      "ok"
     ]
    },
-   "source": "services/reports/internal.ts:477"
+   "source": "services/reports/internal.ts:500"
   },
   {
    "service": "reports",
@@ -120823,7 +120830,7 @@
      "ok"
     ]
    },
-   "source": "services/reports/internal.ts:349"
+   "source": "services/reports/internal.ts:372"
   },
   {
    "service": "reports",
@@ -120981,7 +120988,7 @@
     ],
     "name": "AttendanceStatsWire"
    },
-   "source": "services/reports/analytics.ts:339"
+   "source": "services/reports/analytics.ts:357"
   },
   {
    "service": "reports",
@@ -121159,7 +121166,7 @@
     ],
     "name": "EnrollmentStatsWire"
    },
-   "source": "services/reports/analytics.ts:448"
+   "source": "services/reports/analytics.ts:465"
   },
   {
    "service": "reports",
@@ -121384,7 +121391,7 @@
     ],
     "name": "FinanceStatsWire"
    },
-   "source": "services/reports/analytics.ts:401"
+   "source": "services/reports/analytics.ts:419"
   },
   {
    "service": "reports",
@@ -121726,7 +121733,7 @@
     ],
     "name": "AnalyticsOverviewWire"
    },
-   "source": "services/reports/analytics.ts:269"
+   "source": "services/reports/analytics.ts:287"
   },
   {
    "service": "reports",

@@ -2349,7 +2349,11 @@ export namespace commerce {
         reason: string
         note: string
         status: string
-        requestedByUserId: string
+        /**
+         * Null when `requestedBy` is `provider` (refunded in Stripe directly).
+         */
+        requestedByUserId: string | null
+
         requestedBy: string
         requestedAt: string
         decidedByUserId: string | null

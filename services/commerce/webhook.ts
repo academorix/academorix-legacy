@@ -10,6 +10,7 @@ import { DisputeRow, InvoiceRow, PaymentIntentRow, PaymentMethodRow } from "./en
 import { systemActor, tenantRoot, writeOp } from "./op";
 import { getOrm } from "./orm";
 import { connectRow, saveAccountState } from "./api-connect";
+import { applyProviderRefund, type ProviderRefund } from "./refunds";
 import {
   accountState,
   connectWebhookSecret,
@@ -43,6 +44,8 @@ interface StripeObject {
   details_submitted?: boolean;
   requirements?: { currently_due?: string[] } | null;
   metadata?: Record<string, string>;
+  /** Charge (`charge.refunded`): its refunds, when Stripe lists them on the event. */
+  refunds?: { data?: StripeObject[] } | null;
   evidence_details?: { due_by?: number | null } | null;
   last_payment_error?: { code?: string | null; decline_code?: string | null } | null;
 }
@@ -353,6 +356,25 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           });
           return "applied";
         }
+        case "refund.created":
+        case "refund.updated":
+        case "refund.failed": {
+          if (obj.object && obj.object !== "refund") return "ignored";
+          return applyProviderRefund(tx, providerRefund(obj, obj.payment_intent ?? null));
+        }
+        case "charge.refunded": {
+          // Each listed refund deduped on its re_ id (refund.created may carry the same one).
+          let out: "applied" | "ignored" = "ignored";
+          for (const re of obj.refunds?.data ?? [])
+            if (
+              (await applyProviderRefund(
+                tx,
+                providerRefund(re, re.payment_intent ?? obj.payment_intent ?? null),
+              )) === "applied"
+            )
+              out = "applied";
+          return out;
+        }
         case "charge.dispute.closed": {
           const d = await em.findOne(DisputeRow, { providerRef: obj.id });
           if (!d) return "ignored";
@@ -365,6 +387,18 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
       }
     },
   );
+}
+
+function providerRefund(o: StripeObject, paymentIntentRef: string | null): ProviderRefund {
+  return {
+    id: o.id,
+    amountMinor: o.amount ?? 0,
+    currency: o.currency ?? "",
+    paymentIntentRef,
+    status: o.status ?? "pending",
+    reason: o.reason ?? null,
+    refundId: o.metadata?.refund_id?.startsWith("rfd_") ? o.metadata.refund_id : null,
+  };
 }
 
 async function readBody(req: import("node:http").IncomingMessage): Promise<string> {

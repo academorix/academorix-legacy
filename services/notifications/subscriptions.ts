@@ -142,6 +142,7 @@ export const _invoices = new Subscription(invoiceChanged, "notifications-invoice
 
 /** Handler of `notifications-refunds` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onRefunds(m: RefundChangedV1): Promise<void> {
+  if (m.kind === "failed") return; // staff reconcile a failed card refund; no family notice yet
   const base = { recipientUserId: m.payerUserId, createdAt: m.occurredAt };
   const data = {
     refundId: m.refundId,

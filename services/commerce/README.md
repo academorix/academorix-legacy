@@ -122,6 +122,10 @@ REST without the SDK (`stripe.ts`). `StripeSecretKey`: outside production only a
 accepted (a live key is refused); with no key in local / test a fake provider answers
 (`pi_fake_…`). Card parts settle only from the verified webhook (`payment_intent.succeeded`);
 `payment_intent.payment_failed` notifies; `charge.dispute.created|closed` opens / closes disputes.
+`refund.created|updated|failed` and `charge.refunded` (its listed refunds) reach the ledger once per
+`re_…`: a refund made in the Stripe dashboard is recorded as a processed `provider` refund (credit
+note + posting, `requested_by_user_id` null); a failed / cancelled one is reversed and marked
+`failed`; our own refunds (metadata `refund_id`) are never posted twice.
 The tenant comes from the intent's own metadata or the `provider_refs` map.
 Saving a card: `createCardSetup` makes the payer's Stripe Customer (`stripe_customers`) and a
 SetupIntent; the device's sheet confirms it and `setup_intent.succeeded` stores brand / last 4 /
@@ -147,5 +151,5 @@ Phase 2 signing / clearance needs a CSID certificate — not built (would be an 
 wallets, payers), `connect.test.ts` (onboarding, `account.updated`, isolation), `commerce.test.ts` (VAT by entity, ZATCA QR, split payment + signed webhook replay/tamper/stale,
 desk payments, refunds threshold / four eyes / never more than paid, credit expiry, idempotency,
 promo limit, instalments, returns, dunning), `ledger.test.ts` (invariants), `isolation.test.ts`,
-`migrations.test.ts`. Webhook tests use recorded payloads and a per-run random signing secret —
+`migrations.test.ts`, `refund-webhook.test.ts` (Stripe refund events). Webhook tests use recorded payloads and a per-run random signing secret —
 no real keys.

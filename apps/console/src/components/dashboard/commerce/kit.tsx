@@ -378,6 +378,7 @@ export const REFUND_STATUS: Record<RefundStatus, PillSpec> = {
   pending_approval: p("warning", Clock, "Pending approval"),
   processed: p("success", CircleCheck, "Processed"),
   rejected: p("default", CircleExclamation, "Declined"),
+  failed: p("danger", CircleExclamation, "Failed"),
 };
 export function RefundStatusPill({ status }: { status: RefundStatus }) {
   const L = useCommerceLabels();

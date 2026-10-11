@@ -301,6 +301,7 @@ describe("refunds", () => {
       { status: "processed" as const, amount: { amountMinor: 4_000, currency: "AED" } },
       { status: "pending_approval" as const, amount: { amountMinor: 3_000, currency: "AED" } },
       { status: "rejected" as const, amount: { amountMinor: 9_000, currency: "AED" } },
+      { status: "failed" as const, amount: { amountMinor: 2_000, currency: "AED" } },
     ];
     const left = refundableMinor(10_000, refunds);
     expect(left).toBe(3_000);

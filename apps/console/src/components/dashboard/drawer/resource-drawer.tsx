@@ -1,18 +1,20 @@
-import { Xmark } from "@gravity-ui/icons";
+import { ArrowLeft, Xmark } from "@gravity-ui/icons";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Button, Tooltip } from "@heroui/react";
 import { useCan } from "@refinedev/core";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import { useT } from "@/lib/i18n";
 import { availableIn, type ModuleId } from "../nav";
 import { useOverlayLayer } from "./layer";
 
 /*
- * The anatomy every drawer and focus sheet shares:
+ * The anatomy every drawer and focus sheet shares (spec 056 §10):
  *
- *   header  — title, subtitle, meta chips, optional header actions, close
- *   body    — the only scrolling region
+ *   header     — back (stacked layers), title, context (subtitle + meta chips), actions, close
+ *   sub-header — `toolbar`: tabs / steps / filter, pinned under the header
+ *   body       — the only scrolling region
  *   footer  — sticky; secondaries, then ONE primary (the view's single volt action)
  *
  * The primary is permission-aware: give it `access` and `useCan` decides; without an
@@ -115,9 +117,10 @@ export function ResourceDrawer({
   footerStart,
   footerEnd,
   hideCancel,
-  cancelLabel = "Cancel",
+  cancelLabel,
   bodyClassName,
   toolbar,
+  onBack,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -136,12 +139,29 @@ export function ResourceDrawer({
   bodyClassName?: string;
   /** Pinned under the header, above the scrolling body (progress tabs, a filter bar). */
   toolbar?: ReactNode;
+  /** Header back for in-drawer steps. A stacked layer gets a back (to the layer below) anyway. */
+  onBack?: () => void;
 }) {
   const layer = useOverlayLayer();
+  const t = useT();
+  const stacked = layer.depth > 1;
   const hasFooter = Boolean(primary || secondary?.length || footerStart || !hideCancel);
   return (
     <>
       <Sheet.Header className="flex flex-row items-start gap-3 border-b border-separator pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+        {stacked || onBack ? (
+          // Back: the previous step, or the drawer below (asks first when this layer is dirty).
+          <Button
+            isIconOnly
+            aria-label={t("console.drawer.back")}
+            className="-ms-1.5 shrink-0"
+            size="sm"
+            variant="ghost"
+            onPress={() => (onBack ? onBack() : layer.requestClose())}
+          >
+            <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+          </Button>
+        ) : null}
         <div className="min-w-0 flex-1">
           <Sheet.Heading className="type-h3 truncate">{title}</Sheet.Heading>
           {subtitle ? <div className="type-small mt-0.5 text-muted">{subtitle}</div> : null}
@@ -152,7 +172,7 @@ export function ResourceDrawer({
         ) : null}
         <Button
           isIconOnly
-          aria-label="Close"
+          aria-label={t("console.drawer.close")}
           className="-me-1.5 shrink-0"
           size="sm"
           variant="ghost"
@@ -172,7 +192,7 @@ export function ResourceDrawer({
           <div className="me-auto flex items-center gap-2">{footerStart}</div>
           {!hideCancel ? (
             <Button variant="tertiary" onPress={() => layer.requestClose()}>
-              {cancelLabel}
+              {cancelLabel ?? t("console.drawer.cancel")}
             </Button>
           ) : null}
           {secondary?.map((a, i) => (

@@ -14,7 +14,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker } from "react-router";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
-import { DISCARD_SPEC, useOptionalOverlayLayer } from "../drawer";
+import { useDiscardSpec, useOptionalOverlayLayer } from "../drawer";
 import { notify } from "@/components/platform/notify";
 import { PlayerCardPreview } from "./player-card-preview";
 import { EnumCombobox } from "../pickers";
@@ -234,6 +234,7 @@ const dirtyCards = new WeakMap<(dirty: boolean) => void, Set<object>>();
  * prompt to render.
  */
 function useUnsavedAssessmentGuard(dirty: boolean) {
+  const discardSpec = useDiscardSpec();
   const layer = useOptionalOverlayLayer();
   const setDirty = layer?.setDirty;
   const [card] = useState(() => ({}));
@@ -267,7 +268,7 @@ function useUnsavedAssessmentGuard(dirty: boolean) {
   return (
     <ConfirmDialog
       isOpen={blocker.state === "blocked"}
-      spec={DISCARD_SPEC}
+      spec={discardSpec}
       onConfirm={() => {
         proceeding.current = true;
         if (setDirty) dirtyCards.get(setDirty)?.clear();

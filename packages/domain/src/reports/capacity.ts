@@ -49,7 +49,9 @@ export function coachUtilisation(
       const mine = sessions.filter((s) => s.coachIds.includes(c.id));
       const delivered = mine.filter((s) => s.outcome === "delivered");
       const capacity = Math.round(
-        (c.weeklyCapacity ?? DEFAULT_WEEKLY_SESSION_CAPACITY[c.title]) * weeks,
+        (c.weeklyCapacity ??
+          DEFAULT_WEEKLY_SESSION_CAPACITY[c.title] ??
+          DEFAULT_WEEKLY_SESSION_CAPACITY.coach) * weeks,
       );
       return {
         coachId: c.id,

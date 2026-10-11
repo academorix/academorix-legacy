@@ -23,7 +23,9 @@ const BUDGET = {
   // gzip bytes downloaded by the first page load
   initialGzip: 1_373_184, // 1342 KiB: measured 1248.4 KiB (Oct 10) + 10%
   // total gzip bytes of every JS + CSS asset (tripwire)
-  totalGzip: 2_795_520, // 2730 KiB: measured 2541.5 KiB (Oct 10) + 10%
+  // 3129 KiB: measured 2844.1 KiB (Oct 10, after #9 translated the console: the ar / ru catalogs
+  // grew ~2x; they now load on demand, outside the initial load) + 10%
+  totalGzip: 3_204_096,
   // gzip bytes of the single largest JS chunk
   largestChunkGzip: 708_083, // measured 643_693 KiB (Oct 10, index chunk) + 10%
 };

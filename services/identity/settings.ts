@@ -167,6 +167,7 @@ export default defineSettings("identity", {
     },
     surfaces: ["console", "mobile"],
   },
+  // A person's console preferences (spec 051 D4): their own, across devices.
   "appearance.density": {
     type: "enum",
     default: "comfortable",
@@ -265,6 +266,17 @@ export default defineSettings("identity", {
     default: "academy",
     scopes: ["user"],
     permission: {},
+    // "academy" (the academy's own zone) or an IANA zone the runtime knows.
+    validate: (v) => {
+      if (v === "academy") return null;
+      try {
+        return Intl.DateTimeFormat("en", { timeZone: String(v) }).resolvedOptions().timeZone
+          ? null
+          : "must be a time zone such as Asia/Dubai";
+      } catch {
+        return "must be a time zone such as Asia/Dubai";
+      }
+    },
     sensitivity: "public",
     i18n: {
       label: "setting.locale.timezone",

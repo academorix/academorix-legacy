@@ -17,7 +17,7 @@ import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
 
 import { useDaysLabel } from "../plan/plan-banner";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, FormSkeleton } from "../ui";
 import { ReadOnlyNote, SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
 
 /*
@@ -48,7 +48,7 @@ export function PlanSettingsPage() {
       title={t("console.plan.page.title")}
     >
       {plan.isPending ? (
-        <RowsSkeleton label={t("console.settings.loading")} rows={5} />
+        <FormSkeleton label={t("console.settings.loading")} rows={5} />
       ) : plan.isError ? (
         <ErrorNote error={plan.error} onRetry={() => void plan.refetch()} />
       ) : (

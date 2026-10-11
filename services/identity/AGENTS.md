@@ -8,6 +8,14 @@
 - Regenerate `migrations/1_better_auth.up.sql` with `better-auth/db/migration`'s
   `getMigrations()` whenever the plugin set changes, as a NEW migration.
 - Never log a magic link, token, OTP or password.
+- **Academy API keys are not people.** A key (`method: "api_key"`) inherits its creator's
+  grants, so every service whose reads or writes need a human mounts `humanOnly`
+  (`services/lib/read-only.ts`): identity, live, presence, studio-sync, **support** (granting
+  support access is a consent act), **medical**, **safety** (safeguarding, medical card,
+  pickup) and **messaging** (`messages.oversee`). Decision: special-category data is never
+  reachable with a key, rather than reachable-and-stamped in the audit. `api-keys.test.ts`
+  pins each refusal. Every other service mounts `readOnlyGuard`, which refuses writes from a
+  `read` key.
 
 ## PII
 
@@ -27,3 +35,4 @@
 | Sign-up claims (SHA-256 of the claim, user id or email, times) | `signup_claims` | internal / pii (email) | global by design; the raw claim lives only in the signing-up tab; 30-min expiry, swept a day later; answers one bit via `POST /signup/status`, never exchanged for a session |
 | Breached-password re-checks (email, SHA-1 prefix, HMAC of the suffix) | `breach_rechecks` | pii (email) | spec 044: queued only when the k-anonymity lookup missed its 1.5 s deadline; the suffix is stored as an HMAC keyed with `BetterAuthSecret`, never in the clear; the row is deleted once the hourly re-check settles it |
 | Password-range lookups | Have I Been Pwned range API (external) | none | only the first 5 hex characters of the password's SHA-1 leave the service (`Add-Padding: true`); no key, no account data |
+| Academy API keys (name, prefix, SHA-256 of the key, creator, last used) | `api_keys` (RLS ENABLE + FORCE; a hash-only lookup policy for the authHandler) | secret (hash) / internal | the secret is returned once by `POST /identity/api-keys` and never stored, logged or cached; lists show the prefix only; `settings.tenant.edit` manages; create / revoke audited |

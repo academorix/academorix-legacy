@@ -6,6 +6,7 @@ import {
   useAdminTeams,
   useApi,
   useBulkUpdateAthletes,
+  useLoadRecordRefs,
 } from "@academorix/api/react";
 import {
   ATHLETE_STATUS_ACTIONS,
@@ -39,6 +40,7 @@ import {
   TextField,
 } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
+import { DisplayId } from "@/components/platform/records/display-id";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { clsx } from "clsx";
@@ -74,6 +76,7 @@ import {
   ResourcePageHeader,
   toCsv,
   useIsDesktopTable,
+  withDisplayIdColumn,
   type BulkAction,
   type ResourceColumn,
 } from "./crud";
@@ -185,6 +188,14 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
     ),
   },
   {
+    id: "displayId",
+    header: t("console.records.idColumn"),
+    minWidth: 180,
+    card: "field",
+    csv: false,
+    cell: (r) => <DisplayId publicId={r.athlete.id} />,
+  },
+  {
     id: "age",
     header: t("console.athletes.list.age"),
     align: "end",
@@ -285,6 +296,19 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
 export function AthletesView() {
   const t = useT();
   const COLUMNS = useMemo(() => makeColumns(t), [t]);
+  const loadRefs = useLoadRecordRefs();
+  // CSV exports carry each athlete's display id (the import reads it back).
+  const exportCsv = async (name: string, list: readonly AdminAthleteRow[]) => {
+    let columns = COLUMNS;
+    try {
+      const refs = await loadRefs(list.map((r) => r.athlete.id));
+      columns = withDisplayIdColumn(COLUMNS, refs, (r) => r.athlete.id);
+    } catch (e) {
+      // The file still downloads, without the ID column; the toast says why.
+      notify.apiError(e);
+    }
+    downloadCsv(name, toCsv(columns, list));
+  };
   const navigate = useNavigate();
   const api = useApi();
   const desktop = useIsDesktopTable();
@@ -447,7 +471,7 @@ export function AthletesView() {
   const exportAll = async () => {
     try {
       const all = await fetchAll(2000);
-      downloadCsv("athletes", toCsv(COLUMNS, all));
+      await exportCsv("athletes", all);
     } catch (e) {
       notify.apiError(e);
     }
@@ -768,7 +792,11 @@ export function AthletesView() {
           rows={[...selected.values()]}
           total={Math.min(total, BULK_MAX)}
           onClear={() => setSelected(new Map())}
-          onExport={() => downloadCsv("athletes-selected", toCsv(COLUMNS, [...selected.values()]))}
+          onExport={() =>
+            void exportCsv("athletes-selected", [...selected.values()]).catch((e: unknown) =>
+              notify.apiError(e),
+            )
+          }
           onSelectAll={() => {
             void fetchAll(BULK_MAX)
               .then((all) => setSelected(new Map(all.map((r) => [r.athlete.id as string, r]))))

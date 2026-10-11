@@ -471,8 +471,9 @@ test.describe("audit history and reveal", () => {
             must(
               await log(c, { limit: 1 }),
               name,
-              ch.masked === true && ch.before === undefined && ch.after === undefined,
-              `${name}: a ${cls} value is masked and carries no before/after (event ${str(e.id)}, field ${str(ch.field)})`,
+              ch.masked === true &&
+                [ch.before, ch.after].every((v) => v === undefined || v === "••••••"),
+              `${name}: a ${cls} value is masked (no value, or the mask only) (event ${str(e.id)}, field ${str(ch.field)})`,
               "isolation",
             );
         }

@@ -3,6 +3,7 @@ import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
 import log from "encore.dev/log";
 import {
+  activity,
   assistant,
   attendance,
   audit,
@@ -80,6 +81,7 @@ interface ReviewPurger {
 
 /** Every service with tenant-owned tables, tenancy last (handled in-process). */
 const PURGERS: readonly ReviewPurger[] = [
+  { name: "activity", purge: (r) => activity.purgeReviewTenant(r) },
   { name: "assistant", purge: (r) => assistant.purgeReviewTenant(r) },
   { name: "attendance", purge: (r) => attendance.purgeReviewTenant(r) },
   { name: "audit", purge: (r) => audit.purgeReviewTenant(r) },

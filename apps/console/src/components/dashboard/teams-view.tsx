@@ -7,6 +7,8 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { useT } from "@/lib/i18n";
+
 import {
   GatedButton,
   ResourceDetail,
@@ -17,6 +19,8 @@ import {
   type BulkAction,
   type ResourceColumn,
 } from "./crud";
+import { useOpenRecord } from "@/components/platform/records/use-open-record";
+
 import { SummariseChip, useAssistantContext } from "./assistant";
 import { useConsoleList, type TeamRecord } from "./refine";
 import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./format";
@@ -110,9 +114,10 @@ export function TeamsView() {
     module: "M3",
     list,
   });
-  const [openId, setOpenId] = useState<string | null>(null);
+  // `?open=<team id>` opens a team's drawer (record links, ⌘K, QR codes).
+  const [, setOpenId, selected] = useOpenRecord(teams.rows, (r) => r.team.id);
   const navigate = useNavigate();
-  const selected = teams.rows?.find((r) => r.team.id === openId) ?? null;
+  const t = useT();
 
   const rows = teams.rows ?? [];
   const sports = [...new Set(rows.map((r) => r.team.sportKey))];
@@ -211,6 +216,16 @@ export function TeamsView() {
         bulkActions={BULK}
         columns={columns}
         csvFilename="teams"
+        empty={{
+          title: t("console.empty.teams.title"),
+          description: t("console.empty.teams.body"),
+          illustration: "empty-schedule",
+          action: (
+            <Button size="sm" onPress={() => void navigate("/teams/new")}>
+              {t("console.empty.teams.action")}
+            </Button>
+          ),
+        }}
         filters={[
           {
             id: "sport",
@@ -227,6 +242,7 @@ export function TeamsView() {
             match: (r, v) => r.branchName === v,
           },
         ]}
+        displayId={(r) => r.team.id}
         getRowId={(r) => r.team.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={teams}
@@ -288,6 +304,7 @@ export function TeamsView() {
               ),
             },
           ]}
+          record={{ type: "team", id: selected.team.id, history: "team" }}
           subtitle={`${selected.team.ageGroup} · ${selected.branchName}`}
           title={selected.team.name}
           onOpenChange={(o) => !o && setOpenId(null)}

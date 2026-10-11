@@ -14,7 +14,8 @@
  * every key below exists in all three catalogs.
  */
 
-export type PageHelpId = "seasons" | "regions" | "structure";
+/** A nav item id (nav.ts) with a help page — see PAGES below. */
+export type PageHelpId = string;
 
 export type PageHelpTab = "overview" | "howTo" | "faq" | "related";
 
@@ -28,25 +29,114 @@ export interface PageHelpTarget {
   item?: string;
 }
 
-export type RelatedId =
-  | "seasons"
-  | "regions"
-  | "structure"
-  | "structureSettings"
-  | "sportsSettings"
-  | "teams"
-  | "registrations";
+export type RelatedId = string;
 
-/** Console routes the Related tab links to. */
+/**
+ * Every top-level page that has a help drawer: nav id → [route, related page ids]. The
+ * route also resolves the drawer for the page you are on (`helpIdForPath`) and is the
+ * target of the Related links. Content: `help.page.<id>.*` (title, 2 overview paragraphs,
+ * 3 steps s1–s3, 2 questions f1–f2) and `help.related.<id>.label|desc`.
+ */
+const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
+  overview: ["/", ["reports", "registrations", "invoices"]],
+  structure: ["/structure", ["regions", "seasons", "teams", "structureSettings"]],
+  regions: ["/regions", ["structure", "structureSettings", "seasons"]],
+  seasons: ["/seasons", ["structure", "teams", "registrations", "sportsSettings"]],
+  sports: ["/settings/sports", ["teams", "seasons", "structure"]],
+  facilities: ["/facilities", ["bookings", "calendar", "structure"]],
+  athletes: ["/athletes", ["families", "registrations", "teams"]],
+  families: ["/families", ["athletes", "invoices", "consents"]],
+  staff: ["/staff", ["coaches", "background-checks", "payroll"]],
+  coaches: ["/coaches", ["staff", "teams", "background-checks"]],
+  "global-ids": ["/people/links", ["athletes", "families", "consents"]],
+  documents: ["/documents", ["athletes", "consents", "registrations"]],
+  teams: ["/teams", ["rosters", "trials", "seasons"]],
+  rosters: ["/teams/rosters", ["teams", "athletes", "registrations"]],
+  trials: ["/teams/trials", ["teams", "athletes", "offers"]],
+  registrations: ["/enrollment/registrations", ["waitlist", "offers", "invoices"]],
+  waitlist: ["/enrollment/waitlist", ["registrations", "offers", "teams"]],
+  offers: ["/enrollment/offers", ["waitlist", "registrations", "leads"]],
+  leads: ["/enrollment/leads", ["registrations", "trials", "marketing-campaigns"]],
+  calendar: ["/schedule", ["matches", "bookings", "registers"]],
+  matches: ["/schedule/matches", ["calendar", "fixtures", "teams"]],
+  "private-sessions": ["/schedule/private-sessions", ["calendar", "coaches", "invoices"]],
+  bookings: ["/schedule/bookings", ["facilities", "calendar", "visitors"]],
+  registers: ["/attendance/registers", ["calendar", "attendance-analytics", "athletes"]],
+  "attendance-analytics": ["/attendance/analytics", ["registers", "reports", "teams"]],
+  studio: ["/studio", ["drills", "teams", "calendar"]],
+  performance: ["/development/performance", ["goals", "pathways", "athletes"]],
+  "team-load": ["/development/team-load", ["footbar-suggestions", "performance", "medical"]],
+  "footbar-suggestions": ["/development/suggestions", ["team-load", "performance", "goals"]],
+  pathways: ["/development/pathways", ["goals", "performance", "awards"]],
+  goals: ["/development/goals", ["performance", "pathways", "athletes"]],
+  drills: ["/studio/drills", ["studio", "goals", "calendar"]],
+  awards: ["/development/awards", ["pathways", "goals", "documents"]],
+  medical: ["/health/medical", ["injuries", "consents", "access-log"]],
+  injuries: ["/health/incidents", ["medical", "incidents", "emergency"]],
+  incidents: ["/health/safeguarding", ["safety-settings", "background-checks", "access-log"]],
+  "background-checks": ["/health/credentials", ["staff", "coaches", "incidents"]],
+  consents: ["/health/consents", ["athletes", "access-log", "documents"]],
+  "access-log": ["/health/access-log", ["consents", "medical", "incidents"]],
+  emergency: ["/health/emergency", ["injuries", "families", "announcements"]],
+  "safety-settings": ["/settings/safeguarding", ["incidents", "background-checks", "emergency"]],
+  competitions: ["/competition", ["fixtures", "standings", "matches"]],
+  fixtures: ["/competition/fixtures", ["competitions", "standings", "matches"]],
+  standings: ["/competition/standings", ["competitions", "fixtures", "teams"]],
+  invoices: ["/finance", ["orders", "payment-plans", "commerce-refunds"]],
+  memberships: ["/finance/memberships", ["plans", "invoices", "athletes"]],
+  plans: ["/settings/memberships", ["memberships", "discounts", "invoices"]],
+  expenses: ["/finance/expenses", ["payroll", "finance-overview", "reports"]],
+  payroll: ["/finance/payroll", ["staff", "expenses", "finance-overview"]],
+  "finance-overview": ["/finance/overview", ["invoices", "expenses", "reports"]],
+  orders: ["/orders", ["commerce-refunds", "returns", "wallets"]],
+  "commerce-refunds": ["/refunds", ["orders", "disputes", "invoices"]],
+  returns: ["/returns", ["orders", "commerce-refunds", "cases"]],
+  disputes: ["/disputes", ["commerce-refunds", "cases", "orders"]],
+  cases: ["/cases", ["disputes", "returns", "commerce-refunds"]],
+  wallets: ["/wallets", ["orders", "invoices", "discounts"]],
+  discounts: ["/discounts", ["plans", "orders", "invoices"]],
+  "payment-plans": ["/payment-plans", ["invoices", "orders", "wallets"]],
+  reception: ["/front-desk", ["visitors", "approvals", "bookings"]],
+  visitors: ["/front-desk/visitors", ["reception", "approvals", "access-log"]],
+  approvals: ["/front-desk/approvals", ["reception", "visitors", "registrations"]],
+  announcements: ["/announcements", ["messages", "templates", "delivery-log"]],
+  messages: ["/messages", ["announcements", "incidents", "templates"]],
+  templates: ["/settings/notifications", ["delivery-log", "announcements", "marketing-templates"]],
+  "delivery-log": ["/notifications/log", ["templates", "announcements", "marketing-campaigns"]],
+  "marketing-campaigns": [
+    "/marketing/campaigns",
+    ["marketing-audiences", "marketing-templates", "marketing-reports"],
+  ],
+  "marketing-audiences": ["/marketing/audiences", ["marketing-campaigns", "consents", "leads"]],
+  "marketing-templates": [
+    "/marketing/templates",
+    ["marketing-campaigns", "templates", "marketing-settings"],
+  ],
+  "marketing-reports": [
+    "/marketing/reports",
+    ["marketing-campaigns", "marketing-audiences", "reports"],
+  ],
+  "marketing-settings": ["/marketing/settings", ["marketing-campaigns", "consents", "templates"]],
+  "marketing-automations": [
+    "/marketing/automations",
+    ["marketing-audiences", "marketing-templates", "marketing-campaigns"],
+  ],
+  reports: ["/reports", ["finance-overview", "attendance-analytics", "marketing-reports"]],
+  settings: ["/settings", ["structure", "sports", "plans"]],
+};
+
+/** Console routes the Related tab links to (page routes plus two settings pages). */
 export const RELATED_ROUTES: Readonly<Record<RelatedId, string>> = {
-  seasons: "/seasons",
-  regions: "/regions",
-  structure: "/structure",
+  ...Object.fromEntries(Object.entries(PAGES).map(([id, [path]]) => [id, path])),
   structureSettings: "/settings/structure",
   sportsSettings: "/settings/sports",
-  teams: "/teams",
-  registrations: "/enrollment/registrations",
 };
+
+/** The page whose help drawer belongs to `pathname` (an exact top-level route), if any. */
+export function helpIdForPath(pathname: string): PageHelpId | undefined {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return Object.keys(PAGES).find((id) => PAGES[id]![0] === path);
+}
 
 export interface PageHelpSpec {
   /** Number of overview paragraphs. */
@@ -56,7 +146,7 @@ export interface PageHelpSpec {
   related: readonly RelatedId[];
 }
 
-export const PAGE_HELP: Readonly<Record<PageHelpId, PageHelpSpec>> = {
+const CUSTOM_HELP: Readonly<Record<string, PageHelpSpec>> = {
   seasons: {
     overview: 3,
     howTo: ["create", "windows", "rules", "review", "activate"],
@@ -76,6 +166,13 @@ export const PAGE_HELP: Readonly<Record<PageHelpId, PageHelpSpec>> = {
     related: ["regions", "seasons", "teams", "structureSettings"],
   },
 };
+
+export const PAGE_HELP: Readonly<Record<PageHelpId, PageHelpSpec>> = Object.fromEntries(
+  Object.entries(PAGES).map(([id, [, related]]) => [
+    id,
+    CUSTOM_HELP[id] ?? { overview: 2, howTo: ["s1", "s2", "s3"], faq: ["f1", "f2"], related },
+  ]),
+);
 
 /** A FieldHelp reference on a field (or a flow step): `help.field.<flow>.<field>`. */
 export interface FieldHelpRef {
@@ -110,8 +207,105 @@ export const FIELD_HELP_KEYS: readonly Pick<FieldHelpRef, "flow" | "field">[] = 
   { flow: "newSeason", field: "ageCutoff" },
   { flow: "newSeason", field: "windows" },
   { flow: "newSeason", field: "ageRules" },
+  { flow: "guardianLink", field: "relationship" },
+  { flow: "guardianLink", field: "isPrimary" },
+  { flow: "guardianLink", field: "canPickUp" },
+  { flow: "guardianLink", field: "custodyNote" },
+  { flow: "guardianLink", field: "channels" },
+  { flow: "guardianLink", field: "consentPhoto" },
+  { flow: "guardianLink", field: "consentMedical" },
+  { flow: "guardianLink", field: "consentTransport" },
+  { flow: "documentRecord", field: "type" },
+  { flow: "documentRecord", field: "label" },
+  { flow: "documentRecord", field: "number" },
+  { flow: "documentRecord", field: "issuedOn" },
+  { flow: "documentRecord", field: "expiresOn" },
   { flow: "newRegion", field: "name" },
   { flow: "newRegion", field: "parentId" },
+  { flow: "registerAthlete", field: "dateOfBirth" },
+  { flow: "registerAthlete", field: "medicalNotes" },
+  { flow: "registerAthlete", field: "branch" },
+  { flow: "registerAthlete", field: "team" },
+  { flow: "registerAthlete", field: "membershipPlan" },
+  { flow: "registerAthlete", field: "payer" },
+  { flow: "newSession", field: "kind" },
+  { flow: "newSession", field: "resources" },
+  { flow: "newSession", field: "coaches" },
+  { flow: "newSession", field: "repeat" },
+  { flow: "newSession", field: "skipBreaks" },
+  { flow: "newSession", field: "rsvpRequired" },
+  { flow: "newSession", field: "opensDaysBefore" },
+  { flow: "newSession", field: "closesHoursBefore" },
+  { flow: "newTeam", field: "level" },
+  { flow: "newTeam", field: "season" },
+  { flow: "newTeam", field: "headCoach" },
+  { flow: "inviteStaff", field: "role" },
+  { flow: "inviteStaff", field: "teams" },
+  { flow: "newGoal", field: "commitment" },
+  { flow: "newGoal", field: "target" },
+  { flow: "newGoal", field: "metric" },
+  { flow: "newGoal", field: "dueDate" },
+  { flow: "refund", field: "amount" },
+  { flow: "refund", field: "destination" },
+  { flow: "refund", field: "reason" },
+  { flow: "newExpense", field: "total" },
+  { flow: "newExpense", field: "vatRate" },
+  { flow: "recurringExpense", field: "cadence" },
+  { flow: "recurringExpense", field: "endsOn" },
+  { flow: "expenseCategory", field: "vatReclaimable" },
+  { flow: "payProfile", field: "salary" },
+  { flow: "payProfile", field: "perSession" },
+  { flow: "payProfile", field: "assistantPct" },
+  { flow: "payProfile", field: "commissionPct" },
+  { flow: "payProfile", field: "iban" },
+  { flow: "payProfile", field: "routingCode" },
+  { flow: "payProfile", field: "wpsPersonId" },
+  { flow: "discount", field: "code" },
+  { flow: "discount", field: "appliesTo" },
+  { flow: "discount", field: "validUntil" },
+  { flow: "discount", field: "maxRedemptions" },
+  { flow: "discount", field: "perPayerLimit" },
+  { flow: "discount", field: "minSubtotal" },
+  { flow: "membershipSettings", field: "refundApprovalThreshold" },
+  { flow: "membershipSettings", field: "secondChildPct" },
+  { flow: "membershipSettings", field: "freezeMax" },
+  { flow: "membershipSettings", field: "freezeYear" },
+  { flow: "membershipSettings", field: "retryDays" },
+  { flow: "membershipSettings", field: "suspendAfterDays" },
+  { flow: "membershipSettings", field: "prorateFirstPeriod" },
+  { flow: "membershipSettings", field: "makeUpCreditExpiryDays" },
+  { flow: "lead", field: "source" },
+  { flow: "lead", field: "marketingConsent" },
+  { flow: "lead", field: "followUpOn" },
+  { flow: "safetySettings", field: "underAge" },
+  { flow: "safetySettings", field: "athletesPerStaff" },
+  { flow: "safetySettings", field: "minStaff" },
+  { flow: "safetySettings", field: "requireCode" },
+  { flow: "safetySettings", field: "codeLifetime" },
+  { flow: "safetySettings", field: "alertUser" },
+  { flow: "visitor", field: "purpose" },
+  { flow: "visitor", field: "nearMinors" },
+  { flow: "visitor", field: "escort" },
+  { flow: "trialSession", field: "capacity" },
+  { flow: "trial", field: "source" },
+  { flow: "awardType", field: "oncePerPeriod" },
+  { flow: "awardType", field: "levels" },
+  { flow: "announcement", field: "audience" },
+  { flow: "announcement", field: "scope" },
+  { flow: "announcement", field: "sendAt" },
+  { flow: "newInvoice", field: "dueOn" },
+  { flow: "takePayment", field: "reference" },
+  { flow: "paymentPlan", field: "count" },
+  { flow: "paymentPlan", field: "firstDueOn" },
+  { flow: "paymentPlan", field: "autopay" },
+  { flow: "emergency", field: "cancelSessions" },
+  { flow: "credential", field: "referenceLast4" },
+  { flow: "credential", field: "expiresOn" },
+  { flow: "privateSession", field: "charge" },
+  { flow: "documentType", field: "months" },
+  { flow: "documentType", field: "required" },
+  { flow: "newOrder", field: "promoCode" },
+  { flow: "newOrder", field: "siblingDiscount" },
 ];
 
 /** Every catalog key the help registry reads. */

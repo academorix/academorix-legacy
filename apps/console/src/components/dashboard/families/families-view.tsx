@@ -17,6 +17,8 @@ import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import { useT } from "@/lib/i18n";
+
+import { fieldHelp } from "../help/registry";
 import { notify } from "@/components/platform/notify";
 
 import {
@@ -42,6 +44,7 @@ import {
   useMarketingOpen,
   useSendMarketingMessage,
 } from "../marketing/household-marketing";
+import { initialsOf } from "../labels";
 import { ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
 
@@ -454,17 +457,25 @@ export function HouseholdRoute() {
               title={t("console.athletes.families.guardiansOrder")}
             >
               <ol className="divide-y divide-separator rounded-md border border-separator">
-                {ordered.map(({ g, link }, i) => (
+                {ordered.map(({ g, link }) => (
                   <li key={g.userId} className="flex items-start gap-3 p-3">
-                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-surface-secondary text-xs font-semibold tabular-nums">
-                      {link?.order ?? i + 1}
-                    </span>
+                    <InitialsAvatar className="size-8 shrink-0 text-xs" text={initialsOf(g.name)} />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold">{g.name}</span>
+                        {[...new Set(g.relationships.map((r) => r.relationship))].map((r) => {
+                          const rel = RELATIONSHIPS.find((x) => x.id === r);
+                          return (
+                            <Chip key={r} color="accent" size="sm" variant="soft">
+                              <Chip.Label>{rel ? t(rel.label) : r}</Chip.Label>
+                            </Chip>
+                          );
+                        })}
                         {g.isPrimary ? (
-                          <Chip size="sm" variant="soft">
-                            <Chip.Label>{t("console.athletes.guardian.primary")}</Chip.Label>
+                          <Chip color="success" size="sm" variant="soft">
+                            <Chip.Label>
+                              {t("console.athletes.guardian.primaryGuardian")}
+                            </Chip.Label>
                           </Chip>
                         ) : null}
                         {g.isPayer ? (
@@ -550,7 +561,16 @@ export function HouseholdRoute() {
 
             <DrawerSection
               action={
-                <Link className="text-sm font-medium text-link" to="/finance">
+                <Link
+                  className="text-sm font-medium text-link"
+                  to={
+                    payers(h).length
+                      ? `/finance?payer=${payers(h)
+                          .map((p) => encodeURIComponent(p.userId))
+                          .join(",")}`
+                      : "/finance"
+                  }
+                >
                   {t("console.athletes.families.allInvoices")}
                 </Link>
               }
@@ -780,18 +800,24 @@ const makeLinkFlow = (t: T) =>
               ),
             ).values(),
           ];
+          const who = t("console.athletes.families.section.who");
+          const role = t("console.athletes.guardian.section.role");
           return [
             {
               name: "athleteId",
               label: t("console.athletes.families.child"),
               kind: "select",
               required: true,
+              wide: true,
+              section: who,
               options: children,
             },
             {
               name: "existing",
               label: t("console.athletes.families.hasAccount"),
               kind: "switch",
+              wide: true,
+              section: who,
               description: t("console.athletes.families.hasAccountHint"),
             },
             {
@@ -799,6 +825,8 @@ const makeLinkFlow = (t: T) =>
               label: t("console.athletes.guardian.title"),
               kind: "select",
               required: true,
+              wide: true,
+              section: who,
               options: guardians,
               hidden: (v) => !v.existing,
             },
@@ -807,6 +835,7 @@ const makeLinkFlow = (t: T) =>
               label: t("console.athletes.field.firstName"),
               kind: "text",
               required: true,
+              section: who,
               hidden: (v) => Boolean(v.existing),
             },
             {
@@ -814,6 +843,7 @@ const makeLinkFlow = (t: T) =>
               label: t("console.athletes.field.lastName"),
               kind: "text",
               required: true,
+              section: who,
               hidden: (v) => Boolean(v.existing),
             },
             {
@@ -821,12 +851,14 @@ const makeLinkFlow = (t: T) =>
               label: t("console.athletes.guardian.email"),
               kind: "email",
               required: true,
+              section: who,
               hidden: (v) => Boolean(v.existing),
             },
             {
               name: "phone",
               label: t("console.athletes.guardian.phone"),
               kind: "phone",
+              section: who,
               hidden: (v) => Boolean(v.existing),
             },
             {
@@ -834,17 +866,24 @@ const makeLinkFlow = (t: T) =>
               label: t("console.athletes.guardian.relationship"),
               kind: "select",
               required: true,
+              wide: true,
+              section: role,
+              help: fieldHelp("guardianLink", "relationship"),
               options: RELATIONSHIPS.map((r) => ({ id: r.id, label: t(r.label) })),
             },
             {
               name: "isPrimary",
               label: t("console.athletes.families.isPrimary"),
               kind: "switch",
+              section: role,
+              help: fieldHelp("guardianLink", "isPrimary"),
             },
             {
               name: "canPickUp",
               label: t("console.athletes.families.canPickUp"),
               kind: "switch",
+              section: role,
+              help: fieldHelp("guardianLink", "canPickUp"),
             },
           ];
         },
@@ -884,6 +923,8 @@ export function LinkGuardianRoute() {
       data={data}
       draftScope={householdId ?? "any"}
       flow={linkFlow}
+      // Cancel goes back to the household (guardian) drawer this was opened from.
+      prev={householdId ? `/families/${householdId}` : undefined}
       onSubmit={async (v) => {
         const r = await upsert.mutateAsync({
           idempotencyKey: v.idempotencyKey,

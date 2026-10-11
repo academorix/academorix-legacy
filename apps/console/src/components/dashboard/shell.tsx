@@ -14,7 +14,6 @@ import {
   Sun,
 } from "@gravity-ui/icons";
 import { Button, Dropdown, Header, Kbd, Label, SearchField, Skeleton } from "@heroui/react";
-import { Command } from "@heroui-pro/react/command";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Sidebar } from "@heroui-pro/react/sidebar";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
@@ -41,6 +40,7 @@ import { OPEN_PALETTE_EVENT, StoryProvider } from "@/components/platform";
 import { AppearanceDialog } from "@/components/appearance/appearance-editor";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
+import { CommandCenter, ShortcutsSheet, rememberRecent } from "@/components/platform";
 import { useIntercomMessenger } from "@/lib/intercom";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
@@ -53,19 +53,10 @@ import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 
 import { AssistantPanel, useAssistant } from "./assistant";
 import { useMediaQuery } from "./crud/use-media-query";
-import {
-  MODULES,
-  NAV,
-  NAV_ITEMS,
-  currentNavItem,
-  groupOf,
-  type NavEntry,
-  type NavItem,
-} from "./nav";
+import { MODULES, NAV, currentNavItem, groupOf, type NavEntry, type NavItem } from "./nav";
 import { NotificationBell } from "./notifications/bell";
 import { HeaderScopeCombobox } from "./pickers";
 import { Pictogram } from "./pictogram";
-import { SETTINGS_ITEMS, settingsItemAllowed } from "./settings/registry";
 import { rememberRoute } from "./settings/settings-shell";
 import { InitialsAvatar } from "./ui";
 import { ShellLayoutProvider, useShellLayoutState } from "./layout/shell-layout";
@@ -313,138 +304,6 @@ function NavPanel({
   );
 }
 
-// --- ⌘K ---------------------------------------------------------------------------------
-
-function CommandPalette({
-  isOpen,
-  onOpenChange,
-}: {
-  isOpen: boolean;
-  onOpenChange: (o: boolean) => void;
-}) {
-  const navigate = useNavigate();
-  const track = useTrack();
-  const t = useT();
-  const label = useLabel();
-  const canOpen = useCanOpen();
-  const assistant = useAssistant();
-  // One palette group per nav group (top-level links share "Console"), headings translated.
-  const groups = useMemo(() => {
-    const m = new Map<string, { heading: string; items: NavItem[] }>();
-    for (const e of NAV) {
-      const key = e.kind === "link" ? "" : e.id;
-      const heading =
-        e.kind === "link" ? t("console.palette.console") : label("nav.group", e.id, e.label);
-      const g = m.get(key) ?? { heading, items: [] };
-      g.items.push(...(e.kind === "link" ? [e] : e.items).filter((i) => canOpen(i.href)));
-      m.set(key, g);
-    }
-    return [...m.values()].filter((g) => g.items.length);
-  }, [t, label, canOpen]);
-  const role = useConsoleSession().me?.consoleRole ?? null;
-  const settingsItems = SETTINGS_ITEMS.filter(
-    (i) => canOpen(`/settings/${i.id}`) && settingsItemAllowed(i, role),
-  );
-  return (
-    <Command>
-      <Command.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-        <Command.Container>
-          <Command.Dialog aria-label={t("console.palette.dialog")}>
-            <Command.InputGroup aria-label={t("console.palette.search")}>
-              <Command.InputGroup.Prefix>
-                <Magnifier aria-hidden className="size-4 text-muted" />
-              </Command.InputGroup.Prefix>
-              <Command.InputGroup.Input placeholder={t("console.palette.placeholder")} />
-              <Command.InputGroup.ClearButton />
-            </Command.InputGroup>
-            <Command.List
-              aria-label={t("console.palette.sections")}
-              renderEmptyState={() => t("console.palette.empty")}
-              onAction={(key) => {
-                const k = String(key);
-                if (k === "assistant") {
-                  onOpenChange(false);
-                  assistant.open();
-                  return;
-                }
-                const href = k.startsWith("settings:")
-                  ? `/settings/${k.slice("settings:".length)}`
-                  : NAV_ITEMS.find((i) => i.id === k)?.href;
-                if (href) {
-                  track("click", { target: `nav.${k.replace(":", ".")}`, area: "palette", href });
-                  onOpenChange(false);
-                  void navigate(href);
-                }
-              }}
-            >
-              {groups.map(({ heading, items }) => (
-                <Command.Group key={heading} heading={heading}>
-                  {items.map((i) => (
-                    <Command.Item
-                      key={i.id}
-                      id={i.id}
-                      textValue={[
-                        label("nav.item", i.id, i.label),
-                        heading,
-                        i.label,
-                        ...(i.keywords ?? []),
-                      ].join(" ")}
-                    >
-                      <Pictogram className="shrink-0 text-muted" name={i.pictogram} size={16} />
-                      <span className="flex-1 truncate">{label("nav.item", i.id, i.label)}</span>
-                      {i.status === "soon" ? (
-                        <span className="type-small text-muted">{t("common.comingSoon")}</span>
-                      ) : i.status !== "live" ? (
-                        <span className="type-small text-muted tabular-nums">
-                          {i.status === "planned"
-                            ? t("console.palette.planned", { module: MODULES[i.module].label })
-                            : MODULES[i.module].label}
-                        </span>
-                      ) : null}
-                    </Command.Item>
-                  ))}
-                </Command.Group>
-              ))}
-              <Command.Group heading={t("console.palette.assistant")}>
-                <Command.Item id="assistant" textValue={t("console.palette.assistantKeywords")}>
-                  <Sparkles aria-hidden className="size-4 shrink-0 text-(--mark)" />
-                  <span className="flex-1 truncate">{t("console.palette.askAssistant")}</span>
-                  <span className="type-small bidi-ltr text-muted">⌘J</span>
-                </Command.Item>
-              </Command.Group>
-              {settingsItems.length ? (
-                <Command.Group heading={t("console.palette.settings")}>
-                  {settingsItems.map((i) => (
-                    <Command.Item
-                      key={i.id}
-                      id={`settings:${i.id}`}
-                      textValue={[
-                        t("console.palette.settings"),
-                        label("settings.item", i.id, i.label),
-                        i.label,
-                        i.description,
-                        ...(i.keywords ?? []),
-                      ].join(" ")}
-                    >
-                      <i.icon aria-hidden className="size-4 shrink-0 text-muted" />
-                      <span className="flex-1 truncate">
-                        {label("settings.item", i.id, i.label)}
-                      </span>
-                      <span className="type-small text-muted">
-                        {i.level === "tenant" ? t("scope.academy.one") : t("scope.branch.one")}
-                      </span>
-                    </Command.Item>
-                  ))}
-                </Command.Group>
-              ) : null}
-            </Command.List>
-          </Command.Dialog>
-        </Command.Container>
-      </Command.Backdrop>
-    </Command>
-  );
-}
-
 // --- top bar pieces ------------------------------------------------------------------------
 
 /** "Coach" for `coach` — the iam role label (the catalog may not name every role). */
@@ -638,6 +497,13 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const [filter, setFilter] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // ⌘K "Recent": the nav area the person is in (ids only).
+  const userId = useConsoleSession().me?.user.id ?? null;
+  const navId = navItem?.id;
+  useEffect(() => {
+    if (navId) rememberRecent(userId, navId);
+  }, [userId, navId]);
   const { t, dir } = useI18n();
   // Intercom chat for staff (spec 046): loads / shuts down by route, session and impersonation.
   const chat = useIntercomMessenger();
@@ -684,6 +550,13 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
         e.preventDefault();
         toggleAssistant();
+      }
+      // "?" lists the shortcuts, except while typing.
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      const typing = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+      if (e.key === "?" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setShortcutsOpen(true);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -844,7 +717,12 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               )}
             </Sidebar.Main>
 
-            <CommandPalette isOpen={paletteOpen} onOpenChange={setPaletteOpen} />
+            <CommandCenter
+              isOpen={paletteOpen}
+              onOpenChange={setPaletteOpen}
+              onOpenShortcuts={() => setShortcutsOpen(true)}
+            />
+            <ShortcutsSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
             <AssistantPanel />
           </Sidebar.Provider>
         </ShellLayoutProvider>

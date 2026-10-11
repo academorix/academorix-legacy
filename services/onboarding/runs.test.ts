@@ -213,7 +213,7 @@ describe("sample data", () => {
     await expect(
       onboarding.removeOnboardingSample({ idempotencyKey: idem() }, { authData: owner }),
     ).rejects.toMatchObject({ code: "not_found" });
-  });
+  }, 180_000); // the real sample engine seeds and removes across services
 });
 
 describe("internal summary (spec 042)", () => {

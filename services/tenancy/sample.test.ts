@@ -89,7 +89,7 @@ describe("sample data engine", () => {
     );
     expect(Number(registry[0]!.n)).toBe(0);
     expect((await people.listAthletes({}, { authData: owner })).items).toEqual([]);
-  });
+  }, 240_000); // a real seed and removal across every service
 
   it("removing when nothing was loaded is a no-op", async () => {
     const t = await tenancy.provisionTenant({

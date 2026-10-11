@@ -4,14 +4,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const native = vi.hoisted(() => ({
   modules: {} as Record<string, unknown>,
   create: vi.fn(),
+  get: vi.fn(),
   isSupported: vi.fn(() => true),
 }));
 vi.mock("react-native", () => ({ NativeModules: native.modules }));
 vi.mock("react-native-passkey", () => ({
-  Passkey: { create: native.create, isSupported: native.isSupported },
+  Passkey: { create: native.create, get: native.get, isSupported: native.isSupported },
 }));
 
-import { nativePasskeyCeremony, passkeysSupported } from "./passkey";
+import {
+  nativePasskeyAssertion,
+  nativePasskeyCeremony,
+  passkeysSupported,
+  shouldNudgePasskey,
+} from "./passkey";
 
 describe("native passkey ceremony", () => {
   beforeEach(() => {
@@ -47,5 +53,35 @@ describe("native passkey ceremony", () => {
       const e = await nativePasskeyCeremony({}).catch((x: unknown) => x);
       expect(passkeyErrorName(e)).toBe(name);
     }
+  });
+
+  it("signs in through the platform sheet and treats a dismissed sheet as cancelled", async () => {
+    native.get.mockResolvedValue({ id: "cred", response: { signature: "s" } });
+    await expect(nativePasskeyAssertion({ challenge: "c" })).resolves.toEqual({
+      id: "cred",
+      response: { signature: "s" },
+    });
+    native.get.mockRejectedValueOnce({ error: "UserCancelled" });
+    const e = await nativePasskeyAssertion({}).catch((x: unknown) => x);
+    expect(passkeyErrorName(e)).toBe("NotAllowedError");
+  });
+});
+
+describe("add-a-passkey nudge", () => {
+  const ready = {
+    lastMethod: "password",
+    supported: true,
+    passkeys: 0,
+    dismissed: false,
+    atHome: true,
+  };
+  it("offers a passkey only after a password sign-in, on home, with none yet", () => {
+    expect(shouldNudgePasskey(ready)).toBe(true);
+    expect(shouldNudgePasskey({ ...ready, lastMethod: "passkey" })).toBe(false);
+    expect(shouldNudgePasskey({ ...ready, passkeys: 1 })).toBe(false);
+    expect(shouldNudgePasskey({ ...ready, passkeys: undefined })).toBe(false);
+    expect(shouldNudgePasskey({ ...ready, dismissed: true })).toBe(false);
+    expect(shouldNudgePasskey({ ...ready, supported: false })).toBe(false);
+    expect(shouldNudgePasskey({ ...ready, atHome: false })).toBe(false);
   });
 });

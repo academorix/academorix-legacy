@@ -20,6 +20,8 @@ import {
   useConfigGate,
 } from "@/components/config-gate";
 import { SupportFrame } from "@/components/impersonation-banner";
+import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
+import { PasskeyNudge } from "@/components/auth/passkey-nudge";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
 import { FONT } from "@/components/tab-stack";
 import { AppAnalytics } from "@/lib/analytics";
@@ -57,7 +59,7 @@ const heroConfig: HeroUINativeConfig = {
 function RootStack() {
   const t = useT();
   const [foreground, background] = useThemeColor(["foreground", "background"]);
-  const { status, me } = useSession();
+  const { status, me, signOut } = useSession();
   // Barlow / Barlow Condensed and the Arabic faces (Tajawal, Changa) — lib/typography.ts.
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   const ready = (fontsLoaded || !!fontError) && status !== "loading";
@@ -109,7 +111,9 @@ function RootStack() {
       <StatusBar />
       {signedIn ? <MemberConfigSync /> : null}
       {signedIn ? <FirstRunPrompts /> : null}
+      {signedIn ? <PasskeyNudge /> : null}
       {gate.limited ? <LimitedModeNotice /> : null}
+      {signedIn ? <FactorGraceBanner /> : null}
       <Stack
         screenOptions={{
           headerShadowVisible: false,
@@ -125,6 +129,10 @@ function RootStack() {
         <Stack.Screen name="s/[token]" options={{ title: t("mobile.share.page.title") }} />
         {/* Operator-signed support deep link (spec 046, 3.8): signed in or not. */}
         <Stack.Screen name="support/enter" options={{ headerShown: false, animation: "fade" }} />
+        {/* Welcome carousel: first run before sign-in, and replayed from Settings → Tours. */}
+        <Stack.Screen name="welcome" options={{ headerShown: false, animation: "fade" }} />
+        {/* The emailed sign-in link (universal link); signed in, it just goes home. */}
+        <Stack.Screen name="magic-link" options={{ headerShown: false, animation: "fade" }} />
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false, animation: "fade" }} />
           <Stack.Screen
@@ -320,6 +328,21 @@ function RootStack() {
           />
           <Stack.Screen name="settings" options={{ title: t("mobile.header.settings") }} />
           <Stack.Screen name="security/passkeys" options={{ title: t("auth.security.passkeys") }} />
+          {/* The academy's factor rule is overdue: enrol before the app opens (spec 044, 7.4). */}
+          <Stack.Screen
+            name="security/required"
+            options={{ headerShown: false, gestureEnabled: false, animation: "fade" }}
+          />
+          {/* After a password sign-in: offer a passkey once (dismissible for good). */}
+          <Stack.Screen
+            name="security/add-passkey"
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.6, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           <Stack.Screen
             name="security/two-factor"
             options={{ title: t("auth.security.twoFactor") }}
@@ -607,7 +630,7 @@ function RootStack() {
   );
   // Face ID unlock (opt-in in Settings) covers the signed-in app after time away.
   return (
-    <BiometricLock enabled={signedIn}>
+    <BiometricLock enabled={signedIn} onSignOut={signOut}>
       {/* Support session (spec 046): the non-dismissible banner above every screen. */}
       <SupportFrame>
         <NavigationDirection>{stack}</NavigationDirection>

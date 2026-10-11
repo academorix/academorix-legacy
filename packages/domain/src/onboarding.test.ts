@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { isLockedCell } from "./notifications";
 import {
   ACADEMY_STEPS,
+  arrivalStepsFor,
+  newArrivalRun,
   COLOUR_PRESETS,
   onboardingTax,
   defaultSeason,
@@ -46,6 +48,52 @@ describe("journey definitions (Property 1)", () => {
   it("academy: the essentials on the console, none on the app", () => {
     expect(journeySteps("academy", "console")).toEqual(ACADEMY_STEPS);
     expect(journeySteps("academy", "mobile")).toEqual([]);
+  });
+});
+
+describe("arrival journey (spec 057 §6.3)", () => {
+  const steps = (
+    roles: Parameters<typeof arrivalStepsFor>[0]["roles"],
+    permissions: string[] = [],
+  ) => arrivalStepsFor({ roles, permissions });
+
+  it("runs on the app only", () => {
+    expect(journeySteps("arrival", "console")).toEqual([]);
+    expect(journeySteps("arrival", "mobile")).toEqual([
+      "profile",
+      "children",
+      "athlete",
+      "roster",
+      "frontDesk",
+    ]);
+  });
+
+  it("profile always; one step per persona the member holds, in definition order", () => {
+    expect(steps([])).toEqual(["profile"]);
+    expect(steps(["parent_guardian"])).toEqual(["profile", "children"]);
+    expect(steps(["athlete"])).toEqual(["profile", "athlete"]);
+    expect(steps(["coach"])).toEqual(["profile", "roster"]);
+    expect(steps(["head_coach"])).toEqual(["profile", "roster"]);
+    expect(steps(["front_desk"])).toEqual(["profile", "frontDesk"]);
+    expect(steps(["viewer"], ["reception.checkin"])).toEqual(["profile", "frontDesk"]);
+    expect(steps(["front_desk", "coach", "parent_guardian"])).toEqual([
+      "profile",
+      "children",
+      "roster",
+      "frontDesk",
+    ]);
+    expect(steps(["owner", "admin", "finance"])).toEqual(["profile"]);
+  });
+
+  it("a new run skips the steps that don't apply and starts at the first that does", () => {
+    const run = newArrivalRun(["profile", "roster"]);
+    expect(run.skipped).toEqual(["children", "athlete", "frontDesk"]);
+    expect(run.currentStep).toBe("profile");
+    const after = reduceRun(reduceRun(run, { kind: "complete", stepId: "profile", answers: {} }), {
+      kind: "skip",
+      stepId: "roster",
+    });
+    expect(after.status).toBe("complete");
   });
 });
 

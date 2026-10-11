@@ -1,5 +1,6 @@
 import { taxRegimeFor } from "./commerce/tax";
 import type { NotificationCategory, NotificationChannel } from "./notifications";
+import type { Role } from "./people";
 import type { SignupCountry } from "./signup";
 import type { SportKey } from "./sports";
 
@@ -11,6 +12,8 @@ import type { SportKey } from "./sports";
  *             notifications → preferences → security → (celebration)
  *   academy   the founder after sign-up, console only: profile → sports → branding →
  *             structure → staff → fees → sample → (celebration)
+ *   arrival   every member after the personal journey, mobile only (spec 057 §6.3): profile,
+ *             then the persona steps their roles call for (children, athlete, roster, frontDesk)
  *
  * A Journey Run moves forward only: `completed ∪ skipped` grows, the status goes
  * not_started → in_progress → complete, and completing or skipping the last step completes the
@@ -18,8 +21,8 @@ import type { SportKey } from "./sports";
  * newer of the device copy and the server copy wins (Property 2).
  */
 
-export type JourneyId = "personal" | "academy";
-export const JOURNEYS: readonly JourneyId[] = ["personal", "academy"];
+export type JourneyId = "personal" | "academy" | "arrival";
+export const JOURNEYS: readonly JourneyId[] = ["personal", "academy", "arrival"];
 export const isJourneyId = (v: unknown): v is JourneyId => JOURNEYS.some((j) => j === v);
 
 export const PERSONAL_STEPS = [
@@ -46,12 +49,36 @@ export const ACADEMY_STEPS = [
 ] as const;
 export type AcademyStepId = (typeof ACADEMY_STEPS)[number];
 
-export type StepId = PersonalStepId | AcademyStepId;
+/** Spec 057 §6.3 (V.35–V.39): profile for everyone, then one step per persona the member holds. */
+export const ARRIVAL_STEPS = ["profile", "children", "athlete", "roster", "frontDesk"] as const;
+export type ArrivalStepId = (typeof ARRIVAL_STEPS)[number];
+
+export type StepId = PersonalStepId | AcademyStepId | ArrivalStepId;
 
 export const JOURNEY_STEPS: Readonly<Record<JourneyId, readonly StepId[]>> = {
   personal: PERSONAL_STEPS,
   academy: ACADEMY_STEPS,
+  arrival: ARRIVAL_STEPS,
 };
+
+/**
+ * The arrival steps that apply to a member, in definition order. Presentation only: each step
+ * links to screens whose data the server still authorises on its own.
+ */
+export function arrivalStepsFor(input: {
+  roles: readonly Role[];
+  permissions: readonly string[];
+}): ArrivalStepId[] {
+  const has = (...r: Role[]) => r.some((x) => input.roles.includes(x));
+  return ARRIVAL_STEPS.filter(
+    (s) =>
+      s === "profile" ||
+      (s === "children" && has("parent_guardian")) ||
+      (s === "athlete" && has("athlete")) ||
+      (s === "roster" && has("coach", "head_coach")) ||
+      (s === "frontDesk" && (has("front_desk") || input.permissions.includes("reception.checkin"))),
+  );
+}
 
 export const isStepOf = (journey: JourneyId, step: unknown): step is StepId =>
   JOURNEY_STEPS[journey].some((s) => s === step);
@@ -61,10 +88,12 @@ export type OnboardingSurface = "console" | "mobile";
 /**
  * Steps a member sees, in definition order. Every personal step applies on both surfaces; the
  * surface changes a step's content (the console has no push primer and offers email digests,
- * the app offers biometric unlock), not the list. The academy journey runs on the console only.
+ * the app offers biometric unlock), not the list. The academy journey runs on the console only,
+ * the arrival journey on mobile only.
  */
 export function journeySteps(journey: JourneyId, surface: OnboardingSurface): readonly StepId[] {
   if (journey === "academy" && surface === "mobile") return [];
+  if (journey === "arrival" && surface === "console") return [];
   return JOURNEY_STEPS[journey];
 }
 
@@ -126,6 +155,15 @@ export function newRun(journey: JourneyId): RunState {
     draft: null,
     deferredAt: null,
   };
+}
+
+/**
+ * A new arrival run for a member whose applicable steps are `steps`: the others are recorded as
+ * skipped up front, so the run stays forward-only and completes when the applicable ones do.
+ */
+export function newArrivalRun(steps: readonly ArrivalStepId[]): RunState {
+  const skipped = ARRIVAL_STEPS.filter((s) => !steps.includes(s));
+  return { ...newRun("arrival"), skipped, currentStep: nextStep("arrival", [], skipped) };
 }
 
 /** The first step neither completed nor skipped, in definition order; null when none is left. */

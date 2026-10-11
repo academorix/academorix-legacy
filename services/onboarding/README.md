@@ -1,11 +1,17 @@
 # onboarding
 
-Spec 045 (`.agents/specs/045-onboarding/`) defines two journeys:
+Spec 045 (`.agents/specs/045-onboarding/`) defines two journeys, and spec 057 §6.3 a third:
 
 - the **personal journey**, which every member runs on first sign-in;
-- the **academy journey**, which the founder runs after sign-up.
+- the **academy journey**, which the founder runs after sign-up;
+- the **arrival journey** (mobile only), which every member runs after the personal one: profile,
+  then the persona steps their grants call for (`arrivalStepsFor`: children for a guardian,
+  athlete, roster for a coach, frontDesk for front desk / `reception.checkin`). The steps that
+  don't apply are recorded as skipped when the run is created; the summary's `arrival.steps`
+  lists the applicable ones and `arrival.autoOpen` is true until a run exists and is put off or
+  done.
 
-Both can be resumed on any device. The service also handles "start with sample data".
+All can be resumed on any device. The service also handles "start with sample data".
 
 The journeys are coded in `@academorix/domain` (`onboarding.ts`). The clients run them through `useJourney` in `@academorix/api/react`:
 
@@ -18,7 +24,7 @@ The journeys are coded in `@academorix/domain` (`onboarding.ts`). The clients ru
 | Endpoint                                                | Contract method          | Who                                    |
 | ------------------------------------------------------- | ------------------------ | -------------------------------------- |
 | `GET /onboarding/summary`                               | `onboardingSummary`      | any member (academy part: settings.tenant.edit) |
-| `POST /onboarding/runs`                                 | `startOnboardingRun`     | personal: any member; academy: settings.tenant.edit |
+| `POST /onboarding/runs`                                 | `startOnboardingRun`     | personal / arrival: any member; academy: settings.tenant.edit |
 | `GET /onboarding/runs/:runId`                           | `onboardingRun`          | the run's user / settings.tenant.edit  |
 | `PATCH /onboarding/runs/:runId/draft`                   | `saveOnboardingDraft`    | 〃                                     |
 | `PUT /onboarding/runs/:runId/steps/:stepId/complete`    | `completeOnboardingStep` | 〃                                     |

@@ -1,20 +1,19 @@
 import { parsePickupQr } from "@academorix/domain";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import * as Haptics from "expo-haptics";
-import { Button } from "heroui-native";
 import { X } from "lucide-react-native";
 import { useRef, useState } from "react";
-import { Linking, Modal, Pressable, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { PermissionPrimer } from "@/components/onboarding/permission-primer";
 import { Icon } from "@/components/ui/icon";
-import { Title } from "@/components/ui/typography";
 import { useT } from "@/lib/i18n";
 
 /**
  * Full-screen QR scanner for the pickup gate (expo-camera). Only a pickup QR (or a bare 6-digit
- * code) is accepted; anything else shows "Not a pickup code" and keeps scanning. The camera
- * asks for permission only when the coach opens it. The simulator has no camera, so it shows
+ * code) is accepted; anything else shows "Not a pickup code" and keeps scanning. Until the camera
+ * is allowed it shows the camera primer, which asks the OS only after "Turn on". The simulator has no camera, so it shows
  * an empty preview there — type the code instead.
  */
 export function QrScanner({
@@ -27,7 +26,7 @@ export function QrScanner({
   onCode: (code: string) => void;
 }) {
   const t = useT();
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, , getPermission] = useCameraPermissions();
   const [hint, setHint] = useState<string | null>(null);
   const handled = useRef(false);
   const insets = useSafeAreaInsets();
@@ -64,25 +63,13 @@ export function QrScanner({
             onBarcodeScanned={onScanned}
           />
         ) : (
-          <View className="flex-1 items-center justify-center gap-4 bg-background px-8">
-            <Title className="text-center">{t("mobile.safety.qr.title")}</Title>
-            <Text className="text-center font-body text-sm text-muted">
-              {t("mobile.safety.qr.permission")}
-            </Text>
-            {permission && !permission.canAskAgain ? (
-              <Button size="lg" onPress={() => void Linking.openSettings()}>
-                <Button.Label className="font-body-semibold">
-                  {t("mobile.safety.qr.openSettings")}
-                </Button.Label>
-              </Button>
-            ) : (
-              <Button size="lg" onPress={() => void requestPermission()}>
-                <Button.Label className="font-body-semibold">
-                  {t("mobile.safety.qr.allowCamera")}
-                </Button.Label>
-              </Button>
-            )}
-          </View>
+          // The camera primer (spec 057 V.34): the OS is asked only after "Turn on".
+          <PermissionPrimer
+            kind="camera"
+            variant="sheet"
+            onResult={(r) => r === "granted" && void getPermission()}
+            onLater={onClose}
+          />
         )}
 
         {permission?.granted ? (

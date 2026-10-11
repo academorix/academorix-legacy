@@ -35,14 +35,14 @@ export default function Settings() {
   const languages = ACADEMORIX_LOCALES.list({ includeQa: __DEV__ });
   const factors = useMySecurity().data;
   const { prefs, kind } = useBiometrics();
-  const faceId = biometricName(kind);
+  const faceId = biometricName(kind, t);
   const canUseBiometrics = kind !== null && kind !== "none";
   // Turning a lock on proves the person can pass it first, so nobody locks themselves out.
   const toggleBiometric = async (key: "unlock" | "payments", on: boolean) => {
     if (on) {
       const r = await biometricGate.authenticate({
         reason: "sensitive",
-        prompt: `Turn on ${faceId}`,
+        prompt: t("mobile.biometrics.turnOnPrompt", { method: faceId }),
       });
       if (!r.ok) return;
     }

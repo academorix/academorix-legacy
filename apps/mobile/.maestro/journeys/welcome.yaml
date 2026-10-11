@@ -1,0 +1,49 @@
+# First run: the welcome carousel shows once, before sign-in, and not again after it is left.
+appId: app.academorix.mobile
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow:
+    when:
+      visible: "http://.*:8082"
+    commands:
+      - tapOn: "http://.*:8082"
+- extendedWaitUntil:
+    visible:
+      id: "welcome.screen"
+    timeout: 60000
+- assertVisible:
+    id: "welcome.page.1"
+- tapOn:
+    id: "welcome.next"
+- assertVisible:
+    id: "welcome.page.2"
+- tapOn:
+    id: "welcome.next"
+- assertVisible:
+    id: "welcome.page.3"
+- tapOn:
+    id: "welcome.next"
+- assertVisible:
+    id: "welcome.page.4"
+# Last page: the same button reads "Get started".
+- tapOn:
+    id: "welcome.next"
+- extendedWaitUntil:
+    visible:
+      id: "signIn.email"
+    timeout: 30000
+# Relaunch without clearing state: the flag is on the device, so sign-in opens directly.
+- launchApp
+- runFlow:
+    when:
+      visible: "http://.*:8082"
+    commands:
+      - tapOn: "http://.*:8082"
+- extendedWaitUntil:
+    visible:
+      id: "signIn.email"
+    timeout: 60000
+- assertNotVisible:
+    id: "welcome.screen"

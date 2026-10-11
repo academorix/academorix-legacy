@@ -36,6 +36,16 @@ describe("first-run checklist", () => {
         .at(-1),
     ).toBe("invite");
   });
+  it("adds the arrival item after setup once the summary has it", () => {
+    expect(checklistItems({ ...base, arrivalComplete: false }).slice(1, 3)).toEqual([
+      { id: "setup", done: false },
+      { id: "arrival", done: false },
+    ]);
+    expect(checklistItems({ ...base, arrivalComplete: true })[2]).toEqual({
+      id: "arrival",
+      done: true,
+    });
+  });
   it("marks done items and skips ones still loading", () => {
     const items = checklistItems({ ...base, emailVerified: true, setupComplete: undefined });
     expect(items).toEqual([

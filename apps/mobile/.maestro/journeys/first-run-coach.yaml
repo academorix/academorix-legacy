@@ -1,0 +1,54 @@
+# Coach first run (spec 057 §6.3, V.37) - Lina (head coach): profile -> roster (my teams, the
+# on-duty medical-card rule, the first-register pointer), then done -> Today.
+# SCAFFOLD - written, not yet run (release CI).
+appId: app.academorix.mobile
+name: coach first run - profile, then my teams and the medical-card rule
+tags: [journey, first-run, coach]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Lina Park
+      EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : ""}'
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: "arrival.screen|first-run.checklist"
+    timeout: 30000
+    label: "neither the arrival journey nor the home checklist showed after sign-in"
+# If a shared subflow put the arrival journey off ("Finish later"), reopen it from the checklist.
+- runFlow:
+    when:
+      notVisible:
+        id: "arrival.screen"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "first-run.item.arrival"
+          direction: DOWN
+          timeout: 20000
+      - tapOn:
+          id: "first-run.item.arrival"
+- extendedWaitUntil:
+    visible:
+      id: "arrival.step.profile"
+    timeout: 20000
+- tapOn:
+    id: "arrival.continue"
+- extendedWaitUntil:
+    visible:
+      id: "arrival.step.roster"
+    timeout: 20000
+- assertVisible: "Take your first register"
+- assertVisible: "You see an athlete's medical card only while you're on duty.*"
+- tapOn:
+    id: "arrival.continue"
+- extendedWaitUntil:
+    visible:
+      id: "arrival.done"
+    timeout: 20000
+- tapOn:
+    id: "arrival.done"
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 30000

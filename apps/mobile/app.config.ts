@@ -20,6 +20,18 @@ const firebaseFile = (fromEnv: string | undefined, local: string) =>
   fromEnv ?? (existsSync(local) ? local : undefined);
 
 /**
+ * Native Google sign-in (lib/social-sign-in.ts, docs/adr/0009). iOS needs the reversed iOS OAuth
+ * client id as a URL scheme, set per EAS environment (`GOOGLE_IOS_URL_SCHEME`, public). Without
+ * it the plugin is left out and the app hides the Google button on iOS; Android needs no scheme.
+ */
+const googleSignIn = (): NonNullable<ExpoConfig["plugins"]> => {
+  const iosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
+  // The option-less form is the Firebase variant (it rewrites Gradle); never use it here. The
+  // native module is autolinked either way; the plugin only adds the iOS URL scheme.
+  return iosUrlScheme ? [["@react-native-google-signin/google-signin", { iosUrlScheme }]] : [];
+};
+
+/**
  * Sentry (docs/adr/0008-sentry-mobile-errors.md). The SDK works from `EXPO_PUBLIC_SENTRY_DSN`
  * alone; the config plugin only adds the source-map upload to the native build, which needs
  * `SENTRY_AUTH_TOKEN` (an EAS secret, sensitive) plus `SENTRY_ORG` / `SENTRY_PROJECT`. Without
@@ -33,7 +45,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const app = config as ExpoConfig;
   const base: ExpoConfig = {
     ...app,
-    plugins: [...(app.plugins ?? []), ...sentryPlugin],
+    plugins: [...(app.plugins ?? []), ...sentryPlugin, ...googleSignIn()],
     ios: {
       ...app.ios,
       googleServicesFile: firebaseFile(

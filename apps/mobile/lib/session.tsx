@@ -1,6 +1,12 @@
 import { queryKeys } from "@academorix/api/react";
 import type { Me, Persona } from "@academorix/domain";
-import { IdentityError, isConsoleOnly, refuseOnMobile } from "@academorix/identity";
+import {
+  IdentityError,
+  isConsoleOnly,
+  refuseOnMobile,
+  type SignInMethod,
+  type SignInOutcome,
+} from "@academorix/identity";
 import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as SecureStore from "expo-secure-store";
@@ -23,6 +29,7 @@ import { storyGate } from "./story-gate";
 import { clearFirstRun } from "./first-run-store";
 import { clearToursStore } from "./tours-store";
 import { resetPerUserState } from "./session-reset";
+import { clearBiometricUnlock } from "./biometric-keys";
 
 const PERSONA_KEY = "academorix.persona";
 
@@ -38,6 +45,16 @@ interface SessionValue {
    * verification on (spec 044, 6.4): answer it with `verifyTwoFactor`.
    */
   signIn: (email: string, password: string) => Promise<"signed_in" | "two_factor">;
+  /**
+   * Any other sign-in step (passkey, magic link, Apple / Google ID token): runs `step` and, when
+   * it signed in, loads `me`. `"two_factor"` as for `signIn`.
+   */
+  signInWith: (
+    method: SignInMethod,
+    step: () => Promise<SignInOutcome>,
+  ) => Promise<"signed_in" | "two_factor">;
+  /** How this device last signed in (null until a sign-in in this run of the app). */
+  lastMethod: SignInMethod | null;
   verifyTwoFactor: (input: {
     factor: "totp" | "backup_code";
     code: string;
@@ -137,9 +154,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await load(await store.get(PERSONA_KEY));
   }, [resetClientState, load]);
 
-  const signIn = useCallback(
-    async (email: string, password: string): Promise<"signed_in" | "two_factor"> => {
-      const outcome = await identity.signInPassword({ email, password });
+  const [lastMethod, setLastMethod] = useState<SignInMethod | null>(null);
+
+  const signInWith = useCallback(
+    async (
+      method: SignInMethod,
+      step: () => Promise<SignInOutcome>,
+    ): Promise<"signed_in" | "two_factor"> => {
+      const outcome = await step();
+      setLastMethod(method);
       if (outcome.status === "two_factor_required") return "two_factor";
       if (outcome.status !== "signed_in")
         throw new IdentityError(
@@ -150,6 +173,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return "signed_in";
     },
     [enter],
+  );
+
+  const signIn = useCallback(
+    (email: string, password: string) =>
+      signInWith("password", () => identity.signInPassword({ email, password })),
+    [signInWith],
   );
 
   const verifyTwoFactor = useCallback(
@@ -205,6 +234,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // Seen tours on this device go too (spec 053, 6.6); the server copy stays with the person.
     await clearToursStore(me?.user.id);
     await clearFirstRun(me?.user.id);
+    // Face ID unlock was this person's choice; whoever signs in next opts in themselves.
+    await clearBiometricUnlock();
     storyGate.reset();
     // The server session and the SecureStore token end even if the request fails (offline).
     await identity.signOut().catch(() => undefined);
@@ -233,6 +264,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       me,
       persona,
       signIn,
+      signInWith,
+      lastMethod,
       verifyTwoFactor,
       signOut,
       setPersona,
@@ -245,6 +278,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       me,
       persona,
       signIn,
+      signInWith,
+      lastMethod,
       verifyTwoFactor,
       signOut,
       setPersona,

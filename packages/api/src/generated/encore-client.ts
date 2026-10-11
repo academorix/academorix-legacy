@@ -10465,6 +10465,24 @@ export namespace identity {
         accepted: core.AcceptedFactor[]
     }
 
+    /**
+     * AuthenticationResponseJSON from the platform passkey API.
+     */
+    export interface NativePasskeyAssertionWire {
+        id: string
+        rawId: string
+        type: "public-key"
+        authenticatorAttachment?: "platform" | "cross-platform"
+        response: {
+            clientDataJSON: string
+            authenticatorData: string
+            signature: string
+            userHandle?: string
+        }
+        clientExtensionResults?: {
+        }
+    }
+
     export interface NativePasskeyOptionsResponse {
         options: PasskeyCreationOptionsWire
         /**
@@ -10494,6 +10512,26 @@ export namespace identity {
                 rk?: boolean
             }
         }
+    }
+
+    export interface NativePasskeySignInOptionsResponse {
+        options: PasskeyRequestOptionsWire
+        /**
+         * Opaque; send it back with the assertion.
+         */
+        challenge: string
+    }
+
+    export interface NativePasskeySignInResponse {
+        /**
+         * The Better Auth session token: the app keeps it in SecureStore as its bearer.
+         */
+        token: string
+    }
+
+    export interface NativePasskeySignInVerifyRequest {
+        challenge: string
+        response: NativePasskeyAssertionWire
     }
 
     export interface NativePasskeyVerifyRequest {
@@ -10537,6 +10575,21 @@ export namespace identity {
         id: string
         type: string
         transports?: string[]
+    }
+
+    /**
+     * PublicKeyCredentialRequestOptionsJSON (what the platform passkey API takes).
+     */
+    export interface PasskeyRequestOptionsWire {
+        challenge: string
+        rpId?: string
+        timeout?: number
+        userVerification?: string
+        allowCredentials?: {
+            id: string
+            type: string
+            transports?: string[]
+        }[]
     }
 
     export interface PasskeySummaryWire {
@@ -10670,6 +10723,8 @@ export namespace identity {
             this.myAppearance = this.myAppearance.bind(this)
             this.mySecurity = this.mySecurity.bind(this)
             this.nativePasskeyOptions = this.nativePasskeyOptions.bind(this)
+            this.nativePasskeySignInOptions = this.nativePasskeySignInOptions.bind(this)
+            this.nativePasskeySignInVerify = this.nativePasskeySignInVerify.bind(this)
             this.nativePasskeyVerify = this.nativePasskeyVerify.bind(this)
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
@@ -10792,6 +10847,18 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/passkeys/native/options`, undefined, {headers})
             return await resp.json() as NativePasskeyOptionsResponse
+        }
+
+        public async nativePasskeySignInOptions(): Promise<NativePasskeySignInOptionsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/passkeys/native/sign-in/options`)
+            return await resp.json() as NativePasskeySignInOptionsResponse
+        }
+
+        public async nativePasskeySignInVerify(params: NativePasskeySignInVerifyRequest): Promise<NativePasskeySignInResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/passkeys/native/sign-in/verify`, JSON.stringify(params))
+            return await resp.json() as NativePasskeySignInResponse
         }
 
         /**
@@ -13551,6 +13618,25 @@ export namespace onboarding {
 
     export type AnswersWire = { [key: string]: AnswerValue }
 
+    export interface ArrivalSummaryWire {
+        steps: string[]
+        journey: src.JourneyId
+        runId: string | null
+        status: "not_started" | "in_progress" | "complete"
+        nextStep: string | null
+        /**
+         * Open the journey before the home screen (a new account's run, not deferred).
+         */
+        autoOpen: boolean
+
+        done: number
+        total: number
+        /**
+         * Personal only: security was put off ("I'll do it later") — show the reminder item.
+         */
+        securityReminder: boolean
+    }
+
     export interface CompleteRequest {
         answers: AnswersWire
         idempotencyKey: string
@@ -13629,6 +13715,12 @@ export namespace onboarding {
          * Null unless the caller may set the academy up (`settings.tenant.edit`).
          */
         academy: JourneySummaryWire | null
+
+        /**
+         * Spec 057 §6.3, the app's per-persona first run. `steps` are the ones the caller's roles call
+         * for; `done` / `total` count those only. Auto-opens for a member who has never seen it.
+         */
+        arrival: ArrivalSummaryWire
 
         sample: SampleStateWire
     }
@@ -25376,7 +25468,7 @@ export namespace src {
      */
     export type IsoDate = string
 
-    export type JourneyId = "personal" | "academy"
+    export type JourneyId = "personal" | "academy" | "arrival"
 
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.

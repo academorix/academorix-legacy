@@ -27,13 +27,16 @@ export interface IdentityClient {
    * field's autofill list.
    */
   signInPasskey(input?: { email?: string; autoFill?: boolean }): Promise<SignInOutcome>;
-  /** Starts OAuth; web returns `redirect`, native completes in the auth session. */
+  /**
+   * Starts OAuth; web returns `redirect`. Native passes the provider SDK's `idToken` (and the raw
+   * `nonce` it hashed for Apple), which the server verifies — no browser round trip.
+   */
   signInSocial(input: {
     provider: SocialProvider;
     callbackURL: string;
     errorCallbackURL?: string;
-    /** Web: the provider's ID token (Google One Tap), exchanged for a session without a redirect. */
-    idToken?: string;
+    /** A bare token (web One Tap) or the native SDK token with its raw nonce (Apple). */
+    idToken?: string | { token: string; nonce?: string; accessToken?: string };
   }): Promise<SignInOutcome>;
   /** Emails a single-use link (15 minutes). Resolves the same whether or not the email exists. */
   requestMagicLink(input: { email: string; callbackURL: string }): Promise<void>;

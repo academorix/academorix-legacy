@@ -602,7 +602,10 @@ Total 115: 36 server errors (5xx), 3 tenant isolation, 74 wrong status, 2 schema
 
 Re-run on 2026-10-11 against `main` after PRs #35 (5xx), #36 (validation) and #37 (isolation)
 were merged: `tools/scripts/api-e2e.sh` (2276 tests, `encore run` + `POST /dev/seed`) reported
-**42** findings, down from 115. Every row below was then fixed in the server, fixed in the probe
+**42** findings, down from 115. With this PR, the full scenario run (`playwright test --project=api api/scenarios
+api/isolation.spec.ts api/personas.spec.ts`, 424 tests) reported 4 findings. Three were fixed
+and confirmed by re-running the development, notifications and scheduling specs. The one left
+is the iam row below, a follow-up. Every row below was then fixed in the server, fixed in the probe
 (the server answer was right and the probe's expectation or fixture was wrong), or is correct
 as-is with the reason. "This PR" = branch `fix/api-findings-rest`. The triage table that PR #36
 left here is replaced by this one. Nothing was fixed by loosening a check.
@@ -634,7 +637,7 @@ left here is replaced by this one. Nothing was fixed by loosening a check.
 | config | `GET /config/bootstrap` pre-release version `1.2.3-beta.1+build` → 400 | Fixed: versions take a pre-release and/or build metadata suffix | this PR, `packages/api/src/config.ts` (+ test) |
 | development | card photo accepts `https://…` | Fixed: a device URI (`file:`, `content:`, `ph:`, `blob:`) or a storage key only; never a web or data URL | this PR, `api-player-card.ts` (+ test) |
 | development | award template unknown kind | Fixed | #36 |
-| development | `POST /development/goals` as owner → 412 "limit is 1" | Probe: the owner's and the admin's goal were on the same athlete under a one-active-goal cap; the probe drops each at once | this PR, `development.spec.ts` |
+| development | `POST /development/goals` as owner → 412 "limit is 1" | Probe: the tenant's active-goal limit (tenant state) was 1 and the seeded athlete already held a goal. The matrix and isolation tests now raise the limit for their run and restore it, and drop each goal at once | this PR, `development.spec.ts` |
 | development | plain coach writes a panel-only scouting note | Correct as-is: the seeded coach is a head coach, and `head_coach` holds `scouting.panel` (`packages/iam/src/academorix/roles.ts`). The probe checks the refusal only when `can.panel` is false | this PR, `development.spec.ts` |
 | development | front desk reads a team battery | Correct as-is: the battery is the sport's test catalogue (no athlete data), gated by `teams.view`, which the front desk holds | this PR, `development.spec.ts` |
 | facilities | `POST /facilities/bookings/preview` "Invalid time value" (5) | Fixed | #35 |
@@ -679,13 +682,17 @@ left here is replaced by this one. Nothing was fixed by loosening a check.
 | frontdesk | declining a leave request without a note succeeds | Correct as-is: leave requests have `noteRequiredToReject: false` (`services/front-desk/approvals.ts`); the probe follows the row's flag | this PR, `front-desk.spec.ts` |
 | iam | `POST /iam/grants` to a user who is not a member → 200 | Open, not fixed here: the grant is inert (the tenant comes from an identity membership, which `switchTenant` checks), so nothing is exposed. Refusing it needs an `identity.memberCheck` call in `createGrant` and new fixtures in about ten test files that grant to synthetic users. Follow-up task | follow-up |
 | marketing | approve replay → 409; schedule over the threshold → 412 "No one … has opted in" | Probe: the file's tests share the seeded guardians' consent and the approval threshold, and ran side by side, so one test's opt-out cleanup landed inside another's send. The file now runs in one worker, in order | this PR, `marketing.spec.ts` |
-| notifications | announcement to an unknown persona; preference for an unknown channel | Fixed: 400 | this PR, `notifications/api.ts` |
+| notifications | announcement to an unknown persona, or with no channel at all; preference for an unknown channel | Fixed: 400 | this PR, `notifications/api.ts` (+ test) |
 | reports | custom period that ends before it starts | Fixed: real dates, `from` ≤ `to` | this PR, `reports/engine.ts` |
 | tenancy | branch manager archives a team → 200 with per-row "not found" | Fixed: permission before existence (`structure.edit` somewhere, else 403) | this PR, `tenancy/tenant-context.ts` |
-| attendance, frontdesk | `POST /schedule/sessions` 412 "The coach is coaching …" once the probe named a coach | Probe: the coach must be free; the probe tries the team's coaches, then the others on the board | this PR, `attendance.spec.ts`, `front-desk.spec.ts` |
+| attendance, frontdesk, scheduling | `POST /schedule/sessions` 412 "needs at least one coach" / "The coach is coaching …" | Probe: the coach must be free; the probe tries the team's coaches, then the others on the board | this PR, `attendance.spec.ts`, `front-desk.spec.ts` |
 | commerce | tenant B assigns A's case → 400 "Assign to a console user who handles cases" | Probe: the assignee was A's guardian, and the body is validated before the lookup; with one of B's assignees the case is a per-row miss | this PR, `commerce.spec.ts` |
 | commerce | percent discount `value: 101` accepted | Probe: percent values are basis points (10 000 = 100%); 10 001 is refused | this PR, `commerce.spec.ts` |
 | commerce | quote with an unknown, inactive or below-minimum promo code → 200 | Correct as-is: the quote is the order form's live preview; it prices the order and reports `promo.applied: false` with the reason | this PR, `commerce.spec.ts` |
 | safety | pickup verify for an athlete "not on the roster" → 200 | Probe: the athlete it picked was on that session's roster; it now picks one who is not (the server refuses an athlete off the roster) | this PR, `safety.spec.ts` |
 | scheduling | replaying a resource create "found 0" | Probe: the same `resources` / `items` key mistake as above | this PR, `scheduling.spec.ts` |
+| scheduling | session preview of a bad draft → 200 | Correct as-is: the preview is the form's live check and reports the reason in `invalid` with nothing scheduled; the create is the 4xx. The probe checks that | this PR, `scheduling.spec.ts` |
+| scheduling | cancel "following" reported 3 cancellations for 2 sessions | Fixed: an occurrence already cancelled on its own (scope "this") is no longer reported, or announced, again when the series is split | this PR, `scheduling/sessions.ts` (+ `board.test.ts`) |
+| scheduling | tenant B revokes an unknown calendar feed → 400 | Probe: it sent a `cfd_` id; a feed is `cal_` | this PR, `scheduling.spec.ts` |
+| notifications | another persona "sees the guardian's notifications" | Probe: the loop included the guardian, who is the recipient | this PR, `notifications.spec.ts` |
 | tenancy | branch with a blank facility → 200 | Correct as-is: blank facilities are trimmed away, pinned by `services/tenancy/console-rules.test.ts`; the probe case is removed | this PR, `tenancy.spec.ts` |

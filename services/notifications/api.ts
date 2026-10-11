@@ -847,6 +847,7 @@ export const sendAnnouncement = api(
       for (const c of req.channels)
         if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(c))
           throw APIError.invalidArgument(`unknown channel ${c}`);
+      if (!req.channels.length) throw APIError.invalidArgument("Pick at least one channel");
       for (const p of req.audience.personas)
         if (!Object.hasOwn(ANNOUNCEMENT_PERSONA_LABELS, p))
           throw APIError.invalidArgument(`unknown persona ${p}`);

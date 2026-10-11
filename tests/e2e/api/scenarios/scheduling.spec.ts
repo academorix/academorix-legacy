@@ -264,7 +264,8 @@ const draft = (w: World, over: Record<string, unknown> = {}) => ({
   startLocal: `${w.day}T06:00`,
   durationMinutes: 60,
   resourceIds: [w.resourceId],
-  coachStaffIds: [] as string[],
+  // A session with athletes needs a coach (scheduling rule): the team's own, when it has one.
+  coachStaffIds: w.coachStaffId ? [w.coachStaffId] : ([] as string[]),
   recurrence: null,
   skipBreaks: false,
   rsvp: RSVP,
@@ -614,13 +615,18 @@ test.describe("scheduling: sessions", () => {
         codes,
         { body },
       );
-      rejects(
-        await send(owner, "owner", "POST", "/schedule/sessions/preview", { body }),
-        "owner",
-        `preview: ${what}`,
-        codes,
-        { body },
-      );
+      // The preview is the form's live check: it answers 200 with the reason in `invalid`
+      // (or a 4xx for a body it can't read at all), and never books anything.
+      const pv = await send(owner, "owner", "POST", "/schedule/sessions/preview", { body });
+      if (pv.status === 200)
+        verify(
+          str(pv.json, "invalid") !== "" && Number(rec(pv.json).scheduled ?? 0) === 0,
+          pv,
+          "owner",
+          "wrong-status",
+          `preview: ${what} is reported as invalid`,
+        );
+      else rejects(pv, "owner", `preview: ${what}`, codes, { body });
     }
     rejects(
       await send(owner, "owner", "POST", "/schedule/sessions", { rawBody: "{not json" }),
@@ -1311,7 +1317,12 @@ test.describe("scheduling: calendar feeds", () => {
       ["permission_denied", "not_found", "invalid_argument"],
     );
     hidden(
-      await send(tenantB, "tenantB", "PUT", "/calendar/feeds/cfd_doesnotexist/revoke"),
+      await send(
+        tenantB,
+        "tenantB",
+        "PUT",
+        "/calendar/feeds/cal_00000000000000000000000000/revoke",
+      ),
       "revoke in tenant B",
     );
     const mineB = await send(tenantB, "tenantB", "GET", "/calendar/feeds");

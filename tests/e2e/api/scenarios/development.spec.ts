@@ -1,5 +1,5 @@
 import { asRecord, type ApiClient, type ApiResponse } from "../support/api-client";
-import { unique } from "../support/create";
+import { unique, type Cleanup } from "../support/create";
 import { record, type Severity } from "../support/findings";
 import { expect, test } from "../support/fixtures";
 
@@ -138,6 +138,20 @@ async function discover(client: ApiClient): Promise<World | null> {
     }
   }
   return null;
+}
+
+/**
+ * The seeded athlete may already hold active goals and the active-goal limit is tenant state:
+ * raise it for this test and put it back afterwards.
+ */
+async function roomForGoals(owner: ApiClient, cleanup: Cleanup): Promise<void> {
+  const limit = Number(
+    asRecord((await owner.get("/development/settings/goals")).json).goalLimit ?? 3,
+  );
+  cleanup.add("restore goal limit", () =>
+    owner.put("/development/settings/goals", { goalLimit: limit }),
+  );
+  ok(await owner.put("/development/settings/goals", { goalLimit: 10 }), "owner", "raise the limit");
 }
 
 let coachWorldP: Promise<World | null> | undefined;
@@ -546,18 +560,7 @@ test.describe("development goals", () => {
     const w = await coachWorld(coach);
     test.skip(!w, "no athlete for the coach");
     const body = { athleteId: w!.athleteId, ...milestone(unique("matrix")) };
-    // The seeded athlete may already hold active goals: give the matrix room, then put it back.
-    const limit = Number(
-      asRecord((await owner.get("/development/settings/goals")).json).goalLimit ?? 3,
-    );
-    cleanup.add("restore goal limit", () =>
-      owner.put("/development/settings/goals", { goalLimit: limit }),
-    );
-    ok(
-      await owner.put("/development/settings/goals", { goalLimit: 10 }),
-      "owner",
-      "raise the limit",
-    );
+    await roomForGoals(owner, cleanup);
 
     // No goal permission at all: finance, front desk, medical, branch manager (goals.view only).
     for (const p of ["finance", "frontDesk", "medical", "branchManager"] as const) {
@@ -676,6 +679,7 @@ test.describe("development goals", () => {
     const coach = await as("coach");
     const w = await coachWorld(coach);
     test.skip(!w, "no athlete for the coach");
+    await roomForGoals(owner, cleanup);
     const g = ok(
       await owner.post("/development/goals", {
         athleteId: w!.athleteId,

@@ -8,6 +8,7 @@ import { guard } from "../lib/errors";
 import { purgeSampleRows } from "../lib/seed/sample-data";
 import { SERVICES } from "./demo-run";
 import { TenantRow } from "./entities";
+import { loadConfig } from "./tree";
 import { getOrm } from "./orm";
 
 /*
@@ -89,29 +90,37 @@ export const seedSampleTenant = api(
       };
       const key = (...p: string[]) => `sample-${a.tenantID}-${p.join("-")}`.slice(0, 128);
       const orm = await getOrm();
-      const tenant = await withTenant(orm, a, (em) =>
-        em.findOne(TenantRow, { id: a.tenantID as never }),
-      );
+      const { tenant, levels } = await withTenant(orm, a, async (em) => ({
+        tenant: await em.findOne(TenantRow, { id: a.tenantID as never }),
+        levels: (await loadConfig(em)).enabled,
+      }));
       if (!tenant) throw APIError.notFound("academy not found");
       const sportKey =
         tenant.sports.find((s) => s.enabled)?.sportKey ?? tenant.sports[0]?.sportKey ?? null;
       if (!sportKey)
-        throw APIError.failedPrecondition("Choose your academy's sports before loading sample data");
+        throw APIError.failedPrecondition(
+          "Choose your academy's sports before loading sample data",
+        );
       const currency = tenant.reportingCurrency;
       const squads = req.size === "full" ? 2 : 1;
       const perSquad = req.size === "full" ? 6 : 3;
       const now = Date.now();
       const today = new Date(now).toISOString().slice(0, 10);
 
-      // 1. Structure: a sample branch, its squads, a season (tenancy).
+      // 1. Structure: a sample branch (when the academy uses branches; else squads sit on the
+      //    academy itself), its squads, a season (tenancy).
       const root = await tenancy.rootScope();
-      const branch = await tenancy.saveScopeNode({
-        idempotencyKey: key("branch"),
-        type: "branch",
-        parentId: root.id,
-        name: "Sample branch",
-      });
-      await note(branch.id, "tenancy", "branch");
+      let squadParent = root.id;
+      if (levels.includes("branch")) {
+        const branch = await tenancy.saveScopeNode({
+          idempotencyKey: key("branch"),
+          type: "branch",
+          parentId: root.id,
+          name: "Sample branch",
+        });
+        await note(branch.id, "tenancy", "branch");
+        squadParent = branch.id;
+      }
       const season = await tenancy.saveSeason({
         name: "Sample season",
         status: "active",
@@ -144,7 +153,7 @@ export const seedSampleTenant = api(
         const node = await tenancy.saveScopeNode({
           idempotencyKey: key("team", String(s)),
           type: "team",
-          parentId: branch.id,
+          parentId: squadParent,
           name,
         });
         await note(node.id, "tenancy", "team");
@@ -160,7 +169,11 @@ export const seedSampleTenant = api(
           seasonId: season.id,
           ageRule: null,
           registrationWindow: null,
-          plan: { id: plan.id, name: "Sample monthly membership", price: { amountMinor: priceMinor, currency } },
+          plan: {
+            id: plan.id,
+            name: "Sample monthly membership",
+            price: { amountMinor: priceMinor, currency },
+          },
           coaches: [],
         });
         await people.syncTeam({
@@ -231,7 +244,12 @@ export const seedSampleTenant = api(
           coachStaffIds: [],
           recurrence: null,
           skipBreaks: false,
-          rsvp: { required: false, opensDaysBefore: 7, closesHoursBefore: 0, reminderHoursBefore: 0 },
+          rsvp: {
+            required: false,
+            opensDaysBefore: 7,
+            closesHoursBefore: 0,
+            reminderHoursBefore: 0,
+          },
           notes: null,
           acknowledgeWarnings: true,
         });

@@ -21,7 +21,7 @@ async function academy(tag: string) {
     businessType: "academy",
     brandColor: "#123456",
     reportingCurrency: "AED",
-    sports: [],
+    sports: [{ sportKey: "football", enabled: true }],
     flags: {},
     scopeConfig: { enabled: ["academy", "team"] },
   });

@@ -166,7 +166,10 @@ export const academyProfile = api(
     }),
 );
 
-/** The first region's zone; regions are tenant-owned, so read under the tenant's RLS context. */
+/**
+ * The first-created region's zone (region ids are UUIDv7, so `region_id` order is creation order and
+ * editing a region never moves it). Tenant-owned: RLS context plus an explicit tenant filter.
+ */
 async function academyTimezone(
   orm: Awaited<ReturnType<typeof getOrm>>,
   tenantId: string,
@@ -174,7 +177,8 @@ async function academyTimezone(
 ): Promise<string> {
   const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute<{ timezone: string | null }[]>(
-      `SELECT profile->>'timezone' AS timezone FROM structure_regions ORDER BY updated_at LIMIT 1`,
+      `SELECT profile->>'timezone' AS timezone FROM structure_regions WHERE tenant_id = ?::uuid ORDER BY region_id LIMIT 1`,
+      [tenantId],
     ),
   );
   return rows[0]?.timezone || countryTimezone(country);

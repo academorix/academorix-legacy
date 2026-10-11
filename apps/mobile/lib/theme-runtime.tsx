@@ -91,9 +91,20 @@ export function ThemeRuntime({ signedIn, children }: { signedIn: boolean; childr
   // Server sync (signed in only): both inputs arrive in the Member Config (spec 042).
   const member = useLoadedMemberConfig();
   const academy = signedIn && member?.academy?.status === "ok" ? member.academy : null;
-  const { mutate } = useSaveMyAppearance();
+  const { mutate, isPending } = useSaveMyAppearance();
   // The last server save applied (a cached payload, then the fresh one: only a newer one wins).
   const applied = useRef<string | null>(null);
+  // While a local change is saving, a refetch can still carry the previous save: ignore it.
+  // Declared before the appearance effect so it is current when that one runs.
+  const saving = useRef(false);
+  useEffect(() => {
+    saving.current = isPending;
+  }, [isPending]);
+
+  // Signed out: the next member's saved appearance must not be compared with this one's.
+  useEffect(() => {
+    if (!signedIn) applied.current = null;
+  }, [signedIn]);
 
   useEffect(() => {
     if (!academy) return;
@@ -104,6 +115,7 @@ export function ThemeRuntime({ signedIn, children }: { signedIn: boolean; childr
 
   const saved = signedIn ? (member?.appearance ?? null) : null;
   useEffect(() => {
+    if (saving.current) return;
     if (!saved || (applied.current !== null && saved.updatedAt <= applied.current)) return;
     applied.current = saved.updatedAt;
     const server = readAppearance(saved);

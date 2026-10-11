@@ -25,7 +25,8 @@ phone must carry no personal data.
    development only.
 3. **No personal data.** `sendDefaultPii: false`, no user, no screenshots, no view hierarchy, no session
    replay; breadcrumbs keep navigation only (console and network breadcrumbs carry messages and URLs).
-   Tags: environment and the EAS update id.
+   Tags: environment and the EAS update id. **No performance tracing** (`tracesSampleRate: 0`): HTTP
+   spans name the full request URL, which carries path ids (`ath_`, `per_`) and query strings.
 4. **Source maps.** `metro.config.js` uses `getSentryExpoConfig` (debug ids). The Expo config plugin
    `@sentry/react-native/expo` — which uploads source maps from the native build — is added by
    `app.config.ts` only when `SENTRY_AUTH_TOKEN` is present (an EAS secret, sensitive visibility, with

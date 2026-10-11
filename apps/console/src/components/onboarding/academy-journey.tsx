@@ -21,6 +21,7 @@ import {
   type UseJourney,
 } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
+import { EMPTY_TENANT_THEME, validateTenantTheme } from "@academorix/theming";
 import {
   ATHLETE_BANDS,
   BUSINESS_TYPES,
@@ -61,7 +62,9 @@ import { useNavigate } from "react-router";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { useI18n } from "@/lib/i18n";
+import { THEME_DEFS } from "@/lib/theme-defs";
 
+import { BRAND_SWATCHES } from "./brand-swatches";
 import { Celebration } from "./celebration";
 import { BRANDING_SETTINGS_KEY, useSaveAcademyTheme } from "./integrations";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
@@ -366,7 +369,6 @@ function SportsStep({ ctx }: { ctx: StepContext }) {
 
 // --- branding ---------------------------------------------------------------------------------
 
-const BRAND_SWATCHES = ["#0E7C66", "#1D4ED8", "#7C3AED", "#DC2626", "#EA580C", "#0F172A"];
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
@@ -387,6 +389,13 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
     str(ctx.answers, "brandColor") ?? stored ?? BRAND_SWATCHES[0]!,
   );
   const valid = HEX.test(color);
+  // The same check PATCH /tenancy/theme runs: a primary that reads as danger / warning is refused.
+  const refused = valid
+    ? validateTenantTheme(
+        { ...EMPTY_TENANT_THEME, logo: { ...EMPTY_TENANT_THEME.logo }, primary: color },
+        THEME_DEFS,
+      ).filter((f) => f.severity === "error")
+    : [];
   const contrast = valid ? whiteContrast(color) : 0;
   const academyName = useAdminStructure().data?.tenant.name ?? "";
   const saveTheme = useSaveAcademyTheme();
@@ -401,7 +410,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
-      canContinue={valid && !uploading}
+      canContinue={valid && refused.length === 0 && !uploading}
       illustration="onboarding"
       subtitle={t("console.onb.branding.subtitle")}
       title={t("console.onb.branding.title")}
@@ -451,7 +460,15 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
             <Input dir="ltr" placeholder="#0E7C66" />
             <FieldError>{t("console.onb.branding.hexInvalid")}</FieldError>
           </TextField>
-          {valid && contrast < 4.5 ? (
+          {refused.map((f) => (
+            <p key={f.code} className="type-small text-danger" role="alert">
+              {t.dynamic(`theming.finding.${f.code}`, f.code, {
+                colour: f.expected ? t.dynamic(`theming.semantic.${f.expected}`, f.expected) : "",
+                mode: "",
+              })}
+            </p>
+          ))}
+          {valid && refused.length === 0 && contrast < 4.5 ? (
             <p className="type-small text-warning" role="status">
               {t("console.onb.branding.contrast")}
             </p>

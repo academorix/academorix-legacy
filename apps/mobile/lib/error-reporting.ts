@@ -28,7 +28,8 @@ if (errorReportingConfigured) {
     attachScreenshot: false,
     attachViewHierarchy: false,
     enableAutoSessionTracking: true,
-    tracesSampleRate: APP_ENV === "production" ? 0.1 : 1,
+    // No performance tracing: HTTP spans carry full request URLs (ath_ / per_ ids, queries).
+    tracesSampleRate: 0,
     // Breadcrumbs from the console and network carry URLs and messages: keep navigation only.
     beforeBreadcrumb: (b) => (b.category === "navigation" ? b : null),
   });

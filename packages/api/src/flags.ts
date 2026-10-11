@@ -277,11 +277,6 @@ export const CAPABILITY_FLAGS = {
     userOverridable: true,
   },
   /**
-   * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
-   * development, off in staging / production until the realtime path is proven; a Platform
-   * Operator can turn it on for a pilot academy. With it off, boards open single-editor.
-   */
-  /**
    * Support chat in the mobile app (spec 046, criterion 6.10): a platform switch, off
    * everywhere. With it on, the Messenger may load for Guardians only, after the Guardian's
    * consent is recorded (`apps/mobile/lib/support-chat.ts`). Operators flip it globally.
@@ -294,6 +289,11 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: false,
     userOverridable: false,
   },
+  /**
+   * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
+   * development, off in staging / production until the realtime path is proven; a Platform
+   * Operator can turn it on for a pilot academy. With it off, boards open single-editor.
+   */
   "collaboration.liveBoards": {
     label: "Live Boards (co-editing)",
     kind: "capability",

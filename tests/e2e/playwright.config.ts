@@ -46,6 +46,16 @@ export const CONSOLE_URL = `http://localhost:${CONSOLE_PORT}`;
 export const LANDING_URL = `http://localhost:${LANDING_PORT}`;
 
 const only = process.env.E2E_ONLY; // "console" | "landing" — start just one server; "journeys" — none
+// `playwright test --project=a11y[-rtl]` (figentra verify) needs the console server only.
+const a11yOnly = process.argv.some((a) => a.startsWith("--project=a11y"));
+
+/** The console in Arabic: the locale key the app reads on boot, so every page renders dir=rtl. */
+const arabicStorage = {
+  cookies: [],
+  origins: [
+    { origin: CONSOLE_URL, localStorage: [{ name: "academorix.console.locale", value: "ar" }] },
+  ],
+};
 
 const consoleServer = {
   command: CONSOLE_DEV
@@ -157,6 +167,27 @@ export default defineConfig({
   },
   projects: [
     ...(only === "api" ? apiProjects : []),
+    // axe over the public console routes (tests/e2e/a11y) — blocking, run by cap-a11y-strict.
+    {
+      name: "a11y",
+      testDir: "./a11y",
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: CONSOLE_URL,
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
+      name: "a11y-rtl",
+      testDir: "./a11y",
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: CONSOLE_URL,
+        viewport: { width: 1440, height: 900 },
+        locale: "ar",
+        storageState: arabicStorage,
+      },
+    },
     ...(only === "journeys" ? journeyProjects : []),
     {
       name: "console-setup",
@@ -250,7 +281,7 @@ export default defineConfig({
   webServer:
     only === "journeys" || only === "api"
       ? []
-      : only === "console"
+      : only === "console" || a11yOnly
         ? [consoleServer]
         : only === "landing"
           ? [landingServer]

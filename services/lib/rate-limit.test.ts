@@ -1,3 +1,6 @@
+import type { ServerResponse } from "node:http";
+
+import { APIError } from "encore.dev/api";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 import { describe, expect, it } from "vitest";
 
@@ -6,8 +9,14 @@ import {
   consume,
   countMiss,
   hit,
+  rateLimited,
+  rateLimitedResponse,
   rateLimitKey,
+  refusedRaw,
+  retryAfterOf,
+  secondsLeft,
   spent,
+  writeRateLimited,
   RATE_LIMITED,
   type RateLimitKey,
   type RateLimitRule,
@@ -99,5 +108,71 @@ describe("spent / countMiss (miss-only limits)", () => {
     await countMiss(counter, RULE, "ip", T0);
     expect(await spent(counter, RULE, "ip", T0)).toBe(true);
     expect(await spent(counter, RULE, "ip", T0 + RULE.windowMs)).toBe(false);
+  });
+});
+
+/** A ServerResponse stand-in that records what a raw handler wrote. */
+function fakeResponse() {
+  const headers: Record<string, string> = {};
+  const r = {
+    statusCode: 200,
+    body: "",
+    headers,
+    setHeader(name: string, value: string) {
+      headers[name.toLowerCase()] = String(value);
+      return r;
+    },
+    end(body?: string) {
+      r.body = body ?? "";
+      return r;
+    },
+  };
+  return r;
+}
+
+describe("429 + Retry-After (L.6)", () => {
+  it("the limit error carries the seconds left in the window", async () => {
+    const { counter } = memoryCounter();
+    for (let i = 0; i < RULE.max; i++) await hit(counter, RULE, "y", T0);
+    const err = await hit(counter, RULE, "y", T0).catch((e: unknown) => e);
+    expect(retryAfterOf(err)).toBe(60); // T0 opens a window
+    expect(secondsLeft(RULE, T0 + 40_000)).toBe(20);
+  });
+
+  it("typed endpoints: a limit error becomes 429 with Retry-After; others are rethrown", () => {
+    const r = rateLimitedResponse(rateLimited(42));
+    expect(r).not.toBeNull();
+    const out = r!.__internalToResponse();
+    expect(out.status).toBe(429);
+    expect(out.extraHeaders).toMatchObject({ "Retry-After": "42" });
+    expect(rateLimitedResponse(APIError.resourceExhausted("the board is too large"))).toBeNull();
+    expect(rateLimitedResponse(APIError.notFound("x"))).toBeNull();
+    expect(rateLimitedResponse(new Error("x"))).toBeNull();
+  });
+
+  it("raw endpoints: writeRateLimited answers 429, Retry-After and the stable JSON body", () => {
+    const resp = fakeResponse();
+    writeRateLimited(resp as unknown as ServerResponse, 7.2);
+    expect(resp.statusCode).toBe(429);
+    expect(resp.headers["retry-after"]).toBe("8");
+    expect(JSON.parse(resp.body)).toEqual({
+      code: "resource_exhausted",
+      message: RATE_LIMITED,
+      details: null,
+    });
+  });
+
+  it("refusedRaw counts per client address and stops the handler over the limit", async () => {
+    const { counter } = memoryCounter();
+    const headers = { "x-forwarded-for": "203.0.113.50, 10.0.0.1" };
+    for (let i = 0; i < RULE.max; i++)
+      expect(await refusedRaw(counter, RULE, headers, fakeResponse() as never, T0)).toBe(false);
+    const resp = fakeResponse();
+    expect(await refusedRaw(counter, RULE, headers, resp as never, T0)).toBe(true);
+    expect(resp.statusCode).toBe(429);
+    expect(resp.headers["retry-after"]).toBe("60");
+    // another network is its own bucket
+    const other = { "x-forwarded-for": "203.0.113.51" };
+    expect(await refusedRaw(counter, RULE, other, fakeResponse() as never, T0)).toBe(false);
   });
 });

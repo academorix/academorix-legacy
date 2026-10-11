@@ -83,8 +83,12 @@ export interface StaffApi {
     input: Idempotent & { staffId: Id<"staff">; name: string; title: StaffTitle },
   ): Promise<Staff>;
   revokeStaffInvite(input: Idempotent & { inviteId: Id<"staffInvite"> }): Promise<StaffInviteView>;
-  /** The signed-in invitee; their account email must be the invited one (else `not_found`). */
+  /**
+   * The signed-in invitee; their account email must be the invited one (else `not_found`).
+   * `active: false`: the account's email isn't verified yet — the invite is spent and the
+   * membership turns active when they open the verification link (spec 4.1).
+   */
   acceptStaffInvite(
     input: Idempotent & { token: string },
-  ): Promise<{ tenantId: Id<"tenant">; role: StaffInviteRole }>;
+  ): Promise<{ tenantId: Id<"tenant">; role: StaffInviteRole; active: boolean }>;
 }

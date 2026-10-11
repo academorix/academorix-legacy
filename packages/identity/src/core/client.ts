@@ -21,8 +21,12 @@ export interface IdentityClient {
   lookup(email: string): Promise<LookupResult>;
 
   signInPassword(input: { email: string; password: string }): Promise<SignInOutcome>;
-  /** WebAuthn; `email` is optional (discoverable credentials / autofill). */
-  signInPasskey(input?: { email?: string }): Promise<SignInOutcome>;
+  /**
+   * WebAuthn; `email` is optional (discoverable credentials). `autoFill` is the browser's
+   * conditional UI: the request stays pending until the person picks a passkey from the email
+   * field's autofill list.
+   */
+  signInPasskey(input?: { email?: string; autoFill?: boolean }): Promise<SignInOutcome>;
   /**
    * Starts OAuth; web returns `redirect`. Native passes the provider SDK's `idToken` (and the raw
    * `nonce` it hashed for Apple), which the server verifies — no browser round trip.

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { marketing } from "~encore/clients";
 
 import { getOrm } from "./orm";
+import { EMAIL_LIMIT } from "./website-leads";
 
 /*
  * The landing's form fallback: a submission is kept until emailed (in `encore test` there is no
@@ -21,7 +22,7 @@ const rowsFor = async (ref: string) =>
 const lead = (ref: string, extra: Record<string, unknown> = {}) => ({
   kind: "beta" as const,
   ref,
-  email: "visitor@example.com",
+  email: `visitor-${ref.slice(0, 8)}@example.com`,
   fields: [
     { name: "name", value: "Visitor" },
     { name: "platforms", value: "ios" },
@@ -74,5 +75,14 @@ describe("website leads", () => {
     expect(res.purged).toBeGreaterThanOrEqual(1);
     expect(await rowsFor(due)).toEqual([{ attempts: 2, last_error: "skipped" }]);
     expect(await rowsFor(old)).toHaveLength(0);
+  });
+
+  it("limits submissions per email (L.6), whatever the ref or network", async () => {
+    const email = `flood-${randomUUID().slice(0, 8)}@example.com`;
+    for (let i = 0; i < EMAIL_LIMIT.max; i++)
+      await marketing.submitWebsiteLead(lead(randomUUID(), { email }));
+    await expect(
+      marketing.submitWebsiteLead(lead(randomUUID(), { email: email.toUpperCase() })),
+    ).rejects.toMatchObject({ code: "resource_exhausted" });
   });
 });

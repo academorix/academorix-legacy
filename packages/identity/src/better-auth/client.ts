@@ -219,8 +219,11 @@ export function fromBetterAuthClient(
     signInPassword: async ({ email, password }) =>
       outcome(await unwrap(ba.signIn.email({ email: normalizeEmail(email), password }))),
 
-    async signInPasskey() {
-      if (!opts.nativePasskeyGet) return outcome(await unwrap(ba.signIn.passkey()));
+    async signInPasskey(input) {
+      if (!opts.nativePasskeyGet)
+        return outcome(
+          await unwrap(ba.signIn.passkey(input?.autoFill ? { autoFill: true } : undefined)),
+        );
       // Discoverable credentials: no email is sent, so nothing says whether an account exists.
       const start = await api<{ options: Record<string, unknown>; challenge: string }>(
         "/identity/passkeys/native/sign-in/options",

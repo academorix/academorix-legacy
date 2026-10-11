@@ -9,7 +9,7 @@ import { caller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
 import { hit, hitIp, type RateLimitRule } from "../lib/rate-limit";
-import { stampClientIp } from "./auth-rate-limit";
+import { mirrorRetryAfter, stampClientIp } from "./auth-rate-limit";
 import { authDataFor } from "./auth";
 import { enabledSocialProviders, getAuth } from "./better-auth";
 import { idempotencyStore, signupAttempts } from "./cache";
@@ -31,6 +31,7 @@ export const betterAuth = api.raw(
       return;
     }
     stampClientIp(req.headers);
+    mirrorRetryAfter(resp);
     const { toNodeHandler } = await import("better-auth/node");
     await toNodeHandler(getAuth())(req, resp);
   },

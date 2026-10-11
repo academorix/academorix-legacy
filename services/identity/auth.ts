@@ -11,6 +11,7 @@ import { toIamGrants } from "../lib/grants";
 import { SESSION_ENDED } from "../lib/support-access";
 import { API_KEY_PREFIX, resolveApiKey, type ApiKeyAccess } from "./api-key-lookup";
 import { getAuth } from "./better-auth";
+import { factorEnrolmentDue } from "./factor-enforcement";
 import { impersonationContextCached, isOperatorCached } from "./impersonation";
 import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
@@ -156,6 +157,27 @@ export async function authDataFor(id: Identified, scopeHeader: string | null): P
     iam.resolve({ userID, tenantID }),
     tenancy.planState({ tenantId: tenantID }),
   ]);
+  // BL 3.1: past the academy's grace period without a second factor, the member keeps the
+  // session but no academy access until they enrol (factor-enforcement.ts).
+  if (
+    !apiKey &&
+    !actingFor &&
+    (await factorEnrolmentDue(
+      userID,
+      tenantID,
+      r.grants.flatMap((g) => (g.role ? [g.role] : [])),
+    ))
+  )
+    return {
+      ...base,
+      activeScopePath: null,
+      grants: [],
+      grantedPaths: [],
+      permissions: [],
+      grantsVersion: r.version,
+      tenantReadOnly: plan.readOnly,
+      factorEnrolmentDue: true,
+    };
   const activeScopePath =
     scopeHeader && isLtreePath(scopeHeader) && r.grantedPaths.some((g) => isWithin(scopeHeader, g))
       ? scopeHeader

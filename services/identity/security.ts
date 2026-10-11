@@ -8,7 +8,7 @@ import {
 } from "@academorix/identity";
 import { api, APIError, type Header } from "encore.dev/api";
 import log from "encore.dev/log";
-import { settings } from "~encore/clients";
+import { iam, settings } from "~encore/clients";
 
 import { envConfig } from "../lib/env-config";
 import { caller } from "../lib/authz";
@@ -134,7 +134,7 @@ async function academyPolicy(): Promise<PolicyValues | null> {
 }
 
 /** Stamp (or clear) the grace start on the caller's membership of the active academy. */
-async function graceStart(
+export async function graceStart(
   userID: string,
   tenantID: string,
   applies: boolean,
@@ -178,7 +178,12 @@ export const mySecurity = api(
         SELECT (SELECT count(*)::int FROM passkey WHERE "userId" = ${uid}) AS passkeys,
                (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${uid}) AS totp`;
       const factors = { passkeys: row?.passkeys ?? 0, totp: row?.totp === true };
-      const roles = a.tenantID ? a.grants.flatMap((g) => (g.role ? [g.role] : [])) : [];
+      // Enrolment due (BL 3.1): AuthData's grants were removed, so the roles come from iam.
+      const grants =
+        a.tenantID && a.factorEnrolmentDue
+          ? (await iam.resolve({ userID: a.userID, tenantID: a.tenantID })).grants
+          : a.grants;
+      const roles = a.tenantID ? grants.flatMap((g) => (g.role ? [g.role] : [])) : [];
       const policy = a.tenantID ? await academyPolicy() : null;
       const applies = !!policy && roles.some((r) => policy.requireFor.includes(r));
       const graceStartedAt =
@@ -189,7 +194,7 @@ export const mySecurity = api(
         graceStartedAt,
         factors,
         backupCodesRemaining: factors.totp ? await backupCodesLeft(uid) : null,
-        now: new Date(),
+        now: new Date(Math.max(Date.now(), graceStartedAt?.getTime() ?? 0)),
       });
     }),
 );

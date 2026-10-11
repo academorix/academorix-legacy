@@ -1,13 +1,5 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import {
-  ArrowUpRight,
-  Check,
-  Clock,
-  CreditCard,
-  Persons,
-  ShieldCheck,
-  Xmark,
-} from "@gravity-ui/icons";
+import { Check, Clock, CreditCard, Persons, ShieldCheck, Xmark } from "@gravity-ui/icons";
 import { Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { motion, useReducedMotion } from "motion/react";
@@ -95,6 +87,7 @@ function useBeat(to: number, everyMs: number, delayMs = 450): number {
 
 /** The frame every snippet sits in: decorative, unfocusable, outside the a11y tree. */
 function Snippet({ children, className }: { children: ReactNode; className?: string }) {
+  const { t } = useI18n();
   return (
     <div
       aria-hidden
@@ -102,6 +95,10 @@ function Snippet({ children, className }: { children: ReactNode; className?: str
       // `inert` keeps every descendant out of the tab order and the accessibility tree.
       inert
     >
+      {/* Sample content is never presented as real (S.31). */}
+      <Chip className="mb-3" size="sm" variant="tertiary">
+        <Chip.Label>{t("auth.snippet.example")}</Chip.Label>
+      </Chip>
       {children}
     </div>
   );
@@ -335,28 +332,21 @@ function PickupSnippet() {
 function OwnerSnippet() {
   const { t } = useI18n();
   const reduced = useReducedMotion() ?? false;
-  const tiles: { label: AcademorixMessageKey; value: string; delta: string }[] = [
-    { label: "auth.snippet.owner.collected", value: "AED 48,200", delta: "+12%" },
-    { label: "auth.snippet.owner.attendance", value: "91%", delta: "+3 pts" },
-    { label: "auth.snippet.owner.athletes", value: "214", delta: "+18" },
+  // Shape only, no figures: the tiles name what an owner sees, the bars are an illustration.
+  const tiles: AcademorixMessageKey[] = [
+    "auth.snippet.owner.collected",
+    "auth.snippet.owner.attendance",
+    "auth.snippet.owner.athletes",
   ];
   const bars = [38, 52, 47, 61, 70, 84];
   return (
     <Snippet className="max-w-[34rem] space-y-4">
       <div className="grid grid-cols-3 gap-3">
-        {tiles.map((x) => (
-          <Card key={x.label} className={clsx(STAGE_CARD, "gap-1.5 p-4")}>
-            <span className="text-xs leading-tight text-muted">{t(x.label)}</span>
-            <span className="text-xl font-bold tabular-nums" dir="ltr">
-              {x.value}
-            </span>
-            <span
-              className="flex items-center gap-0.5 text-xs font-semibold text-success tabular-nums"
-              dir="ltr"
-            >
-              <ArrowUpRight className="size-3" />
-              {x.delta}
-            </span>
+        {tiles.map((label) => (
+          <Card key={label} className={clsx(STAGE_CARD, "gap-2 p-4")}>
+            <span className="text-xs leading-tight text-muted">{t(label)}</span>
+            <span className="block h-6 w-3/4 rounded-md bg-surface-secondary" />
+            <span className="block h-3 w-1/2 rounded-md bg-success-soft" />
           </Card>
         ))}
       </div>

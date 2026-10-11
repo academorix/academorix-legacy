@@ -169,7 +169,7 @@ export function Carousel({
                 key={s.id}
                 aria-current={i === index ? "true" : undefined}
                 aria-label={t("auth.carousel.goTo", { n: i + 1, title: t(s.title) })}
-                className="grid h-6 place-items-center rounded-full px-1 outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className="grid h-6 min-w-6 place-items-center rounded-full px-1 outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 type="button"
                 onClick={() => go(i)}
               >

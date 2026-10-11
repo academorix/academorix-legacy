@@ -49,6 +49,12 @@ export interface AuthData {
    */
   tenantReadOnly?: boolean;
   /**
+   * The academy requires a second factor for the member's role, the grace period is over and
+   * they have none (BL 3.1): grants, paths and permissions are empty until they enrol. Set only
+   * by the authHandler (identity/factor-enforcement.ts); absent = false.
+   */
+  factorEnrolmentDue?: boolean;
+  /**
    * Present only for an academy API key (method `api_key`): `read` keys have every write
    * refused by lib/read-only.ts. Set only by the authHandler from the key's row.
    */

@@ -4,6 +4,7 @@ import {
   type PasswordPolicy,
 } from "@academorix/identity";
 import { Check, Circle, ShieldCheck } from "@gravity-ui/icons";
+import { Label, ProgressBar } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { clsx } from "clsx";
 
@@ -34,6 +35,21 @@ export function usePasswordPolicy(token?: string | null): PasswordPolicy {
   return q.data ?? PLATFORM;
 }
 
+/**
+ * 0 nothing typed · 1 breaks a rule · 2 meets the rule · 3 comfortably over it · 4 a passphrase.
+ * Length over the academy's minimum is what counts (no composition rules, spec 044); the breach
+ * check is the server's.
+ */
+export function passwordStrength(policy: PasswordPolicy, password: string): 0 | 1 | 2 | 3 | 4 {
+  const length = [...password].length;
+  if (length === 0) return 0;
+  if (passwordChecklist(policy, password).some((r) => !r.ok)) return 1;
+  if (length >= Math.max(16, policy.minLength + 8)) return 4;
+  return length >= policy.minLength + 4 ? 3 : 2;
+}
+
+const STRENGTH_COLOR = ["default", "danger", "warning", "success", "success"] as const;
+
 export function PolicyChecklist({
   policy,
   password,
@@ -49,8 +65,24 @@ export function PolicyChecklist({
     // "At most 128" only matters once it is broken.
     (r) => r.id !== "max_length" || !r.ok,
   );
+  const strength = passwordStrength(policy, password);
   return (
-    <div className="space-y-1.5" id={id}>
+    <div className="space-y-2" id={id}>
+      <ProgressBar
+        color={STRENGTH_COLOR[strength]}
+        maxValue={4}
+        minValue={0}
+        value={strength}
+        valueLabel={t(`auth.password.strength.${strength}`)}
+      >
+        <div className="flex items-center justify-between text-sm">
+          <Label>{t("auth.password.strength")}</Label>
+          <ProgressBar.Output />
+        </div>
+        <ProgressBar.Track>
+          <ProgressBar.Fill />
+        </ProgressBar.Track>
+      </ProgressBar>
       <p className="type-caption text-muted">{t("auth.password.rules")}</p>
       <ul className="space-y-1">
         {results.map((r) => (

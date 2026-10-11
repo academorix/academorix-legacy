@@ -13719,6 +13719,7 @@
   "auth.security.requiredBy": "تشترط أكاديميتك مفتاح مرور أو التحقق بخطوتين لدورك. فعّل أحدهما قبل {date}.",
   "auth.security.requiredNow": "تشترط أكاديميتك مفتاح مرور أو التحقق بخطوتين لدورك. فعّل أحدهما الآن لتواصل تسجيل الدخول.",
   "auth.security.requiredMet": "تشترط أكاديميتك خطوة دخول ثانية لدورك — وقد أكملتها.",
+  "auth.security.setUpNow": "إعداد الآن",
   "auth.security.backupLeft": "{count, plural, zero {لم يتبقَّ أي رمز احتياطي} one {تبقّى رمز احتياطي واحد} two {تبقّى رمزان احتياطيان} few {تبقّت # رموز احتياطية} many {تبقّى # رمزًا احتياطيًا} other {تبقّى # رمز احتياطي}}",
   "auth.security.openAuthenticator": "افتح في تطبيق المصادقة",
   "auth.security.backToSetup": "العودة إلى الإعداد",

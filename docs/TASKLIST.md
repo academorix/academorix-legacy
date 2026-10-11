@@ -33,7 +33,7 @@ the section each row points to; this table is the gate.
 | L.3 | Prod review academy for Apple / Google (`POST /ops/seed-demo` `{"mode":"review"}`) (1.7) | P0 | C | [ ] |
 | L.4 | Tenant isolation tests green for every tenant-owned table; `ENABLE` + `FORCE` RLS verified on the staging DB (BL 1.6) | P0 | C | [ ] |
 | L.5 | The 13 RLS-only statements (tenancy ×9, commerce ×1, people ×3) run inside `withTenant` / `withScope` (BL 1.7) | P0 | G → C | [ ] |
-| L.6 | Rate limits on every public endpoint: landing forms, public registration, every `expose: true` + no-auth route (BL 1.8; only identity has `auth-rate-limit.ts` today) | P0 | C | [ ] |
+| L.6 | Rate limits on every public endpoint: landing forms, public registration, every `expose: true` + no-auth route (BL 1.8; only identity has `auth-rate-limit.ts` today) | P0 | C | [x] feat/auth-launch-hardening: lib/rate-limit.ts + 429 Retry-After middleware, per-address /auth/* limits, public registration per email, OAuth callbacks, landing forms (Workers binding + memory); webhooks signature-gated, /dev/* local-only |
 | L.7 | Operator 2FA: code now requires `AuthData.secondFactor` (`services/lib/support-access.ts:116`); prove on staging that an operator without TOTP / passkey is refused, add the e2e (BL 1.12) | P0 | C | [~] |
 | L.8 | Prod console + app bundles make no fixture / demo calls (fixture adapter is gone from `packages/api`; prove with a bundle grep + network log in CI) (BL 1.5) | P0 | C | [ ] |
 | L.9 | Staging smoke + e2e journeys green, EN + AR, desktop + phone (register→pay, RSVP→attendance, pickup, refund, transfer, payroll, booking, announcement) (BL 1.4) | P0 | C | [ ] |
@@ -348,7 +348,7 @@ Route · permissions · loading/empty/error · responsive · a11y · theme + dar
 - [ ] BL 2.7–2.13, 2.15, 2.17–2.22, 2.24, 2.26 — P2/P3 (see BACKLOG)
 
 **Console**
-- [~] BL 3.1 **Implement, never hide** the fake Settings controls (Billing, Custom domain, Security, Data & privacy, API keys, ID formats) — P1 · lane unready-settings · rows in §9 · #41 merged; left: 2FA enforcement (L.37), webhooks, custom-domain TLS, Academorix invoices (BL 2.3), full DSAR export (BL 2.6)
+- [~] BL 3.1 **Implement, never hide** the fake Settings controls (Billing, Custom domain, Security, Data & privacy, API keys, ID formats) — P1 · lane unready-settings · rows in §9 · #41 merged; 2FA enforcement done (feat/auth-launch-hardening: authHandler empties grants after grace, console gate + banner; mobile screen left to the mobile lane); left: webhooks, custom-domain TLS, Academorix invoices (BL 2.3), full DSAR export (BL 2.6)
   - settings-controls: invites, Stripe Connect, units + document numbers, billing, privacy (DSAR), custom domains, API keys built; Security policy now enforced for password / session keys (identity reads the settings framework). Remains: factor requirement enforcement (L.37), webhooks, host → tenant resolution + edge TLS for custom domains, Academorix invoice automation (BL 2.3)
 - [ ] BL 3.2 Onboarding seams (localStorage-only prefs, branding step, `useSecurityStatus`) — P1
 - [~] BL 3.4 Loading/error/empty, pagination, conflict UI under real latency — P1 · #38 merged (empty/error/stale states); pagination under real latency open

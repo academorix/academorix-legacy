@@ -14,7 +14,7 @@
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
     "build:cf": "opennextjs-cloudflare build",
     "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "test": "node --test scripts/content-boundary.test.mjs scripts/og-coverage.test.mjs scripts/arabic-shape.test.mjs scripts/og-assets.test.mjs && node --experimental-transform-types --no-warnings=ExperimentalWarning --test scripts/locale-parity.test.mjs"
+    "test": "node --test scripts/content-boundary.test.mjs scripts/og-coverage.test.mjs scripts/arabic-shape.test.mjs scripts/og-assets.test.mjs && node --experimental-transform-types --no-warnings=ExperimentalWarning --test scripts/locale-parity.test.mjs scripts/forms-rate-limit.test.mjs"
   },
   "dependencies": {
     "@academorix/analytics": "workspace:^",

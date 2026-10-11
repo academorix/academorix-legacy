@@ -13719,6 +13719,7 @@
   "auth.security.requiredBy": "Your academy requires a passkey or two-step verification for your role. Set one up by {date}.",
   "auth.security.requiredNow": "Your academy requires a passkey or two-step verification for your role. Set one up now to keep signing in.",
   "auth.security.requiredMet": "Your academy requires a second sign-in step for your role — you're all set.",
+  "auth.security.setUpNow": "Set up now",
   "auth.security.backupLeft": "{count, plural, one {# backup code left} other {# backup codes left}}",
   "auth.security.openAuthenticator": "Open in authenticator app",
   "auth.security.backToSetup": "Back to setup",

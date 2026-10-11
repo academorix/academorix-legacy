@@ -28,7 +28,8 @@ import { idempotent } from "../lib/idempotency";
 import {
   clientIp,
   countMiss,
-  RATE_LIMITED,
+  rateLimited,
+  secondsLeft,
   skipIp,
   spent,
   type RateLimitRule,
@@ -422,7 +423,7 @@ export async function limitedShare(
 ): Promise<ShareSnapshotWire | null> {
   const limited = !skipIp(ip);
   if (limited && (await spent(publicShareMisses, SHARE_MISS_LIMIT, ip, now)))
-    throw APIError.resourceExhausted(RATE_LIMITED);
+    throw rateLimited(secondsLeft(SHARE_MISS_LIMIT, now));
   const snapshot = await resolve(token);
   if (!snapshot && limited) await countMiss(publicShareMisses, SHARE_MISS_LIMIT, ip, now);
   return snapshot;

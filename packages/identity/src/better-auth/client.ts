@@ -37,7 +37,18 @@ export interface BetterAuthIdentityOptions {
   fetch?: typeof fetch;
   /** Bearer mode: where the token lives. Omit for cookie sessions (web). */
   bearer?: TokenStore;
+  /**
+   * Native apps: the platform passkey API (creation options JSON → registration response JSON).
+   * With it, `registerPasskey` runs through identity's `/identity/me/passkeys/native/*` (the
+   * app's ceremony reports its own origin and has no cookie); without it, the browser's.
+   */
+  nativePasskey?: NativePasskeyCeremony;
 }
+
+/** The platform ceremony: PublicKeyCredentialCreationOptionsJSON in, RegistrationResponseJSON out. */
+export type NativePasskeyCeremony = (
+  options: Record<string, unknown>,
+) => Promise<Record<string, unknown>>;
 
 /** The slice of the Better Auth client this adapter uses — keeps us honest about the surface. */
 type Result<T> = Promise<{
@@ -97,6 +108,7 @@ function mapError(e: { status?: number; code?: string; message?: string }): Iden
     c = "invalid_code";
   else if (code.includes("EXPIRED") || code.includes("INVALID_TOKEN")) c = "link_expired";
   else if (code.includes("CANCEL") || code.includes("NOT_ALLOWED")) c = "cancelled";
+  else if (code === "FAILED_PRECONDITION") c = "method_unavailable";
   else if (e.status === 401) c = "unauthenticated";
   else if (e.status === 404) c = "not_a_member";
   return new IdentityError(c, e.message, e.code);
@@ -236,8 +248,7 @@ export function fromBetterAuthClient(
     session: currentSession,
 
     async switchTenant(tenantId) {
-      const key = `idem_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
-      await api("/identity/switch-tenant", { tenantId }, { "idempotency-key": key });
+      await api("/identity/switch-tenant", { tenantId }, { "idempotency-key": idempotencyKey() });
       const s = await currentSession();
       if (!s) throw new IdentityError("unauthenticated");
       return s;
@@ -263,6 +274,19 @@ export function fromBetterAuthClient(
     },
 
     async registerPasskey(input) {
+      if (opts.nativePasskey) {
+        const start = await api<{ options: Record<string, unknown>; challenge: string }>(
+          "/identity/me/passkeys/native/options",
+          {},
+        );
+        const response = await opts.nativePasskey(start.options);
+        const pk = await api<Loose>(
+          "/identity/me/passkeys/native/verify",
+          { challenge: start.challenge, response, ...(input?.name ? { name: input.name } : {}) },
+          { "idempotency-key": idempotencyKey() },
+        );
+        return toPasskey(pk);
+      }
       const pk = await unwrap(
         ba.passkey.addPasskey(input?.name ? { name: input.name } : undefined),
       );
@@ -306,6 +330,9 @@ export function fromBetterAuthClient(
   };
   return client;
 }
+
+const idempotencyKey = () =>
+  `idem_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 
 function toPasskey(r: Loose): PasskeySummary {
   const dt = r["deviceType"];

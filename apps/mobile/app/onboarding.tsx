@@ -2,6 +2,7 @@ import { useTrack } from "@academorix/analytics/native";
 import { isApiError, type Answers } from "@academorix/api";
 import {
   useJourney,
+  useMySecurity,
   useUpdateNotificationPreferences,
   type UseJourney,
 } from "@academorix/api/react";
@@ -68,17 +69,11 @@ const STEPS: readonly PersonalStepId[] = [
   "security",
 ];
 
-// INTEGRATION(044): factor status / requirement and the enrolment screens (passkey, TOTP with
-// backup codes). Until 044 lands the cards say "coming soon" and "later" records the reminder.
-const SECURITY_ENROLMENT_READY = false;
+// Spec 044's enrolment screens; the step reads the factor status from `useMySecurity()`.
 const SECURITY_ROUTES = {
   passkey: "/security/passkeys",
   twoFactor: "/security/two-factor",
 } as const;
-const securityStatus = {
-  requirement: "recommended" as "recommended" | "required",
-  graceEndsAt: null as string | null,
-};
 
 // Mode and colour preset go through 043's theme runtime (`useAppTheme().setAppearance`: device
 // store + `PATCH /identity/me/appearance`). INTEGRATION(049): user-scope settings keys
@@ -683,14 +678,29 @@ function PreferencesStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
 }
 
 function SecurityStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { prefs, kind } = useBiometrics();
   const method = biometricName(kind);
   const canUseBiometrics = kind !== null && kind !== "none";
-  const required = securityStatus.requirement === "required";
+  const status = useMySecurity().data;
+  const required = status?.requirement === "required";
+  const enrolled = (status?.passkeys ?? 0) > 0 || status?.totp === true;
+  const graceEnds = status?.graceEndsAt
+    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(status.graceEndsAt))
+    : null;
   const cards = [
-    { id: "passkey" as const, icon: Fingerprint, to: SECURITY_ROUTES.passkey },
-    { id: "twoFactor" as const, icon: KeyRound, to: SECURITY_ROUTES.twoFactor },
+    {
+      id: "passkey" as const,
+      icon: Fingerprint,
+      to: SECURITY_ROUTES.passkey,
+      done: (status?.passkeys ?? 0) > 0,
+    },
+    {
+      id: "twoFactor" as const,
+      icon: KeyRound,
+      to: SECURITY_ROUTES.twoFactor,
+      done: status?.totp === true,
+    },
   ];
 
   async function toggleUnlock(on: boolean) {
@@ -711,26 +721,34 @@ function SecurityStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
       nav={nav}
       skippable={false}
       title={t("mobile.onb.security.title")}
-      subtitle={t("mobile.onb.security.subtitle")}
-      continueLabel={t("mobile.onb.security.later")}
-      onContinue={() => ctx.complete({ later: true, required, biometric: Boolean(prefs?.unlock) })}
+      subtitle={
+        required && graceEnds
+          ? t("auth.security.requiredBy", { date: graceEnds })
+          : t("mobile.onb.security.subtitle")
+      }
+      continueLabel={enrolled ? t("mobile.onb.continue") : t("mobile.onb.security.later")}
+      onContinue={() =>
+        ctx.complete({ later: !enrolled, required, biometric: Boolean(prefs?.unlock) })
+      }
     >
-      <View className="flex-row">
-        <Pill
-          label={
-            required ? t("mobile.onb.security.required") : t("mobile.onb.security.recommended")
-          }
-          tone={required ? "warning" : "neutral"}
-        />
-      </View>
+      {status && status.requirement !== "none" ? (
+        <View className="flex-row">
+          <Pill
+            label={
+              required ? t("mobile.onb.security.required") : t("mobile.onb.security.recommended")
+            }
+            tone={required ? "warning" : "neutral"}
+          />
+        </View>
+      ) : null}
       <ListGroup className="rounded-md">
         {cards.map((c) => (
           <ListGroup.Item
             key={c.id}
             accessibilityRole="button"
             accessibilityLabel={`${t(`mobile.onb.security.${c.id}`)}. ${t(`mobile.onb.security.${c.id}Benefit`)}`}
-            disabled={!SECURITY_ENROLMENT_READY}
-            onPress={() => SECURITY_ENROLMENT_READY && router.push(c.to as never)}
+            accessibilityState={{ checked: c.done }}
+            onPress={() => router.push(c.to as never)}
           >
             <ListGroup.ItemPrefix>
               <Icon as={c.icon} size={22} color="accent" />
@@ -743,11 +761,13 @@ function SecurityStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
                 {t(`mobile.onb.security.${c.id}Benefit`)}
               </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              {SECURITY_ENROLMENT_READY ? null : (
-                <Pill label={t("mobile.onb.soon")} tone="neutral" />
-              )}
-            </ListGroup.ItemSuffix>
+            {c.done ? (
+              <ListGroup.ItemSuffix>
+                <Pill label={t("auth.security.on")} tone="success" />
+              </ListGroup.ItemSuffix>
+            ) : (
+              <ListGroup.ItemSuffix />
+            )}
           </ListGroup.Item>
         ))}
         <ListGroup.Item accessible={false}>

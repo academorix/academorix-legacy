@@ -10149,6 +10149,8 @@ export namespace identity {
         userId: string
     }
 
+    export type FactorRequirementWire = "none" | "recommended" | "required"
+
     export interface ForgotPasswordRequest {
         email: string
         /**
@@ -10225,6 +10227,120 @@ export namespace identity {
 
     export interface MyAppearanceResponse {
         appearance: UserAppearanceWire | null
+    }
+
+    export interface MySecurityWire {
+        passkeys: number
+        /**
+         * Two-step verification (TOTP) is on.
+         */
+        totp: boolean
+
+        /**
+         * Unused backup codes; null when two-step is off.
+         */
+        backupCodesRemaining: number | null
+
+        /**
+         * required: the active academy's policy covers a role the caller holds there.
+         */
+        requirement: FactorRequirementWire
+
+        /**
+         * required and not yet enrolled: when the grace period ends (ISO).
+         */
+        graceEndsAt: string | null
+
+        /**
+         * required and the grace period is over: the next sign-in asks for enrolment first.
+         */
+        enrolmentDue: boolean
+
+        /**
+         * Factors that satisfy the requirement (both when nothing is required).
+         */
+        accepted: core.AcceptedFactor[]
+    }
+
+    export interface NativePasskeyOptionsResponse {
+        options: PasskeyCreationOptionsWire
+        /**
+         * Opaque; send it back with the result. Useless without this session.
+         */
+        challenge: string
+    }
+
+    /**
+     * RegistrationResponseJSON from the platform passkey API.
+     */
+    export interface NativePasskeyRegistrationWire {
+        id: string
+        rawId: string
+        type: string
+        authenticatorAttachment?: string
+        response: {
+            clientDataJSON: string
+            attestationObject: string
+            transports?: string[]
+            authenticatorData?: string
+            publicKey?: string
+            publicKeyAlgorithm?: number
+        }
+        clientExtensionResults?: {
+            credProps?: {
+                rk?: boolean
+            }
+        }
+    }
+
+    export interface NativePasskeyVerifyRequest {
+        authorization: string
+        idempotencyKey: string
+        challenge: string
+        name?: string
+        response: NativePasskeyRegistrationWire
+    }
+
+    /**
+     * PublicKeyCredentialCreationOptionsJSON (what the platform passkey API takes).
+     */
+    export interface PasskeyCreationOptionsWire {
+        challenge: string
+        rp: {
+            name: string
+            id?: string
+        }
+        user: {
+            id: string
+            name: string
+            displayName: string
+        }
+        pubKeyCredParams: {
+            alg: number
+            type: string
+        }[]
+        timeout?: number
+        excludeCredentials?: PasskeyCredentialDescriptorWire[]
+        authenticatorSelection?: {
+            authenticatorAttachment?: string
+            residentKey?: string
+            requireResidentKey?: boolean
+            userVerification?: string
+        }
+        attestation?: string
+    }
+
+    export interface PasskeyCredentialDescriptorWire {
+        id: string
+        type: string
+        transports?: string[]
+    }
+
+    export interface PasskeySummaryWire {
+        id: string
+        name: string | null
+        createdAt: string
+        deviceType: string | null
     }
 
     export interface PasswordPolicyRequest {
@@ -10349,6 +10465,9 @@ export namespace identity {
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
             this.myAppearance = this.myAppearance.bind(this)
+            this.mySecurity = this.mySecurity.bind(this)
+            this.nativePasskeyOptions = this.nativePasskeyOptions.bind(this)
+            this.nativePasskeyVerify = this.nativePasskeyVerify.bind(this)
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
             this.requestDeletion = this.requestDeletion.bind(this)
@@ -10445,6 +10564,53 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/appearance`)
             return await resp.json() as MyAppearanceResponse
+        }
+
+        /**
+         * `GET /identity/me/security` — the caller's factors and the active academy's requirement.
+         */
+        public async mySecurity(): Promise<MySecurityWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/security`)
+            return await resp.json() as MySecurityWire
+        }
+
+        /**
+         * `POST /identity/me/passkeys/native/options` — creation options for the platform ceremony.
+         */
+        public async nativePasskeyOptions(params: {
+    authorization: string
+}): Promise<NativePasskeyOptionsResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                authorization: params.authorization,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/passkeys/native/options`, undefined, {headers})
+            return await resp.json() as NativePasskeyOptionsResponse
+        }
+
+        /**
+         * `POST /identity/me/passkeys/native/verify` — store the passkey the platform created.
+         */
+        public async nativePasskeyVerify(params: NativePasskeyVerifyRequest): Promise<PasskeySummaryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                authorization:     params.authorization,
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                challenge: params.challenge,
+                name:      params.name,
+                response:  params.response,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/passkeys/native/verify`, JSON.stringify(body), {headers})
+            return await resp.json() as PasskeySummaryWire
         }
 
         public async passwordPolicy(params: PasswordPolicyRequest): Promise<PasswordPolicyResponse> {
@@ -24312,6 +24478,10 @@ export namespace contracts {
         reportingCurrency: string
         sports: TenantSportWire[]
     }
+}
+
+export namespace core {
+    export type AcceptedFactor = "totp" | "passkey"
 }
 
 export namespace crm {

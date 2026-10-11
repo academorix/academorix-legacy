@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { configFor, selectEnvName } from "./env-config";
+import { androidApkKeyHashOrigin, configFor, selectEnvName } from "./env-config";
 
 const API = "https://staging-academorix-abcd.encr.app/";
 
@@ -66,5 +66,13 @@ describe("configFor", () => {
       expect(c.footbar.redirectUri).toBe("http://127.0.0.1:4000/integrations/footbar/callback");
       expect(c.calendar.google).toBe("academorix-local-google");
     }
+  });
+});
+
+describe("native passkey origins", () => {
+  it("iOS reports https://<rp id>; Android the base64url SHA-256 of the signing cert", () => {
+    expect(configFor("production", API).passkeyNativeOrigins[0]).toBe("https://academorix.com");
+    expect(configFor("local", API).passkeyNativeOrigins[0]).toBe("https://localhost");
+    expect(androidApkKeyHashOrigin("0A:FF:10")).toBe("android:apk-key-hash:Cv8Q");
   });
 });

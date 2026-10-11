@@ -39,6 +39,12 @@ export interface EnvConfig {
    * the browser rejects an RP id that isn't a suffix of the page's own host.
    */
   readonly passkeyRpId: string;
+  /**
+   * The WebAuthn origins the mobile app's native passkey ceremony reports (identity/security.ts):
+   * iOS `https://<passkeyRpId>`; Android `android:apk-key-hash:<signing cert SHA-256>` once the
+   * release certificate's fingerprint is filled in below.
+   */
+  readonly passkeyNativeOrigins: readonly string[];
   readonly footbar: {
     /** The public OAuth client id; "" = Footbar not configured here. */
     readonly clientId: string;
@@ -93,6 +99,13 @@ const GOOGLE_SIGN_IN_CLIENT_ID = {
   staging: "689451457252-jhves0lc8uu512jfdtf73n1lck1iq1ul.apps.googleusercontent.com",
   production: "79045770069-i5h8e6vvmjcogr8rfaumaas7mumhpcqr.apps.googleusercontent.com",
 } as const;
+/**
+ * The Android app's release signing certificate SHA-256 fingerprint (public: EAS → Credentials →
+ * Android → "SHA-256 Fingerprint", `AA:BB:…`). It becomes the passkey origin Android reports
+ * (`android:apk-key-hash:…`) and belongs in academorix.com's `assetlinks.json` too.
+ * "" = native passkeys on Android answer "not configured".
+ */
+const ANDROID_SIGNING_CERT_SHA256 = "";
 /** Microsoft sign-in client id (public). Pair: secret `MicrosoftClientSecret`. */
 const MICROSOFT_SIGN_IN_CLIENT_ID = "";
 /**
@@ -186,6 +199,11 @@ export function selectEnvName(env: EnvironmentLike): EnvName {
   return "staging";
 }
 
+/** `AA:BB:…` (a cert's SHA-256 fingerprint) → the WebAuthn origin Android reports for the app. */
+export function androidApkKeyHashOrigin(fingerprint: string): string {
+  return `android:apk-key-hash:${Buffer.from(fingerprint.replace(/:/g, ""), "hex").toString("base64url")}`;
+}
+
 /** The configuration for an environment name and API origin (pure; `envConfig()` calls it). */
 export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
   const custom = name === "staging" || name === "production" ? PUBLIC_API_ORIGIN[name] : "";
@@ -203,6 +221,12 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
     consoleUrl: origins.consoleUrl,
     siteUrl: origins.siteUrl,
     passkeyRpId: sandbox ? "localhost" : "academorix.com",
+    passkeyNativeOrigins: [
+      `https://${sandbox ? "localhost" : "academorix.com"}`,
+      ...(ANDROID_SIGNING_CERT_SHA256
+        ? [androidApkKeyHashOrigin(ANDROID_SIGNING_CERT_SHA256)]
+        : []),
+    ],
     footbar: {
       clientId: footbarClientId,
       redirectUri: `${api}/integrations/footbar/callback`,

@@ -317,6 +317,11 @@ function RootStack() {
             }}
           />
           <Stack.Screen name="settings" options={{ title: t("mobile.header.settings") }} />
+          <Stack.Screen name="security/passkeys" options={{ title: t("auth.security.passkeys") }} />
+          <Stack.Screen
+            name="security/two-factor"
+            options={{ title: t("auth.security.twoFactor") }}
+          />
           <Stack.Screen
             name="account-deletion"
             options={{

@@ -536,6 +536,15 @@ export const recordDeskPayment = api(
 
 // --- refunds -------------------------------------------------------------------------------------
 
+/** The statuses a staff member can move a return to (`requested` is where it starts). */
+const RETURN_TARGETS: readonly string[] = [
+  "approved",
+  "rejected",
+  "received",
+  "refunded",
+  "exchanged",
+];
+
 /** `GET /commerce/admin/refunds` — the approval queue (and history). */
 export const adminRefunds = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/refunds" },
@@ -652,7 +661,9 @@ export const adminReturns = api(
   async (req: { status?: Query<"status"> }): Promise<{ returns: ReturnOutWire[] }> =>
     guard(async () => {
       const a = me();
-      staff(a, "returns.manage");
+      // Finance reads the queue too: a return ends in the refund they issue (`invoices.refund`).
+      if (!holds(a, "returns.manage") && !holds(a, "invoices.refund"))
+        throw APIError.permissionDenied("missing permission returns.manage");
       return {
         returns: await presentReturns(a, async (em) =>
           (
@@ -678,6 +689,10 @@ export const advanceReturns = api(
     guard(async () => {
       const a = me();
       staff(a, "returns.manage");
+      if (!RETURN_TARGETS.includes(req.to))
+        throw APIError.invalidArgument(
+          "A return moves to approved, rejected, received, refunded or exchanged",
+        );
       return bulk(req.returnIds, (id) =>
         writeOp(
           userActor(a),
@@ -1650,6 +1665,9 @@ export const adminDunning = api(
 
 // --- settings + ZATCA ----------------------------------------------------------------------------
 
+/** A document number prefix (INV, CN, ORD): 2–6 capital letters or digits. */
+const DOC_PREFIX = /^[A-Z0-9]{2,6}$/;
+
 /** `GET /commerce/admin/settings` */
 export const commerceSettings = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/settings" },
@@ -1686,6 +1704,15 @@ export const updateCommerceSettings = api(
             throw APIError.invalidArgument("The refund threshold is whole minor units ≥ 0");
           if (next.maxInstalments < 2 || next.maxInstalments > 12)
             throw APIError.invalidArgument("Instalments: 2–12");
+          const n = next.numbering;
+          if (
+            ![n?.invoicePrefix, n?.creditNotePrefix, n?.orderPrefix].every((p) =>
+              DOC_PREFIX.test(p ?? ""),
+            )
+          )
+            throw APIError.invalidArgument(
+              "Document number prefixes are 2–6 capital letters or digits",
+            );
           await saveSettings(tx.em, next);
           await tx.audit({
             action: "settings.updated",
@@ -1728,14 +1755,20 @@ export const planOut = (p: Plan): PlanWire => ({
   active: p.active,
 });
 
-/** `GET /commerce/plans` — the membership price list (any member of the academy may read it). */
+/**
+ * `GET /commerce/plans` — the membership price list (any member of the academy may read it).
+ * Families see the plans on sale; staff who sell or price plans also see retired ones.
+ */
 export const membershipPlans = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/plans" },
   async (): Promise<{ plans: PlanWire[] }> =>
     guard(async () => {
       const a = me();
+      const all = holds(a, "discounts.manage") || holds(a, "orders.manage");
       return read(a, async (em) => ({
-        plans: (await em.find(PlanRow, {}, { orderBy: { name: "asc" } })).map(planOut),
+        plans: (
+          await em.find(PlanRow, all ? {} : { active: true }, { orderBy: { name: "asc" } })
+        ).map(planOut),
       }));
     }),
 );

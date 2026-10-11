@@ -1,7 +1,7 @@
 import { newIdempotencyKey, type OrderView } from "@academorix/api";
+import { notify } from "@/components/platform";
 import { useRecordDeskPayment } from "@academorix/api/react";
 import type { DeskPaymentMethod } from "@academorix/domain";
-import { toast } from "@heroui/react";
 import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
@@ -66,7 +66,7 @@ function TakePaymentBody({ order }: { order: OrderView }) {
         method,
         reference: reference.trim(),
       });
-      toast.success(t("console.commerce.takePayment.toast", { amount: money(due) }), {
+      notify.success(t("console.commerce.takePayment.toast", { amount: money(due) }), {
         description: `${order.number} · ${
           method === "cash"
             ? t("console.commerce.takePayment.cashLower")

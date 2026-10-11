@@ -3,7 +3,7 @@
  * `@/components/platform`; a primitive moves to a package only when a second app needs it.
  */
 export { CommandCenter, type CommandCenterProps } from "./command-center/command-center";
-export { OPEN_HELP_EVENT } from "./events";
+export { OPEN_HELP_EVENT, OPEN_PALETTE_EVENT } from "./events";
 export { rememberRecent, readRecents } from "./command-center/recents";
 export {
   commandManifest,
@@ -21,6 +21,7 @@ export {
   PREFERENCE_KEYS,
   PreferencesProvider,
   PreferencesSync,
+  resolveSidebarOpen,
   usePreferences,
   type DateFormat,
   type Density,
@@ -28,7 +29,8 @@ export {
   type SidebarMode,
   type TimeFormat,
 } from "./preferences";
-export { PreferencesDialog } from "./preferences-dialog";
+export { PreferencesDrawer } from "./preferences-drawer";
+export { OPEN_PREFERENCES_EVENT } from "./events";
 export {
   AttentionChip,
   EligibilityChip,
@@ -40,6 +42,7 @@ export {
   type StatusDimension,
   type StatusTone,
 } from "./status";
+export { CopyValue } from "./copy-value";
 export { ActivityTimeline, type ActivityEntry } from "./activity-timeline";
 export { EmptyState } from "./empty-state";
 export { ToolbarToggle } from "./toolbar-toggle";
@@ -53,7 +56,15 @@ export {
   KpiStripSkeleton as KpiGroupSkeleton,
 } from "@/components/dashboard/analytics/kpi-strip";
 export { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
-export { SummaryTable, type SummaryColumn } from "./summary-table";
+export { SummaryTable, type SummaryColumn, type SummaryTotal } from "./summary-table";
+export { ColumnCustomizer, type CustomizableColumn } from "./column-customizer";
+export { ResourceKpis, type KpiSpec } from "./resource-kpis";
+export { StoryProvider, useStories, type StoryTrigger } from "./story-host";
+export { StoryInfoButton } from "./story-info-button";
+// Record identity + Activity (spec 056 §14, §16): Copy ID / QR, the Activity timeline.
+export { ActivityPanel } from "./records/activity-panel";
+export { DisplayId } from "./records/display-id";
+export { recordHref, recordLink } from "./records/record-links";
 export {
   ImportDrawer,
   type ImportCheck,

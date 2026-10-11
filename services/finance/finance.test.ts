@@ -216,6 +216,37 @@ describe("expenses", () => {
       submit(W.finance, { receipt: { ...theirs, fileId: newPublicId("file") } }),
     ).rejects.toMatchObject({ code: "not_found" });
   });
+
+  it("a create never takes over another category's code; an archived vendor takes no new bills", async () => {
+    await expect(
+      finance.saveCategory(
+        { idempotencyKey: idem(), code: "pitch_hire", name: "Imposter", vatReclaimable: false },
+        { authData: W.owner },
+      ),
+    ).rejects.toMatchObject({ code: "already_exists" });
+    const cats = (await finance.categories({ authData: W.owner })).categories;
+    expect(cats.find((c) => c.code === "pitch_hire")?.name).toBe("Pitch hire");
+
+    const gone = (
+      await finance.saveVendor(
+        { idempotencyKey: idem(), name: "Closed Supplier LLC", taxNumber: null },
+        { authData: W.owner },
+      )
+    ).id;
+    await finance.saveVendor(
+      {
+        idempotencyKey: idem(),
+        id: gone,
+        name: "Closed Supplier LLC",
+        taxNumber: null,
+        archived: true,
+      },
+      { authData: W.owner },
+    );
+    await expect(
+      submit(W.finance, { payee: { kind: "vendor", vendorId: gone } }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
 });
 
 describe("payroll", () => {

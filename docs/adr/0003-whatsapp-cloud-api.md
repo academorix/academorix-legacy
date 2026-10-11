@@ -1,4 +1,4 @@
-# 0002 — WhatsApp through Meta's WhatsApp Cloud API, called directly
+# 0003 — WhatsApp through Meta's WhatsApp Cloud API, called directly
 
 - Status: Accepted
 - Date: 2026-10-11

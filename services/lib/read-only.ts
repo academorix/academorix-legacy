@@ -40,12 +40,30 @@ export function refusedWhileReadOnly(call: {
   return call.readOnly && !SAFE_METHODS.has(call.method) && !call.tags.includes(READ_ONLY_EXEMPT);
 }
 
+/**
+ * For services that are a person's own (identity: sessions, switching academies, the account,
+ * API keys themselves) or realtime collaboration (presence, live, studio-sync): an academy API
+ * key may not call them at all.
+ */
+export const humanOnly = middleware({ target: { expose: true, auth: true } }, async (req, next) => {
+  if (getAuthData()?.method === "api_key")
+    throw APIError.permissionDenied("API keys can't use this endpoint");
+  return next(req);
+});
+
+/** A read-only API key (Settings → Integrations & API) may call GET / HEAD / OPTIONS only. */
+export function refusedForReadKey(call: { method: string; access: string | undefined }): boolean {
+  return call.access === "read" && !SAFE_METHODS.has(call.method);
+}
+
 export const readOnlyGuard = middleware(
   { target: { expose: true, auth: true } },
   async (req, next) => {
     const meta = req.requestMeta;
     if (meta?.type === "api-call") {
       const a = getAuthData();
+      if (refusedForReadKey({ method: meta.method, access: a?.apiKeyAccess }))
+        throw APIError.permissionDenied("This API key is read-only");
       if (
         refusedWhileReadOnly({
           method: meta.method,

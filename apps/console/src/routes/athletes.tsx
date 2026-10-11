@@ -84,7 +84,7 @@ export function RegisterAthleteRoute() {
               ? t("console.athletes.register.invoiceIssued", { number: r.invoice.number })
               : undefined,
           });
-          return { to: `/athletes/${r.athlete.id}` };
+          return { to: `/people/athletes/${r.athlete.id}` };
         } catch (e) {
           if (isApiError(e, "invalid_argument") && e.details.length) {
             serverErrors.current = { sig: JSON.stringify(draft), errors: e.details };

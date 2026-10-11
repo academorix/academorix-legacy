@@ -6,7 +6,7 @@ import { expect, openConsole, test } from "../support/console-test";
  */
 test.describe("drawers (owner)", () => {
   test("a drawer stacks over a route drawer and closes one level at a time", async ({ page }) => {
-    await openConsole(page, "/athletes/ath_adam");
+    await openConsole(page, "/people/athletes/ath_adam");
     const profile = page.getByRole("dialog", { name: "Athlete", exact: true });
     await expect(profile.getByRole("heading", { name: "Adam Al Mansoori" })).toBeVisible();
     await profile.getByRole("tab", { name: /Enrollments/ }).click();
@@ -15,22 +15,22 @@ test.describe("drawers (owner)", () => {
     const transfer = page.getByRole("dialog", { name: "Transfer athlete" });
     await expect(transfer).toBeVisible();
     await expect(profile).toBeAttached(); // still mounted underneath
-    await expect(page).toHaveURL(/\/athletes\/ath_adam\/transfer/);
+    await expect(page).toHaveURL(/\/people\/athletes\/ath_adam\/transfer/);
 
     // Escape closes only the top overlay (an untouched flow has nothing to guard).
     await page.keyboard.press("Escape");
     await expect(transfer).toBeHidden();
     await expect(profile).toBeVisible();
-    await expect(page).toHaveURL(/\/athletes\/ath_adam$/);
+    await expect(page).toHaveURL(/\/people\/athletes\/ath_adam$/);
 
     await profile.getByRole("button", { name: "Close" }).first().click();
     await expect(profile).toBeHidden();
-    await expect(page).toHaveURL(/\/athletes$/);
+    await expect(page).toHaveURL(/\/people\/athletes$/);
     await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
   });
 
   test("dirty guard: cancel keeps the input, discard closes", async ({ page }) => {
-    await openConsole(page, "/athletes/new");
+    await openConsole(page, "/people/athletes/new");
     const flow = page.getByRole("dialog", { name: "Register athlete" });
     await flow.getByLabel("First name").fill("Unsaved");
 
@@ -45,11 +45,11 @@ test.describe("drawers (owner)", () => {
     await expect(guard).toBeVisible();
     await guard.getByRole("button", { name: "Discard changes" }).click();
     await expect(flow).toBeHidden();
-    await expect(page).toHaveURL(/\/athletes$/);
+    await expect(page).toHaveURL(/\/people\/athletes$/);
   });
 
   test("a clean drawer closes without a prompt", async ({ page }) => {
-    await openConsole(page, "/athletes/new");
+    await openConsole(page, "/people/athletes/new");
     const flow = page.getByRole("dialog", { name: "Register athlete" });
     await flow.getByRole("button", { name: "Cancel" }).click();
     await expect(flow).toBeHidden();
@@ -57,7 +57,7 @@ test.describe("drawers (owner)", () => {
   });
 
   test("a stacked form drawer guards its own input", async ({ page }) => {
-    await openConsole(page, "/athletes/new");
+    await openConsole(page, "/people/athletes/new");
     const flow = page.getByRole("dialog", { name: "Register athlete" });
     await flow.getByLabel("First name").fill("Guard");
     await flow.getByLabel("Last name").fill("Stack");

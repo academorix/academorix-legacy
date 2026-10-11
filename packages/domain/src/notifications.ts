@@ -717,23 +717,23 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   }),
   "progress.assessment_published": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
-    console: `/athletes/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
   }),
   "progress.goal_updated": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
-    console: `/athletes/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
   }),
   "progress.report_ready": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
-    console: `/athletes/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
   }),
   "progress.award_issued": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
-    console: `/athletes/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
   }),
   "progress.wearable_reconnect": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
-    console: `/athletes/${s(d.athleteId)}`,
+    console: `/people/athletes/${s(d.athleteId)}`,
   }),
   "payments.invoice_issued": (d) => ({
     mobile: `/invoices/${s(d.invoiceId)}`,
@@ -775,12 +775,12 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   }),
   "documents.document_expiring": () => ({
     mobile: "/documents",
-    console: "/documents?tab=expiring",
+    console: "/people/documents?tab=expiring",
   }),
-  "documents.document_rejected": () => ({ mobile: "/documents", console: "/documents" }),
+  "documents.document_rejected": () => ({ mobile: "/documents", console: "/people/documents" }),
   "documents.signature_requested": (d) => ({
     mobile: `/documents/sign/${s(d.requestId)}`,
-    console: "/documents?tab=signatures",
+    console: "/people/documents?tab=signatures",
   }),
   "safeguarding.pickup_notice": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,

@@ -6,4 +6,5 @@ Decision, Consequences, Revival trigger.
 | ADR                                    | Title                                                                                           | Status   |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------- | -------- |
 | [0001](0001-delegation-to-opencode.md) | Delegation: bounded work goes to opencode (GLM-5 on Bedrock), design and review stay on Claude | Accepted |
-| [0002](0002-whatsapp-cloud-api.md)     | WhatsApp through Meta's WhatsApp Cloud API, called directly                                     | Accepted |
+| [0002](0002-alternate-app-icons.md)     | Alternate app icons: `expo-alternate-app-icons` (spec 057)                                      | Proposed |
+| [0003](0003-whatsapp-cloud-api.md)     | WhatsApp through Meta's WhatsApp Cloud API, called directly                                     | Accepted |

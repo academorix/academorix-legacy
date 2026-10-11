@@ -87,7 +87,7 @@ test.describe("settings (owner)", () => {
 
     test("audit log shows athlete registration event", async ({ page }) => {
       // Register an athlete first (creates an audit record).
-      await openConsole(page, "/athletes/new");
+      await openConsole(page, "/people/athletes/new");
       const flow = page.getByRole("dialog", { name: "Register athlete" });
       await flow.getByLabel("First name").fill("Audit");
       await flow.getByLabel("Last name").fill("Test");
@@ -99,7 +99,7 @@ test.describe("settings (owner)", () => {
         if (await btn.isEnabled()) await btn.click();
       }
       await flow.getByRole("button", { name: "Register athlete" }).click();
-      await expect(page).toHaveURL(/\/athletes\//);
+      await expect(page).toHaveURL(/\/people\/athletes\//);
 
       // Check the audit log.
       await openConsole(page, "/settings/audit");

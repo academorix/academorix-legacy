@@ -1,6 +1,7 @@
 import {
   checkGuardianRemoval,
   CONSENT_KINDS,
+  isEmail,
   RELATIONSHIPS,
   validateCommunicationPrefs,
   type CommunicationPrefs,
@@ -53,10 +54,19 @@ async function viewOf(
 }
 
 function checkLinkInput(input: {
+  guardian: Omit<GuardianDraftWire, "relationship">;
   relationship: string;
   custodyNote?: string | null;
   communication?: { channels: string[]; language: string };
 }) {
+  const g = input.guardian;
+  if (!g?.userId) {
+    // A new guardian becomes an account: it needs a name and an address to invite.
+    if (!g?.firstName?.trim() || !g.lastName?.trim())
+      throw APIError.invalidArgument("A new guardian needs a first and last name");
+    if (!g.email?.trim() || !isEmail(g.email))
+      throw APIError.invalidArgument("A new guardian needs a valid email");
+  }
   if (!RELATIONSHIPS.includes(input.relationship as Relationship))
     throw APIError.invalidArgument("choose a relationship");
   if ((input.custodyNote?.length ?? 0) > 300)

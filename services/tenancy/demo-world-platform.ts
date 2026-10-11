@@ -1,4 +1,12 @@
-import { assistant, iam, notifications, reports, structure, tenancy } from "~encore/clients";
+import {
+  assistant,
+  iam,
+  marketing,
+  notifications,
+  reports,
+  structure,
+  tenancy,
+} from "~encore/clients";
 
 import { buildDemoWorld } from "../lib/seed/demo-world";
 import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
@@ -442,6 +450,46 @@ async function seedNotifications(ctx: DemoSeedContext): Promise<string | null> {
     );
     out.push("1 push device");
   }
+  const smsView = await notifications.smsProviderConfig(owner);
+  if (!smsView.provider) {
+    await notifications.updateSmsProviderConfig(
+      {
+        idempotencyKey: ctx.key("sms-provider"),
+        version: smsView.version,
+        provider: "unifonic",
+        accountModel: "byo",
+        sender: "ELITE",
+      },
+      owner,
+    );
+    out.push("SMS provider");
+  }
+  if (!smsView.credentials.set) {
+    // Fictional placeholders, encrypted at rest by the service; no real account behind them.
+    await notifications.setSmsProviderCredentials(
+      {
+        idempotencyKey: ctx.key("sms-credentials"),
+        provider: "unifonic",
+        values: { appSid: "demo-appsid-not-real", webhookSecret: "demo-webhook-not-real" },
+      },
+      owner,
+    );
+    out.push("SMS credentials");
+  }
+  // Marketing consent (→ the notifications read model, marketing_consents).
+  const consent = await marketing.myMarketingConsent(sara);
+  if (!consent.channels.some((c) => c.value === "opt_in")) {
+    await marketing.setMyMarketingConsent(
+      {
+        idempotencyKey: ctx.key("marketing-consent", GUARDIAN),
+        channel: "email",
+        value: "opt_in",
+        textVersion: consent.consentText.version,
+      },
+      sara,
+    );
+    out.push("1 marketing consent");
+  }
   return out.length ? out.join(", ") : null;
 }
 
@@ -478,7 +526,7 @@ async function seedAssistant(ctx: DemoSeedContext): Promise<string | null> {
   await assistant.assistantInterest(
     {
       idempotencyKey: ctx.key("assistant", "u10-absences"),
-      context: { route: "/athletes" },
+      context: { route: "/people/athletes" },
       prompt,
       assistant: "academy",
       notify: true,

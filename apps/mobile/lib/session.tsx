@@ -19,6 +19,9 @@ import { api } from "./api";
 import { identity } from "./identity";
 import { forgetMemberConfig } from "./remote-config";
 import { clearDeviceJourneys } from "./onboarding";
+import { storyGate } from "./story-gate";
+import { clearFirstRun } from "./first-run-store";
+import { clearToursStore } from "./tours-store";
 import { resetPerUserState } from "./session-reset";
 
 const PERSONA_KEY = "academorix.persona";
@@ -199,6 +202,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (supportRef.current) return endSupportSession();
     // Onboarding drafts on this device go with the session (spec 045, 2.6); the server runs stay.
     await clearDeviceJourneys(me?.activeTenantId, me?.user.id);
+    // Seen tours on this device go too (spec 053, 6.6); the server copy stays with the person.
+    await clearToursStore(me?.user.id);
+    await clearFirstRun(me?.user.id);
+    storyGate.reset();
     // The server session and the SecureStore token end even if the request fails (offline).
     await identity.signOut().catch(() => undefined);
     await store.del(PERSONA_KEY);

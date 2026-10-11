@@ -11,7 +11,7 @@ test.describe("RSVP status (owner)", () => {
   });
 
   test("RSVP status shown on session detail", async ({ page }) => {
-    await openConsole(page, "/schedule");
+    await openConsole(page, "/schedule/calendar");
     // Open a session that has RSVPs enabled.
     const session = page
       .getByRole("grid", { name: "Sessions" })
@@ -31,7 +31,7 @@ test.describe("RSVP status (owner)", () => {
   });
 
   test("send RSVP reminder to non-responders", async ({ page }) => {
-    await openConsole(page, "/schedule");
+    await openConsole(page, "/schedule/calendar");
     const session = page
       .getByRole("grid", { name: "Sessions" })
       .getByRole("row")

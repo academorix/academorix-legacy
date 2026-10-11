@@ -64,6 +64,7 @@ const TREND: Record<
     className: "text-success",
   },
   steady: {
+    // rtl-physical: a flat trend arrow reads the same in every language
     icon: ArrowRight,
     label: "console.development.kit.trend.steady",
     className: "text-muted",

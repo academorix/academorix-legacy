@@ -34,10 +34,12 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/me"],
     anyOf: ["console.access"],
   },
+  // Record links (/r/ATH-000123, scanned QR codes): a redirect; the record's own area decides.
+  { id: "record-link", what: "this record", paths: ["/r"], anyOf: ["console.access"] },
   // Coach-reachable areas (their teams).
   { id: "schedule", what: "the schedule", paths: ["/schedule"], anyOf: [W, "attendance.view"] },
   // Facility bookings are an academy-wide calendar.
-  { id: "bookings", what: "facility bookings", paths: ["/schedule/bookings"], anyOf: [W] },
+  { id: "bookings", what: "facility bookings", paths: ["/schedule/facility-bookings"], anyOf: [W] },
   {
     id: "attendance",
     what: "attendance",
@@ -80,15 +82,15 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   },
   // Regions (structure) and Memberships (billing) are workspace-only, written down here so
   // the decision is explicit rather than a fall-through.
-  { id: "regions", what: "regions", paths: ["/regions"], anyOf: [W] },
+  { id: "regions", what: "regions", paths: ["/academy/regions"], anyOf: [W] },
   { id: "memberships", what: "memberships", paths: ["/finance/memberships"], anyOf: [W] },
   // Athletes: coaches read their teams' athletes; registering, importing and transfers
   // are front-desk work.
-  { id: "athletes", what: "athletes", paths: ["/athletes"], anyOf: [W, "athletes.view"] },
+  { id: "athletes", what: "athletes", paths: ["/people/athletes"], anyOf: [W, "athletes.view"] },
   {
     id: "athletes-admin",
     what: "athlete registration",
-    paths: ["/athletes/new", "/athletes/import", "/athletes/*/transfer"],
+    paths: ["/people/athletes/new", "/people/athletes/import", "/people/athletes/*/transfer"],
     anyOf: [W],
   },
   {

@@ -8,9 +8,9 @@ import { picker } from "../support/ui";
  */
 const pages: { path: string; heading: string }[] = [
   { path: "/", heading: "Overview" },
-  { path: "/athletes", heading: "Athletes" },
+  { path: "/people/athletes", heading: "Athletes" },
   { path: "/teams", heading: "Teams" },
-  { path: "/schedule", heading: "Schedule" },
+  { path: "/schedule/calendar", heading: "Schedule" },
   { path: "/finance", heading: "Invoices" },
   { path: "/refunds", heading: "Refunds" },
   { path: "/wallets", heading: "Wallets" },
@@ -60,7 +60,7 @@ for (const { path, heading } of pages) {
 test("375px: the header — mark, title, search, bell, avatar; ≥ 44px targets; no clipping", async ({
   page,
 }) => {
-  await page.goto("/athletes");
+  await page.goto("/people/athletes");
   await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
   const header = page.locator("header").first();
   await expect(header.getByTestId("header-title")).toHaveText("Athletes");
@@ -119,4 +119,17 @@ test("375px: the navigation opens from a menu button", async ({ page }) => {
       .click();
   }
   await expect(page.getByRole("treegrid", { name: "Console sections" })).toBeVisible();
+});
+
+test("375px: the account menu opens as a bottom sheet, not a popover", async ({ page }) => {
+  await page.goto("/athletes");
+  await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
+  await page
+    .locator("header")
+    .first()
+    .getByRole("button", { name: /^Account/ })
+    .click();
+  const sheet = page.getByRole("dialog").last();
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Sign out" })).toBeVisible();
 });

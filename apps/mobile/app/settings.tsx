@@ -6,6 +6,7 @@ import { ListGroup, Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Platform, Text, View } from "react-native";
 
+import { ToursSettings } from "@/components/settings/tours-settings";
 import { UserSettings } from "@/components/settings/user-settings";
 import { Pill } from "@/components/ui/pill";
 import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
@@ -147,6 +148,30 @@ export default function Settings() {
           </ListGroup.Item>
         </ListGroup>
       </View>
+
+      {me?.consoleRole ? (
+        <ListGroup className="rounded-md">
+          <ListGroup.Item
+            testID="settings.invite"
+            accessibilityRole="button"
+            accessibilityLabel={t("mobile.shareAcademy.row")}
+            accessibilityHint={t("mobile.shareAcademy.rowHint")}
+            onPress={() => router.push("/share-academy")}
+          >
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("mobile.shareAcademy.row")}
+              </ListGroup.ItemTitle>
+              <ListGroup.ItemDescription className="font-body">
+                {t("mobile.shareAcademy.rowHint")}
+              </ListGroup.ItemDescription>
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix />
+          </ListGroup.Item>
+        </ListGroup>
+      ) : null}
+
+      <ToursSettings />
 
       {/*
        * Language and digits are the person's own settings (spec 049, user scope): rendered from

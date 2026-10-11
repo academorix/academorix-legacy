@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { newIdempotencyKey, type AdminSportRow } from "@academorix/api";
 import { TERMINOLOGY_KEYS, type Terminology } from "@academorix/domain";
 import { useUpdate, type HttpError } from "@refinedev/core";
@@ -18,6 +19,7 @@ import { Button } from "@heroui/react";
 type TermValues = Record<keyof Terminology, string>;
 
 function RestoreWording({ row, idempotencyKey }: { row: AdminSportRow; idempotencyKey: string }) {
+  const t = useT();
   const overlay = useRouteOverlay();
   const update = useUpdate<AdminSportRow, HttpError>();
   if (!Object.keys(row.overrides).length) return null;
@@ -35,19 +37,20 @@ function RestoreWording({ row, idempotencyKey }: { row: AdminSportRow; idempoten
             meta: { idempotencyKey: `${idempotencyKey}:restore` },
             successNotification: () => ({
               type: "success",
-              message: `${row.name} uses the registry wording again`,
+              message: t("console.settings.registryAgain", { name: row.name }),
             }),
           })
           .then(() => overlay.handleSuccess())
           .catch(() => undefined);
       }}
     >
-      Restore registry wording
+      {t("console.settings.restoreRegistryWording")}
     </Button>
   );
 }
 
 export function SportTermsRoute() {
+  const t = useT();
   const { sportKey } = useParams();
   const list = useSportList();
   const row = list.data?.sports.find((s) => s.sportKey === sportKey);
@@ -63,31 +66,34 @@ export function SportTermsRoute() {
         draft: false,
         tier: "drawer",
         module: "M1",
-        title: row ? `Relabel ${row.name}` : "Relabel sport",
-        description:
-          "Leave a field empty to keep the registry wording. Labels change what people read, never how the sport behaves.",
-        submitLabel: "Save terminology",
+        title: row
+          ? t("console.settings.relabelSport", { name: row.name })
+          : t("console.settings.relabelFallback"),
+        description: t("console.settings.leaveAFieldEmptyTo"),
+        submitLabel: t("console.settings.saveTerminology"),
         review: false,
         initialValues: (r) =>
           Object.fromEntries(TERMINOLOGY_KEYS.map((k) => [k, r.overrides[k] ?? ""])) as TermValues,
         steps: [
           {
             id: "terms",
-            title: "Terminology",
+            title: t("console.settings.terminology"),
             fields: (r) =>
               TERMINOLOGY_KEYS.map((k) => ({
                 name: k,
-                label: TERM_LABEL[k],
+                label: t(TERM_LABEL[k]),
                 kind: "text" as const,
                 placeholder: r.defaults[k],
                 validate: (v) =>
-                  typeof v === "string" && v.trim().length > 32 ? "32 characters at most." : null,
+                  typeof v === "string" && v.trim().length > 32
+                    ? t("console.settings.max32")
+                    : null,
               })),
             render: ({ data }) => <RestoreWording idempotencyKey={idempotencyKey} row={data} />,
           },
         ],
       }),
-    [row, idempotencyKey],
+    [row, idempotencyKey, t],
   );
 
   return (
@@ -107,7 +113,7 @@ export function SportTermsRoute() {
           meta: { idempotencyKey },
           successNotification: () => ({
             type: "success",
-            message: `${row!.name} terminology saved`,
+            message: t("console.settings.terminologySaved", { name: row!.name }),
           }),
           errorNotification: false,
         });

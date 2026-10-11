@@ -37,6 +37,8 @@ export interface User {
   phone: string | null;
   avatarUrl: string | null;
   locale: "en" | "ar" | "ru";
+  /** Server flag; absent on fixtures. `false` = show the soft verify-email prompt. */
+  emailVerified?: boolean;
 }
 
 export interface TenantMembership {

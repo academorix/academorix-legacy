@@ -1865,6 +1865,34 @@ export namespace commerce {
         }
     }
 
+    export interface MerchantBalanceWire {
+        currency: string
+        /**
+         * The academy's Stripe balance as the ledger knows it (`cash`): collected − fees − refunds − payouts.
+         */
+        balanceMinor: number
+
+        /**
+         * Card payments collected.
+         */
+        collectedMinor: number
+
+        /**
+         * Academorix Pay application fees.
+         */
+        feesMinor: number
+
+        /**
+         * Refunded to cards.
+         */
+        refundedMinor: number
+
+        /**
+         * Paid out to the academy's bank (net of failed payouts).
+         */
+        paidOutMinor: number
+    }
+
     export interface MethodChange {
         idempotencyKey: string
     }
@@ -2473,6 +2501,7 @@ export namespace commerce {
             this.assignCases = this.assignCases.bind(this)
             this.cancelPaymentPlans = this.cancelPaymentPlans.bind(this)
             this.commerceSettings = this.commerceSettings.bind(this)
+            this.connectBalance = this.connectBalance.bind(this)
             this.connectPayouts = this.connectPayouts.bind(this)
             this.connectStatus = this.connectStatus.bind(this)
             this.createCardSetup = this.createCardSetup.bind(this)
@@ -3033,6 +3062,22 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/connect/balance` — the merchant wallet (D6): derived from the ledger per
+         * currency, never a stored balance. `finance.manage`.
+         */
+        public async connectBalance(): Promise<{
+    balances: MerchantBalanceWire[]
+    feeBps: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/connect/balance`)
+            return await resp.json() as {
+    balances: MerchantBalanceWire[]
+    feeBps: number
+}
+        }
+
+        /**
          * `GET /commerce/admin/connect/payouts` — the connected account's recent payouts (from Stripe).
          */
         public async connectPayouts(): Promise<{
@@ -3324,6 +3369,7 @@ export namespace commerce {
 
         /**
          * `GET /commerce/plans` — the membership price list (any member of the academy may read it).
+         * Families see the plans on sale; staff who sell or price plans also see retired ones.
          */
         public async membershipPlans(): Promise<{
     plans: PlanWire[]
@@ -3943,7 +3989,7 @@ export namespace commerce {
 
         /**
          * `POST /webhooks/stripe/connect` — PUBLIC (Stripe → us): events on connected accounts
-         * (`account.updated`), signed with `StripeConnectWebhookSecret`; same verification, dedupe and
+         * (`account.updated`, `payout.paid`, `payout.failed`), signed with `StripeConnectWebhookSecret`; same verification, dedupe and
          * handling as the platform endpoint.
          */
         public async stripeConnectWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
@@ -7848,7 +7894,7 @@ export namespace facilities {
 /**
  * files — uploads and downloads for the care services through a private Encore object-storage
  * bucket: signed upload URLs after a type / size check, a completion step that verifies the
- * object, a virus-scan hook (placeholder: marks clean) and signed download URLs for the uploader
+ * object, a virus scan (`scan.ts`: local EICAR check, GuardDuty Malware Protection for S3 in the cloud; infected or unscannable files are quarantined) and signed download URLs for the uploader
  * and the readers the owning service granted. Nothing is ever public.
  */
 export namespace files {
@@ -10146,7 +10192,6 @@ export namespace identity {
             phone: string | null
             avatarUrl: string | null
             locale: "en" | "ar" | "ru"
-
             /**
              * false until the address is verified; the app offers a soft, skippable prompt.
              */
@@ -21502,6 +21547,20 @@ export namespace support {
  * nodes left in provisioning.
  */
 export namespace tenancy {
+    export interface AcademyBillingWire {
+        /**
+         * Whether this environment can take subscription payments (false: Stripe isn't configured).
+         */
+        configured: boolean
+
+        canManage: boolean
+        subscription: SubscriptionWire | null
+        /**
+         * Newest first; only for `settings.billing.manage`.
+         */
+        invoices: BillingInvoiceWire[]
+    }
+
     export interface AcademyPlanWire {
         plan: string | null
         name: string
@@ -21531,6 +21590,11 @@ export namespace tenancy {
             athletes: number | null
             staffLogins: number | null
         }
+        /**
+         * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried,
+         * the console warns); null before the academy subscribed.
+         */
+        billingStatus: string | null
     }
 
     export interface AdminSeasonRowWire {
@@ -21588,6 +21652,27 @@ export namespace tenancy {
     export interface ArchiveStructureRequest {
         idempotencyKey: string
         ids: string[]
+    }
+
+    export interface BillingInvoiceWire {
+        id: string
+        number: string | null
+        status: string
+        amountDue: {
+            amountMinor: number
+            currency: string
+        }
+        amountPaid: {
+            amountMinor: number
+            currency: string
+        }
+        createdAt: string
+        /**
+         * Stripe-hosted invoice page / PDF (signed by Stripe, no login needed).
+         */
+        hostedUrl: string | null
+
+        pdfUrl: string | null
     }
 
     export interface BranchWire {
@@ -22048,6 +22133,45 @@ export namespace tenancy {
         season: string
     }
 
+    export interface SubscribeRequest {
+        idempotencyKey: string
+        plan: string
+        interval: string
+        /**
+         * Where Checkout returns after payment, and after the payer backs out (our console).
+         */
+        successUrl: string
+
+        cancelUrl: string
+    }
+
+    export interface SubscribeResponse {
+        /**
+         * Open this (Stripe Checkout) to finish; null when the plan changed in place.
+         */
+        checkoutUrl: string | null
+
+        billing: AcademyBillingWire
+        plan: AcademyPlanWire
+    }
+
+    export interface SubscriptionWire {
+        plan: string | null
+        interval: src.BillingInterval | null
+        /**
+         * Stripe's status: trialing | active | past_due | unpaid | canceled | incomplete | …
+         */
+        status: string | null
+
+        currentPeriodEnd: string | null
+        cancelAtPeriodEnd: boolean
+        trialEnd: string | null
+        /**
+         * The last renewal failed and Stripe is retrying (cleared once an invoice is paid).
+         */
+        paymentFailed: boolean
+    }
+
     export interface TeamWire {
         id: string
         scopeId: string
@@ -22110,6 +22234,7 @@ export namespace tenancy {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.academyBilling = this.academyBilling.bind(this)
             this.academyPlan = this.academyPlan.bind(this)
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
@@ -22124,6 +22249,7 @@ export namespace tenancy {
             this.adminTeams = this.adminTeams.bind(this)
             this.archiveRegion = this.archiveRegion.bind(this)
             this.archiveStructure = this.archiveStructure.bind(this)
+            this.billingPortal = this.billingPortal.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
             this.context = this.context.bind(this)
@@ -22151,6 +22277,8 @@ export namespace tenancy {
             this.setSportEnabled = this.setSportEnabled.bind(this)
             this.setSportTerminology = this.setSportTerminology.bind(this)
             this.setStaffPhoto = this.setStaffPhoto.bind(this)
+            this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
+            this.subscribeAcademyPlan = this.subscribeAcademyPlan.bind(this)
             this.teamDetail = this.teamDetail.bind(this)
             this.tenantContext = this.tenantContext.bind(this)
             this.tenantTheme = this.tenantTheme.bind(this)
@@ -22162,6 +22290,15 @@ export namespace tenancy {
             this.upsertTeam = this.upsertTeam.bind(this)
             this.verifyCustomDomain = this.verifyCustomDomain.bind(this)
             this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
+        }
+
+        /**
+         * `GET /tenancy/billing` — the academy's Academorix subscription and invoices.
+         */
+        public async academyBilling(): Promise<AcademyBillingWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/billing`)
+            return await resp.json() as AcademyBillingWire
         }
 
         /**
@@ -22584,6 +22721,21 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/archive/${encodeURIComponent(resource)}`, JSON.stringify(body), {headers})
             return await resp.json() as ArchiveResultWire
+        }
+
+        /**
+         * `POST /tenancy/billing/portal` — a one-time link to Stripe's hosted billing portal.
+         */
+        public async billingPortal(params: {
+    returnUrl: string
+}): Promise<{
+    url: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/portal`, JSON.stringify(params))
+            return await resp.json() as {
+    url: string
+}
         }
 
         /**
@@ -23094,6 +23246,37 @@ export namespace tenancy {
     staffId: string
     photoFileId: string | null
 }
+        }
+
+        /**
+         * `POST /webhooks/stripe/billing` — PUBLIC by necessity (Stripe calls it, no session); the body
+         * is untrusted until its Stripe-Signature verifies against `StripeBillingWebhookSecret`.
+         * Applying an event twice stores the same state, and an older event never overwrites a newer one.
+         */
+        public async stripeBillingWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/webhooks/stripe/billing`, body, options)
+        }
+
+        /**
+         * `POST /tenancy/billing/subscribe` — start the subscription, or move it to another plan.
+         */
+        public async subscribeAcademyPlan(params: SubscribeRequest): Promise<SubscribeResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                cancelUrl:  params.cancelUrl,
+                interval:   params.interval,
+                plan:       params.plan,
+                successUrl: params.successUrl,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/subscribe`, JSON.stringify(body), {headers})
+            return await resp.json() as SubscribeResponse
         }
 
         /**
@@ -24662,6 +24845,8 @@ export namespace src {
          */
         userIds?: string[]
     }
+
+    export type BillingInterval = "month" | "year"
 
     export interface CampaignResults {
         recipients: number

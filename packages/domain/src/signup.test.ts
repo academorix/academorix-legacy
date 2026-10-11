@@ -7,10 +7,13 @@ import {
   academyPlanAnnualMonthlyPrice,
   academyPlanLimits,
   academyPlanMonthlyPrice,
+  academyPlanPeriodPriceMinor,
   effectivePlanStatus,
   isAcademyPlanId,
+  isPlanUpgrade,
   isSelfServePlan,
   planLimitFailure,
+  planStatusForSubscription,
   trialDay,
   trialDaysLeft,
   trialEndsAt,
@@ -109,5 +112,33 @@ describe("trial clock", () => {
     expect(effectivePlanStatus("trialing", end, end)).toBe("read_only");
     expect(effectivePlanStatus("active", end, new Date(end.getTime() + 1e9))).toBe("active");
     expect(trialDaysLeft(end, new Date(end.getTime() + 1))).toBe(0);
+  });
+});
+
+describe("subscription billing", () => {
+  it("prices a period: a month, or twelve annual months (ten charged)", () => {
+    expect(academyPlanPeriodPriceMinor("starter", "month")).toBe(24_900);
+    expect(academyPlanPeriodPriceMinor("starter", "year")).toBe(248_400);
+  });
+
+  it("an upgrade costs more per month; a move to yearly on the same plan is not one", () => {
+    expect(
+      isPlanUpgrade({ plan: "starter", interval: "month" }, { plan: "pro", interval: "month" }),
+    ).toBe(true);
+    expect(
+      isPlanUpgrade({ plan: "business", interval: "month" }, { plan: "pro", interval: "year" }),
+    ).toBe(false);
+    expect(
+      isPlanUpgrade({ plan: "pro", interval: "month" }, { plan: "pro", interval: "year" }),
+    ).toBe(false);
+  });
+
+  it("maps Stripe's dunning states to the academy's status", () => {
+    expect(planStatusForSubscription("active")).toBe("active");
+    expect(planStatusForSubscription("trialing")).toBe("active");
+    expect(planStatusForSubscription("past_due")).toBeNull();
+    expect(planStatusForSubscription("incomplete")).toBeNull();
+    for (const s of ["unpaid", "canceled", "incomplete_expired", "paused"])
+      expect(planStatusForSubscription(s)).toBe("read_only");
   });
 });

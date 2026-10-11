@@ -76,7 +76,7 @@ the section each row points to; this table is the gate.
 | L.36 | Data residency decision (BL 7.3, 6.1) — decided §8.5 (EU pilot, me-central-1 before KSA / GA); unblocks Global ID (`person-registry` off in `DEFAULT_HTTP_SERVICES`, S.5, X.34) | P1 | Y | [ ] |
 | L.37 | Security enrolment screens (passkey, TOTP, backup codes) on mobile + console; `/identity/me/security` + factor requirement (BL 2.5, 4.1; replaces the onboarding "coming soon" cards, S.25, S.42) | P1 | C | [ ] |
 | L.38 | Sample-data engine real (onboarding "load sample data" creates zero rows today) (BL 2.1, S.66) | P1 | C | [x] front-desk-sample-support |
-| L.39 | Stripe Connect beyond the skeleton + Academorix Pay (BL 2.2, X.55) and Academorix subscription billing or a documented manual process (BL 2.3, S.10) | P1 | C + Y | [ ] |
+| L.39 | Stripe Connect beyond the skeleton + Academorix Pay (BL 2.2, X.55) and Academorix subscription billing or a documented manual process (BL 2.3, S.10) | P1 | C + Y | [~] code done (ADR 0006, lane billing-connect): destination charges + fee, payouts → ledger, merchant wallet, Stripe Billing subscriptions with trial carry-over / proration / portal / dunning → plan status; left (Y): Stripe live keys, webhook endpoints + signing secrets, portal + retry settings in the Dashboard, fee rate confirmed |
 | L.40 | "Pending legal review" banner on the Arabic legal pages until L.19 (W.2) | P1 | C | [ ] |
 
 ---
@@ -453,11 +453,11 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.7 | `staff-view.tsx:159-162,196` | bulk Message / Assign team / Request documents gated, no handler; staff Edit has no `onPress` | wired to mutations; Edit saves | P1 | C | [~] ux-wave-a `staff-coach` (X.29) |
 | S.8 | `athletes-view.tsx:443` | bulk "Message guardians" has no handler | sends through messaging | P1 | C | [ ] |
 | S.9 | `settings/users-access-page.tsx:254` | Invite card is a `ComingSoonCard` ("email invites arrive in a later release") although `POST /iam/invites` exists | invite flow from Settings → Users (L.23, BL 2.4) | P1 | C | [x] feat/settings-controls-built |
-| S.10 | `settings/specs.tsx:175` → `spec-page.tsx:71` | `/settings/billing` whole page "Coming soon" | Academorix subscription billing page: plan, invoices, payment method, change plan (BL 2.3) | P1 | C | [~] feat/settings-controls-built — plan, price, status + billing requests; invoice list / card on file wait for BL 2.3 (Stripe Billing for Academorix: owner) |
+| S.10 | `settings/specs.tsx:175` → `spec-page.tsx:71` | `/settings/billing` whole page "Coming soon" | Academorix subscription billing page: plan, invoices, payment method, change plan (BL 2.3) | P1 | C | [x] feat/settings-controls-built + feat/stripe-connect-billing — subscription (Stripe Billing), invoices (hosted + PDF), card via Stripe portal, plan change monthly / yearly with proration |
 | S.11 | `settings/specs.tsx:215` | `/settings/privacy` whole page "Coming soon" | retention, DSAR export, consent policy on real endpoints (BL 2.6) | P1 | C | [~] feat/settings-controls-built — retention, DSAR export (people data), consents; cross-service export + tenant erasure remain (BL 2.6) |
 | S.12 | `settings/specs.tsx:200` | custom domain card "Coming soon" | custom domain: add, DNS check, certificate, status (3.6, X.69) | P1 | C | [~] feat/settings-controls-built — add, TXT + CNAME check, status, remove (any academy may add a pending host; only one verifies it). "Verified" means DNS ownership + routing only — the domain does not serve the workspace yet. Remaining: host → tenant resolution for custom domains (`workspace-host.ts` parses only `<slug>.CONSOLE_APEX`; needs a public verified-host lookup) and the TLS certificate at the edge (Cloudflare for SaaS + token, owner) |
 | S.13 | `settings/specs.tsx:244` | API keys / webhooks card "Coming soon" | API keys (create, scope, revoke, last used) + webhook endpoints, audited | P1 | C | [~] feat/settings-controls-built — API keys (hashed, shown once, read / write, revoke, last used, audited); webhook endpoints remain |
-| S.14 | `settings/specs.tsx:292` | Payments → Stripe Connect row value is "Coming soon" | live Connect status + onboarding link (X.55) | P0 | C | [x] feat/settings-controls-built |
+| S.14 | `settings/specs.tsx:292` | Payments → Stripe Connect row value is "Coming soon" | live Connect status + onboarding link (X.55) | P0 | C | [x] feat/settings-controls-built; merchant wallet + payouts cards: feat/stripe-connect-billing |
 | S.15 | `settings/general-page.tsx:231` | "Units & ID formats" is a `ComingSoonCard` | units + ID format settings saved and applied (X.46) | P1 | C | [x] feat/settings-controls-built — `units.system` applied to wearable metrics; document-number prefixes editable |
 | S.16 | `settings/specs.tsx:208` | dead `security.comingSoon` spec (route goes to `FrameworkSettings`) | remove the dead spec data | P3 | C | [x] feat/settings-controls-built |
 | S.17 | `settings/organization-page.tsx:42` | "Create academy" is a drawer stub | create academy under an organization end to end (BL 2.12) | P2 | C | [x] feat/settings-controls-built — already wired (`POST /signup/academy`); stale comment fixed |
@@ -537,7 +537,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.76 | commerce — `api-zatca.ts:22-26`, `billing.ts:397-400` | ZATCA Phase 2 not built (QR tags 1-5 only) | CSID onboarding, signing, clearance (BL 2.19) | P1 (KSA) | C + Y VAT no. | [ ] |
 | S.77 | commerce — `webhook.ts:130-315` | no `charge.refunded` / `refund.*` handling: dashboard or async refunds never reach the ledger | refund event handler into the ledger | P0 | C | [ ] |
 | S.78 | commerce — `internal.ts:453` | credit-expiry idempotency key includes `newPublicId(…)`: a replayed cron run double-expires | key on day + tenant | P1 | C | [ ] |
-| S.79 | commerce — Stripe Connect skeleton (`api-connect.ts`, `webhook.ts`) | no Express onboarding, payouts, disputes, live refunds, PaymentSheet + Apple / Google Pay | X.55, BL 2.2 | P0 | C + Y | [ ] (X.55) |
+| S.79 | commerce — Stripe Connect skeleton (`api-connect.ts`, `webhook.ts`) | no Express onboarding, payouts, disputes, live refunds, PaymentSheet + Apple / Google Pay | X.55, BL 2.2 | P0 | C + Y | [~] Express onboarding, destination charges + fee, payouts, reverse-transfer refunds done (feat/stripe-connect-billing); left: mobile PaymentSheet + Apple / Google Pay, dispute evidence upload |
 | S.80 | front-desk — `approvals.ts:163,316` | approving a `discount` or `leave` request hits `default: break`: nothing applied, row closed | approval calls the owning module | P1 | C | [x] front-desk-sample-support |
 | S.81 | front-desk — `reception.ts:38` | stale "verifyPickup not available until safety ships" (it exists, `safety/coach.ts:337`) | comment removed (BL 2.26) | P3 | G | [x] front-desk-sample-support |
 | S.82 | reports — `analytics.ts:441` | refund metrics always `null` | refund read model | P2 | C | [ ] |
@@ -639,7 +639,7 @@ Owner: C unless noted. Everything ships working end to end — no stubs or "comi
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
-| X.55 | Academorix Pay (Stripe Connect destination charges) + merchant wallet (derived ledger balance, payouts) (D6) | P0 | C + Y Stripe | [ ] |
+| X.55 | Academorix Pay (Stripe Connect destination charges) + merchant wallet (derived ledger balance, payouts) (D6) | P0 | C + Y Stripe | [~] code done (ADR 0006, feat/stripe-connect-billing); left (Y): Connect platform approval + live keys |
 | X.56 | Payment methods as apps in the App directory; enabled ones appear in Payments; cards / methods shown properly | P1 | C | [ ] |
 | X.57 | Parent wallet settings + where wallet lives (Payments settings, Commerce views) | P1 | C | [ ] |
 | X.58 | Promotions engine: coupon codes + automatic discounts for sessions, memberships, programmes, products (D7) | P1 | C | [ ] |

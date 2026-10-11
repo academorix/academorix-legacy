@@ -81,6 +81,7 @@ sync_backend() {
         "StripeSecretKey"
         "StripeWebhookSecret"
         "StripeConnectWebhookSecret"
+        "StripeBillingWebhookSecret"
         "ResendApiKey"
         "ExpoAccessToken"
         "GoogleClientSecret"

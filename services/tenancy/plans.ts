@@ -30,6 +30,8 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
 import { trialReminder } from "./events";
+import { subscriptionRow } from "./subscription-row";
+import { billingProvider } from "./billing-provider";
 import { getOrm } from "./orm";
 
 /*
@@ -128,6 +130,11 @@ export interface AcademyPlanWire {
     staffLogins: number | null;
   } | null;
   usage: { branches: number; athletes: number | null; staffLogins: number | null };
+  /**
+   * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried,
+   * the console warns); null before the academy subscribed.
+   */
+  billingStatus: string | null;
 }
 
 export async function planView(em: EntityManager, now = new Date()): Promise<AcademyPlanWire> {
@@ -142,6 +149,7 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
     daysLeft: trialing && s.trialEndsAt ? trialDaysLeft(s.trialEndsAt, now) : null,
     limits: def ? { ...def.limits, athletesHardCap: trialing || def.limits.athletesHardCap } : null,
     usage: { branches: await liveBranchCount(em), ...(await planUsageCounts(em)) },
+    billingStatus: (await subscriptionRow(em))?.status ?? null,
   };
 }
 
@@ -181,6 +189,9 @@ export const choosePlan = api(
       if (!isAcademyPlanId(req.plan)) throw APIError.invalidArgument("unknown plan");
       if (!isSelfServePlan(req.plan))
         throw APIError.failedPrecondition("Enterprise is arranged with our sales team");
+      // Where Stripe billing is live, a plan is paid for: POST /tenancy/billing/subscribe.
+      if (billingProvider()?.name === "stripe")
+        throw APIError.failedPrecondition("Choose and pay for a plan in Settings → Billing");
       const plan = req.plan;
       return idempotent(
         idempotencyStore,

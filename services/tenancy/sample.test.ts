@@ -77,9 +77,11 @@ describe("sample data engine", () => {
     expect(removed.rowsDeleted).toBeGreaterThan(0);
 
     const after = await snapshot(t.tenantId);
-    // Every table is back where it was, except append-only logs (audit), which refuse DELETE.
+    // Every table is back where it was, except append-only logs (audit) that refuse DELETE and
+    // write bookkeeping that is not sample data: replay records (expire in 24h), the event outbox.
+    const bookkeeping = /^audit\.|idempotency|\.outbox$/;
     const left = [...after]
-      .filter(([k, n]) => !k.startsWith("audit.") && n !== (before.get(k) ?? 0))
+      .filter(([k, n]) => !bookkeeping.test(k) && n !== (before.get(k) ?? 0))
       .map(([k, n]) => `${k}: ${before.get(k) ?? 0} → ${n}`);
     expect(left).toEqual([]);
     const registry = await withTenant(await getOrm(), { tenantID: t.tenantId }, (em) =>

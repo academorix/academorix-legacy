@@ -205,7 +205,7 @@ export const seedSampleTenant = api(
             idempotencyKey: key("athlete", String(n)),
             athlete: {
               firstName: FIRST[n % FIRST.length]!,
-              lastName: `${LAST[n % LAST.length]!} (sample)`,
+              lastName: LAST[n % LAST.length]!,
               dateOfBirth: `${2000 + (n % 6)}-0${1 + (n % 9)}-1${n % 10}`,
               gender: n % 2 ? "female" : "male",
               medicalNotes: null,

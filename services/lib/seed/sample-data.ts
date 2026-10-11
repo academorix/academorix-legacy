@@ -64,6 +64,10 @@ const uuidOfBody = (body: string) => {
   }
 };
 
+/** A Postgres array literal (the query builder would spread a JS array into a list). Values here
+ *  are table names, uuids and base32 bodies — no quotes or backslashes. */
+const pgArray = (xs: readonly string[]) => `{${xs.map((x) => `"${x}"`).join(",")}}`;
+
 interface Column {
   t: string;
   c: string;
@@ -93,8 +97,8 @@ export async function purgeSampleRows(
   const columns = await conn.execute<Column[]>(
     `SELECT table_name AS t, column_name AS c, data_type AS dt, udt_name AS udt
        FROM information_schema.columns
-      WHERE table_schema = current_schema() AND table_name = ANY(?)`,
-    [tables],
+      WHERE table_schema = current_schema() AND table_name = ANY(?::text[])`,
+    [pgArray(tables)],
   );
   const pks = await conn.execute<{ t: string; cols: string[] }[]>(
     `SELECT tc.table_name AS t, array_agg(k.column_name::text ORDER BY k.ordinal_position) AS cols
@@ -123,8 +127,8 @@ export async function purgeSampleRows(
       await em.execute(`SELECT set_config('${s}', 'on', true)`);
     }
     for (let sweep = 0; sweep < 25; sweep++) {
-      const uuids = [...ids];
-      const bodies = uuids.map(bodyOf);
+      const uuids = pgArray([...ids]);
+      const bodies = pgArray([...ids].map(bodyOf));
       let thisSweep = 0;
       for (const t of targets) {
         const preds: string[] = [];

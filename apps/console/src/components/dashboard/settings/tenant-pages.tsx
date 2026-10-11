@@ -1,5 +1,5 @@
 import { useCan } from "@refinedev/core";
-import { useTenant } from "@academorix/tenancy";
+import { useScopeLevels, useTenant } from "@academorix/tenancy";
 import { Outlet } from "react-router";
 
 import type { SettingsValues } from "@academorix/api";
@@ -7,7 +7,7 @@ import type { SettingsValues } from "@academorix/api";
 import { GatedButton } from "../crud/gated-button";
 import { initialsOf, STAFF_TITLE } from "../labels";
 import { useConsoleList, type StaffRecord } from "../refine";
-import { InitialsAvatar, RowsSkeleton } from "../ui";
+import { ErrorNote, InitialsAvatar, FormSkeleton } from "../ui";
 import { ROLE_LABEL } from "../workspace/labels";
 import {
   ContextualSaveBar,
@@ -59,10 +59,17 @@ export function UsersSettingsPage() {
 export function StructureSettingsPage() {
   const t = useT();
   const { status } = useTenant();
+  const { error, retry } = useScopeLevels();
+  if (error && status === "loading")
+    return (
+      <SettingsPage title={t("console.settings.tenant.structureTitle")}>
+        <ErrorNote error={error} onRetry={retry} />
+      </SettingsPage>
+    );
   if (status === "loading")
     return (
       <SettingsPage title={t("console.settings.tenant.structureTitle")}>
-        <RowsSkeleton label={t("console.settings.tenant.loadingStructure")} rows={5} />
+        <FormSkeleton label={t("console.settings.tenant.loadingStructure")} rows={5} />
       </SettingsPage>
     );
   return (

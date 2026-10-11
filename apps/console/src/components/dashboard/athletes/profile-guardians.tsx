@@ -183,7 +183,12 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
                 {can ? (
                   <div className="flex shrink-0 flex-wrap gap-1">
                     {!g.isPrimary ? (
-                      <Button size="sm" variant="ghost" onPress={() => void makePrimary(g)}>
+                      <Button
+                        isPending={upsert.isPending}
+                        size="sm"
+                        variant="ghost"
+                        onPress={() => void makePrimary(g)}
+                      >
                         {t("console.athletes.guardians.makePrimary")}
                       </Button>
                     ) : null}

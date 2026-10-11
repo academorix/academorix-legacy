@@ -931,6 +931,13 @@ describe("bulk + import", () => {
     expect(dry.created).toEqual([]);
     expect(dry.report).toMatchObject({ total: 4, valid: 2, invalid: 2 });
     expect(dry.report.rows[1]!.errors[0]!.message).toMatch(/U10 Boys: .*outside U10/);
+    expect(dry.report.rows[1]!.errors[0]!.message).toMatch(
+      /accepts births from 2016-09-02 to 2018-09-01/,
+    );
+    expect(dry.report.rows[1]!.errors[0]).toMatchObject({
+      code: "import.ageRange",
+      params: { team: "U10 Boys", from: "2016-09-02", to: "2018-09-01" },
+    });
     expect(dry.report.rows[2]!.errors[0]!.message).toMatch(/already registered/);
     expect((await people.listAthletes({ status: "all" }, { authData: W.owner })).total).toBe(
       before,

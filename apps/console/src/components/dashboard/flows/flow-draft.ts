@@ -33,6 +33,11 @@ export interface FlowDraft<V> {
   completed: number[];
   /** ISO time of the last write. */
   savedAt: string;
+  /**
+   * The idempotency key of this create, kept with the draft so a refresh mid-request retries
+   * the same write instead of making a second record. Absent in drafts saved before it existed.
+   */
+  key?: string;
 }
 
 /** The member a draft belongs to — `null` until both are known (no draft is kept then). */
@@ -99,6 +104,7 @@ export function parseDraft<V extends Record<string, unknown>>(
       stepIndex,
       completed,
       savedAt: typeof parsed.savedAt === "string" ? parsed.savedAt : "",
+      ...(typeof parsed.key === "string" && parsed.key ? { key: parsed.key } : {}),
     };
   }
   // v1: the values object itself.
@@ -136,6 +142,7 @@ export function writeDraft(
           values: draft.values,
           stepIndex: draft.stepIndex,
           completed: draft.completed,
+          ...(draft.key ? { key: draft.key } : {}),
           savedAt: now().toISOString(),
         }),
       );

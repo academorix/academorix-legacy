@@ -10,6 +10,7 @@ import {
   useActiveScope,
   useCan,
   useScopeLabel,
+  useScopeLevels,
   useTenant,
   type TenancyValue,
   useTenancyContext,
@@ -280,6 +281,23 @@ describe("TenantProvider + hooks", () => {
       ),
     ).toBe("<span>false</span>");
     expect(seen!.status).toBe("loading");
+  });
+
+  it("surfaces a failed snapshot load through useScopeLevels", () => {
+    const boom = new Error("down");
+    let seen: ReturnType<typeof useScopeLevels> | null = null;
+    function Probe() {
+      seen = useScopeLevels();
+      return null;
+    }
+    render(
+      <TenantProvider error={boom} snapshot={undefined} onRetry={() => {}}>
+        <Probe />
+      </TenantProvider>,
+    );
+    expect(seen!.error).toBe(boom);
+    expect(seen!.levels).toBeNull();
+    expect(typeof seen!.retry).toBe("function");
   });
 
   it("exposes the tenant, labels and the injected permission check", () => {

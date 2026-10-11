@@ -4,7 +4,14 @@
  * an optional "Learn more" into the drawer). Content: `help.*` keys in packages/i18n.
  */
 export { FieldHelp, WithFieldHelp } from "./field-help";
-export { PageHelpButton, PageHelpProvider, TitleWithHelp, useOpenPageHelp } from "./page-help";
+export {
+  PageHelpButton,
+  PageHelpProvider,
+  RouteHelpButton,
+  TitleWithHelp,
+  useOpenPageHelp,
+  useRouteHelp,
+} from "./page-help";
 export {
   fieldHelp,
   PAGE_HELP,

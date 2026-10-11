@@ -75,7 +75,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link, useBlocker, useParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
-import { DISCARD_SPEC } from "@/components/dashboard/drawer";
+import { useDiscardSpec } from "@/components/dashboard/drawer";
 import { PageShell } from "@/components/dashboard/layout";
 import { notify } from "@/components/platform/notify";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
@@ -238,6 +238,7 @@ function BoardEditor({
 }) {
   // `t` names tools and tokens throughout this file, so the translator is `tr`.
   const tr = useT();
+  const discardSpec = useDiscardSpec();
   const readOnly = !board.canEdit;
   const config = sport(board.sportKey).studio;
   const [history, setHistory] = useState<BoardHistory>(() => createHistory(board.content));
@@ -873,7 +874,7 @@ function BoardEditor({
       />
       <ConfirmDialog
         isOpen={blocker.state === "blocked"}
-        spec={DISCARD_SPEC}
+        spec={discardSpec}
         onConfirm={() => {
           leaving.current = true;
           blocker.proceed?.();

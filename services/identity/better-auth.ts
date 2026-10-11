@@ -32,8 +32,8 @@ const LOCAL_ORIGINS = [
   "http://localhost:5173",
   "http://localhost:5174",
   "http://localhost:3200", // console dev server (VITE_API_MODE=http)
-  "http://localhost:4200", // e2e console (tests/e2e: vite preview), signs in against encore run
-  "http://localhost:4201", // e2e console, dev-server variant (E2E_CONSOLE_DEV=1)
+  "http://localhost:4200", // e2e: console `vite preview` (tests/e2e)
+  "http://localhost:4201", // e2e: console `vite dev` (E2E_CONSOLE_DEV=1)
   "http://localhost:3000",
   "http://localhost:8081",
 ];
@@ -68,15 +68,30 @@ export function resetPageURL(): string {
   return url;
 }
 
+// disableImplicitSignUp: a social sign-in never creates an account (sign-up and its academy are their own flow).
 function socialProviders() {
   const s = socialSecrets();
-  const out: Record<string, { clientId: string; clientSecret: string }> = {};
+  const out: Record<
+    string,
+    { clientId: string; clientSecret: string; disableImplicitSignUp: true }
+  > = {};
   const ids = envConfig().signIn;
-  if (s.google && ids.google) out.google = { clientId: ids.google, clientSecret: s.google };
-  if (s.apple && ids.apple) out.apple = { clientId: ids.apple, clientSecret: s.apple };
+  if (s.google && ids.google)
+    out.google = { clientId: ids.google, clientSecret: s.google, disableImplicitSignUp: true };
+  if (s.apple && ids.apple)
+    out.apple = { clientId: ids.apple, clientSecret: s.apple, disableImplicitSignUp: true };
   if (s.microsoft && ids.microsoft)
-    out.microsoft = { clientId: ids.microsoft, clientSecret: s.microsoft };
+    out.microsoft = {
+      clientId: ids.microsoft,
+      clientSecret: s.microsoft,
+      disableImplicitSignUp: true,
+    };
   return out;
+}
+
+/** The providers that are fully configured (id + secret): what the sign-in screen may offer. */
+export function enabledSocialProviders(): ("google" | "apple" | "microsoft")[] {
+  return Object.keys(socialProviders()) as ("google" | "apple" | "microsoft")[];
 }
 
 function create() {

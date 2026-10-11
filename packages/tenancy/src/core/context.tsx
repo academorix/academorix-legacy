@@ -44,6 +44,9 @@ export interface ScopeStorage {
 export interface TenantProviderProps {
   /** From `useTenancy()`; undefined while loading. */
   snapshot: TenancySnapshot | undefined;
+  /** Why the snapshot failed to load (undefined while loading or once loaded) and a retry. */
+  error?: unknown;
+  onRetry?: () => void;
   /** The product's level definition. Defaults to the Academorix preset. */
   scopeTypes?: ScopeTypeSet;
   /** Calls `identity.switchTenant` (e.g. `useSwitchTenant().mutateAsync`). */
@@ -64,6 +67,8 @@ export interface TenancyValue {
   switchTenant(tenantId: string): Promise<void>;
   switching: boolean;
   can: PermissionCheck;
+  error: unknown;
+  retry: (() => void) | undefined;
 }
 
 const TenancyContext = createContext<TenancyValue | null>(null);
@@ -72,6 +77,8 @@ const denyAll: PermissionCheck = () => false;
 
 export function TenantProvider({
   snapshot,
+  error,
+  onRetry,
   scopeTypes = ACADEMORIX_SCOPE_TYPES,
   onSwitchTenant,
   onActiveScopeChange,
@@ -140,8 +147,10 @@ export function TenantProvider({
       switchTenant,
       switching,
       can,
+      error: model ? undefined : error,
+      retry: onRetry,
     }),
-    [model, activeScope, setActiveScope, switchTenant, switching, can],
+    [model, activeScope, setActiveScope, switchTenant, switching, can, error, onRetry],
   );
   return <TenancyContext.Provider value={value}>{children}</TenancyContext.Provider>;
 }
@@ -185,8 +194,11 @@ export function useActiveScope() {
 
 /** The tenant's levels (enabled, visible) and its tree. */
 export function useScopeLevels() {
-  const { model } = useTenancyContext();
+  const { model, error, retry } = useTenancyContext();
   return {
+    /** Set when the tenancy snapshot failed to load (levels stay null); `retry` reloads it. */
+    error,
+    retry,
     levels: model?.levels ?? null,
     visibleLevels: model?.visibleLevels ?? [],
     scopes: model?.scopes ?? [],

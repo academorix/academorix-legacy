@@ -8,6 +8,7 @@
     "e2e": "playwright test",
     "e2e:console": "playwright test --project=console --project=console-mobile",
     "e2e:landing": "playwright test --project=landing",
+    "e2e:platform": "E2E_ONLY=console playwright test console/platform --project=console",
     "test:journeys": "E2E_ONLY=journeys playwright test --project=journeys",
     "api:e2e": "E2E_ONLY=api playwright test --project=api",
     "api:e2e:sweep": "E2E_ONLY=api playwright test --project=api --grep @sweep",

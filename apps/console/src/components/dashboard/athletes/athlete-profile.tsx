@@ -1,3 +1,4 @@
+import { usePageCommands, type Command } from "@/components/platform/command-center/registry";
 import { notify } from "@/components/platform/notify";
 import type { AdminAthleteDetail } from "@academorix/api";
 import type { Translate } from "@academorix/i18n";
@@ -5,11 +6,11 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   useAdminAthlete,
   useAdminInvoices,
+  useAthletePerformance,
   useSetAthleteStatus,
   useUpdateAthlete,
 } from "@academorix/api/react";
 import {
-  formatMoney,
   fullName,
   initials,
   type AthleteStatusAction,
@@ -21,27 +22,35 @@ import {
   validateAthleteDraft,
   WEARABLE_PROVIDERS,
 } from "@academorix/domain";
+import { useTenant } from "@academorix/tenancy";
 import {
+  Archive,
   ArrowRightArrowLeft,
-  CircleCheck,
   CirclePause,
+  CirclePlay,
   ClockArrowRotateLeft,
   Ellipsis,
+  Envelope,
+  FileText,
   Pencil,
   PersonPlus,
   PersonXmark,
+  Receipt,
   Star,
 } from "@gravity-ui/icons";
-import { Button, Dropdown, Label, Description, Tabs } from "@heroui/react";
-import { useMemo, useState } from "react";
-import { Outlet, useParams } from "react-router";
+import { Button, Dropdown, Description, Label, Tabs } from "@heroui/react";
+import { useMemo, useState, type ReactNode } from "react";
+import { Link, Outlet, useNavigate, useParams } from "react-router";
 
+import { ActivityTimeline } from "@/components/platform/activity-timeline";
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
 import { SummariseChip, useAssistantContext } from "../assistant";
 
+import { KpiStrip, MetricKpi } from "../analytics";
 import type { FieldValue } from "../crud/types";
+import { BandChip, Sparkline, TrendMark } from "../development/kit";
 import {
   DrawerFacts,
   DrawerSection,
@@ -51,30 +60,34 @@ import {
 } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow } from "../flows/types";
-import { formatDate, formatTime, percent } from "../format";
+import { formatDate, formatTime } from "../format";
 import { HistoryTab as AuditHistory } from "../audit";
 import { AthleteFootbarTab } from "../footbar/athlete-footbar-tab";
 import { AthleteCardPanel } from "../player-card";
 import { useFootbarSuggestedValues } from "../footbar/use-suggested-values";
-import { MembershipChip, InvoiceChip } from "../status";
-import { EmptyNote, ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
+import { Person360 } from "../people/person-360";
+import { MembershipChip } from "../status";
+import { EmptyNote, ErrorNote, DetailSkeleton, RowsSkeleton } from "../ui";
 import { AthleteStatusChip, CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
+import { InvoiceKpis, InvoiceRows } from "./billing-panel";
 import { ConsentsTab, GuardiansTab } from "./profile-guardians";
 import { DocumentsTab } from "./profile-documents";
 import { GoalsTab } from "./profile-goals";
 import { EnrollmentsTab } from "./profile-enrollments";
-import { TabHeader } from "./profile-kit";
+import { TabHeader, useOpenFromUrl } from "./profile-kit";
 import { mapErrors, today } from "./register-flow";
 import { STATUS_ACTION_LABEL, STATUS_ACTION_PAST, StatusActionDialog } from "./status-dialog";
 import { useUrlView } from "../layout";
 
 /*
- * /athletes/:id — the athlete profile, a RouteDrawer (xl; a bottom sheet below 900px).
- * Tabs: Overview · Guardians · Documents · Consents · Enrollments & transfers · Card · Goals ·
- * Timeline · Billing · History. Suspend / reactivate / archive (with reasons) sit in the
- * header menu; each tab carries its own single volt action. What the caller may do
- * comes from the server (`can`, `statusActions`) — never recomputed here.
- * Child route: `transfer` (the stepped transfer flow) nests over this drawer.
+ * /athletes/:id — Athlete 360, a RouteDrawer (xl; a bottom sheet below 900px) on the People 360
+ * shell (../people/person-360): cover, photo, name, status, ••• menu, "ID · Athlete · Academy",
+ * tabs, footer. Tabs: Overview · Guardians · Documents · Consents · Enrollments & transfers ·
+ * Card · Goals · Attendance · Performance · Billing · History. Edit, transfer and
+ * suspend / reactivate / archive (with reasons) sit in the ••• menu, each with its icon; the
+ * header and tabs are fixed so the summary never shifts when a tab loads. What the caller may
+ * do comes from the server (`can`, `statusActions`) — never recomputed here.
+ * Child route: `transfer` (the stepped transfer flow, a normal-width drawer) nests over this one.
  */
 
 const TAB_IDS = [
@@ -86,11 +99,18 @@ const TAB_IDS = [
   "card",
   "goals",
   "footbar",
-  "timeline",
+  "attendance",
+  "performance",
   "billing",
   "history",
 ] as const;
 type TabId = (typeof TAB_IDS)[number];
+
+const ACTION_ICON: Readonly<Record<AthleteStatusAction, typeof Archive>> = {
+  suspend: CirclePause,
+  reactivate: CirclePlay,
+  archive: Archive,
+};
 
 export function AthleteProfileRoute() {
   const { id } = useParams();
@@ -108,6 +128,12 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const q = useAdminAthlete(id);
   const coach = useIsTeamScoped();
   const tr = useT();
+  const navigate = useNavigate();
+  const { tenant } = useTenant();
+  const stack = useStackedOverlay();
+  const editFlow = useMemo(() => makeEditFlow(tr), [tr]);
+  const update = useUpdateAthlete();
+  const [editSession, setEditSession] = useState(0);
   // The assistant may summarise this athlete (never their medical or safeguarding records).
   useAssistantContext(
     q.data
@@ -118,6 +144,97 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const [tab, setTab] = useUrlView<TabId>("tab", TAB_IDS, "overview");
   const [statusAction, setStatusAction] = useState<AthleteStatusAction | null>(null);
   const setStatus = useSetAthleteStatus();
+
+  // Contextual ⌘K commands while this profile is open (spec 056 X.5). What shows follows the
+  // server's `can`; each one deep-links into the tab that owns the action.
+  const athlete = q.data;
+  const pageCommands = useMemo<Command[]>(() => {
+    if (!athlete) return [];
+    const base = `/athletes/${athlete.athlete.id}`;
+    const name = fullName(athlete.athlete);
+    const open = (key: string, title: string, to: string, icon: ReactNode, description: string) =>
+      ({
+        id: `athlete.${key}`,
+        title,
+        description,
+        group: "page",
+        keywords: [name, athlete.athlete.firstName],
+        icon,
+        run: () => void navigate(to),
+      }) satisfies Command;
+    const ic = "size-4 shrink-0 text-muted";
+    const acts: Command[] = [];
+    if (athlete.can.edit)
+      acts.push(
+        open(
+          "edit",
+          tr("console.palette.athlete.edit"),
+          `${base}?tab=overview&edit=1`,
+          <Pencil aria-hidden className={ic} />,
+          tr("console.palette.athlete.editHint", { name }),
+        ),
+      );
+    acts.push(
+      open(
+        "documents",
+        tr("console.palette.athlete.documents"),
+        `${base}?tab=documents`,
+        <FileText aria-hidden className={ic} />,
+        tr("console.palette.athlete.documentsHint", { name }),
+      ),
+    );
+    if (athlete.can.enroll && athlete.athlete.status !== "archived")
+      acts.push(
+        open(
+          "register",
+          tr("console.palette.athlete.register"),
+          `${base}?tab=enrollments&enroll=1`,
+          <PersonPlus aria-hidden className={ic} />,
+          tr("console.palette.athlete.registerHint", { name }),
+        ),
+      );
+    if (athlete.can.requestTransfer && athlete.athlete.status !== "archived")
+      acts.push(
+        open(
+          "transfer",
+          tr("console.palette.athlete.transfer"),
+          `${base}/transfer`,
+          <ArrowRightArrowLeft aria-hidden className={`${ic} rtl:-scale-x-100`} />,
+          tr("console.palette.athlete.transferHint", { name }),
+        ),
+      );
+    if (!coach)
+      acts.push(
+        open(
+          "invoices",
+          tr("console.palette.athlete.invoices"),
+          `${base}?tab=billing`,
+          <Receipt aria-hidden className={ic} />,
+          tr("console.palette.athlete.invoicesHint", { name }),
+        ),
+      );
+    acts.push(
+      open(
+        "message",
+        tr("console.palette.athlete.message"),
+        `/messages?compose=1&to=${encodeURIComponent(
+          fullName(
+            (athlete.guardians.find((g) => g.isPrimary) ?? athlete.guardians[0])?.user ?? {
+              firstName: "",
+              lastName: "",
+            },
+          ).trim(),
+        )}`,
+        <Envelope aria-hidden className={ic} />,
+        tr("console.palette.athlete.messageHint", { name }),
+      ),
+    );
+    return acts;
+  }, [athlete, coach, navigate, tr]);
+  usePageCommands(
+    athlete ? tr("console.palette.page.athlete", { name: fullName(athlete.athlete) }) : "",
+    pageCommands,
+  );
 
   if (q.isError)
     return (
@@ -135,14 +252,19 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         cancelLabel={tr("console.athletes.common.close")}
         title={tr("console.athletes.profile.athlete")}
       >
-        <RowsSkeleton label={tr("console.athletes.profile.loading")} rows={8} />
+        <DetailSkeleton label={tr("console.athletes.profile.loading")} rows={8} />
       </ResourceDrawer>
     );
 
   const name = fullName(d.athlete);
   const allowed = d.can.changeStatus ? d.statusActions : [];
   const option = d.statusActions.find((s) => s.action === statusAction);
-  const alerts = d.documents.filter((x) => x.status !== "valid").length;
+  const alerts = d.documents.filter((x) => x.status !== "valid" && !x.archivedAt).length;
+  const active = d.enrollments.filter((e) => e.endedOn === null);
+  const openEdit = () => {
+    setEditSession((s) => s + 1);
+    stack.setIsOpen("profile-edit", true);
+  };
 
   const tabs: readonly { id: TabId; label: string; badge?: number }[] = [
     { id: "overview", label: tr("console.athletes.profile.tab.overview") },
@@ -164,7 +286,8 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     ...(d.enrollments.some((e) => WEARABLE_PROVIDERS.footbar.sports.includes(e.sportKey))
       ? [{ id: "footbar" as const, label: "Footbar" }]
       : []),
-    { id: "timeline", label: tr("console.athletes.profile.tab.timeline") },
+    { id: "attendance", label: tr("console.people360.athlete.tab.attendance") },
+    { id: "performance", label: tr("console.people360.athlete.tab.performance") },
     // Coaches never see billing (their console is their teams, not the academy's money).
     ...(coach
       ? []
@@ -172,20 +295,18 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     { id: "history", label: tr("console.athletes.profile.tab.history") },
   ];
 
+  const hasMenu = d.can.edit || d.can.requestTransfer || allowed.length > 0;
+
   return (
-    <Tabs
-      className="contents"
-      selectedKey={tab}
-      onSelectionChange={(k) => setTab(String(k) as TabId)}
-    >
-      <ResourceDrawer
-        cancelLabel={tr("console.athletes.common.close")}
-        headerActions={
-          allowed.length ? (
+    <>
+      <Person360
+        actions={
+          hasMenu ? (
             <Dropdown>
               <Button
                 isIconOnly
                 aria-label={tr("console.athletes.profile.statusActions", { name })}
+                className="bg-background/70 backdrop-blur"
                 size="sm"
                 variant="ghost"
               >
@@ -195,71 +316,80 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
                 <Dropdown.Menu
                   aria-label={tr("console.athletes.profile.statusActions", { name })}
                   disabledKeys={allowed.filter((a) => a.blockedReason).map((a) => a.action)}
-                  onAction={(k) => setStatusAction(k as AthleteStatusAction)}
+                  onAction={(k) => {
+                    if (k === "edit") openEdit();
+                    else if (k === "transfer") void navigate("transfer");
+                    else setStatusAction(k as AthleteStatusAction);
+                  }}
                 >
-                  {allowed.map((a) => (
-                    <Dropdown.Item
-                      key={a.action}
-                      id={a.action}
-                      textValue={tr(STATUS_ACTION_LABEL[a.action])}
-                      variant={a.action === "archive" ? "danger" : undefined}
-                    >
-                      <div className="flex flex-col">
-                        <Label>{tr(STATUS_ACTION_LABEL[a.action])}…</Label>
-                        {a.blockedReason ? <Description>{a.blockedReason}</Description> : null}
-                      </div>
+                  {d.can.edit ? (
+                    <Dropdown.Item id="edit" textValue={tr("console.athletes.profile.edit.title")}>
+                      <Pencil aria-hidden className="size-4 text-muted" />
+                      <Label>{tr("console.athletes.profile.edit.title")}</Label>
                     </Dropdown.Item>
-                  ))}
+                  ) : null}
+                  {d.can.requestTransfer && active.length > 0 ? (
+                    <Dropdown.Item
+                      id="transfer"
+                      textValue={tr("console.athletes.enrollments.requestTransfer")}
+                    >
+                      <ArrowRightArrowLeft aria-hidden className="size-4 text-muted" />
+                      <Label>{tr("console.athletes.enrollments.requestTransfer")}</Label>
+                    </Dropdown.Item>
+                  ) : null}
+                  {allowed.map((a) => {
+                    const I = ACTION_ICON[a.action];
+                    return (
+                      <Dropdown.Item
+                        key={a.action}
+                        id={a.action}
+                        textValue={tr(STATUS_ACTION_LABEL[a.action])}
+                        variant={a.action === "archive" ? "danger" : undefined}
+                      >
+                        <I aria-hidden className="size-4" />
+                        <div className="flex flex-col">
+                          <Label>{tr(STATUS_ACTION_LABEL[a.action])}…</Label>
+                          {a.blockedReason ? <Description>{a.blockedReason}</Description> : null}
+                        </div>
+                      </Dropdown.Item>
+                    );
+                  })}
                 </Dropdown.Menu>
               </Dropdown.Popover>
             </Dropdown>
           ) : null
         }
-        meta={
+        cancelLabel={tr("console.athletes.common.close")}
+        chips={
           <>
             <AthleteStatusChip status={d.athlete.status} />
             <EligibilityBadge status={d.eligibility.status} />
             {coach ? null : <MembershipChip status={d.membership?.status ?? null} />}
             <SummariseChip
-              className="ms-auto"
               prompt={tr("console.athletes.profile.summarise", { name: d.athlete.firstName })}
             />
           </>
         }
-        subtitle={
-          <span className="flex items-center gap-2">
-            {d.athlete.photoUrl ? (
-              <img alt="" className="size-6 rounded-full object-cover" src={d.athlete.photoUrl} />
-            ) : (
-              <InitialsAvatar className="size-6 text-[10px]" text={initials(d.athlete)} />
-            )}
-            {tr("console.athletes.profile.ageBorn", {
-              age: d.age,
-              date: formatDate(d.athlete.dateOfBirth),
-            })}
-          </span>
-        }
-        title={name}
-        toolbar={
-          <div className="-mx-1 overflow-x-auto px-1">
-            <Tabs.ListContainer>
-              <Tabs.List aria-label={tr("console.athletes.profile.tabsLabel")} className="w-max">
-                {tabs.map((t) => (
-                  <Tabs.Tab key={t.id} className="whitespace-nowrap" id={t.id}>
-                    {t.label}
-                    {t.badge ? (
-                      <span className="ms-1 tabular-nums text-muted">{t.badge}</span>
-                    ) : null}
-                    <Tabs.Indicator />
-                  </Tabs.Tab>
-                ))}
-              </Tabs.List>
-            </Tabs.ListContainer>
-          </div>
-        }
+        facts={[
+          tr("console.athletes.profile.ageBorn", {
+            age: d.age,
+            date: formatDate(d.athlete.dateOfBirth),
+          }),
+          ...active.map((e) => `${e.team.name} · ${e.team.ageGroup}`),
+        ].join(" · ")}
+        initials={initials(d.athlete)}
+        name={name}
+        organization={tenant?.name}
+        photoUrl={d.athlete.photoUrl}
+        publicId={d.athlete.id}
+        role={tr("console.people360.role.athlete")}
+        tab={tab}
+        tabs={tabs}
+        tabsLabel={tr("console.athletes.profile.tabsLabel")}
+        onTabChange={(x) => setTab(x as TabId)}
       >
         <Tabs.Panel id="overview">
-          <OverviewTab detail={d} />
+          <OverviewTab detail={d} onEdit={d.can.edit ? openEdit : undefined} />
         </Tabs.Panel>
         <Tabs.Panel id="guardians">
           <GuardiansTab detail={d} />
@@ -282,8 +412,11 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         <Tabs.Panel id="footbar">
           <AthleteFootbarTab athleteId={d.athlete.id} />
         </Tabs.Panel>
-        <Tabs.Panel id="timeline">
-          <TimelineTab detail={d} />
+        <Tabs.Panel id="attendance">
+          <AttendanceTab detail={d} />
+        </Tabs.Panel>
+        <Tabs.Panel id="performance">
+          <PerformanceTab athleteId={d.athlete.id} />
         </Tabs.Panel>
         {coach ? null : (
           <Tabs.Panel id="billing">
@@ -293,8 +426,30 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         <Tabs.Panel id="history">
           <HistoryTab detail={d} />
         </Tabs.Panel>
-      </ResourceDrawer>
+      </Person360>
 
+      {d.can.edit ? (
+        <CreateFlow
+          key={editSession}
+          data={d}
+          flow={editFlow}
+          mode={{ kind: "stacked", id: "profile-edit" }}
+          subtitle={name}
+          onSubmit={async (v) => {
+            await update.mutateAsync({
+              athleteId: d.athlete.id,
+              patch: {
+                firstName: v.firstName.trim(),
+                lastName: v.lastName.trim(),
+                dateOfBirth: v.dateOfBirth as IsoDate,
+                gender: v.gender as Gender,
+                medicalNotes: v.medicalNotes.trim() || null,
+              },
+            });
+            notify.success(tr("console.athletes.profile.edit.saved"));
+          }}
+        />
+      ) : null}
       <StatusActionDialog
         action={statusAction}
         isOpen={statusAction !== null}
@@ -320,7 +475,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         }}
         onOpenChange={(open) => !open && setStatusAction(null)}
       />
-    </Tabs>
+    </>
   );
 }
 
@@ -423,26 +578,19 @@ const ATTENDANCE_WORD: Readonly<Record<AttendanceStatus, AcademorixMessageKey>> 
   excused: "console.athletes.attendance.excused",
 };
 
-function OverviewTab({ detail: d }: { detail: AdminAthleteDetail }) {
+function OverviewTab({ detail: d, onEdit }: { detail: AdminAthleteDetail; onEdit?: () => void }) {
   const t = useT();
-  const editFlow = useMemo(() => makeEditFlow(t), [t]);
-  const stack = useStackedOverlay();
-  const update = useUpdateAthlete();
-  const [session, setSession] = useState(0);
   const active = d.enrollments.filter((e) => e.endedOn === null);
+  const needAttention = d.documents.filter((x) => x.status !== "valid" && !x.archivedAt).length;
+  // ⌘K "Edit athlete" deep link (?edit=1) opens the profile's edit drawer.
+  useOpenFromUrl("edit", Boolean(onEdit), () => onEdit?.());
 
   return (
     <div className="space-y-6">
       <TabHeader
         action={
-          d.can.edit ? (
-            <Button
-              variant="primary"
-              onPress={() => {
-                setSession((s) => s + 1);
-                stack.setIsOpen("profile-edit", true);
-              }}
-            >
+          onEdit ? (
+            <Button variant="primary" onPress={onEdit}>
               <Pencil aria-hidden className="size-4" />
               {t("console.athletes.profile.edit.title")}
             </Button>
@@ -450,6 +598,26 @@ function OverviewTab({ detail: d }: { detail: AdminAthleteDetail }) {
         }
         title={t("console.athletes.profile.tab.overview")}
       />
+      {/* Always the same four figures in the same place: the summary never reflows. */}
+      <KpiStrip label={t("console.people360.athlete.summary")}>
+        <MetricKpi
+          kind="percent"
+          label={t("console.athletes.field.attendance")}
+          value={d.attendance.rate}
+        />
+        <MetricKpi
+          display={<EligibilityBadge status={d.eligibility.status} />}
+          label={t("console.athletes.field.eligibility")}
+          value={null}
+        />
+        <MetricKpi
+          detail={t("console.people360.athlete.documentsDetail")}
+          label={t("console.athletes.profile.tab.documents")}
+          tone={needAttention ? "warning" : undefined}
+          value={needAttention}
+        />
+        <MetricKpi label={t("console.people360.athlete.activeTeams")} value={active.length} />
+      </KpiStrip>
       {d.lastStatusChange && d.athlete.status !== "active" ? (
         <p className="type-small flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground">
           <CirclePause aria-hidden className="mt-0.5 size-3.5 shrink-0" />
@@ -467,10 +635,6 @@ function OverviewTab({ detail: d }: { detail: AdminAthleteDetail }) {
             label: t("console.athletes.field.status"),
             value: <AthleteStatusChip status={d.athlete.status} />,
           },
-          {
-            label: t("console.athletes.field.eligibility"),
-            value: <EligibilityBadge status={d.eligibility.status} />,
-          },
           { label: t("console.athletes.field.born"), value: formatDate(d.athlete.dateOfBirth) },
           {
             label: t("console.athletes.field.gender"),
@@ -479,10 +643,6 @@ function OverviewTab({ detail: d }: { detail: AdminAthleteDetail }) {
                 ? "console.athletes.gender.female"
                 : "console.athletes.gender.male",
             ),
-          },
-          {
-            label: t("console.athletes.field.attendance"),
-            value: <span className="type-data text-lg">{percent(d.attendance.rate)}</span>,
           },
           {
             label: t("console.athletes.field.membership"),
@@ -548,7 +708,42 @@ function OverviewTab({ detail: d }: { detail: AdminAthleteDetail }) {
         )}
         <p className="type-small text-muted">{t("console.athletes.profile.medicalPlaceholder")}</p>
       </DrawerSection>
+    </div>
+  );
+}
 
+// --- attendance ------------------------------------------------------------------------------
+
+function AttendanceTab({ detail: d }: { detail: AdminAthleteDetail }) {
+  const t = useT();
+  const count = (s: AttendanceStatus) => d.attendance.recent.filter((r) => r.status === s).length;
+  return (
+    <div className="space-y-5">
+      <TabHeader
+        action={
+          <Link
+            className="text-sm font-medium text-link underline-offset-4 hover:underline"
+            to={`/attendance/analytics/athletes/${d.athlete.id}`}
+          >
+            {t("console.people360.athlete.attendanceDetail")}
+          </Link>
+        }
+        title={t("console.people360.athlete.tab.attendance")}
+      />
+      <KpiStrip label={t("console.people360.athlete.tab.attendance")}>
+        <MetricKpi
+          kind="percent"
+          label={t("console.athletes.field.attendance")}
+          value={d.attendance.rate}
+        />
+        <MetricKpi label={t(ATTENDANCE_WORD.present)} value={count("present")} />
+        <MetricKpi label={t(ATTENDANCE_WORD.late)} value={count("late")} />
+        <MetricKpi
+          label={t(ATTENDANCE_WORD.absent)}
+          tone={count("absent") ? "danger" : undefined}
+          value={count("absent")}
+        />
+      </KpiStrip>
       <DrawerSection title={t("console.athletes.profile.recentSessions")}>
         {d.attendance.recent.length === 0 ? (
           <p className="type-small text-muted">{t("console.athletes.profile.noSessions")}</p>
@@ -575,43 +770,61 @@ function OverviewTab({ detail: d }: { detail: AdminAthleteDetail }) {
           </ul>
         )}
       </DrawerSection>
-
-      {d.can.edit ? (
-        <CreateFlow
-          key={session}
-          data={d}
-          flow={editFlow}
-          mode={{ kind: "stacked", id: "profile-edit" }}
-          subtitle={fullName(d.athlete)}
-          onSubmit={async (v) => {
-            await update.mutateAsync({
-              athleteId: d.athlete.id,
-              patch: {
-                firstName: v.firstName.trim(),
-                lastName: v.lastName.trim(),
-                dateOfBirth: v.dateOfBirth as IsoDate,
-                gender: v.gender as Gender,
-                medicalNotes: v.medicalNotes.trim() || null,
-              },
-            });
-            notify.success(t("console.athletes.profile.edit.saved"));
-          }}
-        />
-      ) : null}
     </div>
   );
 }
 
-// --- timeline ----------------------------------------------------------------------------------
+// --- performance -----------------------------------------------------------------------------
 
-const TIMELINE_ICON: Readonly<Record<TimelineKind, typeof Star>> = {
-  joined: PersonPlus,
-  left: PersonXmark,
-  transferred: ArrowRightArrowLeft,
-  transfer_pending: ClockArrowRotateLeft,
-  status: CirclePause,
-  award: Star,
-};
+function PerformanceTab({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const t = useT();
+  const q = useAthletePerformance(athleteId);
+  return (
+    <div className="space-y-5">
+      <TabHeader
+        action={
+          <Link
+            className="text-sm font-medium text-link underline-offset-4 hover:underline"
+            to={`/development/performance/athletes/${athleteId}`}
+          >
+            {t("console.people360.athlete.performanceDetail")}
+          </Link>
+        }
+        title={t("console.people360.athlete.tab.performance")}
+      />
+      {q.isError ? (
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      ) : q.isPending ? (
+        <RowsSkeleton label={t("console.development.performance.loadingResults")} rows={4} />
+      ) : q.data.tests.length === 0 ? (
+        <EmptyNote title={t("console.development.performance.noTests")} />
+      ) : (
+        <ul className="divide-y divide-separator rounded-lg border border-separator">
+          {q.data.tests.map((x) => (
+            <li key={x.test.key} className="flex flex-wrap items-center gap-4 px-4 py-3">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">{x.test.label}</span>
+                <span className="type-small text-muted tabular-nums">
+                  {t("console.development.performance.latest")}: {x.latest?.formatted ?? "—"} ·{" "}
+                  {t("console.development.performance.best")}: {x.bestFormatted}
+                </span>
+              </span>
+              <Sparkline
+                label={t("console.development.performance.overTime", { test: x.test.label })}
+                lowerIsBetter={x.test.lowerIsBetter}
+                points={x.history.map((h) => ({ value: h.value, pb: h.pb }))}
+              />
+              <span className="flex items-center gap-2">
+                <BandChip band={x.latest?.band ?? null} percentile={x.latest?.percentile} />
+                <TrendMark direction={x.trend.direction} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 /** One player card per active enrollment (agent-playercard's panel); assessing is the server's call. */
 function CardTab({ detail: d }: { detail: AdminAthleteDetail }) {
@@ -646,33 +859,36 @@ function EnrollmentCard({
   );
 }
 
-function TimelineTab({ detail: d }: { detail: AdminAthleteDetail }) {
+// --- history ---------------------------------------------------------------------------------
+
+const TIMELINE_ICON: Readonly<Record<TimelineKind, typeof Star>> = {
+  joined: PersonPlus,
+  left: PersonXmark,
+  transferred: ArrowRightArrowLeft,
+  transfer_pending: ClockArrowRotateLeft,
+  status: CirclePause,
+  award: Star,
+};
+
+/** The career events (joined, transferred, awards …) as a HeroUI Pro Timeline. */
+function CareerTimeline({ detail: d }: { detail: AdminAthleteDetail }) {
   const t = useT();
+  if (d.timeline.length === 0)
+    return <p className="type-small text-muted">{t("console.athletes.profile.timeline.empty")}</p>;
   return (
-    <div className="space-y-4">
-      <TabHeader title={t("console.athletes.profile.timeline.title")}>
-        {t("console.athletes.profile.timeline.hint")}
-      </TabHeader>
-      {d.timeline.length === 0 ? (
-        <p className="type-small text-muted">{t("console.athletes.profile.timeline.empty")}</p>
-      ) : (
-        <ol className="relative space-y-4 border-s border-separator ps-6">
-          {d.timeline.map((ev) => {
-            const I = TIMELINE_ICON[ev.kind];
-            return (
-              <li key={ev.id} className="relative">
-                <span className="absolute -start-[35px] top-0 inline-flex size-6 items-center justify-center rounded-full border border-separator bg-background">
-                  <I aria-hidden className="size-3.5 text-muted" />
-                </span>
-                <p className="type-small type-data text-muted">{formatDate(ev.on)}</p>
-                <p className="font-medium">{ev.title}</p>
-                {ev.detail ? <p className="type-small text-muted">{ev.detail}</p> : null}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </div>
+    <ActivityTimeline
+      entries={d.timeline.map((ev) => {
+        const I = TIMELINE_ICON[ev.kind];
+        return {
+          id: ev.id,
+          icon: <I />,
+          title: ev.title,
+          meta: <time dateTime={ev.on}>{formatDate(ev.on)}</time>,
+          detail: ev.detail ? <span className="text-muted">{ev.detail}</span> : undefined,
+        };
+      })}
+      label={t("console.athletes.profile.timeline.title")}
+    />
   );
 }
 
@@ -682,15 +898,23 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
   const t = useT();
   const invoices = useAdminInvoices();
   const mine = (invoices.data ?? []).filter((i) => i.athleteId === d.athlete.id);
-  const due = mine.filter((i) => ["issued", "partially_paid", "overdue"].includes(i.status));
-  const currency = mine[0]?.amountDue.currency;
-  const owed = due.reduce((s, i) => s + i.amountDue.amountMinor, 0);
 
   return (
     <div className="space-y-5">
-      <TabHeader title={t("console.athletes.profile.billing.title")}>
+      <TabHeader
+        action={
+          <Link
+            className="text-sm font-medium text-link underline-offset-4 hover:underline"
+            to="/finance"
+          >
+            {t("console.athletes.families.allInvoices")}
+          </Link>
+        }
+        title={t("console.athletes.profile.billing.title")}
+      >
         {t("console.athletes.profile.billing.hint")}
       </TabHeader>
+      {invoices.data ? <InvoiceKpis invoices={mine} /> : null}
       <DrawerFacts
         items={[
           {
@@ -704,24 +928,6 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
             ),
           },
           { label: t("console.athletes.field.paidBy"), value: d.membership?.payerName ?? "—" },
-          {
-            label: t("console.athletes.profile.billing.balance"),
-            value:
-              currency && owed > 0 ? (
-                <span className="type-data text-lg">
-                  {formatMoney({ amountMinor: owed, currency })}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-success">
-                  <CircleCheck aria-hidden className="size-4" />
-                  {t("console.athletes.profile.billing.nothingDue")}
-                </span>
-              ),
-          },
-          {
-            label: t("console.athletes.profile.billing.openInvoices"),
-            value: <span className="type-data">{due.length}</span>,
-          },
         ]}
       />
       <DrawerSection title={t("console.athletes.profile.billing.invoices")}>
@@ -732,29 +938,7 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
         ) : mine.length === 0 ? (
           <EmptyNote illustration="payment" title={t("console.athletes.profile.billing.empty")} />
         ) : (
-          <ul className="divide-y divide-separator rounded-lg border border-separator">
-            {mine.map((i) => (
-              <li
-                key={i.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
-              >
-                <span className="min-w-0">
-                  <span className="type-data block text-sm font-medium">{i.number}</span>
-                  <span className="type-small text-muted">
-                    {t("console.athletes.profile.billing.issuedDue", {
-                      issued: formatDate(i.issuedOn),
-                      due: formatDate(i.dueOn),
-                    })}{" "}
-                    · {i.payerName}
-                  </span>
-                </span>
-                <span className="flex items-center gap-2">
-                  <span className="type-data text-sm">{formatMoney(i.total)}</span>
-                  <InvoiceChip status={i.status} />
-                </span>
-              </li>
-            ))}
-          </ul>
+          <InvoiceRows invoices={mine} />
         )}
       </DrawerSection>
     </div>
@@ -766,11 +950,16 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
 function HistoryTab({ detail: d }: { detail: AdminAthleteDetail }) {
   const t = useT();
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <TabHeader title={t("console.athletes.profile.tab.history")}>
         {t("console.athletes.profile.history.hint")}
       </TabHeader>
-      <AuditHistory id={d.athlete.id} targetType="athlete" />
+      <DrawerSection title={t("console.athletes.profile.timeline.title")}>
+        <CareerTimeline detail={d} />
+      </DrawerSection>
+      <DrawerSection title={t("console.people360.athlete.changes")}>
+        <AuditHistory id={d.athlete.id} targetType="athlete" />
+      </DrawerSection>
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  acceptedBirthRange,
   ATHLETE_STATUS_ACTIONS,
+  isEligible,
   buildCareerTimeline,
   checkAthleteStatusChange,
   checkEligibility,
@@ -723,5 +725,22 @@ describe("athlete draft (stepped create flow)", () => {
     expect(
       validateAthleteDraft("membership", { ...draft, enrollment: null }, TODAY)[0]!.message,
     ).toMatch(/needs a team/);
+  });
+});
+
+describe("acceptedBirthRange", () => {
+  it("spans exactly the dates isEligible accepts", () => {
+    const rule = { cutoff: "2026-09-01", minAge: 8, maxAge: 9 } as const;
+    const { from, to } = acceptedBirthRange(rule);
+    expect([from, to]).toEqual(["2016-09-02", "2018-09-01"]);
+    const day = (iso: string, d: number) => {
+      const x = new Date(`${iso}T00:00:00Z`);
+      x.setUTCDate(x.getUTCDate() + d);
+      return x.toISOString().slice(0, 10);
+    };
+    expect(isEligible(from, rule)).toBe(true);
+    expect(isEligible(to, rule)).toBe(true);
+    expect(isEligible(day(from, -1), rule)).toBe(false);
+    expect(isEligible(day(to, 1), rule)).toBe(false);
   });
 });

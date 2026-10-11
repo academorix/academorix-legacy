@@ -163,20 +163,39 @@ test.describe("POST /identity/switch-tenant", () => {
     }
   });
 
-  test("a tenant the caller is not a member of is not_found (no existence leak)", async ({
+  test("a tenant the caller is not a member of is not_found (no existence leak); a member switches", async ({
     as,
     tenantB,
   }) => {
     const ctx = { service: svc, endpoint: "switchTenant", persona: "guardian" };
     const aceId = str(rec((await tenantB.get("/identity/me")).json).activeTenantId);
-    const g = await as("guardian");
-    const res = want(
-      await g.post("/identity/switch-tenant", { tenantId: aceId }),
+    // demo-world.ts: Sara (guardian) and Daniel have an Ace membership; the admin does not.
+    const outsider = want(
+      await (await as("admin")).post("/identity/switch-tenant", { tenantId: aceId }),
       404,
-      { ...ctx, severity: "isolation" },
-      "guardian switching to Ace",
+      { ...ctx, persona: "admin", severity: "isolation" },
+      "admin (not an Ace member) switching to Ace",
     );
-    expect(res.code).toBe("not_found");
+    expect(outsider.code).toBe("not_found");
+    const s = await signInAs(PERSONAS.guardian);
+    try {
+      const elite = str(rec((await s.client.get("/identity/me")).json).activeTenantId);
+      want(
+        await s.client.post("/identity/switch-tenant", { tenantId: aceId }),
+        "2xx",
+        ctx,
+        "guardian with an Ace membership switches to Ace",
+      );
+      want(
+        await s.client.post("/identity/switch-tenant", { tenantId: elite }),
+        "2xx",
+        ctx,
+        "guardian switches back",
+      );
+    } finally {
+      await s.client.dispose();
+    }
+    const g = await as("guardian");
     want(
       await g.post("/identity/switch-tenant", { tenantId: "ten_00000000000000000000000000" }),
       404,

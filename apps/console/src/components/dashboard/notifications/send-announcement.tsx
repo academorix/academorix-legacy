@@ -1,6 +1,5 @@
 import { notify } from "@/components/platform/notify";
 import type { AudienceOptions } from "@academorix/api";
-import { newIdempotencyKey } from "@academorix/api";
 import {
   useAdminAudienceOptions,
   useAudiencePreview,
@@ -15,11 +14,12 @@ import {
 import { Persons } from "@gravity-ui/icons";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { useT } from "@/lib/i18n";
 
 import { CreateFlow, defineCreateFlow, type FlowValues } from "../flows";
+import { fieldHelp } from "../help/registry";
 
 /*
  * /announcements/new — "Send announcement", a focus CreateFlow:
@@ -124,6 +124,7 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
         fields: (d) => [
           {
             name: "personas",
+            help: fieldHelp("announcement", "audience"),
             label: t("console.ops.notifications.announce.who"),
             kind: "multiselect",
             options: d.personas.map((p) => ({ id: p.persona, label: p.label })),
@@ -131,6 +132,7 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
           },
           {
             name: "scopeIds",
+            help: fieldHelp("announcement", "scope"),
             label: t("console.ops.notifications.announce.where"),
             kind: "scope",
             multiple: true,
@@ -213,6 +215,7 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
           },
           {
             name: "sendAt",
+            help: fieldHelp("announcement", "sendAt"),
             label: t("console.ops.notifications.announce.sendAt"),
             kind: "datetime",
             hidden: (v) => v.when !== "later",
@@ -231,19 +234,18 @@ export function SendAnnouncementRoute() {
   const flow = useMemo(() => buildAnnouncementSendFlow(t), [t]);
   const options = useAdminAudienceOptions();
   const send = useSendAnnouncement();
-  const [key] = useState(newIdempotencyKey);
   return (
     <CreateFlow
       data={options.data}
       flow={flow}
-      onSubmit={async (v) => {
+      onSubmit={async (v, { idempotencyKey }) => {
         const channels: NotificationChannel[] = [
           "in_app",
           ...(v.push ? (["push"] as const) : []),
           ...(v.email ? (["email"] as const) : []),
         ];
         const res = await send.mutateAsync({
-          idempotencyKey: key,
+          idempotencyKey,
           audience: audienceOf(v),
           channels,
           title: v.title.trim(),

@@ -504,6 +504,7 @@ function BlocksSection({
               </div>
               {canManage && b.resourceId === f.resource.id ? (
                 <Button
+                  isPending={remove.isPending}
                   size="sm"
                   variant="ghost"
                   onPress={() =>

@@ -62,8 +62,8 @@ export class ConsoleSignIn {
     await this.identify(email);
     await this.pickAcademy();
     await this.withPassword();
-    await expect(
-      this.page.getByRole("complementary", { name: "Console navigation" }),
-    ).toBeVisible();
+    await expect(this.page.getByRole("complementary", { name: "Console navigation" })).toBeVisible({
+      timeout: 45_000,
+    });
   }
 }

@@ -31,6 +31,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatTimeRange } from "../format";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { ProgressMeter, ToneChip, formatWhen, useSafetyLabels } from "./kit";
+import { fieldHelp } from "../help/registry";
 type Translate = ReturnType<typeof useT>;
 
 /*
@@ -287,6 +288,7 @@ const broadcastFlow = (t: Translate, labels: ReturnType<typeof useSafetyLabels>)
           {
             kind: "switch",
             name: "cancelSessions",
+            help: fieldHelp("emergency", "cancelSessions"),
             label: t("console.care.safety.emergency.alsoCancel"),
             description: t("console.care.safety.emergency.alsoCancelHint"),
           },
@@ -338,8 +340,9 @@ export function EmergencyCreateRoute() {
     <CreateFlow
       data={candidates.data}
       flow={flow}
-      onSubmit={async (v) => {
+      onSubmit={async (v, { idempotencyKey }) => {
         const b = await send.mutateAsync({
+          idempotencyKey,
           kind: v.kind as EmergencyKind,
           title: v.title.trim(),
           message: v.message.trim(),

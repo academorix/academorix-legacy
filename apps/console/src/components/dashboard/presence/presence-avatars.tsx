@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import type { ParticipantWire, RoomView } from "@academorix/collaboration";
 import { Tooltip } from "@heroui/react";
 
@@ -31,11 +32,12 @@ export function initials(name: string): string {
 const SHOWN = 5;
 
 export function PresenceAvatars({ view, className }: { view: RoomView; className?: string }) {
+  const t = useT();
   if (view.status === "unavailable") return null;
   if (view.status === "unknown")
     return (
       <span className={`type-small text-muted ${className ?? ""}`} role="status">
-        Presence unknown
+        {t("console.presence.presenceAvatars.presenceUnknown")}
       </span>
     );
   const others = view.others;
@@ -44,7 +46,14 @@ export function PresenceAvatars({ view, className }: { view: RoomView; className
   if (!others.length && !hidden) return null;
   return (
     <div
-      aria-label={`Also here: ${others.map((p) => p.name + (p.state === "editing" ? " (editing)" : "")).join(", ")}${hidden ? ` and ${hidden} more` : ""}`}
+      aria-label={t(hidden ? "console.presence.alsoHereMore" : "console.presence.alsoHere", {
+        names: others
+          .map((p) =>
+            p.state === "editing" ? t("console.presence.editingSuffix", { name: p.name }) : p.name,
+          )
+          .join(", "),
+        count: hidden,
+      })}
       className={`flex items-center gap-2 ${className ?? ""}`}
       role="group"
     >
@@ -66,13 +75,16 @@ export function PresenceAvatars({ view, className }: { view: RoomView; className
         ) : null}
       </ul>
       {view.status === "partial" ? (
-        <span className="type-small text-muted">Presence partial</span>
+        <span className="type-small text-muted">
+          {t("console.presence.presenceAvatars.presencePartial")}
+        </span>
       ) : null}
     </div>
   );
 }
 
 function ParticipantAvatar({ p }: { p: ParticipantWire }) {
+  const t = useT();
   const editing = p.state === "editing";
   return (
     <Tooltip delay={150}>
@@ -92,7 +104,7 @@ function ParticipantAvatar({ p }: { p: ParticipantWire }) {
             aria-hidden
             className="absolute -bottom-1 -end-1 rounded-sm bg-warning px-1 text-[9px] font-semibold leading-3 text-warning-foreground"
           >
-            Edit
+            {t("console.care.care.documents.edit")}
           </span>
         ) : null}
       </Tooltip.Trigger>

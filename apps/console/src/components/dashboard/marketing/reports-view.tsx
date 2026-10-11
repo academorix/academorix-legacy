@@ -1,10 +1,11 @@
-import type { MarketingReportQuery } from "@academorix/api";
+import type { MarketingReportQuery, MarketingReportRow } from "@academorix/api";
 import { useMarketingReport, useMarketingReportCsv } from "@academorix/api/react";
 import { ArrowDownToLine } from "@gravity-ui/icons";
 import { Button, Card, Description, Input, Label, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
+import { SummaryTable } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 
 import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "../ui";
@@ -105,50 +106,36 @@ export function MarketingReportsView() {
         ) : q.data.rows.length === 0 ? (
           <EmptyNote title={t("marketing.report.empty")} />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-sm">
-              <caption className="sr-only">{t("marketing.report.pageTitle")}</caption>
-              <thead>
-                <tr className="border-b border-separator text-xs text-muted">
-                  <th className="px-4 py-2 text-start font-medium" scope="col">
-                    {t("marketing.report.month")}
-                  </th>
-                  <th className="px-4 py-2 text-start font-medium" scope="col">
-                    {t("marketing.audience.channel")}
-                  </th>
-                  {MEASURES.map((m) => (
-                    <th key={m} className="px-3 py-2 text-end font-medium" scope="col">
-                      {t(`marketing.report.measure.${m}`)}
-                    </th>
-                  ))}
-                  <th className="px-4 py-2 text-end font-medium" scope="col">
-                    {t("marketing.report.measure.units")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {q.data.rows.map((r) => (
-                  <tr
-                    key={`${r.month}-${r.channel}`}
-                    className="border-b border-separator last:border-b-0"
-                  >
-                    <th className="px-4 py-2 text-start font-normal" scope="row">
-                      {monthLabel(r.month)}
-                    </th>
-                    <td className="px-4 py-2">{channel(r.channel)}</td>
-                    {MEASURES.map((m) => (
-                      <td key={m} className="px-3 py-2 text-end tabular-nums">
-                        {n(r[m])}
-                      </td>
-                    ))}
-                    <td className="px-4 py-2 text-end tabular-nums">
-                      {r.channel === "sms" ? n(r.units) : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <SummaryTable
+            caption={t("marketing.report.pageTitle")}
+            columns={[
+              {
+                id: "month",
+                header: t("marketing.report.month"),
+                cell: (r) => monthLabel(r.month),
+              },
+              {
+                id: "channel",
+                header: t("marketing.audience.channel"),
+                cell: (r) => channel(r.channel),
+              },
+              ...MEASURES.map((m) => ({
+                id: m,
+                header: t(`marketing.report.measure.${m}`),
+                align: "end" as const,
+                cell: (r: MarketingReportRow) => n(r[m]),
+              })),
+              {
+                id: "units",
+                header: t("marketing.report.measure.units"),
+                align: "end" as const,
+                cell: (r) => (r.channel === "sms" ? n(r.units) : "—"),
+              },
+            ]}
+            getRowId={(r) => `${r.month}-${r.channel}`}
+            minWidth={860}
+            rows={q.data.rows}
+          />
         )}
         <p className="type-small border-t border-separator px-4 py-3 text-muted">
           {t("marketing.report.unitsNote")}

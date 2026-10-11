@@ -35,7 +35,9 @@ import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { SummariseChip, useAssistantContext } from "./assistant";
 import { useConsoleList, type TeamRecord } from "./refine";
 import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./format";
+import { LEVEL_KEY } from "./labels";
 import { SportTag } from "./programme";
+import { ResourceKpis } from "@/components/platform";
 
 /** Roster fill as a meter: count / capacity, "Full" in words when it is. */
 export function RosterMeter({
@@ -57,12 +59,12 @@ export function RosterMeter({
         <span className="text-muted"> / {capacity}</span>
         {full ? (
           <span className="ms-1.5 text-xs font-semibold text-warning">
-            {t("console.teams.roster.full")}
+            {t("console.enrollment.registrations.full")}
           </span>
         ) : null}
       </span>
       <span
-        aria-label={t("console.teams.roster.label", { team: label })}
+        aria-label={t("console.teams.rosterOf", { label })}
         aria-valuemax={capacity}
         aria-valuemin={0}
         aria-valuenow={count}
@@ -93,9 +95,9 @@ function TeamSummarise({ id, name }: { id: string; name: string }) {
  * follow the role matrix (useAllowed); the server still decides every write.
  */
 export function TeamsView() {
+  const t = useT();
   const list = useConsoleList<TeamRecord>("teams");
   const overlay = useTenantContext().data?.tenant.sports;
-  const t = useT();
   const staff = useAdminStaff();
   const save = useSaveTeam();
   const broadcast = useSendBroadcast();
@@ -216,7 +218,7 @@ export function TeamsView() {
     () => [
       {
         id: "name",
-        header: t("console.teams.col.team"),
+        header: t("console.assistant.kind.team"),
         isPrimary: true,
         sortable: true,
         minWidth: 200,
@@ -227,15 +229,15 @@ export function TeamsView() {
               <bdi dir="auto">{r.team.name}</bdi>
             </span>
             <span className="type-small block text-muted">
-              {r.team.ageGroup} · {t(`mobile.labels.level.${r.team.level}`)}
-              {r.team.status === "archived" ? ` · ${t("console.teams.archived")}` : ""}
+              {r.team.ageGroup} · {t(LEVEL_KEY[r.team.level])}
+              {r.team.status === "archived" ? ` · ${t("console.labels.archivedSuffix")}` : ""}
             </span>
           </span>
         ),
       },
       {
         id: "sport",
-        header: t("console.teams.col.sport"),
+        header: t("console.athletes.list.sport"),
         card: "subtitle",
         sortable: true,
         value: (r) => sport(r.team.sportKey).name,
@@ -243,23 +245,25 @@ export function TeamsView() {
       },
       {
         id: "branch",
-        header: t("console.teams.col.branch"),
+        header: t("console.analytics.branches.branch"),
         sortable: true,
         card: "field",
         value: (r) => r.branchName,
       },
       {
         id: "coach",
-        header: t("console.teams.col.headCoach"),
+        header: t("console.onb.staff.role.head_coach"),
         sortable: true,
         card: "field",
         value: (r) => r.headCoach ?? "",
         cell: (r) =>
-          r.headCoach ?? <span className="text-muted">{t("console.teams.unassigned")}</span>,
+          r.headCoach ?? (
+            <span className="text-muted">{t("console.care.safety.safeguarding.unassigned")}</span>
+          ),
       },
       {
         id: "roster",
-        header: t("console.teams.col.roster"),
+        header: t("console.athletes.rosters.roster"),
         sortable: true,
         value: (r) => r.athleteCount,
         cell: (r) => (
@@ -268,7 +272,7 @@ export function TeamsView() {
       },
       {
         id: "attendance",
-        header: t("console.teams.col.attendance"),
+        header: t("console.matches.col.attendance"),
         align: "end",
         sortable: true,
         card: "field",
@@ -277,14 +281,14 @@ export function TeamsView() {
       },
       {
         id: "next",
-        header: t("console.teams.col.next"),
+        header: t("console.teams.nextSession"),
         sortable: true,
         value: (r) => r.nextEvent?.event.startsAt ?? "",
         cell: (r) =>
           r.nextEvent ? (
             <span className="text-sm">
               <span className="block">
-                {eventKindLabel(r.nextEvent.event.kind, r.nextEvent.event.sportKey, overlay)}
+                {eventKindLabel(r.nextEvent.event.kind, r.nextEvent.event.sportKey, overlay, t)}
               </span>
               <span className="type-data type-small text-muted">
                 {formatShortDate(r.nextEvent.event.startsAt)} ·{" "}
@@ -306,12 +310,36 @@ export function TeamsView() {
         description={t("console.teams.description")}
         module="M3"
         primary={{
-          label: t("console.empty.teams.action"),
+          label: t("console.teams.new"),
           module: "M3",
           onPress: () => void navigate("/teams/new"),
         }}
         status="live"
         title={t("console.teams.title")}
+      />
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.teams.kpi.total"), value: (r) => r.length },
+          {
+            id: "active",
+            label: t("console.teams.kpi.active"),
+            value: (r) => r.filter((x) => x.team.status !== "archived").length,
+          },
+          {
+            id: "full",
+            label: t("console.teams.kpi.full"),
+            value: (r) =>
+              r.filter((x) => x.team.capacity !== null && x.athleteCount >= x.team.capacity).length,
+          },
+          {
+            id: "noCoach",
+            label: t("console.teams.kpi.noCoach"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.team.status !== "archived" && !x.headCoach).length,
+          },
+        ]}
+        label={t("console.teams.kpi.label")}
+        rows={teams.rows}
       />
       <ResourceTable
         ariaLabel={t("console.teams.title")}
@@ -331,14 +359,14 @@ export function TeamsView() {
         filters={[
           {
             id: "sport",
-            label: t("console.teams.col.sport"),
-            allLabel: t("console.teams.allSports"),
+            label: t("console.athletes.list.sport"),
+            allLabel: t("console.staff.allSports"),
             options: sports.map((k) => ({ id: k, label: sport(k).name })),
             match: (r, v) => r.team.sportKey === v,
           },
           {
             id: "branch",
-            label: t("console.teams.col.branch"),
+            label: t("console.analytics.branches.branch"),
             allLabel: t("console.teams.allBranches"),
             options: branches.map((b) => ({ id: b, label: b })),
             match: (r, v) => r.branchName === v,
@@ -349,7 +377,7 @@ export function TeamsView() {
         initialSort={{ column: "name", direction: "ascending" }}
         resource={teams}
         rowActions={rowActions}
-        searchPlaceholder={t("console.teams.search")}
+        searchPlaceholder={t("console.teams.teamCoachOrBranch")}
         onView={(r) => setOpenId(r.team.id)}
       />
       {selected ? (
@@ -368,23 +396,23 @@ export function TeamsView() {
           }
           sections={[
             {
-              title: t("console.teams.detail.squad"),
+              title: t("console.studio.roster.squad"),
               fields: [
                 {
-                  label: t("console.teams.col.sport"),
+                  label: t("console.athletes.list.sport"),
                   value: <SportTag sportKey={selected.team.sportKey} />,
                 },
                 {
-                  label: t("console.teams.detail.level"),
-                  value: t(`mobile.labels.level.${selected.team.level}`),
+                  label: t("console.care.safety.settings.level"),
+                  value: t(LEVEL_KEY[selected.team.level]),
                 },
-                { label: t("console.teams.col.branch"), value: selected.branchName },
+                { label: t("console.analytics.branches.branch"), value: selected.branchName },
                 {
-                  label: t("console.teams.col.headCoach"),
-                  value: selected.headCoach ?? t("console.teams.unassigned"),
+                  label: t("console.onb.staff.role.head_coach"),
+                  value: selected.headCoach ?? t("console.labels.unassigned"),
                 },
                 {
-                  label: t("console.teams.col.roster"),
+                  label: t("console.athletes.rosters.roster"),
                   value: (
                     <RosterMeter
                       capacity={selected.team.capacity}
@@ -394,13 +422,13 @@ export function TeamsView() {
                   ),
                 },
                 {
-                  label: t("console.teams.col.attendance"),
+                  label: t("console.matches.col.attendance"),
                   value: percent(selected.attendanceRate),
                 },
               ],
             },
             {
-              title: t("console.teams.col.next"),
+              title: t("console.teams.nextSession"),
               content: selected.nextEvent ? (
                 <p className="text-sm">
                   <span className="font-semibold">{selected.nextEvent.event.title}</span>
@@ -414,7 +442,9 @@ export function TeamsView() {
                   </span>
                 </p>
               ) : (
-                <p className="type-small text-muted">{t("console.teams.nothingScheduled")}</p>
+                <p className="type-small text-muted">
+                  {t("console.studio.dashboard.nothingScheduled")}
+                </p>
               ),
             },
           ]}

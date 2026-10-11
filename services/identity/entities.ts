@@ -31,6 +31,8 @@ export const MembershipRow = defineEntity({
     personas: p.array().columnType("text[]").defaultRaw("'{}'"),
     status: p.text(),
     lastActiveAt: p.datetime().columnType("timestamptz").nullable(),
+    /** When the academy's Security Policy first required a second factor of this member. */
+    factorGraceStartedAt: p.datetime().columnType("timestamptz").nullable(),
     createdAt: p.datetime().columnType("timestamptz"),
   },
   uniques: [{ properties: ["tenantId", "userId"], name: "memberships_tenant_user_key" }],

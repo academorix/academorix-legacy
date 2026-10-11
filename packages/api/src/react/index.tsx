@@ -429,6 +429,7 @@ export * from "./person-links";
 // --- development (performance tests, pathways, scouting, awards) + competition ----------
 export * from "./development";
 export * from "./goals";
+export * from "./assistant";
 export * from "./marketing";
 
 // --- share links (public, expiring snapshots of a card / award / goal) ------------------
@@ -456,8 +457,11 @@ export * from "./config";
 // Settings framework (spec 049): effective values per scope, save / reset, the scope switcher.
 export * from "./settings-fw";
 export * from "./academy-admin";
+export * from "./tours-device";
 export * from "./theming";
+export * from "./security";
 export * from "./onboarding";
 
 // Identity (account deletion)
 export * from "./identity";
+export * from "./tours";

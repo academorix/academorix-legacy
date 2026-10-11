@@ -1,9 +1,8 @@
 /*
  * Spec 043 — the academy theme (tenancy) and the member's appearance (identity).
  *
- * INTEGRATION(042): until `GET /me/config` lands, the apps read these two directly; 042's
- * `MemberConfig.academy.theme` and `.appearance` carry the same shapes (`TenantThemeInputWire`,
- * `UserAppearanceWire`), and the hooks in `react/theming.ts` switch to `useMyConfig()`.
+ * `GET /me/config` carries the member's appearance (`MemberConfig.appearance`, the same
+ * `UserAppearanceWire`); the endpoints below remain the read / write path for each.
  * INTEGRATION(049): both become settings keys (`branding.theme`, `appearance.*`); the shapes
  * stay.
  */

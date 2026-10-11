@@ -23,6 +23,7 @@ import { useConsoleList, type StaffRecord } from "./refine";
 import { COACH_TITLES, initialsOf } from "./labels";
 import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
+import { ResourceKpis } from "@/components/platform";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/lib/i18n";
 import { useStaffLabels } from "./staff/staff-labels";
@@ -135,7 +136,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
   const l = useStaffLabels();
   const list = useConsoleList<StaffRecord>("staff");
   const module: ModuleId = coaches ? "M3" : "M8";
-  const base = coaches ? "/coaches" : "/staff";
+  const base = coaches ? "/people/coaches" : "/people/staff";
   const data = useMemo(
     () => (coaches ? list.data?.filter((r) => COACH_TITLES.has(r.staff.title)) : list.data),
     [list.data, coaches],
@@ -256,6 +257,34 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         status="live"
         title={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
       />
+      <ResourceKpis
+        items={[
+          {
+            id: "total",
+            label: coaches ? t("console.staff.kpi.coaches") : t("console.staff.kpi.total"),
+            value: (r) => r.length,
+          },
+          {
+            id: "coaches",
+            label: t("console.staff.kpi.coachingTitles"),
+            value: (r) => r.filter((x) => COACH_TITLES.has(x.staff.title)).length,
+          },
+          {
+            id: "sports",
+            label: t("console.staff.kpi.sports"),
+            value: (r) => new Set(r.flatMap((x) => x.staff.sports)).size,
+          },
+          {
+            id: "unassigned",
+            label: t("console.staff.kpi.noTeam"),
+            warn: "warning",
+            value: (r) =>
+              r.filter((x) => COACH_TITLES.has(x.staff.title) && x.teams.length === 0).length,
+          },
+        ]}
+        label={t("console.staff.kpi.label")}
+        rows={staff.rows}
+      />
       <ResourceTable
         ariaLabel={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
         bulkActions={bulkActions}
@@ -268,7 +297,9 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
           action: (
             <Button
               size="sm"
-              onPress={() => void navigate(coaches ? "/coaches/invite" : "/staff/invite")}
+              onPress={() =>
+                void navigate(coaches ? "/people/coaches/invite" : "/people/staff/invite")
+              }
             >
               {t(coaches ? "console.empty.coaches.action" : "console.empty.staff.action")}
             </Button>

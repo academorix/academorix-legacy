@@ -1,3 +1,4 @@
+import { formatBps } from "@/components/dashboard/format";
 import { newIdempotencyKey } from "@academorix/api";
 import {
   invoicingEntityFor,
@@ -37,7 +38,7 @@ import { useT } from "@/lib/i18n";
  * scope's settings. Region, currency and time zone come from the branch's region.
  */
 
-const pct = (bps: number) => `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
+const pct = formatBps;
 
 export function GeneralSettingsPage() {
   const t = useT();
@@ -228,7 +229,7 @@ export function GeneralSettingsPage() {
           {scope.kind === "branch" ? (
             <SettingsRow
               label={t("console.settings.general.editBranch")}
-              to={`/structure/branches/${scope.id}/edit`}
+              to={`/academy/organizations/branches/${scope.id}/edit`}
               value={t("console.settings.general.editBranchValue")}
             />
           ) : null}

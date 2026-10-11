@@ -86,6 +86,7 @@ const mum: PickupAuthorisation = {
 describe("pickup", () => {
   it("validates authorisations", () => {
     expect(validatePickupAuthorisation({ ...grandpa, name: " " })).toMatch(/name/);
+    expect(validatePickupAuthorisation({ ...grandpa, name: "x".repeat(101) })).toMatch(/name/);
     expect(validatePickupAuthorisation({ ...grandpa, validUntil: "2025-01-01" })).toMatch(/after/);
     expect(validatePickupAuthorisation({ ...grandpa, days: [] })).toMatch(/day/);
     expect(validatePickupAuthorisation(grandpa)).toBeNull();

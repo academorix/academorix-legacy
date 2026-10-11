@@ -775,7 +775,8 @@ test.describe("notifications: inbox", () => {
     tenantB,
   }) => {
     const { ids } = await seedInbox(as);
-    for (const p of ALL) {
+    // The guardian is the recipient: everyone else must not see those rows.
+    for (const p of ALL.filter((x) => x !== "guardian")) {
       const r = must(
         await (await as(p)).get("/notifications"),
         "2xx",

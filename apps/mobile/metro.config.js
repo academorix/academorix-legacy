@@ -1,10 +1,11 @@
 // Learn more https://docs.expo.io/guides/customizing-metro
 const path = require("path");
-const { getDefaultConfig } = require("expo/metro-config");
+// Sentry wraps Expo's default config: it adds debug ids so source maps match (ADR 0008).
+const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 const { withUniwindConfig } = require("uniwind/metro");
 
 /** @type {import('expo/metro-config').MetroConfig} */
-const config = getDefaultConfig(__dirname);
+const config = getSentryExpoConfig(__dirname);
 
 // Workspace packages must share the app's React and React Query instances (context identity).
 const SINGLETONS = ["react", "@tanstack/react-query"];

@@ -11,7 +11,9 @@ import log from "encore.dev/log";
  */
 
 export const DECLARED_SECRET_NAMES: readonly string[] = [
+  "AnthropicApiKey",
   "AppleClientSecret",
+  "BedrockApiKey",
   "BetterAuthApiKey",
   "BetterAuthSecret",
   "CalendarTokenEncryptionKey",
@@ -29,8 +31,12 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "ProviderCredentialKey",
   "RecordQrSigningKey",
   "ResendApiKey",
+  "ResendWebhookSecret",
+  "ScanAwsAccessKeyId",
+  "ScanAwsSecretAccessKey",
   "SeedKey",
   "SettingsEnvelopeKey",
+  "StripeBillingWebhookSecret",
   "StripeConnectWebhookSecret",
   "StripeSecretKey",
   "StripeWebhookSecret",
@@ -38,6 +44,9 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "TwilioAuthToken",
   "UnifonicAppSid",
   "UnifonicWebhookSecret",
+  "WhatsAppAccessToken",
+  "WhatsAppAppSecret",
+  "WhatsAppWebhookVerifyToken",
 ];
 
 const SECRET_SHAPE = /^(sk|rk|whsec)_/;

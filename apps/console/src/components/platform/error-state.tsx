@@ -70,7 +70,7 @@ export function ErrorState({
       {body ? <p className="type-small max-w-sm text-muted">{body}</p> : null}
       {action === "retry" && onRetry ? (
         <Button size="sm" variant="secondary" onPress={onRetry}>
-          <ArrowRotateLeft aria-hidden className="size-4" />
+          <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
           {t("console.state.retry")}
         </Button>
       ) : action === "reload" ? (
@@ -79,7 +79,7 @@ export function ErrorState({
           variant="secondary"
           onPress={() => (onRetry ? onRetry() : window.location.reload())}
         >
-          <ArrowRotateLeft aria-hidden className="size-4" />
+          <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
           {t("console.error.reload")}
         </Button>
       ) : action === "signIn" ? (

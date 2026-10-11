@@ -10,7 +10,9 @@ import {
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
-import { can, tenantCaller } from "../lib/authz";
+import { resolvePermissions } from "@academorix/iam";
+
+import { can, tenantCaller, toIamGrants } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
 import type { TenantWire } from "../lib/contracts/tenancy";
@@ -101,6 +103,9 @@ export const archiveStructure = api(
       if (!ids.length) throw APIError.invalidArgument("select at least one record");
       if (ids.length > MAX_ARCHIVE)
         throw APIError.invalidArgument(`at most ${MAX_ARCHIVE} at a time`);
+      // Permission before existence: without structure.edit anywhere, no id is even looked up.
+      if (!resolvePermissions(toIamGrants(a), null).mayHave("structure.edit"))
+        throw APIError.permissionDenied("missing permission structure.edit");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `archiveStructure:${req.resource}`, key: req.idempotencyKey },

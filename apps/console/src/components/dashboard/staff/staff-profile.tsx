@@ -95,7 +95,7 @@ export function StaffProfileRoute({ coaches = false }: { coaches?: boolean }) {
   return (
     <RouteDrawer
       ariaLabel={coaches ? t("console.staff.profile.coach") : t("console.staff.profile.staff")}
-      prev={coaches ? "/coaches" : "/staff"}
+      prev={coaches ? "/people/coaches" : "/people/staff"}
       size="xl"
     >
       <StaffProfile coaches={coaches} staffId={(id ?? null) as Id<"staff"> | null} />
@@ -119,7 +119,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
   const { tenant } = useTenant();
   const row = staff.data?.find((r) => r.staff.id === staffId) ?? null;
   const photo = useFileDownloadUrl(row?.staff.photoFileId ?? null);
-  const base = `${coaches ? "/coaches" : "/staff"}/${staffId ?? ""}`;
+  const base = `${coaches ? "/people/coaches" : "/people/staff"}/${staffId ?? ""}`;
   const child = useChild(base);
   const canEdit = useAllowed("branches", "edit");
   const navigate = useNavigate();

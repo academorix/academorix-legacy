@@ -14,7 +14,7 @@ import { useT } from "@/lib/i18n";
 
 import { coachesOf, teamDraft, withCoach } from "../bulk/coach-assignment";
 import { CreateFlow, defineCreateFlow } from "../flows";
-import { LEVEL_LABEL } from "../labels";
+import { LEVEL_KEY } from "../labels";
 import { isBranch } from "../tenancy/scope-picker";
 import { fieldHelp } from "../help/registry";
 
@@ -47,7 +47,7 @@ interface TeamFlowData {
   team?: AdminTeamRow;
 }
 
-const LEVELS = Object.keys(LEVEL_LABEL) as TeamLevel[];
+const LEVELS = Object.keys(LEVEL_KEY) as TeamLevel[];
 const asLevel = (v: string): TeamLevel => LEVELS.find((l) => l === v) ?? "development";
 
 const makeTeamFlow = (t: T, edit: boolean) =>
@@ -58,9 +58,11 @@ const makeTeamFlow = (t: T, edit: boolean) =>
     resource: "branches",
     tier: "drawer",
     module: "M3",
-    title: edit ? t("console.teams.edit.title") : t("console.teams.create.title"),
-    description: edit ? t("console.teams.edit.description") : t("console.teams.create.description"),
-    submitLabel: edit ? t("console.teams.edit.submit") : t("console.teams.create.submit"),
+    title: edit ? t("console.teams.edit.title") : t("console.athletes.transfer.newTeam"),
+    description: edit
+      ? t("console.teams.edit.description")
+      : t("console.teams.teamCreateFlow.aSquadOrClassIn"),
+    submitLabel: edit ? t("console.teams.edit.submit") : t("console.teams.teamCreateFlow.submit"),
     review: false,
     draft: false,
     initialValues: (d) => {
@@ -84,25 +86,25 @@ const makeTeamFlow = (t: T, edit: boolean) =>
     steps: [
       {
         id: "details",
-        title: t("console.teams.form.details"),
+        title: t("console.goals.fact.description"),
         fields: (d) => [
           {
             name: "name",
-            label: t("console.teams.form.name"),
+            label: t("marketing.field.team_name"),
             kind: "text",
             required: true,
             placeholder: t("console.teams.form.namePlaceholder"),
           },
           {
             name: "sportKey",
-            label: t("console.teams.form.sport"),
+            label: t("console.athletes.list.sport"),
             kind: "select",
             required: true,
             options: d.sports.map((k) => ({ id: k, label: sport(k).name })),
           },
           {
             name: "ageGroup",
-            label: t("console.teams.form.ageGroup"),
+            label: t("console.athletes.register.ageGroup"),
             kind: "text",
             required: true,
             placeholder: t("console.teams.form.ageGroupPlaceholder"),
@@ -110,14 +112,14 @@ const makeTeamFlow = (t: T, edit: boolean) =>
           {
             name: "level",
             help: fieldHelp("newTeam", "level"),
-            label: t("console.teams.form.level"),
+            label: t("console.care.safety.settings.level"),
             kind: "select",
             required: true,
-            options: LEVELS.map((l) => ({ id: l, label: t(`mobile.labels.level.${l}`) })),
+            options: LEVELS.map((l) => ({ id: l, label: t(LEVEL_KEY[l]) })),
           },
           {
             name: "capacity",
-            label: t("console.teams.form.capacity"),
+            label: t("console.rest.facilities.col.capacity"),
             kind: "number",
             min: 1,
             max: 200,
@@ -125,7 +127,7 @@ const makeTeamFlow = (t: T, edit: boolean) =>
           },
           {
             name: "branchScopeId",
-            label: t("console.teams.form.branch"),
+            label: t("console.analytics.branches.branch"),
             kind: "scope",
             required: !edit,
             allow: isBranch,
@@ -134,10 +136,10 @@ const makeTeamFlow = (t: T, edit: boolean) =>
           {
             name: "seasonId",
             help: fieldHelp("newTeam", "season"),
-            label: t("console.teams.form.season"),
+            label: t("console.athletes.rosters.season"),
             kind: "select",
             options: [
-              { id: "", label: t("console.teams.form.noSeason") },
+              { id: "", label: t("console.teams.teamCreateFlow.noSeason") },
               ...d.seasons
                 .filter(
                   (s) =>
@@ -151,22 +153,23 @@ const makeTeamFlow = (t: T, edit: boolean) =>
           {
             name: "headCoachStaffId",
             help: fieldHelp("newTeam", "headCoach"),
-            label: t("console.teams.form.headCoach"),
+            label: t("console.onb.staff.role.head_coach"),
             kind: "select",
             options: [
-              { id: "", label: t("console.teams.form.assignLater") },
+              { id: "", label: t("console.teams.teamCreateFlow.assignLater") },
               ...d.staff.map((r) => ({ id: r.staff.id, label: r.staff.displayName })),
             ],
           },
         ],
         validate: (v): Record<string, string> => {
           const e: Record<string, string> = {};
-          if (!v.name.trim()) e.name = t("console.teams.form.nameRequired");
-          if (!v.sportKey) e.sportKey = t("console.teams.form.sportRequired");
-          if (!v.ageGroup.trim()) e.ageGroup = t("console.teams.form.ageGroupRequired");
-          if (!edit && !v.branchScopeId) e.branchScopeId = t("console.teams.form.branchRequired");
+          if (!v.name.trim()) e.name = t("console.teams.teamCreateFlow.nameTeam");
+          if (!v.sportKey) e.sportKey = t("console.teams.teamCreateFlow.chooseSport");
+          if (!v.ageGroup.trim()) e.ageGroup = t("console.teams.teamCreateFlow.enterAgeGroup");
+          if (!edit && !v.branchScopeId)
+            e.branchScopeId = t("console.teams.teamCreateFlow.chooseBranch");
           if (!v.capacity || v.capacity < 1 || v.capacity > 200)
-            e.capacity = t("console.teams.form.capacityRange");
+            e.capacity = t("console.teams.teamCreateFlow.capacityRange");
           return e;
         },
       },
@@ -197,7 +200,7 @@ export function TeamCreateRoute() {
       flow={makeTeamFlow(t, false)}
       onSubmit={async (v) => {
         const sportKey = data?.sports.find((k) => k === v.sportKey);
-        if (!sportKey) throw new Error(t("console.teams.form.sportRequired"));
+        if (!sportKey) throw new Error(t("console.teams.teamCreateFlow.chooseSport"));
         const team = await save.mutateAsync({
           idempotencyKey: v.idempotencyKey,
           branchScopeId: v.branchScopeId as Id<"scope">,
@@ -211,7 +214,7 @@ export function TeamCreateRoute() {
             ? [{ staffId: v.headCoachStaffId as Id<"staff">, role: "head_coach" }]
             : [],
         });
-        notify.success(t("console.teams.create.done"), { description: team.name });
+        notify.success(t("console.teams.teamCreateFlow.created"), { description: team.name });
         return { to: "/teams" };
       }}
     />

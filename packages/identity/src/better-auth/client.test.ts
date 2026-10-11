@@ -111,4 +111,50 @@ describe("Better Auth adapter", () => {
       isIdentityError(e, "not_a_member"),
     );
   });
+
+  it("registers a passkey through identity's native endpoints when given the platform ceremony", async () => {
+    const bearer = memoryTokenStore("tok");
+    const calls: { url: string; body: Record<string, unknown>; headers: Headers }[] = [];
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      calls.push({ url, body, headers: new Headers(init?.headers) });
+      if (url.endsWith("/native/options"))
+        return new Response(JSON.stringify({ options: { challenge: "c1" }, challenge: "pk=x" }));
+      if (url.endsWith("/native/verify") && body["challenge"] === "pk=x")
+        return new Response(
+          JSON.stringify({ id: "pk1", name: "iPhone", createdAt: "2026-10-11T00:00:00.000Z" }),
+        );
+      return new Response(JSON.stringify({ code: "failed_precondition" }), { status: 400 });
+    });
+    const ceremony = vi.fn(async (o: Record<string, unknown>) => ({
+      id: "r1",
+      seen: o["challenge"],
+    }));
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      bearer,
+      fetch: fetchMock as unknown as typeof fetch,
+      nativePasskey: ceremony,
+    });
+    const pk = await id.registerPasskey({ name: "iPhone" });
+    expect(pk).toMatchObject({ id: "pk1", name: "iPhone" });
+    expect(ceremony).toHaveBeenCalledWith({ challenge: "c1" });
+    expect(calls[1]!.body).toEqual({
+      challenge: "pk=x",
+      response: { id: "r1", seen: "c1" },
+      name: "iPhone",
+    });
+    expect(calls[1]!.headers.get("authorization")).toBe("Bearer tok");
+    expect(calls[1]!.headers.get("idempotency-key")).toBeTruthy();
+
+    // Not configured for this platform on the server: a stable code the app can explain.
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith("/native/options")
+        ? new Response(JSON.stringify({ options: {}, challenge: "pk=y" }))
+        : new Response(JSON.stringify({ code: "failed_precondition" }), { status: 400 }),
+    );
+    await expect(id.registerPasskey()).rejects.toSatisfy((e) =>
+      isIdentityError(e, "method_unavailable"),
+    );
+  });
 });

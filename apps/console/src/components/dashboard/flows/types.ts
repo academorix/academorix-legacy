@@ -11,7 +11,7 @@ import type { ModuleId } from "../nav";
  *
  * Tiers (chosen per resource):
  *   focus   RouteFocusSheet + progress tabs. Multi-section, dependent data, money or
- *           notifications. URL-bound (`/athletes/new`); a hard refresh reopens it.
+ *           notifications. URL-bound (`/people/athletes/new`); a hard refresh reopens it.
  *   drawer  RouteDrawer, single step (≈3–8 independent fields). Also openable as a
  *           StackedDrawer inside a focus flow ("Add guardian") without losing the parent.
  *   inline  popover / in-place edit (rename, status toggle, tag) — see InlineEdit.

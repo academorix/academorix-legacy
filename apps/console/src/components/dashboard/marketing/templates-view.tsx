@@ -1,12 +1,14 @@
+import type { MarketingTemplateView } from "@academorix/api";
 import { useMarketingTemplates } from "@academorix/api/react";
 import { MARKETING_LOCALES } from "@academorix/domain";
 import { Plus } from "@gravity-ui/icons";
-import { Button, Card } from "@heroui/react";
-import { Link, useNavigate } from "react-router";
+import { Button } from "@heroui/react";
+import { useNavigate } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
-import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "../ui";
+import { ResourceTable, useResource, type ResourceColumn } from "../crud";
+import { PageHeader } from "../ui";
 import { useChannelList, useFormatDateTime, useMayManageMarketing } from "./shared";
 
 /*
@@ -20,6 +22,51 @@ export function TemplatesView() {
   const mayManage = useMayManageMarketing();
   const channels = useChannelList();
   const when = useFormatDateTime();
+  const templates = useResource({
+    noun: t("marketing.template.noun"),
+    plural: t("marketing.template.plural"),
+    module: "M10",
+    list: { ...q, data: q.data?.items },
+  });
+  const columns: readonly ResourceColumn<MarketingTemplateView>[] = [
+    {
+      id: "name",
+      header: t("marketing.template.name"),
+      isPrimary: true,
+      sortable: true,
+      value: (r) => r.name,
+      cell: (r) => <span className="font-semibold">{r.name}</span>,
+    },
+    {
+      id: "channels",
+      header: t("marketing.template.channels"),
+      card: "subtitle",
+      value: (r) => (r.channels.length ? channels(r.channels) : t("marketing.template.anyChannel")),
+    },
+    {
+      id: "languages",
+      header: t("marketing.content.languages"),
+      card: "field",
+      value: (r) =>
+        MARKETING_LOCALES.filter((l) => r.content.default[l])
+          .map((l) => t(`marketing.locale.${l}`))
+          .join(", "),
+    },
+    {
+      id: "updated",
+      header: t("marketing.common.updated"),
+      align: "end",
+      sortable: true,
+      card: "field",
+      value: (r) => r.updatedAt,
+      cell: (r) => (
+        <>
+          <time dateTime={r.updatedAt}>{when(r.updatedAt)}</time>
+          <span className="type-small block text-muted">{r.updatedByName}</span>
+        </>
+      ),
+    },
+  ];
   return (
     <div className="space-y-6">
       <PageHeader
@@ -34,66 +81,21 @@ export function TemplatesView() {
         description={t("marketing.template.pageDescription")}
         title={t("marketing.template.pageTitle")}
       />
-      <Card className="p-0">
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : !q.data ? (
-          <div className="p-4">
-            <RowsSkeleton label={t("marketing.template.loading")} rows={4} />
-          </div>
-        ) : q.data.items.length === 0 ? (
-          <EmptyNote title={t("marketing.template.empty")}>
-            {t("marketing.template.emptyHint")}
-          </EmptyNote>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] text-sm">
-              <caption className="sr-only">{t("marketing.template.pageTitle")}</caption>
-              <thead>
-                <tr className="border-b border-separator text-xs text-muted">
-                  <th className="px-4 py-2 text-start font-medium" scope="col">
-                    {t("marketing.template.name")}
-                  </th>
-                  <th className="px-4 py-2 text-start font-medium" scope="col">
-                    {t("marketing.template.channels")}
-                  </th>
-                  <th className="px-4 py-2 text-start font-medium" scope="col">
-                    {t("marketing.content.languages")}
-                  </th>
-                  <th className="px-4 py-2 text-end font-medium" scope="col">
-                    {t("marketing.common.updated")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {q.data.items.map((tpl) => (
-                  <tr key={tpl.id} className="border-b border-separator last:border-b-0">
-                    <th className="px-4 py-2.5 text-start font-medium" scope="row">
-                      <Link className="text-link" to={`/marketing/templates/${tpl.id}`}>
-                        {tpl.name}
-                      </Link>
-                    </th>
-                    <td className="px-4 py-2.5 text-muted">
-                      {tpl.channels.length
-                        ? channels(tpl.channels)
-                        : t("marketing.template.anyChannel")}
-                    </td>
-                    <td className="px-4 py-2.5 text-muted">
-                      {MARKETING_LOCALES.filter((l) => tpl.content.default[l])
-                        .map((l) => t(`marketing.locale.${l}`))
-                        .join(", ")}
-                    </td>
-                    <td className="px-4 py-2.5 text-end text-muted">
-                      <time dateTime={tpl.updatedAt}>{when(tpl.updatedAt)}</time>
-                      <span className="type-small block">{tpl.updatedByName}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      <ResourceTable
+        ariaLabel={t("marketing.template.pageTitle")}
+        columns={columns}
+        csvFilename="marketing-templates"
+        empty={{
+          title: t("marketing.template.empty"),
+          description: t("marketing.template.emptyHint"),
+          pictogram: "report",
+        }}
+        getRowId={(r) => r.id}
+        initialSort={{ column: "name", direction: "ascending" }}
+        resource={templates}
+        selectable={false}
+        onView={(r) => void navigate(`/marketing/templates/${r.id}`)}
+      />
     </div>
   );
 }

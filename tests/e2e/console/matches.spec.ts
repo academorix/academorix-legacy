@@ -47,7 +47,7 @@ test.beforeEach(async ({ page }) => {
 
 test.describe("matches (owner)", () => {
   test("the nav item opens the matches page, not the fixtures board", async ({ page }) => {
-    await openConsole(page, "/schedule");
+    await openConsole(page, "/schedule/calendar");
     await expect(page.locator('a[href*="view=matches"]')).toHaveCount(0);
     const nav = page.getByRole("complementary", { name: "Console navigation" });
     await nav.getByRole("row", { name: "Matches", exact: true }).click();

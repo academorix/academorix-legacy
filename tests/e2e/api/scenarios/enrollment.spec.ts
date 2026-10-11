@@ -2873,7 +2873,7 @@ test.describe("enrollment", () => {
       "extend to a non-date",
     );
     verdict(
-      await owner.put(`/people/offers/${GHOST("off")}/extend`, { expiresAt: later }),
+      await owner.put(`/people/offers/${GHOST("ofr")}/extend`, { expiresAt: later }),
       "owner",
       [404],
       "extend an unknown offer",
@@ -3105,7 +3105,7 @@ test.describe("enrollment", () => {
       owner.put(`/people/waitlist/${eid}/remove`, { reason: "e2e cleanup" }),
     );
     const o = await owner.post(`/people/waitlist/${eid}/offer`, { reason: "e2e" });
-    const oid = o.ok ? str(rec(o.json).id) : GHOST("off");
+    const oid = o.ok ? str(rec(o.json).id) : GHOST("ofr");
     if (o.ok)
       cleanup.add("withdraw", () =>
         owner.put(`/people/offers/${oid}/withdraw`, { reason: "e2e cleanup" }),
@@ -3367,12 +3367,15 @@ test.describe("enrollment", () => {
     );
 
     // roles: leads.manage runs trials; a coach reads their team's board without the guardian's contact
-    await matrix(as, CRM, "schedule a session", (c) =>
-      c.post("/people/trials/slots", {
+    // Each persona schedules on a team from its own board (a branch manager reaches only their branch).
+    await matrix(as, CRM, "schedule a session", async (c) => {
+      const own = arr(rec((await c.get("/people/trials")).json).teams)[0];
+      return c.post("/people/trials/slots", {
         ...slotBody,
+        teamId: own ? str(own.id) : teamId,
         startsAt: new Date(Date.now() + 5 * 86_400_000).toISOString(),
-      }),
-    );
+      });
+    });
     for (const p of ["finance", "medical", "guardian", "athlete"] as const) {
       verdict(await (await as(p)).get("/people/trials"), p, [403, 404], `trials board as ${p}`);
       verdict(await invite({}, await as(p)), p, [403, 404], `invite as ${p}`);

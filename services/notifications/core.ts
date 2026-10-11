@@ -27,11 +27,13 @@ import { identity, people, tenancy } from "~encore/clients";
 import { envConfig } from "../lib/env-config";
 import { authAs } from "../lib/synthetic-auth";
 import { sha256Hex } from "../lib/token-crypto";
-import { sendEmail, sendPush, sendStub, type SendOutcome } from "./channels";
+import { sendEmail, sendPush, type SendOutcome } from "./channels";
+import { emailSuppressed } from "./suppressions";
 import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
 import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
+import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
   DeliveryRow,
   NotificationRow,
@@ -151,11 +153,9 @@ export async function deliverIntent(
       userId: intent.recipientUserId as never,
       revokedAt: null,
     });
-    const sms = await loadSmsConfig(em);
     const plan = shouldDeliver(intent, prefs, now, {
       pushPermitted: devices > 0,
-      // SMS is available per academy once its provider is verified (spec 048).
-      channelAvailable: { sms: sms?.status === "verified" },
+      channelAvailable: await channelAvailability(em),
       marketingConsent:
         intent.category === "marketing"
           ? await marketingConsentOf(em, intent.recipientUserId)
@@ -216,6 +216,18 @@ export async function deliverIntent(
   });
   if (r.notificationId) await dispatchDue(tenantId, { notificationId: r.notificationId, now });
   return r;
+}
+
+/**
+ * Channel availability for this academy (inside withTenant) — every reader uses this, never the
+ * static `CHANNEL_INFO.available`: SMS once the academy's provider is verified (spec 048),
+ * WhatsApp once Academorix's WhatsApp number is configured in this environment.
+ */
+export async function channelAvailability(
+  em: EntityManager,
+): Promise<{ sms: boolean; whatsapp: boolean }> {
+  const sms = await loadSmsConfig(em);
+  return { sms: sms?.status === "verified", whatsapp: whatsappAvailable() };
 }
 
 // --- dispatch ------------------------------------------------------------------------------------
@@ -518,6 +530,8 @@ async function attempt(
     const c = await emailRecipient(tenantId, dl.recipientUserId, academy);
     if (!c)
       return { status: "bounced", error: "no email address for the recipient in this academy" };
+    const suppressed = await emailSuppressed(em, c.email, n.category);
+    if (suppressed) return { status: "bounced", error: `suppressed: ${suppressed}` };
     const mail = await emailFor(n, academy, c);
     const d = n.data as Record<string, unknown>;
     const unsubscribe = n.category === "marketing" ? str(d.unsubscribeUrl) : null;
@@ -534,10 +548,12 @@ async function attempt(
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
           }
         : undefined,
+      // Resend echoes these on its webhooks (email-webhooks.ts): delivered / opened / bounced.
+      tags: { tenant: tenantId, delivery: dl.id },
     });
   }
-  if (dl.channel === "sms") return attemptSms(em, tenantId, dl, n);
-  if (dl.channel === "whatsapp") return sendStub(dl.channel);
+  if (dl.channel === "sms") return attemptSms(em, tenantId, dl, n.body, dl.id);
+  if (dl.channel === "whatsapp") return attemptWhatsApp(em, tenantId, dl, n.body);
   return { status: "sent", providerRef: n.id };
 }
 
@@ -564,7 +580,8 @@ async function attemptSms(
   em: EntityManager,
   tenantId: string,
   dl: DeliveryE,
-  n: NotificationE,
+  body: string,
+  idempotencyKey: string,
 ): Promise<SendOutcome> {
   const cfg = await loadSmsConfig(em);
   if (!cfg || cfg.status !== "verified")
@@ -583,8 +600,8 @@ async function attemptSms(
       {
         to,
         from: cfg.sender,
-        body: n.body,
-        idempotencyKey: dl.id,
+        body,
+        idempotencyKey,
         statusCallbackUrl: smsCallbackUrl(cfg.provider, tenantId),
       },
       creds,
@@ -600,6 +617,30 @@ async function attemptSms(
     if (e.code === "RECIPIENT_INVALID") return { status: "bounced", error: e.providerCode };
     return { status: "failed", error: e.providerCode };
   }
+}
+
+/** WhatsApp through Academorix's WhatsApp number (whatsapp.ts); facts recorded like SMS. */
+async function attemptWhatsApp(
+  em: EntityManager,
+  tenantId: string,
+  dl: DeliveryE,
+  text: string,
+): Promise<SendOutcome> {
+  const to = await phoneOf(tenantId, dl.recipientUserId);
+  if (!to)
+    return { status: "bounced", error: "no mobile number for the recipient in this academy" };
+  const academy = await academyOf(tenantId);
+  const r = await sendWhatsApp(em, {
+    to,
+    text,
+    academyName: academy.name,
+    locale: academy.defaultLocale,
+    callbackData: callbackDataFor(tenantId, dl.id),
+  });
+  dl.provider = "whatsapp_cloud";
+  dl.accountModel = "managed";
+  dl.toHash = r.toHash;
+  return r.outcome;
 }
 
 async function notifyProviderPaused(
@@ -753,6 +794,19 @@ export async function dispatchDue(
   });
 }
 
+/** A digest as one short text (SMS / WhatsApp): counts per section, titles, the inbox link. */
+export function digestText(
+  academy: string,
+  batch: { count: number; sections: { label: string; items: { title: string }[] }[] },
+): string {
+  const sections = batch.sections
+    .map((s) => `${s.label}: ${s.items.map((i) => i.title).join(", ")}`)
+    .join(" · ");
+  const line = `${academy}: ${batch.count} update${batch.count === 1 ? "" : "s"} — ${sections}`;
+  // Keep a digest to about two SMS segments; the inbox has the rest.
+  return `${line.length > 240 ? `${line.slice(0, 239)}…` : line}\n${APP_URL}/notifications`;
+}
+
 /** Send every digest whose time has come: one message per recipient × channel × send time. */
 export async function sendDigests(tenantId: string, now = new Date()): Promise<number> {
   const orm = await getOrm();
@@ -837,7 +891,26 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
           body: batch.sections.map((s) => `${s.label}: ${s.items.length}`).join(" · "),
           data: { deepLink: "/notifications" },
         });
-      } else out = await sendStub(batch.channel as "sms");
+      } else {
+        // SMS / WhatsApp: one text per recipient × send time through the real provider path.
+        const text = digestText(academy.name, batch);
+        const first = rows[0]!;
+        out =
+          batch.channel === "whatsapp"
+            ? await attemptWhatsApp(em, tenantId, first, text)
+            : await attemptSms(
+                em,
+                tenantId,
+                first,
+                text,
+                `digest:${batch.recipientUserId}:${batch.sendAt}`,
+              );
+        for (const r of rows.slice(1)) {
+          r.provider = first.provider;
+          r.accountModel = first.accountModel;
+          r.toHash = first.toHash;
+        }
+      }
       for (const r of rows) applyOutcome(r, out, now);
       sent++;
     }

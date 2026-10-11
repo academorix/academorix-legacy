@@ -1,3 +1,4 @@
+import { formatBps } from "@/components/dashboard/format";
 import type { ExpenseStatus, FinanceOpsPermission, PayRunStatus } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
 import { CircleCheck, CircleInfo, CircleXmark, Clock, CreditCard } from "@gravity-ui/icons";
@@ -96,8 +97,7 @@ export function useMonthLabel() {
   return useCallback((yyyyMm: string) => monthLabel(yyyyMm, formatLocale), [formatLocale]);
 }
 
-export const percentBps = (bps: number) =>
-  `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
+export const percentBps = formatBps;
 
 /** Save generated text as a file (payroll exports are built locally; no network). */
 export function downloadText(filename: string, content: string, contentType: string) {

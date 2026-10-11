@@ -1,3 +1,4 @@
+import { formatBps } from "@/components/dashboard/format";
 import type { AdminStructure, CapabilityKey, SettingsValues } from "@academorix/api";
 import { BUSINESS_TYPES, sport, type BusinessType } from "@academorix/domain";
 import type { ReactNode } from "react";
@@ -8,8 +9,8 @@ import { workspaceHost } from "@/lib/workspace-host";
 
 import type { SettingsScope } from "./scope";
 import { ApiKeysRows } from "./api-keys-card";
-import { BillingRequest, SubscriptionRows } from "./billing-cards";
-import { StripeConnectRows } from "./connect-card";
+import { BillingRequest, InvoiceRows, SubscriptionRows } from "./billing-cards";
+import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
 import { CustomDomainsBody } from "./domains-card";
 import { DataExportBody, RetentionRows } from "./privacy-cards";
 
@@ -109,7 +110,7 @@ const many = (
   wide: true,
 });
 
-const pct = (bps: number) => `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
+const pct = formatBps;
 const AGE_GROUPS: [string, string][] = [
   "U6",
   "U8",
@@ -184,6 +185,12 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           title: t("console.settings.billing.subscriptionTitle"),
           flush: true,
           render: () => <SubscriptionRows />,
+        },
+        {
+          id: "invoices",
+          title: t("console.settings.billing.invoicesTitle"),
+          flush: true,
+          render: () => <InvoiceRows />,
         },
         {
           id: "requests",
@@ -307,7 +314,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               id: "open",
               label: t("console.settings.specs.seasons.manage"),
               description: t("console.settings.specs.seasons.manageDescription"),
-              to: "/seasons",
+              to: "/academy/seasons",
             },
           ],
         },
@@ -335,6 +342,19 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           helper: t("console.settings.specs.payments.stripeHelper"),
           flush: true,
           render: () => <StripeConnectRows />,
+        },
+        {
+          id: "wallet",
+          title: t("console.settings.connect.walletTitle"),
+          helper: t("console.settings.connect.walletHelper"),
+          flush: true,
+          render: () => <MerchantWalletRows />,
+        },
+        {
+          id: "payouts",
+          title: t("console.settings.connect.payoutsTitle"),
+          flush: true,
+          render: () => <PayoutRows />,
         },
         {
           id: "methods",
@@ -573,7 +593,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
                   b.branch.capacity
                     ? t("console.settings.specs.locations.capacity", { count: b.branch.capacity })
                     : "—",
-                to: `/structure/branches/${b.branch.scopeId}`,
+                to: `/academy/organizations/branches/${b.branch.scopeId}`,
               })),
         },
       ],

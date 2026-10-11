@@ -2,6 +2,7 @@ import { useAnnouncements, useFamily } from "@academorix/api/react";
 import { router } from "expo-router";
 import { ScrollView, useWindowDimensions } from "react-native";
 
+import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
 import { AiCard } from "@/components/ai/ai-card";
 import { AcademyHeader } from "@/components/brand/academy-header";
 import { AnnouncementPreview } from "@/components/family/announcement-preview";
@@ -43,6 +44,7 @@ export default function FamilyHome() {
         return (
           <Screen onRefresh={() => Promise.all([q.refetch(), news.refetch()])}>
             <AcademyHeader title={t("mobile.family.home.hi", { name: me.user.firstName })} />
+            <FirstRunChecklist />
 
             {d.children.length === 0 ? (
               <Empty
@@ -70,7 +72,7 @@ export default function FamilyHome() {
             <TwoColumn
               start={
                 <>
-                  {/* Academorix AI (coming soon) — describes the weekly summary; no answer. */}
+                  {/* Academorix AI — drafts the weekly summary from the family's own children. */}
                   {d.children.length ? (
                     <AiCard
                       topic="family.week"

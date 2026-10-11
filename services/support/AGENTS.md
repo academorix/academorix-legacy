@@ -24,9 +24,9 @@
   or changes bank / card details carries `tags: ["financial"]`.
 - Intercom receives exactly `INTERCOM_ATTRIBUTE_KEYS` (intercom.ts). Adding a key is a privacy
   change: DPO sign-off first. `IntercomIdentitySecret` is set by a human; never read or log it.
-- INTEGRATION(049): `settings-stub.ts` holds the `support.*` definitions and default resolver until
-  the settings framework lands; INTEGRATION(042): the Intercom app id reaches the console through
-  Member Config.
+- `support.*` settings are declared in `settings.ts` (spec 049) and read through
+  `settings-read.ts` (Effective Values for the caller's academy, cached, dropped on
+  `settings-changed`). The console reads the Intercom app id from `GET /support/intercom/identity`.
 
 ## PII
 

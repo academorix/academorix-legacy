@@ -1,3 +1,4 @@
+import { useMySecurity, useRefreshMySecurity } from "@academorix/api/react";
 import {
   isIdentityError,
   passkeyErrorName,
@@ -9,6 +10,7 @@ import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/re
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { useEffect, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router";
 
 import { BackupCodes } from "@/components/auth/backup-codes";
 import { notify } from "@/components/platform/notify";
@@ -27,7 +29,8 @@ import { identity } from "@/lib/identity";
  *   Signed-in devices  every session, sign one out, or every other one (6.8)
  *
  * Everything goes through `@academorix/identity` (Better Auth); changing a factor re-asks for the
- * password. Nothing here is academy data — it follows the account into every academy.
+ * password. Nothing here is academy data — it follows the account into every academy. The banner
+ * on top is the active academy's rule for this member (`GET /identity/me/security`, 7.3).
  */
 
 const KEYS = {
@@ -46,11 +49,55 @@ export function MySecurityPage() {
     >
       <title>{t("auth.security.docTitle")}</title>
       <div className="space-y-6">
+        <BackToSetup />
+        <RequirementBanner />
         <PasskeysCard />
         <TwoFactorCard />
         <SessionsCard />
       </div>
     </PageShell>
+  );
+}
+
+/** Onboarding's security step opens this page with `?return=`; offer the way back. */
+function BackToSetup() {
+  const { t } = useI18n();
+  const [params] = useSearchParams();
+  const to = params.get("return");
+  if (!to || !to.startsWith("/") || to.startsWith("//")) return null;
+  return (
+    <Link className="type-small font-medium text-link" to={to}>
+      {t("auth.security.backToSetup")}
+    </Link>
+  );
+}
+
+function RequirementBanner() {
+  const { t, locale } = useI18n();
+  const s = useMySecurity().data;
+  if (!s || s.requirement !== "required") return null;
+  const enrolled = s.passkeys > 0 || s.totp;
+  const text = enrolled
+    ? t("auth.security.requiredMet")
+    : s.enrolmentDue
+      ? t("auth.security.requiredNow")
+      : t("auth.security.requiredBy", { date: fmtDate(s.graceEndsAt, locale) });
+  return (
+    <div
+      aria-live="polite"
+      className={
+        enrolled
+          ? "flex gap-3 rounded-lg bg-surface-secondary p-4"
+          : "flex gap-3 rounded-lg bg-warning-soft p-4"
+      }
+      role="status"
+    >
+      <ShieldCheck
+        aria-hidden
+        className={enrolled ? "size-5 shrink-0 text-success" : "size-5 shrink-0 text-warning"}
+      />
+      <p className="type-small">{text}</p>
+    </div>
   );
 }
 
@@ -93,6 +140,7 @@ function PasskeysCard() {
   const { t, locale } = useI18n();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: KEYS.passkeys, queryFn: () => identity.listPasskeys() });
+  const refreshStatus = useRefreshMySecurity();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -106,7 +154,7 @@ function PasskeysCard() {
       notify.success(t("auth.security.passkeyAdded"));
       setAdding(false);
       setName("");
-      await qc.invalidateQueries({ queryKey: KEYS.passkeys });
+      await Promise.all([qc.invalidateQueries({ queryKey: KEYS.passkeys }), refreshStatus()]);
     } catch (err) {
       // Say why, with the WebAuthn name (a wrong RP id shows as SecurityError).
       notify.danger(t(`auth.passkey.error.${passkeyErrorName(err)}`));
@@ -120,7 +168,7 @@ function PasskeysCard() {
     try {
       await identity.removePasskey(p.id);
       notify.success(t("auth.security.passkeyRemoved"));
-      await qc.invalidateQueries({ queryKey: KEYS.passkeys });
+      await Promise.all([qc.invalidateQueries({ queryKey: KEYS.passkeys }), refreshStatus()]);
     } catch {
       notify.danger(t("auth.security.error"));
     } finally {
@@ -201,6 +249,8 @@ function TwoFactorCard() {
   const qc = useQueryClient();
   const session = useQuery({ queryKey: KEYS.session, queryFn: () => identity.session() });
   const on = session.data?.twoFactorEnabled === true;
+  const left = useMySecurity().data?.backupCodesRemaining;
+  const refreshStatus = useRefreshMySecurity();
   const [flow, setFlow] = useState<TwoFactorFlow>({ kind: "idle" });
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -239,10 +289,11 @@ function TwoFactorCard() {
         await identity.disableTwoFactor({ password });
         notify.success(t("auth.security.twoFactorOff"));
         reset();
-        await qc.invalidateQueries({ queryKey: KEYS.session });
+        await Promise.all([qc.invalidateQueries({ queryKey: KEYS.session }), refreshStatus()]);
       } else {
         const codes = await identity.regenerateBackupCodes({ password });
         setFlow({ kind: "codes", codes });
+        void refreshStatus();
       }
       setPassword("");
     } catch (err) {
@@ -267,7 +318,7 @@ function TwoFactorCard() {
       notify.success(t("auth.security.twoFactorOn"));
       setFlow({ kind: "codes", codes: flow.codes });
       setCode("");
-      await qc.invalidateQueries({ queryKey: KEYS.session });
+      await Promise.all([qc.invalidateQueries({ queryKey: KEYS.session }), refreshStatus()]);
     } catch {
       setError(t("auth.twoFactor.invalid"));
     } finally {
@@ -283,6 +334,11 @@ function TwoFactorCard() {
             <Chip color={on ? "success" : "default"} size="sm" variant="soft">
               <Chip.Label>{t(on ? "auth.security.on" : "auth.security.off")}</Chip.Label>
             </Chip>
+            {on && left != null ? (
+              <span className="type-small text-muted">
+                {t("auth.security.backupLeft", { count: left })}
+              </span>
+            ) : null}
             {on ? (
               <>
                 <Button

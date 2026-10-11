@@ -1,4 +1,5 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
+import { EMPTY_TOURS, validateToursValue } from "@academorix/domain";
 import { checkAcademySecurityValues } from "@academorix/identity";
 import { defineSettings } from "@academorix/settings";
 
@@ -8,8 +9,7 @@ import { defineSettings } from "@academorix/settings";
  *
  * Security policy (spec 044 Req 5; 049 Req 3.3): the platform floor is the default and the
  * platform scope (operators); an academy may only make each key stricter. Identity reads the
- * Effective Values through `services/lib/settings-client.ts`; until 044 lands, Better Auth's
- * constants still apply (INTEGRATION(044): the read path is 044's).
+ * Effective Values through `services/lib/settings-client.ts` (`./security-settings.ts`).
  *
  * Appearance keys owned here: digits and the user's language. Mode, preset and text size are
  * spec 043's (`appearance.mode`, `appearance.preset`, `appearance.textSize`) and are declared
@@ -285,6 +285,66 @@ export default defineSettings("identity", {
     page: "appearance",
     group: "formats",
     order: 3,
+    surfaces: ["console", "mobile"],
+  },
+  /**
+   * The member's product-analytics choice in the app (TASKLIST S.47): kept per person so it
+   * follows them to every device. The app's consent sheet and this key stay in step
+   * (`apps/mobile/lib/preferences-sync.tsx`); before sign-in only the device's choice applies.
+   * The history of the key is the consent record (who, when, before → after).
+   */
+  "privacy.analytics": {
+    type: "enum",
+    default: "unset",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.privacy.analytics",
+      description: "setting.privacy.analytics.description",
+    },
+    keywords: ["analytics", "consent", "privacy", "tracking"],
+    page: "privacy",
+    group: "analytics",
+    order: 1,
+    ui: {
+      options: [
+        { id: "unset", i18n: "setting.option.analytics.unset" },
+        { id: "granted", i18n: "setting.option.analytics.granted" },
+        { id: "denied", i18n: "setting.option.analytics.denied" },
+      ],
+    },
+    surfaces: ["mobile"],
+  },
+  "tours.autoplay": {
+    type: "boolean",
+    default: true,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.tours.autoplay",
+      description: "setting.tours.autoplay.description",
+    },
+    keywords: ["tour", "walkthrough", "onboarding", "intro"],
+    page: "appearance",
+    group: "tours",
+    order: 1,
+    surfaces: ["console", "mobile"],
+  },
+  // Spec 053: which stories this person has seen — coded ids only, written by the player.
+  "tours.seen": {
+    type: "json",
+    default: EMPTY_TOURS,
+    scopes: ["user"],
+    permission: {},
+    validate: validateToursValue,
+    sensitivity: "public",
+    i18n: { label: "setting.tours.seen" },
+    page: "appearance",
+    group: "tours",
+    order: 2,
+    ui: { customPage: "tours" },
     surfaces: ["console", "mobile"],
   },
 });

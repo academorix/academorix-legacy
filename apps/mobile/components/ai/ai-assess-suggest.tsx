@@ -1,0 +1,113 @@
+import type { AttributeSuggestion } from "@academorix/api";
+import * as Haptics from "expo-haptics";
+import { Button, TextArea, TextField } from "heroui-native";
+import { Check, Sparkles } from "lucide-react-native";
+import { useCallback, useState } from "react";
+import { Text, View } from "react-native";
+
+import { Icon } from "@/components/ui/icon";
+import { useI18n } from "@/lib/i18n";
+
+import { AiResult } from "./ai-result";
+import { useAssistant } from "./assistant";
+import { useAiRun } from "./use-ai-run";
+
+/**
+ * Academorix AI inside the assessment sheet (a native modal, so it runs in place): the coach
+ * types what they saw, the engine suggests attribute values (validated against the sport's
+ * attribute set on the server), and each suggestion is applied to the editor only when the
+ * coach taps it. Nothing is saved until the coach saves the assessment.
+ */
+export function AiAssessSuggest({
+  athleteId,
+  enrollmentId,
+  onApply,
+}: {
+  athleteId: string;
+  enrollmentId: string;
+  onApply: (s: AttributeSuggestion) => void;
+}) {
+  const { t } = useI18n();
+  const { available } = useAssistant();
+  const [note, setNote] = useState("");
+  const [suggestions, setSuggestions] = useState<readonly AttributeSuggestion[]>([]);
+  const [applied, setApplied] = useState<ReadonlySet<string>>(new Set());
+  const ai = useAiRun(
+    useCallback((r: { suggestions: readonly AttributeSuggestion[] }) => {
+      setSuggestions(r.suggestions);
+      setApplied(new Set());
+    }, []),
+  );
+  if (!available) return null;
+  return (
+    <View className="gap-3 rounded-md border border-border bg-surface px-4 py-3">
+      <View className="flex-row items-center gap-2">
+        <Icon as={Sparkles} size={16} color="muted" />
+        <Text className="flex-1 font-body-semibold text-base text-foreground">
+          {t("mobile.coach.assess.suggestTitle")}
+        </Text>
+      </View>
+      <Text className="font-body text-sm text-muted">{t("mobile.coach.assess.suggestBody")}</Text>
+      <TextField>
+        <TextArea
+          value={note}
+          onChangeText={setNote}
+          placeholder={t("mobile.coach.assess.suggestPlaceholder")}
+          accessibilityLabel={t("mobile.coach.assess.suggestNoteLabel")}
+          numberOfLines={3}
+          className="font-body"
+        />
+      </TextField>
+      <Button
+        size="sm"
+        variant="secondary"
+        className="self-start"
+        isDisabled={ai.state.status === "running"}
+        accessibilityLabel={t("mobile.coach.assess.suggestRun")}
+        onPress={() =>
+          ai.start({
+            capability: "coach.assessment-wording",
+            subjectId: athleteId,
+            enrollmentId,
+            text: note.trim() || null,
+          })
+        }
+      >
+        <Button.Label className="font-body-semibold">
+          {t("mobile.coach.assess.suggestRun")}
+        </Button.Label>
+      </Button>
+      <AiResult state={ai.state} onRetry={ai.retry} />
+      {ai.state.status === "done" && suggestions.length ? (
+        <View className="gap-2">
+          {suggestions.map((s) => {
+            const done = applied.has(s.key);
+            return (
+              <Button
+                key={s.key}
+                size="sm"
+                variant={done ? "tertiary" : "secondary"}
+                className="self-start"
+                accessibilityLabel={t("mobile.coach.assess.applyLabel", {
+                  attribute: s.label,
+                  value: String(s.value),
+                })}
+                accessibilityState={{ selected: done }}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  onApply(s);
+                  setApplied((prev) => new Set(prev).add(s.key));
+                }}
+              >
+                {done ? <Icon as={Check} size={14} /> : null}
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.coach.assess.apply", { attribute: s.label, value: String(s.value) })}
+                </Button.Label>
+              </Button>
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
+}

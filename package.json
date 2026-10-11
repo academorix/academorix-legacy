@@ -16,6 +16,7 @@
     "verify:affected": "turbo run lint format:check typecheck test build --affected",
     "boundaries": "turbo boundaries",
     "budget:console": "node ci/scripts/console-bundle-budget.mjs",
+    "ci:local": "node tools/ci/ci-local.mjs",
     "changeset": "changeset",
     "version-packages": "changeset version",
     "prepare": "lefthook install || true",

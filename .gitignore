@@ -63,3 +63,6 @@ secrets.json
 # Agent worktrees and local tooling output (also keeps them out of EAS uploads)
 .claude/worktrees/
 .playwright-mcp/
+
+# Lighthouse CI run output (lhci autorun)
+.lighthouseci/

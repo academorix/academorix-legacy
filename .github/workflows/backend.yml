@@ -72,9 +72,13 @@ jobs:
         working-directory: services
         # Unlink the app for the run: a linked app makes `encore test` fetch its secrets from
         # Encore Cloud (CI is not logged in). Tests need zero secrets.
+        # The seed-coverage suite runs on its own afterwards: it wipes every app table
+        # (runDemoSeed reset) and reloads the demo world, which races any test running beside it
+        # in the same test databases (dev-seed, care flows) when it shares the run.
         run: |
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
-          SEED_COVERAGE=1 encore test
+          encore test
+          SEED_COVERAGE=1 encore test lib/seed/coverage.test.ts
 
   deploy:
     name: deploy staging (Encore, skip_tests)

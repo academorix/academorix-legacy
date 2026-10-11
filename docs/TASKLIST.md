@@ -17,6 +17,8 @@ code. Update the status in place; add the PR number when something lands.
 
 ## Launch line — must be done before production
 
+Owner steps for every `Y` row: **`docs/OWNER-ACTIONS.md`** (2026-10-11).
+
 Owner decision 2026-10-10: Academorix ships with **no** shims, stubs, placeholders, TODOs,
 "coming soon", fake controls, fixtures in production paths or "future" notes. Production opens
 only when every row below is `[x]` **and** every P0/P1 row in §9 is `[x]`. The detail stays in
@@ -37,21 +39,21 @@ the section each row points to; this table is the gate.
 | L.9 | Staging smoke + e2e journeys green, EN + AR, desktop + phone (register→pay, RSVP→attendance, pickup, refund, transfer, payroll, booking, announcement) (BL 1.4) | P0 | C | [ ] |
 | L.10 | Pricing copy = 15-day trial + AED 249 / 449 / 799 / 2,500+: no pricing TODO left in `apps/web` (done 2026-10-04); left: the live Sanity pricing docs match after L.16 | P0 | C | [~] |
 | L.11 | Every §9 stub row at P0 / P1 closed (implemented on a real backend, never hidden) — incl. the 25 modules that are `pilot: false` and show "Coming soon" in production (S.1) | P0 | C | [ ] |
-| L.12 | Virus scanning: provider chosen (Y) and `scan()` in `services/files/api.ts:312` calls it; infected files quarantined (3.5, BL 1.11, S.62) | P0 | Y decide → C | [~] code done, `feat/files-malware-scan` (ADR 0002: GuardDuty Malware Protection for S3); owner: enable GuardDuty on `care-files`, set `FilesScanWebhookSecret`, add the EventBridge rule (`services/files/README.md`) |
+| L.12 | Virus scanning: provider chosen (GuardDuty S3, §8.3; owner steps `OWNER-ACTIONS.md` §5) and `scan()` in `services/files/api.ts:312` calls it; infected files quarantined (3.5, BL 1.11, S.62) | P0 | Y decide → C | [ ] |
 
 ### Owner's (you, or a third party)
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
 | L.13 | Backups + PITR on the prod database, one restore tested on staging (BL 1.1) | P0 | Y + C | [ ] |
-| L.14 | Backend redeploy after the repo move: relink the Encore app (`academorix-xt52`) to `figentra/academorix`, then redeploy staging + prod from figentra main | P0 | Y relink → C deploy | [ ] |
-| L.15 | Rotate the App Store Connect key `5N7FA2XD53`; point EAS at the new key (1.5) | P0 | Y | [ ] |
-| L.16 | Sanity imports in order (BL 5.1) + revoke the two old Sanity tokens (BL 5.2) | P0 | Y + C | [ ] |
-| L.17 | Store builds + submissions: Android `.aab` to Play Internal → production (M.1), iOS build → 1.0.0 → Add for Review (M.2) | P0 | Y | [ ] |
-| L.18 | Play Console forms: review sign-in details, Target audience + Families policy, Data safety (M.3) | P0 | Y → C | [ ] |
-| L.19 | Legal review of terms / privacy / cookies / DPA by a UAE lawyer, or pilot on "Pending legal review" drafts + signed pilot agreement (BL 1.9, W.2) | P0 | Y + 3rd | [ ] |
-| L.20 | Production provider secrets set by a human (Stripe, Google, Microsoft, Apple, Footbar, Resend prod, Twilio / Unifonic, Intercom) (BL 1.13) + `SECRETS-NEEDED.txt` drift fixed (BL 1.14, C) | P0 | Y (+ C) | [ ] |
-| L.21 | GitHub billing on the `figentra` org (Actions minutes / payment method) so CI and the release jobs run | P0 | Y | [ ] |
+| L.14 | (`OWNER-ACTIONS.md` §2) Backend redeploy after the repo move: relink the Encore app (`academorix-xt52`) to `figentra/academorix`, then redeploy staging + prod from figentra main | P0 | Y relink → C deploy | [ ] |
+| L.15 | (`OWNER-ACTIONS.md` §6 — rotate the Apple sign-in secret with it) Rotate the App Store Connect key `5N7FA2XD53`; point EAS at the new key (1.5) | P0 | Y | [ ] |
+| L.16 | (`OWNER-ACTIONS.md` §12) Sanity imports in order (BL 5.1) + revoke the two old Sanity tokens (BL 5.2) | P0 | Y + C | [ ] |
+| L.17 | (`OWNER-ACTIONS.md` §7) Store builds + submissions: Android `.aab` to Play Internal → production (M.1), iOS build → 1.0.0 → Add for Review (M.2) | P0 | Y | [ ] |
+| L.18 | (`OWNER-ACTIONS.md` §7, answers drafted) Play Console forms: review sign-in details, Target audience + Families policy, Data safety (M.3) | P0 | Y → C | [ ] |
+| L.19 | (`OWNER-ACTIONS.md` §8: placeholder list + hosting-region mismatch) Legal review of terms / privacy / cookies / DPA by a UAE lawyer, or pilot on "Pending legal review" drafts + signed pilot agreement (BL 1.9, W.2) | P0 | Y + 3rd | [ ] |
+| L.20 | (`OWNER-ACTIONS.md` §3–4, §9–10: redirect URIs, secret names) Production provider secrets set by a human (Stripe, Google, Microsoft, Apple, Footbar, Resend prod, Twilio / Unifonic, Intercom) (BL 1.13) + `SECRETS-NEEDED.txt` drift fixed (BL 1.14, C) | P0 | Y (+ C) | [ ] |
+| L.21 | (`OWNER-ACTIONS.md` §1 — every Actions job refused for failed payment, 2026-10-10) GitHub billing on the `figentra` org (Actions minutes / payment method) so CI and the release jobs run | P0 | Y | [ ] |
 
 ### P1 before public launch
 
@@ -59,7 +61,7 @@ the section each row points to; this table is the gate.
 |---|---|---|---|---|
 | L.22 | Family invite flow: quick-add + `guardian_links.status` + `family_invites` (4.2); `/join/:token`, OTP, accept, "This isn't me" (4.3) | P1 | C | [ ] |
 | L.23 | Staff invites end to end: client contract, console UI (replaces the Users & access `ComingSoonCard`), acceptance (BL 2.4, S.9) | P1 | C | [ ] |
-| L.24 | FCM V1 key (Android push) (M.8) | P1 | Y | [ ] |
+| L.24 | FCM V1 key (Android push) (M.8; `OWNER-ACTIONS.md` §6) | P1 | Y | [ ] |
 | L.25 | Families-policy SDK check (PostHog, Sentry) for the under-13 audience (M.7) | P1 | C | [ ] |
 | L.26 | Cash payment: console says receipt no. optional, API rejects empty (BL 2.25) | P1 | C | [ ] |
 | L.27 | Stale backend tests green in CI (B.1) | P1 | C | [~] |
@@ -69,9 +71,9 @@ the section each row points to; this table is the gate.
 | L.31 | Arabic store screenshots re-captured (BL 4.6, M.6) | P1 | C | [ ] |
 | L.32 | Maestro flows green against staging (BL 4.11) | P1 | C | [ ] |
 | L.33 | Device QA: personas, VoiceOver, dynamic type, Arabic / RTL, biometric re-auth (BL 4.12) | P1 | Y + C | [ ] |
-| L.34 | Child-data DPIA, PDPL review, sub-processors, DPA (BL 7.1) | P1 | Y + DPO | [ ] |
+| L.34 | Child-data DPIA, PDPL review, sub-processors, DPA (BL 7.1; `OWNER-ACTIONS.md` §8) | P1 | Y + DPO | [ ] |
 | L.35 | Guardian consent for photos of minors (BL 7.8) | P1 | Y | [ ] |
-| L.36 | Data residency decision (BL 7.3, 6.1); unblocks Global ID (`person-registry` off in `DEFAULT_HTTP_SERVICES`, S.5, X.34) | P1 | Y | [ ] |
+| L.36 | Data residency decision (BL 7.3, 6.1) — decided §8.5 (EU pilot, me-central-1 before KSA / GA); unblocks Global ID (`person-registry` off in `DEFAULT_HTTP_SERVICES`, S.5, X.34) | P1 | Y | [ ] |
 | L.37 | Security enrolment screens (passkey, TOTP, backup codes) on mobile + console; `/identity/me/security` + factor requirement (BL 2.5, 4.1; replaces the onboarding "coming soon" cards, S.25, S.42) | P1 | C | [ ] |
 | L.38 | Sample-data engine real (onboarding "load sample data" creates zero rows today) (BL 2.1, S.66) | P1 | C | [ ] |
 | L.39 | Stripe Connect beyond the skeleton + Academorix Pay (BL 2.2, X.55) and Academorix subscription billing or a documented manual process (BL 2.3, S.10) | P1 | C + Y | [ ] |
@@ -131,7 +133,7 @@ the section each row points to; this table is the gate.
 | 3.2 | Settings framework page bodies ("Manage seasons", "Registration defaults", …) still English in AR/RU | P1 | C | [ ] |
 | 3.3 | **File uploads everywhere:** `useFileUpload` + `<FileDropzone>` (HeroUI Pro drop-zone) built in `.claude/worktrees/uploads` (uncommitted); wire 19 surfaces (registration documents step, Documents & Media, branding logos, academy logo, staff photos/credentials, athlete/pickup photos, incidents, medical, expense receipts, message attachments, marketing images, facilities, competition, Studio, imports, support, refund evidence) | P1 | C | [~] wave 1 done #8 (5 surfaces + staff photo); the remaining surfaces stay open (see X.28, X.66) |
 | 3.4 | Public assets: academy logo is shown before sign-in and in emails, but the files service is private-only → decide public "brand-assets" purpose/bucket | P1 | Y decide → C | [ ] |
-| 3.5 | Virus scanner is a placeholder (every file "clean") — pick a provider | P0 | Y decide → C | [~] code done, `feat/files-malware-scan` (ADR 0002: GuardDuty Malware Protection for S3); owner: enable GuardDuty on `care-files`, set `FilesScanWebhookSecret`, add the EventBridge rule (`services/files/README.md`) |
+| 3.5 | Virus scanner is a placeholder (every file "clean") — pick a provider | P0 | Y decide → C | [ ] (BL 1.11) |
 | 3.6 | **Subdomains:** pick `elite.console.academorix.com` (rec., needs Cloudflare Advanced Certificate ~$10/mo) vs `elite.academorix.com` vs `.app`; then switch `workspace-host.ts`, wildcard DNS + Worker route, sign-in page uses the bootstrap `academy` branding (server already returns it) | P1 | Y decide → C | [ ] (BL 3.14) |
 | 3.7 | Dynamic branding: verify end to end on staging (change Elite colour → console, app, emails) | P2 | C | [ ] |
 | 3.8 | Field-level info popovers on every critical field (template exists from #59; list the fields, then GLM fills content) | P2 | C → G | [ ] |
@@ -396,12 +398,28 @@ Route · permissions · loading/empty/error · responsive · a11y · theme + dar
 
 ## 8. Owner decisions (blocking)
 
-1. Subdomain host (3.6) · 2. Public brand-asset storage (3.4) · 3. Virus-scan provider (3.5)
-4. Invite-flow defaults (4.7) · 5. Production region / data residency (BL 6.1, 7.3)
-6. Brand override depth (043 Q1) · 7. Collaboration phasing (047 Q1) · 8. Marketing managed vs BYO (048)
-9. Max session lifetime, protected 2FA roles + grace (044) · 10. Founding offer expiry + referral reward
-11. Help-centre host · 12. Maps provider · 13. AI inference location / spend cap (when scheduled)
-14. **AI entry points** (S.36, S.39, S.55, S.91): 11 mobile + console "Coming soon" AI surfaces ship today — build the engine before launch (BL 2.22, DPO review) or launch without them (the no-stub rule allows no third option)
+Owner instruction 2026-10-11: "apply all recommendations". Steps for everything only the owner can
+do (accounts, keys, billing, counsel) are in **`docs/OWNER-ACTIONS.md`**; its §16 holds the full
+wording of each decision.
+
+| # | Decision | Status |
+|---|---|---|
+| 1 | Subdomain host (3.6): `<slug>.console.academorix.com` + Advanced Certificate | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 2 | Public brand assets (3.4): separate public `brand-assets` bucket, logos / brand images only | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 3 | Virus scan (3.5): GuardDuty Malware Protection for S3 via scan-staging buckets, eu-west-1 (OWNER-ACTIONS §5; `care-files` is Encore-managed, so not attachable directly) | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 4 | Invite defaults (4.7): 7-day token, email + WhatsApp, DOB check on by default, co-guardian needs staff approval, own login from 13 | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 5 | Residency (BL 6.1, 7.3): pilot on Encore Cloud EU (Ireland), disclosed truthfully; move to own-AWS me-central-1 before first KSA customer / GA; registry off until then | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 6 | Brand override depth (043 Q1): academy-level logo, colours (contrast-checked), curated fonts, email header; no custom CSS, no per-branch | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 7 | Collaboration phasing (047 Q1): phase 1 presence + Live Boards; comments / mentions phase 2 | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 8 | Marketing (048): managed by default with prepaid credits, BYO SMS optional, one shared WABA at launch | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 9 | Sessions + 2FA (044): 30-day max; 2FA for owner, admin, finance, medical, DSL, operators; 14-day grace | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 10 | Founding offer ends 2026-12-31 or at 10 academies; referral = 1 month free both sides | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 11 | Help centre at `academorix.com/help` (landing Worker) | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 12 | Maps: native maps on mobile, MapLibre + MapTiler in the console | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 13 | AI inference: Bedrock eu-west-1 (EU profiles); per-academy hard cap, USD 500/month platform budget in pilot | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 14 | **AI entry points** (S.36, S.39, S.55, S.91): **implement all** — build the AI engine before launch (wave B lane `ai-engine`, BL 2.22, DPO review) | [x] decided by owner 2026-10-11 ("implement all") |
+| 15 | Household balance: every linked guardian sees the child's invoices + balance; only the payer pays / sees payment methods; custody-restricted guardians see no money | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
+| 16 | Academorix subscription billing (BL 2.3, S.10): Stripe Billing on the platform account, AED plan prices, 15-day trial | [x] recommended — accepted by owner 2026-10-11 ('apply all recommendations') |
 
 ---
 
@@ -501,7 +519,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 
 | # | Where | What is fake / missing | Done means | P | Owner | Status |
 |---|---|---|---|---|---|---|
-| S.62 | files — `services/files/api.ts:312-321` (`scan()`), `events.ts:5`, `encore.service.ts:10` | every upload (incl. safeguarding + medical) marked `clean` unscanned | real provider; `infected` quarantined + removed (3.5, BL 1.11, L.12) | P0 | Y decide → C | [~] code done, `feat/files-malware-scan` (ADR 0002: GuardDuty Malware Protection for S3); owner: enable GuardDuty on `care-files`, set `FilesScanWebhookSecret`, add the EventBridge rule (`services/files/README.md`) |
+| S.62 | files — `services/files/api.ts:312-321` (`scan()`), `events.ts:5`, `encore.service.ts:10` | every upload (incl. safeguarding + medical) marked `clean` unscanned | real provider; `infected` quarantined + removed (3.5, BL 1.11, L.12) | P0 | Y decide → C | [ ] |
 | S.63 | identity — `security-settings.ts:28-33` | `academySecurityValues()` returns an empty Map: academy password minimum + session lifetime ignored | batch `effectiveValues` read of `security.*` via `lib/settings-client.ts` | P0 | C | [ ] |
 | S.64 | identity — `account-erase-job.ts:28-51` | cron re-erases every past deletion and republishes `accountErased` forever; phone not cleared; not one transaction | `erased_at` filter, one transaction, phone cleared | P0 | C | [ ] |
 | S.65 | identity / `lib/env-config.ts:72-119` | prod Google + Microsoft sign-in ids, Google / Microsoft calendar ids, Footbar prod id, Stripe `pk_live_` empty → "not configured" in production; Apple sign-in secret expires 2027-04-01 | values set by a human (L.20); calendar a reminder for the Apple secret | P0 | Y | [ ] |
@@ -575,16 +593,16 @@ Owner: C unless noted. Everything ships working end to end — no stubs or "comi
 
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
-| X.25 | People 360 shell shared by athlete / guardian / staff / coach (cover, avatar, name, status, •••, ID · role · org, tabs, footer) | P0 | C | [~] ux-wave-a `people` |
-| X.26 | Athlete 360: wider, photo + cover, Global ID, team, age / category, guardians, documents, consents, enrollment, transfers (normal-width drawer), goals, billing with KPIs, attendance, performance, player card with photo, ••• with icons | P0 | C | [~] ux-wave-a `people` |
-| X.27 | Guardians: relationship badges (Mother / Father / Primary / Emergency), stacked edit, wider grouped edit form, "All invoices" → Finance filtered by payer, better "Link a guardian", Cancel returns to the guardian drawer | P1 | C | [~] ux-wave-a `people` |
-| X.28 | Documents: view (PDF), edit, replace (status becomes valid again), archive, delete where authorised, expiry, drop zone, metadata with info (type combobox, name, number, issued, expiry) | P0 | C | [~] ux-wave-a `people` |
-| X.29 | Staff 360: documents, certificates, experience, CV, passport, visa, expiries, own expenses, payroll, salary, insurance, flights, annual benefits, compensation, timeline | P1 | C | [~] ux-wave-a `staff-coach` |
-| X.30 | Coach 360: teams, matches, schedule, sessions, KPIs, performance, achievements, milestones, attendance, player outcomes, career timeline, certifications | P1 | C | [~] ux-wave-a `staff-coach` |
-| X.31 | Team selectors with team avatar / logo, sport, age group (one TeamPicker) | P2 | C | [~] ux-wave-a `staff-coach` |
-| X.32 | History = HeroUI Pro Timeline everywhere | P1 | C | [~] ux-wave-a `people` |
-| X.33 | Collaboration capability: Activity (timeline + comments, mentions, replies, attachments, reactions, edit / delete / resolve / pin) on every relevant entity (D10) | P1 | C | [~] ux-wave-a `global-id-activity` |
-| X.34 | Global ID day one: display id per entity type, Copy ID everywhere, in URLs / search / ⌘K / audit / import-export / QR (signed token) (D8); Global ID link end to end | P0 | C | [~] ux-wave-a `global-id-activity` |
+| X.25 | People 360 shell shared by athlete / guardian / staff / coach (cover, avatar, name, status, •••, ID · role · org, tabs, footer) | P0 | C | [ ] |
+| X.26 | Athlete 360: wider, photo + cover, Global ID, team, age / category, guardians, documents, consents, enrollment, transfers (normal-width drawer), goals, billing with KPIs, attendance, performance, player card with photo, ••• with icons | P0 | C | [ ] |
+| X.27 | Guardians: relationship badges (Mother / Father / Primary / Emergency), stacked edit, wider grouped edit form, "All invoices" → Finance filtered by payer, better "Link a guardian", Cancel returns to the guardian drawer | P1 | C | [ ] |
+| X.28 | Documents: view (PDF), edit, replace (status becomes valid again), archive, delete where authorised, expiry, drop zone, metadata with info (type combobox, name, number, issued, expiry) | P0 | C | [ ] |
+| X.29 | Staff 360: documents, certificates, experience, CV, passport, visa, expiries, own expenses, payroll, salary, insurance, flights, annual benefits, compensation, timeline | P1 | C | [x] |
+| X.30 | Coach 360: teams, matches, schedule, sessions, KPIs, performance, achievements, milestones, attendance, player outcomes, career timeline, certifications | P1 | C | [x] |
+| X.31 | Team selectors with team avatar / logo, sport, age group (one TeamPicker) | P2 | C | [x] |
+| X.32 | History = HeroUI Pro Timeline everywhere | P1 | C | [ ] |
+| X.33 | Collaboration capability: Activity (timeline + comments, mentions, replies, attachments, reactions, edit / delete / resolve / pin) on every relevant entity (D10) | P1 | C | [ ] |
+| X.34 | Global ID day one: display id per entity type, Copy ID everywhere, in URLs / search / ⌘K / audit / import-export / QR (signed token) (D8); Global ID link end to end | P0 | C | [ ] |
 
 ### 10C. Academy structure
 

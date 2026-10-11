@@ -1,6 +1,9 @@
 {
   "ci": {
     "collect": {
+      "startServerCommand": "pnpm exec next start -p 4100",
+      "startServerReadyPattern": "Ready",
+      "startServerReadyTimeout": 60000,
       "url": ["http://localhost:4100/"],
       "numberOfRuns": 3
     },

@@ -12,6 +12,9 @@ import type { HttpRoutes, RouteContext } from "./routes";
  *   commerceSettings / update GET | PATCH /commerce/admin/settings
  *   invoicingSettings        GET  /commerce/admin/invoicing (entities from tenancy, ZATCA here)
  *   updateZatcaProfile       PUT  /commerce/admin/zatca/profiles/:entityId, then the view again
+ *   onboardZatca             POST /commerce/admin/zatca/onboarding/:entityId (OTP → CSID; the view)
+ *   zatcaSubmissions         GET  /commerce/admin/zatca/submissions (clearance / reporting queue)
+ *   zatcaSandboxCheck        POST /commerce/admin/zatca/sandbox/:entityId (non-prod only)
  *   approvals / decide       GET  /front-desk/approvals · POST /front-desk/approvals/decide
  *   ownerSnapshot            GET  /reports/snapshot
  *   updateAttributes         POST /development/cards/:enrollmentId/assessments (development is
@@ -108,6 +111,25 @@ export const OPS2_ROUTES: HttpRoutes = {
       });
       return wire(c.enc.commerce.invoicingSettings());
     },
+  },
+  onboardZatca: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/zatca/onboarding/:entityId",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.onboardZatca(i.entityId, { idempotencyKey: i.idempotencyKey, otp: i.otp }),
+      ),
+  },
+  zatcaSubmissions: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/zatca/submissions",
+    impl: (c) => async (q) =>
+      (await c.enc.commerce.zatcaSubmissions(q?.status ? { status: q.status } : {})).submissions,
+  },
+  zatcaSandboxCheck: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/zatca/sandbox/:entityId",
+    impl: (c) => (i) => c.enc.commerce.zatcaSandboxCheck(i.entityId),
   },
 
   // --- approvals inbox + the owner's snapshot ------------------------------------------------

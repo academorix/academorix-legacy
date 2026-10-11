@@ -291,3 +291,17 @@ export const useCreatePaymentPlan = () => useCommerceWrite("createPaymentPlan");
 export const useCancelPaymentPlans = () => useCommerceWrite("cancelPaymentPlans");
 export const useUpdateCommerceSettings = () => useCommerceWrite("updateCommerceSettings");
 export const useUpdateZatcaProfile = () => useCommerceWrite("updateZatcaProfile");
+/** ZATCA Phase 2: onboard an entity with the OTP the owner generated in the Fatoora portal. */
+export const useOnboardZatca = () => useCommerceWrite("onboardZatca");
+export const useZatcaSubmissions = (status?: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...commerceKeys.invoicing, "zatca-submissions", status ?? "all"],
+    queryFn: () => api.zatcaSubmissions(status ? { status } : undefined),
+  });
+};
+/** Non-production only: report a signed sample to the Fatoora sandbox. */
+export const useZatcaSandboxCheck = () => {
+  const api = useApi();
+  return useMutation({ mutationFn: (i: { entityId: string }) => api.zatcaSandboxCheck(i) });
+};

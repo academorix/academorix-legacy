@@ -37,6 +37,7 @@ export {
   type Attention,
   type Eligibility,
   type Lifecycle,
+  type StatusDimension,
   type StatusTone,
 } from "./status";
 export { EmptyState } from "./empty-state";

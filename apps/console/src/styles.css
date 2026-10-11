@@ -438,6 +438,92 @@ body {
   border-end-end-radius: min(32px, var(--radius-2xl));
 }
 
+/*
+ * Surface hierarchy (spec 056 §9), set once for the whole console. The theme gives background →
+ * surface (card) → surface-secondary → surface-tertiary and overlay (elevated), plus border and
+ * separator; hover and selected are derived from them here so tables, lists and menus share one
+ * pair. packages/theming/test/status-contrast.test.ts gates text contrast on both.
+ */
+:root {
+  --surface-hover: color-mix(in oklab, var(--foreground) 6%, var(--surface));
+  --surface-selected: color-mix(in oklab, var(--accent) 28%, var(--surface));
+}
+.dark {
+  --surface-hover: color-mix(in oklab, var(--foreground) 9%, var(--surface));
+  --surface-selected: color-mix(in oklab, var(--accent) 24%, var(--surface));
+}
+@theme inline {
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-selected: var(--surface-selected);
+}
+/* HeroUI paints hover at 50% default and selected at 10% surface — selection was invisible. */
+.table-root--secondary .table__row {
+  @media (hover: hover) {
+    &:hover .table__cell,
+    &[data-hovered="true"] .table__cell {
+      background-color: var(--surface-hover);
+    }
+  }
+  &[data-selected="true"] .table__cell {
+    background-color: var(--surface-selected);
+  }
+}
+
+/*
+ * Toasts (spec 056 §9): HeroUI colours only the title and icon per variant on a plain surface,
+ * so a warning read as a neutral card. Each variant now tints the card with its soft pair and
+ * carries a start-edge bar; the close button is always reachable (touch has no hover).
+ */
+.toast {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  gap: 0.5rem;
+}
+.toast--accent {
+  --toast-tone: var(--accent);
+  --toast-soft: var(--accent-soft);
+  --toast-soft-fg: var(--accent-soft-foreground);
+}
+.toast--success {
+  --toast-tone: var(--success);
+  --toast-soft: var(--success-soft);
+  --toast-soft-fg: var(--success-soft-foreground);
+}
+.toast--warning {
+  --toast-tone: var(--warning);
+  --toast-soft: var(--warning-soft);
+  --toast-soft-fg: var(--warning-soft-foreground);
+}
+.toast--danger {
+  --toast-tone: var(--danger);
+  --toast-soft: var(--danger-soft);
+  --toast-soft-fg: var(--danger-soft-foreground);
+}
+.toast--accent,
+.toast--success,
+.toast--warning,
+.toast--danger {
+  background-color: var(--toast-soft);
+  border-color: var(--toast-tone);
+  border-inline-start-width: 4px;
+}
+.toast--accent .toast__description,
+.toast--success .toast__description,
+.toast--warning .toast__description,
+.toast--danger .toast__description {
+  color: var(--toast-soft-fg);
+}
+@media (hover: none) {
+  .toast[data-frontmost="true"] .toast__close-button {
+    pointer-events: auto;
+    opacity: 1;
+  }
+}
+.toast__close-button:focus-visible {
+  pointer-events: auto;
+  opacity: 1;
+}
+
 /* Loading fallbacks appear only after 300ms, so a fast chunk or session load never flashes. */
 @keyframes loading-delayed-in {
   from {

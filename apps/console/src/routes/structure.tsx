@@ -22,10 +22,11 @@ import {
   type BranchFlowValues,
 } from "@/components/dashboard/flows";
 import { HistoryTab } from "@/components/dashboard/audit";
-import { LEVEL_LABEL } from "@/components/dashboard/labels";
+import { LEVEL_KEY } from "@/components/dashboard/labels";
 import { SportTag } from "@/components/dashboard/programme";
 import { useStructure, type BranchRecord } from "@/components/dashboard/refine";
 import { ErrorNote, EmptyNote, DetailSkeleton } from "@/components/dashboard/ui";
+import { formatBps } from "@/components/dashboard/format";
 import { SummaryTable } from "@/components/platform/summary-table";
 
 /*
@@ -36,7 +37,7 @@ import { SummaryTable } from "@/components/platform/summary-table";
  *   branches/:id/edit   RouteDrawer md — nested over the detail drawer
  */
 
-const bps = (n: number) => `${(n / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
+const bps = formatBps;
 
 const toVariables = (v: BranchFlowValues) => ({
   organizationScopeId: v.organizationScopeId as Id<"scope">,
@@ -53,23 +54,28 @@ const toVariables = (v: BranchFlowValues) => ({
 });
 
 export function BranchCreateRoute() {
+  const t = useT();
+  const flow = useMemo(() => branchFlow(t), [t]);
   const structure = useStructure();
   const create = useCreate<Branch, HttpError>();
 
   return (
     <CreateFlow
       data={structure.data}
-      flow={branchFlow}
+      flow={flow}
       // The flow's key survives a refresh and a failed attempt: a retry replays, never duplicates.
       onSubmit={async (v, { idempotencyKey }) => {
         const { data } = await create.mutateAsync({
           resource: "branches",
           values: toVariables(v),
           meta: { idempotencyKey },
-          successNotification: () => ({ type: "success", message: `${v.name.trim()} added` }),
+          successNotification: () => ({
+            type: "success",
+            message: t("console.structure.added", { name: v.name.trim() }),
+          }),
           errorNotification: false,
         });
-        return { to: `/structure/branches/${data.scopeId}` };
+        return { to: `/academy/organizations/branches/${data.scopeId}` };
       }}
     />
   );
@@ -86,9 +92,10 @@ function useBranch(id: string | undefined) {
 }
 
 export function BranchDetailRoute() {
+  const t = useT();
   const { id } = useParams();
   return (
-    <RouteDrawer ariaLabel="Branch" size="lg">
+    <RouteDrawer ariaLabel={t("console.analytics.branches.branch")} size="lg">
       <BranchDetail id={id} />
       {/* branches/:id/edit renders here — nested over this drawer. */}
       <Outlet />
@@ -104,13 +111,19 @@ function BranchDetail({ id }: { id: string | undefined }) {
 
   if (query.isError)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Branch">
+      <ResourceDrawer
+        cancelLabel={tr("console.goals.close")}
+        title={tr("console.analytics.branches.branch")}
+      >
         <ErrorNote error={query.error} onRetry={() => void query.refetch()} />
       </ResourceDrawer>
     );
   if (!node)
     return (
-      <ResourceDrawer cancelLabel="Close" title="Branch">
+      <ResourceDrawer
+        cancelLabel={tr("console.goals.close")}
+        title={tr("console.analytics.branches.branch")}
+      >
         <DetailSkeleton label={tr("console.common.loading.branch")} rows={6} />
       </ResourceDrawer>
     );
@@ -122,7 +135,7 @@ function BranchDetail({ id }: { id: string | undefined }) {
   return (
     <>
       <ResourceDrawer
-        cancelLabel="Close"
+        cancelLabel={tr("console.goals.close")}
         meta={
           <>
             <Chip size="sm" variant="soft">
@@ -140,7 +153,7 @@ function BranchDetail({ id }: { id: string | undefined }) {
           </>
         }
         primary={{
-          label: `Edit ${t.branch.toLowerCase()}`,
+          label: tr("console.structure.editBranch", { branch: t.branch.toLowerCase() }),
           icon: <Pencil aria-hidden className="size-4" />,
           onPress: () => void navigate("edit"),
           access: { resource: "branches", action: "edit" },
@@ -155,12 +168,18 @@ function BranchDetail({ id }: { id: string | undefined }) {
         <div className="space-y-6">
           <DrawerFacts
             items={[
-              { label: "Region", value: r.name },
-              { label: "Currency", value: <span className="type-data">{r.currency}</span> },
-              { label: "VAT", value: <span className="type-data">{bps(r.taxBps)}</span> },
-              { label: "Locale", value: `${r.locale} · ${r.timezone}` },
+              { label: tr("console.care.safety.settings.region"), value: r.name },
               {
-                label: "Capacity",
+                label: tr("console.commerce.discounts.field.currency"),
+                value: <span className="type-data">{r.currency}</span>,
+              },
+              {
+                label: tr("console.commerce.orderCreate.quote.vat"),
+                value: <span className="type-data">{bps(r.taxBps)}</span>,
+              },
+              { label: tr("console.structure.locale"), value: `${r.locale} · ${r.timezone}` },
+              {
+                label: tr("console.rest.facilities.col.capacity"),
                 value: (
                   <span className="type-data">
                     {node.athleteCount}
@@ -169,16 +188,16 @@ function BranchDetail({ id }: { id: string | undefined }) {
                 ),
               },
               {
-                label: `${t.teams} this season`,
+                label: tr("console.structure.teamsThisSeason", { teams: t.teams }),
                 value: <span className="type-data">{node.teamCount}</span>,
               },
             ]}
           />
-          <DrawerSection title="Address">
+          <DrawerSection title={tr("console.settings.general.address")}>
             <p>{b.address || "—"}</p>
             <p className="text-muted">{b.city}</p>
           </DrawerSection>
-          <DrawerSection title="Facilities">
+          <DrawerSection title={tr("console.commerce.kit.caseCategory.facilities")}>
             {b.facilities.length ? (
               <ul className="list-disc space-y-1 ps-5">
                 {b.facilities.map((f) => (
@@ -186,7 +205,7 @@ function BranchDetail({ id }: { id: string | undefined }) {
                 ))}
               </ul>
             ) : (
-              <p className="type-small text-muted">None listed.</p>
+              <p className="type-small text-muted">{tr("console.structure.noneListed")}</p>
             )}
           </DrawerSection>
           <DrawerSection
@@ -197,7 +216,7 @@ function BranchDetail({ id }: { id: string | undefined }) {
                   variant="secondary"
                   onPress={() => stack.setIsOpen("teams", true)}
                 >
-                  View {t.teams.toLowerCase()}
+                  {tr("console.structure.viewTeams", { teams: t.teams.toLowerCase() })}
                   <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
                 </Button>
               ) : null
@@ -206,31 +225,38 @@ function BranchDetail({ id }: { id: string | undefined }) {
           >
             {node.teams.length ? (
               <p className="type-small text-muted">
-                {node.teams.length}{" "}
-                {node.teams.length === 1 ? t.team.toLowerCase() : t.teams.toLowerCase()} in the
-                active and upcoming seasons.
+                {tr("console.structure.countInActive", {
+                  count: node.teams.length,
+                  unit: node.teams.length === 1 ? t.team.toLowerCase() : t.teams.toLowerCase(),
+                })}
               </p>
             ) : (
-              <p className="type-small text-muted">No {t.teams.toLowerCase()} yet.</p>
+              <p className="type-small text-muted">
+                {tr("console.structure.noTeamsYet", { teams: t.teams.toLowerCase() })}
+              </p>
             )}
           </DrawerSection>
-          <DrawerSection title="History">
+          <DrawerSection title={tr("console.athletes.profile.tab.history")}>
             <HistoryTab id={b.scopeId} limit={8} targetType="branch" />
           </DrawerSection>
         </div>
       </ResourceDrawer>
 
-      <StackedDrawer ariaLabel={`${t.teams} at ${b.name}`} id="teams" size="xl">
+      <StackedDrawer
+        ariaLabel={tr("console.structure.teamsAt", { teams: t.teams, branch: b.name })}
+        id="teams"
+        size="xl"
+      >
         <ResourceDrawer
-          cancelLabel="Close"
-          subtitle={`${node.teams.length} in the active and upcoming seasons`}
-          title={`${t.teams} at ${b.name}`}
+          cancelLabel={tr("console.goals.close")}
+          subtitle={tr("console.structure.countInSeasons", { count: node.teams.length })}
+          title={tr("console.structure.teamsAt", { teams: t.teams, branch: b.name })}
         >
           {node.teams.length === 0 ? (
-            <EmptyNote title={`No ${t.teams.toLowerCase()}`} />
+            <EmptyNote title={tr("console.structure.noTeams", { teams: t.teams.toLowerCase() })} />
           ) : (
             <SummaryTable
-              caption={`${t.teams} at ${b.name}`}
+              caption={tr("console.structure.teamsAt", { teams: t.teams, branch: b.name })}
               columns={[
                 {
                   id: "team",
@@ -239,22 +265,22 @@ function BranchDetail({ id }: { id: string | undefined }) {
                 },
                 {
                   id: "sport",
-                  header: "Sport",
+                  header: tr("console.athletes.list.sport"),
                   cell: (tm) => <SportTag sportKey={tm.team.sportKey} />,
                 },
                 {
                   id: "ageGroup",
-                  header: "Age group",
+                  header: tr("console.athletes.register.ageGroup"),
                   cell: (tm) => tm.team.ageGroup,
                 },
                 {
                   id: "level",
-                  header: "Level",
-                  cell: (tm) => LEVEL_LABEL[tm.team.level],
+                  header: tr("console.care.safety.settings.level"),
+                  cell: (tm) => tr(LEVEL_KEY[tm.team.level]),
                 },
                 {
                   id: "season",
-                  header: "Season",
+                  header: tr("console.athletes.rosters.season"),
                   cell: (tm) => <span className="text-sm">{tm.seasonName}</span>,
                 },
                 {
@@ -269,10 +295,14 @@ function BranchDetail({ id }: { id: string | undefined }) {
                 },
                 {
                   id: "headCoach",
-                  header: "Head coach",
+                  header: tr("console.onb.staff.role.head_coach"),
                   cell: (tm) => (
                     <span className="text-sm">
-                      {tm.headCoach ?? <span className="text-muted">No head coach</span>}
+                      {tm.headCoach ?? (
+                        <span className="text-muted">
+                          {tr("console.athletes.rosters.noHeadCoach")}
+                        </span>
+                      )}
                     </span>
                   ),
                 },
@@ -289,6 +319,8 @@ function BranchDetail({ id }: { id: string | undefined }) {
 }
 
 export function BranchEditRoute() {
+  const t = useT();
+  const createFlow = useMemo(() => branchFlow(t), [t]);
   const { id } = useParams();
   const { branch: node } = useBranch(id);
   const update = useUpdate<Branch, HttpError>();
@@ -302,10 +334,11 @@ export function BranchEditRoute() {
         action: "edit",
         tier: "drawer",
         module: "M1",
-        title: node ? `Edit ${node.branch.name}` : "Edit branch",
-        description:
-          "Changes apply to future bookings and invoices; history keeps what it recorded.",
-        submitLabel: "Save changes",
+        title: node
+          ? t("console.structure.editBranch", { branch: node.branch.name })
+          : t("console.structure.editBranchFallback"),
+        description: t("console.structure.changesApplyToFutureBookings"),
+        submitLabel: t("console.structure.saveChanges"),
         review: false,
         initialValues: (n) => ({
           name: n.branch.name,
@@ -320,17 +353,14 @@ export function BranchEditRoute() {
         steps: [
           {
             id: "branch",
-            title: "Branch",
-            // The create flow's fields, minus the organization (moving a branch re-homes its
-            // scope subtree — refused by the API).
-            fields: (n, v) =>
-              branchFlow.steps
-                .flatMap((s) => s.fields?.(n.structure, v) ?? [])
-                .filter((f) => f.name !== "organizationScopeId"),
+            title: t("console.analytics.branches.branch"),
+            // The create flow's fields. A new organization moves the branch with its teams (the
+            // API rewrites every scope path below it).
+            fields: (n, v) => createFlow.steps.flatMap((s) => s.fields?.(n.structure, v) ?? []),
           },
         ],
       }),
-    [node],
+    [node, t, createFlow],
   );
 
   return (
@@ -344,7 +374,10 @@ export function BranchEditRoute() {
           id: id!,
           values: toVariables(v),
           meta: { idempotencyKey },
-          successNotification: () => ({ type: "success", message: `${v.name.trim()} saved` }),
+          successNotification: () => ({
+            type: "success",
+            message: t("console.seasons.saved", { name: v.name.trim() }),
+          }),
           errorNotification: false,
         });
       }}

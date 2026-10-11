@@ -12,6 +12,7 @@ import {
   type MemberConfig,
   type PlatformStatus,
   type ReleasePolicy,
+  type UserAppearanceWire,
 } from "@academorix/api";
 import log from "encore.dev/log";
 
@@ -121,6 +122,8 @@ export interface MemberSources {
   academyProfile(tenantId: string): Promise<AcademyProfileFull | null>;
   academyPlan(): Promise<PlanAnswer>;
   paymentConfig(): Promise<PaymentAnswer>;
+  /** The member's Appearance Preference (identity), null until they save one. */
+  appearance(): Promise<UserAppearanceWire | null>;
   /** Publishable key from non-secret configuration ("" = none). */
   publishableKey(): string;
 }
@@ -146,6 +149,8 @@ export async function composeMember(
   now = new Date(),
 ): Promise<MemberConfig> {
   const flagsP = src.flags({ tenantID: auth.tenantID, userID: auth.userID });
+  // User-level: served with or without an academy; a slow or failed identity answers null.
+  const appearanceP = withDeadline(() => src.appearance()).then((s) => (s.ok ? s.value : null));
   const onboarding: MemberConfig["onboarding"] = {
     ...down("not_provided"),
     personal: null,
@@ -182,7 +187,7 @@ export async function composeMember(
       locale: localeOf(null, ok()),
       flags: { ...ok(), ...flags },
       onboarding,
-      appearance: null,
+      appearance: await appearanceP,
     };
   }
 
@@ -253,7 +258,7 @@ export async function composeMember(
       : localeOf(null, down(profile.reason)),
     flags: { ...ok(), ...flags },
     onboarding,
-    appearance: null,
+    appearance: await appearanceP,
   };
 }
 

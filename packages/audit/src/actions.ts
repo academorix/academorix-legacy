@@ -43,6 +43,9 @@ export type AuditTargetType =
   | "grant"
   | "sport"
   | "settings"
+  // Settings → Integrations & API and Domains (BL 3.1)
+  | "api_key"
+  | "custom_domain"
   | "setting"
   | "medical_card"
   | "pickup_person"
@@ -110,6 +113,7 @@ export type AuditTargetType =
   | "campaign"
   | "audience"
   | "marketing_template"
+  | "marketing_automation"
   | "marketing_consent"
   | "provider_config"
   // activity + record identity (spec 056)
@@ -153,6 +157,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   sport: "Sport",
   settings: "Settings",
   setting: "Setting",
+  api_key: "API key",
+  custom_domain: "Custom domain",
   medical_card: "Medical card",
   pickup_person: "Pickup person",
   incident: "Incident report",
@@ -211,6 +217,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   campaign: "Campaign",
   audience: "Audience",
   marketing_template: "Marketing template",
+  marketing_automation: "Marketing automation",
   marketing_consent: "Marketing consent",
   provider_config: "Messaging provider",
   comment: "Comment",
@@ -415,6 +422,18 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "marketing_template",
     "update",
   ),
+  "marketing_automation.saved": a(
+    "Marketing automation saved",
+    "marketing",
+    "marketing_automation",
+    "update",
+  ),
+  "marketing_automation.status_changed": a(
+    "Marketing automation switched on or off",
+    "marketing",
+    "marketing_automation",
+    "transition",
+  ),
   "marketing_consent.recorded": a(
     "Marketing consent recorded",
     "marketing",
@@ -519,6 +538,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "emergency.sent": a("Emergency broadcast sent", "safety", "emergency", "create", "safeguarding"),
   // settings
   "settings.updated": a("Settings changed", "settings", "settings", "update"),
+  // Settings → Integrations & API: tenant API keys (shown once, hashed at rest)
+  "api_key.created": a("API key created", "settings", "api_key", "create", "security"),
+  "api_key.revoked": a("API key revoked", "settings", "api_key", "delete", "security"),
+  // Settings → Domains: a custom domain, its DNS check and removal
+  "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
+  "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
+  "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),
   "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),
@@ -679,6 +705,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // documents & e-signature
   "document.rejected": a("Document returned for a new copy", "athletes", "document", "transition"),
   "document.file_attached": a("Document file attached", "athletes", "document", "update"),
+  "document.archived": a("Document archived", "athletes", "document", "transition"),
+  "document.restored": a("Document restored", "athletes", "document", "transition"),
+  "document.deleted": a("Document deleted", "athletes", "document", "delete"),
   "document_template.saved": a("Form template saved", "athletes", "document_template", "update"),
   "signature_request.sent": a("Form sent for signature", "athletes", "signature_request", "create"),
   "signature_request.signed": a("Form signed", "athletes", "signature_request", "transition"),

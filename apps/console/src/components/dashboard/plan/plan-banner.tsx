@@ -1,7 +1,7 @@
 import type { AcademyPlanView } from "@academorix/api";
 import { useAcademyPlan } from "@academorix/api/react";
 import { roleMayHave } from "@academorix/iam";
-import { Clock, Lock } from "@gravity-ui/icons";
+import { Clock, CreditCard, Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
@@ -13,6 +13,8 @@ import { useT } from "@/lib/i18n";
  *   trialing  — "Your 15-day free trial ends in N days" + Choose plan (billing managers);
  *   read_only — the trial ended: everything is kept and readable, writes are paused until a
  *               plan is chosen. Shown to everyone; only billing managers get the action.
+ *   past_due  — the subscription's renewal failed and Stripe is retrying (`billingStatus`):
+ *               billing managers are asked to update the card before the academy goes read-only.
  * The server decides (`GET /tenancy/plan`); nothing is recomputed here.
  */
 
@@ -32,6 +34,24 @@ export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manag
   const t = useT();
   const days = useDaysLabel();
   const navigate = useNavigate();
+  if (view.status === "active" && view.billingStatus === "past_due")
+    return (
+      <div
+        className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-warning/40 bg-warning-soft px-4 py-2 text-warning-soft-foreground sm:px-6"
+        data-testid="past-due-banner"
+        role="alert"
+      >
+        <CreditCard aria-hidden className="size-4 shrink-0" />
+        <p className="type-small min-w-0 flex-1">
+          {t(manager ? "console.plan.pastDue.banner" : "console.plan.pastDue.bannerOther")}
+        </p>
+        {manager ? (
+          <Button size="sm" variant="primary" onPress={() => void navigate("/settings/billing")}>
+            {t("console.plan.pastDue.action")}
+          </Button>
+        ) : null}
+      </div>
+    );
   if (view.status !== "trialing" && view.status !== "read_only") return null;
   const readOnly = view.status === "read_only";
   const message = readOnly

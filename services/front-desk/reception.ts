@@ -35,7 +35,7 @@ import type {
  * Reception (M9): today's board, desk check-in (Arrived / Checked in only) and walk-in lookup.
  * Sessions + rosters are scheduling's (`sessionsBetween`, `sessionInfo`); the desk's stages
  * are recorded here and published (`desk-arrival-recorded`) for safety's session timeline.
- * Pickup at the desk is safety's `verifyPickup` — not available until safety ships.
+ * Pickup at the desk is safety's `verifyPickup`.
  */
 
 type SessionInfo = Awaited<ReturnType<typeof scheduling.sessionInfo>>;

@@ -3,7 +3,6 @@ import { isApiError, type Answers } from "@academorix/api";
 import {
   useJourney,
   useMySecurity,
-  useRegisterPushDevice,
   useUpdateNotificationPreferences,
   type UseJourney,
 } from "@academorix/api/react";
@@ -38,6 +37,7 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { storedAppearance, type Appearance } from "@/lib/appearance";
 import { useAppTheme } from "@/lib/theme-runtime";
+import { PushPrimer } from "@/components/notifications/push-primer";
 import { Illustration } from "@/components/brand/illustration";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -47,7 +47,6 @@ import { biometricName, setBiometricPref, useBiometrics } from "@/lib/biometrics
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
 import { biometricGate } from "@/lib/identity";
 import { deviceJourneyCache, journeyScope } from "@/lib/onboarding";
-import { push } from "@/lib/push";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useSession } from "@/lib/session";
 
@@ -531,12 +530,10 @@ function AppearanceStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
 function NotificationsStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   const { t } = useI18n();
   const update = useUpdateNotificationPreferences();
-  const register = useRegisterPushDevice();
   const defaults = useMemo(() => onboardingNotificationDefaults(), []);
   const [pushState, setPushState] = useState<
     "unknown" | "granted" | "denied" | "unavailable" | "undetermined"
   >("unknown");
-  const [busy, setBusy] = useState(false);
   const [cats, setCats] = useState<Record<string, boolean>>(() => {
     const raw = str(ctx.answers, "push");
     return raw
@@ -547,36 +544,11 @@ function NotificationsStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   });
   const [quiet, setQuiet] = useState(bool(ctx.answers, "quietEnabled") ?? true);
 
-  useEffect(() => {
-    void push.getPermission().then(setPushState);
-  }, []);
-
   const answers = (over: { cats?: Record<string, boolean>; quiet?: boolean } = {}): Answers => ({
     push: JSON.stringify(over.cats ?? cats),
     quietEnabled: over.quiet ?? quiet,
     pushPermission: pushState,
   });
-
-  // The primer: value first, the OS prompt only after "Turn on" (3.1).
-  async function turnOn() {
-    setBusy(true);
-    try {
-      const permission = await push.requestPermission();
-      setPushState(permission);
-      if (permission === "granted") {
-        const token = await push.getToken();
-        if (token)
-          await register.mutateAsync({
-            platform: push.platform,
-            token,
-            idempotencyKey: ctx.writeKey("push-device"),
-          });
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <StepShell
@@ -599,40 +571,13 @@ function NotificationsStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
         await ctx.complete(answers());
       }}
     >
-      {pushState !== "granted" && pushState !== "unavailable" ? (
-        <View className="gap-3 rounded-lg bg-accent-soft p-4">
-          <Text className="font-body-semibold text-base text-foreground">
-            {t("mobile.onb.notifications.primerTitle")}
-          </Text>
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.onb.notifications.primerBody")}
-          </Text>
-          {pushState === "denied" ? (
-            <Text className="font-body text-sm text-muted">
-              {t("mobile.onb.notifications.denied")}
-            </Text>
-          ) : (
-            <Button
-              size="md"
-              isDisabled={busy}
-              onPress={() => void turnOn()}
-              accessibilityLabel={t("mobile.onb.notifications.turnOn")}
-            >
-              {busy ? <ButtonSpinner /> : null}
-              <Button.Label className="font-body-semibold">
-                {t("mobile.onb.notifications.turnOn")}
-              </Button.Label>
-            </Button>
-          )}
-        </View>
-      ) : pushState === "granted" ? (
-        <View className="flex-row items-center gap-2 px-1">
-          <Icon as={Check} size={18} color="success" />
-          <Text className="font-body text-sm text-foreground">
-            {t("mobile.onb.notifications.on")}
-          </Text>
-        </View>
-      ) : null}
+      {/* The one primer (components/notifications/push-primer.tsx): the OS prompt only after "Turn on". */}
+      <PushPrimer
+        variant="inline"
+        trigger="onboarding"
+        idempotencyKey={ctx.writeKey("push-device")}
+        onPermission={setPushState}
+      />
 
       <ListGroup className="rounded-md">
         {ONBOARDING_NOTIFICATION_CATEGORIES.map((c) => {

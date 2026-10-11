@@ -12,7 +12,14 @@ import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { NotePrompt } from "../commerce/kit";
-import { errorMessage, ResourcePageHeader, runWithToast } from "../crud";
+import {
+  errorMessage,
+  ResourcePageHeader,
+  ResourceTable,
+  runWithToast,
+  useResource,
+  type ResourceColumn,
+} from "../crud";
 import { formatDate } from "../format";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { Countdown, useEnrollmentLabels, WaitlistChip } from "./kit";
@@ -180,6 +187,110 @@ function TeamQueue({
   const live = t.entries.filter((e) => e.status === "waiting" || e.status === "offered");
   const history = t.entries.filter((e) => e.status !== "waiting" && e.status !== "offered");
   const rows = showHistory ? t.entries : live;
+  const resource = useResource({
+    noun: tr("console.enrollment.waitlist.noun"),
+    plural: tr("console.enrollment.waitlist.plural"),
+    module: "M4",
+    list: { data: rows, isPending: false, isError: false, error: null, refetch: () => undefined },
+  });
+  const columns: readonly ResourceColumn<WaitlistEntryView>[] = [
+    {
+      id: "position",
+      header: "#",
+      renamable: false,
+      sortable: true,
+      width: 64,
+      card: "status",
+      value: (e) => e.position ?? Number.MAX_SAFE_INTEGER,
+      cell: (e) => <span className="type-data font-semibold">{e.position ?? "—"}</span>,
+    },
+    {
+      id: "child",
+      header: tr("console.enrollment.waitlist.child"),
+      isPrimary: true,
+      sortable: true,
+      value: (e) => `${e.child.firstName} ${e.child.lastName}`,
+      cell: (e) => (
+        <>
+          <span className="font-medium">
+            {e.child.firstName} {e.child.lastName}
+          </span>
+          <span className="type-small block text-muted">
+            {tr("console.enrollment.waitlist.age", { age: e.age })}
+          </span>
+        </>
+      ),
+    },
+    {
+      id: "guardian",
+      header: tr("console.enrollment.waitlist.guardian"),
+      card: "subtitle",
+      value: (e) => e.guardianName,
+    },
+    {
+      id: "priority",
+      header: tr("console.enrollment.waitlist.priority"),
+      card: "field",
+      value: (e) => labels.waitlistPriority(e.priority),
+    },
+    {
+      id: "joined",
+      header: tr("console.enrollment.waitlist.joined"),
+      sortable: true,
+      card: "field",
+      value: (e) => e.joinedAt,
+      cell: (e) => (
+        <span className="type-data whitespace-nowrap">{formatDate(e.joinedAt.slice(0, 10))}</span>
+      ),
+    },
+    {
+      id: "status",
+      header: tr("console.enrollment.waitlist.status"),
+      card: "status",
+      value: (e) => e.status,
+      cell: (e) => <WaitlistChip status={e.status} />,
+    },
+    {
+      id: "offer",
+      header: tr("console.enrollment.waitlist.offer"),
+      csv: false,
+      cell: (e) =>
+        e.offer ? <Countdown offer={e.offer} /> : <span className="text-muted">—</span>,
+    },
+    ...(manage
+      ? [
+          {
+            id: "actions",
+            header: tr("console.enrollment.waitlist.actions"),
+            renamable: false,
+            hideable: false,
+            csv: false as const,
+            align: "end" as const,
+            cell: (e: WaitlistEntryView) => (
+              <span className="whitespace-nowrap">
+                {e.status === "waiting" ? (
+                  <Button
+                    isDisabled={t.free === 0}
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => onOffer(e)}
+                  >
+                    {e.position === 1
+                      ? tr("console.enrollment.waitlist.offerPlace")
+                      : tr("console.enrollment.waitlist.offerOutOfTurn")}
+                  </Button>
+                ) : null}
+                {e.status === "waiting" || e.status === "offered" ? (
+                  <Button className="ms-1.5" size="sm" variant="ghost" onPress={() => onRemove(e)}>
+                    {tr("console.enrollment.waitlist.remove")}
+                  </Button>
+                ) : null}
+              </span>
+            ),
+          },
+        ]
+      : []),
+  ];
   return (
     <Panel
       action={
@@ -207,89 +318,18 @@ function TeamQueue({
       }
       title={t.team.name}
     >
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
-          <caption className="sr-only">
-            {tr("console.enrollment.waitlist.caption", { team: t.team.name })}
-          </caption>
-          <thead>
-            <tr className="type-label border-b border-separator text-start text-muted">
-              <th className="px-4 py-2 text-start font-normal" scope="col">
-                #
-              </th>
-              <th className="px-2 py-2 text-start font-normal" scope="col">
-                {tr("console.enrollment.waitlist.child")}
-              </th>
-              <th className="px-2 py-2 text-start font-normal" scope="col">
-                {tr("console.enrollment.waitlist.guardian")}
-              </th>
-              <th className="px-2 py-2 text-start font-normal" scope="col">
-                {tr("console.enrollment.waitlist.priority")}
-              </th>
-              <th className="px-2 py-2 text-start font-normal" scope="col">
-                {tr("console.enrollment.waitlist.joined")}
-              </th>
-              <th className="px-2 py-2 text-start font-normal" scope="col">
-                {tr("console.enrollment.waitlist.status")}
-              </th>
-              <th className="px-2 py-2 text-start font-normal" scope="col">
-                {tr("console.enrollment.waitlist.offer")}
-              </th>
-              <th className="px-4 py-2 text-end font-normal" scope="col">
-                <span className="sr-only">{tr("console.enrollment.waitlist.actions")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((e) => (
-              <tr key={e.id} className="border-b border-separator last:border-0">
-                <td className="type-data px-4 py-2.5 font-semibold">{e.position ?? "—"}</td>
-                <th className="px-2 py-2.5 text-start font-medium" scope="row">
-                  {e.child.firstName} {e.child.lastName}
-                  <span className="type-small block font-normal text-muted">
-                    {tr("console.enrollment.waitlist.age", { age: e.age })}
-                  </span>
-                </th>
-                <td className="px-2 py-2.5">{e.guardianName}</td>
-                <td className="px-2 py-2.5">{labels.waitlistPriority(e.priority)}</td>
-                <td className="type-data px-2 py-2.5 whitespace-nowrap">
-                  {formatDate(e.joinedAt.slice(0, 10))}
-                </td>
-                <td className="px-2 py-2.5">
-                  <WaitlistChip status={e.status} />
-                </td>
-                <td className="px-2 py-2.5">
-                  {e.offer ? <Countdown offer={e.offer} /> : <span className="text-muted">—</span>}
-                </td>
-                <td className="px-4 py-2.5 text-end whitespace-nowrap">
-                  {manage && e.status === "waiting" ? (
-                    <Button
-                      isDisabled={t.free === 0}
-                      size="sm"
-                      variant="secondary"
-                      onPress={() => onOffer(e)}
-                    >
-                      {e.position === 1
-                        ? tr("console.enrollment.waitlist.offerPlace")
-                        : tr("console.enrollment.waitlist.offerOutOfTurn")}
-                    </Button>
-                  ) : null}
-                  {manage && (e.status === "waiting" || e.status === "offered") ? (
-                    <Button
-                      className="ms-1.5"
-                      size="sm"
-                      variant="ghost"
-                      onPress={() => onRemove(e)}
-                    >
-                      {tr("console.enrollment.waitlist.remove")}
-                    </Button>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ResourceTable
+        ariaLabel={tr("console.enrollment.waitlist.caption", { team: t.team.name })}
+        columns={columns}
+        csvFilename={`waitlist-${t.team.name}`}
+        empty={{ title: tr("console.enrollment.waitlist.empty") }}
+        getRowId={(e) => e.id}
+        initialSort={{ column: "position", direction: "ascending" }}
+        pageSize={10}
+        resource={resource}
+        selectable={false}
+        tableId="waitlist"
+      />
       {history.length ? (
         <div className="px-4 pt-2">
           <Button size="sm" variant="ghost" onPress={() => setShowHistory((v) => !v)}>

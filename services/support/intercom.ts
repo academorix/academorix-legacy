@@ -8,7 +8,7 @@ import { consoleRoleOf } from "../lib/audit";
 import { caller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { intercomSecret } from "./secrets";
-import { supportSettings } from "./settings-stub";
+import { supportSettings } from "./settings-read";
 import type { IntercomIdentityWire } from "./wire";
 
 /*

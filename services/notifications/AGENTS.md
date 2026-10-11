@@ -6,7 +6,10 @@
 - Email addresses are fetched per send from identity and not stored; SMS numbers from people
   (`contactPhones`), the same way.
 - SMS goes only through `providers/` (the port). Never log a number, a body or a credential; a
-  provider error is its code (`ProviderError.providerCode`).
+  provider error is its code (`ProviderError.providerCode`). WhatsApp the same, through
+  `providers/whatsapp.ts` only.
+- Public webhooks verify a signature before reading anything (Svix for Resend, X-Hub-Signature-256
+  for Meta, per-provider for SMS); a missing secret answers 503 and logs an error.
 
 ## PII
 
@@ -22,4 +25,6 @@
 | Recipient / author display names   | —                              | pii                  | identity per read (delivery log, feed, preview sample), never stored |
 | SMS numbers                        | `deliveries.to_hash`           | internal             | SHA-256 only; numbers read from people per send, never stored        |
 | BYO provider credentials           | `provider_credentials`         | secret               | AES-256-GCM ciphertext (ProviderCredentialKey); write-only, never returned or logged |
+| Suppressed email addresses         | `email_suppressions.to_hash`   | internal             | SHA-256 only (Resend hard bounce / complaint), per academy           |
+| WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | internal | SHA-256 only; window + STOP state; numbers read from people per send |
 | Marketing consent read model       | `marketing_consents`           | internal             | user id × channel × value; kept in step by marketing                  |

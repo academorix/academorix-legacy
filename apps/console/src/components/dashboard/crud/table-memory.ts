@@ -23,6 +23,8 @@ export interface TableMemory {
   pageSize?: PageSize;
   hidden?: string[];
   order?: string[];
+  /** Personal column titles (id → label) for columns that allow renaming. */
+  names?: Record<string, string>;
   widths?: Record<string, number>;
   views?: TableView[];
 }
@@ -39,6 +41,12 @@ export function sanitizeMemory(raw: unknown): TableMemory {
   if (PAGE_SIZES.includes(r.pageSize as PageSize)) out.pageSize = r.pageSize as PageSize;
   if (isStrList(r.hidden)) out.hidden = r.hidden;
   if (isStrList(r.order)) out.order = r.order;
+  if (typeof r.names === "object" && r.names !== null) {
+    const n: Record<string, string> = {};
+    for (const [k, v] of Object.entries(r.names))
+      if (typeof v === "string" && v.trim()) n[k] = v.trim().slice(0, 40);
+    out.names = n;
+  }
   if (typeof r.widths === "object" && r.widths !== null) {
     const w: Record<string, number> = {};
     for (const [k, v] of Object.entries(r.widths))
@@ -107,4 +115,35 @@ export function moveColumn(ids: readonly string[], id: string, by: -1 | 1): stri
 export function saveView(views: readonly TableView[], view: TableView): TableView[] {
   const rest = views.filter((v) => v.label.toLowerCase() !== view.label.toLowerCase());
   return [view, ...rest].slice(0, MAX_VIEWS);
+}
+
+/**
+ * Page numbers to show: first, last, the current page ±1, and the first four pages while near
+ * the start (`1 2 3 4 … 20`), with "…" where numbers are skipped.
+ */
+export function pageWindow(current: number, pages: number): (number | "gap")[] {
+  const keep = new Set([1, pages, current - 1, current, current + 1]);
+  if (current <= 3) for (const n of [2, 3, 4]) keep.add(n);
+  if (current >= pages - 2) for (const n of [pages - 1, pages - 2, pages - 3]) keep.add(n);
+  const nums = [...keep].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+  return nums.flatMap((n, i) => (i > 0 && n - nums[i - 1]! > 1 ? ["gap" as const, n] : [n]));
+}
+
+/** 1-based "Showing from–to of total" bounds for a page. */
+export function pageRange(current: number, pageSize: number, total: number) {
+  return {
+    from: total === 0 ? 0 : (current - 1) * pageSize + 1,
+    to: Math.min(current * pageSize, total),
+  };
+}
+
+/** Move `id` to the position of `over` (drag and drop). */
+export function reorderColumn(ids: readonly string[], id: string, over: string): string[] {
+  const from = ids.indexOf(id);
+  const to = ids.indexOf(over);
+  if (from < 0 || to < 0 || from === to) return [...ids];
+  const next = [...ids];
+  next.splice(from, 1);
+  next.splice(to, 0, id);
+  return next;
 }

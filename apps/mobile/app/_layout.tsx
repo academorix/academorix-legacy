@@ -20,6 +20,7 @@ import {
   useConfigGate,
 } from "@/components/config-gate";
 import { SupportFrame } from "@/components/impersonation-banner";
+import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
 import { FONT } from "@/components/tab-stack";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
@@ -105,6 +106,7 @@ function RootStack() {
           theme change, and Uniwind cancelled the transition ("Theme transition was cancelled"). */}
       <StatusBar />
       {signedIn ? <MemberConfigSync /> : null}
+      {signedIn ? <FirstRunPrompts /> : null}
       {gate.limited ? <LimitedModeNotice /> : null}
       <Stack
         screenOptions={{
@@ -261,6 +263,37 @@ function RootStack() {
               presentation: "fullScreenModal",
               headerShown: false,
               gestureEnabled: false,
+            }}
+          />
+          {/* Spec 053: the full-screen story player; swipe-down is handled inside so it records "skipped". */}
+          <Stack.Screen
+            name="story/[id]"
+            options={{
+              presentation: "fullScreenModal",
+              animation: "fade",
+              gestureEnabled: false,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen name="tours" options={{ title: t("mobile.header.tours") }} />
+          <Stack.Screen
+            name="verify-email"
+            options={{
+              title: t("mobile.verify.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.5, 0.8],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="share-academy"
+            options={{
+              title: t("mobile.shareAcademy.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.5, 0.8],
+              sheetGrabberVisible: true,
+              headerShown: false,
             }}
           />
           <Stack.Screen

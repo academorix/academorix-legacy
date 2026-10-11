@@ -1,3 +1,5 @@
+import { useT } from "@/lib/i18n";
+import { ResourceKpis } from "@/components/platform";
 import type { FacilityBookingDraft, FacilityBookingView } from "@academorix/api";
 import {
   useAdminPayers,
@@ -61,6 +63,7 @@ const STATUSES: readonly FacilityBookingStatus[] = [
 ];
 
 export function BookingsView() {
+  const t = useT();
   const view = useIamCan("facilities.view");
   const book = useIamCan("facilities.book");
   const navigate = useNavigate();
@@ -81,15 +84,17 @@ export function BookingsView() {
 
   if (!view.can)
     return (
-      <PageShell title="Facility bookings" variant="list">
-        <EmptyNote title="No access">Your role can't see facility bookings.</EmptyNote>
+      <PageShell title={t("nav.item.bookings")} variant="list">
+        <EmptyNote title={t("console.rest.facilities.noAccess")}>
+          {t("console.facilities.bookings.yourRoleCanTSee")}
+        </EmptyNote>
       </PageShell>
     );
 
   const columns: ResourceColumn<FacilityBookingView>[] = [
     {
       id: "title",
-      header: "Booking",
+      header: t("console.facilities.bookings.booking"),
       isPrimary: true,
       sortable: true,
       value: (b) => b.title,
@@ -97,15 +102,23 @@ export function BookingsView() {
         <span className="block min-w-0">
           <span className="block truncate font-semibold">{b.title}</span>
           <span className="type-small text-muted">
-            {b.kind === "hold" ? "Internal hold" : "Hire"}
+            {b.kind === "hold"
+              ? t("console.facilities.bookings.internalHold")
+              : t("console.facilities.bookings.hire")}
           </span>
         </span>
       ),
     },
-    { id: "space", header: "Space", sortable: true, card: "subtitle", value: (b) => b.label },
+    {
+      id: "space",
+      header: t("console.rest.facilities.col.space"),
+      sortable: true,
+      card: "subtitle",
+      value: (b) => b.label,
+    },
     {
       id: "when",
-      header: "When",
+      header: t("console.care.safety.settings.when"),
       sortable: true,
       card: "field",
       value: (b) => b.start,
@@ -113,20 +126,20 @@ export function BookingsView() {
     },
     {
       id: "hirer",
-      header: "For",
+      header: t("support.grant.duration"),
       card: "field",
       value: (b) => (b.customer.kind === "internal" ? b.customer.label : b.customer.name),
     },
     {
       id: "people",
-      header: "People",
+      header: t("console.care.care.messages.people"),
       align: "end",
       defaultHidden: true,
       value: (b) => b.headcount,
     },
     {
       id: "price",
-      header: "Price",
+      header: t("console.enrollment.domain.lostReason.price"),
       align: "end",
       value: (b) => b.quote?.totalMinor ?? null,
       cell: (b) => (
@@ -137,15 +150,15 @@ export function BookingsView() {
     },
     {
       id: "order",
-      header: "Order",
+      header: t("console.commerce.cases.col.order"),
       value: (b) => b.orderNumber ?? (b.kind === "hire" && b.quote ? "Offline" : "—"),
     },
     {
       id: "status",
-      header: "Status",
+      header: t("console.goals.fact.status"),
       sortable: true,
       card: "status",
-      value: (b) => BOOKING_PILL[b.status].label,
+      value: (b) => t(BOOKING_PILL[b.status].label),
       cell: (b) => <BookingStatusPill status={b.status} />,
     },
   ];
@@ -155,7 +168,7 @@ export function BookingsView() {
       ? [
           {
             id: "cancel",
-            label: "Cancel booking",
+            label: t("mobile.facilities.cancelBooking"),
             tone: "danger" as const,
             onAction: (b: FacilityBookingView) => setCancelling(b),
           },
@@ -163,11 +176,11 @@ export function BookingsView() {
       : []),
     {
       id: "order",
-      label: "Open order",
+      label: t("console.commerce.refunds.openOrder"),
       onAction: (b) =>
         void (b.orderId
           ? navigate(`/orders/${b.orderId}`)
-          : notify.info("No order — held or billed offline")),
+          : notify.info(t("console.facilities.bookings.noOrder"))),
     },
   ];
 
@@ -176,38 +189,65 @@ export function BookingsView() {
       actions={
         book.can ? (
           <Button variant="primary" onPress={() => setCreating(true)}>
-            New booking
+            {t("console.facilities.bookings.newBooking")}
           </Button>
         ) : null
       }
-      description="Internal holds and hires, checked against sessions, other bookings, closures and opening hours."
-      title="Facility bookings"
+      description={t("console.facilities.bookings.internalHoldsAndHiresChecked")}
+      title={t("nav.item.bookings")}
       variant="list"
     >
+      <ResourceKpis
+        items={[
+          {
+            id: "total",
+            label: t("console.facilities.bookings.kpi.total"),
+            value: (r) => r.length,
+          },
+          {
+            id: "confirmed",
+            label: t("console.facilities.bookings.kpi.confirmed"),
+            value: (r) => r.filter((x) => x.status === "confirmed").length,
+          },
+          {
+            id: "pending",
+            label: t("console.facilities.bookings.kpi.pending"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.status === "pending_payment").length,
+          },
+          {
+            id: "held",
+            label: t("console.facilities.bookings.kpi.held"),
+            value: (r) => r.filter((x) => x.status === "held").length,
+          },
+        ]}
+        label={t("console.facilities.bookings.kpi.label")}
+        rows={resource.rows}
+      />
       <ResourceTable
-        ariaLabel="Facility bookings"
+        ariaLabel={t("nav.item.bookings")}
         columns={columns}
         csvFilename="facility-bookings"
         empty={{
-          title: "No bookings",
-          description: "Holds and hires for the next 60 days show here.",
+          title: t("console.facilities.bookings.noBookings"),
+          description: t("console.facilities.bookings.holdsAndHiresForThe"),
           pictogram: "venue",
         }}
         filters={[
           {
             id: "status",
-            label: "Status",
-            allLabel: "All statuses",
-            options: STATUSES.map((s) => ({ id: s, label: BOOKING_PILL[s].label })),
+            label: t("console.goals.fact.status"),
+            allLabel: t("console.facilities.bookings.allStatuses"),
+            options: STATUSES.map((s) => ({ id: s, label: t(BOOKING_PILL[s].label) })),
             match: (b, v) => b.status === v,
           },
           {
             id: "kind",
-            label: "Type",
-            allLabel: "Holds and hires",
+            label: t("console.matches.filter.type"),
+            allLabel: t("console.facilities.bookings.holdsAndHires"),
             options: [
-              { id: "hold", label: "Holds" },
-              { id: "hire", label: "Hires" },
+              { id: "hold", label: t("console.rest.facilities.col.holds") },
+              { id: "hire", label: t("console.rest.facilities.col.hires") },
             ],
             match: (b, v) => b.kind === v,
           },
@@ -216,30 +256,41 @@ export function BookingsView() {
         initialSort={{ column: "when", direction: "ascending" }}
         resource={resource}
         rowActions={rowActions}
-        searchPlaceholder="Title, space or hirer"
+        searchPlaceholder={t("console.facilities.bookings.titleSpaceOrHirer")}
       />
-      <OverlaySheet ariaLabel="New booking" isOpen={creating} size="lg" onOpenChange={setCreating}>
+      <OverlaySheet
+        ariaLabel={t("console.facilities.bookings.newBooking")}
+        isOpen={creating}
+        size="lg"
+        onOpenChange={setCreating}
+      >
         {creating ? <NewBookingDrawer /> : null}
       </OverlaySheet>
       <NotePrompt
         required
-        confirmLabel="Cancel booking"
+        confirmLabel={t("console.facilities.bookings.cancelBooking")}
         description={
           cancelling?.orderNumber
-            ? `An unpaid order (${cancelling.orderNumber}) is voided. A paid one must be refunded first.`
-            : "The hirer sees this reason."
+            ? t("console.facilities.bookings.unpaidOrderVoided", { order: cancelling.orderNumber })
+            : t("console.facilities.bookings.hirerSeesReason")
         }
         isOpen={cancelling !== null}
-        label="Reason"
-        title={cancelling ? `Cancel "${cancelling.title}"` : "Cancel booking"}
+        label={t("console.goals.reason")}
+        title={
+          cancelling
+            ? t("console.facilities.bookings.cancelTitle", { title: cancelling.title })
+            : t("console.facilities.bookings.cancelBooking")
+        }
         tone="danger"
         onOpenChange={(o) => !o && setCancelling(null)}
         onSubmit={async (reason) => {
           try {
             await cancel.mutateAsync({ bookingId: cancelling!.id, reason });
-            notify.success("Booking cancelled");
+            notify.success(t("console.facilities.bookings.cancelled"));
           } catch (e) {
-            notify.danger("Couldn't cancel", { description: errorMessage(e) });
+            notify.danger(t("console.facilities.bookings.couldntCancel"), {
+              description: errorMessage(e),
+            });
           }
         }}
       />
@@ -250,6 +301,7 @@ export function BookingsView() {
 // --- new booking ----------------------------------------------------------------------------------
 
 function NewBookingDrawer() {
+  const t = useT();
   const layer = useOverlayLayer();
   const facilities = useFacilities();
   const payers = useAdminPayers();
@@ -331,12 +383,18 @@ function NewBookingDrawer() {
       });
       notify.success(
         b.orderNumber
-          ? `Booked — ${b.orderNumber} sent to ${b.customer.kind === "member" ? b.customer.name : "the hirer"}`
-          : "Booked",
+          ? t("console.facilities.bookings.bookedSent", {
+              order: b.orderNumber,
+              who:
+                b.customer.kind === "member"
+                  ? b.customer.name
+                  : t("console.facilities.bookings.theHirer"),
+            })
+          : t("console.facilities.bookings.booked"),
       );
       layer.forceClose();
     } catch (e) {
-      notify.danger("Couldn't book", { description: errorMessage(e) });
+      notify.danger(t("console.facilities.bookings.couldntBook"), { description: errorMessage(e) });
     }
   };
 
@@ -354,13 +412,16 @@ function NewBookingDrawer() {
   return (
     <ResourceDrawer
       primary={{
-        label: values.kind === "hold" ? "Hold space" : "Book hire",
+        label:
+          values.kind === "hold"
+            ? t("console.facilities.bookings.holdSpace")
+            : t("console.facilities.bookings.bookHire"),
         onPress: () => void submit(),
         isPending: create.isPending,
         isDisabled: !!check?.blocked || (!!check?.needsAcknowledgement && !ack),
       }}
-      subtitle="Checked live against sessions, other bookings, closures and opening hours."
-      title="New booking"
+      subtitle={t("console.facilities.bookings.checkedLiveAgainstSessionsOther")}
+      title={t("console.facilities.bookings.newBooking")}
     >
       {/* Enter doesn't book: the primary button (which honours the clash check) is the only submit. */}
       <OverlayForm
@@ -386,15 +447,19 @@ function NewBookingDrawer() {
             ))}
         </div>
 
-        <DrawerSection title="Check">
+        <DrawerSection title={t("console.athletes.check.warn")}>
           {!draft ? (
-            <p className="type-small text-muted">Choose a space and times.</p>
+            <p className="type-small text-muted">
+              {t("console.facilities.bookings.chooseASpaceAndTimes")}
+            </p>
           ) : preview.isFetching && !check ? (
-            <p className="type-small text-muted">Checking…</p>
+            <p className="type-small text-muted">{t("console.signup.slug.checking")}</p>
           ) : check ? (
             <div className="grid gap-2">
               {check.issues.length === 0 ? (
-                <p className="type-small text-success">Free — no clashes.</p>
+                <p className="type-small text-success">
+                  {t("console.facilities.bookings.freeNoClashes")}
+                </p>
               ) : (
                 <ul className="grid gap-1.5" aria-live="polite">
                   {check.issues.map((i, k) => (
@@ -418,7 +483,7 @@ function NewBookingDrawer() {
                     <Checkbox.Control>
                       <Checkbox.Indicator />
                     </Checkbox.Control>
-                    <span className="text-sm">Book anyway</span>
+                    <span className="text-sm">{t("console.facilities.bookings.bookAnyway")}</span>
                   </Checkbox.Content>
                 </Checkbox>
               ) : null}

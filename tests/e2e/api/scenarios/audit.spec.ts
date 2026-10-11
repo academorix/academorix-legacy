@@ -287,7 +287,7 @@ test.describe("audit log", () => {
       refused(await log(c), p, `${p} reads the log`, [403]);
       refused(await c.post("/audit/verify"), p, `${p} verifies the chain`, [403]);
       refused(
-        await c.post("/audit/reveal", { eventId: missingId("evt"), reason: "just because" }),
+        await c.post("/audit/reveal", { eventId: missingId("aud"), reason: "just because" }),
         p,
         `${p} reveals`,
         [403],
@@ -486,7 +486,8 @@ test.describe("audit history and reveal", () => {
       .map((i) => str(asRecord(i.athlete).id))
       .find((id) => !guardianKid.includes(id));
     if (other)
-      for (const p of ["guardian", "athlete", "medical"] as const) {
+      // Medical staff hold `athletes.view` across their scope (roles.ts), so every athlete there is theirs.
+      for (const p of ["guardian", "athlete"] as const) {
         const res = await (await as(p)).get(`/audit/history/athlete/${other}`);
         must(
           res,
@@ -546,7 +547,7 @@ test.describe("audit history and reveal", () => {
         `reason "${bad}"`,
       );
     refused(
-      await owner.post("/audit/reveal", { eventId: missingId("evt"), reason: "no such event" }),
+      await owner.post("/audit/reveal", { eventId: missingId("aud"), reason: "no such event" }),
       "owner",
       "reveal an unknown event",
       [404],

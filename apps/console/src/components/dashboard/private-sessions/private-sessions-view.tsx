@@ -544,7 +544,7 @@ export function PrivateBookingRoute() {
               <ul className="divide-y divide-separator rounded-md border border-separator">
                 {b.athletes.map((a) => (
                   <li key={a.id} className="p-3">
-                    <Link className="font-medium text-link" to={`/athletes/${a.id}`}>
+                    <Link className="font-medium text-link" to={`/people/athletes/${a.id}`}>
                       {a.name}
                     </Link>
                   </li>

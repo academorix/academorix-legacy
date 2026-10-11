@@ -29,12 +29,12 @@ function SwitcherBody() {
       cancelLabel="Close"
       secondary={[
         {
-          label: "Sign in to another academy",
+          label: t("console.workspace.workspaceSwitcher.signInToAnotherAcademy"),
           onPress: () => void signOut().then(() => navigate("/sign-in", { replace: true })),
         },
       ]}
       subtitle={me?.user.email ?? ""}
-      title="Switch academy"
+      title={t("mobile.brand.switchAcademy")}
     >
       {status === "loading" && error ? (
         <ErrorNote error={error} onRetry={retry} />
@@ -66,8 +66,14 @@ export function WorkspaceSwitcher({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   return (
-    <OverlaySheet ariaLabel="Switch academy" isOpen={isOpen} size="sm" onOpenChange={onOpenChange}>
+    <OverlaySheet
+      ariaLabel={t("mobile.brand.switchAcademy")}
+      isOpen={isOpen}
+      size="sm"
+      onOpenChange={onOpenChange}
+    >
       <SwitcherBody />
     </OverlaySheet>
   );

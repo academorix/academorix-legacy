@@ -2,6 +2,7 @@ import {
   ACADEMORIX_FONT_BASELINE,
   ACADEMORIX_VETTED_FONTS,
 } from "@academorix/brand/theme-definitions";
+import { planCapabilities } from "@academorix/api";
 import { withTenant } from "@academorix/db";
 import {
   defineFonts,
@@ -11,7 +12,10 @@ import {
   validateTenantTheme,
   type TenantThemeInput,
 } from "@academorix/theming";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
+import log from "encore.dev/log";
+import { config } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
@@ -21,6 +25,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { tenantUpdated } from "./events";
 import { getOrm } from "./orm";
+import { planOf } from "./plans";
 import { tenantById } from "./tree";
 
 /*
@@ -32,10 +37,21 @@ import { tenantById } from "./tree";
  *                          (the same rules the Branding page shows), colours stored as oklch,
  *                          audited, `tenant-updated` published.
  *
- * Branding ships on every plan (owner, 2026-10-04) — INTEGRATION(042): gate behind the
- * `branding` entitlement here when plans start to differ.
- * INTEGRATION(049): becomes the settings key `branding.theme` (tenant scope, custom page).
+ * Gated by the `academyBranding` entitlement (S.84): the academy's plan includes it AND the
+ * capability flag is on for it (config). Today every plan includes it (owner, 2026-10-04); an
+ * academy without it reads `canEdit: false` and a save is `failed_precondition`. A reset to the
+ * baseline is always allowed.
  */
+
+const BRANDING = "academyBranding";
+export const BRANDING_NOT_IN_PLAN = "Academy branding is not included in this academy's plan";
+
+/** The `academyBranding` entitlement for the academy `em` is bound to (caller's AuthData). */
+async function brandingEntitled(em: EntityManager): Promise<boolean> {
+  const plan = (await planOf(em))?.plan ?? null;
+  if (!planCapabilities(plan).includes(BRANDING)) return false;
+  return (await config.capabilityFlag({ key: BRANDING })).on;
+}
 
 const FONTS = defineFonts({ baseline: ACADEMORIX_FONT_BASELINE, fonts: ACADEMORIX_VETTED_FONTS });
 
@@ -78,11 +94,22 @@ export const tenantTheme = api(
   async (): Promise<TenantThemeWire> =>
     guard(async () => {
       const a = tenantCaller();
-      const t = await withTenant(await getOrm(), a, async (em) => tenantById(em, a.tenantID));
+      const mayEdit = can(a, "settings.tenant.edit", null);
+      const { t, entitled } = await withTenant(await getOrm(), a, async (em) => ({
+        t: await tenantById(em, a.tenantID),
+        entitled: mayEdit
+          ? await brandingEntitled(em).catch((e: unknown) => {
+              log.warn("tenancy: branding entitlement unreadable", {
+                error: e instanceof Error ? e.message : String(e),
+              });
+              return false;
+            })
+          : false,
+      }));
       return {
         tenantId: a.tenantID,
         theme: toWire(storedTheme(t.theme)),
-        canEdit: can(a, "settings.tenant.edit", null),
+        canEdit: mayEdit && entitled,
       };
     }),
 );
@@ -100,6 +127,8 @@ export const saveTenantTheme = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
+      if (req.theme && !(await withTenant(await getOrm(), a, (em) => brandingEntitled(em))))
+        throw APIError.failedPrecondition(BRANDING_NOT_IN_PLAN);
       const read = req.theme ? readTenantTheme(req.theme) : null;
       if (req.theme && !read) throw APIError.invalidArgument("theme is not an object");
       const input = read && isDefault(read) ? null : read;

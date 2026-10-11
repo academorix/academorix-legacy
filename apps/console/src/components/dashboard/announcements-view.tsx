@@ -16,16 +16,19 @@ export function AnnouncementsView() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <PageHeader description="What families and coaches see in the app" title="Announcements" />
+        <PageHeader
+          description={t("console.announcements.whatFamiliesAndCoachesSee")}
+          title={t("nav.item.announcements")}
+        />
         <Button
           isDisabled={canSend.data?.can === false}
           onPress={() => navigate("/announcements/new")}
         >
-          Send announcement
+          {t("console.ops.notifications.announce.title")}
         </Button>
       </div>
       {q.isError ? (
-        <Panel title="Announcements">
+        <Panel title={t("nav.item.announcements")}>
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         </Panel>
       ) : q.isPending ? (
@@ -34,7 +37,7 @@ export function AnnouncementsView() {
         </Card>
       ) : q.data.length === 0 ? (
         <Card>
-          <EmptyNote title="No announcements yet" />
+          <EmptyNote title={t("console.announcements.noAnnouncementsYet")} />
         </Card>
       ) : (
         <ul className="space-y-3">
@@ -47,7 +50,7 @@ export function AnnouncementsView() {
                     {a.pinned ? (
                       <span className="type-small inline-flex items-center gap-1 font-semibold text-link">
                         <Pin aria-hidden className="size-3.5" />
-                        Pinned
+                        {t("mobile.announcements.pinned")}
                       </span>
                     ) : null}
                   </header>

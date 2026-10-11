@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "12fyxlf";
+export const SETTINGS_REGISTRY_FINGERPRINT = "l5ozm7";
 
 export type SettingKey =
   | "appearance.density"
@@ -16,6 +16,14 @@ export type SettingKey =
   | "locale.dateFormat"
   | "locale.timeFormat"
   | "locale.timezone"
+  | "marketing.approvalThreshold"
+  | "marketing.consentText"
+  | "marketing.consentTextVersion"
+  | "marketing.emailFromName"
+  | "marketing.emailReplyTo"
+  | "marketing.frequencyCap"
+  | "marketing.quietHours"
+  | "marketing.timezone"
   | "modules.accessLog"
   | "modules.announcements"
   | "modules.athletes"
@@ -71,7 +79,16 @@ export type SettingKey =
   | "security.factor.requireFor"
   | "security.password.breachCheck"
   | "security.password.minLength"
-  | "security.session.maxAgeHours";
+  | "security.session.maxAgeHours"
+  | "support.chat.enabled"
+  | "support.chat.mobile"
+  | "support.helpCentre.url"
+  | "support.intercom.appId"
+  | "support.intercom.region"
+  | "support.mailbox"
+  | "tours.autoplay"
+  | "tours.seen"
+  | "units.system";
 
 export interface SettingValues {
   "appearance.density": "comfortable" | "compact" | "dense";
@@ -81,6 +98,14 @@ export interface SettingValues {
   "locale.dateFormat": "locale" | "dmy" | "mdy" | "ymd";
   "locale.timeFormat": "locale" | "h12" | "h24";
   "locale.timezone": string;
+  "marketing.approvalThreshold": number;
+  "marketing.consentText": unknown;
+  "marketing.consentTextVersion": string;
+  "marketing.emailFromName": string;
+  "marketing.emailReplyTo": string;
+  "marketing.frequencyCap": number;
+  "marketing.quietHours": unknown;
+  "marketing.timezone": string;
   "modules.accessLog": boolean;
   "modules.announcements": boolean;
   "modules.athletes": boolean;
@@ -137,6 +162,15 @@ export interface SettingValues {
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
+  "support.chat.enabled": boolean;
+  "support.chat.mobile": boolean;
+  "support.helpCentre.url": string;
+  "support.intercom.appId": string;
+  "support.intercom.region": "us" | "eu" | "au";
+  "support.mailbox": string;
+  "tours.autoplay": boolean;
+  "tours.seen": unknown;
+  "units.system": "metric" | "imperial";
 }
 
 export type SettingValue<K extends SettingKey> = SettingValues[K];
@@ -492,6 +526,252 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "marketing.approvalThreshold": {
+    "key": "marketing.approvalThreshold",
+    "module": "marketing",
+    "type": "integer",
+    "default": 200,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "marketing.settings.approvalThreshold",
+    "description": null,
+    "keywords": [],
+    "page": "marketing",
+    "group": "delivery",
+    "order": 0,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 100000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "marketing.consentText": {
+    "key": "marketing.consentText",
+    "module": "marketing",
+    "type": "json",
+    "default": {
+      "en": "I agree to receive news, offers and event invitations from the academy by the channels I choose. I can unsubscribe at any time.",
+      "ar": "أوافق على تلقي الأخبار والعروض ودعوات الفعاليات من الأكاديمية عبر القنوات التي أختارها، ويمكنني إلغاء الاشتراك في أي وقت."
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "marketing.settings.consentText",
+    "description": null,
+    "keywords": [],
+    "page": "marketing",
+    "group": "consent",
+    "order": 0,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "marketing.consentTextVersion": {
+    "key": "marketing.consentTextVersion",
+    "module": "marketing",
+    "type": "string",
+    "default": "2026-10-v1",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "marketing.settings.consentTextVersion",
+    "description": null,
+    "keywords": [],
+    "page": "marketing",
+    "group": "consent",
+    "order": 0,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "marketing.emailFromName": {
+    "key": "marketing.emailFromName",
+    "module": "marketing",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "marketing.settings.emailFromName",
+    "description": null,
+    "keywords": [],
+    "page": "marketing",
+    "group": "senders",
+    "order": 0,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "marketing.emailReplyTo": {
+    "key": "marketing.emailReplyTo",
+    "module": "marketing",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "marketing.settings.emailReplyTo",
+    "description": null,
+    "keywords": [],
+    "page": "marketing",
+    "group": "senders",
+    "order": 0,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "marketing.frequencyCap": {
+    "key": "marketing.frequencyCap",
+    "module": "marketing",
+    "type": "integer",
+    "default": 3,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "marketing.settings.frequencyCap",
+    "description": null,
+    "keywords": [],
+    "page": "marketing",
+    "group": "delivery",
+    "order": 0,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 7,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "marketing.quietHours": {
+    "key": "marketing.quietHours",
+    "module": "marketing",
+    "type": "json",
+    "default": {
+      "start": "21:00",
+      "end": "08:00"
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "marketing.settings.quietHours",
+    "description": null,
+    "keywords": [],
+    "page": "marketing",
+    "group": "delivery",
+    "order": 0,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "marketing.timezone": {
+    "key": "marketing.timezone",
+    "module": "marketing",
+    "type": "string",
+    "default": "Asia/Dubai",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "marketing.settings.timezone",
+    "description": null,
+    "keywords": [],
+    "page": "marketing",
+    "group": "delivery",
+    "order": 0,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "modules.accessLog": {
     "key": "modules.accessLog",
@@ -2531,6 +2811,340 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": "max",
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "support.chat.enabled": {
+    "key": "support.chat.enabled",
+    "module": "support",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.chat.enabled",
+    "description": "setting.support.chat.enabled.description",
+    "keywords": [
+      "intercom",
+      "chat",
+      "messenger",
+      "help"
+    ],
+    "page": "support",
+    "group": "chat",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "support.chat.mobile": {
+    "key": "support.chat.mobile",
+    "module": "support",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.chat.mobile",
+    "description": null,
+    "keywords": [
+      "intercom",
+      "chat",
+      "mobile"
+    ],
+    "page": "support",
+    "group": "chat",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "support.helpCentre.url": {
+    "key": "support.helpCentre.url",
+    "module": "support",
+    "type": "string",
+    "default": "https://help.academorix.com",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.helpCentre.url",
+    "description": null,
+    "keywords": [
+      "help",
+      "articles",
+      "help centre"
+    ],
+    "page": "support",
+    "group": "help",
+    "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "support.intercom.appId": {
+    "key": "support.intercom.appId",
+    "module": "support",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.intercom.appId",
+    "description": "setting.support.intercom.appId.description",
+    "keywords": [
+      "intercom",
+      "app id"
+    ],
+    "page": "support",
+    "group": "chat",
+    "order": 3,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "support.intercom.region": {
+    "key": "support.intercom.region",
+    "module": "support",
+    "type": "enum",
+    "default": "eu",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.intercom.region",
+    "description": null,
+    "keywords": [
+      "intercom",
+      "region",
+      "data residency"
+    ],
+    "page": "support",
+    "group": "chat",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "us",
+        "i18n": "setting.option.intercomRegion.us"
+      },
+      {
+        "id": "eu",
+        "i18n": "setting.option.intercomRegion.eu"
+      },
+      {
+        "id": "au",
+        "i18n": "setting.option.intercomRegion.au"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "support.mailbox": {
+    "key": "support.mailbox",
+    "module": "support",
+    "type": "string",
+    "default": "support@academorix.com",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.mailbox",
+    "description": null,
+    "keywords": [
+      "support",
+      "tickets",
+      "email"
+    ],
+    "page": "support",
+    "group": "help",
+    "order": 2,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "tours.autoplay": {
+    "key": "tours.autoplay",
+    "module": "identity",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tours.autoplay",
+    "description": "setting.tours.autoplay.description",
+    "keywords": [
+      "tour",
+      "walkthrough",
+      "onboarding",
+      "intro"
+    ],
+    "page": "appearance",
+    "group": "tours",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "tours.seen": {
+    "key": "tours.seen",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "seen": {}
+    },
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tours.seen",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "tours",
+    "order": 2,
+    "control": "custom",
+    "customPage": "tours",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "units.system": {
+    "key": "units.system",
+    "module": "tenancy",
+    "type": "enum",
+    "default": "metric",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.units.system",
+    "description": "setting.units.system.description",
+    "keywords": [
+      "units",
+      "metric",
+      "imperial",
+      "km",
+      "miles"
+    ],
+    "page": "general",
+    "group": "units",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "metric",
+        "i18n": "setting.option.units.metric"
+      },
+      {
+        "id": "imperial",
+        "i18n": "setting.option.units.imperial"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   }
 };
 
@@ -2558,6 +3172,52 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "appearance.density",
           "appearance.sidebar"
+        ]
+      },
+      {
+        "id": "tours",
+        "keys": [
+          "tours.autoplay",
+          "tours.seen"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "general",
+    "groups": [
+      {
+        "id": "units",
+        "keys": [
+          "units.system"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marketing",
+    "groups": [
+      {
+        "id": "consent",
+        "keys": [
+          "marketing.consentText",
+          "marketing.consentTextVersion"
+        ]
+      },
+      {
+        "id": "delivery",
+        "keys": [
+          "marketing.approvalThreshold",
+          "marketing.frequencyCap",
+          "marketing.quietHours",
+          "marketing.timezone"
+        ]
+      },
+      {
+        "id": "senders",
+        "keys": [
+          "marketing.emailFromName",
+          "marketing.emailReplyTo"
         ]
       }
     ]
@@ -2662,12 +3322,41 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       }
     ]
+  },
+  {
+    "id": "support",
+    "groups": [
+      {
+        "id": "chat",
+        "keys": [
+          "support.chat.enabled",
+          "support.chat.mobile",
+          "support.intercom.appId",
+          "support.intercom.region"
+        ]
+      },
+      {
+        "id": "help",
+        "keys": [
+          "support.helpCentre.url",
+          "support.mailbox"
+        ]
+      }
+    ]
   }
 ];
 
 export const SETTINGS_I18N_KEYS: readonly string[] = [
   "common.digits.arab",
   "common.digits.latn",
+  "marketing.settings.approvalThreshold",
+  "marketing.settings.consentText",
+  "marketing.settings.consentTextVersion",
+  "marketing.settings.emailFromName",
+  "marketing.settings.emailReplyTo",
+  "marketing.settings.frequencyCap",
+  "marketing.settings.quietHours",
+  "marketing.settings.timezone",
   "setting.appearance.density",
   "setting.appearance.density.description",
   "setting.appearance.digits",
@@ -2737,6 +3426,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.density.comfortable",
   "setting.option.density.compact",
   "setting.option.density.dense",
+  "setting.option.intercomRegion.au",
+  "setting.option.intercomRegion.eu",
+  "setting.option.intercomRegion.us",
   "setting.option.locale.ar",
   "setting.option.locale.en",
   "setting.option.locale.ru",
@@ -2755,6 +3447,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.timeFormat.h12",
   "setting.option.timeFormat.h24",
   "setting.option.timeFormat.locale",
+  "setting.option.units.imperial",
+  "setting.option.units.metric",
   "setting.platform.release.policy",
   "setting.platform.status",
   "setting.platform.status.message",
@@ -2768,6 +3462,19 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.password.minLength.description",
   "setting.security.session.maxAgeHours",
   "setting.security.session.maxAgeHours.description",
+  "setting.support.chat.enabled",
+  "setting.support.chat.enabled.description",
+  "setting.support.chat.mobile",
+  "setting.support.helpCentre.url",
+  "setting.support.intercom.appId",
+  "setting.support.intercom.appId.description",
+  "setting.support.intercom.region",
+  "setting.support.mailbox",
+  "setting.tours.autoplay",
+  "setting.tours.autoplay.description",
+  "setting.tours.seen",
   "setting.unit.days",
-  "setting.unit.hours"
+  "setting.unit.hours",
+  "setting.units.system",
+  "setting.units.system.description"
 ];

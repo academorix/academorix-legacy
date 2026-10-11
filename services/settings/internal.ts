@@ -1,14 +1,22 @@
-import { fromPublicId, newPublicId, uuidv7, withGlobal, withTenant } from "@academorix/db";
+import {
+  fromPublicId,
+  newPublicId,
+  toPublicId,
+  uuidv7,
+  withGlobal,
+  withTenant,
+} from "@academorix/db";
 import { checkValue } from "@academorix/settings";
 import { api, APIError } from "encore.dev/api";
 
+import type { AuthData } from "../lib/auth-data";
 import { caller, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { publishChanged } from "./audit-publish";
 import { parseSelector } from "./chain";
 import { getOrm } from "./orm";
 import { effectiveSet } from "./read";
-import { definitionOf } from "./registry";
+import { definitionOf, REGISTRY } from "./registry";
 import { openSecret } from "./secrets";
 import type { EffectiveSetWire } from "./wire";
 
@@ -25,6 +33,73 @@ export const effectiveInternal = api(
   async (req: { scope?: string }): Promise<EffectiveSetWire> =>
     guard(async () => effectiveSet(caller(), parseSelector(req.scope))),
 );
+
+export interface TenantValuesRequest {
+  /** ten_… — at most 50 per call. */
+  tenantIds: string[];
+  /** Public keys only (never pii or secret). */
+  keys: string[];
+}
+
+export interface TenantValuesResponse {
+  tenants: { tenantId: string; values: Record<string, unknown> }[];
+}
+
+/**
+ * The academy-scope Effective Values of public keys for several academies, for work that runs
+ * outside a member's request: identity applying each academy's security policy to a person who
+ * belongs to several, and system jobs (crons) of the module that declared the key. The tenant
+ * ids come from the calling service (its own memberships or tenant rows), never from a client;
+ * pii and secret keys are refused here.
+ */
+export const tenantValues = api(
+  { expose: false, method: "POST", path: "/internal/settings/tenant-values" },
+  async (req: TenantValuesRequest): Promise<TenantValuesResponse> =>
+    guard(async () => {
+      if (req.tenantIds.length > 50)
+        throw APIError.invalidArgument("50 academies per call at most");
+      const defs = req.keys.map(definitionOf);
+      for (const d of defs)
+        if (d.sensitivity !== "public")
+          throw APIError.invalidArgument(`${d.key} is not a public setting`);
+      const tenants: TenantValuesResponse["tenants"] = [];
+      for (const tenantId of new Set(req.tenantIds)) {
+        // Server-built reader for one academy's tenant scope: no grants, no user values.
+        const set = await effectiveSet(systemReader(tenantId), { scope: "tenant" });
+        const byKey = new Map(set.entries.map((e) => [e.key, e.value]));
+        tenants.push({
+          tenantId,
+          values: Object.fromEntries(defs.map((d) => [d.key, byKey.get(d.key) ?? d.default])),
+        });
+      }
+      return { tenants };
+    }),
+);
+
+const SYSTEM_READER = "00000000-0000-7000-8000-000000000000";
+
+/**
+ * NOT a person: a synthetic caller (fixed all-zero user id, no grants, no session) built only
+ * to run the academy-scope read for `tenantValues`. `method: "bearer"` is there because
+ * AuthData has no system method; it never leaves this function — never pass it to audit,
+ * authz or any client call, and never treat SYSTEM_READER as a real user.
+ */
+function systemReader(tenantId: string): AuthData {
+  fromPublicId("tenant", tenantId); // a malformed id answers invalid_argument
+  return {
+    userID: toPublicId("user", SYSTEM_READER),
+    displayName: "system",
+    personID: null,
+    method: "bearer",
+    sessionID: null,
+    tenantID: tenantId,
+    activeScopePath: null,
+    grants: [],
+    grantedPaths: [],
+    permissions: [],
+    grantsVersion: 0,
+  };
+}
 
 interface ReadSecretRequest {
   /** The calling service — must be the module that declared the key. */
@@ -65,12 +140,74 @@ export const readSecret = api(
 );
 
 /*
- * INTEGRATION(042): the first "move" — spec 042's transitional override tables
- * (`flag_overrides_global | _tenant | _user`, and the platform status / release policy rows)
- * become Setting Values. 042's config service calls this once per batch from its migration
- * job (dual-read first, then flip), and `compareLegacy` proves equality per academy per key
- * (spec 049 criterion 9.3). System-only: the tenant arrives in the row because this runs
- * outside any request, the same way tenancy's internal provisioning does.
+ * The tenant-scope values of one module's keys for a tenant with no member behind the call (a
+ * delivery worker, a scheduled send): the academy's stored value, else the platform's, else the
+ * default. System-only, like the moves below — the tenant is the job's own, never request input.
+ * Plan gates and node / user scopes are not resolved here (there is no member and no chain).
+ */
+export interface TenantValueWire {
+  key: string;
+  value: unknown;
+  /** Version of the academy's stored row (0 = none). */
+  rowVersion: number;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+
+export const tenantValuesInternal = api(
+  { expose: false, method: "POST", path: "/internal/settings/tenant-module-values" },
+  async (req: { tenantId: string; prefix: string }): Promise<{ entries: TenantValueWire[] }> =>
+    guard(async () => {
+      if (!/^[a-z][a-zA-Z0-9]*\.$/.test(req.prefix))
+        throw APIError.invalidArgument("prefix must be a module prefix such as `marketing.`");
+      const defs = Object.values(REGISTRY).filter((d) => d.key.startsWith(req.prefix));
+      const keys = `{${defs.map((d) => d.key).join(",")}}`;
+      const orm = await getOrm();
+      const platform = await withGlobal(orm, (em) =>
+        em.execute<{ key: string; value: unknown }[]>(
+          `SELECT key, value FROM platform_values WHERE key = ANY(?::text[]) AND NOT cleared`,
+          [keys],
+        ),
+      );
+      const tenant = await withTenant(orm, { tenantID: req.tenantId }, (em) =>
+        em.execute<
+          {
+            key: string;
+            value: unknown;
+            version: number;
+            updated_by: string | null;
+            updated_at: Date;
+          }[]
+        >(
+          `SELECT key, value, version, updated_by, updated_at FROM scope_values
+            WHERE tenant_id = ?::uuid AND scope_kind = 'tenant' AND scope_ref = ''
+              AND key = ANY(?::text[]) AND NOT cleared`,
+          [fromPublicId("tenant", req.tenantId), keys],
+        ),
+      );
+      return {
+        entries: defs.map((d) => {
+          const t = tenant.find((r) => r.key === d.key);
+          const p = platform.find((r) => r.key === d.key);
+          return {
+            key: d.key,
+            value: t ? t.value : p ? p.value : d.default,
+            rowVersion: t?.version ?? 0,
+            updatedBy: t?.updated_by ?? null,
+            updatedAt: t ? new Date(t.updated_at).toISOString() : null,
+          };
+        }),
+      };
+    }),
+);
+
+/*
+ * Moves into Setting Values: spec 042's transitional override tables
+ * (`flag_overrides_global | _tenant | _user`, the platform status / release policy rows) and
+ * marketing's former `marketing_settings` rows (marketing/settings.ts moves an academy's row on
+ * first read, then writes through here as the member who saved). `compareLegacy` proves
+ * equality per academy per key (spec 049 criterion 9.3). System-only: the tenant arrives in the
+ * row because this runs outside any request, the same way tenancy's internal provisioning does.
  */
 
 export interface LegacyOverrideRow {
@@ -80,9 +217,10 @@ export interface LegacyOverrideRow {
   tenantId?: string;
   /** usr_… (user layer). */
   userId?: string;
-  /** The Setting Key (`modules.<key>`, `platform.status`, …). */
+  /** The Setting Key (`modules.<key>`, `platform.status`, `marketing.quietHours`, …). */
   key: string;
-  value: boolean | string | number | null;
+  /** JSON value of the key's type (null = clear). */
+  value: unknown;
 }
 
 function legacyKey(row: LegacyOverrideRow) {
@@ -100,7 +238,11 @@ function legacyKey(row: LegacyOverrideRow) {
 /** Copy 042 override rows into Setting Values (idempotent: an equal value is left alone). */
 export const importLegacyOverrides = api(
   { expose: false, method: "POST", path: "/internal/settings/import-042" },
-  async (req: { rows: LegacyOverrideRow[] }): Promise<{ written: number; unchanged: number }> =>
+  async (req: {
+    rows: LegacyOverrideRow[];
+    /** Recorded as the writer (`usr_…` or `system:<move>`); default `system:042-import`. */
+    actor?: string;
+  }): Promise<{ written: number; unchanged: number }> =>
     guard(async () => {
       if (req.rows.length > 1000) throw APIError.invalidArgument("1000 rows per batch at most");
       for (const r of req.rows) legacyKey(r);
@@ -110,7 +252,7 @@ export const importLegacyOverrides = api(
       for (const row of req.rows) {
         const { scope } = legacyKey(row);
         const value = row.value === null ? null : JSON.stringify(row.value);
-        const actor = "system:042-import";
+        const actor = req.actor ?? "system:042-import";
         let seq: number | null = null;
         if (scope === "platform" || scope === "user") {
           seq = await withGlobal(orm, async (em) => {

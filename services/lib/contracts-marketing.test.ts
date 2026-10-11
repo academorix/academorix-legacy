@@ -1,5 +1,6 @@
 import type {
   AudienceView,
+  AutomationView,
   CampaignDetail,
   CampaignResultsView,
   CampaignSummary,
@@ -19,6 +20,7 @@ import type {
   AudienceOptionsWire,
   AudiencePreviewWire,
   AudienceViewWire,
+  AutomationViewWire,
   CampaignDetailWire,
   CampaignResultsViewWire,
   CampaignSummaryWire,
@@ -59,12 +61,13 @@ describe("marketing wire types cover the client contract", () => {
       fits<Fits<MarketingAudiencePreview, AudiencePreviewWire>>(true),
       fits<Fits<MarketingAudienceOptions, AudienceOptionsWire>>(true),
       fits<Fits<MarketingTemplateView, TemplateViewWire>>(true),
+      fits<Fits<AutomationView, AutomationViewWire>>(true),
       fits<Fits<MarketingReport, ReportWire>>(true),
       fits<Fits<MarketingOverview, OverviewWire>>(true),
       fits<Fits<MarketingSettingsView, SettingsViewWire>>(true),
       fits<Fits<PersonConsentView, PersonConsentViewWire>>(true),
       fits<Fits<MyMarketingConsent, MyConsentWire>>(true),
       fits<Fits<SmsProviderView, SmsProviderViewWire>>(true),
-    ]).toHaveLength(13);
+    ]).toHaveLength(14);
   });
 });

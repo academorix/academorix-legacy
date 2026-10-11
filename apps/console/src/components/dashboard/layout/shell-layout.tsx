@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import {
   createContext,
   useContext,
@@ -25,6 +26,12 @@ interface ShellLayoutValue {
   /** The primary sidebar is collapsed to its icon rail by a page's Focus toggle. */
   focus: boolean;
   setFocus(focus: boolean): void;
+  /** The right contextual sidebar: a page registers a title (see `ContextSidebar`). */
+  asideTitle: string | null;
+  setAsideTitle(title: string | null): void;
+  /** The element the open sidebar renders into (null while closed). */
+  asideEl: HTMLElement | null;
+  setAsideEl(el: HTMLElement | null): void;
 }
 
 const ShellLayoutContext = createContext<ShellLayoutValue | null>(null);
@@ -33,9 +40,20 @@ const ShellLayoutContext = createContext<ShellLayoutValue | null>(null);
 export function useShellLayoutState() {
   const [chrome, setChrome] = useState<ShellChrome>("page");
   const [focus, setFocus] = useState(false);
+  const [asideTitle, setAsideTitle] = useState<string | null>(null);
+  const [asideEl, setAsideEl] = useState<HTMLElement | null>(null);
   const value = useMemo<ShellLayoutValue>(
-    () => ({ chrome, setChrome, focus, setFocus }),
-    [chrome, focus],
+    () => ({
+      chrome,
+      setChrome,
+      focus,
+      setFocus,
+      asideTitle,
+      setAsideTitle,
+      asideEl,
+      setAsideEl,
+    }),
+    [chrome, focus, asideTitle, asideEl],
   );
   return value;
 }
@@ -71,4 +89,19 @@ export function useShellChrome(chrome: ShellChrome, focus = false) {
     setFocus?.(focus);
     return () => setFocus?.(false);
   }, [focus, setFocus]);
+}
+
+/**
+ * The shell's right-side contextual sidebar (spec 056 §2). A page renders its contextual
+ * content as children; the header then shows a toggle and the content appears in a drawer on
+ * the inline end (a bottom sheet on phones). Unmounting the page removes the toggle.
+ */
+export function ContextSidebar({ title, children }: { title: string; children: ReactNode }) {
+  const shell = useShellLayout();
+  const setTitle = shell?.setAsideTitle;
+  useLayoutEffect(() => {
+    setTitle?.(title);
+    return () => setTitle?.(null);
+  }, [title, setTitle]);
+  return shell?.asideEl ? createPortal(children, shell.asideEl) : null;
 }

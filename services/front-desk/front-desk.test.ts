@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { frontdesk, people, safety, scheduling, tenancy } from "~encore/clients";
+import { commerce, frontdesk, people, safety, scheduling, tenancy } from "~encore/clients";
 
 import { onGuardianLinked as onSafetyGuardianLinked } from "../safety/internal";
 import { onRosterChanged } from "../safety/wiring";
@@ -564,7 +564,14 @@ describe("day passes", () => {
 describe("approvals inbox", () => {
   let leave: string;
   let discount: string;
+  let payer: ReturnType<typeof authAs>; // a real guardian in people (the server names the payer)
   beforeAll(async () => {
+    const kid = await people.createAthlete(draft(null) as never, { authData: w.owner });
+    payer = authAs({
+      tenantID: w.tenantId,
+      userID: kid.guardians[0]!.userId,
+      grants: [grant("guardian", w.rootPath)],
+    });
     leave = (
       await frontdesk.raiseApprovalRequest(
         {
@@ -584,8 +591,8 @@ describe("approvals inbox", () => {
           idempotencyKey: idem(),
           kind: "discount",
           reason: "Sibling rate early",
-          payerUserId: w.guardian.userID,
-          payerName: "Mona",
+          payerUserId: payer.userID,
+          payerName: "Smith family",
           amountMinor: 15_000,
           currency: "AED",
         },
@@ -596,6 +603,8 @@ describe("approvals inbox", () => {
 
   it("aggregates pending decisions for the owner", async () => {
     const inbox = await frontdesk.approvals({}, { authData: w.owner });
+    // The title names the payer from people, not the client's payerName.
+    expect(inbox.rows.find((r) => r.id === discount)?.title).toMatch(/· Mona Nasser$/);
     expect(inbox.rows.map((r) => r.id)).toEqual(expect.arrayContaining([leave, discount]));
     expect(inbox.counts.byKind.leave).toBeGreaterThanOrEqual(1);
     expect(inbox.hiddenKinds).toEqual([]);
@@ -631,6 +640,83 @@ describe("approvals inbox", () => {
     expect(ok.ok.sort()).toEqual([leave, discount].sort());
     const after = await frontdesk.approvals({}, { authData: w.owner });
     expect(after.rows.map((r) => r.id)).not.toContain(leave);
+  });
+
+  it("refuses a discount for a user who isn't a payer in this academy", async () => {
+    expect(
+      await code(
+        frontdesk.raiseApprovalRequest(
+          {
+            idempotencyKey: idem(),
+            kind: "discount",
+            reason: "Not ours",
+            payerUserId: w.guardian.userID,
+            amountMinor: 5_000,
+            currency: "AED",
+          },
+          { authData: w.frontDesk },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
+  it("approving a discount credits the family's wallet through commerce", async () => {
+    const before = await commerce.wallet({ currency: "AED" }, { authData: payer });
+    const id = (
+      await frontdesk.raiseApprovalRequest(
+        {
+          idempotencyKey: idem(),
+          kind: "discount",
+          reason: "Loyalty discount",
+          payerUserId: payer.userID,
+          amountMinor: 5_000,
+          currency: "AED",
+        },
+        { authData: w.frontDesk },
+      )
+    ).id;
+    const r = await frontdesk.decideApprovals(
+      { idempotencyKey: idem(), approvalIds: [id], approve: true },
+      { authData: w.owner },
+    );
+    expect(r).toEqual({ ok: [id], failed: [] });
+    const after = await commerce.wallet({ currency: "AED" }, { authData: payer });
+    expect(after.usable.amountMinor - before.usable.amountMinor).toBe(5_000);
+  });
+
+  it("approving leave blocks the requester's staff calendar in scheduling", async () => {
+    const id = (
+      await frontdesk.raiseApprovalRequest(
+        {
+          idempotencyKey: idem(),
+          kind: "leave",
+          reason: "Annual leave",
+          from: dayFromNow(20),
+          until: dayFromNow(21),
+        },
+        { authData: w.headCoach },
+      )
+    ).id;
+    const r = await frontdesk.decideApprovals(
+      { idempotencyKey: idem(), approvalIds: [id], approve: true },
+      { authData: w.owner },
+    );
+    expect(r).toEqual({ ok: [id], failed: [] });
+    const fb = await scheduling.freeBusy(
+      {
+        staffId: w.staff.head,
+        from: `${dayFromNow(20)}T00:00:00Z`,
+        to: `${dayFromNow(22)}T00:00:00Z`,
+      },
+      { authData: w.owner },
+    );
+    expect(fb.busy).toContainEqual(
+      expect.objectContaining({
+        provider: "leave",
+        start: `${dayFromNow(20)}T00:00:00.000Z`,
+        end: `${dayFromNow(22)}T00:00:00.000Z`,
+      }),
+    );
   });
 
   it("is closed to families and coaches", async () => {

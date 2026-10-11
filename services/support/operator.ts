@@ -55,9 +55,8 @@ export const operatorTenants = api(
           status: t.status,
           plan: t.plan,
           planStatus: t.planStatus,
-          // INTEGRATION(PENDING #13): athletes / staff-login counts belong to people / identity;
-          // tenancy reports branches only today (same as GET /tenancy/plan's usage).
-          usage: { branches: t.branches, athletes: null, staffLogins: null },
+          // Counts only (people's athletes, iam's staff logins), as GET /tenancy/plan's usage.
+          usage: { branches: t.branches, athletes: t.athletes, staffLogins: t.staffLogins },
         })),
       };
     }),

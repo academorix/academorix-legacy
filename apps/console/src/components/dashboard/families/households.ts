@@ -10,7 +10,7 @@ import { useMemo } from "react";
  * Households come from the people service's households read (`adminHouseholds`): grouping,
  * balances, contact preference and consents are computed server-side, with the athlete
  * list's visibility. The id is the lowest guardian user id (the athlete id for a household of
- * one) — stable across reloads and shareable in a URL (/families/:householdId).
+ * one) — stable across reloads and shareable in a URL (/people/guardians/:householdId).
  */
 
 export type Household = AdminHouseholdRow;

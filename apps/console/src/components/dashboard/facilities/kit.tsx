@@ -1,11 +1,9 @@
 import type { AcademorixPermission } from "@academorix/iam";
 import { roleCan } from "@academorix/iam";
 import {
-  BOOKING_STATUS_LABEL,
   formatMinutes,
   formatMoney,
   money,
-  PERSON_LINK_STATUS_LABEL,
   utcToLocal,
   zonedWallToUtc,
   type FacilityBookingStatus,
@@ -21,6 +19,10 @@ import {
   Wrench,
 } from "@gravity-ui/icons";
 
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+
+import { formatInZone } from "../datetime";
+import { useT } from "@/lib/i18n";
 import { useConsoleSession } from "@/lib/console-session";
 
 import { Pill } from "../commerce/kit";
@@ -32,8 +34,9 @@ import { Pill } from "../commerce/kit";
 
 export function useIamCan(permission: AcademorixPermission): { can: boolean; reason: string } {
   const { me } = useConsoleSession();
+  const t = useT();
   const can = roleCan(me?.consoleRole ?? null, permission);
-  return { can, reason: can ? "" : "Your role can't do this." };
+  return { can, reason: can ? "" : t("console.facilities.cantDo") };
 }
 
 export const BOOKING_PILL: Record<
@@ -41,44 +44,59 @@ export const BOOKING_PILL: Record<
   {
     tone: "default" | "accent" | "success" | "warning" | "danger";
     icon: typeof Clock;
-    label: string;
+    label: AcademorixMessageKey;
   }
 > = {
-  held: { tone: "accent", icon: CircleInfo, label: BOOKING_STATUS_LABEL.held },
-  pending_payment: { tone: "warning", icon: Clock, label: BOOKING_STATUS_LABEL.pending_payment },
-  confirmed: { tone: "success", icon: CircleCheck, label: BOOKING_STATUS_LABEL.confirmed },
-  cancelled: { tone: "default", icon: CircleXmark, label: BOOKING_STATUS_LABEL.cancelled },
+  held: { tone: "accent", icon: CircleInfo, label: "mobile.facilities.status.held" },
+  pending_payment: {
+    tone: "warning",
+    icon: Clock,
+    label: "mobile.facilities.status.pending_payment",
+  },
+  confirmed: { tone: "success", icon: CircleCheck, label: "mobile.facilities.status.confirmed" },
+  cancelled: { tone: "default", icon: CircleXmark, label: "mobile.facilities.status.cancelled" },
 };
-export const BookingStatusPill = ({ status }: { status: FacilityBookingStatus }) => (
-  <Pill {...BOOKING_PILL[status]} />
-);
+export function BookingStatusPill({ status }: { status: FacilityBookingStatus }) {
+  const t = useT();
+  const { label, ...rest } = BOOKING_PILL[status];
+  return <Pill {...rest} label={t(label)} />;
+}
 
 export const LINK_PILL: Record<
   PersonLinkStatus,
   {
     tone: "default" | "accent" | "success" | "warning" | "danger";
     icon: typeof Clock;
-    label: string;
+    label: AcademorixMessageKey;
   }
 > = {
-  pending: { tone: "warning", icon: Clock, label: PERSON_LINK_STATUS_LABEL.pending },
-  approved: { tone: "success", icon: CircleCheck, label: PERSON_LINK_STATUS_LABEL.approved },
-  declined: { tone: "default", icon: CircleXmark, label: PERSON_LINK_STATUS_LABEL.declined },
-  withdrawn: { tone: "default", icon: CircleInfo, label: PERSON_LINK_STATUS_LABEL.withdrawn },
-  revoked: { tone: "danger", icon: CircleExclamation, label: PERSON_LINK_STATUS_LABEL.revoked },
-  expired: { tone: "default", icon: Clock, label: PERSON_LINK_STATUS_LABEL.expired },
+  pending: { tone: "warning", icon: Clock, label: "mobile.idLink.status.pending" },
+  approved: { tone: "success", icon: CircleCheck, label: "mobile.idLink.status.approved" },
+  declined: { tone: "default", icon: CircleXmark, label: "mobile.idLink.status.declined" },
+  withdrawn: { tone: "default", icon: CircleInfo, label: "mobile.idLink.status.withdrawn" },
+  revoked: { tone: "danger", icon: CircleExclamation, label: "mobile.idLink.status.revoked" },
+  expired: { tone: "default", icon: Clock, label: "mobile.idLink.status.expired" },
 };
-export const LinkStatusPill = ({ status }: { status: PersonLinkStatus }) => (
-  <Pill {...LINK_PILL[status]} />
-);
+export function LinkStatusPill({ status }: { status: PersonLinkStatus }) {
+  const t = useT();
+  const { label, ...rest } = LINK_PILL[status];
+  return <Pill {...rest} label={t(label)} />;
+}
 
-export const BlockPill = ({ kind }: { kind: "blackout" | "maintenance" }) => (
-  <Pill
-    icon={kind === "maintenance" ? Wrench : CircleExclamation}
-    label={kind === "maintenance" ? "Maintenance" : "Blackout"}
-    tone={kind === "maintenance" ? "warning" : "danger"}
-  />
-);
+export function BlockPill({ kind }: { kind: "blackout" | "maintenance" }) {
+  const t = useT();
+  return (
+    <Pill
+      icon={kind === "maintenance" ? Wrench : CircleExclamation}
+      label={
+        kind === "maintenance"
+          ? t("console.facilities.block.maintenance")
+          : t("console.facilities.block.blackout")
+      }
+      tone={kind === "maintenance" ? "warning" : "danger"}
+    />
+  );
+}
 
 export const minor = (amountMinor: number, currency: string) =>
   formatMoney(money(amountMinor, currency));
@@ -90,12 +108,7 @@ export function quoteSummary(q: FacilityQuote | null): string {
 
 /** "Tue 29 Sep, 17:00–18:30" in the facility's zone. */
 export function formatSlot(start: string, end: string, timeZone: string): string {
-  const day = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).format(new Date(start));
+  const day = formatInZone(start, timeZone, { weekday: "short", day: "numeric", month: "short" });
   return `${day}, ${utcToLocal(start, timeZone).slice(11)}–${utcToLocal(end, timeZone).slice(11)}`;
 }
 

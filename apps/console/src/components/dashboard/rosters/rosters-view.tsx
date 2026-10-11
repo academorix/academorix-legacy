@@ -35,7 +35,7 @@ import {
 } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
-import { LEVEL_LABEL } from "../labels";
+import { LEVEL_KEY } from "../labels";
 import { EnumCombobox, teamDescription } from "../pickers";
 import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
@@ -152,7 +152,7 @@ export function RostersView() {
           <span className="block min-w-0">
             <Link
               className="block truncate font-semibold text-link"
-              to={`/athletes/${r.athleteId}`}
+              to={`/people/athletes/${r.athleteId}`}
             >
               {r.name}
             </Link>
@@ -301,7 +301,7 @@ export function RostersView() {
         search={(r) => `${r.name} ${r.team.name} ${r.position ?? ""} ${r.jerseyNumber ?? ""}`}
         searchPlaceholder={t("console.athletes.rosters.searchPlaceholder")}
         selectable={false}
-        onView={(r) => void navigate(`/athletes/${r.athleteId}`)}
+        onView={(r) => void navigate(`/people/athletes/${r.athleteId}`)}
       />
       <OverlaySheet
         ariaLabel={t("console.athletes.rosters.details")}
@@ -385,7 +385,7 @@ function TeamStrip({
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{t.name}</span>
                   <span className="type-small block truncate text-muted">
-                    {t.branchName} · {LEVEL_LABEL[t.level]}
+                    {t.branchName} · {tr(LEVEL_KEY[t.level])}
                   </span>
                 </span>
                 <span className="type-data shrink-0 text-sm tabular-nums">

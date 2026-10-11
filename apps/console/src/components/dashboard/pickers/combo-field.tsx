@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { Xmark } from "@gravity-ui/icons";
 import {
   ComboBox,
@@ -70,6 +71,7 @@ const toKey = (id: string) => (id === "" ? EMPTY_KEY : id);
 const fromKey = (k: string | number) => (String(k) === EMPTY_KEY ? "" : String(k));
 
 export function ComboField(props: ComboFieldProps) {
+  const t = useT();
   const {
     label,
     hideLabel,
@@ -84,7 +86,7 @@ export function ComboField(props: ComboFieldProps) {
     options,
     onQueryChange,
     isLoading,
-    emptyLabel = "No matches",
+    emptyLabel = t("console.picker.noMatches"),
     clearable,
     filterLocally = true,
     variant,
@@ -161,7 +163,7 @@ export function ComboField(props: ComboFieldProps) {
           {isLoading ? (
             <>
               <Spinner size="sm" />
-              Searching…
+              {t("console.picker.searching")}
             </>
           ) : (
             emptyLabel
@@ -188,11 +190,14 @@ export function ComboField(props: ComboFieldProps) {
       {startAdornment}
       <Input
         className="w-full"
-        placeholder={placeholder ?? (props.multiple ? "Add…" : "Choose…")}
+        placeholder={
+          placeholder ??
+          t(props.multiple ? "console.pickers.addPlaceholder" : "console.pickers.choosePlaceholder")
+        }
       />
       {clearable && hasValue && !isDisabled ? (
         <button
-          aria-label={`Clear ${label}`}
+          aria-label={t("console.pickers.clearLabel", { label })}
           className="grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
           type="button"
           onClick={clear}
@@ -240,7 +245,7 @@ export function ComboField(props: ComboFieldProps) {
         </ComboBox>
         {selected.length ? (
           <TagGroup
-            aria-label={`${label}: selected`}
+            aria-label={t("console.pickers.selectedLabel", { label })}
             size="sm"
             onRemove={(keys) => props.onChange(props.value.filter((id) => !keys.has(id)))}
           >
@@ -248,7 +253,9 @@ export function ComboField(props: ComboFieldProps) {
               {selected.map((o) => (
                 <Tag key={toKey(o.id)} id={toKey(o.id)} textValue={o.label}>
                   {o.label}
-                  <Tag.RemoveButton aria-label={`Remove ${o.label}`} />
+                  <Tag.RemoveButton
+                    aria-label={t("console.pickers.removeItem", { name: o.label })}
+                  />
                 </Tag>
               ))}
             </TagGroup.List>

@@ -57,8 +57,6 @@ export interface SampleDataState {
   loadedAt: string | null;
   removedAt: string | null;
   error: string | null;
-  /** The sample engine is still the INTEGRATION(seed) stub: no rows are created yet. */
-  engineStub: boolean;
 }
 
 export interface OnboardingSummary {

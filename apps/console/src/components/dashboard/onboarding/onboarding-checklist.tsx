@@ -102,9 +102,9 @@ function Checklist({
       done: (teams.data ?? []).some((r) => r.team.status !== "archived"),
     },
     { id: "coach", to: "/settings/users", done: (usage?.staffLogins ?? 0) > 1 },
-    { id: "athletes", to: "/athletes/new", done: (usage?.athletes ?? 0) > 0 },
+    { id: "athletes", to: "/people/athletes/new", done: (usage?.athletes ?? 0) > 0 },
     { id: "payments", to: "/settings/payments", done: false, later: true },
-    { id: "families", to: "/families", done: (households.data?.total ?? 0) > 0 },
+    { id: "families", to: "/people/guardians", done: (households.data?.total ?? 0) > 0 },
   ];
   const doneCount = items.filter((i) => i.done).length;
 

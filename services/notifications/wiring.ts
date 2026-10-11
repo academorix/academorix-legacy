@@ -4,6 +4,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
 import { awardIssued, type AwardIssuedV1 } from "../development/events";
+import { fileQuarantined, type FileQuarantinedV1 } from "../files/events";
 import { reportDigestRequested, type ReportDigestRequestedV1 } from "../reports/events";
 import { wearableConnectionChanged, type WearableConnectionChangedV1 } from "../wearables/events";
 import { sendEmail, type SendOutcome } from "./channels";
@@ -19,6 +20,8 @@ import { guardiansOf } from "./subscriptions";
  *   development.award-issued               progress.award_issued → the athlete's guardians
  *   reports.report-digest-requested        the `report-digest` e-mail to the recipient
  *                                          (permissions were re-checked by reports at send)
+ *   files.file-quarantined                 account.file_quarantined → the uploader and the
+ *                                          academy's `audit.view` holders (ids only, no file name)
  *
  * `safety.safety-alert` is NOT subscribed: every kind (pickup blocked / released, concern,
  * incident, emergency, assignment blocked) already reaches people through safety's
@@ -41,6 +44,25 @@ export async function onWearableConnection(m: WearableConnectionChangedV1): Prom
             ? "Footbar access was removed, so new sessions won't sync. Connect it again from the player page."
             : "Footbar needs you to sign in again so new sessions keep syncing.",
         data: { connectionId: m.connectionId, athleteId: m.athleteId, provider: m.provider },
+      }),
+    );
+}
+
+export async function onFileQuarantined(m: FileQuarantinedV1): Promise<void> {
+  if (m.version !== 1) return;
+  const infected = m.verdict === "infected";
+  for (const userId of new Set(m.recipientUserIds))
+    await deliverIntent(
+      m.tenantId,
+      notificationIntent("account", "file_quarantined", {
+        recipientUserId: userId,
+        createdAt: m.occurredAt,
+        dedupeKey: `file_quarantined:${m.fileId}`,
+        title: infected ? "An upload was blocked" : "An upload couldn't be checked",
+        body: infected
+          ? "A file failed the virus scan and was removed. Nobody can open it. Upload a clean copy if it's still needed."
+          : "A file couldn't be scanned for viruses (for example, it's password-protected), so it was removed. Upload a copy without a password.",
+        data: { fileId: m.fileId, purpose: m.purpose, verdict: m.verdict },
       }),
     );
 }
@@ -128,6 +150,13 @@ export const _wearableConnections = new Subscription(
   },
 );
 export const _awards = new Subscription(awardIssued, "notifications-awards", { handler: onAward });
+export const _fileQuarantined = new Subscription(
+  fileQuarantined,
+  "notifications-file-quarantined",
+  {
+    handler: onFileQuarantined,
+  },
+);
 export const _reportDigests = new Subscription(
   reportDigestRequested,
   "notifications-report-digests",

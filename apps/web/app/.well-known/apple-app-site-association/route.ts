@@ -1,7 +1,7 @@
 /**
  * `/.well-known/apple-app-site-association` — lets the iOS app (team X9L33G82W3, bundle
  * app.academorix.mobile; apps/mobile app.json) open share links (`/s/*`) and use passkeys whose
- * relying party is academorix.com (docs/adr/0002, docs/MOBILE-RELEASE.md step 8). Served as JSON,
+ * relying party is academorix.com (docs/adr/0005, docs/MOBILE-RELEASE.md step 8). Served as JSON,
  * no redirect, no extension, as Apple requires.
  */
 const APP_ID = "X9L33G82W3.app.academorix.mobile";

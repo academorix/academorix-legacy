@@ -26,6 +26,7 @@ import { errorMessage, ResourceTable, useResource, type ResourceColumn } from ".
 import { OverlaySheet } from "../drawer";
 import { DateNav, PageShell, ViewSwitcher } from "../layout";
 import { LazyVenueMap, type VenuePin } from "../map";
+import { SummaryTable } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { FacilityDrawer } from "./facility-drawer";
@@ -93,7 +94,7 @@ export function FacilitiesView() {
               {t("console.rest.facilities.appBooking")}
             </ToolbarToggle>
           ) : null}
-          <Button variant="primary" onPress={() => void navigate("/schedule/bookings")}>
+          <Button variant="primary" onPress={() => void navigate("/schedule/facility-bookings")}>
             {t("console.rest.facilities.bookings")}
           </Button>
         </div>
@@ -525,79 +526,73 @@ function Utilisation({ branch, timeZone }: { branch?: Id<"scope">; timeZone: str
               />
             )}
           </KpiStrip>
-          <Card className="gap-0 p-0">
-            <table className="w-full text-sm">
-              <caption className="sr-only">
-                {t("console.rest.facilities.caption", { from: range.from, to: range.to })}
-              </caption>
-              <thead className="type-label text-muted">
-                <tr className="border-b border-separator text-start">
-                  <th className="px-4 py-2 text-start font-medium" scope="col">
-                    {t("console.rest.facilities.col.space")}
-                  </th>
-                  <th className="px-4 py-2 text-start font-medium" scope="col">
-                    {t("console.rest.facilities.col.used")}
-                  </th>
-                  <th className="hidden px-4 py-2 text-end font-medium md:table-cell" scope="col">
-                    {t("console.rest.facilities.col.sessions")}
-                  </th>
-                  <th className="hidden px-4 py-2 text-end font-medium md:table-cell" scope="col">
-                    {t("console.rest.facilities.col.holds")}
-                  </th>
-                  <th className="hidden px-4 py-2 text-end font-medium md:table-cell" scope="col">
-                    {t("console.rest.facilities.col.hires")}
-                  </th>
-                  <th className="hidden px-4 py-2 text-end font-medium md:table-cell" scope="col">
-                    {t("console.rest.facilities.col.peak")}
-                  </th>
-                  <th className="px-4 py-2 text-end font-medium" scope="col">
-                    {t("console.rest.facilities.col.revenue")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.resourceId} className="border-b border-separator last:border-b-0">
-                    <th className="px-4 py-2 text-start font-normal" scope="row">
-                      <span className="block">{r.name}</span>
-                      <span className="type-small text-muted">{r.branchName}</span>
-                    </th>
-                    <td className="px-4 py-2">
-                      <div className="flex items-center gap-2">
-                        <div
-                          aria-hidden
-                          className="h-2 w-24 overflow-hidden rounded-full bg-surface-secondary"
-                        >
-                          <div
-                            className="h-full rounded-full bg-accent"
-                            style={{ width: `${Math.min(100, r.utilisation * 100)}%` }}
-                          />
-                        </div>
-                        <span className="type-data tabular-nums">{percentOf(r.utilisation)}</span>
-                      </div>
-                    </td>
-                    <td className="hidden px-4 py-2 text-end tabular-nums md:table-cell">
-                      {formatMinutes(r.sessionMinutes)}
-                    </td>
-                    <td className="hidden px-4 py-2 text-end tabular-nums md:table-cell">
-                      {formatMinutes(r.holdMinutes)}
-                    </td>
-                    <td className="hidden px-4 py-2 text-end tabular-nums md:table-cell">
-                      {formatMinutes(r.hireMinutes)}
-                    </td>
-                    <td className="hidden px-4 py-2 text-end tabular-nums md:table-cell">
-                      {r.peakUtilisation === null ? "—" : percentOf(r.peakUtilisation)}
-                    </td>
-                    <td className="px-4 py-2 text-end tabular-nums">
-                      {r.hireRevenueMinor && r.currency
-                        ? minor(r.hireRevenueMinor, r.currency)
-                        : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
+          <SummaryTable
+            caption={t("console.rest.facilities.caption", { from: range.from, to: range.to })}
+            columns={[
+              {
+                id: "space",
+                header: t("console.rest.facilities.col.space"),
+                cell: (r) => (
+                  <>
+                    <span className="block">{r.name}</span>
+                    <span className="type-small text-muted">{r.branchName}</span>
+                  </>
+                ),
+              },
+              {
+                id: "used",
+                header: t("console.rest.facilities.col.used"),
+                cell: (r) => (
+                  <div className="flex items-center gap-2">
+                    <div
+                      aria-hidden
+                      className="h-2 w-24 overflow-hidden rounded-full bg-surface-secondary"
+                    >
+                      <div
+                        className="h-full rounded-full bg-accent"
+                        style={{ width: `${Math.min(100, r.utilisation * 100)}%` }}
+                      />
+                    </div>
+                    <span className="type-data tabular-nums">{percentOf(r.utilisation)}</span>
+                  </div>
+                ),
+              },
+              {
+                id: "sessions",
+                header: t("console.rest.facilities.col.sessions"),
+                align: "end",
+                cell: (r) => formatMinutes(r.sessionMinutes),
+              },
+              {
+                id: "holds",
+                header: t("console.rest.facilities.col.holds"),
+                align: "end",
+                cell: (r) => formatMinutes(r.holdMinutes),
+              },
+              {
+                id: "hires",
+                header: t("console.rest.facilities.col.hires"),
+                align: "end",
+                cell: (r) => formatMinutes(r.hireMinutes),
+              },
+              {
+                id: "peak",
+                header: t("console.rest.facilities.col.peak"),
+                align: "end",
+                cell: (r) => (r.peakUtilisation === null ? "—" : percentOf(r.peakUtilisation)),
+              },
+              {
+                id: "revenue",
+                header: t("console.rest.facilities.col.revenue"),
+                align: "end",
+                cell: (r) =>
+                  r.hireRevenueMinor && r.currency ? minor(r.hireRevenueMinor, r.currency) : "—",
+              },
+            ]}
+            getRowId={(r) => r.resourceId}
+            minWidth={760}
+            rows={rows}
+          />
         </>
       )}
     </div>

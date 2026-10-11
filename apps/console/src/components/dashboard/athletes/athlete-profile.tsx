@@ -119,7 +119,11 @@ export function AthleteProfileRoute() {
   const { id } = useParams();
   const t = useT();
   return (
-    <RouteDrawer ariaLabel={t("console.athletes.profile.athlete")} prev="/athletes" size="xl">
+    <RouteDrawer
+      ariaLabel={t("console.athletes.profile.athlete")}
+      prev="/people/athletes"
+      size="xl"
+    >
       <AthleteProfile id={(id ?? null) as Id<"athlete"> | null} />
       {/* athletes/:id/transfer renders here — nested over this drawer. */}
       <Outlet />
@@ -153,7 +157,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const athlete = q.data;
   const pageCommands = useMemo<Command[]>(() => {
     if (!athlete) return [];
-    const base = `/athletes/${athlete.athlete.id}`;
+    const base = `/people/athletes/${athlete.athlete.id}`;
     const name = fullName(athlete.athlete);
     const open = (key: string, title: string, to: string, icon: ReactNode, description: string) =>
       ({

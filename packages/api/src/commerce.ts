@@ -275,6 +275,17 @@ export interface ConnectPayout {
   createdAt: Iso;
 }
 
+/** Academorix Pay merchant wallet (D6): the academy's Stripe balance derived from the ledger. */
+export interface MerchantBalance {
+  currency: string;
+  /** Collected − fees − refunds − payouts. */
+  balanceMinor: number;
+  collectedMinor: number;
+  feesMinor: number;
+  refundedMinor: number;
+  paidOutMinor: number;
+}
+
 /** Finance › Invoices: a one-off charge (tax is added by the branch's regime). */
 export interface IssueInvoiceInput {
   athleteId: Id<"athlete">;
@@ -396,6 +407,8 @@ export interface CommerceSettings {
   maxInstalments: number;
   /** Default expiry for make-up credit, days; null = never. */
   makeUpCreditExpiryDays: number | null;
+  /** Document number prefixes (`INV-00042`): 2–6 capital letters or digits each. */
+  numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
   can: { edit: boolean };
 }
 
@@ -563,6 +576,8 @@ export interface CommerceApi {
     input: Idempotent & { returnUrl: string; refreshUrl: string; country?: string | null },
   ): Promise<{ url: string; expiresAt: Iso; status: ConnectStatus }>;
   connectPayouts(): Promise<{ payouts: readonly ConnectPayout[]; status: ConnectStatus }>;
+  /** The merchant wallet per currency and Academorix Pay's fee in basis points. */
+  connectBalance(): Promise<{ balances: readonly MerchantBalance[]; feeBps: number }>;
 
   // console: orders
   adminOrders(query?: {

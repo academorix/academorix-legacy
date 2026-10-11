@@ -1,7 +1,7 @@
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../lib/impersonation";
-import { readOnlyGuard } from "../lib/read-only";
+import { humanOnly, readOnlyGuard } from "../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 
 /**
@@ -18,5 +18,5 @@ import { supportRecorder } from "./support-recorder";
  * access log (minus safeguarding reads). Owner / admin never read safeguarding cases (tested).
  */
 export default new Service("safety", {
-  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [humanOnly, readOnlyGuard, impersonationGuard(supportRecorder)],
 });

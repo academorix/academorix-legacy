@@ -57,6 +57,61 @@ export const SETTINGS_ROUTES: Routes = {
     endpoint: "GET /settings/scopes",
     impl: (c) => async () => wire((await c.enc.settings.scopes()).items),
   },
+  // --- Settings → Integrations & API, Domains, Data & privacy (BL 3.1) ---------------------------
+  apiKeys: {
+    service: "identity",
+    endpoint: "GET /identity/api-keys",
+    impl: (c) => () => wire(c.enc.identity.listApiKeys()),
+  },
+  createApiKey: {
+    service: "identity",
+    endpoint: "POST /identity/api-keys",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.createApiKey({
+          idempotencyKey: i.idempotencyKey,
+          name: i.name,
+          access: i.access,
+        }),
+      ),
+  },
+  revokeApiKey: {
+    service: "identity",
+    endpoint: "PUT /identity/api-keys/:keyId/revoke",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.revokeApiKey(i.keyId, { idempotencyKey: i.idempotencyKey })),
+  },
+  customDomains: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/domains",
+    impl: (c) => () => wire(c.enc.tenancy.customDomains()),
+  },
+  addCustomDomain: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/domains",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.addCustomDomain({ idempotencyKey: i.idempotencyKey, hostname: i.hostname }),
+      ),
+  },
+  verifyCustomDomain: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/domains/:domainId/verify",
+    impl: (c) => (i) =>
+      wire(c.enc.tenancy.verifyCustomDomain(i.domainId, { idempotencyKey: i.idempotencyKey })),
+  },
+  removeCustomDomain: {
+    service: "tenancy",
+    endpoint: "DELETE /tenancy/domains/:domainId",
+    impl: (c) => (i) =>
+      wire(c.enc.tenancy.removeCustomDomain(i.domainId, { idempotencyKey: i.idempotencyKey })),
+  },
+  athleteDataExport: {
+    service: "people",
+    endpoint: "POST /people/athletes/:id/data-export",
+    impl: (c) => (i) =>
+      wire(c.enc.people.athleteDataExport(i.athleteId, { idempotencyKey: i.idempotencyKey })),
+  },
   settingHistory: {
     service: "settings",
     endpoint: "GET /settings/history/:key",

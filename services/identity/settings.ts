@@ -1,4 +1,5 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
+import { EMPTY_TOURS, validateToursValue } from "@academorix/domain";
 import { checkAcademySecurityValues } from "@academorix/identity";
 import { defineSettings } from "@academorix/settings";
 
@@ -285,6 +286,37 @@ export default defineSettings("identity", {
     page: "appearance",
     group: "formats",
     order: 3,
+    surfaces: ["console", "mobile"],
+  },
+  "tours.autoplay": {
+    type: "boolean",
+    default: true,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.tours.autoplay",
+      description: "setting.tours.autoplay.description",
+    },
+    keywords: ["tour", "walkthrough", "onboarding", "intro"],
+    page: "appearance",
+    group: "tours",
+    order: 1,
+    surfaces: ["console", "mobile"],
+  },
+  // Spec 053: which stories this person has seen — coded ids only, written by the player.
+  "tours.seen": {
+    type: "json",
+    default: EMPTY_TOURS,
+    scopes: ["user"],
+    permission: {},
+    validate: validateToursValue,
+    sensitivity: "public",
+    i18n: { label: "setting.tours.seen" },
+    page: "appearance",
+    group: "tours",
+    order: 2,
+    ui: { customPage: "tours" },
     surfaces: ["console", "mobile"],
   },
 });

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1m1emfs";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1rc1b2w";
 
 export type SettingKey =
   | "appearance.density"
@@ -72,6 +72,8 @@ export type SettingKey =
   | "security.password.breachCheck"
   | "security.password.minLength"
   | "security.session.maxAgeHours"
+  | "tours.autoplay"
+  | "tours.seen"
   | "units.system";
 
 export interface SettingValues {
@@ -138,6 +140,8 @@ export interface SettingValues {
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
+  "tours.autoplay": boolean;
+  "tours.seen": unknown;
   "units.system": "metric" | "imperial";
 }
 
@@ -2534,6 +2538,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "tours.autoplay": {
+    "key": "tours.autoplay",
+    "module": "identity",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tours.autoplay",
+    "description": "setting.tours.autoplay.description",
+    "keywords": [
+      "tour",
+      "walkthrough",
+      "onboarding",
+      "intro"
+    ],
+    "page": "appearance",
+    "group": "tours",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "tours.seen": {
+    "key": "tours.seen",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "seen": {}
+    },
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tours.seen",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "tours",
+    "order": 2,
+    "control": "custom",
+    "customPage": "tours",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "units.system": {
     "key": "units.system",
     "module": "tenancy",
@@ -2605,6 +2679,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "appearance.density",
           "appearance.sidebar"
+        ]
+      },
+      {
+        "id": "tours",
+        "keys": [
+          "tours.autoplay",
+          "tours.seen"
         ]
       }
     ]
@@ -2828,6 +2909,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.password.minLength.description",
   "setting.security.session.maxAgeHours",
   "setting.security.session.maxAgeHours.description",
+  "setting.tours.autoplay",
+  "setting.tours.autoplay.description",
+  "setting.tours.seen",
   "setting.unit.days",
   "setting.unit.hours",
   "setting.units.system",

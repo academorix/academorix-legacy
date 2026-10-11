@@ -29,8 +29,10 @@ export function validate(s: Schema | null, value: unknown, at = "$", depth = 0):
       if (typeof value !== "object" || Array.isArray(value)) return [`${at}: not an object`];
       const rec = value as Record<string, unknown>;
       const out: string[] = [];
+      // A Header<> response field travels in the HTTP headers, not the JSON body.
       for (const k of s.required ?? [])
-        if (!(k in rec)) out.push(`${at}.${k}: required field missing`);
+        if (!(k in rec) && s.properties?.[k]?.in !== "header")
+          out.push(`${at}.${k}: required field missing`);
       for (const [k, p] of Object.entries(s.properties ?? {}))
         if (k in rec) out.push(...validate(p, rec[k], `${at}.${k}`, depth + 1));
       return out;

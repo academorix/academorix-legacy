@@ -1,3 +1,4 @@
+import { InvalidInputError } from "@academorix/domain";
 import { InvalidIdError, NoTenantError } from "@academorix/db";
 import { APIError } from "encore.dev/api";
 
@@ -8,6 +9,13 @@ import { APIError } from "encore.dev/api";
  */
 export function toApiError(e: unknown): unknown {
   if (e instanceof APIError) return e;
+  if (e instanceof InvalidInputError) return APIError.invalidArgument(e.message);
+  if (e instanceof Error && e.message === "Invalid audit cursor")
+    return APIError.invalidArgument("invalid cursor");
+  if (e instanceof RangeError && e.message === "Invalid time value")
+    return APIError.invalidArgument(
+      "a date or time is not valid; use ISO format like 2026-09-01T10:00:00Z",
+    );
   if (e instanceof InvalidIdError) return APIError.invalidArgument(e.message);
   if (e instanceof NoTenantError)
     return APIError.failedPrecondition("no active tenant; switch tenant first");

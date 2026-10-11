@@ -99,7 +99,7 @@ test.describe("reads and the role matrix", () => {
     });
   }
 
-  test("front desk can read structure and seasons (demo-accounts.ts: 'read-only on structure and seasons')", async ({
+  test("front desk is refused structure and seasons (roles.ts: front_desk holds no structure.view)", async ({
     as,
   }) => {
     const hessa = await as("frontDesk");
@@ -107,7 +107,7 @@ test.describe("reads and the role matrix", () => {
       ["/tenancy/structure", "adminStructure"],
       ["/tenancy/seasons", "adminSeasons"],
     ] as const)
-      want(await hessa.get(path), "2xx", c(endpoint, "frontDesk"), `front desk GET ${path}`);
+      want(await hessa.get(path), [403, 404], c(endpoint, "frontDesk"), `front desk GET ${path}`);
   });
 
   test("owner reads: structure tree shape and counts", async ({ as }) => {

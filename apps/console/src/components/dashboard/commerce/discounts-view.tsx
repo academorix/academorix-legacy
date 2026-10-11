@@ -29,6 +29,7 @@ import {
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { NoAccess, Pill, useCommerceCan, useCommerceLabels, useCommerceToasts } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 type Translate = ReturnType<typeof useT>;
 type Labels = ReturnType<typeof useCommerceLabels>;
@@ -336,6 +337,7 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
           },
           {
             name: "code",
+            help: fieldHelp("discount", "code"),
             label: t("console.commerce.discounts.field.code"),
             kind: "text",
             placeholder: t("console.commerce.discounts.field.codePlaceholder"),
@@ -381,6 +383,7 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
           },
           {
             name: "appliesTo",
+            help: fieldHelp("discount", "appliesTo"),
             label: t("console.commerce.discounts.col.appliesTo"),
             kind: "multiselect",
             required: true,
@@ -393,11 +396,13 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
           },
           {
             name: "validUntil",
+            help: fieldHelp("discount", "validUntil"),
             label: t("console.commerce.discounts.field.validUntil"),
             kind: "date",
           },
           {
             name: "maxRedemptions",
+            help: fieldHelp("discount", "maxRedemptions"),
             label: t("console.commerce.discounts.field.maxRedemptions"),
             kind: "number",
             min: 1,
@@ -405,6 +410,7 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
           },
           {
             name: "perPayerLimit",
+            help: fieldHelp("discount", "perPayerLimit"),
             label: t("console.commerce.discounts.field.perFamily"),
             kind: "number",
             min: 1,
@@ -412,6 +418,7 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
           },
           {
             name: "minSubtotalMinor",
+            help: fieldHelp("discount", "minSubtotal"),
             label: t("console.commerce.discounts.field.minSpend"),
             kind: "money",
             currency: v.currency ?? d.currency,

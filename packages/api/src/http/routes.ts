@@ -8,6 +8,7 @@ import type { ShareSnapshot } from "../shares";
 import type { SignupOutboxEntry } from "../signup";
 import type { TenancySnapshot } from "../tenancy";
 import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
+import { ACTIVITY_ROUTES } from "./routes-activity";
 import { ASSISTANT_ROUTES } from "./routes-assistant";
 import { ONBOARDING_ROUTES } from "./routes-onboarding";
 import { CALENDAR_ROUTES } from "./routes-calendar";
@@ -19,6 +20,7 @@ import { FINANCE_ROUTES } from "./routes-finance";
 import { COMPETITION_ROUTES } from "./routes-competition";
 import { MONEY_ROUTES } from "./routes-money";
 import { FILES_ROUTES } from "./routes-files";
+import { SEARCH_ROUTES } from "./routes-search";
 import { OPS_ROUTES } from "./routes-ops";
 import { OPS2_ROUTES } from "./routes-ops2";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
@@ -156,6 +158,9 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // Marketing (spec 048 Phase 1): campaigns, audiences, templates, reports, settings, consent
   // (routes-marketing.ts). The console shows the area behind the `marketing` module flag.
   "marketing",
+  // Record identity + Activity (spec 056 §14, §16): display ids, QR tokens, comments
+  // (routes-activity.ts).
+  "activity",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -738,6 +743,17 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PUT /people/athletes/:athleteId/guardians",
     impl: (c) => (i) => wire(c.enc.people.upsertGuardianLink(i.athleteId, w(i))),
   },
+  archiveDocument: {
+    service: "people",
+    endpoint: "PUT /people/documents/:documentId/archive",
+    impl: (c) => (i) => wire(c.enc.people.archiveDocument(i.documentId, w(i))),
+  },
+  deleteDocument: {
+    service: "people",
+    endpoint: "DELETE /people/documents/:documentId",
+    impl: (c) => (i) =>
+      wire(c.enc.people.deleteDocument(i.documentId, { idempotencyKey: i.idempotencyKey })),
+  },
   verifyDocument: {
     service: "people",
     endpoint: "PUT /people/documents/:documentId/verify",
@@ -1147,6 +1163,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   // Operations (BE-2): notifications, safety, medical status, documents + files.
   ...OPS_ROUTES,
   ...FILES_ROUTES,
+  ...SEARCH_ROUTES,
   // Structure, staff + invites, rosters, registers, the coach's teams (BE-2, afternoon).
   ...STRUCTURE_ROUTES,
 
@@ -1201,6 +1218,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...CONFIG_ROUTES,
   // Settings framework (spec 049): effective values per scope, writes, resets, switcher, history.
   ...SETTINGS_ROUTES,
+  // Record identity + Activity (spec 056): display ids, QR tokens, comments, reactions.
+  ...ACTIVITY_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

@@ -15,7 +15,14 @@ import { sportPatternDataUri } from "./sport-surface";
  * `buildPlayerCard()` (`SportConfig.card`); this only switches on `card.layout`.
  * Reduced motion: HoloCard stays flat on its own (it reads `prefers-reduced-motion`).
  */
-export function PlayerCardPreview({ card }: { card: PlayerCardView }) {
+export function PlayerCardPreview({
+  card,
+  photoUrl,
+}: {
+  card: PlayerCardView;
+  /** The athlete's photo, shown on the card beside the name. */
+  photoUrl?: string | null;
+}) {
   const frame = tierFrame(card.tier);
   // Literal colours for the texture (a data URI can't resolve CSS variables).
   const texture = sportPatternDataUri(card.pattern, frame.light.pattern);
@@ -70,13 +77,23 @@ export function PlayerCardPreview({ card }: { card: PlayerCardView }) {
                   <div className="flex-1">
                     <Body card={card} edge={frame.token.edge} />
                   </div>
-                  <div>
-                    <div className="truncate font-[family-name:var(--font-display)] text-2xl font-extrabold uppercase">
-                      {card.athleteName}
-                    </div>
-                    {card.group ? (
-                      <div className="truncate text-sm opacity-70">{card.group}</div>
+                  <div className="flex items-end gap-3">
+                    {photoUrl ? (
+                      <img
+                        alt=""
+                        className="size-14 shrink-0 rounded-md object-cover"
+                        style={{ outline: `2px solid ${frame.token.edge}` }}
+                        src={photoUrl}
+                      />
                     ) : null}
+                    <div className="min-w-0">
+                      <div className="truncate font-[family-name:var(--font-display)] text-2xl font-extrabold uppercase">
+                        {card.athleteName}
+                      </div>
+                      {card.group ? (
+                        <div className="truncate text-sm opacity-70">{card.group}</div>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               </HoloCard.Content>

@@ -39,10 +39,10 @@ test.describe("self-serve sign-up (15-day trial)", () => {
       await page.getByLabel("First name").fill("Huda");
       await page.getByLabel("Last name").fill("Falcon");
       await page.getByLabel("Work email").fill(email);
-      await page.getByLabel("Password").fill("short");
+      await page.getByLabel("Password", { exact: true }).fill("short");
       await page.getByRole("button", { name: "Create account" }).click();
       await expect(page.getByText("Use at least 12 characters")).toBeVisible();
-      await page.getByLabel("Password").fill("a-long-demo-password");
+      await page.getByLabel("Password", { exact: true }).fill("a-long-demo-password");
       await page.getByRole("button", { name: "Create account" }).click();
     });
 

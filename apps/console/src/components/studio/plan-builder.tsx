@@ -633,6 +633,8 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                 />
                 {drillsQ.isLoading ? (
                   <RowsSkeleton rows={4} />
+                ) : drillsQ.error ? (
+                  <ErrorNote error={drillsQ.error} onRetry={() => void drillsQ.refetch()} />
                 ) : (
                   <ul
                     aria-label={t("console.studio.kit.drillLibrary")}

@@ -202,7 +202,12 @@ export function SubscribeDrawer({
                     </span>
                   </span>
                   {f.active ? (
-                    <Button size="sm" variant="danger-soft" onPress={() => void revoke(f.id)}>
+                    <Button
+                      isPending={command.mutation.isPending}
+                      size="sm"
+                      variant="danger-soft"
+                      onPress={() => void revoke(f.id)}
+                    >
                       {t("console.ops.schedule.feed.revoke")}
                     </Button>
                   ) : null}

@@ -1,6 +1,7 @@
 import { AlertDialog, Button } from "@heroui/react";
 import { useState } from "react";
 
+import { useT } from "@/lib/i18n";
 import type { ConfirmSpec } from "./types";
 
 /** Controlled confirmation (AlertDialog). `onConfirm` may be async; the button waits. */
@@ -15,6 +16,7 @@ export function ConfirmDialog({
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void | Promise<unknown>;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const danger = spec?.tone !== "default";
   return (
@@ -30,7 +32,7 @@ export function ConfirmDialog({
           </AlertDialog.Body>
           <AlertDialog.Footer>
             <Button slot="close" variant="tertiary">
-              Cancel
+              {t("console.drawer.cancel")}
             </Button>
             <Button
               isPending={busy}

@@ -2,7 +2,7 @@ name: Local backend (encore run, seeded)
 description: >
   Starts the Encore backend on http://localhost:4000 (the console's development API origin) on
   local infrastructure, unlinked from Encore Cloud (no secrets needed), loads the demo world
-  (`seed:dev`) with a throwaway password generated for this run, and exports it as
+  (`POST /dev/seed`) with a throwaway password generated for this run, and exports it as
   ACADEMORIX_DEMO_PASSWORD (masked) for the console e2e sign-in. Needs the workspace installed
   (./.github/actions/setup). Local equivalent: `pnpm ci:local --only e2e-console`.
 runs:
@@ -21,7 +21,9 @@ runs:
         sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
         nohup encore run --port 4000 > "$RUNNER_TEMP/encore-run.log" 2>&1 &
         for _ in $(seq 1 120); do
-          if curl -s -o /dev/null http://localhost:4000/__encore/healthz; then exit 0; fi
+          # Any answer from the app itself (000 = nothing listening, 502/503 = gateway only).
+          code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:4000/dev/demo-accounts || true)
+          if [ "$code" != 000 ] && [ "$code" -lt 500 ]; then exit 0; fi
           sleep 5
         done
         tail -n 80 "$RUNNER_TEMP/encore-run.log"
@@ -34,4 +36,8 @@ runs:
         pw="$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-24)"
         echo "::add-mask::$pw"
         echo "ACADEMORIX_DEMO_PASSWORD=$pw" >> "$GITHUB_ENV"
-        ACADEMORIX_DEMO_PASSWORD="$pw" pnpm --filter @academorix/backend seed:dev
+        # POST /dev/seed: Elite + Ace with every persona (what the console suite signs in as).
+        body="$(PW="$pw" node -e 'process.stdout.write(JSON.stringify({demoPassword: process.env.PW}))')"
+        code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 900 -X POST http://localhost:4000/dev/seed \
+          -H 'content-type: application/json' -d "$body")"
+        [ "$code" = 200 ] || { echo "::error::POST /dev/seed answered $code"; exit 1; }

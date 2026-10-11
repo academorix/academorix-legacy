@@ -26,6 +26,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, openSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -139,7 +140,8 @@ async function waitFor(url, { timeoutMs, anyStatus = false, server }) {
     if (server && server.child.exitCode !== null) break;
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
-      if (anyStatus || res.ok) return;
+      // anyStatus: any answer from the app itself (a 502 / 503 is the gateway before the app is up).
+      if (anyStatus ? res.status < 500 : res.ok) return;
     } catch {
       /* not up yet */
     }
@@ -181,16 +183,34 @@ async function startLocalBackend() {
     );
   await requirePorts([4000], "the console's development API origin is http://localhost:4000");
   const server = startServer("encore-run", "encore", ["run", "--port", "4000"], { cwd: services });
-  await waitFor("http://localhost:4000/__encore/healthz", {
+  await waitFor("http://localhost:4000/dev/demo-accounts", {
     timeoutMs: 600_000,
     anyStatus: true,
     server,
   });
   // Throwaway, per run, never printed: the seed sets it on every demo account, the e2e signs in with it.
   const demoPassword = randomBytes(18).toString("base64url");
-  run("pnpm", ["--filter", "@academorix/backend", "seed:dev"], {
-    env: { ACADEMORIX_DEMO_PASSWORD: demoPassword, ACADEMORIX_API_URL: "http://localhost:4000" },
+  // POST /dev/seed (Elite + Ace, every persona) — what the console suite documents. The full
+  // /dev/seed-world outlives the local gateway's request timeout (502) on a busy machine.
+  console.log(dim("$ POST http://localhost:4000/dev/seed {demoPassword}"));
+  // node:http, not fetch: undici gives up after 300 s without response headers, and the seed
+  // can take longer on a busy machine.
+  const status = await new Promise((resolve, reject) => {
+    const req = http.request(
+      "http://localhost:4000/dev/seed",
+      { method: "POST", headers: { "content-type": "application/json" }, timeout: 900_000 },
+      (res) => {
+        res.resume();
+        res.on("end", () => resolve(res.statusCode));
+      },
+    );
+    req.on("timeout", () => req.destroy(new Error("POST /dev/seed timed out after 15 min")));
+    req.on("error", reject);
+    req.end(JSON.stringify({ demoPassword }));
+  }).catch((e) => {
+    throw new StepFailure(e.message);
   });
+  if (status !== 200) throw new StepFailure(`POST /dev/seed answered ${status}`);
   return demoPassword;
 }
 

@@ -278,6 +278,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "document.added": a("Document added", "athletes", "document", "create"),
   "document.updated": a("Document updated", "athletes", "document", "update"),
   "document.verified": a("Document verified", "athletes", "document", "transition"),
+  "document.deleted": a("Document deleted", "athletes", "document", "delete"),
   "enrollment.created": a("Enrolled", "athletes", "enrollment", "create"),
   "enrollment.ended": a("Enrollment ended", "athletes", "enrollment", "transition"),
   "enrollment.updated": a("Roster details changed", "athletes", "enrollment", "update"),
@@ -459,6 +460,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "team.created": a("Team created", "structure", "team", "create"),
   "team.updated": a("Team updated", "structure", "team", "update"),
   "team.archived": a("Team archived", "structure", "team", "transition"),
+  "staff.updated": a("Staff member updated", "structure", "staff", "update"),
+  "staff.photo_set": a("Staff photo set", "structure", "staff", "update"),
+  "staff.photo_removed": a("Staff photo removed", "structure", "staff", "update"),
   "branch.archived": a("Branch archived", "structure", "branch", "transition"),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(

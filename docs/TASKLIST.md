@@ -448,9 +448,9 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.3 | `routes/planned.tsx`, `planned-module.tsx:27,63`, `catalog.ts` (45 entries) | catch-all `PlannedModulePage`: hard-coded empty list, no-op `refetch`, "Add" button with no `onPress` | delete the scaffold + catalog once every nav href has its route (true today); unknown paths → "Page not found" | P2 | C | [~] unready-pages |
 | S.4 | `nav.ts:95,113,122,185,375,427,436` | nav items with status `partial`: structure, seasons, sports, coaches, check-in, progress, assessments | every gated action on those pages wired (S.6–S.8), status removed | P1 | C | [ ] |
 | S.5 | `/people/links`; `person-registry` missing from `DEFAULT_HTTP_SERVICES` (`http/routes.ts:89`); `lib/env-config.ts:121` `PERSON_REGISTRY_ENABLED = false` | Global ID links reject with `NotAvailableError` | after the residency decision (L.36): service on, client mapped, page live | P1 | Y → C | [!] N2 · X.34 |
-| S.6 | `teams-view.tsx:72-95,246` | bulk Assign coach / Message families / Archive gated "available in M3/M10"; team Edit has no `onPress` | each calls a team mutation; Edit opens a saving drawer | P1 | C | [ ] (X.40) |
-| S.7 | `staff-view.tsx:159-162,196` | bulk Message / Assign team / Request documents gated, no handler; staff Edit has no `onPress` | wired to mutations; Edit saves | P1 | C | [~] ux-wave-a `staff-coach` (X.29) |
-| S.8 | `athletes-view.tsx:443` | bulk "Message guardians" has no handler | sends through messaging | P1 | C | [ ] |
+| S.6 | `teams-view.tsx:72-95,246` | bulk Assign coach / Message families / Archive gated "available in M3/M10"; team Edit has no `onPress` | each calls a team mutation; Edit opens a saving drawer | P1 | C | [~] console-stubs |
+| S.7 | `staff-view.tsx:159-162,196` | bulk Message / Assign team / Request documents gated, no handler; staff Edit has no `onPress` | wired to mutations; Edit saves | P1 | C | [~] console-stubs |
+| S.8 | `athletes-view.tsx:443` | bulk "Message guardians" has no handler | sends through messaging | P1 | C | [~] console-stubs |
 | S.9 | `settings/users-access-page.tsx:254` | Invite card is a `ComingSoonCard` ("email invites arrive in a later release") although `POST /iam/invites` exists | invite flow from Settings → Users (L.23, BL 2.4) | P1 | C | [~] unready-settings |
 | S.10 | `settings/specs.tsx:175` → `spec-page.tsx:71` | `/settings/billing` whole page "Coming soon" | Academorix subscription billing page: plan, invoices, payment method, change plan (BL 2.3) | P1 | C | [~] unready-settings |
 | S.11 | `settings/specs.tsx:215` | `/settings/privacy` whole page "Coming soon" | retention, DSAR export, consent policy on real endpoints (BL 2.6) | P1 | C | [~] unready-settings |
@@ -460,7 +460,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.15 | `settings/general-page.tsx:231` | "Units & ID formats" is a `ComingSoonCard` | units + ID format settings saved and applied (X.46) | P1 | C | [~] unready-settings |
 | S.16 | `settings/specs.tsx:208` | dead `security.comingSoon` spec (route goes to `FrameworkSettings`) | remove the dead spec data | P3 | C | [~] unready-settings |
 | S.17 | `settings/organization-page.tsx:42` | "Create academy" is a drawer stub | create academy under an organization end to end (BL 2.12) | P2 | C | [~] unready-settings |
-| S.18 | `marketing/content-editor.tsx:187` | Russian locale tab hard-coded disabled "planned" | Russian content editable like en/ar | P2 | C | [ ] |
+| S.18 | `marketing/content-editor.tsx:187` | Russian locale tab hard-coded disabled "planned" | Russian content editable like en/ar | P2 | C | [~] console-stubs |
 | S.19 | `drawer/resource-drawer.tsx:81`, `crud/resource-form.tsx:138` | any drawer action without a handler becomes a disabled "available in M11" button; form preview "saving is available in …" | no caller left without a handler; remove the fallback text | P1 | C | [~] ux-wave-a `drawers` (X.14) |
 | S.20 | `notifications/delivery-log-view.tsx:203` | retry disabled with an "available in M10" reason | permission reason only | P3 | C | [ ] |
 | S.21 | `development/awards-view.tsx:335`, `pathways-view.tsx:595` | `refetch: () => {}` | pass the parent query's `refetch` | P3 | G | [ ] |
@@ -472,7 +472,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.27 | `lib/auth-branding.ts:27,73` (`knownAcademies`) | sign-in academy branding from this browser's memory | from bootstrap `academy` payload (INTEGRATION(042)) | P1 | C | [ ] (3.6) |
 | S.28 | `onboarding/onboarding-checklist.tsx:28`, `help/academy-notice.tsx:16` | checklist / support-notice dismissals per browser | per-user server flag | P2 | C | [ ] |
 | S.29 | `athletes/saved-views.ts:85`, `crud/table-memory.ts:63` | saved views + column layouts per browser, never shared | server-side saved views (6.3, X.9) | P2 | C | [ ] |
-| S.30 | `marketing/campaign-wizard/results.tsx:17,30,66` | "conversions" always 0 ("Phase 4") | real conversion attribution (S.66) | P2 | C | [ ] |
+| S.30 | `marketing/campaign-wizard/results.tsx:17,30,66` | "conversions" always 0 ("Phase 4") | real conversion attribution (S.66) | P2 | C | [~] console-stubs |
 | S.31 | `auth/slides.tsx:338-342` | sign-in slide shows invented KPIs (AED 48,200, 91 %, 214) | labelled as illustration, or real screens | P2 | C | [ ] |
 | S.32 | `dashboard/datetime.ts:19` | "academy" timezone = device zone | academy region's zone (INTEGRATION(051)) | P1 | C | [ ] |
 | S.33 | `schedule-page.tsx:51`, `facilities-view.tsx:58,191`, `bookings-view.tsx:272`, `match-drawer.tsx:137`, `wallets-view.tsx:548`, `invoice-actions.tsx:190`, `payroll-view.tsx:528`, `report-view.tsx:83`, `refund-flow.tsx:125,198,211`, `discounts-view.tsx:47` | hard-coded `"Asia/Dubai"` / `"AED"` fallbacks | tenant currency + zone everywhere | P1 | C | [ ] |

@@ -551,6 +551,9 @@ export type MarketingSkipReason =
   | "channel_unavailable"
   | "provider_error";
 
+/** How long after a send a signup or payment still counts as that campaign's conversion. */
+export const CONVERSION_WINDOW_DAYS = 14;
+
 export interface CampaignResults {
   recipients: number;
   sent: number;
@@ -560,7 +563,10 @@ export interface CampaignResults {
   opened: number;
   clicked: number;
   unsubscribed: number;
-  /** Phase 4 — always 0 until conversions ship. */
+  /**
+   * Signups and payments by someone this campaign reached, within CONVERSION_WINDOW_DAYS of
+   * the send (last touch: the latest send before the event wins, one count per event).
+   */
   conversions: number;
   byChannel: Partial<Record<MarketingChannel, Omit<CampaignResults, "byChannel" | "recipients">>>;
 }

@@ -69,6 +69,26 @@ describe("threads under the safeguarding rules", () => {
     expect(t.athletes.map((x) => x.name)).toEqual(["Adam Haddad"]);
   });
 
+  it("staff message colleagues in a thread about no child; families still see only their staff", async () => {
+    const c = await messaging.messageContacts({}, { authData: w.admin });
+    const colleague = c.contacts.find((x) => x.userId === w.staffUserIds.assistant)!;
+    expect(colleague).toMatchObject({ kind: "staff", athleteIds: [], minor: false });
+    const t = await messaging.startThread(
+      {
+        idempotencyKey: idem(),
+        subject: "Documents needed",
+        userIds: [w.staffUserIds.assistant],
+        body: "Please send your first-aid certificate.",
+      },
+      { authData: w.admin },
+    );
+    expect(t.involvesMinor).toBe(false);
+    expect(t.athletes).toEqual([]);
+    expect(t.members.map((m) => m.kind).sort()).toEqual(["staff", "staff"]);
+    const g = await messaging.messageContacts({}, { authData: w.guardian });
+    expect(g.contacts.every((x) => x.athleteIds.length > 0)).toBe(true);
+  });
+
   it("read receipts; staff can't delete; a guardian hides from their own view only", async () => {
     const reply = await messaging.sendMessage(
       { idempotencyKey: idem(), threadId, body: "Yes, in the starting squad." },

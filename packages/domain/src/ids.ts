@@ -247,6 +247,8 @@ export const ID_PREFIX = {
   marketingConsent: "mcn",
   /** Marketing: one recipient × channel send of a campaign. */
   marketingSend: "msd",
+  /** Marketing: a signup or payment attributed to a campaign send. */
+  marketingConversion: "mcv",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

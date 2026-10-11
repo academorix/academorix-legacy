@@ -27,6 +27,7 @@ const TENANT_TABLES = [
   "consent_records",
   "sends",
   "marketing_settings",
+  "campaign_conversions",
 ];
 
 const code = async (p: Promise<unknown>) => {

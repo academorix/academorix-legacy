@@ -136,6 +136,26 @@ export const SendRow = defineEntity({
   },
 });
 
+export const ConversionRow = defineEntity({
+  name: "ConversionRow",
+  tableName: "campaign_conversions",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("marketingConversion"),
+    ...tenantColumns(),
+    campaignId: publicIdRef("campaign"),
+    sendId: publicIdRef("marketingSend"),
+    channel: p.text(),
+    userId: publicIdRef("user"),
+    kind: p.text(),
+    sourceId: p.text(),
+    amountMinor: p.integer().nullable(),
+    currency: p.text().nullable(),
+    occurredAt: ts(),
+    createdAt: ts(),
+  },
+});
+
 export const KnownTenantRow = defineEntity({
   name: "KnownTenantRow",
   tableName: "known_tenants",
@@ -153,5 +173,6 @@ export const ENTITIES = [
   CampaignRow,
   ConsentRecordRow,
   SendRow,
+  ConversionRow,
   KnownTenantRow,
 ];

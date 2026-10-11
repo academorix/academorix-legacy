@@ -205,6 +205,18 @@ export async function resultsFor(
     res.unsubscribed += ch.unsubscribed;
   }
   for (const u of users) out.get(toPublicId("campaign", u.campaign_id))!.recipients = u.n;
+  const conversions = await em.execute<{ campaign_id: string; channel: string; n: number }[]>(
+    `SELECT campaign_id::text AS campaign_id, channel, count(*)::int AS n
+       FROM campaign_conversions WHERE campaign_id = ANY(?::uuid[]) AND tenant_id = ?::uuid
+      GROUP BY campaign_id, channel`,
+    [`{${campaignIds.map((c) => fromPublicId("campaign", c)).join(",")}}`, tid(em)],
+  );
+  for (const c of conversions) {
+    const res = out.get(toPublicId("campaign", c.campaign_id))!;
+    res.conversions += c.n;
+    const ch = res.byChannel[c.channel as MarketingChannel];
+    if (ch) ch.conversions += c.n;
+  }
   return out;
 }
 

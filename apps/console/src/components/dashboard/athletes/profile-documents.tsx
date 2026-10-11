@@ -1,8 +1,12 @@
 import { errorSentence, notify } from "@/components/platform/notify";
-import type { AdminAthleteDetail, DocumentView } from "@academorix/api";
+import type { AdminAthleteDetail, DocumentView, FileRef } from "@academorix/api";
 import {
   useAddDocument,
+  useArchiveDocument,
   useAttachDocumentFile,
+  useDeleteDocument,
+  useDocumentQueue,
+  useFileDownloadUrl,
   useUpdateDocument,
   useVerifyDocument,
 } from "@academorix/api/react";
@@ -12,8 +16,19 @@ import {
   type DocumentType,
   type IsoDate,
 } from "@academorix/domain";
-import { CircleCheck, Paperclip, Pencil, Plus } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import {
+  ArrowRotateLeft,
+  ArrowsRotateRight,
+  Archive,
+  CircleCheck,
+  Ellipsis,
+  Eye,
+  FileText,
+  Pencil,
+  Plus,
+  TrashBin,
+} from "@gravity-ui/icons";
+import { Button, Dropdown, Label, Modal, Switch } from "@heroui/react";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
@@ -26,27 +41,36 @@ import { useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow } from "../flows/types";
 import { formatDate } from "../format";
+import { fieldHelp } from "../help/registry";
 import { DocumentStatusChip } from "./chips";
+import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
 import { TabHeader } from "./profile-kit";
 import { today, toDocumentDraft } from "./register-flow";
 
 /*
- * Profile tab: Documents. Expired and expiring first, with days left; numbers are
- * masked by the server (last 4). Staff add, edit (clears verification) and verify;
- * the scan itself arrives with Documents & Media.
+ * Profile tab: Documents (spec 056 §12). Expired and expiring first, with days left; numbers
+ * are masked by the server (last 4). Per record: view the scan (PDF or image), edit the
+ * details, replace the scan (the new copy must be in date, so the status becomes valid again),
+ * verify, archive / restore (staff) and delete (staff, or the guardian who added it until it
+ * is verified). The drop zone sits in the add / edit / replace drawer.
  */
 
 interface DocValues {
-  [k: string]: FieldValue;
+  [k: string]: FieldValue | FileRef | null | boolean;
   type: string;
   label: string;
   number: string;
   issuedOn: string | null;
   expiresOn: string | null;
+  /** The scan uploaded in the drop zone (replaces the current one on save). */
+  scan: FileRef | null;
+  scanBusy: boolean;
 }
 
 interface DocData {
   initial: DocumentView | null;
+  /** Replace mode: a new scan is required and the new copy must be in date. */
+  replace: boolean;
 }
 
 const RANK = { expired: 0, expiring: 1, valid: 2 } as const;
@@ -76,6 +100,8 @@ export const documentFormFlow = (t: Translate<AcademorixMessageKey>) =>
       number: "",
       issuedOn: initial?.issuedOn ?? null,
       expiresOn: initial?.expiresOn ?? null,
+      scan: null,
+      scanBusy: false,
     }),
     steps: [
       {
@@ -90,6 +116,8 @@ export const documentFormFlow = (t: Translate<AcademorixMessageKey>) =>
               label: t("console.athletes.documents.document"),
               kind: "select",
               required: true,
+              wide: true,
+              help: fieldHelp("documentRecord", "type"),
               options: (Object.keys(DOCUMENT_TYPES) as DocumentType[]).map((k) => ({
                 id: k,
                 label: DOCUMENT_TYPES[k].label,
@@ -103,17 +131,23 @@ export const documentFormFlow = (t: Translate<AcademorixMessageKey>) =>
                   : t("console.athletes.documents.nameOptional"),
               kind: "text",
               required: v.type === "other",
+              help: fieldHelp("documentRecord", "label"),
             },
             {
               name: "number",
               label: t("console.athletes.documents.number"),
               kind: "text",
-              wide: true,
               description: initial?.numberMasked
                 ? t("console.athletes.documents.numberKeep", { masked: initial.numberMasked })
                 : t("console.athletes.documents.numberHint"),
+              help: fieldHelp("documentRecord", "number"),
             },
-            { name: "issuedOn", label: t("console.athletes.documents.issued"), kind: "date" },
+            {
+              name: "issuedOn",
+              label: t("console.athletes.documents.issued"),
+              kind: "date",
+              help: fieldHelp("documentRecord", "issuedOn"),
+            },
             {
               name: "expiresOn",
               label: meta.expires
@@ -121,12 +155,45 @@ export const documentFormFlow = (t: Translate<AcademorixMessageKey>) =>
                 : t("console.athletes.documents.expiresOptional"),
               kind: "date",
               required: meta.expires,
+              help: fieldHelp("documentRecord", "expiresOn"),
             },
           ];
         },
-        validate: (v): Record<string, string> => {
+        render: ({ values, set, errors, showErrors, data }) => (
+          <div className="mt-4 space-y-2">
+            <FileDropzone
+              isRequired={data.replace}
+              label={
+                data.replace
+                  ? t("console.athletes.documents.replaceDrop")
+                  : t("console.athletes.documents.scanDrop")
+              }
+              purpose="document"
+              value={values.scan}
+              onBusyChange={(b) => set("scanBusy", b)}
+              onChange={(f) => set("scan", f)}
+            />
+            {showErrors && errors.scan ? (
+              <p className="type-small text-danger" role="alert">
+                {errors.scan}
+              </p>
+            ) : null}
+          </div>
+        ),
+        validate: (v, data): Record<string, string> => {
+          const out: Record<string, string> = {};
           const why = validateDocumentDraft(toDraft(v), today());
-          return why ? { expiresOn: why } : {};
+          if (why) out.expiresOn = why;
+          if (v.scanBusy) out.scan = t("files.register.waitUpload");
+          else if (data.replace && !v.scan) out.scan = t("console.athletes.documents.scanRequired");
+          if (
+            data.replace &&
+            !out.expiresOn &&
+            (DOCUMENT_TYPES[v.type as DocumentType] ?? DOCUMENT_TYPES.other).expires &&
+            (v.expiresOn ?? "") <= today()
+          )
+            out.expiresOn = t("console.athletes.documents.replaceInDate");
+          return out;
         },
       },
     ],
@@ -146,6 +213,85 @@ function expiryText(t: Translate<AcademorixMessageKey>, d: DocumentView): string
   });
 }
 
+interface ScanFile {
+  id: FileRef["id"];
+  name: string;
+  mime: string;
+}
+
+/** The scan in a dialog: a PDF in a frame, an image as an image. The URL is signed per read. */
+function ScanPreview({
+  doc,
+  file,
+  onClose,
+}: {
+  doc: DocumentView;
+  file: ScanFile;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const url = useFileDownloadUrl(file.id);
+  const src = url.data?.url ?? null;
+  return (
+    <Modal.Backdrop isOpen onOpenChange={(o) => !o && onClose()}>
+      <Modal.Container size="lg">
+        <Modal.Dialog aria-label={t("console.athletes.documents.view", { type: doc.typeLabel })}>
+          <Modal.CloseTrigger />
+          <Modal.Header>
+            <Modal.Heading>{doc.typeLabel}</Modal.Heading>
+            <p className="type-small text-muted">
+              <bdi>{file.name}</bdi>
+            </p>
+          </Modal.Header>
+          <Modal.Body>
+            {url.isError ? (
+              <p className="type-small text-danger" role="alert">
+                {t("console.athletes.documents.previewFailed")}
+              </p>
+            ) : !src ? (
+              <p className="type-small text-muted" role="status">
+                {t("console.athletes.documents.previewLoading")}
+              </p>
+            ) : file.mime === "application/pdf" ? (
+              <object
+                aria-label={t("console.athletes.documents.view", { type: doc.typeLabel })}
+                className="h-[70vh] w-full rounded-md border border-separator"
+                data={src}
+                type="application/pdf"
+              >
+                <p className="type-small p-4 text-muted">
+                  {t("console.athletes.documents.previewFailed")}
+                </p>
+              </object>
+            ) : (
+              <img
+                alt={t("console.athletes.documents.view", { type: doc.typeLabel })}
+                className="mx-auto max-h-[70vh] rounded-md object-contain"
+                src={src}
+              />
+            )}
+          </Modal.Body>
+          <Modal.Footer>
+            {src ? (
+              <a
+                className="text-sm font-medium text-link underline-offset-4 hover:underline"
+                href={src}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                {t("console.athletes.documents.openNewTab")}
+              </a>
+            ) : null}
+            <Button slot="close" variant="tertiary">
+              {t("console.athletes.common.close")}
+            </Button>
+          </Modal.Footer>
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
+  );
+}
+
 export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
   const t = useT();
   const formFlow = useMemo(() => documentFormFlow(t), [t]);
@@ -154,17 +300,30 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
   const update = useUpdateDocument();
   const verify = useVerifyDocument();
   const attach = useAttachDocumentFile();
-  const [attaching, setAttaching] = useState<string | null>(null);
-  const [editing, setEditing] = useState<{ doc: DocumentView | null; session: number }>({
-    doc: null,
-    session: 0,
-  });
+  const archive = useArchiveDocument();
+  const remove = useDeleteDocument();
+  const [editing, setEditing] = useState<{
+    doc: DocumentView | null;
+    replace: boolean;
+    session: number;
+  }>({ doc: null, replace: false, session: 0 });
   const [verifying, setVerifying] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<NoteDialogSpec | null>(null);
+  const [previewing, setPreviewing] = useState<DocumentView | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const can = detail.can.manageDocuments;
+  // The scans live in the documents service; staff read them through its queue.
+  const queue = useDocumentQueue({ athleteId: detail.athlete.id }, can);
+  const scans = useMemo(
+    () => new Map((queue.data?.rows ?? []).map((r) => [r.id as string, r.file])),
+    [queue.data],
+  );
 
-  const docs = [...detail.documents].sort(
+  const sorted = [...detail.documents].sort(
     (a, b) => RANK[a.status] - RANK[b.status] || (a.daysToExpiry ?? 1e9) - (b.daysToExpiry ?? 1e9),
   );
+  const docs = sorted.filter((d) => !d.archivedAt);
+  const archived = sorted.filter((d) => d.archivedAt);
   // Required documents no placement has (from the eligibility read).
   const missing = [
     ...new Map(
@@ -175,9 +334,200 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
     ).values(),
   ];
 
-  const open = (doc: DocumentView | null) => {
-    setEditing((e) => ({ doc, session: e.session + 1 }));
+  const open = (doc: DocumentView | null, replace = false) => {
+    setEditing((e) => ({ doc, replace, session: e.session + 1 }));
     stack.setIsOpen("profile-document", true);
+  };
+
+  const attachScan = async (documentId: DocumentView["id"], file: FileRef, type: string) => {
+    try {
+      await attach.mutateAsync({ documentId, file });
+    } catch (e) {
+      notify.warning(t("files.register.notAttached"), {
+        description: `${t("files.register.notAttachedHelp")} ${errorSentence(e)} (${type})`,
+      });
+    }
+  };
+
+  const confirmDelete = (d: DocumentView) =>
+    setConfirm({
+      title: t("console.athletes.documents.deleteTitle", { type: d.typeLabel }),
+      body: t("console.athletes.documents.deleteBody"),
+      confirmLabel: t("console.athletes.documents.delete"),
+      tone: "danger",
+      run: async () => {
+        await remove.mutateAsync({ documentId: d.id });
+        notify.success(t("console.athletes.documents.deleted", { type: d.typeLabel }));
+      },
+    });
+
+  const toggleArchive = (d: DocumentView, archivedNow: boolean) =>
+    archive
+      .mutateAsync({ documentId: d.id, archived: archivedNow })
+      .then(() =>
+        notify.success(
+          t(
+            archivedNow
+              ? "console.athletes.documents.archivedToast"
+              : "console.athletes.documents.restoredToast",
+            { type: d.typeLabel },
+          ),
+        ),
+      )
+      .catch((e: unknown) => notify.danger(errorSentence(e)));
+
+  const row = (d: DocumentView) => {
+    const file = scans.get(d.id) ?? null;
+    const isArchived = Boolean(d.archivedAt);
+    const staffOnly = can;
+    return (
+      <li key={d.id} className="rounded-lg border border-separator px-4 py-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+          <FileText aria-hidden className="mt-0.5 hidden size-5 shrink-0 text-muted sm:block" />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">
+              {d.typeLabel}
+              {d.label ? <span className="text-muted"> · {d.label}</span> : null}
+            </p>
+            <p className="type-small text-muted">
+              {d.numberMasked ? <span className="type-data">{d.numberMasked} · </span> : null}
+              {expiryText(t, d)}
+            </p>
+            <p className="type-small text-muted">
+              {file ? <bdi>{file.name}</bdi> : t("console.athletes.documents.noFile")}
+              {" · "}
+              {t("console.athletes.documents.addedBy", { name: d.uploadedByName })}
+              {d.verifiedByName ? (
+                <span className="text-success">
+                  {" "}
+                  · <CircleCheck aria-hidden className="inline size-3.5" />{" "}
+                  {t("console.athletes.documents.verifiedBy", { name: d.verifiedByName })}
+                </span>
+              ) : (
+                ` · ${t("console.athletes.documents.notVerified")}`
+              )}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-1">
+            {isArchived ? (
+              <span className="type-small inline-flex items-center gap-1 text-muted">
+                <Archive aria-hidden className="size-3.5" />
+                {t("console.athletes.documents.archivedOn", {
+                  date: formatDate(d.archivedAt!.slice(0, 10)),
+                })}
+              </span>
+            ) : (
+              <DocumentStatusChip status={d.status} />
+            )}
+            {file ? (
+              <Button
+                isIconOnly
+                aria-label={t("console.athletes.documents.view", { type: d.typeLabel })}
+                size="sm"
+                variant="ghost"
+                onPress={() => setPreviewing(d)}
+              >
+                <Eye aria-hidden className="size-4" />
+              </Button>
+            ) : null}
+            {d.canEdit && !isArchived ? (
+              <Button
+                isIconOnly
+                aria-label={t("console.athletes.documents.replace", { type: d.typeLabel })}
+                size="sm"
+                variant="ghost"
+                onPress={() => open(d, true)}
+              >
+                <ArrowsRotateRight aria-hidden className="size-4" />
+              </Button>
+            ) : null}
+            {d.canEdit && !isArchived ? (
+              <Button
+                isIconOnly
+                aria-label={t("console.athletes.documents.edit", { type: d.typeLabel })}
+                size="sm"
+                variant="ghost"
+                onPress={() => open(d)}
+              >
+                <Pencil aria-hidden className="size-4" />
+              </Button>
+            ) : null}
+            {d.canEdit || staffOnly ? (
+              <Dropdown>
+                <Button
+                  isIconOnly
+                  aria-label={t("console.athletes.documents.moreActions", { type: d.typeLabel })}
+                  isPending={verifying === d.id}
+                  size="sm"
+                  variant="ghost"
+                >
+                  <Ellipsis aria-hidden className="size-4" />
+                </Button>
+                <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
+                  <Dropdown.Menu
+                    aria-label={t("console.athletes.documents.moreActions", { type: d.typeLabel })}
+                    onAction={(k) => {
+                      if (k === "verify") {
+                        setVerifying(d.id);
+                        verify
+                          .mutateAsync({ documentId: d.id })
+                          .then(() =>
+                            notify.success(
+                              t("console.athletes.documents.verified", { type: d.typeLabel }),
+                            ),
+                          )
+                          .catch((e: unknown) => notify.danger(errorSentence(e)))
+                          .finally(() => setVerifying(null));
+                      } else if (k === "archive") void toggleArchive(d, true);
+                      else if (k === "restore") void toggleArchive(d, false);
+                      else if (k === "delete") confirmDelete(d);
+                    }}
+                  >
+                    {detail.can.verifyDocuments && !d.verifiedAt && !isArchived ? (
+                      <Dropdown.Item id="verify" textValue={t("console.athletes.documents.verify")}>
+                        <CircleCheck aria-hidden className="size-4 text-muted" />
+                        <Label>{t("console.athletes.documents.verify")}</Label>
+                      </Dropdown.Item>
+                    ) : null}
+                    {staffOnly && !isArchived ? (
+                      <Dropdown.Item
+                        id="archive"
+                        textValue={t("console.athletes.documents.archive")}
+                      >
+                        <Archive aria-hidden className="size-4 text-muted" />
+                        <Label>{t("console.athletes.documents.archive")}</Label>
+                      </Dropdown.Item>
+                    ) : null}
+                    {staffOnly && isArchived ? (
+                      <Dropdown.Item
+                        id="restore"
+                        textValue={t("console.athletes.documents.restore")}
+                      >
+                        <ArrowRotateLeft
+                          aria-hidden
+                          className="size-4 text-muted rtl:-scale-x-100"
+                        />
+                        <Label>{t("console.athletes.documents.restore")}</Label>
+                      </Dropdown.Item>
+                    ) : null}
+                    {d.canEdit ? (
+                      <Dropdown.Item
+                        id="delete"
+                        textValue={t("console.athletes.documents.delete")}
+                        variant="danger"
+                      >
+                        <TrashBin aria-hidden className="size-4" />
+                        <Label>{t("console.athletes.documents.delete")}</Label>
+                      </Dropdown.Item>
+                    ) : null}
+                  </Dropdown.Menu>
+                </Dropdown.Popover>
+              </Dropdown>
+            ) : null}
+          </div>
+        </div>
+      </li>
+    );
   };
 
   return (
@@ -215,114 +565,43 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
           {t("console.athletes.documents.empty")}
         </p>
       ) : (
-        <ul className="space-y-2">
-          {docs.map((d) => (
-            <li key={d.id} className="rounded-lg border border-separator px-4 py-3">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">
-                    {d.typeLabel}
-                    {d.label ? <span className="text-muted"> · {d.label}</span> : null}
-                  </p>
-                  <p className="type-small text-muted">
-                    {d.numberMasked ? <span className="type-data">{d.numberMasked} · </span> : null}
-                    {expiryText(t, d)}
-                  </p>
-                  <p className="type-small text-muted">
-                    {t("console.athletes.documents.addedBy", { name: d.uploadedByName })}
-                    {d.verifiedByName ? (
-                      <span className="text-success">
-                        {" "}
-                        · <CircleCheck aria-hidden className="inline size-3.5" />{" "}
-                        {t("console.athletes.documents.verifiedBy", { name: d.verifiedByName })}
-                      </span>
-                    ) : (
-                      ` · ${t("console.athletes.documents.notVerified")}`
-                    )}
-                  </p>
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-1">
-                  <DocumentStatusChip status={d.status} />
-                  {detail.can.verifyDocuments && !d.verifiedAt ? (
-                    <Button
-                      isPending={verifying === d.id}
-                      size="sm"
-                      variant="secondary"
-                      onPress={() => {
-                        setVerifying(d.id);
-                        verify
-                          .mutateAsync({ documentId: d.id })
-                          .then(() =>
-                            notify.success(
-                              t("console.athletes.documents.verified", { type: d.typeLabel }),
-                            ),
-                          )
-                          .catch((e: unknown) => notify.danger(errorSentence(e)))
-                          .finally(() => setVerifying(null));
-                      }}
-                    >
-                      {t("console.athletes.documents.verify")}
-                    </Button>
-                  ) : null}
-                  {d.canEdit ? (
-                    <Button
-                      aria-expanded={attaching === d.id}
-                      size="sm"
-                      variant="secondary"
-                      onPress={() => setAttaching((cur) => (cur === d.id ? null : d.id))}
-                    >
-                      <Paperclip aria-hidden className="size-4" />
-                      {t("files.document.upload")}
-                    </Button>
-                  ) : null}
-                  {d.canEdit ? (
-                    <Button
-                      isIconOnly
-                      aria-label={t("console.athletes.documents.edit", { type: d.typeLabel })}
-                      size="sm"
-                      variant="ghost"
-                      onPress={() => open(d)}
-                    >
-                      <Pencil aria-hidden className="size-4" />
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-              {attaching === d.id ? (
-                <FileDropzone
-                  className="mt-3"
-                  isDisabled={attach.isPending}
-                  label={t("files.document.label", { name: d.typeLabel })}
-                  purpose="document"
-                  value={null}
-                  onChange={(file) => {
-                    if (!file) return;
-                    attach
-                      .mutateAsync({ documentId: d.id, file })
-                      .then(() => {
-                        notify.success(t("files.document.attached", { name: d.typeLabel }));
-                        setAttaching(null);
-                      })
-                      .catch((e: unknown) => notify.danger(errorSentence(e)));
-                  }}
-                />
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <ul className="space-y-2">{docs.map(row)}</ul>
       )}
+
+      {archived.length ? (
+        <div className="space-y-2">
+          <Switch isSelected={showArchived} onChange={setShowArchived}>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <Switch.Content>
+              <Label>
+                {t("console.athletes.documents.showArchived", { count: archived.length })}
+              </Label>
+            </Switch.Content>
+          </Switch>
+          {showArchived ? <ul className="space-y-2">{archived.map(row)}</ul> : null}
+        </div>
+      ) : null}
 
       <CreateFlow
         key={editing.session}
-        data={{ initial: editing.doc }}
+        data={{ initial: editing.doc, replace: editing.replace }}
         flow={{
           ...formFlow,
           title: editing.doc
-            ? t("console.athletes.documents.edit", { type: editing.doc.typeLabel.toLowerCase() })
+            ? t(
+                editing.replace
+                  ? "console.athletes.documents.replaceTitle"
+                  : "console.athletes.documents.edit",
+                { type: editing.doc.typeLabel },
+              )
             : t("console.athletes.documents.add"),
-          description: editing.doc?.verifiedAt
-            ? t("console.athletes.documents.editClearsVerification")
-            : undefined,
+          description: editing.replace
+            ? t("console.athletes.documents.replaceHint")
+            : editing.doc?.verifiedAt
+              ? t("console.athletes.documents.editClearsVerification")
+              : undefined,
         }}
         mode={{ kind: "stacked", id: "profile-document" }}
         size="md"
@@ -337,13 +616,30 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
               expiresOn: draft.expiresOn as IsoDate | null,
               ...(draft.number ? { number: draft.number } : {}),
             });
-            notify.success(t("console.athletes.documents.updated"));
+            if (v.scan) await attachScan(editing.doc.id, v.scan, editing.doc.typeLabel);
+            notify.success(
+              t(
+                editing.replace
+                  ? "console.athletes.documents.replaced"
+                  : "console.athletes.documents.updated",
+                { type: editing.doc.typeLabel },
+              ),
+            );
           } else {
-            await add.mutateAsync({ athleteId: detail.athlete.id, ...draft });
+            const created = await add.mutateAsync({ athleteId: detail.athlete.id, ...draft });
+            if (v.scan) await attachScan(created.id, v.scan, created.typeLabel);
             notify.success(t("console.athletes.documents.added"));
           }
         }}
       />
+      {previewing && scans.get(previewing.id) ? (
+        <ScanPreview
+          doc={previewing}
+          file={scans.get(previewing.id)!}
+          onClose={() => setPreviewing(null)}
+        />
+      ) : null}
+      <NoteDialog spec={confirm} onClose={() => setConfirm(null)} />
     </div>
   );
 }

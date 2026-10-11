@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/components/dashboard/format";
 import {
   INJURY_STATUS_LABELS,
   REVIEW_STATE_LABELS,
@@ -187,5 +188,4 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
   );
 }
 
-export const formatWhen = (iso: string) =>
-  new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+export const formatWhen = (iso: string) => formatDateTime(iso);

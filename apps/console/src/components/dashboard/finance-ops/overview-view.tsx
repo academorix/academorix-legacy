@@ -5,12 +5,13 @@ import { BarChart } from "@heroui-pro/react/bar-chart";
 import { Chip } from "@heroui/react";
 import { useState } from "react";
 
+import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip } from "../crud";
 import { PageShell, ViewSwitcher } from "../layout";
-import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, Panel, KpiSkeleton } from "../ui";
 import { Bound, NoAccess } from "../commerce/kit";
 import { useFinanceCan, useMonthLabel } from "./kit";
 
@@ -116,7 +117,7 @@ export function FinanceOverviewView() {
         {q.isError ? (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : !o || !total ? (
-          <RowsSkeleton label={t("console.finance.overview.loading")} rows={8} />
+          <KpiSkeleton label={t("console.finance.overview.loading")} rows={8} />
         ) : (
           <>
             <KpiStrip label={t("console.finance.overview.kpiLabel")}>
@@ -313,53 +314,49 @@ function PnlTable({
 }) {
   const t = useT();
   const table = (
-    <div className="overflow-x-auto">
-      <table className="type-data mt-2 w-full min-w-[520px] text-sm">
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr className="text-xs text-muted">
-            {[
-              first,
-              t("console.finance.overview.revenue"),
-              t("console.finance.overview.refunds"),
-              t("console.finance.overview.expenses"),
-              t("console.finance.overview.payroll"),
-              t("console.finance.overview.net"),
-            ].map((h, i) => (
-              <th
-                key={h}
-                className={i ? "py-1 text-end font-semibold" : "py-1 text-start font-semibold"}
-                scope="col"
-              >
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key} className="border-t border-separator">
-              <th className="py-1.5 text-start font-normal" scope="row">
-                {r.label}
-              </th>
-              <td className="py-1.5 text-end">{m(r.f.revenueMinor)}</td>
-              <td className="py-1.5 text-end">{m(r.f.refundsMinor)}</td>
-              <td className="py-1.5 text-end">{m(r.f.expensesMinor)}</td>
-              <td className="py-1.5 text-end">{m(r.f.payrollMinor)}</td>
-              <td
-                className={
-                  r.f.netMinor < 0
-                    ? "py-1.5 text-end font-semibold text-danger"
-                    : "py-1.5 text-end font-semibold"
-                }
-              >
-                {m(r.f.netMinor)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <SummaryTable
+      caption={caption}
+      className="mt-2"
+      columns={[
+        { id: "label", header: first, cell: (r) => r.label },
+        {
+          id: "revenue",
+          header: t("console.finance.overview.revenue"),
+          align: "end",
+          cell: (r) => m(r.f.revenueMinor),
+        },
+        {
+          id: "refunds",
+          header: t("console.finance.overview.refunds"),
+          align: "end",
+          cell: (r) => m(r.f.refundsMinor),
+        },
+        {
+          id: "expenses",
+          header: t("console.finance.overview.expenses"),
+          align: "end",
+          cell: (r) => m(r.f.expensesMinor),
+        },
+        {
+          id: "payroll",
+          header: t("console.finance.overview.payroll"),
+          align: "end",
+          cell: (r) => m(r.f.payrollMinor),
+        },
+        {
+          id: "net",
+          header: t("console.finance.overview.net"),
+          align: "end",
+          cell: (r) => (
+            <span className={r.f.netMinor < 0 ? "font-semibold text-danger" : "font-semibold"}>
+              {m(r.f.netMinor)}
+            </span>
+          ),
+        },
+      ]}
+      getRowId={(r) => r.key}
+      rows={rows}
+    />
   );
   if (visible) return table;
   return (

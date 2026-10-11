@@ -298,6 +298,7 @@ export function documentView(
     uploadedBy: d.uploadedBy,
     uploadedAt: d.uploadedAt.toISOString(),
     fileId: d.fileId ?? null,
+    archivedAt: iso(d.archivedAt),
     rejection:
       d.rejectedAt && d.rejectedBy
         ? {
@@ -332,7 +333,7 @@ export function documentViews(
 export function documentAlertsOf(b: Bundle, athleteId: string, now = new Date()) {
   return documentAlerts(
     b.docs
-      .filter((d) => d.athleteId === athleteId)
+      .filter((d) => d.athleteId === athleteId && !d.archivedAt)
       .map((d) => ({ expiresOn: d.expiresOn ?? null })),
     today(now),
   );
@@ -382,7 +383,7 @@ export function athleteEligibility(
 ): AthleteEligibilityWire {
   const a = b.athletes.get(athleteId)!;
   const docs = b.docs
-    .filter((d) => d.athleteId === athleteId)
+    .filter((d) => d.athleteId === athleteId && !d.archivedAt)
     .map((d) => ({ id: d.id as string, type: d.type, expiresOn: d.expiresOn ?? null }));
   const placements = b.enrollments
     .filter((e) => e.athleteId === athleteId && !e.endedOn)
@@ -534,7 +535,7 @@ export function adminRow(b: Bundle, athleteId: string, now = new Date()): AdminA
   const elig = athleteEligibility(b, athleteId, now);
   const alerts = documentAlerts(
     b.docs
-      .filter((d) => d.athleteId === athleteId)
+      .filter((d) => d.athleteId === athleteId && !d.archivedAt)
       .map((d) => ({ expiresOn: d.expiresOn ?? null })),
     today(now),
   );

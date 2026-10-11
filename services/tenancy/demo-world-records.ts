@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import {
+  activity,
   commerce,
   development,
   documents,
@@ -678,6 +679,49 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
       delivered += r.delivered;
     }
     return delivered ? `${delivered} notifications` : null;
+  });
+
+  // --- activity: a pinned staff note with a reply and a reaction, and a QR code (spec 056) --------
+  await block("activity", async () => {
+    const adam = placed.find((r) => r.athlete.firstName === "Adam");
+    const farahId = ctx.userId("farah@elite.academy");
+    if (!adam || !farahId) return null;
+    const farah = ctx.as("farah@elite.academy", [["admin", root]]);
+    const id = adam.athlete.id;
+    const page = await activity.recordActivity({ entityType: "athlete", entityId: id }, owner);
+    if (page.comments.length) return null;
+    const note = await activity.addComment(
+      {
+        entityType: "athlete",
+        entityId: id,
+        idempotencyKey: ctx.key("activity", "adam-note"),
+        body: `@[Farah](${farahId}) Adam moves up to the U12 squad after half-term — please check his membership covers the extra session.`,
+      },
+      owner,
+    );
+    await activity.addComment(
+      {
+        entityType: "athlete",
+        entityId: id,
+        idempotencyKey: ctx.key("activity", "adam-reply"),
+        parentId: note.id,
+        body: "Checked — the family plan already includes three sessions a week.",
+      },
+      farah,
+    );
+    await activity.setReaction(
+      { id: note.id, idempotencyKey: ctx.key("activity", "adam-react"), emoji: "👍", on: true },
+      farah,
+    );
+    await activity.setCommentState(
+      { id: note.id, idempotencyKey: ctx.key("activity", "adam-pin"), action: "pin" },
+      owner,
+    );
+    await activity.issueRecordQr(
+      { idempotencyKey: ctx.key("activity", "adam-qr"), publicId: id },
+      owner,
+    );
+    return "2 comments, 1 reaction, 1 QR code";
   });
 
   if (failures.length) throw new Error(failures.join("; "));

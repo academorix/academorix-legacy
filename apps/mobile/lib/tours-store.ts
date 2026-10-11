@@ -1,4 +1,4 @@
-import type { LocalToursStore } from "@academorix/api/react";
+import type { DeviceToursStore } from "@academorix/api/react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /*
@@ -8,7 +8,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
  */
 const keyOf = (userId: string) => `academorix.tours.${userId}`;
 
-export const toursStoreFor = (userId: string): LocalToursStore => ({
+export const toursStoreFor = (userId: string): DeviceToursStore => ({
   async get() {
     try {
       return JSON.parse((await AsyncStorage.getItem(keyOf(userId))) ?? "{}");

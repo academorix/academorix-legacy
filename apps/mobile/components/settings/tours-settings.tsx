@@ -1,6 +1,6 @@
 import { useTrack } from "@academorix/analytics/native";
 import { isApiError } from "@academorix/api";
-import { useSetToursAutoplay, useTours } from "@academorix/api/react";
+import { useSetToursAutoplay, useDeviceTours } from "@academorix/api/react";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { ListGroup, Switch, useToast } from "heroui-native";
@@ -17,7 +17,7 @@ import { useStories } from "@/walkthroughs/use-stories";
 export function ToursSettings() {
   const { t } = useI18n();
   const { enabled, reset, replayable } = useStories();
-  const tours = useTours();
+  const tours = useDeviceTours();
   const autoplay = useSetToursAutoplay();
   const track = useTrack();
   const { toast } = useToast();

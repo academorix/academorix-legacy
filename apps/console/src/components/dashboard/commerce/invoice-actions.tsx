@@ -1,4 +1,5 @@
 import { newIdempotencyKey, type AdminInvoiceRow } from "@academorix/api";
+import { notify } from "@/components/platform";
 import {
   useAdminAthletes,
   useIssueInvoice,
@@ -8,7 +9,6 @@ import {
 } from "@academorix/api/react";
 import type { Id, InvoiceStatus, ManualPaymentMethod } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
-import { toast } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
@@ -20,6 +20,7 @@ import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../d
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ReasonDialog } from "../reason-dialog";
 import { Bound, fieldErrors, money, useCommerceToasts } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 /*
  * Finance › Invoices writes: issue a one-off invoice, record a bank-transfer / cash payment
@@ -118,6 +119,7 @@ function useInvoiceFlow() {
               },
               {
                 name: "dueOn",
+                help: fieldHelp("newInvoice", "dueOn"),
                 label: t("console.commerce.invoices.field.dueOn"),
                 kind: "date",
                 required: true,
@@ -175,7 +177,7 @@ export function InvoiceCreateRoute() {
           dueOn: v.dueOn ?? today(),
           notes: v.notes.trim() || null,
         });
-        toast.success(t("console.commerce.invoices.toast.issued", { number: row.number }), {
+        notify.success(t("console.commerce.invoices.toast.issued", { number: row.number }), {
           description: `${row.athleteName} · ${money(row.total)}`,
         });
         return { to: "/finance" };
@@ -249,7 +251,7 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
         amountMinor: amount ?? 0,
         reference: reference.trim(),
       });
-      toast.success(t("console.commerce.invoices.record.toast", { number: invoice.number }), {
+      notify.success(t("console.commerce.invoices.record.toast", { number: invoice.number }), {
         description: `${money({ amountMinor: amount ?? 0, currency: invoice.amountDue.currency })} · ${
           method === "cash"
             ? t("console.commerce.invoices.record.cashLower")
@@ -318,6 +320,7 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
           error={errors.reference}
           field={{
             name: "reference",
+            help: fieldHelp("takePayment", "reference"),
             label:
               method === "cash"
                 ? t("console.commerce.invoices.record.receiptNumber")
@@ -382,7 +385,7 @@ export function useRemind() {
   const t = useT();
   const { bulkToast, toastError } = useCommerceToasts();
   const remind = useRemindInvoices();
-  return async (rows: readonly AdminInvoiceRow[]) => {
+  const send = async (rows: readonly AdminInvoiceRow[]) => {
     try {
       bulkToast(
         await remind.mutateAsync({
@@ -394,4 +397,6 @@ export function useRemind() {
       toastError(e, t("console.commerce.invoices.remind.failed"));
     }
   };
+  // `isPending` lets the button that calls it show its spinner.
+  return Object.assign(send, { isPending: remind.isPending });
 }

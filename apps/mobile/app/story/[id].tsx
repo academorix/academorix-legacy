@@ -59,8 +59,8 @@ export default function StoryScreen() {
   const { enabled, viewer, markSeen } = useStories();
   const offerPrimer = usePrimerOffer();
 
-  const story = id ? MOBILE_STORIES.byId.get(id) : undefined;
-  const available = !!story && enabled && isStoryAvailable(story, viewer);
+  const story = id ? MOBILE_STORIES.get(id) : undefined;
+  const available = !!story && enabled && isStoryAvailable(MOBILE_STORIES, story, viewer);
   const count = story?.slides.length ?? 1;
 
   const [index, setIndex] = useState(0);

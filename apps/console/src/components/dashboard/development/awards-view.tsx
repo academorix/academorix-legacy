@@ -1,4 +1,5 @@
 import type { AwardView } from "@academorix/api";
+import { notify } from "@/components/platform";
 import {
   useAdminAthletes,
   useAwards,
@@ -20,7 +21,7 @@ import {
 import { awardIssueForm, type AwardIssueValues } from "@academorix/forms/schemas";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Lock, Medal, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, TextArea, TextField, toast } from "@heroui/react";
+import { Button, Card, Chip, TextArea, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -41,6 +42,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { PageShell, PageTabs } from "../layout";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { fieldHelp } from "../help/registry";
 
 /*
  * Development → Awards & certificates
@@ -53,10 +55,10 @@ import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
  */
 
 const ACCENT: Record<CertificateAccent, string> = {
-  gold: "from-[#c9a227]/25 border-[#c9a227]",
-  silver: "from-[#9aa4ad]/25 border-[#9aa4ad]",
-  bronze: "from-[#b87333]/25 border-[#b87333]",
-  navy: "from-[#1f3a5f]/25 border-[#1f3a5f]",
+  gold: "from-certificate-gold/25 border-certificate-gold",
+  silver: "from-certificate-silver/25 border-certificate-silver",
+  bronze: "from-certificate-bronze/25 border-certificate-bronze",
+  navy: "from-certificate-navy/25 border-certificate-navy",
 };
 
 const KIND_LABEL: Record<AwardKind, AcademorixMessageKey> = {
@@ -346,6 +348,11 @@ function IssuedTable({ rows }: { rows: readonly AwardView[] }) {
       ariaLabel={t("console.development.awards.issuedAwards")}
       columns={columns}
       csvFilename="awards"
+      empty={{
+        title: t("console.empty.awards.title"),
+        description: t("console.empty.awards.body"),
+        illustration: "pennant-win",
+      }}
       getRowId={(r) => r.id}
       resource={resource}
       selectable={false}
@@ -399,11 +406,11 @@ export function AwardDetailRoute() {
                       void revoke
                         .mutateAsync({ awardId: a.id, reason })
                         .then(() => {
-                          toast.success(t("console.development.awards.revokedToast"));
+                          notify.success(t("console.development.awards.revokedToast"));
                           setRevoking(false);
                         })
                         .catch((e: unknown) =>
-                          toast.danger(
+                          notify.danger(
                             e instanceof Error
                               ? e.message
                               : t("console.development.awards.revokeFailed"),
@@ -566,16 +573,17 @@ export function IssueAwardRoute() {
     <CreateFlow
       data={data}
       flow={issueFlow}
-      onSubmit={async (v: AwardIssueValues) => {
+      onSubmit={async (v: AwardIssueValues, { idempotencyKey }) => {
         const t = data!.templates.find((x) => x.id === v.templateId);
         const a = await issue.mutateAsync({
+          idempotencyKey,
           templateId: v.templateId as Id<"awardTemplate">,
           athleteId: v.athleteId as Id<"athlete">,
           level: t?.levels.length ? v.level : null,
           period: t?.oncePerPeriod ? v.period : null,
           reason: v.reason || null,
         });
-        toast.success(
+        notify.success(
           tr("console.development.awards.issuedToast", {
             award: a.templateName,
             name: a.athleteName,
@@ -663,12 +671,14 @@ function useTemplateFlow() {
               {
                 kind: "textarea",
                 name: "levels",
+                help: fieldHelp("awardType", "levels"),
                 label: tr("console.development.awards.levels"),
                 description: tr("console.development.awards.levelsHint"),
               },
               {
                 kind: "switch",
                 name: "oncePerPeriod",
+                help: fieldHelp("awardType", "oncePerPeriod"),
                 label: tr("console.development.awards.oncePerPeriod"),
               },
               {
@@ -711,8 +721,9 @@ export function AwardTemplateCreateRoute() {
     <CreateFlow
       data={null}
       flow={templateFlow}
-      onSubmit={async (v: TemplateValues) => {
+      onSubmit={async (v: TemplateValues, { idempotencyKey }) => {
         const t = await save.mutateAsync({
+          idempotencyKey,
           kind: (v.kind ?? "custom") as AwardKind,
           name: v.name,
           description: v.description,
@@ -728,7 +739,7 @@ export function AwardTemplateCreateRoute() {
             accent: (v.accent ?? "gold") as CertificateAccent,
           },
         });
-        toast.success(tr("console.development.awards.savedToast", { name: t.name }));
+        notify.success(tr("console.development.awards.savedToast", { name: t.name }));
         return { to: "/development/awards?tab=templates" };
       }}
     />

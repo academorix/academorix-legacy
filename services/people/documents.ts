@@ -25,8 +25,21 @@ import type { DocumentViewWire } from "./wire";
 const MAX_REASON = 300;
 
 /** Tells front-desk's approvals inbox whether the record still needs a check. */
-async function publishDocumentChanged(tenantId: string, d: DocumentEntity, athlete: Athlete) {
-  const state = d.verifiedAt ? "verified" : d.rejectedAt ? "rejected" : "pending";
+async function publishDocumentChanged(
+  tenantId: string,
+  d: DocumentEntity,
+  athlete: Athlete,
+  gone = false,
+) {
+  const state = gone
+    ? "deleted"
+    : d.archivedAt
+      ? "archived"
+      : d.verifiedAt
+        ? "verified"
+        : d.rejectedAt
+          ? "rejected"
+          : "pending";
   await documentChanged.publish({
     version: 1,
     dedupeKey: `document-changed:${d.id}:${state}:${d.updatedAt.getTime()}`,
@@ -126,6 +139,7 @@ export const addDocument = api(
               rejectedBy: null,
               rejectedAt: null,
               rejectionReason: null,
+              archivedAt: null,
               updatedAt: now,
             });
             await em.flush();
@@ -322,6 +336,88 @@ export const rejectDocument = api(
           });
           await publishDocumentChanged(a.tenantID, d, athlete);
           return view;
+        },
+      );
+    }),
+);
+
+interface ArchiveDocumentRequest extends DocumentActionRequest {
+  /** true archives, false brings it back. */
+  archived: boolean;
+}
+
+/** Archive (or restore) a record: it stays in the history but stops counting (staff). */
+export const archiveDocument = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/documents/:documentId/archive" },
+  async (req: ArchiveDocumentRequest): Promise<DocumentViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "archiveDocument", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const { view, d, athlete, changed } = await withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const { d, athlete } = await documentFor(em, v, req.documentId);
+            if (!can(a, "documents.manage", athlete.scopePath))
+              throw APIError.permissionDenied("your role can't archive documents");
+            const changed = !!d.archivedAt !== req.archived;
+            if (changed) {
+              d.archivedAt = req.archived ? new Date() : null;
+              d.updatedAt = new Date();
+              await em.flush();
+            }
+            return { view: documentView(d, v, athlete.scopePath), d, athlete, changed };
+          });
+          if (changed) {
+            await recordAudit(a, a.tenantID, {
+              action: req.archived ? "document.archived" : "document.restored",
+              scopePath: athlete.scopePath,
+              target: docTarget(d),
+              changes: [
+                { field: "archived", before: !req.archived, after: req.archived, class: "public" },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            await publishDocumentChanged(a.tenantID, d, athlete);
+          }
+          return view;
+        },
+      );
+    }),
+);
+
+/** Delete a record for good: staff, or the guardian who added it until it is verified. */
+export const deleteDocument = api(
+  { expose: true, auth: true, method: "DELETE", path: "/people/documents/:documentId" },
+  async (req: DocumentActionRequest): Promise<{ deleted: true }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "deleteDocument", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const { d, athlete } = await withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const { d, athlete } = await documentFor(em, v, req.documentId);
+            const own = v.childIds.has(d.athleteId) && d.uploadedBy === a.userID && !d.verifiedAt;
+            if (!can(a, "documents.manage", athlete.scopePath) && !own)
+              throw APIError.permissionDenied("only staff can delete this document");
+            em.remove(d);
+            await em.flush();
+            return { d, athlete };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "document.deleted",
+            scopePath: athlete.scopePath,
+            target: docTarget(d),
+            changes: [{ field: "type", before: d.type, class: "public" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          await publishDocumentChanged(a.tenantID, d, athlete, true);
+          return { deleted: true };
         },
       );
     }),

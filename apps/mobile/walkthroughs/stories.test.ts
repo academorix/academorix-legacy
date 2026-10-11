@@ -47,6 +47,6 @@ describe("mobile story catalogue", () => {
     for (const story of MOBILE_STORIES.stories)
       for (const slide of story.slides)
         if (slide.cta?.kind === "route") expect(STORY_ROUTES).toContain(slide.cta.href);
-    for (const id of FIRST_TAB_STORIES) expect(MOBILE_STORIES.byId.has(id)).toBe(true);
+    for (const id of FIRST_TAB_STORIES) expect(MOBILE_STORIES.get(id)).toBeDefined();
   });
 });

@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import { StoryInfoButton } from "./story-info-button";
+
 /*
  * The one title row (spec 051 D12): every page header — document pages (`PageHeader`) and list
  * pages (`ResourcePageHeader`) — renders its title, meta, description and actions through
@@ -12,6 +14,7 @@ export function PageTitle({
   description,
   actions,
   className,
+  storyButton = true,
 }: {
   title: string;
   /** Beside the title: a count, a module chip. */
@@ -19,6 +22,8 @@ export function PageTitle({
   description?: ReactNode;
   actions?: ReactNode;
   className?: string;
+  /** The info / replay icon (spec 053); a page whose title isn't its section's can opt out. */
+  storyButton?: boolean;
 }) {
   return (
     <div
@@ -29,6 +34,7 @@ export function PageTitle({
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="type-title text-[26px] leading-none italic sm:text-[28px]">{title}</h1>
           {meta}
+          {storyButton ? <StoryInfoButton title={title} /> : null}
         </div>
         {description ? (
           <p className="type-small mt-2 max-w-prose text-muted">{description}</p>

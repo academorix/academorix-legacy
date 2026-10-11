@@ -13,6 +13,8 @@ export interface Schema {
   additionalProperties?: Schema;
   anyOf?: Schema[];
   truncated?: boolean;
+  /** Response props only: `header` when the field is an HTTP header, not a body key. */
+  in?: "header";
   name?: string;
   constraints?: Record<string, string | true>;
 }

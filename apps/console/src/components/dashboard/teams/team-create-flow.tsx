@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import type { AdminSeasonList, AdminStaffRow } from "@academorix/api";
 import {
   useAdminSeasons,
@@ -6,11 +7,13 @@ import {
   useTenantContext,
 } from "@academorix/api/react";
 import { sport, type Id, type SportKey, type TeamLevel } from "@academorix/domain";
+import { useMemo } from "react";
 import { notify } from "@/components/platform/notify";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
-import { LEVEL_LABEL } from "../labels";
+import { LEVEL_KEY } from "../labels";
 import { isBranch } from "../tenancy/scope-picker";
+import { fieldHelp } from "../help/registry";
 
 /*
  * Teams → New team (`/teams/new`): a real `saveTeam` (no `teamId` = a new team node under the
@@ -36,90 +39,124 @@ interface TeamFlowData {
   staff: readonly AdminStaffRow[];
 }
 
-const LEVELS = Object.keys(LEVEL_LABEL) as TeamLevel[];
+const LEVELS = Object.keys(LEVEL_KEY) as TeamLevel[];
 const asLevel = (v: string): TeamLevel => LEVELS.find((l) => l === v) ?? "development";
 
-const teamFlow = defineCreateFlow<TeamValues, TeamFlowData>({
-  id: "m3.team",
-  // Access: `structure.edit` (the `branches` policy) — `teams` has no write policy in
-  // @academorix/iam yet; the server checks `teams.create` on the branch either way.
-  resource: "branches",
-  tier: "drawer",
-  module: "M3",
-  title: "New team",
-  description: "A squad or class in a branch, for a season.",
-  submitLabel: "Create team",
-  review: false,
-  draft: false,
-  initialValues: (d) => ({
-    name: "",
-    sportKey: d.sports.length === 1 ? d.sports[0]! : "",
-    ageGroup: "",
-    level: "development",
-    capacity: 18,
-    branchScopeId: "",
-    seasonId: d.seasons.find((s) => s.season.status === "active")?.season.id ?? "",
-    headCoachStaffId: "",
-    idempotencyKey: crypto.randomUUID(),
-  }),
-  steps: [
-    {
-      id: "details",
-      title: "Details",
-      fields: (d) => [
-        { name: "name", label: "Team name", kind: "text", required: true, placeholder: "U10 Boys" },
-        {
-          name: "sportKey",
-          label: "Sport",
-          kind: "select",
-          required: true,
-          options: d.sports.map((k) => ({ id: k, label: sport(k).name })),
+type Translate = ReturnType<typeof useT>;
+
+const teamFlow = (t: Translate) =>
+  defineCreateFlow<TeamValues, TeamFlowData>({
+    id: "m3.team",
+    // Access: `structure.edit` (the `branches` policy) — `teams` has no write policy in
+    // @academorix/iam yet; the server checks `teams.create` on the branch either way.
+    resource: "branches",
+    tier: "drawer",
+    module: "M3",
+    title: t("console.athletes.transfer.newTeam"),
+    description: t("console.teams.teamCreateFlow.aSquadOrClassIn"),
+    submitLabel: t("console.teams.teamCreateFlow.submit"),
+    review: false,
+    draft: false,
+    initialValues: (d) => ({
+      name: "",
+      sportKey: d.sports.length === 1 ? d.sports[0]! : "",
+      ageGroup: "",
+      level: "development",
+      capacity: 18,
+      branchScopeId: "",
+      seasonId: d.seasons.find((s) => s.season.status === "active")?.season.id ?? "",
+      headCoachStaffId: "",
+      idempotencyKey: crypto.randomUUID(),
+    }),
+    steps: [
+      {
+        id: "details",
+        title: t("console.goals.fact.description"),
+        fields: (d) => [
+          {
+            name: "name",
+            label: t("marketing.field.team_name"),
+            kind: "text",
+            required: true,
+            placeholder: "U10 Boys", // i18n-ignore: example value
+          },
+          {
+            name: "sportKey",
+            label: t("console.athletes.list.sport"),
+            kind: "select",
+            required: true,
+            options: d.sports.map((k) => ({ id: k, label: sport(k).name })),
+          },
+          {
+            name: "ageGroup",
+            label: t("console.athletes.register.ageGroup"),
+            kind: "text",
+            required: true,
+            placeholder: "U10",
+          },
+          {
+            name: "level",
+            help: fieldHelp("newTeam", "level"),
+            label: t("console.care.safety.settings.level"),
+            kind: "select",
+            required: true,
+            options: LEVELS.map((l) => ({ id: l, label: t(LEVEL_KEY[l]) })),
+          },
+          {
+            name: "capacity",
+            label: t("console.rest.facilities.col.capacity"),
+            kind: "number",
+            min: 1,
+            max: 200,
+            required: true,
+          },
+          {
+            name: "branchScopeId",
+            label: t("console.analytics.branches.branch"),
+            kind: "scope",
+            required: true,
+            allow: isBranch,
+          },
+          {
+            name: "seasonId",
+            help: fieldHelp("newTeam", "season"),
+            label: t("console.athletes.rosters.season"),
+            kind: "select",
+            options: [
+              { id: "", label: t("console.teams.teamCreateFlow.noSeason") },
+              ...d.seasons
+                .filter((s) => s.season.status === "active" || s.season.status === "upcoming")
+                .map((s) => ({ id: s.season.id, label: s.season.name })),
+            ],
+          },
+          {
+            name: "headCoachStaffId",
+            help: fieldHelp("newTeam", "headCoach"),
+            label: t("console.onb.staff.role.head_coach"),
+            kind: "select",
+            options: [
+              { id: "", label: t("console.teams.teamCreateFlow.assignLater") },
+              ...d.staff.map((r) => ({ id: r.staff.id, label: r.staff.displayName })),
+            ],
+          },
+        ],
+        validate: (v): Record<string, string> => {
+          const e: Record<string, string> = {};
+          if (!v.name.trim()) e.name = t("console.teams.teamCreateFlow.nameTeam");
+          if (!v.sportKey) e.sportKey = t("console.teams.teamCreateFlow.chooseSport");
+          if (!v.ageGroup.trim()) e.ageGroup = t("console.teams.teamCreateFlow.enterAgeGroup");
+          if (!v.branchScopeId) e.branchScopeId = t("console.teams.teamCreateFlow.chooseBranch");
+          if (!v.capacity || v.capacity < 1 || v.capacity > 200)
+            e.capacity = t("console.teams.teamCreateFlow.capacityRange");
+          return e;
         },
-        { name: "ageGroup", label: "Age group", kind: "text", required: true, placeholder: "U10" },
-        {
-          name: "level",
-          label: "Level",
-          kind: "select",
-          required: true,
-          options: LEVELS.map((l) => ({ id: l, label: LEVEL_LABEL[l] })),
-        },
-        { name: "capacity", label: "Capacity", kind: "number", min: 1, max: 200, required: true },
-        { name: "branchScopeId", label: "Branch", kind: "scope", required: true, allow: isBranch },
-        {
-          name: "seasonId",
-          label: "Season",
-          kind: "select",
-          options: [
-            { id: "", label: "No season" },
-            ...d.seasons
-              .filter((s) => s.season.status === "active" || s.season.status === "upcoming")
-              .map((s) => ({ id: s.season.id, label: s.season.name })),
-          ],
-        },
-        {
-          name: "headCoachStaffId",
-          label: "Head coach",
-          kind: "select",
-          options: [
-            { id: "", label: "Assign later" },
-            ...d.staff.map((r) => ({ id: r.staff.id, label: r.staff.displayName })),
-          ],
-        },
-      ],
-      validate: (v): Record<string, string> => {
-        const e: Record<string, string> = {};
-        if (!v.name.trim()) e.name = "Name the team.";
-        if (!v.sportKey) e.sportKey = "Choose the sport.";
-        if (!v.ageGroup.trim()) e.ageGroup = "Enter the age group.";
-        if (!v.branchScopeId) e.branchScopeId = "Choose the branch.";
-        if (!v.capacity || v.capacity < 1 || v.capacity > 200) e.capacity = "1 to 200 places.";
-        return e;
       },
-    },
-  ],
-});
+    ],
+  });
 
 export function TeamCreateRoute() {
+  const t = useT();
+  const flow = useMemo(() => teamFlow(t), [t]);
   const sports = useTenantContext().data?.tenant.sports;
   const seasons = useAdminSeasons();
   const staff = useAdminStaff();
@@ -135,10 +172,10 @@ export function TeamCreateRoute() {
   return (
     <CreateFlow
       data={data}
-      flow={teamFlow}
+      flow={flow}
       onSubmit={async (v) => {
         const sportKey = data?.sports.find((k) => k === v.sportKey);
-        if (!sportKey) throw new Error("Choose the sport.");
+        if (!sportKey) throw new Error(t("console.teams.teamCreateFlow.chooseSport"));
         const team = await save.mutateAsync({
           idempotencyKey: v.idempotencyKey,
           branchScopeId: v.branchScopeId as Id<"scope">,
@@ -152,7 +189,7 @@ export function TeamCreateRoute() {
             ? [{ staffId: v.headCoachStaffId as Id<"staff">, role: "head_coach" }]
             : [],
         });
-        notify.success("Team created", { description: team.name });
+        notify.success(t("console.teams.teamCreateFlow.created"), { description: team.name });
         return { to: "/teams" };
       }}
     />

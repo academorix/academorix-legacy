@@ -1,6 +1,6 @@
 import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, tenancy } from "~encore/clients";
+import { iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../lib/testing";
 
@@ -33,10 +33,19 @@ describe("iam.permissionHolders", () => {
     A = await provision("hola");
     B = await provision("holb");
     const give = (subjectUserId: string, role: string) =>
-      iam.createGrant(
-        { idempotencyKey: idem(), subjectUserId, role, scopeId: A.rootScopeId },
-        { authData: A.owner },
-      );
+      identity
+        .addMembership({
+          userId: subjectUserId,
+          tenantId: A.tenantId,
+          personas: [],
+          requireVerified: false,
+        })
+        .then(() =>
+          iam.createGrant(
+            { idempotencyKey: idem(), subjectUserId, role, scopeId: A.rootScopeId },
+            { authData: A.owner },
+          ),
+        );
     await give(finance, "finance");
     await give(desk, "front_desk");
     const g = await give(revoked, "admin");

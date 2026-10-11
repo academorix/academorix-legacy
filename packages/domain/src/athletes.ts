@@ -26,8 +26,12 @@ import type { AgeRule, Season } from "./tenancy";
 
 const DAY = 86_400_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-export const isIsoDate = (d: string): boolean =>
-  ISO_DATE.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+/** A real calendar date: 2026-02-30 is rejected, not rolled over to 2 March. */
+export const isIsoDate = (d: string): boolean => {
+  if (!ISO_DATE.test(d)) return false;
+  const t = Date.parse(`${d}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().startsWith(d);
+};
 /** `YYYY-MM-DD` of a Date in UTC. */
 export const toIsoDate = (d: Date): IsoDate => d.toISOString().slice(0, 10);
 /** Whole days from `from` to `to` (negative when `to` is earlier). */
@@ -375,6 +379,27 @@ export interface EligibilityResult {
   status: EligibilityStatus;
   checks: readonly EligibilityCheck[];
   requirements: readonly RequirementState[];
+}
+
+/**
+ * The birth-date window an age rule accepts: age on the cut-off between `minAge` and `maxAge`
+ * (U10 with a 1 Sep cut-off and 8–9 → 2016-09-02 – 2018-09-01). Inclusive ISO dates.
+ */
+export function acceptedBirthRange(rule: Pick<AgeRule, "cutoff" | "minAge" | "maxAge">): {
+  from: IsoDate;
+  to: IsoDate;
+} {
+  const shift = (years: number): Date => {
+    const d = new Date(`${rule.cutoff}T00:00:00Z`);
+    const day = d.getUTCDate();
+    d.setUTCFullYear(d.getUTCFullYear() - years);
+    if (d.getUTCDate() !== day) d.setUTCDate(0); // 29 Feb in a non-leap year → 28 Feb
+    return d;
+  };
+  const from = shift(rule.maxAge + 1);
+  from.setUTCDate(from.getUTCDate() + 1);
+  const iso = (d: Date) => d.toISOString().slice(0, 10) as IsoDate;
+  return { from: iso(from), to: iso(shift(rule.minAge ?? 0)) };
 }
 
 const STATUS_RANK: Record<DocumentStatus, number> = { valid: 2, expiring: 1, expired: 0 };

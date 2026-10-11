@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { scheduling } from "~encore/clients";
+import { people, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
 import { can, tenantCaller } from "../lib/authz";
@@ -517,6 +517,13 @@ export const athleteAttendance = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      // The athlete must exist in the caller's tenant (people is tenant-scoped): another
+      // tenant's or a malformed id answers not_found, never an empty rate.
+      const found = await people
+        .athleteSummaries({ ids: [req.athleteId] })
+        .then((r) => r.athletes.length > 0)
+        .catch(() => false);
+      if (!found) throw APIError.notFound("athlete not found");
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
         const regs = await em.find(RegisterRow, {

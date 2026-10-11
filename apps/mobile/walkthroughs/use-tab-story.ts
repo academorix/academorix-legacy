@@ -45,7 +45,7 @@ export function usePersonaTabStory(persona: Persona) {
   useEffect(() => {
     if (!enabled || !ready || !tab) return;
     const story = pickStory(MOBILE_STORIES, `mobile:${persona}:${tab}`, viewer);
-    if (!story || !isStoryDue(story, viewer, seen)) return;
+    if (!story || !isStoryDue(MOBILE_STORIES, story, viewer, seen)) return;
     const timer = setTimeout(() => {
       const now = Date.now();
       if (!storyGate.canPlay(now)) return;

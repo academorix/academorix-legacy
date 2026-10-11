@@ -43,6 +43,8 @@ export const UPLOAD_PURPOSES = [
   "commerce_attachment",
   "expense_receipt",
   "finance_document",
+  "activity_attachment",
+  "staff_document",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

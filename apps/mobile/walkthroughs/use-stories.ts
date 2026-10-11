@@ -1,5 +1,5 @@
 import { MODULE_KEYS } from "@academorix/api";
-import { useFlag, useMarkStorySeen, useResetTours, useTours } from "@academorix/api/react";
+import { useFlag, useMarkStorySeen, useResetTours, useDeviceTours } from "@academorix/api/react";
 import { isStoryAvailable, type Persona, type Viewer } from "@academorix/domain";
 import { useMemo } from "react";
 
@@ -14,13 +14,13 @@ import { MOBILE_STORIES, type MobileStory } from "./stories";
 /**
  * Everything the story screens need about the viewer: the flag, who they are, which modules and
  * routes are on, their Seen Records and Autoplay, and the hooks that write them. The device
- * copy of the Seen Records is merged in by `useTours` (spec 053, 6.4).
+ * copy of the Seen Records is merged in by `useDeviceTours` (spec 053, 6.4).
  */
 export function useStories() {
   const { me, persona } = useSession();
   const enabled = useFlag("walkthroughs");
   const store = useMemo(() => (me ? toursStoreFor(me.user.id) : undefined), [me]);
-  const tours = useTours(store);
+  const tours = useDeviceTours(store);
   const markSeen = useMarkStorySeen(store);
   const reset = useResetTours(store);
   const modulesVersion = useLiveModulesVersion();
@@ -38,7 +38,8 @@ export function useStories() {
   /** The persona's stories a person may replay: the module is on (Requirement 2.1). */
   const replayable: readonly MobileStory[] = enabled
     ? MOBILE_STORIES.stories.filter(
-        (s) => persona && s.audience.includes(persona) && isStoryAvailable(s, viewer),
+        (s) =>
+          persona && s.audience.includes(persona) && isStoryAvailable(MOBILE_STORIES, s, viewer),
       )
     : [];
   return {

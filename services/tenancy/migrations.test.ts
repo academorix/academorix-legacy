@@ -19,6 +19,7 @@ describe("tenancy migrations", () => {
       "structure_age_rules",
       "scope_settings",
       "tenant_plans",
+      "custom_domains",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,

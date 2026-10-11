@@ -1,93 +1,116 @@
 import type { StoryCatalogue } from "./define";
-import type { SeenRecord, Story, ToursValue, Viewer } from "./model";
+import type { SeenMap, SeenRecord, Story, ToursValue, Viewer } from "./model";
 
-type AnyStory = Story<string, string, string, string, string>;
-type Roles = Pick<Viewer<string, string>, "roles">;
+/** The mobile player's slide time; the console dialog is manual (spec 053 O3). */
+export const STORY_INTERVAL_MS = 5_000;
+export const TOURS_MAX_ENTRIES = 200;
+export const EMPTY_TOURS: ToursValue = { v: 1, seen: {} };
 
-const rank = (r: SeenRecord): [number, number, string] => [
-  r.version,
-  r.outcome === "completed" ? 1 : 0,
-  r.at,
-];
-
-const beats = (a: SeenRecord, b: SeenRecord) => {
-  const [x, y] = [rank(a), rank(b)];
-  return x[0] !== y[0] ? x[0] > y[0] : x[1] !== y[1] ? x[1] > y[1] : x[2] > y[2];
+const better = (a: SeenRecord, b: SeenRecord): SeenRecord => {
+  if (a.version !== b.version) return a.version > b.version ? a : b;
+  if (a.outcome !== b.outcome) return a.outcome === "completed" ? a : b;
+  return a.at >= b.at ? a : b;
 };
 
-/** Highest version wins; at equal version `completed` beats `skipped`; later `at` breaks ties. */
-export function mergeSeen(a: ToursValue["seen"], b: ToursValue["seen"]): ToursValue["seen"] {
-  const out: ToursValue["seen"] = { ...a };
-  for (const [id, rec] of Object.entries(b)) {
-    const mine = out[id];
-    if (!mine || beats(rec, mine)) out[id] = rec;
-  }
+/** Highest version wins; at equal version `completed` beats `skipped`; the later `at` breaks ties. */
+export function mergeSeen(a: SeenMap, b: SeenMap): SeenMap {
+  const out: Record<string, SeenRecord> = { ...a };
+  for (const [id, r] of Object.entries(b)) out[id] = id in out ? better(out[id]!, r) : r;
   return out;
 }
 
-/** Shape check for the settings definition: <= 200 entries, id <= 64 chars, version >= 1. */
+/** Shape check for the `tours.seen` setting (the server validator and the clients share it). */
 export function validateToursValue(value: unknown): string | null {
-  const v = value as ToursValue | null;
-  if (!v || typeof v !== "object" || v.v !== 1 || !v.seen || typeof v.seen !== "object")
-    return "must be { v: 1, seen: {...} }";
-  const entries = Object.entries(v.seen);
-  if (entries.length > 200) return "has too many entries";
+  if (typeof value !== "object" || value === null) return "must be an object";
+  const v = value as { v?: unknown; seen?: unknown };
+  if (v.v !== 1) return "must have v: 1";
+  if (typeof v.seen !== "object" || v.seen === null || Array.isArray(v.seen))
+    return "must have a seen map";
+  const entries = Object.entries(v.seen as Record<string, unknown>);
+  if (entries.length > TOURS_MAX_ENTRIES) return "has too many entries";
   for (const [id, r] of entries) {
-    if (id.length > 64) return "has an id that is too long";
+    const rec = r as Partial<SeenRecord> | null;
+    if (id.length < 1 || id.length > 64) return "has an invalid story id";
     if (
-      !r ||
-      !Number.isInteger(r.version) ||
-      r.version < 1 ||
-      (r.outcome !== "completed" && r.outcome !== "skipped") ||
-      typeof r.at !== "string"
+      typeof rec !== "object" ||
+      rec === null ||
+      !Number.isInteger(rec.version) ||
+      (rec.version as number) < 1 ||
+      (rec.outcome !== "completed" && rec.outcome !== "skipped") ||
+      typeof rec.at !== "string" ||
+      Number.isNaN(Date.parse(rec.at))
     )
-      return "has a malformed record";
+      return `has an invalid record for "${id}"`;
   }
   return null;
 }
 
-/** The variant for this viewer, or null. A role-matched variant beats a generic one; ties follow roleOrder. */
-export function pickStory<S extends AnyStory>(
-  catalogue: StoryCatalogue<S>,
-  surface: S["surface"],
-  viewer: Roles,
-): S | null {
-  const all = catalogue.forSurface(surface);
-  const order = (s: AnyStory) =>
-    Math.min(
-      ...s.audience
-        .filter((r) => viewer.roles.includes(r))
-        .map((r) => {
-          const i = catalogue.roleOrder.indexOf(r);
-          return i < 0 ? Number.MAX_SAFE_INTEGER : i;
-        }),
-    );
-  const matched = all
-    .filter((s) => s.audience.some((r) => viewer.roles.includes(r)))
-    .sort((a, b) => order(a) - order(b));
-  return matched[0] ?? all.find((s) => s.audience.length === 0) ?? null;
-}
+type Cat<
+  S extends string,
+  R extends string,
+  M extends string,
+  K extends string,
+  Rt extends string,
+> = StoryCatalogue<S, R, M, K, Rt>;
 
-/** Replay (info button, Settings): module on and route openable, ignoring Autoplay and Seen. */
-export function isStoryAvailable(
-  story: AnyStory,
-  viewer: Pick<Viewer<string, string>, "modulesEnabled" | "canOpen">,
-): boolean {
-  return (
-    (story.module === null || viewer.modulesEnabled.has(story.module)) &&
-    (story.href === undefined || viewer.canOpen(story.href))
-  );
+/** A story the viewer may open now: module on, route openable. Replay (info button) uses this. */
+export function isStoryAvailable<
+  S extends string,
+  R extends string,
+  M extends string,
+  K extends string,
+  Rt extends string,
+>(catalogue: Cat<S, R, M, K, Rt>, story: Story<S, R, M, K, Rt>, viewer: Viewer<R, M>): boolean {
+  if (story.module !== null && !viewer.modulesEnabled.has(story.module)) return false;
+  return viewer.canOpen(story.href ?? catalogue.routes[story.surface]);
 }
 
 /** Autoplay decision for a first visit. */
-export function isStoryDue(
-  story: AnyStory,
-  viewer: Viewer<string, string>,
-  seen: ToursValue["seen"],
+export function isStoryDue<
+  S extends string,
+  R extends string,
+  M extends string,
+  K extends string,
+  Rt extends string,
+>(
+  catalogue: Cat<S, R, M, K, Rt>,
+  story: Story<S, R, M, K, Rt>,
+  viewer: Viewer<R, M>,
+  seen: SeenMap,
 ): boolean {
   return (
     viewer.autoplay &&
-    isStoryAvailable(story, viewer) &&
+    isStoryAvailable(catalogue, story, viewer) &&
     (seen[story.id]?.version ?? 0) < story.version
   );
+}
+
+/**
+ * The story for this viewer on a surface, or null. An audience-matched story beats a generic
+ * one; a narrower audience beats a wider one; ties follow the catalogue's `roleOrder`.
+ */
+export function pickStory<
+  S extends string,
+  R extends string,
+  M extends string,
+  K extends string,
+  Rt extends string,
+>(catalogue: Cat<S, R, M, K, Rt>, surface: S, viewer: Viewer<R, M>): Story<S, R, M, K, Rt> | null {
+  const rank = (s: Story<S, R, M, K, Rt>) =>
+    Math.min(
+      ...s.audience
+        .filter((r) => viewer.roles.includes(r))
+        .map((r) => catalogue.roleOrder.indexOf(r)),
+    );
+  const matched = catalogue
+    .forSurface(surface)
+    .filter(
+      (s) =>
+        (s.audience.length === 0 || s.audience.some((r) => viewer.roles.includes(r))) &&
+        isStoryAvailable(catalogue, s, viewer),
+    );
+  const specific = matched
+    .filter((s) => s.audience.length > 0)
+    .sort((a, b) => a.audience.length - b.audience.length || rank(a) - rank(b));
+  return specific[0] ?? matched.find((s) => s.audience.length === 0) ?? null;
 }

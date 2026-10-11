@@ -42,7 +42,7 @@ import { THEME_DEFS } from "@/lib/theme-defs";
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { ViewSegment } from "../layout/view-segment";
 import { EnumCombobox } from "../pickers";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, FormSkeleton } from "../ui";
 import { BrandingPreview } from "./branding-preview";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
 
@@ -98,7 +98,7 @@ export function BrandingSettingsPage() {
       title={t("theming.branding.title")}
     >
       {view.isPending ? (
-        <RowsSkeleton label={t("console.settings.loading")} rows={6} />
+        <FormSkeleton label={t("console.settings.loading")} rows={6} />
       ) : view.isError ? (
         <ErrorNote error={view.error} onRetry={() => void view.refetch()} />
       ) : (
@@ -338,7 +338,7 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
       {canEdit ? (
         <div className="flex justify-end">
           <Button variant="tertiary" onPress={() => setConfirmReset(true)}>
-            <ArrowRotateLeft aria-hidden className="size-4" />
+            <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
             {t("theming.branding.reset")}
           </Button>
         </div>

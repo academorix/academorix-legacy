@@ -14,7 +14,7 @@ import { settingsFwKeys, useEffectiveSettings } from "./settings-fw";
  */
 
 /** Device-side copy of the Seen Records, keyed by the signed-in person (cleared on sign-out). */
-export interface LocalToursStore {
+export interface DeviceToursStore {
   get(): Promise<ToursValue["seen"]>;
   set(seen: ToursValue["seen"]): Promise<void>;
   clear(): Promise<void>;
@@ -31,7 +31,7 @@ const asSeen = (v: unknown): ToursValue["seen"] => {
   return seen && typeof seen === "object" ? seen : EMPTY;
 };
 
-export function useTours(local?: LocalToursStore) {
+export function useDeviceTours(local?: DeviceToursStore) {
   const userId = useUserId();
   const settings = useEffectiveSettings("user");
   const device = useQuery({
@@ -59,7 +59,7 @@ export function useTours(local?: LocalToursStore) {
   };
 }
 
-function useWriteSeen(local?: LocalToursStore) {
+function useWriteSeen(local?: DeviceToursStore) {
   const api = useApi();
   const qc = useQueryClient();
   /** Read, merge and write the server copy; re-read and retry once on a version conflict. */
@@ -90,7 +90,7 @@ function useWriteSeen(local?: LocalToursStore) {
 }
 
 /** Record a completed / skipped Story: device first, then the server (a failure keeps the device copy). */
-export function useMarkStorySeen(local?: LocalToursStore) {
+export function useMarkStorySeen(local?: DeviceToursStore) {
   const { sync, done } = useWriteSeen(local);
   return useMutation({
     mutationFn: async (input: {
@@ -114,7 +114,7 @@ export function useMarkStorySeen(local?: LocalToursStore) {
 }
 
 /** Make every Story (or one) Due again. */
-export function useResetTours(local?: LocalToursStore) {
+export function useResetTours(local?: DeviceToursStore) {
   const { sync, done } = useWriteSeen(local);
   return useMutation({
     mutationFn: async (input: { storyId?: string } = {}) => {

@@ -48,7 +48,8 @@ export const STORY_ROUTES = [
 ] as const;
 export type StoryRoute = (typeof STORY_ROUTES)[number];
 
-export type MobileStory = Story<StorySurface, Persona, ModuleKey, AcademorixMessageKey, StoryRoute>;
+/** CTA hrefs are `StoryRoute`s (checked by `knownRoute` and `def`); typed `string` for the shared catalogue. */
+export type MobileStory = Story<StorySurface, Persona, ModuleKey, AcademorixMessageKey, string>;
 
 const key = (k: string) => k as AcademorixMessageKey;
 
@@ -60,7 +61,7 @@ function def(input: {
   cta?: { id: string; href: StoryRoute };
 }): MobileStory {
   const id = `mobile.${input.persona}.${input.tab}`;
-  const slides: Slide<AcademorixMessageKey, StoryRoute>[] = Array.from(
+  const slides: Slide<AcademorixMessageKey, string>[] = Array.from(
     { length: input.slides },
     (_, i) => {
       const n = i + 1;
@@ -92,105 +93,117 @@ function def(input: {
   };
 }
 
-export const MOBILE_STORIES = defineStories<MobileStory>(
-  [
-    def({
-      persona: "coach",
-      tab: "today",
-      module: "schedule",
-      slides: 4,
-      cta: { id: "see-sessions", href: "/coach/schedule" },
-    }),
-    def({
-      persona: "coach",
-      tab: "roster",
-      module: "rosters",
-      slides: 3,
-      cta: { id: "see-teams", href: "/coach/roster" },
-    }),
-    def({
-      persona: "coach",
-      tab: "plans",
-      module: "studio",
-      slides: 3,
-      cta: { id: "open-plans", href: "/coach/plans" },
-    }),
-    def({
-      persona: "coach",
-      tab: "me",
-      module: null,
-      slides: 3,
-      cta: { id: "open-settings", href: "/settings" },
-    }),
-    def({
-      persona: "family",
-      tab: "home",
-      module: null,
-      slides: 4,
-      cta: { id: "add-pickup-person", href: "/safety" },
-    }),
-    def({
-      persona: "family",
-      tab: "schedule",
-      module: "schedule",
-      slides: 3,
-      cta: { id: "subscribe-calendar", href: "/calendar-subscribe" },
-    }),
-    def({
-      persona: "family",
-      tab: "progress",
-      module: null,
-      slides: 3,
-      cta: { id: "open-progress", href: "/family/progress" },
-    }),
-    def({
-      persona: "family",
-      tab: "payments",
-      module: "invoices",
-      slides: 3,
-      cta: { id: "open-invoices", href: "/family/payments" },
-    }),
-    def({ persona: "family", tab: "family", module: null, slides: 3 }),
-    def({
-      persona: "athlete",
-      tab: "home",
-      module: null,
-      slides: 3,
-      cta: { id: "open-schedule", href: "/athlete/schedule" },
-    }),
-    def({
-      persona: "athlete",
-      tab: "schedule",
-      module: "schedule",
-      slides: 3,
-      cta: { id: "subscribe-calendar", href: "/calendar-subscribe" },
-    }),
-    def({
-      persona: "athlete",
-      tab: "progress",
-      module: null,
-      slides: 3,
-      cta: { id: "open-progress", href: "/athlete/progress" },
-    }),
-    def({
-      persona: "athlete",
-      tab: "goals",
-      module: "goals",
-      slides: 3,
-      cta: { id: "open-goals", href: "/athlete/goals" },
-    }),
-    def({
-      persona: "athlete",
-      tab: "me",
-      module: null,
-      slides: 3,
-      cta: { id: "open-settings", href: "/settings" },
-    }),
-  ],
-  { roleOrder: ["coach", "family", "athlete"], routes: STORY_ROUTES },
-);
+const DEFS: MobileStory[] = [
+  def({
+    persona: "coach",
+    tab: "today",
+    module: "schedule",
+    slides: 4,
+    cta: { id: "see-sessions", href: "/coach/schedule" },
+  }),
+  def({
+    persona: "coach",
+    tab: "roster",
+    module: "rosters",
+    slides: 3,
+    cta: { id: "see-teams", href: "/coach/roster" },
+  }),
+  def({
+    persona: "coach",
+    tab: "plans",
+    module: "studio",
+    slides: 3,
+    cta: { id: "open-plans", href: "/coach/plans" },
+  }),
+  def({
+    persona: "coach",
+    tab: "me",
+    module: null,
+    slides: 3,
+    cta: { id: "open-settings", href: "/settings" },
+  }),
+  def({
+    persona: "family",
+    tab: "home",
+    module: null,
+    slides: 4,
+    cta: { id: "add-pickup-person", href: "/safety" },
+  }),
+  def({
+    persona: "family",
+    tab: "schedule",
+    module: "schedule",
+    slides: 3,
+    cta: { id: "subscribe-calendar", href: "/calendar-subscribe" },
+  }),
+  def({
+    persona: "family",
+    tab: "progress",
+    module: null,
+    slides: 3,
+    cta: { id: "open-progress", href: "/family/progress" },
+  }),
+  def({
+    persona: "family",
+    tab: "payments",
+    module: "invoices",
+    slides: 3,
+    cta: { id: "open-invoices", href: "/family/payments" },
+  }),
+  def({ persona: "family", tab: "family", module: null, slides: 3 }),
+  def({
+    persona: "athlete",
+    tab: "home",
+    module: null,
+    slides: 3,
+    cta: { id: "open-schedule", href: "/athlete/schedule" },
+  }),
+  def({
+    persona: "athlete",
+    tab: "schedule",
+    module: "schedule",
+    slides: 3,
+    cta: { id: "subscribe-calendar", href: "/calendar-subscribe" },
+  }),
+  def({
+    persona: "athlete",
+    tab: "progress",
+    module: null,
+    slides: 3,
+    cta: { id: "open-progress", href: "/athlete/progress" },
+  }),
+  def({
+    persona: "athlete",
+    tab: "goals",
+    module: "goals",
+    slides: 3,
+    cta: { id: "open-goals", href: "/athlete/goals" },
+  }),
+  def({
+    persona: "athlete",
+    tab: "me",
+    module: null,
+    slides: 3,
+    cta: { id: "open-settings", href: "/settings" },
+  }),
+];
 
-/** The persona tabs that offer the push primer once their story is completed (Requirement 9.3). */
+export const MOBILE_STORIES = defineStories<
+  StorySurface,
+  Persona,
+  ModuleKey,
+  AcademorixMessageKey,
+  string
+>(DEFS, {
+  roleOrder: ["coach", "family", "athlete"],
+  // A surface is a tab, not a route: the persona's root, which is always openable.
+  routes: Object.fromEntries(DEFS.map((d) => [d.surface, `/${d.audience[0]}`])) as Record<
+    StorySurface,
+    string
+  >,
+  knownRoute: (href) => (STORY_ROUTES as readonly string[]).includes(href),
+});
+
 export const FIRST_TAB_STORIES: ReadonlySet<string> = new Set([
   "mobile.coach.today",
   "mobile.family.home",

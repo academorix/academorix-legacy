@@ -396,6 +396,8 @@ export interface CommerceSettings {
   maxInstalments: number;
   /** Default expiry for make-up credit, days; null = never. */
   makeUpCreditExpiryDays: number | null;
+  /** Document number prefixes (`INV-00042`): 2–6 capital letters or digits each. */
+  numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
   can: { edit: boolean };
 }
 

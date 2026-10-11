@@ -1,14 +1,13 @@
 import { useCan } from "@refinedev/core";
-import { useTenant } from "@academorix/tenancy";
+import { useScopeLevels, useTenant } from "@academorix/tenancy";
 import { Outlet } from "react-router";
 
 import type { SettingsValues } from "@academorix/api";
 
 import { GatedButton } from "../crud/gated-button";
-import { initialsOf, STAFF_TITLE } from "../labels";
+import { initialsOf } from "../labels";
 import { useConsoleList, type StaffRecord } from "../refine";
-import { InitialsAvatar, RowsSkeleton } from "../ui";
-import { ROLE_LABEL } from "../workspace/labels";
+import { ErrorNote, InitialsAvatar, FormSkeleton } from "../ui";
 import {
   ContextualSaveBar,
   ReadOnlyNote,
@@ -25,14 +24,6 @@ import { UsersAccessContent } from "./users-access-page";
 import { useT } from "@/lib/i18n";
 
 /* Bespoke tenant-level settings pages: Users & access, Structure. */
-
-const ROLE_HELP: Record<string, string> = {
-  owner: "Everything, including billing and deleting the academy.",
-  admin: "Everything except billing and ownership.",
-  branch_manager: "Runs their branches: people, schedule and attendance.",
-  front_desk: "Check-in, visitors and day passes; read-only elsewhere.",
-  finance: "Invoices, payments, refunds and reports.",
-};
 
 function Gate({ title, children }: { title: string; children: React.ReactNode }) {
   const t = useT();
@@ -59,10 +50,17 @@ export function UsersSettingsPage() {
 export function StructureSettingsPage() {
   const t = useT();
   const { status } = useTenant();
+  const { error, retry } = useScopeLevels();
+  if (error && status === "loading")
+    return (
+      <SettingsPage title={t("console.settings.tenant.structureTitle")}>
+        <ErrorNote error={error} onRetry={retry} />
+      </SettingsPage>
+    );
   if (status === "loading")
     return (
       <SettingsPage title={t("console.settings.tenant.structureTitle")}>
-        <RowsSkeleton label={t("console.settings.tenant.loadingStructure")} rows={5} />
+        <FormSkeleton label={t("console.settings.tenant.loadingStructure")} rows={5} />
       </SettingsPage>
     );
   return (

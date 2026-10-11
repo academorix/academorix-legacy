@@ -21,12 +21,13 @@ import { Input, Label, Spinner, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useParams } from "react-router";
 
+import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
 
 import { ResourceDrawer, RouteDrawer, RouteOverlayForm, useRouteOverlay } from "../drawer";
 import { useDebounced } from "../filters";
-import { EnumCombobox } from "../pickers";
+import { EnumCombobox, TeamCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { CheckList, useChannelLabel, useErrorText, useFormatNumber } from "./shared";
 
@@ -67,12 +68,17 @@ export function AudienceFilterFields({
           value={value.scopeIds}
           onChange={(ids) => set("scopeIds", ids)}
         />
-        <EnumCombobox
+        <TeamCombobox
           multiple
           description={t("marketing.audience.teamsHint")}
           isDisabled={isDisabled}
           label={t("marketing.audience.teams")}
-          options={o.teams.map((tm) => ({ id: tm.id, label: `${tm.name} · ${tm.branchName}` }))}
+          teams={o.teams.map((tm) => ({
+            id: tm.id,
+            name: tm.name,
+            sportKey: tm.sportKey,
+            group: tm.branchName,
+          }))}
           value={value.teamIds}
           onChange={(ids) => set("teamIds", ids)}
         />
@@ -153,37 +159,27 @@ export function AudienceCounts({
         {p.description ? ` · ${p.description}` : ""}
       </p>
       {compact ? null : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[360px] text-sm">
-            <caption className="sr-only">{t("marketing.audience.perChannelCaption")}</caption>
-            <thead>
-              <tr className="border-b border-separator text-xs text-muted">
-                <th className="py-1.5 pe-2 text-start font-medium" scope="col">
-                  {t("marketing.audience.channel")}
-                </th>
-                <th className="px-2 py-1.5 text-end font-medium" scope="col">
-                  {t("marketing.audience.reachable")}
-                </th>
-                <th className="py-1.5 ps-2 text-end font-medium" scope="col">
-                  {t("marketing.audience.noConsent")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((c) => (
-                <tr key={c} className="border-b border-separator last:border-b-0">
-                  <th className="py-1.5 pe-2 text-start font-normal" scope="row">
-                    {channel(c)}
-                  </th>
-                  <td className="px-2 py-1.5 text-end tabular-nums">{n(p.reachable[c] ?? 0)}</td>
-                  <td className="py-1.5 ps-2 text-end text-muted tabular-nums">
-                    {n(p.excludedNoConsent[c] ?? 0)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <SummaryTable
+          caption={t("marketing.audience.perChannelCaption")}
+          columns={[
+            { id: "channel", header: t("marketing.audience.channel"), cell: (c) => channel(c) },
+            {
+              id: "reachable",
+              header: t("marketing.audience.reachable"),
+              align: "end",
+              cell: (c) => n(p.reachable[c] ?? 0),
+            },
+            {
+              id: "noConsent",
+              header: t("marketing.audience.noConsent"),
+              align: "end",
+              cell: (c) => n(p.excludedNoConsent[c] ?? 0),
+            },
+          ]}
+          getRowId={(c) => c}
+          minWidth={360}
+          rows={shown}
+        />
       )}
       <p className="type-small text-muted">
         {t("marketing.audience.blocked", { count: p.excludedBlocked })}

@@ -68,6 +68,25 @@ test("values, step and completed steps survive a write → read round trip", () 
   });
 });
 
+test("a refresh on the Review step (the last of four) resumes there with the earlier steps done", () => {
+  const s = memoryStorage();
+  const key = draftStorageKey(draftOwner("ten_a", "usr_1"), "m1.season");
+  writeDraft(s, key, { values: SEASON, stepIndex: 3, completed: [0, 1, 2] });
+  const d = readDraft(s, key, 4);
+  assert.equal(d.stepIndex, 3);
+  assert.deepEqual(d.completed, [0, 1, 2]);
+  assert.deepEqual(d.values, SEASON);
+});
+
+test("the create's idempotency key rides with the draft, so a refresh retries the same write", () => {
+  const s = memoryStorage();
+  const key = draftStorageKey(draftOwner("ten_a", "usr_1"), "m1.season");
+  writeDraft(s, key, { values: SEASON, stepIndex: 1, completed: [0], key: "idem-1234abcd" });
+  assert.equal(readDraft(s, key, 4).key, "idem-1234abcd");
+  writeDraft(s, key, { values: SEASON, stepIndex: 1, completed: [0] });
+  assert.equal("key" in readDraft(s, key, 4), false);
+});
+
 test("writing null clears the draft", () => {
   const s = memoryStorage();
   const key = draftStorageKey("ten_a.usr_1", "m1.season");

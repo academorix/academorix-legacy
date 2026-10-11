@@ -64,9 +64,9 @@ export function AttendanceAnalyticsView() {
 
   if (!can.view)
     return (
-      <PageShell title="Attendance analytics" variant="list">
-        <EmptyNote title="Your role can't see attendance analytics">
-          Ask an owner, admin or branch manager.
+      <PageShell title={t("console.ops.reports.chart.attendanceLink")} variant="list">
+        <EmptyNote title={t("console.reports.attendanceAnalytics.yourRoleCanTSee")}>
+          {t("console.reports.attendanceAnalytics.askAnOwnerAdminOr")}
         </EmptyNote>
       </PageShell>
     );
@@ -82,24 +82,24 @@ export function AttendanceAnalyticsView() {
           <ExportButtons canExport={can.export} input={{ key: "attendance", filters, groupBy }} />
         </div>
       }
-      description="Present or late, over confirmed registers. Excused absences never count against anyone."
+      description={t("console.reports.attendanceAnalytics.presentOrLateOverConfirmed")}
       filterCount={filterCount(filters) + (coach ? 1 : 0)}
       filters={
         <div className="grid gap-3">
           <ReportFilterFields catalog={catalog.data} value={filters} onChange={setFilters} />
           <EntityCombobox
-            label="Coach"
+            label={t("console.shell.role.coach")}
             options={[
-              { id: "all", label: "All coaches" },
+              { id: "all", label: t("console.enrollment.privateSessions.allCoaches") },
               ...(catalog.data?.options.coaches ?? []).map((c) => ({ id: c.id, label: c.label })),
             ]}
-            placeholder="All coaches"
+            placeholder={t("console.enrollment.privateSessions.allCoaches")}
             value={coach ?? "all"}
             onChange={(k) => setCoach(k && k !== "all" ? k : null)}
           />
         </div>
       }
-      title="Attendance analytics"
+      title={t("console.ops.reports.chart.attendanceLink")}
       variant="list"
     >
       <PrintStyles />
@@ -107,7 +107,7 @@ export function AttendanceAnalyticsView() {
         <PrintHeader
           generatedAt={openedAt}
           scope={a ? `${a.range.from} – ${a.range.to}` : ""}
-          title="Attendance analytics"
+          title={t("console.ops.reports.chart.attendanceLink")}
         />
         <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
           <PeriodSelect
@@ -128,35 +128,42 @@ export function AttendanceAnalyticsView() {
           <RowsSkeleton label={t("console.common.loading.attendance")} rows={8} />
         ) : (
           <>
-            <KpiStrip label="Key figures">
+            <KpiStrip label={t("console.ops.reports.view.keyFigures")}>
               <MetricKpi
                 kind="percent"
-                label="Attendance"
+                label={t("console.matches.col.attendance")}
                 previous={a.previous.rate}
                 value={s.rate}
               />
               <MetricKpi
-                detail={`${s.late} late arrivals`}
+                detail={t("console.reports.attendanceAnalytics.lateArrivals", { count: s.late })}
                 kind="percent"
-                label="Late"
+                label={t("console.athletes.attendance.late")}
                 value={s.lateRate}
               />
               <MetricKpi
-                detail="Said yes, didn't come"
-                label="No-shows"
+                detail={t("console.reports.attendanceAnalytics.saidYes")}
+                label={t("console.reports.attendanceAnalytics.noShows")}
                 tone={s.noShows ? "warning" : undefined}
                 value={s.noShows}
               />
               <MetricKpi
-                detail={`${s.rsvpKept} of ${s.rsvpConfirmed} confirmed RSVPs`}
+                detail={t("console.reports.attendanceAnalytics.rsvpDetail", {
+                  kept: s.rsvpKept,
+                  confirmed: s.rsvpConfirmed,
+                })}
                 kind="percent"
-                label="RSVP kept"
+                label={t("console.reports.attendanceAnalytics.rsvpKept")}
                 value={s.rsvpAccuracy}
               />
-              <MetricKpi detail="Came without a yes" label="Walk-ins" value={s.walkIns} />
               <MetricKpi
-                detail="Last 4 weeks vs the 4 before"
-                label="Drop-out risk"
+                detail={t("console.reports.attendanceAnalytics.cameWithoutYes")}
+                label={t("console.reports.attendanceAnalytics.walkIns")}
+                value={s.walkIns}
+              />
+              <MetricKpi
+                detail={t("console.reports.attendanceAnalytics.fourWeeks")}
+                label={t("console.reports.attendanceAnalytics.dropOutRisk")}
                 tone={a.risk.length ? "danger" : undefined}
                 value={a.risk.length}
               />
@@ -165,12 +172,15 @@ export function AttendanceAnalyticsView() {
             <div className="grid gap-4 lg:grid-cols-3">
               <Panel
                 className="lg:col-span-2"
-                description="Weekly rate, confirmed registers"
-                title="Trend"
+                description={t("console.reports.attendanceAnalytics.weeklyRateConfirmedRegisters")}
+                title={t("console.reports.attendanceAnalytics.trend")}
               >
                 <TrendChart a={a} />
               </Panel>
-              <Panel description="Every mark in the period" title="Attendance mix">
+              <Panel
+                description={t("console.reports.attendanceAnalytics.everyMarkInThePeriod")}
+                title={t("console.reports.attendanceAnalytics.attendanceMix")}
+              >
                 <MixChart a={a} />
               </Panel>
             </div>
@@ -179,7 +189,7 @@ export function AttendanceAnalyticsView() {
               action={
                 <div className="print:hidden">
                   <ViewSwitcher
-                    ariaLabel="Break down by"
+                    ariaLabel={t("console.reports.attendanceAnalytics.breakDownBy")}
                     options={ATTENDANCE_DIMENSIONS}
                     value={groupBy}
                     onChange={(v) => {
@@ -189,20 +199,20 @@ export function AttendanceAnalyticsView() {
                   />
                 </div>
               }
-              description="Lowest attendance first — the rows that need a look."
-              title="Breakdown"
+              description={t("console.reports.attendanceAnalytics.lowestAttendanceFirstTheRows")}
+              title={t("console.reports.attendanceAnalytics.breakdown")}
             >
               {a.groups.length === 0 ? (
                 <EmptyNote
                   illustration="attendance"
-                  title="No confirmed registers for these filters"
+                  title={t("console.reports.attendanceAnalytics.noConfirmedRegistersForThese")}
                 />
               ) : (
                 <>
                   {groupBy !== "athlete" ? <GroupChart a={a} /> : null}
                   <div className="mt-4">
                     <ReportDataTable
-                      caption={`Attendance by ${groupBy}`}
+                      caption={t("console.reports.attendance.attendanceBy", { group: groupBy })}
                       rowHref={
                         groupBy === "athlete"
                           ? (i) => `/attendance/analytics/athletes/${a.groups[i]!.key}`
@@ -217,8 +227,8 @@ export function AttendanceAnalyticsView() {
             </Panel>
 
             <Panel
-              description="Explainable signals over the last 8 weeks — each point of the score has a reason you can repeat to a family."
-              title="Drop-out risk"
+              description={t("console.reports.attendanceAnalytics.explainableSignalsOverTheLast")}
+              title={t("console.reports.attendanceAnalytics.dropOutRisk")}
             >
               <RiskList risk={a.risk} />
             </Panel>
@@ -230,15 +240,20 @@ export function AttendanceAnalyticsView() {
 }
 
 function TrendChart({ a }: { a: AttendanceAnalytics }) {
+  const t = useT();
   const data = a.trend.map((p) => ({
     week: formatShortDate(p.weekStart),
     rate: p.rate === null ? null : Math.round(p.rate * 1000) / 10,
   }));
   return (
     <ChartWithTable
-      caption="Weekly attendance rate"
+      caption={t("console.reports.attendanceAnalytics.weeklyAttendanceRate")}
       chart={
-        <AreaChart aria-label="Weekly attendance rate" data={data} height={220}>
+        <AreaChart
+          aria-label={t("console.reports.attendanceAnalytics.weeklyAttendanceRate")}
+          data={data}
+          height={220}
+        >
           <AreaChart.Grid vertical={false} />
           <AreaChart.XAxis dataKey="week" />
           <AreaChart.YAxis domain={[0, 100]} tickFormatter={(v: number) => `${v}%`} width={44} />
@@ -260,9 +275,9 @@ function TrendChart({ a }: { a: AttendanceAnalytics }) {
       table={{
         currency: null,
         columns: [
-          { key: "w", label: "Week of", kind: "text" },
-          { key: "r", label: "Attendance", kind: "percent" },
-          { key: "m", label: "Marks", kind: "number" },
+          { key: "w", label: t("console.reports.attendanceAnalytics.weekOf"), kind: "text" },
+          { key: "r", label: t("console.matches.col.attendance"), kind: "percent" },
+          { key: "m", label: t("console.reports.attendanceAnalytics.marks"), kind: "number" },
         ],
         rows: a.trend.map((p) => [formatShortDate(p.weekStart), p.rate, p.marks]),
       }}
@@ -271,6 +286,7 @@ function TrendChart({ a }: { a: AttendanceAnalytics }) {
 }
 
 function MixChart({ a }: { a: AttendanceAnalytics }) {
+  const t = useT();
   const s = a.summary;
   // Present / late on the chart ramp; absent is a state, so it wears the danger token (with
   // its label in the legend); excused is neutral.
@@ -280,10 +296,16 @@ function MixChart({ a }: { a: AttendanceAnalytics }) {
     { name: "Absent", value: s.absent, color: "var(--danger)" },
     { name: "Excused", value: s.excused, color: SERIES_COLOR[3] },
   ];
-  if (s.marks === 0) return <EmptyNote illustration="attendance" title="No marks yet" />;
+  if (s.marks === 0)
+    return (
+      <EmptyNote
+        illustration="attendance"
+        title={t("console.reports.attendanceAnalytics.noMarksYet")}
+      />
+    );
   return (
     <div>
-      <PieChart aria-label="Attendance mix" height={180}>
+      <PieChart aria-label={t("console.reports.attendanceAnalytics.attendanceMix")} height={180}>
         <PieChart.Pie
           data={parts}
           dataKey="value"
@@ -322,6 +344,7 @@ function MixChart({ a }: { a: AttendanceAnalytics }) {
 }
 
 function GroupChart({ a }: { a: AttendanceAnalytics }) {
+  const t = useT();
   const rows = a.groups.slice(0, 14).map((g) => ({
     name: g.label,
     rate: g.summary.rate === null ? 0 : Math.round(g.summary.rate * 1000) / 10,
@@ -329,7 +352,11 @@ function GroupChart({ a }: { a: AttendanceAnalytics }) {
   }));
   return (
     <>
-      <BarChart aria-label="Attendance and no-show rate by group" data={rows} height={240}>
+      <BarChart
+        aria-label={t("console.reports.attendanceAnalytics.attendanceAndNoShowRate")}
+        data={rows}
+        height={240}
+      >
         <BarChart.Grid vertical={false} />
         <BarChart.XAxis dataKey="name" interval={0} tick={{ fontSize: 11 }} />
         <BarChart.YAxis domain={[0, 100]} tickFormatter={(v: number) => `${v}%`} width={44} />
@@ -351,8 +378,11 @@ function GroupChart({ a }: { a: AttendanceAnalytics }) {
       </BarChart>
       <Legend
         items={[
-          { label: "Attendance", color: SERIES_COLOR[0] },
-          { label: "No-show rate (of confirmed RSVPs)", color: SERIES_COLOR[2] },
+          { label: t("console.matches.col.attendance"), color: SERIES_COLOR[0] },
+          {
+            label: t("console.reports.attendanceAnalytics.noShowRateOfConfirmed"),
+            color: SERIES_COLOR[2],
+          },
         ]}
       />
     </>
@@ -360,7 +390,9 @@ function GroupChart({ a }: { a: AttendanceAnalytics }) {
 }
 
 function RiskList({ risk }: { risk: readonly DropoutRisk[] }) {
-  if (risk.length === 0) return <EmptyNote title="Nobody is showing drop-out signals" />;
+  const t = useT();
+  if (risk.length === 0)
+    return <EmptyNote title={t("console.reports.attendanceAnalytics.nobodyIsShowingDropOut")} />;
   return (
     <ul className="divide-y divide-separator">
       {risk.map((r) => (
@@ -375,7 +407,11 @@ function RiskList({ risk }: { risk: readonly DropoutRisk[] }) {
               </Link>
               {r.team ? <span className="type-small text-muted">{r.team.name}</span> : null}
               <Chip color={r.level === "high" ? "danger" : "warning"} size="sm" variant="soft">
-                <Chip.Label>{r.level === "high" ? "High risk" : "Watch"}</Chip.Label>
+                <Chip.Label>
+                  {r.level === "high"
+                    ? t("console.reports.attendanceAnalytics.highRisk")
+                    : t("console.reports.attendanceAnalytics.watch")}
+                </Chip.Label>
               </Chip>
             </div>
             <ul className="type-small list-disc ps-5 text-foreground">
@@ -386,15 +422,15 @@ function RiskList({ risk }: { risk: readonly DropoutRisk[] }) {
           </div>
           <dl className="type-small grid grid-cols-3 gap-4 text-end">
             <div>
-              <dt className="text-muted">Before</dt>
+              <dt className="text-muted">{t("console.finance.audit.event.before")}</dt>
               <dd className="type-data">{pct(r.priorRate)}</dd>
             </div>
             <div>
-              <dt className="text-muted">Last 4 wks</dt>
+              <dt className="text-muted">{t("console.reports.attendanceAnalytics.last4Wks")}</dt>
               <dd className="type-data">{pct(r.recentRate)}</dd>
             </div>
             <div>
-              <dt className="text-muted">Last came</dt>
+              <dt className="text-muted">{t("console.reports.attendanceAnalytics.lastCame")}</dt>
               <dd className="type-data">
                 {r.lastAttendedAt ? formatShortDate(r.lastAttendedAt.slice(0, 10)) : "—"}
               </dd>
@@ -416,9 +452,14 @@ const STATUS_LABEL = {
 } as const;
 
 export function AthleteAttendanceRoute() {
+  const t = useT();
   const { id } = useParams();
   return (
-    <RouteDrawer ariaLabel="Athlete attendance" prev="/attendance/analytics" size="lg">
+    <RouteDrawer
+      ariaLabel={t("console.reports.attendanceAnalytics.athleteAttendance")}
+      prev="/attendance/analytics"
+      size="lg"
+    >
       <AthleteAttendanceDrawer id={id as Id<"athlete">} />
     </RouteDrawer>
   );
@@ -430,13 +471,13 @@ function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
   const q = useAthleteAttendance(id, { period });
   if (q.isPending)
     return (
-      <ResourceDrawer title="Attendance">
+      <ResourceDrawer title={t("console.matches.col.attendance")}>
         <RowsSkeleton label={t("console.common.loading.attendance")} />
       </ResourceDrawer>
     );
   if (q.isError)
     return (
-      <ResourceDrawer title="Attendance">
+      <ResourceDrawer title={t("console.matches.col.attendance")}>
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </ResourceDrawer>
     );
@@ -446,29 +487,48 @@ function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
       meta={
         d.risk ? (
           <Chip color={d.risk.level === "high" ? "danger" : "warning"} size="sm" variant="soft">
-            <Chip.Label>{d.risk.level === "high" ? "High drop-out risk" : "Watch"}</Chip.Label>
+            <Chip.Label>
+              {d.risk.level === "high"
+                ? t("console.reports.attendanceAnalytics.highDropOut")
+                : t("console.reports.attendanceAnalytics.watch")}
+            </Chip.Label>
           </Chip>
         ) : null
       }
-      subtitle={d.teams.join(" · ") || "No current team"}
+      subtitle={d.teams.join(" · ") || t("console.reports.attendanceAnalytics.noCurrentTeam")}
       title={d.athlete.name}
     >
       <div className="space-y-6">
         <PeriodSelect value={period} onChange={setPeriod} />
         <DrawerFacts
           items={[
-            { label: "Attendance", value: pct(d.summary.rate) },
-            { label: "Sessions", value: d.summary.sessions },
-            { label: "Current streak", value: `${d.streaks.current} in a row` },
-            { label: "Longest streak", value: d.streaks.longest },
-            { label: "Missed in a row", value: d.streaks.missedInARow },
-            { label: "Late", value: `${d.summary.late} (${pct(d.summary.lateRate)})` },
-            { label: "No-shows", value: d.summary.noShows },
-            { label: "RSVP kept", value: pct(d.summary.rsvpAccuracy) },
+            { label: t("console.matches.col.attendance"), value: pct(d.summary.rate) },
+            { label: t("console.care.safety.emergency.stepSessions"), value: d.summary.sessions },
+            {
+              label: t("console.reports.attendanceAnalytics.currentStreak"),
+              value: `${d.streaks.current} in a row`,
+            },
+            {
+              label: t("console.reports.attendanceAnalytics.longestStreak"),
+              value: d.streaks.longest,
+            },
+            {
+              label: t("console.reports.attendanceAnalytics.missedInARow"),
+              value: d.streaks.missedInARow,
+            },
+            {
+              label: t("console.athletes.attendance.late"),
+              value: `${d.summary.late} (${pct(d.summary.lateRate)})`,
+            },
+            { label: t("console.reports.attendanceAnalytics.noShows"), value: d.summary.noShows },
+            {
+              label: t("console.reports.attendanceAnalytics.rsvpKept"),
+              value: pct(d.summary.rsvpAccuracy),
+            },
           ]}
         />
         {d.risk ? (
-          <DrawerSection title="Why they're flagged">
+          <DrawerSection title={t("console.reports.attendanceAnalytics.whyTheyReFlagged")}>
             <ul className="type-small list-disc space-y-1 ps-5">
               {d.risk.reasons.map((r) => (
                 <li key={r.signal}>{r.text}</li>
@@ -476,9 +536,11 @@ function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
             </ul>
           </DrawerSection>
         ) : null}
-        <DrawerSection title="Weekly rate">
+        <DrawerSection title={t("console.reports.attendanceAnalytics.weeklyRate")}>
           <AreaChart
-            aria-label={`${d.athlete.name}'s weekly attendance`}
+            aria-label={t("console.reports.attendanceAnalytics.weeklyAttendanceOf", {
+              name: d.athlete.name,
+            })}
             data={d.trend.map((p) => ({
               week: formatShortDate(p.weekStart),
               rate: p.rate === null ? null : Math.round(p.rate * 100),
@@ -504,16 +566,20 @@ function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
             />
           </AreaChart>
         </DrawerSection>
-        <DrawerSection title="Sessions">
+        <DrawerSection title={t("console.care.safety.emergency.stepSessions")}>
           <ReportDataTable
-            caption="Sessions"
+            caption={t("console.care.safety.emergency.stepSessions")}
             table={{
               currency: null,
               columns: [
-                { key: "s", label: "Session", kind: "text" },
-                { key: "d", label: "Date", kind: "text" },
-                { key: "r", label: "RSVP", kind: "text" },
-                { key: "a", label: "Register", kind: "text" },
+                { key: "s", label: t("console.development.performance.colSession"), kind: "text" },
+                { key: "d", label: t("console.matches.col.date"), kind: "text" },
+                { key: "r", label: t("console.ops.schedule.newFlow.rsvp"), kind: "text" },
+                {
+                  key: "a",
+                  label: t("console.reports.attendanceAnalytics.register"),
+                  kind: "text",
+                },
               ],
               rows: d.sessions.map((x) => [
                 `${x.title} · ${x.teamName}`,
@@ -528,7 +594,7 @@ function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
               className="text-link underline-offset-4 hover:underline"
               to={`/athletes/${d.athlete.id}`}
             >
-              Open the athlete profile
+              {t("console.reports.attendanceAnalytics.openTheAthleteProfile")}
             </Link>
           </p>
         </DrawerSection>

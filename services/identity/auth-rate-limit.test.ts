@@ -90,5 +90,7 @@ describe("identity public limits", () => {
   it("lookup still answers the same shape (no enumeration)", async () => {
     const r = await identity.lookup({ email: `nobody-${Date.now()}@example.test` });
     expect(r.workspaces).toEqual([]);
+    // No client secret is set under test: no social provider is offered.
+    expect(r.socialProviders).toEqual([]);
   });
 });

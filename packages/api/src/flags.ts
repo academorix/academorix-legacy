@@ -290,8 +290,8 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Walkthrough stories (spec 053, decision O8): on in development, off in staging / production
-   * until the en + ar + ru copy of every story is reviewed. Off hides autoplay and replay.
+   * Walkthrough stories (spec 053): the first-visit tour dialog, the page-title info button and
+   * Preferences → Tours. Off in production until the en / ar / ru copy is reviewed (O8).
    */
   walkthroughs: {
     label: "Walkthrough stories",

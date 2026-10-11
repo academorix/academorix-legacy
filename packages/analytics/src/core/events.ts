@@ -201,7 +201,7 @@ export const ACADEMORIX_EVENTS = defineEvents({
       "session_expired",
       "signed_out",
     ]),
-    method: p.enum(["password", "passkey", "magic_link", "totp", "backup_code", "none"]),
+    method: p.enum(["password", "passkey", "magic_link", "social", "totp", "backup_code", "none"]),
     outcome: p.enum(["shown", "success", "failure"]),
     surface: p.enum(["console", "mobile"]),
     has_academy_context: p.boolean(),

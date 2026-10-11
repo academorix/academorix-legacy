@@ -1,5 +1,5 @@
 import { useT } from "@/lib/i18n";
-import { useTenant } from "@academorix/tenancy";
+import { useScopeLevels, useTenant } from "@academorix/tenancy";
 import { TenantSwitcher } from "@academorix/tenancy/web";
 import { useNavigate } from "react-router";
 
@@ -7,7 +7,7 @@ import { useConsoleSession } from "@/lib/console-session";
 import { markWorkspaceActive } from "@/lib/workspace-directory";
 
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
-import { RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 
 /*
  * The sidebar's academy switcher: every academy this person belongs to (TenantProvider's
@@ -22,20 +22,23 @@ function SwitcherBody() {
   const navigate = useNavigate();
   const { me, signOut } = useConsoleSession();
   const { status } = useTenant();
+  const { error, retry } = useScopeLevels();
 
   return (
     <ResourceDrawer
       cancelLabel="Close"
       secondary={[
         {
-          label: "Sign in to another academy",
+          label: t("console.workspace.workspaceSwitcher.signInToAnotherAcademy"),
           onPress: () => void signOut().then(() => navigate("/sign-in", { replace: true })),
         },
       ]}
       subtitle={me?.user.email ?? ""}
-      title="Switch academy"
+      title={t("mobile.brand.switchAcademy")}
     >
-      {status === "loading" ? (
+      {status === "loading" && error ? (
+        <ErrorNote error={error} onRetry={retry} />
+      ) : status === "loading" ? (
         <RowsSkeleton label={t("console.common.loading.yourAcademies")} rows={2} />
       ) : (
         <TenantSwitcher
@@ -63,8 +66,14 @@ export function WorkspaceSwitcher({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   return (
-    <OverlaySheet ariaLabel="Switch academy" isOpen={isOpen} size="sm" onOpenChange={onOpenChange}>
+    <OverlaySheet
+      ariaLabel={t("mobile.brand.switchAcademy")}
+      isOpen={isOpen}
+      size="sm"
+      onOpenChange={onOpenChange}
+    >
       <SwitcherBody />
     </OverlaySheet>
   );

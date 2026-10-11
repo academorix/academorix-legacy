@@ -1,3 +1,4 @@
+import { formatWeekday } from "../format";
 import { notify } from "@/components/platform/notify";
 import type {
   ArrivalRow,
@@ -82,7 +83,7 @@ export function ReceptionView() {
       }
       description={
         b
-          ? `${new Date(`${b.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} · ${t("console.rest.reception.sessions", { count: sessions.length })}`
+          ? `${formatWeekday(new Date(`${b.date}T12:00:00`))} · ${t("console.rest.reception.sessions", { count: sessions.length })}`
           : t("console.rest.reception.description")
       }
       search={{
@@ -259,6 +260,7 @@ function SessionCard({
             <ArrivalPill state={a.state} />
             {s.canCheckIn && a.state === "expected" ? (
               <Button
+                isPending={checkIn.isPending}
                 size="sm"
                 variant="tertiary"
                 onPress={() => void mark([a.athleteId], "arrived")}
@@ -268,6 +270,7 @@ function SessionCard({
             ) : null}
             {s.canCheckIn && (a.state === "expected" || a.state === "arrived") ? (
               <Button
+                isPending={checkIn.isPending}
                 size="sm"
                 variant="secondary"
                 onPress={() => void mark([a.athleteId], "checked_in")}
@@ -371,7 +374,12 @@ function WalkIns({
             {m.todaySession ? <ArrivalPill state={m.todaySession.state} /> : null}
             {canCheckInFor(m) &&
             (m.todaySession?.state === "expected" || m.todaySession?.state === "arrived") ? (
-              <Button size="sm" variant="secondary" onPress={() => void doCheckIn(m)}>
+              <Button
+                isPending={checkIn.isPending}
+                size="sm"
+                variant="secondary"
+                onPress={() => void doCheckIn(m)}
+              >
                 {t("console.rest.reception.checkIn")}
               </Button>
             ) : null}

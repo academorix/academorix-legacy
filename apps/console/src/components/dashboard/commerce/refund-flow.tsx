@@ -1,13 +1,14 @@
 import { newIdempotencyKey, type AdminOrderRow } from "@academorix/api";
+import { notify } from "@/components/platform";
 import { useIssueRefund, useOrder } from "@academorix/api/react";
 import { formatMoney, REFUND_REASONS, type OrderId, type OrderStatus } from "@academorix/domain";
-import { toast } from "@heroui/react";
 import { useEffect, useMemo } from "react";
 
 import { useT } from "@/lib/i18n";
 
 import { CreateFlow, defineCreateFlow, type FlowMode } from "../flows";
 import { money, useCommerceLabels } from "./kit";
+import { fieldHelp } from "../help/registry";
 
 /*
  * Issue refund — a drawer-tier CreateFlow with a Review step (it moves money). Used at
@@ -141,6 +142,7 @@ function useRefundFlow() {
                     ]),
                 {
                   name: "amountMinor",
+                  help: fieldHelp("refund", "amount"),
                   label: t("console.commerce.refunds.flow.amount"),
                   kind: "money" as const,
                   currency,
@@ -148,6 +150,7 @@ function useRefundFlow() {
                 },
                 {
                   name: "destination",
+                  help: fieldHelp("refund", "destination"),
                   label: t("console.commerce.refunds.flow.destination"),
                   kind: "select" as const,
                   required: true,
@@ -158,6 +161,7 @@ function useRefundFlow() {
                 },
                 {
                   name: "reason",
+                  help: fieldHelp("refund", "reason"),
                   label: t("console.commerce.refunds.flow.reason"),
                   kind: "select" as const,
                   required: true,
@@ -250,13 +254,13 @@ export function IssueRefundFlow({
           idempotencyKey: v.idempotencyKey,
         });
         if (r.status === "pending_approval")
-          toast.success(t("console.commerce.refunds.flow.toast.requested"), {
+          notify.success(t("console.commerce.refunds.flow.toast.requested"), {
             description: t("console.commerce.refunds.flow.toast.requestedDescription", {
               amount: money(r.amount),
             }),
           });
         else
-          toast.success(t("console.commerce.refunds.flow.toast.processed"), {
+          notify.success(t("console.commerce.refunds.flow.toast.processed"), {
             description: r.creditNote
               ? t("console.commerce.refunds.flow.toast.creditNote", { number: r.creditNote.number })
               : undefined,

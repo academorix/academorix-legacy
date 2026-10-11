@@ -6,7 +6,10 @@ import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
+import { ActivityPanel } from "@/components/platform/records/activity-panel";
+import { DisplayId } from "@/components/platform/records/display-id";
 
+import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import {
@@ -17,9 +20,8 @@ import {
   useStackedOverlay,
   type DrawerAction,
 } from "../drawer";
-import { HistoryTab } from "../audit";
 import { formatDate } from "../format";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, DetailSkeleton } from "../ui";
 import {
   formatDateTime,
   money,
@@ -85,7 +87,7 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
         cancelLabel={t("console.commerce.orders.detail.close")}
         title={t("console.commerce.orders.detail.order")}
       >
-        <RowsSkeleton label={t("console.commerce.orders.detail.loading")} rows={8} />
+        <DetailSkeleton label={t("console.commerce.orders.detail.loading")} rows={8} />
       </ResourceDrawer>
     );
 
@@ -113,6 +115,7 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
         cancelLabel={t("console.commerce.orders.detail.close")}
         meta={
           <>
+            <DisplayId publicId={o.id} />
             <OrderStatusPill status={o.status} />
             {[...new Set(o.lines.map((l) => l.kind))].map((k) => (
               <Chip key={k} size="sm" variant="soft">
@@ -328,8 +331,9 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
               <p className="type-small text-muted">{t("console.commerce.orders.detail.noCases")}</p>
             )}
           </DrawerSection>
-          <DrawerSection title={t("console.commerce.orders.detail.history")}>
-            <HistoryTab id={o.id} limit={8} targetType="order" />
+          {/* Activity (spec 056 §14): comments + the order's history in one timeline. */}
+          <DrawerSection title={t("console.activity.title")}>
+            <ActivityPanel history="order" id={o.id} type="order" />
           </DrawerSection>
         </div>
       </ResourceDrawer>
@@ -392,92 +396,83 @@ function Timeline({ order }: { order: OrderView }) {
 function LinesTable({ order }: { order: OrderView }) {
   const t = useT();
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[520px] text-sm">
-        <caption className="sr-only">{t("console.commerce.orders.detail.lines")}</caption>
-        <thead>
-          <tr className="type-label text-muted">
-            <th className="py-1 text-start font-semibold" scope="col">
-              {t("console.commerce.orders.detail.item")}
-            </th>
-            <th className="py-1 text-end font-semibold" scope="col">
-              {t("console.commerce.orders.detail.qty")}
-            </th>
-            <th className="py-1 text-end font-semibold" scope="col">
-              {t("console.commerce.orders.detail.unit")}
-            </th>
-            <th className="py-1 text-end font-semibold" scope="col">
-              {t("console.commerce.orders.detail.discount")}
-            </th>
-            <th className="py-1 text-end font-semibold" scope="col">
-              {t("console.commerce.orders.detail.vat")}
-            </th>
-            <th className="py-1 text-end font-semibold" scope="col">
-              {t("console.commerce.orders.detail.total")}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {order.lines.map((l) => (
-            <tr key={l.id} className="border-t border-separator align-top">
-              <th className="py-1.5 pe-2 text-start font-normal" scope="row">
-                <span className="block">{l.description}</span>
-                <span className="type-small block text-muted">
-                  {[
-                    l.athleteName,
-                    l.variant
-                      ? t("console.commerce.orders.detail.size", { size: l.variant })
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </th>
-              <td className="type-data py-1.5 text-end">{l.quantity}</td>
-              <td className="py-1.5 text-end">
-                <MoneyText value={l.unit} />
-              </td>
-              <td className="py-1.5 text-end">
-                <MoneyText dashZero value={l.discount} />
-              </td>
-              <td className="py-1.5 text-end">
-                <MoneyText value={l.tax} />
-              </td>
-              <td className="py-1.5 text-end font-medium">
-                <MoneyText value={l.total} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot className="type-data">
-          <tr className="border-t border-separator text-muted">
-            <th className="py-1 text-start font-normal" colSpan={5} scope="row">
-              {t("console.commerce.orders.detail.subtotal")}
-            </th>
-            <td className="py-1 text-end">{money(order.subtotal)}</td>
-          </tr>
-          {order.discount.amountMinor ? (
-            <tr className="text-muted">
-              <th className="py-1 text-start font-normal" colSpan={5} scope="row">
-                {t("console.commerce.orders.detail.discount")}
-              </th>
-              <td className="py-1 text-end">−{money(order.discount)}</td>
-            </tr>
-          ) : null}
-          <tr className="text-muted">
-            <th className="py-1 text-start font-normal" colSpan={5} scope="row">
-              {t("console.commerce.orders.detail.vat")}
-            </th>
-            <td className="py-1 text-end">{money(order.tax)}</td>
-          </tr>
-          <tr className="border-t border-separator font-semibold">
-            <th className="py-1 text-start" colSpan={5} scope="row">
-              {t("console.commerce.orders.detail.total")}
-            </th>
-            <td className="py-1 text-end">{money(order.total)}</td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+    <SummaryTable
+      caption={t("console.commerce.orders.detail.lines")}
+      columns={[
+        {
+          id: "item",
+          header: t("console.commerce.orders.detail.item"),
+          cell: (l) => (
+            <>
+              <span className="block">{l.description}</span>
+              <span className="type-small block text-muted">
+                {[
+                  l.athleteName,
+                  l.variant ? t("console.commerce.orders.detail.size", { size: l.variant }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </>
+          ),
+        },
+        {
+          id: "qty",
+          header: t("console.commerce.orders.detail.qty"),
+          align: "end",
+          cell: (l) => l.quantity,
+        },
+        {
+          id: "unit",
+          header: t("console.commerce.orders.detail.unit"),
+          align: "end",
+          cell: (l) => <MoneyText value={l.unit} />,
+        },
+        {
+          id: "discount",
+          header: t("console.commerce.orders.detail.discount"),
+          align: "end",
+          cell: (l) => <MoneyText dashZero value={l.discount} />,
+        },
+        {
+          id: "vat",
+          header: t("console.commerce.orders.detail.vat"),
+          align: "end",
+          cell: (l) => <MoneyText value={l.tax} />,
+        },
+        {
+          id: "total",
+          header: t("console.commerce.orders.detail.total"),
+          align: "end",
+          cell: (l) => <MoneyText value={l.total} />,
+        },
+      ]}
+      getRowId={(l) => l.id}
+      minWidth={520}
+      rows={order.lines}
+      totals={[
+        {
+          id: "subtotal",
+          label: t("console.commerce.orders.detail.subtotal"),
+          value: money(order.subtotal),
+        },
+        ...(order.discount.amountMinor
+          ? [
+              {
+                id: "discount",
+                label: t("console.commerce.orders.detail.discount"),
+                value: `−${money(order.discount)}`,
+              },
+            ]
+          : []),
+        { id: "vat", label: t("console.commerce.orders.detail.vat"), value: money(order.tax) },
+        {
+          id: "total",
+          label: t("console.commerce.orders.detail.total"),
+          value: money(order.total),
+          tone: "strong" as const,
+        },
+      ]}
+    />
   );
 }

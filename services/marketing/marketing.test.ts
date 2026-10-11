@@ -299,6 +299,22 @@ describe("templates and settings (Property 13; 6.5, 7.1)", () => {
     ).toBe("invalid_argument");
   });
 
+  it("refuses the consent and delivery keys through the generic settings write", async () => {
+    for (const [key, value] of [
+      ["marketing.consentText", { en: "Changed", ar: "تغيّر" }],
+      ["marketing.consentTextVersion", "forged"],
+      ["marketing.frequencyCap", 1000],
+    ] as const)
+      expect(
+        await code(
+          settings.putValue(
+            { idempotencyKey: idem(), scope: "tenant", key, value },
+            { authData: W.owner },
+          ),
+        ),
+      ).toBe("permission_denied");
+  });
+
   it("stores settings in the Settings Service and moves a former marketing_settings row (S.73)", async () => {
     const s = await marketing.marketingSettings({ authData: W.owner });
     const saved = await marketing.updateMarketingSettings(

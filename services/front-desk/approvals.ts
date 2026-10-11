@@ -199,8 +199,13 @@ export const raiseApprovalRequest = api(
         if (!req.payerUserId || !req.amountMinor || req.amountMinor < 1 || !req.currency)
           throw APIError.invalidArgument("give the family and the amount off");
         const amount = { amountMinor: req.amountMinor, currency: req.currency };
+        // The approver reads the title, and approving credits payerUserId: name it from people
+        // (this tenant's guardians), never from the client's payerName.
+        const { users } = await people.billingNames({ athleteIds: [], userIds: [req.payerUserId] });
+        const payer = users.find((u) => u.userId === req.payerUserId);
+        if (!payer) throw APIError.notFound("that family isn't a payer in this academy");
         Object.assign(base, {
-          title: `Discount ${formatMoney(amount)} · ${req.payerName ?? "Family"}`,
+          title: `Discount ${formatMoney(amount)} · ${payer.name || "Family"}`,
           amount,
           href: "/discounts",
           payload: { payerUserId: req.payerUserId },

@@ -564,7 +564,14 @@ describe("day passes", () => {
 describe("approvals inbox", () => {
   let leave: string;
   let discount: string;
+  let payer: ReturnType<typeof authAs>; // a real guardian in people (the server names the payer)
   beforeAll(async () => {
+    const kid = await people.createAthlete(draft(null) as never, { authData: w.owner });
+    payer = authAs({
+      tenantID: w.tenantId,
+      userID: kid.guardians[0]!.userId,
+      grants: [grant("guardian", w.rootPath)],
+    });
     leave = (
       await frontdesk.raiseApprovalRequest(
         {
@@ -584,8 +591,8 @@ describe("approvals inbox", () => {
           idempotencyKey: idem(),
           kind: "discount",
           reason: "Sibling rate early",
-          payerUserId: w.guardian.userID,
-          payerName: "Mona",
+          payerUserId: payer.userID,
+          payerName: "Smith family",
           amountMinor: 15_000,
           currency: "AED",
         },
@@ -596,6 +603,8 @@ describe("approvals inbox", () => {
 
   it("aggregates pending decisions for the owner", async () => {
     const inbox = await frontdesk.approvals({}, { authData: w.owner });
+    // The title names the payer from people, not the client's payerName.
+    expect(inbox.rows.find((r) => r.id === discount)?.title).toMatch(/· Mona Nasser$/);
     expect(inbox.rows.map((r) => r.id)).toEqual(expect.arrayContaining([leave, discount]));
     expect(inbox.counts.byKind.leave).toBeGreaterThanOrEqual(1);
     expect(inbox.hiddenKinds).toEqual([]);
@@ -633,15 +642,33 @@ describe("approvals inbox", () => {
     expect(after.rows.map((r) => r.id)).not.toContain(leave);
   });
 
+  it("refuses a discount for a user who isn't a payer in this academy", async () => {
+    expect(
+      await code(
+        frontdesk.raiseApprovalRequest(
+          {
+            idempotencyKey: idem(),
+            kind: "discount",
+            reason: "Not ours",
+            payerUserId: w.guardian.userID,
+            amountMinor: 5_000,
+            currency: "AED",
+          },
+          { authData: w.frontDesk },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
   it("approving a discount credits the family's wallet through commerce", async () => {
-    const before = await commerce.wallet({ currency: "AED" }, { authData: w.guardian });
+    const before = await commerce.wallet({ currency: "AED" }, { authData: payer });
     const id = (
       await frontdesk.raiseApprovalRequest(
         {
           idempotencyKey: idem(),
           kind: "discount",
           reason: "Loyalty discount",
-          payerUserId: w.guardian.userID,
+          payerUserId: payer.userID,
           amountMinor: 5_000,
           currency: "AED",
         },
@@ -653,7 +680,7 @@ describe("approvals inbox", () => {
       { authData: w.owner },
     );
     expect(r).toEqual({ ok: [id], failed: [] });
-    const after = await commerce.wallet({ currency: "AED" }, { authData: w.guardian });
+    const after = await commerce.wallet({ currency: "AED" }, { authData: payer });
     expect(after.usable.amountMinor - before.usable.amountMinor).toBe(5_000);
   });
 

@@ -1,8 +1,8 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { people, tenancy } from "~encore/clients";
 
-import { authAs, grant } from "../lib/testing";
+import { authAs, grant, idem } from "../lib/testing";
 import { countTenantRows } from "../lib/seed/tenant-data";
 import { SERVICES } from "./demo-run";
 import { getOrm } from "./orm";
@@ -90,6 +90,49 @@ describe("sample data engine", () => {
     expect(Number(registry[0]!.n)).toBe(0);
     expect((await people.listAthletes({}, { authData: owner })).items).toEqual([]);
   }, 240_000); // a real seed and removal across every service
+
+  it("refuses removal while a real team sits under the sample branch, and keeps it", async () => {
+    const t = await tenancy.provisionTenant({
+      accountId: null,
+      accountName: "Mixed group",
+      slug: `sample-mixed-${Date.now().toString(36)}`,
+      name: "Mixed academy",
+      businessType: "academy",
+      brandColor: "#123456",
+      reportingCurrency: "AED",
+      sports: [{ sportKey: "football", enabled: true }],
+      flags: {},
+      scopeConfig: { enabled: ["academy", "branch", "team"] },
+    });
+    const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
+    await tenancy.seedSampleTenant({ size: "minimal" }, { authData: owner });
+    const orm = await getOrm();
+    const [branch] = await withTenant(orm, { tenantID: t.tenantId }, (em) =>
+      em.execute<{ record_id: string }[]>(
+        `SELECT record_id FROM sample_records WHERE kind = 'branch'`,
+      ),
+    );
+    const real = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "team", parentId: branch!.record_id, name: "Real squad" },
+      { authData: owner },
+    );
+    const err = await tenancy.removeSampleData({ authData: owner }).then(
+      () => null,
+      (e: { code?: string }) => e.code,
+    );
+    expect(err).toBe("failed_precondition");
+    const kept = await withTenant(orm, { tenantID: t.tenantId }, (em) =>
+      em.execute<{ n: string }[]>(`SELECT count(*)::text AS n FROM sample_records`),
+    );
+    expect(Number(kept[0]!.n)).toBeGreaterThan(0); // nothing was removed
+    expect((await people.listAthletes({}, { authData: owner })).items.length).toBe(3);
+    const team = await withTenant(orm, { tenantID: t.tenantId }, (em) =>
+      em.execute<{ n: string }[]>(`SELECT count(*)::text AS n FROM scopes WHERE id = ?::uuid`, [
+        fromPublicId("scope", real.id),
+      ]),
+    );
+    expect(team[0]!.n).toBe("1");
+  }, 240_000);
 
   it("removing when nothing was loaded is a no-op", async () => {
     const t = await tenancy.provisionTenant({

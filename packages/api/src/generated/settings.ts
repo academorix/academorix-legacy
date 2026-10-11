@@ -555,7 +555,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": false,
-    "operatorOnly": false
+    "operatorOnly": true
   },
   "marketing.consentText": {
     "key": "marketing.consentText",
@@ -588,7 +588,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": false,
-    "operatorOnly": false
+    "operatorOnly": true
   },
   "marketing.consentTextVersion": {
     "key": "marketing.consentTextVersion",
@@ -618,7 +618,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": false,
-    "operatorOnly": false
+    "operatorOnly": true
   },
   "marketing.emailFromName": {
     "key": "marketing.emailFromName",
@@ -708,7 +708,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": false,
-    "operatorOnly": false
+    "operatorOnly": true
   },
   "marketing.quietHours": {
     "key": "marketing.quietHours",
@@ -741,7 +741,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": false,
-    "operatorOnly": false
+    "operatorOnly": true
   },
   "marketing.timezone": {
     "key": "marketing.timezone",
@@ -771,7 +771,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": false,
-    "operatorOnly": false
+    "operatorOnly": true
   },
   "modules.accessLog": {
     "key": "modules.accessLog",

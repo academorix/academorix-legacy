@@ -4,10 +4,11 @@ import {
   validatePolicy,
   type MarketingPolicy,
 } from "@academorix/domain";
-import { toPublicId } from "@academorix/db";
+import { toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { settings } from "~encore/clients";
 
+import { getOrm } from "./orm";
 import { DEFAULT_CONSENT_TEXT } from "./settings-definitions";
 import { tid } from "./tenant-sql";
 
@@ -78,7 +79,12 @@ async function moveLegacyRow(em: EntityManager, tenantId: string): Promise<void>
       rows,
       actor: row.updated_by ? toPublicId("user", row.updated_by) : "system:marketing-move",
     });
-  await em.execute(`DELETE FROM marketing_settings WHERE tenant_id = ?::uuid`, [tid(em)]);
+  // Its own committed step: the import above is already committed in settings, so a rollback of
+  // the caller's transaction must not bring the row back (a later read would re-import it over
+  // a value saved since).
+  await withTenant(await getOrm(), { tenantID: tenantId }, (own) =>
+    own.execute(`DELETE FROM marketing_settings WHERE tenant_id = ?::uuid`, [tid(own)]),
+  );
 }
 
 /** The academy's effective `marketing.*` values (defaults where nothing is stored). */

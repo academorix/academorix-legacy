@@ -1,4 +1,8 @@
-import { DEFAULT_CONSENT_TEXT_VERSION, MARKETING_DEFAULTS } from "@academorix/domain";
+import {
+  DEFAULT_CONSENT_TEXT_VERSION,
+  MARKETING_DEFAULTS,
+  validatePolicy,
+} from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
 /*
@@ -8,6 +12,26 @@ import { defineSettings } from "@academorix/settings";
  */
 
 const EDIT = { tenant: "settings.tenant.edit" } as const;
+
+/*
+ * The consent and delivery keys are written only through marketing's own `PUT /marketing/settings`
+ * (validatePatch, the consent-text version bump, marketing's audit). `operatorOnly` closes the
+ * generic `PUT /settings/values` path for academy members; the validators still bound what an
+ * operator may write there.
+ */
+const OWNED = { operatorOnly: true, permission: EDIT } as const;
+
+const policyError = (p: Partial<Parameters<typeof validatePolicy>[0]>) =>
+  validatePolicy({ ...MARKETING_DEFAULTS, ...p })[0] ?? null;
+
+const consentTextError = (v: unknown): string | null => {
+  const t = v as { en?: unknown; ar?: unknown } | null;
+  if (!t || typeof t.en !== "string" || typeof t.ar !== "string" || !t.en.trim() || !t.ar.trim())
+    return "Write the consent text in English and Arabic";
+  return t.en.length > 1000 || t.ar.length > 1000
+    ? "The consent text is at most 1,000 characters"
+    : null;
+};
 
 export const DEFAULT_CONSENT_TEXT = {
   en: "I agree to receive news, offers and event invitations from the academy by the channels I choose. I can unsubscribe at any time.",
@@ -46,18 +70,19 @@ export default defineSettings("marketing", {
     type: "json",
     default: DEFAULT_CONSENT_TEXT,
     scopes: ["tenant"],
-    permission: EDIT,
+    ...OWNED,
     sensitivity: "public",
     i18n: { label: "marketing.settings.consentText" },
     page: "marketing",
     group: "consent",
     surfaces: ["console"],
+    validate: consentTextError,
   },
   "marketing.consentTextVersion": {
     type: "string",
     default: DEFAULT_CONSENT_TEXT_VERSION,
     scopes: ["tenant"],
-    permission: EDIT,
+    ...OWNED,
     sensitivity: "public",
     i18n: { label: "marketing.settings.consentTextVersion" },
     page: "marketing",
@@ -68,42 +93,45 @@ export default defineSettings("marketing", {
     type: "json",
     default: MARKETING_DEFAULTS.quietHours,
     scopes: ["tenant"],
-    permission: EDIT,
+    ...OWNED,
     sensitivity: "public",
     i18n: { label: "marketing.settings.quietHours" },
     page: "marketing",
     group: "delivery",
     surfaces: ["console"],
+    validate: (v) => policyError({ quietHours: v as typeof MARKETING_DEFAULTS.quietHours }),
   },
   "marketing.frequencyCap": {
     type: "integer",
     default: MARKETING_DEFAULTS.frequencyCap,
     scopes: ["tenant"],
-    permission: EDIT,
+    ...OWNED,
     sensitivity: "public",
     i18n: { label: "marketing.settings.frequencyCap" },
     page: "marketing",
     group: "delivery",
     surfaces: ["console"],
+    validate: (v) => policyError({ frequencyCap: v as number }),
     ui: { control: "number", min: 1, max: 7 },
   },
   "marketing.approvalThreshold": {
     type: "integer",
     default: MARKETING_DEFAULTS.approvalThreshold,
     scopes: ["tenant"],
-    permission: EDIT,
+    ...OWNED,
     sensitivity: "public",
     i18n: { label: "marketing.settings.approvalThreshold" },
     page: "marketing",
     group: "delivery",
     surfaces: ["console"],
+    validate: (v) => policyError({ approvalThreshold: v as number }),
     ui: { control: "number", min: 1, max: 100000 },
   },
   "marketing.timezone": {
     type: "string",
     default: MARKETING_DEFAULTS.timezone,
     scopes: ["tenant"],
-    permission: EDIT,
+    ...OWNED,
     sensitivity: "public",
     i18n: { label: "marketing.settings.timezone" },
     page: "marketing",

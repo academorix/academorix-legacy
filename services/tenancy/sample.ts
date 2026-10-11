@@ -307,6 +307,20 @@ export const removeSampleData = api(
         counts[k] = (counts[k] ?? 0) + 1;
       }
       const req = { tenantId: a.tenantID, ids: rows.map((r) => r.record_id), protect: [a.userID] };
+      // Dry run everywhere first: a record the academy added under the sample data (a real team
+      // under "Sample branch", a real athlete on a sample plan) refuses removal before any delete.
+      const conflicts: string[] = [];
+      for (const s of SERVICES)
+        for (const c of (await s.purgeSample({ ...req, check: true })).conflicts)
+          conflicts.push(`${s.name}.${c}`);
+      for (const c of (await purgeSampleRows("tenancy", orm, { ...req, check: true })).conflicts)
+        conflicts.push(`tenancy.${c}`);
+      if (conflicts.length) {
+        log.info("tenancy: sample removal refused", { conflicts: conflicts.slice(0, 50) });
+        throw APIError.failedPrecondition(
+          "Records you added use the sample data (a team under the sample branch, an athlete on a sample team or plan). Move or delete them first, then remove the sample data.",
+        ).withDetails({ conflicts: conflicts.length });
+      }
       let rowsDeleted = 0;
       // Dependants first; tenancy's own rows (the scope nodes, the registry) last.
       for (const s of SERVICES) rowsDeleted += (await s.purgeSample(req)).deleted;

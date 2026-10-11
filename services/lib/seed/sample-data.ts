@@ -1,6 +1,7 @@
 import { ID_PREFIX } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
+import log from "encore.dev/log";
 
 import { tenantOwnedTables, type DemoDataOptions } from "./tenant-data";
 
@@ -15,9 +16,18 @@ import { tenantOwnedTables, type DemoDataOptions } from "./tenant-data";
  * roster rows, read models, registers. Ids are UUIDv7 (unique), and a public id's 26-character
  * body is the same for every kind, so a match is a reference. A deleted row's own key joins the
  * set, so rows hanging off it go in the next sweep; children before parents, a table a foreign
- * key still blocks is retried in the next sweep. Append-only tables (audit, ledger …) refuse
- * DELETE by trigger and keep their rows, as everywhere else. The tenant id and the caller's user
- * id are never added to the set, and a table keyed by the tenant alone is never touched.
+ * key still blocks (SQLSTATE 23503) is retried in the next sweep. Any other failure (append-only
+ * tables — audit, ledger … — refuse DELETE by trigger and keep their rows) is logged with the
+ * table and the table is left alone. The tenant id and the caller's user id are never added to
+ * the set, and a table keyed by the tenant alone is never touched.
+ *
+ * Records the academy added itself are never taken with the sample: a table that holds a
+ * registered record (scopes, athletes, sessions, plans …) is an "entity" table, and a row there
+ * whose own key is not registered — a real team under "Sample branch", a real athlete on a
+ * sample plan — is a conflict. Any conflict rolls the whole purge back and is reported, so
+ * tenancy runs every service in `check` mode first and refuses removal (failed_precondition)
+ * before deleting anything. Rows that only hang off sample records (enrollments, registers,
+ * read models) still go.
  *
  * shortcut: scans every text column of the tenant's rows (no index on most); fine for a founder's
  * new academy, revisit if sample removal runs on large tenants.
@@ -30,12 +40,25 @@ export interface PurgeSampleRequest {
   ids: string[];
   /** Public ids never to treat as sample (the founder's user id). */
   protect: string[];
+  /** Roll back and only report what would be deleted and the conflicts. */
+  check?: boolean;
 }
 
 export interface PurgeSampleResponse {
   service: string;
   deleted: number;
+  /** `table:key` of records the academy added that reference sample data (nothing deleted). */
+  conflicts: string[];
 }
+
+/** Thrown inside the transaction to roll a check (or a conflicted purge) back. */
+class RollBack extends Error {}
+
+const sqlState = (e: unknown): string | undefined => {
+  const x = e as { code?: unknown; sqlState?: unknown; cause?: { code?: unknown } };
+  for (const c of [x?.sqlState, x?.code, x?.cause?.code]) if (typeof c === "string") return c;
+  return undefined;
+};
 
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -88,10 +111,9 @@ export async function purgeSampleRows(
 ): Promise<PurgeSampleResponse> {
   const tenantUuid = fromPublicId("tenant", req.tenantId);
   const protect = new Set([tenantUuid, ...req.protect.map(uuidOfAnyId).filter((x) => !!x)]);
-  const ids = new Set(
-    req.ids.map(uuidOfAnyId).filter((x): x is string => !!x && !protect.has(x)),
-  );
-  if (!ids.size) return { service, deleted: 0 };
+  const ids = new Set(req.ids.map(uuidOfAnyId).filter((x): x is string => !!x && !protect.has(x)));
+  if (!ids.size) return { service, deleted: 0, conflicts: [] };
+  const registered = new Set(ids);
   const tables = await tenantOwnedTables(orm);
   const conn = orm.em.fork().getConnection();
   const columns = await conn.execute<Column[]>(
@@ -121,60 +143,95 @@ export async function purgeSampleRows(
   });
 
   let deleted = 0;
-  await withTenant(orm, { tenantID: req.tenantId }, async (em) => {
-    for (const s of opts.restrictedSettings ?? []) {
-      if (!/^app\.[a-z_]+$/.test(s)) throw new Error(`sample purge: unexpected setting "${s}"`);
-      await em.execute(`SELECT set_config('${s}', 'on', true)`);
-    }
-    for (let sweep = 0; sweep < 25; sweep++) {
-      const uuids = pgArray([...ids]);
-      const bodies = pgArray([...ids].map(bodyOf));
-      let thisSweep = 0;
+  const conflicts: string[] = [];
+  const failed = new Set<string>();
+  const uuidOfKey = (v: string) =>
+    UUID.test(v) ? v : v.length >= 26 ? uuidOfBody(v.slice(-26)) : null;
+  try {
+    await withTenant(orm, { tenantID: req.tenantId }, async (em) => {
+      for (const s of opts.restrictedSettings ?? []) {
+        if (!/^app\.[a-z_]+$/.test(s)) throw new Error(`sample purge: unexpected setting "${s}"`);
+        await em.execute(`SELECT set_config('${s}', 'on', true)`);
+      }
+      // Entity tables: their own key column holds a registered record.
+      const entity = new Set<string>();
+      const regUuids = pgArray([...registered]);
+      const regBodies = pgArray([...registered].map(bodyOf));
       for (const t of targets) {
-        const preds: string[] = [];
-        const params: unknown[] = [tenantUuid];
-        for (const col of columns.filter((x) => x.t === t && x.c !== "tenant_id")) {
-          const c = q(col.c);
-          if (col.udt === "uuid") {
-            preds.push(`${c} = ANY(?::uuid[])`);
-            params.push(uuids);
-          } else if (col.udt === "_uuid") {
-            preds.push(`${c} && ?::uuid[]`);
-            params.push(uuids);
-          } else if (col.udt === "text" || col.udt === "varchar") {
-            preds.push(`(${c} = ANY(?::text[]) OR right(${c}, 26) = ANY(?::text[]))`);
-            params.push(uuids, bodies);
-          } else if (col.udt === "_text" || col.udt === "_varchar") {
-            preds.push(
-              `EXISTS (SELECT 1 FROM unnest(${c}) v WHERE v = ANY(?::text[]) OR right(v, 26) = ANY(?::text[]))`,
+        const key = keyOf.get(t);
+        if (!key) continue;
+        const [hit] = await em.execute<unknown[]>(
+          `SELECT 1 FROM ${q(t)} WHERE tenant_id = ?::uuid
+            AND (${q(key)}::text = ANY(?::text[]) OR right(${q(key)}::text, 26) = ANY(?::text[]))
+          LIMIT 1`,
+          [tenantUuid, regUuids, regBodies],
+        );
+        if (hit) entity.add(t);
+      }
+      for (let sweep = 0; sweep < 25; sweep++) {
+        const uuids = pgArray([...ids]);
+        const bodies = pgArray([...ids].map(bodyOf));
+        let thisSweep = 0;
+        for (const t of targets) {
+          if (failed.has(t)) continue;
+          const preds: string[] = [];
+          const params: unknown[] = [tenantUuid];
+          for (const col of columns.filter((x) => x.t === t && x.c !== "tenant_id")) {
+            const c = q(col.c);
+            if (col.udt === "uuid") {
+              preds.push(`${c} = ANY(?::uuid[])`);
+              params.push(uuids);
+            } else if (col.udt === "_uuid") {
+              preds.push(`${c} && ?::uuid[]`);
+              params.push(uuids);
+            } else if (col.udt === "text" || col.udt === "varchar") {
+              preds.push(`(${c} = ANY(?::text[]) OR right(${c}, 26) = ANY(?::text[]))`);
+              params.push(uuids, bodies);
+            } else if (col.udt === "_text" || col.udt === "_varchar") {
+              preds.push(
+                `EXISTS (SELECT 1 FROM unnest(${c}) v WHERE v = ANY(?::text[]) OR right(v, 26) = ANY(?::text[]))`,
+              );
+              params.push(uuids, bodies);
+            }
+          }
+          if (!preds.length) continue;
+          const key = keyOf.get(t);
+          await em.execute("SAVEPOINT sample_purge");
+          try {
+            const rows = await em.execute<Record<string, unknown>[]>(
+              `DELETE FROM ${q(t)} WHERE tenant_id = ?::uuid AND (${preds.join(" OR ")})` +
+                (key ? ` RETURNING ${q(key)}::text AS k` : ` RETURNING 1 AS k`),
+              params,
             );
-            params.push(uuids, bodies);
+            await em.execute("RELEASE SAVEPOINT sample_purge");
+            thisSweep += rows.length;
+            if (key)
+              for (const r of rows) {
+                const v = String(r.k ?? "");
+                const u = uuidOfKey(v);
+                if (entity.has(t) && !(u && registered.has(u))) conflicts.push(`${t}:${v}`);
+                if (u && !protect.has(u)) ids.add(u);
+              }
+          } catch (e) {
+            await em.execute("ROLLBACK TO SAVEPOINT sample_purge");
+            if (sqlState(e) !== "23503") {
+              failed.add(t);
+              log.warn("sample purge: table skipped", {
+                service,
+                table: t,
+                sqlState: sqlState(e) ?? null,
+                error: e instanceof Error ? e.message : String(e),
+              });
+            }
           }
         }
-        if (!preds.length) continue;
-        const key = keyOf.get(t);
-        await em.execute("SAVEPOINT sample_purge");
-        try {
-          const rows = await em.execute<Record<string, unknown>[]>(
-            `DELETE FROM ${q(t)} WHERE tenant_id = ?::uuid AND (${preds.join(" OR ")})` +
-              (key ? ` RETURNING ${q(key)}::text AS k` : ` RETURNING 1 AS k`),
-            params,
-          );
-          await em.execute("RELEASE SAVEPOINT sample_purge");
-          thisSweep += rows.length;
-          if (key)
-            for (const r of rows) {
-              const v = String(r.k ?? "");
-              const u = UUID.test(v) ? v : v.length >= 26 ? uuidOfBody(v.slice(-26)) : null;
-              if (u && !protect.has(u)) ids.add(u);
-            }
-        } catch {
-          await em.execute("ROLLBACK TO SAVEPOINT sample_purge");
-        }
+        deleted += thisSweep;
+        if (!thisSweep) break;
       }
-      deleted += thisSweep;
-      if (!thisSweep) break;
-    }
-  });
-  return { service, deleted };
+      if (req.check || conflicts.length) throw new RollBack();
+    });
+  } catch (e) {
+    if (!(e instanceof RollBack)) throw e;
+  }
+  return { service, deleted, conflicts };
 }

@@ -24,6 +24,7 @@ const SUBJECT: Record<FormKind, string> = {
   demo: "Demo request",
   waitlist: "AI waitlist sign-up",
   dpa: "DPA request",
+  beta: "Mobile beta sign-up",
 };
 
 function lines(kind: FormKind, v: FormValues<FormKind>): string {

@@ -2,7 +2,7 @@ import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import type { AttendanceSubmittedV1 } from "../attendance/events";
-import type { InvoiceChangedV1 } from "../commerce/events";
+import type { InvoiceChangedV1, RefundChangedV1 } from "../commerce/events";
 import type { AthleteRegisteredV1, EnrollmentChangedV1 } from "../people/events";
 import type { SessionChangedV1 } from "../scheduling/events";
 import { guard } from "../lib/errors";
@@ -14,6 +14,7 @@ import {
   RptLeadRow,
   RptMarkRow,
   RptPersonRow,
+  RptRefundRow,
   RptSessionRow,
   RptSettingsRow,
   RptTeamRow,
@@ -271,6 +272,28 @@ export async function applyInvoiceChanged(em: Em, m: InvoiceChangedV1) {
       currency: m.amountDue.currency,
       at: new Date(m.occurredAt),
     });
+  await em.flush();
+}
+
+/** Upsert the refund's latest state (keyed on the refund id — redelivery-safe). */
+export async function applyRefundChanged(em: Em, m: RefundChangedV1) {
+  const row = await em.findOne(RptRefundRow, { refundId: m.refundId as never });
+  // At-least-once, unordered: a late `requested` never undoes a processed / failed refund.
+  if (m.kind === "requested" && row && row.status !== "requested") return;
+  await upsert(
+    em,
+    RptRefundRow,
+    { refundId: m.refundId },
+    {
+      tenantId: m.tenantId,
+      invoiceId: m.invoiceId,
+      amountMinor: m.amount.amountMinor,
+      currency: m.amount.currency,
+      status: m.kind,
+      processedAt: m.kind === "processed" ? new Date(m.occurredAt) : (row?.processedAt ?? null),
+      updatedAt: new Date(),
+    },
+  );
   await em.flush();
 }
 

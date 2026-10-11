@@ -22,8 +22,9 @@ import {
  * is already themed. The inputs are stored (small), not the output: computing takes well under
  * the 60 ms budget (11.1) and keeps the store far below SecureStore's per-value limit.
  *
- * INTEGRATION(042): 042's cached member config (backup-excluded store) carries the same two
- * inputs; this store becomes a read of that cache.
+ * The source is the Member Config (spec 042: `academy.theme`, `appearance`, read by
+ * `theme-runtime.tsx`); this store is only its synchronous first-frame copy, rewritten whenever
+ * the Member Config answers.
  */
 
 export const THEME_DEFS: ThemeDefinitions = {

@@ -225,6 +225,9 @@ describe("Property 11: update decisions are monotonic in version", () => {
     expect(compareVersions("1.0.0-beta.1", "1.0.0")).toBe(0);
     expect(isVersion("1.2.3")).toBe(true);
     expect(isVersion("45")).toBe(true);
+    expect(isVersion("1.2.3-beta.1+build")).toBe(true);
+    expect(isVersion("1.2.3+45")).toBe(true);
+    expect(isVersion("1.2.3+")).toBe(false);
     expect(isVersion("latest")).toBe(false);
     expect(isVersion("1..2")).toBe(false);
   });

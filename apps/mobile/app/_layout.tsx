@@ -25,7 +25,9 @@ import { FONT } from "@/components/tab-stack";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
 import { api } from "@/lib/api";
+import { withErrorReporting } from "@/lib/error-reporting";
 import { applyStoredAppearance } from "@/lib/appearance";
+import { PreferencesSync } from "@/lib/preferences-sync";
 import { APP_ENV, CONFIG_ERROR } from "@/lib/config";
 import { hiddenModuleAt } from "@/lib/modules";
 import { queryClient } from "@/lib/query";
@@ -317,6 +319,11 @@ function RootStack() {
             }}
           />
           <Stack.Screen name="settings" options={{ title: t("mobile.header.settings") }} />
+          <Stack.Screen name="security/passkeys" options={{ title: t("auth.security.passkeys") }} />
+          <Stack.Screen
+            name="security/two-factor"
+            options={{ title: t("auth.security.twoFactor") }}
+          />
           <Stack.Screen
             name="account-deletion"
             options={{
@@ -611,10 +618,19 @@ function RootStack() {
 
 function SessionThemeRuntime({ children }: { children: ReactNode }) {
   const { status } = useSession();
-  return <ThemeRuntime signedIn={status === "signedIn"}>{children}</ThemeRuntime>;
+  const signedIn = status === "signedIn";
+  return (
+    <ThemeRuntime signedIn={signedIn}>
+      {/* Language, digits and analytics consent follow the member across devices. */}
+      {signedIn ? <PreferencesSync /> : null}
+      {children}
+    </ThemeRuntime>
+  );
 }
 
-export default function RootLayout() {
+export default withErrorReporting(RootLayout);
+
+function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <HeroUINativeProvider config={heroConfig}>

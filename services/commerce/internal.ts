@@ -29,6 +29,7 @@ import { getOrm } from "./orm";
 import { walkInPayerOf } from "./walk-in";
 import { knownTenants } from "./outbox";
 import { loadSettings } from "./settings";
+import { chargeDestination } from "./api-connect";
 import { paymentProvider } from "./stripe";
 import { planWire } from "./views";
 import { expireCredit } from "./wallet";
@@ -301,10 +302,11 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
  */
 export async function runDunningFor(tenantId: string, day: string): Promise<number> {
   const actor = systemActor(tenantId, "Dunning");
-  // A fresh key per run: each step is deduplicated by dunning_steps, each posting by its own key.
+  // Deterministic per day + tenant: a replayed cron run replays instead of re-running; each
+  // invoice's step is also deduplicated by dunning_steps, each posting by its own key.
   return writeOp(
     actor,
-    { op: "dunning", key: `dunning:${day}:${newPublicId("event")}`, request: { day } },
+    { op: "dunning", key: `dunning:${day}:${tenantId}`, request: { day } },
     async (tx: Tx) => {
       const { em } = tx;
       const s = await loadSettings(em);
@@ -360,10 +362,12 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
               ),
             });
           else if (step.action === "retry" && card) {
+            const destination = await chargeDestination(em, due);
             const created = await paymentProvider().createPaymentIntent({
               amountMinor: due,
               currency: inv.currency,
               paymentMethodRef: card.providerRef,
+              destination,
               metadata: {
                 tenant_id: tenantId,
                 invoice_id: inv.id,
@@ -382,6 +386,8 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
               currency: inv.currency,
               status: created.status,
               paymentMethodId: card.id as never,
+              destinationRef: destination?.accountRef ?? null,
+              applicationFeeMinor: destination?.applicationFeeMinor ?? 0,
               createdAt: tx.now,
               updatedAt: tx.now,
             });
@@ -450,7 +456,9 @@ export const runCreditExpiry = api(
         systemActor(t, "Credit expiry"),
         {
           op: "creditExpiry",
-          key: `credit-expiry:${day}:${newPublicId("event")}`,
+          // Deterministic: a replayed cron run for the same day + tenant replays, never re-expires
+          // (each lot's posting is also keyed `credit_expiry:<grant id>`, wallet.ts).
+          key: `credit-expiry:${day}:${t}`,
           request: { day },
         },
         (tx) => expireCredit({ ...tx, today: day }),

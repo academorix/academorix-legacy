@@ -70,6 +70,8 @@ one afresh.
 | `myMarketingConsent` / `setMyMarketingConsent` | GET / PUT | `/me/marketing-consent` | the caller (opt-in: recipients only) |
 | `unsubscribe`              | GET / POST | `/marketing/unsubscribe/:token`          | **public** — random token, hashed; GET only confirms |
 | `runDispatch` (cron `marketing-dispatch`, 1 min) | POST | `/internal/marketing/dispatch/run` | internal |
+| `submitWebsiteLead`        | POST   | `/public/marketing/website-leads`            | **public** — the landing's fallback when its form email fails: validated, 10 / 10 min per IP + 300 / h overall, honeypot, idempotent on `ref`; emailed to the team inbox via notifications |
+| `retryWebsiteLeads` (cron `marketing-website-leads-retry`, 5 min) | POST | `/internal/marketing/website-leads/retry` | internal — backoff 5 min → 6 h, 12 tries; row deleted once sent, purged after 30 days |
 
 Writes carry `Idempotency-Key` (24 h replay, `cache.ts`). Schedules are limited to 30 per academy
 per hour and test sends to 20 per member per hour; the dispatcher hands at most 300 pairs per
@@ -80,7 +82,11 @@ academy per run.
 - publishes `marketing-consent-changed` v1, `campaign-state-changed` v1 (`events.ts`), audit
   events for every campaign step, consent change and settings change (`audit-publish.ts`);
 - subscribes to notifications' `delivery-updated` (results) and `inbound-keyword` (SMS STOP →
-  opt-out, source `keyword`).
+  opt-out, source `keyword`);
+- subscribes to people's `athlete-registered` (signup: the guardians) and commerce's
+  `invoice-changed` kind `paid` (payment: the payer) → `campaign_conversions` (`conversions.ts`):
+  the latest `sent` / `delivered` send to that person in the last `CONVERSION_WINDOW_DAYS` (14)
+  gets the conversion (last touch), once per source event. Results count them per channel.
 
 ## Integration stubs (parallel build)
 
@@ -93,5 +99,5 @@ academy per run.
 ## Not in Phase 1
 
 WhatsApp, credits / top-ups and metering (Phase 2 — SMS already records provider, account model
-and units per send), conversions, A/B tests, referrals (Phase 4), CSV
+and units per send), A/B tests, referrals (Phase 4), CSV
 import with double opt-in (6.8), open / click tracking (provider events not wired yet).

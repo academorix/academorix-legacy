@@ -440,6 +440,11 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "GET /commerce/admin/connect/payouts",
     impl: (c) => () => wire(c.enc.commerce.connectPayouts()),
   },
+  connectBalance: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/connect/balance",
+    impl: (c) => () => wire(c.enc.commerce.connectBalance()),
+  },
 
   // --- disputes, resolution cases, payment plans, ZATCA preview (hidden in the pilot, on with commerce) --
   adminDisputes: {

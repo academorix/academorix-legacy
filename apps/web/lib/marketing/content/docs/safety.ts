@@ -451,7 +451,7 @@ const SAFETY: PageDoc = {
       eyebrow: "Data protection",
       title: "Less data, kept closer, never sold",
       titleMark: "never sold",
-      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's hosted in the UAE, it never feeds analytics, and families can take it or erase it.",
+      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's hosted in the EU, it never feeds analytics, and families can take it or erase it.",
       record: [
         { field: "First name", kept: true },
         { field: "Age group", kept: true },
@@ -470,8 +470,8 @@ const SAFETY: PageDoc = {
         },
         {
           icon: "pin",
-          title: "Hosted in the UAE",
-          body: "Academy data is hosted in the United Arab Emirates, and we tell academies before it moves.",
+          title: "Hosted in the EU",
+          body: "Academy data is hosted in the European Union, and we tell academies before it moves.",
         },
         {
           icon: "eyeOff",
@@ -520,7 +520,7 @@ const SAFETY: PageDoc = {
         },
         {
           q: "Where is my child's data stored?",
-          a: "In the United Arab Emirates, in the Amazon Web Services me-central-1 region. Child data is never sent to analytics tools.",
+          a: "In the European Union, in Encore Cloud's Ireland region. Child data is never sent to analytics tools.",
         },
         {
           q: "Can I get a copy of my data, or have it deleted?",
@@ -548,7 +548,7 @@ const TRUST: PageDoc = {
   seo: {
     title: "Trust center: security, residency and privacy",
     description:
-      "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, our certification roadmap and responsible disclosure.",
+      "How Academorix protects academy and family data: security, EU hosting, sub-processors, DPAs, our certification roadmap and responsible disclosure.",
   },
   sections: [
     {
@@ -593,7 +593,7 @@ const TRUST: PageDoc = {
         {
           icon: "database",
           title: "Backups and recovery",
-          body: "Data is backed up automatically, in the UAE, and restores are rehearsed rather than assumed.",
+          body: "Data is backed up automatically, in the EU, and restores are rehearsed rather than assumed.",
         },
         {
           icon: "persons",
@@ -613,9 +613,9 @@ const TRUST: PageDoc = {
       anchor: "residency",
       tone: "muted",
       eyebrow: "Data residency",
-      title: "Your data is hosted in the UAE",
-      titleMark: "in the UAE",
-      lede: "Academy records, files and backups are hosted in the United Arab Emirates, in the Amazon Web Services me-central-1 region. Enterprise customers can discuss other data locations with us.",
+      title: "Your data is hosted in the EU",
+      titleMark: "in the EU",
+      lede: "Academy records, files and backups are hosted in the European Union, in Encore Cloud's Ireland region. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.",
       stores: ["Athlete and family records", "Files and media", "Backups", "Audit log"],
       points: [
         {
@@ -642,16 +642,16 @@ const TRUST: PageDoc = {
       columns: ["Purpose", "Data involved", "Region", "Vendor"],
       rows: [
         {
-          purpose: "Application hosting and deployment",
+          purpose: "Application hosting, file storage and deployment",
           data: "All academy data",
-          region: "UAE",
+          region: "EU (Ireland)",
           vendor: "Encore Cloud",
         },
         {
-          purpose: "Cloud infrastructure, databases and backups",
+          purpose: "Databases and backups",
           data: "All academy data",
-          region: "UAE (me-central-1)",
-          vendor: "Amazon Web Services",
+          region: "To be confirmed",
+          vendor: "Neon",
         },
         {
           purpose: "Payments",
@@ -682,6 +682,18 @@ const TRUST: PageDoc = {
           data: "Training sessions from the athlete's device",
           region: "To be confirmed",
           vendor: "Footbar",
+        },
+        {
+          purpose: "SMS messages (when an academy turns them on)",
+          data: "Recipient phone number, message text",
+          region: "To be confirmed",
+          vendor: "Twilio, Unifonic",
+        },
+        {
+          purpose: "In-app support chat (academy staff)",
+          data: "Staff user id, role, academy name and plan, conversation",
+          region: "To be confirmed",
+          vendor: "Intercom",
         },
         {
           purpose: "Status page",

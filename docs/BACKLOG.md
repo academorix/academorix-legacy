@@ -54,7 +54,7 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 
 | # | Task | P | Owner |
 |---|---|---|---|
-| 2.1 | Sample-data engine is a stub (`services/onboarding/sample-engine.ts`, `engineStub: true`) — build per-tenant sample seed/remove with a marker table | P1 | Claude |
+| 2.1 | ~~Sample-data engine is a stub~~ — done (front-desk-sample-support): `tenancy.seedSampleTenant` / `removeSampleData` with the `sample_records` registry | P1 | Claude |
 | 2.2 | Stripe Connect beyond the skeleton: Express onboarding, payouts, disputes (+ file evidence), live refunds, destination charges with `application_fee_amount`, PaymentSheet + Apple/Google Pay | P1 | Claude + You (approval) |
 | 2.3 | Academorix's own subscription billing (dunning, proration, limits, trial reminders d10/d14, read-only after d15) — or a documented manual process | P1 | Claude |
 | 2.4 | Staff invites: expose `/iam/invites` in the client contract; console "Invite staff" UI; invite acceptance (044 Req 8) + start personal onboarding on accept | P1 | Claude |
@@ -79,7 +79,7 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 2.23 | Test gaps: person-registry migrations test; presence + studio-sync isolation/migration tests; wiring tests (9/26) | P1 | GLM |
 | 2.24 | Re-measure backend TS errors (docs say 400–520; likely stale) and lint/format debt | P1 | Claude |
 | 2.25 | Cash payment: console says receipt no. optional, API rejects empty | P1 | Claude |
-| 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `structure/test-e2e.sh:132`, `settings/operator.ts:4`, `support/settings-stub.ts` header, `packages/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | GLM |
+| 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `structure/test-e2e.sh:132`, `settings/operator.ts:4`, `packages/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | GLM |
 
 ## 3. Console
 

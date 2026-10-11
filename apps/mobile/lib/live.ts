@@ -4,6 +4,7 @@ import { createNativeIdentityClient } from "@academorix/identity/native/live";
 import * as SecureStore from "expo-secure-store";
 
 import { APP_ENV } from "./config";
+import { nativePasskeyCeremony } from "./passkey";
 import { maintenanceBlock } from "./remote-config";
 
 /*
@@ -43,6 +44,7 @@ export const backend =
           baseURL: `${API_MODE.baseURL}/auth`,
           apiBaseURL: API_MODE.baseURL,
           storage: session,
+          nativePasskey: nativePasskeyCeremony,
         }),
       }
     : null;

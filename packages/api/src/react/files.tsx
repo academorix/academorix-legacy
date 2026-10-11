@@ -104,3 +104,15 @@ export const useFileDownloadUrl = (fileId: Id<"file"> | null | undefined) => {
     refetchOnWindowFocus: false,
   });
 };
+
+/**
+ * A logo reference (spec 043: `https://…` or an uploaded `fil_…`) as an image URL: an https
+ * address as it is, an uploaded logo as a signed URL (the academy's members may read it once
+ * the saved theme attached it). null while loading, when unreadable, or for anything else.
+ */
+export function useLogoUrl(ref: string | null | undefined): string | null {
+  const file = ref?.startsWith("fil_") ? (ref as Id<"file">) : null;
+  const signed = useFileDownloadUrl(file);
+  if (ref?.startsWith("https://")) return ref;
+  return file ? (signed.data?.url ?? null) : null;
+}

@@ -46,6 +46,9 @@ export type AuditTargetType =
   // Settings → Integrations & API and Domains (BL 3.1)
   | "api_key"
   | "custom_domain"
+  // AI engine (services/ai): one generation, the academy's AI settings
+  | "ai_call"
+  | "ai_settings"
   | "setting"
   | "medical_card"
   | "pickup_person"
@@ -159,6 +162,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   setting: "Setting",
   api_key: "API key",
   custom_domain: "Custom domain",
+  ai_call: "AI draft",
+  ai_settings: "AI settings",
   medical_card: "Medical card",
   pickup_person: "Pickup person",
   incident: "Incident report",
@@ -290,6 +295,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "document.added": a("Document added", "athletes", "document", "create"),
   "document.updated": a("Document updated", "athletes", "document", "update"),
   "document.verified": a("Document verified", "athletes", "document", "transition"),
+  "document.deleted": a("Document deleted", "athletes", "document", "delete"),
   "enrollment.created": a("Enrolled", "athletes", "enrollment", "create"),
   "enrollment.ended": a("Enrollment ended", "athletes", "enrollment", "transition"),
   "enrollment.updated": a("Roster details changed", "athletes", "enrollment", "update"),
@@ -483,6 +489,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "team.created": a("Team created", "structure", "team", "create"),
   "team.updated": a("Team updated", "structure", "team", "update"),
   "team.archived": a("Team archived", "structure", "team", "transition"),
+  "staff.updated": a("Staff member updated", "structure", "staff", "update"),
+  "staff.photo_set": a("Staff photo set", "structure", "staff", "update"),
+  "staff.photo_removed": a("Staff photo removed", "structure", "staff", "update"),
   "branch.archived": a("Branch archived", "structure", "branch", "transition"),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(
@@ -545,6 +554,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
+  // AI engine (services/ai, docs/adr/0007-ai-engine.md): ids and counts only, never prompt text
+  "ai.generated": a("AI draft generated", "settings", "ai_call", "create"),
+  "ai_settings.changed": a("AI settings changed", "settings", "ai_settings", "update"),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),
   "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),
@@ -705,6 +717,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // documents & e-signature
   "document.rejected": a("Document returned for a new copy", "athletes", "document", "transition"),
   "document.file_attached": a("Document file attached", "athletes", "document", "update"),
+  "document.archived": a("Document archived", "athletes", "document", "transition"),
+  "document.restored": a("Document restored", "athletes", "document", "transition"),
   "document_template.saved": a("Form template saved", "athletes", "document_template", "update"),
   "signature_request.sent": a("Form sent for signature", "athletes", "signature_request", "create"),
   "signature_request.signed": a("Form signed", "athletes", "signature_request", "transition"),

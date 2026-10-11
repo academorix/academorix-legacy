@@ -287,6 +287,35 @@ export default defineSettings("identity", {
     order: 3,
     surfaces: ["console", "mobile"],
   },
+  /**
+   * The member's product-analytics choice in the app (TASKLIST S.47): kept per person so it
+   * follows them to every device. The app's consent sheet and this key stay in step
+   * (`apps/mobile/lib/preferences-sync.tsx`); before sign-in only the device's choice applies.
+   * The history of the key is the consent record (who, when, before → after).
+   */
+  "privacy.analytics": {
+    type: "enum",
+    default: "unset",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.privacy.analytics",
+      description: "setting.privacy.analytics.description",
+    },
+    keywords: ["analytics", "consent", "privacy", "tracking"],
+    page: "privacy",
+    group: "analytics",
+    order: 1,
+    ui: {
+      options: [
+        { id: "unset", i18n: "setting.option.analytics.unset" },
+        { id: "granted", i18n: "setting.option.analytics.granted" },
+        { id: "denied", i18n: "setting.option.analytics.denied" },
+      ],
+    },
+    surfaces: ["mobile"],
+  },
   "tours.autoplay": {
     type: "boolean",
     default: true,

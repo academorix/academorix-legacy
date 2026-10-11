@@ -1,6 +1,8 @@
+import { assistantLocale } from "@academorix/api";
 import * as Haptics from "expo-haptics";
-import { BottomSheet, Button, PressableFeedback } from "heroui-native";
-import { Bell, Check, Eye, Lock, MessageCircleQuestion, Sparkles } from "lucide-react-native";
+import { BottomSheet, Button, Input, PressableFeedback, TextField } from "heroui-native";
+import { Check, Eye, Lock, MessageCircleQuestion, Send, Sparkles } from "lucide-react-native";
+import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
@@ -9,32 +11,63 @@ import { Eyebrow } from "@/components/ui/typography";
 import { capabilities, suggestedPrompts, type AssistantContext } from "@/lib/assistant-context";
 import { useI18n } from "@/lib/i18n";
 
+import { AiResult } from "./ai-result";
+import { topicCapability } from "./capabilities";
+import { useAiRun } from "./use-ai-run";
+
 /**
- * The assistant sheet. Coming soon: the engine isn't built, so a tapped prompt is shown as
- * "Not answered yet" — never a made-up answer. The context chip shows what the assistant would
- * be looking at; private screens say so and offer nothing.
+ * The assistant sheet. Opened from a card, it drafts that card's topic on the record at once;
+ * otherwise a suggested prompt or the person's own question is answered about the screen they
+ * are on. Answers are editable, AI-labelled drafts (AiResult). The context chip shows what the
+ * assistant is looking at; private screens say so and offer nothing.
  */
 export function AssistantSheet({
   isOpen,
   onOpenChange,
   context,
-  notified,
-  onNotify,
-  queued,
-  onQueue,
+  openedAt,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   context: AssistantContext;
-  notified: boolean;
-  onNotify: () => void;
-  /** The prompt last tapped (reset each time the sheet opens). */
-  queued: string | null;
-  onQueue: (prompt: string) => void;
+  /** Changes on every opening (the provider's request stamp). */
+  openedAt: number;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const prompts = suggestedPrompts(t, context);
   const can = capabilities(t, context.persona);
+  const ai = useAiRun();
+  const [question, setQuestion] = useState("");
+  const [asked, setAsked] = useState<string | null>(null);
+
+  // A card opened us: draft its topic on the record, once per opening.
+  useEffect(() => {
+    if (!isOpen || context.private) return;
+    setAsked(null);
+    setQuestion("");
+    const cap = topicCapability(context.topic);
+    if (!cap || (cap.needsRecord && !context.record)) return ai.reset();
+    ai.start({
+      capability: cap.capability,
+      subjectId: context.record?.id ?? null,
+      ...(cap.capability === "family.translate" ? { targetLocale: assistantLocale(locale) } : {}),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, openedAt]);
+
+  const ask = (text: string) => {
+    const q = text.trim();
+    if (!q || ai.state.status === "running") return;
+    void Haptics.selectionAsync();
+    setAsked(q);
+    setQuestion("");
+    ai.start({
+      capability: "assistant.ask",
+      text: q,
+      subjectKind: context.record?.kind ?? null,
+      subjectId: context.record?.id ?? null,
+    });
+  };
 
   return (
     <BottomSheet isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -48,12 +81,12 @@ export function AssistantSheet({
                 <BottomSheet.Title className="font-heading-semibold text-xl">
                   {t("mobile.ai.name")}
                 </BottomSheet.Title>
-                <Pill label={t("common.comingSoon")} icon={null} />
+                <Pill label={t("mobile.ai.pill")} icon={null} />
               </View>
               <BottomSheet.Close />
             </View>
 
-            {/* Context chip: what the assistant would be looking at. */}
+            {/* Context chip: what the assistant is looking at. */}
             <View
               accessible
               accessibilityLabel={t("mobile.ai.sheet.lookingAt", { screen: context.screen.label })}
@@ -71,38 +104,51 @@ export function AssistantSheet({
                 {t("mobile.ai.sheet.privateScreen")}
               </Text>
             ) : (
-              <View className="gap-2">
-                <Eyebrow>{t("mobile.ai.sheet.tryAsking")}</Eyebrow>
-                {prompts.map((p) => {
-                  const isQueued = queued === p;
-                  return (
+              <>
+                {asked ? (
+                  <Text className="font-body-semibold text-base text-foreground">{asked}</Text>
+                ) : null}
+                <AiResult state={ai.state} onRetry={ai.retry} />
+
+                <View className="gap-2">
+                  <Eyebrow>{t("mobile.ai.sheet.tryAsking")}</Eyebrow>
+                  {prompts.map((p) => (
                     <PressableFeedback
                       key={p}
                       accessibilityRole="button"
                       accessibilityLabel={t("mobile.ai.sheet.promptLabel", { prompt: p })}
-                      accessibilityState={{ selected: isQueued }}
-                      onPress={() => {
-                        void Haptics.selectionAsync();
-                        onQueue(p);
-                      }}
-                      className="gap-2 rounded-md border border-border bg-surface px-4 py-3"
+                      accessibilityState={{ selected: asked === p }}
+                      onPress={() => ask(p)}
+                      className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
                     >
-                      <View className="flex-row items-center gap-3">
-                        <Icon as={MessageCircleQuestion} size={18} color="muted" />
-                        <Text className="flex-1 font-body text-base text-foreground">{p}</Text>
-                      </View>
-                      {isQueued ? (
-                        <View className="gap-1.5">
-                          <Pill label={t("mobile.ai.sheet.notAnswered")} tone="info" />
-                          <Text className="font-body text-sm text-muted">
-                            {t("mobile.ai.sheet.noAnswerNote")}
-                          </Text>
-                        </View>
-                      ) : null}
+                      <Icon as={MessageCircleQuestion} size={18} color="muted" />
+                      <Text className="flex-1 font-body text-base text-foreground">{p}</Text>
                     </PressableFeedback>
-                  );
-                })}
-              </View>
+                  ))}
+                </View>
+
+                <View className="flex-row items-end gap-2">
+                  <TextField className="flex-1">
+                    <Input
+                      value={question}
+                      onChangeText={setQuestion}
+                      placeholder={t("mobile.ai.sheet.askPlaceholder")}
+                      accessibilityLabel={t("mobile.ai.sheet.askLabel")}
+                      returnKeyType="send"
+                      onSubmitEditing={() => ask(question)}
+                      className="font-body"
+                    />
+                  </TextField>
+                  <Button
+                    isIconOnly
+                    accessibilityLabel={t("mobile.ai.sheet.send")}
+                    isDisabled={!question.trim() || ai.state.status === "running"}
+                    onPress={() => ask(question)}
+                  >
+                    <Icon as={Send} size={18} />
+                  </Button>
+                </View>
+              </>
             )}
 
             <View className="gap-2">
@@ -119,32 +165,6 @@ export function AssistantSheet({
                 {t("mobile.ai.sheet.draftsNote")}
               </Text>
             </View>
-
-            {notified ? (
-              <View
-                accessibilityLiveRegion="polite"
-                className="flex-row items-center gap-2 rounded-md bg-surface-secondary px-4 py-3"
-              >
-                <Icon as={Check} size={16} color="foreground" />
-                <Text className="font-body-semibold text-sm text-foreground">
-                  {t("mobile.ai.sheet.notifyConfirmed")}
-                </Text>
-              </View>
-            ) : (
-              <Button
-                variant="secondary"
-                accessibilityLabel={t("mobile.ai.sheet.notifyLabel")}
-                onPress={() => {
-                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                  onNotify();
-                }}
-              >
-                <Icon as={Bell} size={16} />
-                <Button.Label className="font-body-semibold">
-                  {t("mobile.ai.sheet.notify")}
-                </Button.Label>
-              </Button>
-            )}
           </View>
         </BottomSheet.Content>
       </BottomSheet.Portal>

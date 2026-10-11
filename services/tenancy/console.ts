@@ -221,6 +221,10 @@ const COUNTRY_REGION: Record<string, Omit<RegionWire, "id" | "currency">> = {
   },
 };
 
+/** The default zone for an academy's country (its regions override it). */
+export const countryTimezone = (country: string | null | undefined): string =>
+  (COUNTRY_REGION[country ?? "AE"] ?? COUNTRY_REGION.AE!).timezone;
+
 const TITLE_KEY: Record<string, string> = {
   "Head coach": "head_coach",
   Coach: "coach",
@@ -1050,11 +1054,12 @@ export const upsertBranch = api(
               { organizations: x.organizations, regions: x.regions, branches: x.branches } as never,
             );
             if (why) throw APIError.invalidArgument(why);
+            // Another organization: the branch moves under it with its whole subtree (teams);
+            // saveNode rewrites every path below and `moved` tells each service that denormalises
+            // `scope_path` (iam grants, people, scheduling, reports …) to rewrite theirs.
+            const changesOrg =
+              !!existing && existing.organizationScopeId !== draft.organizationScopeId;
             if (existing) {
-              if (existing.organizationScopeId !== draft.organizationScopeId)
-                throw APIError.failedPrecondition(
-                  "Moving a branch to another organization re-homes its teams and grants — not supported yet",
-                );
               const orphaned = x.teams.find(
                 (t) =>
                   t.branchScopeId === existing.scopeId &&
@@ -1069,9 +1074,10 @@ export const upsertBranch = api(
             const saved = await saveNode(em, a.tenantID, {
               ...(existing ? { id: existing.scopeId } : {}),
               type: "branch",
-              parentId: existing
-                ? (x.nodes.find((n) => n.id === existing.scopeId)?.parentId ?? null)
-                : draft.organizationScopeId,
+              parentId:
+                existing && !changesOrg
+                  ? (x.nodes.find((n) => n.id === existing.scopeId)?.parentId ?? null)
+                  : draft.organizationScopeId,
               name: draft.name,
             });
             const node = saved.created
@@ -1087,8 +1093,9 @@ export const upsertBranch = api(
               location: existing?.location ?? null,
             };
             await writeNodeProfile(em, node.id, "branch", profile);
-            return { node, created: saved.created, x, profile };
+            return { node, created: saved.created, moved: saved.moved, x, profile };
           });
+          if (out.moved) await publishScope(a.tenantID, out.node, "moved", out.moved.from);
           await publishScope(a.tenantID, out.node, out.created ? "created" : "renamed");
           if (out.created) await publishScope(a.tenantID, out.node, "activated");
           await recordAudit(a, a.tenantID, {
@@ -1098,6 +1105,16 @@ export const upsertBranch = api(
             changes: [
               { field: "city", after: out.profile.city, class: "public" },
               { field: "sports", after: out.profile.sports, class: "public" },
+              ...(out.moved
+                ? [
+                    {
+                      field: "path",
+                      before: out.moved.from,
+                      after: out.moved.to,
+                      class: "public" as const,
+                    },
+                  ]
+                : []),
             ],
             idempotencyKey: req.idempotencyKey,
           });
@@ -1230,11 +1247,15 @@ export const moveBranchToRegion = api(
               if (cur?.type !== "region") return null;
               parentId = cur.parentId ?? null;
             }
-            return (
-              await saveNode(em, a.tenantID, { id: b.id, type: "branch", parentId, name: b.name })
-            ).node;
+            const saved = await saveNode(em, a.tenantID, {
+              id: b.id,
+              type: "branch",
+              parentId,
+              name: b.name,
+            });
+            return saved.moved ? { node: saved.node, from: saved.moved.from } : null;
           });
-          if (moved) await publishScope(a.tenantID, moved, "moved");
+          if (moved) await publishScope(a.tenantID, moved.node, "moved", moved.from);
           return regionsBoard(a);
         },
       );
@@ -1579,6 +1600,65 @@ export const setStaffPhoto = api(
             idempotencyKey: req.idempotencyKey,
           });
           return { staffId: s.staffId, photoFileId: req.fileId };
+        },
+      );
+    }),
+);
+
+/**
+ * `PUT /tenancy/staff/:staffId` — edit a staff member's name and title (owners / admins,
+ * `structure.edit`). The sign-in email stays the account's. Same values twice is a no-op;
+ * teams they coach get a fresh snapshot (`publishStaff`). Audited `staff.updated`.
+ */
+export const updateStaff = api(
+  { expose: true, auth: true, method: "PUT", path: "/tenancy/staff/:staffId" },
+  async (req: Idem & { staffId: string; name: string; title: string }): Promise<StaffWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", null);
+      fromPublicId("staff", req.staffId);
+      const name = req.name.trim();
+      if (!name) throw APIError.invalidArgument("staff need a name");
+      if (name.length > 120) throw APIError.invalidArgument("a name is at most 120 characters");
+      if (!(req.title in TITLE_LABEL))
+        throw APIError.invalidArgument(
+          "title is head_coach, coach, assistant_coach, front_desk or admin",
+        );
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateStaff", key: req.idempotencyKey },
+        async () => {
+          const x = await read(a, (_em, x) => x);
+          const s = x.staff.find((z) => z.staffId === req.staffId && z.status === "active");
+          if (!s) throw APIError.notFound("staff member not found");
+          const before = { name: s.name, title: staffTitle(s.title) };
+          if (before.name === name && before.title === req.title) return staffWire(s, x);
+          await withTenant(await getOrm(), a, async (em) => {
+            await em.execute(
+              `UPDATE structure_staff
+                  SET profile = profile || jsonb_build_object('name', ?::text, 'title', ?::text),
+                      revision = revision + 1, updated_at = now()
+                WHERE tenant_id = ?::uuid AND staff_id = ?`,
+              [
+                name,
+                req.title,
+                fromPublicId("tenant", a.tenantID),
+                fromPublicId("staff", s.staffId),
+              ],
+            );
+            await publishStaff(a.tenantID, em, s.staffId);
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "staff.updated",
+            scopePath: x.root.path,
+            target: { type: "staff", id: s.staffId, label: name },
+            changes: [
+              { field: "name", before: before.name, after: name, class: "pii" },
+              { field: "title", before: before.title, after: req.title, class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return staffWire({ ...s, name, title: req.title }, x);
         },
       );
     }),

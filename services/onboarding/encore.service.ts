@@ -7,6 +7,6 @@ import { readOnlyGuard } from "../lib/read-only";
  * their drafts and the "start with sample data" loads. It stores progress only: every setting a
  * step configures is written by its owner (tenancy, notifications, iam, settings) through the
  * owner's API with a per-record idempotency key, and the sample data itself is generated and
- * removed by the seed engine (INTEGRATION(seed), see sample-engine.ts).
+ * removed by tenancy's sample engine (`tenancy.seedSampleTenant` / `removeSampleData`).
  */
 export default new Service("onboarding", { middlewares: [readOnlyGuard] });

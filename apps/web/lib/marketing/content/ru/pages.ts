@@ -266,11 +266,29 @@ export const STRINGS: Record<string, string> = {
     "Наши первые академии определяют, что мы создадим дальше.",
   "Work on software that keeps children's sport safe and well run.":
     "Работайте над ПО, которое делает детский спорт безопасным и хорошо организованным.",
-  "We'll list open roles here. We care about craft, accessibility and getting the details right for families.":
-    "Открытые вакансии появятся здесь. Нам важны мастерство, доступность и внимание к деталям, которые важны семьям.",
-  "No open roles listed yet": "Открытых вакансий пока нет",
-  "Roles will be published here with a clear description, location and salary range.":
-    "Вакансии будут публиковаться здесь с понятным описанием, местом работы и вилкой зарплаты.",
+  "We care about craft, accessibility and getting the details right for families.":
+    "Нам важны мастерство, доступность и внимание к деталям, которые важны семьям.",
+  "Want to work with us?": "Хотите работать с нами?",
+  "Every role we open is posted here with its description, location and salary range. Until one fits, tell us about yourself through the contact page — we read every message.":
+    "Каждую открытую вакансию мы публикуем здесь с описанием, местом работы и вилкой зарплаты. Пока подходящей нет, расскажите о себе через страницу контактов — мы читаем каждое сообщение.",
+  "Get the app": "Скачать приложение",
+  "Get the Academorix app": "Скачайте приложение Academorix",
+  "The Academorix app for families, athletes and coaches on iPhone and Android. Join the beta through TestFlight or Google Play testing.":
+    "Приложение Academorix для семей, спортсменов и тренеров на iPhone и Android. Присоединяйтесь к бета-тесту через TestFlight или тестирование в Google Play.",
+  "Your academy in your pocket": "Ваша академия в кармане",
+  pocket: "кармане",
+  "Schedules, attendance, progress and messages from your academy, on iPhone and Android. The app is free for families and athletes; your academy invites you.":
+    "Расписание, посещаемость, прогресс и сообщения от вашей академии — на iPhone и Android. Приложение бесплатно для семей и спортсменов; приглашение присылает ваша академия.",
+  Beta: "Бета",
+  "Join the app beta": "Присоединяйтесь к бета-тесту приложения",
+  beta: "бета-тесту",
+  "We're testing the app with our first academies. Join the beta and we'll email you an invitation: TestFlight on iPhone, Google Play testing on Android.":
+    "Мы тестируем приложение с первыми академиями. Присоединяйтесь к бета-тесту, и мы пришлём приглашение по почте: TestFlight на iPhone, тестирование Google Play на Android.",
+  "Free for families and athletes": "Бесплатно для семей и спортсменов",
+  "Sign in with the account your academy invited you with":
+    "Входите с аккаунтом, на который вас пригласила академия",
+  "Tell us what works and what doesn't — we read every report":
+    "Расскажите, что работает, а что нет, — мы читаем каждый отзыв",
   "Talk to sales, get help, or find out how safeguarding concerns are handled.":
     "Свяжитесь с отделом продаж, получите помощь или узнайте, как рассматриваются вопросы защиты детей.",
   "Talk to us": "Свяжитесь с нами",

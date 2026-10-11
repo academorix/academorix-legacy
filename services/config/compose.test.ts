@@ -28,6 +28,8 @@ const profile: AcademyProfileFull = {
   brandColor: "#0E7C66",
   defaultLocale: "ar",
   reportingCurrency: "AED",
+  theme: null,
+  timezone: "Asia/Dubai",
 };
 const plan: PlanAnswer = {
   plan: "pro",
@@ -37,6 +39,12 @@ const plan: PlanAnswer = {
   usage: { branches: 1 },
 };
 const pay: PaymentAnswer = { connect: "pending", currencies: ["AED"], methods: ["desk", "wallet"] };
+const appearance = {
+  mode: "dark",
+  preset: "academy",
+  textSize: "lg",
+  updatedAt: "2026-10-01T10:00:00.000Z",
+};
 
 type Owner = "academyProfile" | "academyPlan" | "paymentConfig";
 const SECTION_OF: Record<Owner, ("academy" | "modules" | "plan" | "payments" | "locale")[]> = {
@@ -51,6 +59,7 @@ function sources(
     hang?: Owner[];
     flags?: EffectiveFlags;
     plan?: Partial<PlanAnswer>;
+    appearanceDown?: boolean;
   } = {},
 ): MemberSources {
   const run = <T>(o: Owner, v: T): Promise<T> =>
@@ -65,6 +74,8 @@ function sources(
     academyProfile: () => run("academyProfile", profile),
     academyPlan: () => run("academyPlan", { ...plan, ...opts.plan }),
     paymentConfig: () => run("paymentConfig", pay),
+    appearance: () =>
+      opts.appearanceDown ? Promise.reject(new Error("down")) : Promise.resolve(appearance),
     publishableKey: () => "pk_test_123",
   };
 }
@@ -97,6 +108,21 @@ describe("Property 9: degradation is per section, never whole", () => {
       sources({ flags: { source: "defaults", values: layerFlags(FLAG_CATALOGUE, "production") } }),
     );
     expect(m.flags).toMatchObject({ status: "ok", source: "defaults" });
+  });
+});
+
+describe("appearance (spec 043, S.83)", () => {
+  it("carries identity's Appearance Preference, with or without an academy", async () => {
+    expect((await composeMember({ tenantID, userID }, sources())).appearance).toEqual(appearance);
+    expect((await composeMember({ tenantID: null, userID }, sources())).appearance).toEqual(
+      appearance,
+    );
+  });
+
+  it("is null when identity does not answer, and nothing else degrades", async () => {
+    const m = await composeMember({ tenantID, userID }, sources({ appearanceDown: true }));
+    expect(m.appearance).toBeNull();
+    expect(m.academy?.status).toBe("ok");
   });
 });
 
@@ -138,6 +164,40 @@ describe("member payload shape", () => {
     });
     expect(m.locale).toMatchObject({ status: "ok", default: "ar", supported: ["en", "ar", "ru"] });
     expect(m.onboarding).toMatchObject({ status: "unavailable", reason: "not_provided" });
+  });
+
+  it("carries the academy's zone, currency, theme and the member's appearance (S.32, S.48)", async () => {
+    const theme = {
+      logo: { light: "fil_abcdef12", dark: null },
+      primary: null,
+      accent: null,
+      radius: "md",
+      fontId: null,
+      defaultMode: "dark",
+      allowUserMode: true,
+    };
+    const appearance = { mode: "light", preset: "academy", textSize: "md", updatedAt: "x" };
+    const m = await composeMember(
+      { tenantID, userID },
+      {
+        ...sources(),
+        academyProfile: async () => ({ ...profile, theme }),
+        appearance: async () => appearance,
+      },
+    );
+    expect(m.academy).toMatchObject({ timezone: "Asia/Dubai", currency: "AED", theme });
+    // The theme's logo wins over the legacy column (the logo URL path fix).
+    expect(m.academy?.branding?.logo).toEqual({ light: "fil_abcdef12", dark: null });
+    expect(m.appearance).toEqual(appearance);
+  });
+
+  it("an identity failure leaves appearance null, the academy sections untouched", async () => {
+    const m = await composeMember(
+      { tenantID, userID },
+      { ...sources(), appearance: () => Promise.reject(new Error("down")) },
+    );
+    expect(m.appearance).toBeNull();
+    expect(m.academy?.status).toBe("ok");
   });
 
   it("no active academy: user-level parts and academy: null (2.3)", async () => {

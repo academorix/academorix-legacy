@@ -1,9 +1,11 @@
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { marketing, notifications, people } from "~encore/clients";
 
 import { idem } from "../lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../people/testing";
+import { sendDigests } from "./core";
+import { DeliveryRow, NotificationRow } from "./entities";
 import { getOrm } from "./orm";
 import { setProviderFetchForTests, type WebhookRequest } from "./providers/sms";
 import { twilio, twilioSignature } from "./providers/twilio";
@@ -53,10 +55,12 @@ function fake() {
 }
 afterEach(() => setProviderFetchForTests(null));
 
+// Unique across tests (fake() resets `calls`): a message SID never repeats in the suite.
+let sid = 0;
 const twilioOk = (c: Call) =>
   c.method === "GET"
     ? new Response(JSON.stringify({ sid: "AC123" }), { status: 200 })
-    : new Response(JSON.stringify({ sid: `SM${calls.length}abc`, num_segments: "2" }), {
+    : new Response(JSON.stringify({ sid: `SM${++sid}abc`, num_segments: "2" }), {
         status: 201,
       });
 
@@ -304,6 +308,72 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     expect(row[0]).toMatchObject({ provider: "twilio", units: 2, status: "sent" });
     expect(row[0]!.to_hash).toHaveLength(64);
     providerRef = row[0]!.provider_ref;
+  });
+
+  it("reports SMS available in the preference views once the provider is verified (S.72)", async () => {
+    const v = await notifications.notificationPreferences({ authData: W.owner });
+    expect(v.channels.find((c) => c.channel === "sms")?.available).toBe(true);
+    const admin = await notifications.adminNotificationSettings({ authData: W.owner });
+    expect(admin.channels.find((c) => c.channel === "sms")?.available).toBe(true);
+  });
+
+  it("sends a due SMS digest through the provider, one text for the batch (S.70)", async () => {
+    fake();
+    answer = twilioOk;
+    const past = new Date(Date.now() - 60_000);
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+      for (const title of ["Training moved to 6pm", "Match kit reminder"]) {
+        const nid = newPublicId("notification");
+        em.create(NotificationRow, {
+          id: nid as never,
+          tenantId: W.tenantId as never,
+          recipientUserId: guardian as never,
+          category: "schedule",
+          kind: "session_changed",
+          title,
+          body: title,
+          athleteId: null,
+          data: {},
+          deepLink: null,
+          actions: [],
+          mandatory: false,
+          inInbox: true,
+          dedupeKey: `digest-test:${nid}`,
+          createdAt: past,
+        });
+        await em.flush();
+        em.create(DeliveryRow, {
+          id: newPublicId("delivery") as never,
+          tenantId: W.tenantId as never,
+          notificationId: nid as never,
+          recipientUserId: guardian as never,
+          channel: "sms",
+          mode: "digest",
+          status: "queued",
+          attempts: [],
+          providerRef: null,
+          sendAt: past,
+          nextRetryAt: null,
+          lastError: null,
+          createdAt: past,
+          updatedAt: past,
+        });
+      }
+      await em.flush();
+    });
+    expect(await sendDigests(W.tenantId)).toBeGreaterThanOrEqual(1);
+    const sms = calls.filter((c) => c.method === "POST");
+    expect(sms).toHaveLength(1);
+    const body = new URLSearchParams(sms[0]!.body).get("Body")!;
+    expect(body).toContain("2 updates");
+    expect(body).toContain("Training moved to 6pm");
+    const rows = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute<{ status: string; provider: string }[]>(
+        `SELECT status, provider FROM deliveries WHERE channel = 'sms' AND mode = 'digest'`,
+      ),
+    );
+    expect(rows).toHaveLength(2);
+    for (const r of rows) expect(r).toMatchObject({ status: "sent", provider: "twilio" });
   });
 
   it("answers 401 to an unsigned or mis-signed webhook and changes nothing", async () => {

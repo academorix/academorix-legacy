@@ -14,6 +14,7 @@ import {
   isAttended,
   isReportKey,
   monthsBetween,
+  parseIsoDate,
   reportCsv,
   reportDefinition,
   reportFilename,
@@ -41,6 +42,7 @@ import {
   RptLeadRow,
   RptMarkRow,
   RptPersonRow,
+  RptRefundRow,
   RptSessionRow,
   RptSettingsRow,
   RptTeamRow,
@@ -111,6 +113,8 @@ export interface Store {
     status: string;
   }[];
   collections: { invoiceId: string; amountMinor: number; currency: string; at: Date }[];
+  /** Processed refunds (failed / rejected / pending ones aren't money out). */
+  refunds: { invoiceId: string | null; amountMinor: number; currency: string; at: Date }[];
   leads: {
     stage: string;
     source: string;
@@ -196,6 +200,12 @@ export async function loadStore(em: Em, visible: (scopePath: string) => boolean)
       currency: c.currency,
       at: c.at,
     })),
+    refunds: (await em.find(RptRefundRow, { status: "processed" })).map((r) => ({
+      invoiceId: r.invoiceId ?? null,
+      amountMinor: r.amountMinor,
+      currency: r.currency,
+      at: r.processedAt ?? r.updatedAt,
+    })),
     leads: (await em.find(RptLeadRow, {})).map((l) => ({
       stage: l.stage,
       source: l.source,
@@ -221,6 +231,11 @@ export function cleanFilters(s: Store, f: ReportFiltersWire): ReportFilters {
     throw APIError.invalidArgument("Unknown branch");
   if (f.period === "custom" && (!f.from || !f.to))
     throw APIError.invalidArgument("A custom period needs a start and an end");
+  if (f.period === "custom") {
+    parseIsoDate(f.from, "from");
+    parseIsoDate(f.to, "to");
+    if (f.from! > f.to!) throw APIError.invalidArgument("The period ends before it starts");
+  }
   return f as ReportFilters;
 }
 

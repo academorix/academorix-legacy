@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { tenancy } from "~encore/clients";
+import { config, files, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../lib/testing";
 
@@ -131,5 +131,82 @@ describe("academy theme", () => {
     expect((await tenancy.tenantTheme(A.owner)).theme).toEqual(aTheme);
     expect((await tenancy.tenantTheme(B.owner)).theme?.radius).toBe("none");
     expect((await tenancy.tenantTheme(B.owner)).tenantId).toBe(B.tenantId);
+  });
+
+  it("an uploaded logo must be the caller's own academy-logo upload (S.34)", async () => {
+    const A = await academy("thlogo");
+    const doc = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "document",
+        name: "x.pdf",
+        mime: "application/pdf",
+        sizeBytes: 10,
+      },
+      A.owner,
+    );
+    expect(
+      await code(
+        tenancy.saveTenantTheme(
+          { idempotencyKey: idem(), theme: theme({ logo: { light: doc.file.id, dark: null } }) },
+          A.owner,
+        ),
+      ),
+    ).toBe("invalid_argument");
+    // A real academy-logo slot that was never uploaded can't be attached either.
+    const logo = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "brand_logo",
+        name: "logo.png",
+        mime: "image/png",
+        sizeBytes: 10,
+      },
+      A.owner,
+    );
+    expect(
+      await code(
+        tenancy.saveTenantTheme(
+          { idempotencyKey: idem(), theme: theme({ logo: { light: logo.file.id, dark: null } }) },
+          A.owner,
+        ),
+      ),
+    ).toBe("failed_precondition");
+    // An https logo needs no file.
+    const ok = await tenancy.saveTenantTheme(
+      {
+        idempotencyKey: idem(),
+        theme: theme({ logo: { light: "https://cdn.example/l.png", dark: null } }),
+      },
+      A.owner,
+    );
+    expect(ok.theme?.logo.light).toBe("https://cdn.example/l.png");
+  });
+
+  it("is gated by the academyBranding entitlement (S.84); a reset stays allowed", async () => {
+    const C = await academy("thmc");
+    expect((await tenancy.tenantTheme(C.owner)).canEdit).toBe(true);
+    const operator = {
+      ...authAs({ tenantID: null, operator: true }),
+      secondFactor: "totp" as const,
+    };
+    await config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "tenant",
+        tenantId: C.tenantId,
+        key: "academyBranding",
+        value: false,
+        reason: "entitlement test",
+      },
+      { authData: operator },
+    );
+    expect((await tenancy.tenantTheme(C.owner)).canEdit).toBe(false);
+    expect(
+      await code(tenancy.saveTenantTheme({ idempotencyKey: idem(), theme: theme() }, C.owner)),
+    ).toBe("failed_precondition");
+    expect(
+      (await tenancy.saveTenantTheme({ idempotencyKey: idem(), theme: null }, C.owner)).theme,
+    ).toBeNull();
   });
 });

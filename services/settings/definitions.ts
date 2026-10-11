@@ -1,8 +1,10 @@
 import type { DefinitionsFile } from "@academorix/settings";
 
+import config from "../config/settings";
 import identity from "../identity/settings";
+import marketing from "../marketing/settings-definitions";
+import support from "../support/settings";
 import tenancy from "../tenancy/settings";
-import config from "./integration/config-042";
 
 /*
  * Every module's Definitions File (spec 049). Data and pure validators only — no Encore
@@ -12,4 +14,10 @@ import config from "./integration/config-042";
  * Adding a module: write `services/<svc>/settings.ts` with `defineSettings`, add it here, run
  * `pnpm settings:gen`, add the EN / AR labels.
  */
-export const DEFINITION_FILES: readonly DefinitionsFile[] = [identity, tenancy, config];
+export const DEFINITION_FILES: readonly DefinitionsFile[] = [
+  identity,
+  tenancy,
+  config,
+  support,
+  marketing,
+];

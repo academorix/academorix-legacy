@@ -165,6 +165,22 @@ export async function applyTrialSession(tenantId: string, s: TrialSessionSyncWir
   });
 }
 
+/** Athletes counted against the plan (every non-archived one), for tenancy's plan usage. */
+export const athleteUsage = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/athlete-usage" },
+  async (): Promise<{ athletes: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => ({
+        athletes: await em.count(
+          AthleteRow,
+          { status: { $ne: "archived" } },
+          { filters: { scope: false } },
+        ),
+      }));
+    }),
+);
+
 /** Active enrollments per team (structure's archive guard). */
 export const teamEnrollmentCounts = api(
   { expose: false, method: "POST", path: "/internal/people/team-enrollment-counts" },

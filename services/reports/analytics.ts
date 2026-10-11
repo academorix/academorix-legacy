@@ -50,7 +50,8 @@ import type {
  * that reach — one outside it answers `not_found`. Money needs `reports.finance`.
  *
  * Known limits of the read models (documented in README): invoices carry no paid date, so
- * "paid" uses the last collection; refunds have no read model yet (refund metrics are null).
+ * "paid" uses the last collection; refunds come from the `refund-changed` read model (processed
+ * refunds by the day they were processed, in scope through their invoice's athlete).
  */
 
 type Caller = AuthData & { tenantID: string };
@@ -183,6 +184,23 @@ function newRegistrations(x: Scope, now: Date): MetricWire {
     starts.filter((d) => inRange(d, cur)).length,
     starts.filter((d) => inRange(d, prev)).length,
   );
+}
+
+/** Processed refunds in scope (through their invoice) — count and amount, this window vs the last. */
+function refundsOf(x: Scope, cur: RangeWire, prev: RangeWire) {
+  const invoices = new Map(x.s.invoices.map((i) => [i.invoiceId, i]));
+  const xs = x.s.refunds.filter((r) => {
+    const athleteId = (r.invoiceId && invoices.get(r.invoiceId)?.athleteId) || null;
+    return r.currency === x.s.currency && teamMatches(x.s, teamOfAthlete(x.s, athleteId), x.f);
+  });
+  const pick = (r: RangeWire) => xs.filter((f) => inRange(f.at.toISOString().slice(0, 10), r));
+  return {
+    count: metric(pick(cur).length, pick(prev).length),
+    amountMinor: metric(
+      pick(cur).reduce((n, f) => n + f.amountMinor, 0),
+      pick(prev).reduce((n, f) => n + f.amountMinor, 0),
+    ),
+  };
 }
 
 /** Open (not draft / void) invoices in scope, with the day they were paid in full (if they were). */
@@ -437,8 +455,7 @@ export const financeStats = api(
             };
           }),
           onTimeRate: metric(onTime(r30), onTime(p30)),
-          // Refunds have no read model in reports yet (commerce publishes no refund event).
-          refunds: { count: metric(null, null), amountMinor: metric(null, null) },
+          refunds: refundsOf(x, r30, p30),
         };
       }),
     ),

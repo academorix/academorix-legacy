@@ -11475,7 +11475,8 @@ export namespace messaging {
 /**
  * notifications — turns intents (from events and internal calls) into an inbox row and
  * per-channel deliveries under `shouldDeliver` (preferences, quiet hours, digest, mandatory);
- * the delivery log with retries; email (Resend), push (Expo), SMS / WhatsApp stubs;
+ * the delivery log with retries; email (Resend), push (Expo), SMS (Unifonic / Twilio),
+ * WhatsApp (Meta Cloud API) with signed delivery webhooks;
  * announcements with audiences; daily digests.
  */
 export namespace notifications {
@@ -11746,6 +11747,7 @@ export namespace notifications {
             this.notifications = this.notifications.bind(this)
             this.previewAudience = this.previewAudience.bind(this)
             this.registerPushDevice = this.registerPushDevice.bind(this)
+            this.resendWebhook = this.resendWebhook.bind(this)
             this.retryDelivery = this.retryDelivery.bind(this)
             this.seedCompetition = this.seedCompetition.bind(this)
             this.seedOps = this.seedOps.bind(this)
@@ -11757,6 +11759,8 @@ export namespace notifications {
             this.updateNotificationPreferences = this.updateNotificationPreferences.bind(this)
             this.updateSmsProviderConfig = this.updateSmsProviderConfig.bind(this)
             this.verifySmsProviderConfig = this.verifySmsProviderConfig.bind(this)
+            this.whatsappWebhook = this.whatsappWebhook.bind(this)
+            this.whatsappWebhookVerify = this.whatsappWebhookVerify.bind(this)
         }
 
         /**
@@ -11976,6 +11980,13 @@ export namespace notifications {
             return await resp.json() as {
     devices: number
 }
+        }
+
+        /**
+         * `POST /notifications/webhooks/resend` — PUBLIC (Resend → us): Svix-signed; 401 otherwise.
+         */
+        public async resendWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/notifications/webhooks/resend`, body, options)
         }
 
         /**
@@ -12199,6 +12210,20 @@ export namespace notifications {
     status: "unconfigured" | "unverified" | "verified" | "paused"
     message: string
 }
+        }
+
+        /**
+         * `POST /notifications/webhooks/whatsapp` — PUBLIC (Meta → us): X-Hub-Signature-256; 401 otherwise.
+         */
+        public async whatsappWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/notifications/webhooks/whatsapp`, body, options)
+        }
+
+        /**
+         * `GET /notifications/webhooks/whatsapp` — PUBLIC (Meta's subscription check).
+         */
+        public async whatsappWebhookVerify(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/notifications/webhooks/whatsapp`, body, options)
         }
     }
 }
@@ -12991,7 +13016,11 @@ export namespace people {
     export interface FieldErrorWire {
         field: string
         message: string
+        /**
+         * Stable reason the console translates (`import.ageRange`); the message stays the English fallback.
+         */
         code?: string
+
         params?: { [key: string]: string }
     }
 

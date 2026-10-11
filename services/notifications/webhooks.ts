@@ -36,7 +36,7 @@ export interface WebhookResult {
   body: string;
 }
 
-const json = (status: number, body: unknown): WebhookResult => ({
+export const json = (status: number, body: unknown): WebhookResult => ({
   status,
   contentType: "application/json",
   body: JSON.stringify(body),
@@ -164,7 +164,7 @@ export async function handleSmsWebhook(
   });
 }
 
-async function readBody(req: IncomingMessage): Promise<string> {
+export async function readBody(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const c of req) {
@@ -175,6 +175,15 @@ async function readBody(req: IncomingMessage): Promise<string> {
   }
   return Buffer.concat(chunks).toString("utf8");
 }
+
+/** A raw request's headers, lower-cased, first value of each. */
+export const lowerHeaders = (req: IncomingMessage): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(req.headers).map(([k, v]) => [
+      k.toLowerCase(),
+      Array.isArray(v) ? v[0]! : (v ?? ""),
+    ]),
+  );
 
 /**
  * `POST /notifications/webhooks/sms/:provider/:tenantId` — PUBLIC (SMS provider → us):
@@ -193,12 +202,7 @@ export const smsWebhook = api.raw(
       const path = (req.url ?? "").split("?")[0] ?? "";
       const [, provider = "", tenantId = ""] =
         /\/notifications\/webhooks\/sms\/([^/]+)\/([^/]+)$/.exec(path) ?? [];
-      const headers = Object.fromEntries(
-        Object.entries(req.headers).map(([k, v]) => [
-          k.toLowerCase(),
-          Array.isArray(v) ? v[0]! : (v ?? ""),
-        ]),
-      );
+      const headers = lowerHeaders(req);
       result = await handleSmsWebhook(decodeURIComponent(provider), decodeURIComponent(tenantId), {
         url: `${envConfig().apiBaseUrl}${req.url ?? ""}`,
         headers,

@@ -54,6 +54,8 @@ export const CONSOLE_RESOURCE_POLICIES: Readonly<Record<string, Policy>> = {
     strictActions: ["approve", "complete"],
   },
   teams: { module: "M3" },
+  // UI-only key: the writes the Teams page shows (the server decides each one).
+  "team-admin": { module: "M3", actions: all("teams.create", ["create", "edit"]) },
   coaches: { module: "M3" },
   trials: { module: "M3" },
   // M4 — enrollment & CRM (accepting a registration creates the athlete)

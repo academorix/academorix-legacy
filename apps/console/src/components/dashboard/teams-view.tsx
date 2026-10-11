@@ -9,6 +9,8 @@ import { useNavigate } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
+import { useAllowed } from "./athletes/use-allowed";
+
 import {
   GatedButton,
   ResourceDetail,
@@ -131,6 +133,7 @@ export function TeamsView() {
   const [, setOpenId, selected] = useOpenRecord(teams.rows, (r) => r.team.id);
   const navigate = useNavigate();
   const bulk = useBulk();
+  const canManage = useAllowed("team-admin", "create");
 
   const rows = teams.rows ?? [];
   const sports = [...new Set(rows.map((r) => r.team.sportKey))];
@@ -229,11 +232,15 @@ export function TeamsView() {
         count={teams.rows?.length}
         description={t("console.teams.description")}
         module="M3"
-        primary={{
-          label: t("console.teams.new"),
-          module: "M3",
-          onPress: () => void navigate("/teams/new"),
-        }}
+        primary={
+          canManage
+            ? {
+                label: t("console.teams.new"),
+                module: "M3",
+                onPress: () => void navigate("/teams/new"),
+              }
+            : undefined
+        }
         status="live"
         title={t("console.teams.title")}
       />
@@ -263,18 +270,18 @@ export function TeamsView() {
       />
       <ResourceTable
         ariaLabel={t("console.teams.title")}
-        bulkActions={bulk}
+        bulkActions={canManage ? bulk : undefined}
         columns={columns}
         csvFilename="teams"
         empty={{
           title: t("console.empty.teams.title"),
           description: t("console.empty.teams.body"),
           illustration: "empty-schedule",
-          action: (
+          action: canManage ? (
             <Button size="sm" onPress={() => void navigate("/teams/new")}>
               {t("console.empty.teams.action")}
             </Button>
-          ),
+          ) : undefined,
         }}
         filters={[
           {
@@ -300,6 +307,7 @@ export function TeamsView() {
           t,
           label: (r) => r.team.name,
           onView: (r) => setOpenId(r.team.id),
+          readOnly: !canManage,
         })}
         searchPlaceholder={t("console.teams.teamCoachOrBranch")}
         onView={(r) => setOpenId(r.team.id)}
@@ -310,9 +318,11 @@ export function TeamsView() {
           actions={
             <>
               <TeamSummarise id={selected.team.id} name={selected.team.name} />
-              <GatedButton module="M3" variant="secondary">
-                {t("console.care.care.documents.edit")}
-              </GatedButton>
+              {canManage ? (
+                <GatedButton module="M3" variant="secondary">
+                  {t("console.care.care.documents.edit")}
+                </GatedButton>
+              ) : null}
             </>
           }
           sections={[

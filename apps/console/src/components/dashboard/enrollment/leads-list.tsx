@@ -223,20 +223,24 @@ export function LeadsList({
   return (
     <ResourceTable<LeadView>
       ariaLabel={t("console.enrollment.list.leads")}
-      bulkActions={[
-        {
-          id: "contacted",
-          label: t("console.enrollment.list.markContacted"),
-          icon: <CircleCheck aria-hidden className="size-4" />,
-          onAction: markContacted,
-        },
-        {
-          id: "assign",
-          label: t("console.enrollment.list.assignToMe"),
-          icon: <Person aria-hidden className="size-4" />,
-          onAction: me.data ? assignToMe : undefined,
-        },
-      ]}
+      bulkActions={
+        leads.some((l) => l.can.edit)
+          ? [
+              {
+                id: "contacted",
+                label: t("console.enrollment.list.markContacted"),
+                icon: <CircleCheck aria-hidden className="size-4" />,
+                onAction: markContacted,
+              },
+              {
+                id: "assign",
+                label: t("console.enrollment.list.assignToMe"),
+                icon: <Person aria-hidden className="size-4" />,
+                onAction: me.data ? assignToMe : undefined,
+              },
+            ]
+          : undefined
+      }
       columns={columns}
       csvFilename="leads"
       empty={

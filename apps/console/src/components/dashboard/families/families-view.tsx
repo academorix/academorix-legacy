@@ -44,6 +44,7 @@ import {
   useMarketingOpen,
   useSendMarketingMessage,
 } from "../marketing/household-marketing";
+import { useAllowed } from "../athletes/use-allowed";
 import { initialsOf } from "../labels";
 import { ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
@@ -101,6 +102,7 @@ function toQuery(f: Filters): Omit<AdminHouseholdQuery, "cursor" | "limit"> {
 
 export function FamiliesView() {
   const t = useT();
+  const canLink = useAllowed("guardians", "create");
   const navigate = useNavigate();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const setFilter = (k: keyof Filters) => (v: string) => setFilters((f) => ({ ...f, [k]: v }));
@@ -229,11 +231,15 @@ export function FamiliesView() {
         count={all.data ? households.length : null}
         description={t("console.athletes.families.description")}
         module="M2"
-        primary={{
-          label: t("console.athletes.families.link"),
-          module: "M2",
-          onPress: () => void navigate("link"),
-        }}
+        primary={
+          canLink
+            ? {
+                label: t("console.athletes.families.link"),
+                module: "M2",
+                onPress: () => void navigate("link"),
+              }
+            : undefined
+        }
         status="live"
         title={t("console.athletes.families.title")}
       />
@@ -345,6 +351,7 @@ export function FamiliesView() {
 // --- household drawer ---------------------------------------------------------------------------
 
 export function HouseholdRoute() {
+  const canLink = useAllowed("guardians", "create");
   const { householdId } = useParams();
   const navigate = useNavigate();
   const api = useApi();
@@ -421,11 +428,15 @@ export function HouseholdRoute() {
             onPress: () => setMessaging([h]),
           }}
           secondary={[
-            {
-              label: t("console.athletes.families.link"),
-              icon: <LinkIcon aria-hidden className="size-4" />,
-              onPress: () => void navigate(`/people/guardians/link?household=${h.id}`),
-            },
+            ...(canLink
+              ? [
+                  {
+                    label: t("console.athletes.families.link"),
+                    icon: <LinkIcon aria-hidden className="size-4" />,
+                    onPress: () => void navigate(`/people/guardians/link?household=${h.id}`),
+                  },
+                ]
+              : []),
             ...(sendMarketing
               ? [
                   {
@@ -446,13 +457,15 @@ export function HouseholdRoute() {
           <div className="space-y-6">
             <DrawerSection
               action={
-                <Link
-                  className="inline-flex items-center gap-1 text-sm font-medium text-link"
-                  to={`/people/guardians/link?household=${h.id}`}
-                >
-                  <LinkIcon aria-hidden className="size-3.5" />
-                  {t("console.athletes.families.link")}
-                </Link>
+                canLink ? (
+                  <Link
+                    className="inline-flex items-center gap-1 text-sm font-medium text-link"
+                    to={`/people/guardians/link?household=${h.id}`}
+                  >
+                    <LinkIcon aria-hidden className="size-3.5" />
+                    {t("console.athletes.families.link")}
+                  </Link>
+                ) : undefined
               }
               title={t("console.athletes.families.guardiansOrder")}
             >

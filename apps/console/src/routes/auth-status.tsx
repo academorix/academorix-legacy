@@ -1,9 +1,11 @@
+import { useAcceptStaffInvite } from "@academorix/api/react";
 import { ArrowRight, CircleCheck, Clock } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
-import { expiredSessionEmail, safeNext } from "@/lib/console-session";
+import { useAuthAcademy } from "@/lib/auth-branding";
+import { expiredSessionEmail, safeNext, useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -67,6 +69,67 @@ export function SignedOutPage() {
         <Button fullWidth onPress={() => void navigate("/sign-in")}>
           {t("auth.signedOut.signIn")}
         </Button>
+      </Card>
+    </AuthFrame>
+  );
+}
+
+/**
+ * `/invite/accept?token=…` — the landing of a staff invite link. The academy's branding comes
+ * from the bootstrap (the token is a hint, never shown or sent anywhere else). Signed out: sign
+ * in (or create the account) and come back here. Signed in: accept — the server checks that the
+ * account's email is the invited one and answers the same "not found" for every other failure.
+ */
+export function InviteAcceptPage() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const token = params.get("token") ?? "";
+  const academy = useAuthAcademy();
+  const { status } = useConsoleSession();
+  const accept = useAcceptStaffInvite();
+  const back = `/invite/accept?token=${encodeURIComponent(token)}`;
+  const target = `/sign-in?next=${encodeURIComponent(back)}`;
+  const name = academy?.name ?? t("auth.invite.thisAcademy");
+  return (
+    <AuthFrame context="signin" docTitle={t("auth.invite.docTitle")}>
+      <Card className="space-y-4 p-5" data-testid="invite-accept">
+        <div className="space-y-1">
+          <h1 className="type-h3">{t("auth.invite.title", { name })}</h1>
+          <p className="type-small text-muted">
+            {t(status === "ready" ? "auth.invite.bodyIn" : "auth.invite.bodyOut")}
+          </p>
+        </div>
+        {accept.isError ? (
+          <p className="text-sm text-danger" role="alert">
+            {t("auth.invite.error")}
+          </p>
+        ) : null}
+        {status === "ready" ? (
+          <Button
+            fullWidth
+            isPending={accept.isPending}
+            onPress={() =>
+              accept.mutate({ token }, { onSuccess: () => void navigate("/", { replace: true }) })
+            }
+          >
+            {t("auth.invite.accept")}
+          </Button>
+        ) : (
+          <>
+            <Button
+              fullWidth
+              isPending={status === "loading"}
+              onPress={() => void navigate(target)}
+            >
+              {t("auth.invite.signIn")}
+              <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+            </Button>
+            <Button fullWidth variant="secondary" onPress={() => void navigate("/sign-up")}>
+              {t("auth.invite.signUp")}
+            </Button>
+          </>
+        )}
       </Card>
     </AuthFrame>
   );

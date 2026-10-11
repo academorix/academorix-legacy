@@ -21,7 +21,6 @@ import {
   type ReactNode,
 } from "react";
 
-import { rememberAcademies } from "./auth-branding";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
 import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
 
@@ -60,7 +59,14 @@ export type SignInResult =
  */
 export type ConsoleSignIn =
   | { email: string; method: "password"; password: string }
-  | { email: string; method: Exclude<SignInMethod, "password" | "social" | "magic_link"> };
+  /** Google One Tap: the ID token Google issued to this page (the server verifies it). */
+  | { email: string; method: "google_token"; idToken: string }
+  | {
+      email: string;
+      method: Exclude<SignInMethod, "password" | "social" | "magic_link">;
+      /** The email field's passkey autofill (conditional UI): no email, no error banner. */
+      autoFill?: boolean;
+    };
 
 /** How the last session of this tab ended: it expired / was revoked, or the person signed out. */
 export type SessionEnd = "expired" | "signed_out" | null;
@@ -176,8 +182,6 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         await api.signOut();
         return { ok: false, reason: "no_console", name: who.user.firstName };
       }
-      // Academy Context for this browser's next visit to a workspace URL (public fields only).
-      rememberAcademies(who.memberships);
       setEnded(null);
       await qc.cancelQueries().catch(() => undefined);
       qc.clear();
@@ -298,8 +302,14 @@ function start(input: ConsoleSignIn): Promise<SignInOutcome> {
   switch (input.method) {
     case "password":
       return identity.signInPassword({ email: input.email, password: input.password });
+    case "google_token":
+      return identity.signInSocial({
+        provider: "google",
+        callbackURL: window.location.origin,
+        idToken: input.idToken,
+      });
     case "passkey":
-      return identity.signInPasskey({ email: input.email });
+      return identity.signInPasskey({ email: input.email, autoFill: input.autoFill });
   }
 }
 
@@ -309,9 +319,15 @@ export function useConsoleSession(): ConsoleSession {
   return s;
 }
 
+/** The one query string a post-sign-in destination may carry: the invite link's token. */
+const INVITE_NEXT = /^\/invite\/accept\?token=[\w.~-]+$/;
+
 /** Only same-app dashboard paths are accepted as a post-sign-in destination. */
 export function safeNext(next: string | null | undefined): string {
-  return next && /^(\/[\w-]+)*\/?$/.test(next) && !next.startsWith("//") && next !== "/sign-in"
+  return next &&
+    (/^(\/[\w-]+)*\/?$/.test(next) || INVITE_NEXT.test(next)) &&
+    !next.startsWith("//") &&
+    next !== "/sign-in"
     ? next
     : "/";
 }

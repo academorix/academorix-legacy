@@ -113,7 +113,7 @@ export default function ForgotPasswordPage() {
                 }}
               >
                 <Label>{t("console.passwordReset.request.email")}</Label>
-                <Input autoFocus autoComplete="username email" dir="ltr" />
+                <Input autoFocus autoComplete="username" dir="ltr" />
                 <FieldError>{error}</FieldError>
               </TextField>
               <Button fullWidth isPending={request.isPending} type="submit">

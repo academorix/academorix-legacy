@@ -21,13 +21,19 @@ export interface IdentityClient {
   lookup(email: string): Promise<LookupResult>;
 
   signInPassword(input: { email: string; password: string }): Promise<SignInOutcome>;
-  /** WebAuthn; `email` is optional (discoverable credentials / autofill). */
-  signInPasskey(input?: { email?: string }): Promise<SignInOutcome>;
+  /**
+   * WebAuthn; `email` is optional (discoverable credentials). `autoFill` is the browser's
+   * conditional UI: the request stays pending until the person picks a passkey from the email
+   * field's autofill list.
+   */
+  signInPasskey(input?: { email?: string; autoFill?: boolean }): Promise<SignInOutcome>;
   /** Starts OAuth; web returns `redirect`, native completes in the auth session. */
   signInSocial(input: {
     provider: SocialProvider;
     callbackURL: string;
     errorCallbackURL?: string;
+    /** Web: the provider's ID token (Google One Tap), exchanged for a session without a redirect. */
+    idToken?: string;
   }): Promise<SignInOutcome>;
   /** Emails a single-use link (15 minutes). Resolves the same whether or not the email exists. */
   requestMagicLink(input: { email: string; callbackURL: string }): Promise<void>;

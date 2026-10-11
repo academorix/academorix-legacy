@@ -15,7 +15,12 @@ import { useMediaQuery } from "../crud/use-media-query";
 import { initialsOf } from "../labels";
 import { TitleWithHelp } from "../help/page-help";
 import { InitialsAvatar, FormSkeleton } from "../ui";
-import { SETTINGS_ITEMS, settingsItemAllowed, type SettingsItem } from "./registry";
+import {
+  SETTINGS_ITEMS,
+  settingsItemAllowed,
+  useSettingsFlags,
+  type SettingsItem,
+} from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
 import { EnumCombobox } from "../pickers";
 import { FRAMEWORK_PAGES, searchSettings } from "./framework/model";
@@ -122,8 +127,9 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
   const showTenant = tenantAccess.data?.can ?? false;
   const role = me?.consoleRole ?? null;
   // Items of a module switched off here, or owner-only ones for other roles, aren't listed.
+  const flagOn = useSettingsFlags();
   const visible = SETTINGS_ITEMS.filter(
-    (i) => pathEnabled(`/settings/${i.id}`) && settingsItemAllowed(i, role),
+    (i) => pathEnabled(`/settings/${i.id}`) && settingsItemAllowed(i, role) && flagOn(i),
   );
   const tenantItems = visible.filter((i) => i.level === "tenant" && matches(i, q, label));
   const scopeItems = visible.filter((i) => i.level === "scope" && matches(i, q, label));

@@ -1,6 +1,6 @@
 import { useTrack } from "@academorix/analytics/react";
 import { isApiError, type TenantThemeInputWire } from "@academorix/api";
-import { useSaveTenantTheme, useTenantTheme } from "@academorix/api/react";
+import { useFlag, useSaveTenantTheme, useTenantTheme } from "@academorix/api/react";
 import {
   EMPTY_TENANT_THEME,
   missingScripts,
@@ -53,11 +53,10 @@ import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsPage } from "./k
  * contrast findings beside the control that caused them, an idempotent save, server refusals
  * mapped back to their control, and "Reset to Academorix defaults" behind a confirmation.
  *
- * Branding is on every plan (owner, 2026-10-04). INTEGRATION(042): read `useFlag("branding")`
- * here so the page can be gated per plan later (`BRANDING_ENABLED` stands in for it).
+ * Branding is on every plan (owner, 2026-10-04); the plan capability `academyBranding`
+ * (spec 042, `useFlag`) can gate it per plan later — off, the page renders nothing.
  * INTEGRATION(049): this is the Custom Page of the settings key `branding.theme`.
  */
-const BRANDING_ENABLED = true;
 
 const toWire = (t: TenantThemeInput): TenantThemeInputWire => ({
   logo: { ...t.logo },
@@ -91,7 +90,8 @@ function controlOf(
 export function BrandingSettingsPage() {
   const { t } = useI18n();
   const view = useTenantTheme();
-  if (!BRANDING_ENABLED) return null;
+  const enabled = useFlag("academyBranding");
+  if (!enabled) return null;
   return (
     <SettingsPage
       description={t("theming.branding.description")}

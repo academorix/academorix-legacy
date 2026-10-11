@@ -222,6 +222,7 @@ const ResetPassword = named(() => import("@/routes/reset-password"), "default");
 const authStatus = () => import("@/routes/auth-status");
 const SessionExpired = named(authStatus, "SessionExpiredPage");
 const SignedOut = named(authStatus, "SignedOutPage");
+const InviteAccept = named(authStatus, "InviteAcceptPage");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
@@ -455,6 +456,8 @@ export const routes: RouteObject[] = [
         element: fullPage("mobile.safety.stage.ended", <SessionExpired />),
       },
       { path: "signed-out", element: fullPage("mobile.me.signedOut", <SignedOut />) },
+      // A staff invite link (public landing; accepting needs the session).
+      { path: "invite/accept", element: fullPage("auth.invite.docTitle", <InviteAccept />) },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
       {
         element: <OnboardingGate />,

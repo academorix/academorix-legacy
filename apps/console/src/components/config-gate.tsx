@@ -50,6 +50,7 @@ const AUTH_PATHS = new Set([
   "/reset-password",
   "/session-expired",
   "/signed-out",
+  "/invite/accept",
 ]);
 
 const subscribeOnline = (onChange: () => void) => {
@@ -73,7 +74,7 @@ const subscribeVisibility = (onChange: (foreground: boolean) => void) => {
 };
 
 /** The invite token on `/invite/accept?token=…` — a branding hint only. */
-function inviteHint(): string | null {
+export function inviteHint(): string | null {
   if (typeof window === "undefined" || window.location.pathname !== "/invite/accept") return null;
   return new URLSearchParams(window.location.search).get("token");
 }

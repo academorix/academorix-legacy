@@ -66,6 +66,8 @@ export interface BetterAuthClientLike {
       callbackURL: string;
       errorCallbackURL?: string;
       disableRedirect?: boolean;
+      /** A provider-issued ID token (Google One Tap): signs in without a redirect. */
+      idToken?: { token: string };
     }): Result<Loose>;
     magicLink(input: { email: string; callbackURL: string }): Result<Loose>;
   };
@@ -210,12 +212,19 @@ export function fromBetterAuthClient(
     signInPassword: async ({ email, password }) =>
       outcome(await unwrap(ba.signIn.email({ email: normalizeEmail(email), password }))),
 
-    signInPasskey: async () => outcome(await unwrap(ba.signIn.passkey())),
+    signInPasskey: async (input) =>
+      outcome(await unwrap(ba.signIn.passkey(input?.autoFill ? { autoFill: true } : undefined))),
 
-    signInSocial: async ({ provider, callbackURL, errorCallbackURL }) =>
+    signInSocial: async ({ provider, callbackURL, errorCallbackURL, idToken }) =>
       outcome(
         await unwrap(
-          ba.signIn.social({ provider, callbackURL, errorCallbackURL, disableRedirect: true }),
+          ba.signIn.social({
+            provider,
+            callbackURL,
+            errorCallbackURL,
+            disableRedirect: true,
+            ...(idToken ? { idToken: { token: idToken } } : {}),
+          }),
         ),
       ),
 

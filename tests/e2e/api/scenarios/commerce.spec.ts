@@ -89,7 +89,12 @@ interface Actor {
 function actor(c: ApiClient, label: string): Actor {
   const call = async (m: Method, p: string, o?: CallOptions): Promise<ApiResponse> => {
     const r = await c.call(m, p, o);
-    if (r.status >= 500) flag(r, label, `server error ${r.status} on ${m} ${p}`, "5xx", o);
+    // A webhook without its signing secret answers 503 "webhook not configured" on purpose (Stripe
+    // retries until a human sets the secret); that is the documented not-configured state, not a crash.
+    const notConfigured =
+      r.status === 503 && p.startsWith("/webhooks/") && r.text.includes("webhook not configured");
+    if (r.status >= 500 && !notConfigured)
+      flag(r, label, `server error ${r.status} on ${m} ${p}`, "5xx", o);
     return r;
   };
   return {
@@ -939,6 +944,15 @@ test.describe("commerce: orders and catalogue", () => {
   });
 });
 
+/**
+ * A quote is the order form's live preview: a promo code that can't apply is reported in `promo`
+ * (applied false, with the reason) and the quote still prices, so the form can show both.
+ */
+const promoRefused = (r: ApiResponse): boolean =>
+  r.status === 200 &&
+  R(R(r.json).promo).applied === false &&
+  str(R(R(r.json).promo).message) !== "";
+
 // ===== refunds ===================================================================================
 test.describe("commerce: refunds", () => {
   test("staff refund: below threshold is processed, above needs a second person, four eyes, caps", async ({
@@ -948,7 +962,9 @@ test.describe("commerce: refunds", () => {
   }) => {
     const c = await context(await cast(as), ids, cleanup);
     const { owner, finance, frontDesk, coach, guardian, athlete } = c.P;
-    const o = await paidKitOrder(c, { priceMinor: c.threshold + 30_000 });
+    // Big enough that "the rest" (after the small and the over-threshold refund) is itself over the
+    // threshold, so it waits for a decision the reject step can make.
+    const o = await paidKitOrder(c, { priceMinor: 2 * c.threshold + 30_000 });
     const refundsOf = async () =>
       arr(R((await owner.get("/commerce/admin/refunds")).json).refunds).filter(
         (r) => r.orderId === o.id,
@@ -1352,7 +1368,8 @@ test.describe("commerce: wallets", () => {
       ok(await adjust(finance, c.payerId, -2_000), finance, "debit -2000");
       await expect.poll(() => walletOf(guardian)).toBe(w0 + 3_000);
       const below = await adjust(finance, c.payerId, -(w0 + 3_000 + 1), "manual_adjustment");
-      check(below.status === 412, below, finance, "a debit cannot take the wallet below zero");
+      // The wallet rules answer invalid_argument (services/commerce/commerce.test.ts pins it).
+      check(below.status === 400, below, finance, "a debit cannot take the wallet below zero");
       expect.soft(await walletOf(guardian), "refused debit moves nothing").toBe(w0 + 3_000);
     });
 
@@ -1568,7 +1585,7 @@ test.describe("commerce: discounts", () => {
       kind: "percent",
       value: 10,
       currency: null,
-      appliesTo: [],
+      appliesTo: ["membership", "session_pack", "camp", "event", "kit"],
       validFrom: null,
       validUntil: null,
       maxRedemptions: null,
@@ -1618,12 +1635,7 @@ test.describe("commerce: discounts", () => {
         .soft(Math.abs(disc - Math.round(plain * 0.1)), "10% of the subtotal")
         .toBeLessThanOrEqual(1);
       const bad = await quote("NOSUCHCODE");
-      check(
-        bad.status >= 400 && bad.status < 500,
-        bad,
-        owner,
-        "unknown promo code is a client error",
-      );
+      check(promoRefused(bad), bad, owner, "unknown promo code is not applied, with a reason");
     });
 
     await test.step("edit, minimum subtotal, deactivate, reactivate", async () => {
@@ -1643,12 +1655,7 @@ test.describe("commerce: discounts", () => {
         "set minimum subtotal",
       );
       const tooSmall = await quote(code);
-      check(
-        tooSmall.status >= 400 && tooSmall.status < 500,
-        tooSmall,
-        owner,
-        "code below the minimum subtotal is refused",
-      );
+      check(promoRefused(tooSmall), tooSmall, owner, "code below the minimum subtotal is refused");
       ok(
         await finance.post("/commerce/admin/discounts", body({ id, minSubtotalMinor: 0 })),
         finance,
@@ -1663,7 +1670,7 @@ test.describe("commerce: discounts", () => {
         )
         .toBe(false);
       const off = await quote(code);
-      check(off.status >= 400 && off.status < 500, off, owner, "inactive code is refused");
+      check(promoRefused(off), off, owner, "inactive code is refused");
       bulkOk(await setActive([id], true), finance, id, "reactivate");
       check((await quote(code)).status === 200, off, owner, "reactivated code applies");
       bulkFailed(await setActive([ghost("dsc")], true), finance, ghost("dsc"), "unknown discount");
@@ -1677,7 +1684,8 @@ test.describe("commerce: discounts", () => {
         );
       for (const [name, b] of [
         ["percent 0", { value: 0 }],
-        ["percent over 100", { value: 101 }],
+        // Percent values are basis points (10 000 = 100%).
+        ["percent over 100", { value: 10_001 }],
         ["negative value", { value: -5 }],
         ["fractional value", { value: 10.5 }],
         ["fixed without currency", { kind: "fixed", value: 500, currency: null }],
@@ -2670,7 +2678,7 @@ test.describe("commerce: role matrix", () => {
           kind: "percent",
           value: 5,
           currency: null,
-          appliesTo: [],
+          appliesTo: ["membership", "session_pack", "camp", "event", "kit"],
           validFrom: null,
           validUntil: null,
           maxRedemptions: null,
@@ -2994,7 +3002,7 @@ test.describe("commerce: tenant isolation (tenant B = the seeded owner acting in
         kind: "percent",
         value: 5,
         currency: null,
-        appliesTo: [],
+        appliesTo: ["membership", "session_pack", "camp", "event", "kit"],
         validFrom: null,
         validUntil: null,
         maxRedemptions: null,
@@ -3156,10 +3164,14 @@ test.describe("commerce: tenant isolation (tenant B = the seeded owner acting in
         returnId,
         "B advances A's return",
       );
+      // A valid assignee in B, so the only thing wrong is that the case is A's.
+      const bAssignee = str(
+        arr(R((await B.get("/commerce/admin/assignees")).json).assignees)[0]?.userId,
+      );
       bulkFailed(
         await B.post("/commerce/admin/cases/assign", {
           caseIds: [caseId],
-          assigneeUserId: c.payerId,
+          assigneeUserId: bAssignee || c.payerId,
         }),
         B,
         caseId,
@@ -3184,7 +3196,7 @@ test.describe("commerce: tenant isolation (tenant B = the seeded owner acting in
         kind: "percent",
         value: 99,
         currency: null,
-        appliesTo: [],
+        appliesTo: ["membership", "session_pack", "camp", "event", "kit"],
         validFrom: null,
         validUntil: null,
         maxRedemptions: null,
@@ -3255,7 +3267,7 @@ test.describe("commerce: tenant isolation (tenant B = the seeded owner acting in
       kind: "percent",
       value: 7,
       currency: null,
-      appliesTo: [],
+      appliesTo: ["membership", "session_pack", "camp", "event", "kit"],
       validFrom: null,
       validUntil: null,
       maxRedemptions: null,

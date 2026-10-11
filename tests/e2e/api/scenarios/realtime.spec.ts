@@ -344,33 +344,58 @@ test.describe("live /live/changes", () => {
 
   test("a write that does not commit announces nothing", async ({ as }) => {
     const owner = await as("owner");
-    const athlete = arr(asRecord((await owner.get("/people/athletes")).json).items)[0];
-    test.skip(!athlete, "no seeded athlete");
+    // A fresh athlete of its own: seeded athletes are written by tests running alongside.
+    const tag = Array.from({ length: 6 }, () => "abcdefghij"[Math.floor(Math.random() * 10)]).join(
+      "",
+    );
+    const made = await owner.post("/people/athletes", {
+      athlete: {
+        firstName: `Rt${tag}`,
+        lastName: `Live${tag}`,
+        dateOfBirth: `${new Date().getUTCFullYear() - 10}-06-15`,
+        gender: "male",
+      },
+      guardians: [
+        {
+          firstName: `Gia${tag}`,
+          lastName: `Live${tag}`,
+          email: `e2e-rt-${tag}-${Date.now()}@e2e.invalid`,
+          relationship: "mother",
+          isPrimary: true,
+        },
+      ],
+      documents: [],
+      enrollment: null,
+      membership: null,
+    });
+    const athleteId = str(asRecord(asRecord(made.json).athlete).id);
+    test.skip(!athleteId, "could not create an athlete");
+    const mine = (f: Frame) => f.t === "change" && f.id === athleteId;
     const sock = await connectAs(PERSONAS.owner, "/live/changes");
     try {
       await waitFor(sock, (f) => f.t === "hello", "hello");
-      const before = sock.of("change").length;
-      const bad = await owner.patch(`/people/athletes/${str(asRecord(athlete!.athlete).id)}`, {
+      const bad = await owner.patch(`/people/athletes/${athleteId}`, {
         patch: { firstName: "" },
       });
       must(bad, "owner", bad.status >= 400 && bad.status < 500, "an invalid patch is a 4xx");
       // A good write is the barrier: once its notice arrives, an earlier refused write would have too.
       ok(
-        await owner.patch(`/people/athletes/${str(asRecord(athlete!.athlete).id)}`, { patch: {} }),
+        await owner.patch(`/people/athletes/${athleteId}`, { patch: {} }),
         "owner",
         "a valid patch",
       );
-      await waitFor(sock, (f) => f.t === "change", "the valid write is announced");
+      await waitFor(sock, mine, "the valid write is announced");
       mustStream(
         "/live/changes",
         "owner",
-        sock.of("change").length === before + 1,
+        sock.frames.filter(mine).length === 1,
         "only the committed write produced a notice",
         "wrong-status",
         sock.frames,
       );
     } finally {
       sock.close();
+      await owner.post("/people/archive/athletes", { ids: [athleteId], reason: "e2e cleanup" });
     }
   });
 });

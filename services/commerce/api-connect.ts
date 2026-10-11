@@ -1,3 +1,4 @@
+import { isSignupCountry } from "@academorix/domain";
 import { fromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
@@ -179,8 +180,10 @@ export const startConnectOnboarding = api(
       staff(a, "finance.manage");
       const returnUrl = checkUrl(req.returnUrl, "returnUrl");
       const refreshUrl = checkUrl(req.refreshUrl, "refreshUrl");
-      if (req.country && !/^[A-Z]{2}$/.test(req.country))
-        throw APIError.invalidArgument("country is an ISO 3166 alpha-2 code");
+      if (req.country && !isSignupCountry(req.country))
+        throw APIError.invalidArgument(
+          "country is where the academy operates: AE, SA, BH, KW, OM or QA",
+        );
       let country = req.country ?? null;
       if (!country) {
         const root = a.grantedPaths[0]?.split(".")[0];

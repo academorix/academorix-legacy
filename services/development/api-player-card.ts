@@ -283,6 +283,15 @@ interface SetCardPhotoRequest {
 }
 
 /**
+ * A child's photo stays on the device or in our private storage: a device URI (`file:`,
+ * `content:`, `ph:`, `blob:`) or a storage key with no scheme. Never a web or data URL.
+ */
+const isStoredRef = (v: string): boolean => {
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(v)?.[1]?.toLowerCase();
+  return scheme === undefined || ["file", "content", "ph", "blob"].includes(scheme);
+};
+
+/**
  * The picked photo and, when the device could lift the subject, its cut-out; `null` for both
  * removes the photo. The athlete's coaches or guardians, only while photo consent is granted.
  */
@@ -300,7 +309,7 @@ export const setCardPhoto = api(
         ["photoUri", req.photoUri],
         ["cutoutUri", req.cutoutUri],
       ] as const)
-        if (v !== null && (v.length === 0 || v.length > MAX_URI || v.startsWith("data:")))
+        if (v !== null && (v.length === 0 || v.length > MAX_URI || !isStoredRef(v)))
           throw APIError.invalidArgument(`${field} must be a stored file reference`);
       if (req.photoUri === null && req.cutoutUri !== null)
         throw APIError.invalidArgument("A cut-out needs its photo");

@@ -100,7 +100,7 @@ export async function resolveRecipients(
       userId: x.userId,
       persona: x.persona === "adult_athlete" ? ("adult_athlete" as const) : ("guardian" as const),
       firstName: x.firstName,
-      locale: (x.language === "ar" ? "ar" : "en") as MarketingLocale,
+      locale: (x.language === "ar" || x.language === "ru" ? x.language : "en") as MarketingLocale,
       teamName: x.teamName,
       blocker: x.marketingBlocker,
       hasPhone: x.hasPhone,
@@ -190,7 +190,8 @@ export function describeFilters(f: AudienceFilters, names: Names): string {
     ...f.sportKeys.map((k) => sport(k).name),
   ];
   parts.push(where.length ? where.join(", ") : "whole academy");
-  if (f.languages.length === 1) parts.push(f.languages[0] === "ar" ? "Arabic" : "English");
+  if (f.languages.length === 1)
+    parts.push({ ar: "Arabic", ru: "Russian", en: "English" }[f.languages[0]!] ?? "English");
   if (f.consentChannels.length) parts.push(`opted in to ${f.consentChannels.join(", ")}`);
   return parts.join(" · ");
 }

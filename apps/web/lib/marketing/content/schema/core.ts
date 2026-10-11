@@ -242,8 +242,22 @@ export interface DemoBookingSection extends SectionBase {
   expect: string[];
 }
 
+/**
+ * `appBeta` — the mobile apps on `/download`: the store buttons, and the beta sign-up form
+ * (TestFlight / Google Play testing) posted to `/api/forms/beta`. Form copy is
+ * `siteSettings.forms.beta`.
+ */
+export interface AppBetaSection extends SectionBase {
+  _type: "appBeta";
+  title: string;
+  body: string;
+  /** Points shown beside the form. */
+  points: string[];
+}
+
 export type CoreSection =
   | HeroSection
+  | AppBetaSection
   | AnchorNavSection
   | DemoBookingSection
   | FactsSection

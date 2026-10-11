@@ -49,6 +49,22 @@ export const useSetStaffPhoto = () => {
   });
 };
 
+export const useUpdateStaff = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: WithKey<Omit<Parameters<StaffApi["updateStaff"]>[0], "idempotencyKey">>,
+    ): ReturnType<StaffApi["updateStaff"]> =>
+      api.updateStaff({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin"] }),
+        qc.invalidateQueries({ queryKey: ["team"] }),
+      ]),
+  });
+};
+
 export const useCreateStaffInvite = () => {
   const api = useApi();
   const qc = useQueryClient();

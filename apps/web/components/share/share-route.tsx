@@ -126,7 +126,7 @@ export function shareRoute(locale: Locale = DEFAULT_LOCALE) {
 
             <div className="flex flex-col gap-4">
               <h2 className="type-title">{labels.getTheApp}</h2>
-              <StoreBadges labels={settings.labels.store} />
+              <StoreBadges labels={settings.labels.store} locale={locale} />
               <p>
                 <CtaLink href={home} variant="secondary" track="share-learn-more">
                   {labels.learnMore}

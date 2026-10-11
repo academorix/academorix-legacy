@@ -301,6 +301,21 @@ export const siteSettings = defineType({
           }),
           group("errors", "Errors", strings(["role", "assistants", "consent"])),
         ]),
+        group("beta", "Mobile beta", [
+          str("role", { required: true }),
+          options("roles", "Roles", "Any ids; the form sends the chosen one."),
+          str("platforms", { required: true }),
+          options(
+            "platformOptions",
+            "Platforms",
+            "Ids: ios, android (the endpoint accepts only these).",
+          ),
+          ...strings(["consent", "submit", "successTitle", "successBody"], {
+            successTitle: "{name}",
+            successBody: "{email}, {picked}",
+          }),
+          group("errors", "Errors", strings(["role", "platforms", "consent"])),
+        ]),
         group("dpa", "DPA request", [
           ...strings(
             [
@@ -364,6 +379,8 @@ export const siteSettings = defineType({
             "playLine",
             "googlePlay",
             "playLabel",
+            "appStoreBetaLabel",
+            "playBetaLabel",
           ]),
         ),
         group(

@@ -28,6 +28,8 @@ const profile: AcademyProfileFull = {
   brandColor: "#0E7C66",
   defaultLocale: "ar",
   reportingCurrency: "AED",
+  theme: null,
+  timezone: "Asia/Dubai",
 };
 const plan: PlanAnswer = {
   plan: "pro",
@@ -162,6 +164,40 @@ describe("member payload shape", () => {
     });
     expect(m.locale).toMatchObject({ status: "ok", default: "ar", supported: ["en", "ar", "ru"] });
     expect(m.onboarding).toMatchObject({ status: "unavailable", reason: "not_provided" });
+  });
+
+  it("carries the academy's zone, currency, theme and the member's appearance (S.32, S.48)", async () => {
+    const theme = {
+      logo: { light: "fil_abcdef12", dark: null },
+      primary: null,
+      accent: null,
+      radius: "md",
+      fontId: null,
+      defaultMode: "dark",
+      allowUserMode: true,
+    };
+    const appearance = { mode: "light", preset: "academy", textSize: "md", updatedAt: "x" };
+    const m = await composeMember(
+      { tenantID, userID },
+      {
+        ...sources(),
+        academyProfile: async () => ({ ...profile, theme }),
+        appearance: async () => appearance,
+      },
+    );
+    expect(m.academy).toMatchObject({ timezone: "Asia/Dubai", currency: "AED", theme });
+    // The theme's logo wins over the legacy column (the logo URL path fix).
+    expect(m.academy?.branding?.logo).toEqual({ light: "fil_abcdef12", dark: null });
+    expect(m.appearance).toEqual(appearance);
+  });
+
+  it("an identity failure leaves appearance null, the academy sections untouched", async () => {
+    const m = await composeMember(
+      { tenantID, userID },
+      { ...sources(), appearance: () => Promise.reject(new Error("down")) },
+    );
+    expect(m.appearance).toBeNull();
+    expect(m.academy?.status).toBe("ok");
   });
 
   it("no active academy: user-level parts and academy: null (2.3)", async () => {

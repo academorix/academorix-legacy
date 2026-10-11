@@ -44,6 +44,8 @@ const PURPOSES = [
   "commerce_attachment",
   "expense_receipt",
   "finance_document",
+  // the academy's logo (spec 043): tenancy attaches it to the tenant when the theme is saved.
+  "brand_logo",
   // activity (spec 056 §14): a comment's attachment, read by the academy workspace.
   "activity_attachment",
   "staff_document",
@@ -224,6 +226,8 @@ export const downloadUrl = api(
           // across the academy — rosters, the family app's coach card, the front desk — so any
           // member of the tenant may read it (`withTenant` above already bounds the tenant).
           (f.purpose === "profile_photo" && f.ownerId !== null) ||
+          // The academy logo, once the saved theme attached it, brands every member's shell.
+          (f.purpose === "brand_logo" && f.ownerId !== null) ||
           // Safety staff read credential scans and incident / clearance attachments (special
           // category: the safety service grants no wider reader).
           ((f.purpose === "staff_credential" || f.purpose === "incident_attachment") &&

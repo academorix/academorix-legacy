@@ -11,14 +11,16 @@
 export interface FormatOptions {
   dateFormat: "locale" | "dmy" | "mdy" | "ymd";
   timeFormat: "locale" | "h12" | "h24";
-  /** "academy" (today: the device's zone) or an IANA zone. */
+  /** "academy" (the academy's own zone, `setAcademyZone`) or an IANA zone. */
   timezone: string;
 }
 
 let options: FormatOptions = { dateFormat: "locale", timeFormat: "locale", timezone: "academy" };
-// INTEGRATION(051): "academy" should resolve to the academy region's zone once the tenancy
-// context exposes it; until then it is the device's zone (the console's behaviour so far).
-const zoneOf = (o: FormatOptions) => (o.timezone === "academy" ? undefined : o.timezone);
+// The academy's zone from the Member Config (its first region's); null until it is known, and
+// then "academy" falls back to the device's zone.
+let academyZone: string | null = null;
+const zoneOf = (o: FormatOptions) =>
+  o.timezone === "academy" ? (academyZone ?? undefined) : o.timezone;
 
 // The UI's format locale (language + region + digits), set by `ConsoleI18n`.
 let locale = "en";
@@ -59,6 +61,13 @@ function build(o: FormatOptions) {
 }
 
 let fmt = build(options);
+
+/** Called by `MemberConfigSync` with the academy's zone (null = not known: the device's). */
+export function setAcademyZone(zone: string | null): void {
+  if (zone === academyZone) return;
+  academyZone = zone;
+  fmt = build(options);
+}
 
 /** Called by `ConsoleI18n` when the language or digits choice changes. */
 export function setFormatLocale(next: string): void {

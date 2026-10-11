@@ -1,4 +1,4 @@
-import { useMyAppearance, useSaveMyAppearance, useTenantTheme } from "@academorix/api/react";
+import { useLoadedMemberConfig, useSaveMyAppearance } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import {
   readAppearance,
@@ -40,7 +40,7 @@ import {
  * shift (opacity only). Signed in, it syncs the academy theme and the member's appearance
  * from the server and saves appearance changes back (idempotent PATCH).
  *
- * INTEGRATION(042): the two reads become `useMyConfig()` selectors.
+ * Both server inputs are read from the Member Config (`useLoadedMemberConfig`, spec 042).
  */
 
 interface AppTheme {
@@ -88,28 +88,42 @@ export function ThemeRuntime({ signedIn, children }: { signedIn: boolean; childr
       );
   }, [output, reduce, opacity]);
 
-  // Server sync (signed in only).
-  const tenant = useTenantTheme(signedIn);
-  const mine = useMyAppearance(signedIn);
-  const { mutate } = useSaveMyAppearance();
-  const synced = useRef(false);
+  // Server sync (signed in only): both inputs arrive in the Member Config (spec 042).
+  const member = useLoadedMemberConfig();
+  const academy = signedIn && member?.academy?.status === "ok" ? member.academy : null;
+  const { mutate, isPending } = useSaveMyAppearance();
+  // The last server save applied (a cached payload, then the fresh one: only a newer one wins).
+  const applied = useRef<string | null>(null);
+  // While a local change is saving, a refetch can still carry the previous save: ignore it.
+  // Declared before the appearance effect so it is current when that one runs.
+  const saving = useRef(false);
+  useEffect(() => {
+    saving.current = isPending;
+  }, [isPending]);
+
+  // Signed out: the next member's saved appearance must not be compared with this one's.
+  useEffect(() => {
+    if (!signedIn) applied.current = null;
+  }, [signedIn]);
 
   useEffect(() => {
-    if (!tenant.data) return;
-    const input = readTenantTheme(tenant.data.theme);
+    if (!academy) return;
+    const input = readTenantTheme(academy.theme);
     setTenantInput(input);
-    writeStoredTenantTheme(secureKV, tenant.data.tenantId, input);
-  }, [tenant.data]);
+    writeStoredTenantTheme(secureKV, academy.id, input);
+  }, [academy]);
 
+  const saved = signedIn ? (member?.appearance ?? null) : null;
   useEffect(() => {
-    if (!mine.isSuccess || synced.current) return;
-    synced.current = true;
-    const server = readAppearance(mine.data.appearance);
+    if (saving.current) return;
+    if (!saved || (applied.current !== null && saved.updatedAt <= applied.current)) return;
+    applied.current = saved.updatedAt;
+    const server = readAppearance(saved);
     if (!server) return;
     setAppearanceState(server);
     setExplicit(true);
     storeAppearance(server);
-  }, [mine.isSuccess, mine.data]);
+  }, [saved]);
 
   const setAppearance = useCallback(
     (patch: Partial<AppearancePreference>) => {

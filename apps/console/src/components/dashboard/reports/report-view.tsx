@@ -12,6 +12,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip, runWithToast } from "../crud";
@@ -56,6 +57,7 @@ export function ReportView() {
   const def = key ? reportDefinition(key) : null;
   const allowed = !!def && can.view && (!def.financeSensitive || can.finance);
   const catalog = useReportCatalog(can.view);
+  const academy = useAcademyDefaults();
   const q = useReport({ key: key ?? "attendance", filters, groupBy: groupBy as never }, allowed);
 
   if (!def)
@@ -80,7 +82,7 @@ export function ReportView() {
     );
 
   const r = q.data;
-  const currency = catalog.data?.currency ?? "AED";
+  const currency = catalog.data?.currency ?? academy.currency;
   return (
     <PageShell
       actions={

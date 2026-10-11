@@ -3,6 +3,7 @@ import { cn } from "@heroui/styles";
 import Link from "next/link";
 
 import type {
+  AppBetaSection,
   AnchorNavSection,
   AppShowcaseSection,
   AudienceGridSection,
@@ -24,6 +25,7 @@ import type {
   TestimonialsSection,
 } from "@/lib/marketing/content";
 
+import { BetaForm } from "../ai/waitlist-form";
 import { Badge } from "../badge";
 import { CtaLink } from "../cta-link";
 import { DemoForm } from "../demo-form";
@@ -666,7 +668,7 @@ function AppShowcase({ section, site }: SectionProps<AppShowcaseSection>) {
   const { common, store } = site.settings.labels;
   return (
     <SectionShell
-      headerAside={<StoreBadges labels={store} />}
+      headerAside={<StoreBadges labels={store} locale={site.locale} />}
       section={{ ...section, tone: section.tone ?? "night" }}
     >
       <PhoneCarousel
@@ -753,7 +755,40 @@ function DemoBooking({ section, site }: SectionProps<DemoBookingSection>) {
   );
 }
 
+/** `/download`: the store buttons, then the beta sign-up (TestFlight / Google Play testing). */
+function AppBeta({ section, site }: SectionProps<AppBetaSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <section
+      aria-labelledby={`${id}-heading`}
+      className="px-4 py-14 sm:px-6 md:py-20 lg:px-10"
+      id={id}
+    >
+      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.35fr]">
+        <div className="flex flex-col gap-6">
+          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+          <Display id={`${id}-heading`}>
+            <MarkedTitle mark={section.titleMark} title={section.title} />
+          </Display>
+          <p className="type-body-lg text-muted">{section.body}</p>
+          <ul className="flex flex-col gap-3">
+            {section.points.map((p) => (
+              <li key={p} className="flex gap-3">
+                <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-mark" />
+                <span className="type-body">{p}</span>
+              </li>
+            ))}
+          </ul>
+          <StoreBadges listedOnly labels={site.settings.labels.store} locale={site.locale} />
+        </div>
+        <BetaForm copy={site.settings.forms} />
+      </div>
+    </section>
+  );
+}
+
 export const CORE_SECTIONS: SectionRenderers<CoreSection> = {
+  appBeta: AppBeta,
   hero: Hero,
   anchorNav: AnchorNav,
   demoBooking: DemoBooking,

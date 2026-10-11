@@ -260,6 +260,8 @@ export const ID_PREFIX = {
   apiKey: "apk",
   /** Tenancy: a custom domain an academy points at its site / console. */
   customDomain: "cdo",
+  /** Marketing: a signup or payment attributed to a campaign send. */
+  marketingConversion: "mcv",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

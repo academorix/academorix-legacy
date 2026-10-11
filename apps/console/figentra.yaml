@@ -20,7 +20,7 @@ capabilities:
     hosts:
       production: [console.academorix.com]
       staging: [staging.console.academorix.com]
-  cap-a11y-strict: {} # `true` crashes `figentra plan` on platform f5e114c (open issue); {} takes the same defaults
+  cap-a11y-strict: true
 
 runtime: { language: typescript, versions: { node: "24" }, package_manager: pnpm }
 

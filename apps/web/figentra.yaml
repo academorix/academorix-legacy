@@ -14,7 +14,7 @@ kind: kind-web-nextjs
 
 capabilities:
   cap-observability: { sentry_project: academorix-web }
-  cap-seo: { sitemap: sitemap.xml, robots: robots.txt } # explicit: `true` plans `undefined` on platform f5e114c; app/sitemap.ts + app/robots.ts
+  cap-seo: true # app/sitemap.ts + app/robots.ts
   cap-custom-domains:
     hosts:
       production: [academorix.com, www.academorix.com]

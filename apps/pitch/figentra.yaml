@@ -14,7 +14,7 @@ kind: kind-docs-site
 runtime: { language: typescript, versions: { node: "24" }, package_manager: pnpm }
 checks:
   standard: [format, lint, typecheck, build, links, spelling]
-build: { strategy: build-static, script: build, out_dir: public }
+build: { strategy: build-static, out_dir: public }
 deploy:
   target: deploy-cloudflare-workers
   cloudflare: { config: wrangler.jsonc }

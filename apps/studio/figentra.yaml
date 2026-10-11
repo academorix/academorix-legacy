@@ -15,7 +15,7 @@ runtime: { language: typescript, versions: { node: "24" }, package_manager: pnpm
 checks:
   # typegen-drift is omitted: sanity.cli.ts writes the types into apps/web, not beside the studio.
   standard: [format, lint, typecheck, schema, build]
-build: { strategy: build-static, script: build, out_dir: dist } # explicit: omitted keys plan as `undefined` on platform f5e114c
+build: { strategy: build-static }
 deploy:
   target: deploy-sanity
   sanity: { project_id: 8h1qe8ww, dataset: production, studio_host: academorix, deploy_schema: true }

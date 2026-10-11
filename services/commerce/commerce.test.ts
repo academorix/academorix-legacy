@@ -641,17 +641,25 @@ describe("wallet adjustments, orders, cards, discounts and settings (fixture par
       q.subtotal.amountMinor - q.discount.amountMinor + q.tax.amountMinor,
     );
     expect(q.issuer?.regime.rateBps).toBe(500);
+    await expect(
+      commerce.quoteOrder(
+        {
+          payerUserId: W.family.userID,
+          scopeId: W.dubai.id,
+          lines: [{ productId: shirt.id, quantity: 0 }],
+        },
+        { authData: W.owner },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
     const bad = await commerce.quoteOrder(
       {
         payerUserId: W.family.userID,
         scopeId: W.dubai.id,
-        lines: [{ productId: shirt.id, quantity: 0 }],
+        lines: [{ productId: shirt.id, quantity: 1 }],
       },
       { authData: W.owner },
     );
-    expect(bad.problems.map((p) => p.field)).toEqual(
-      expect.arrayContaining(["lines.0.quantity", "lines.0.variant"]),
-    );
+    expect(bad.problems.map((p) => p.field)).toEqual(["lines.0.variant"]);
 
     const o = await order([{ productId: kit, quantity: 1 }]);
     const r = await commerce.transitionOrders(

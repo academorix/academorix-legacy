@@ -1,8 +1,9 @@
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { attendance } from "~encore/clients";
+import { attendance, people } from "~encore/clients";
 
 import { idem } from "../lib/testing";
+import { letters } from "../people/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../scheduling/test-world";
 import { MarkRow, RegisterRow } from "./entities";
 import { getOrm } from "./orm";
@@ -80,6 +81,41 @@ describe("attendance isolation", () => {
         { authData: B.owner },
       ),
     ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("get: B reading A's athlete rate is not_found; A still reads it", async () => {
+    const made = await people.createAthlete(
+      {
+        idempotencyKey: idem(),
+        athlete: {
+          firstName: "Tariq",
+          lastName: `Nasser${letters()}`,
+          dateOfBirth: "2017-03-02",
+          gender: "male",
+        },
+        guardians: [
+          {
+            firstName: "Mona",
+            lastName: "Nasser",
+            email: `mona.${letters()}@example.com`,
+            phone: "+971 50 111 2222",
+            relationship: "mother",
+            consents: { photo: true, medical: true },
+            communication: { channels: ["email"], language: "en" },
+          },
+        ],
+        documents: [],
+        enrollment: null,
+        membership: null,
+      },
+      { authData: A.owner },
+    );
+    const real = made.athlete.id;
+    await expect(
+      attendance.athleteAttendance({ athleteId: real }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const mine = await attendance.athleteAttendance({ athleteId: real }, { authData: A.owner });
+    expect(mine.athleteId).toBe(real);
   });
 
   it("lock: B locking A's register is not_found", async () => {

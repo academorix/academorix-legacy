@@ -1,15 +1,14 @@
-import { isApiError, isNotAvailable } from "@academorix/api";
-import { ArrowRotateLeft, TriangleExclamation, Tray } from "@gravity-ui/icons";
-import { Button, Card, Skeleton } from "@heroui/react";
+import { Card, Skeleton } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import { EmptyState } from "@/components/platform/empty-state";
+import { ErrorState } from "@/components/platform/error-state";
 import { useT } from "@/lib/i18n";
 
 import { TitleWithHelp } from "./help/page-help";
 import type { PageHelpId } from "./help/registry";
-import { isHttpError } from "./refine/http-error";
-import { SpotIllustration, type SpotName } from "./spot-illustration";
+import type { SpotName } from "./spot-illustration";
 
 /** Page title row: upright-italic title (≤ 28px in operator surfaces), description, actions. */
 export function PageHeader({
@@ -178,58 +177,21 @@ export function EmptyNote({
   title,
   children,
   illustration,
+  action,
 }: {
   title: string;
   children?: ReactNode;
-  /** A brand spot illustration in place of the tray icon (schedule, attendance, payments…). */
+  /** A brand spot illustration in place of the pictogram (schedule, attendance, payments…). */
   illustration?: SpotName;
+  /** The primary action that fills this list (an Add button, a link to the place it is made). */
+  action?: ReactNode;
 }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
-      {illustration ? (
-        <SpotIllustration className="mb-2 max-w-[220px]" name={illustration} />
-      ) : (
-        <Tray aria-hidden className="size-6 text-muted" />
-      )}
-      <p className="font-semibold">{title}</p>
-      {children ? <p className="type-small max-w-sm text-muted">{children}</p> : null}
-    </div>
-  );
+  return <EmptyState action={action} illustration={illustration} title={title} why={children} />;
 }
 
-/** Error card with a retry. `aborted` means the data changed underneath us — reload. */
+/** Error card with a retry. Delegates to the platform ErrorState: 409 / `aborted` offers a reload. */
 export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const t = useT();
-  // "Not available yet" is a build decision, not a fault: say so, and don't offer a retry.
-  const notYet = isNotAvailable(error) || (isHttpError(error) && error.notAvailable === true);
-  const message = notYet
-    ? t("console.state.unavailable")
-    : isApiError(error)
-      ? error.code === "permission_denied"
-        ? t("console.state.noAccess")
-        : error.code === "unavailable"
-          ? t("console.state.offline")
-          : error.message
-      : t("console.state.loadFailedBody");
-  return (
-    <div
-      className="flex flex-col items-center justify-center gap-3 px-4 py-10 text-center"
-      data-testid={notYet ? "not-available" : "error-note"}
-      role="alert"
-    >
-      <TriangleExclamation aria-hidden className="size-6 text-danger" />
-      <p className="font-semibold">
-        {notYet ? t("common.comingSoon") : t("console.state.loadFailed")}
-      </p>
-      <p className="type-small max-w-sm text-muted">{message}</p>
-      {onRetry && !notYet ? (
-        <Button size="sm" variant="secondary" onPress={onRetry}>
-          <ArrowRotateLeft aria-hidden className="size-4" />
-          {t("console.state.retry")}
-        </Button>
-      ) : null}
-    </div>
-  );
+  return <ErrorState error={error} onRetry={onRetry} />;
 }
 
 /** Initials avatar — photos are not shown in the console yet. */

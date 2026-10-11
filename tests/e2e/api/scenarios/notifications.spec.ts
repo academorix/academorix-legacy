@@ -1224,9 +1224,7 @@ test.describe("notifications: admin settings, delivery log, SMS provider", () =>
     );
     shape(cfg, "smsProviderConfig", "owner", {
       channel: "string",
-      provider: "string",
       accountModel: "string",
-      sender: "string",
       status: "string",
       credentials: "object",
       managedAvailable: "object",
@@ -1234,6 +1232,13 @@ test.describe("notifications: admin settings, delivery log, SMS provider", () =>
       canEdit: "boolean",
       version: "number",
     });
+    // provider / sender are null until the academy configures SMS (status "unconfigured").
+    for (const k of ["provider", "sender"] as const) {
+      const v = obj(cfg.json)[k];
+      expect(v === null || typeof v === "string", `smsProviderConfig ${k} is string | null`).toBe(
+        true,
+      );
+    }
     await refused(
       as,
       ["finance", "coach", "frontDesk", "medical", "guardian", "athlete"],

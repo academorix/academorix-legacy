@@ -40,6 +40,7 @@ import { ToneChip } from "../tone-chip";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { useTrialLabels } from "./labels";
 import { TrialStageBoard } from "./trial-board";
+import { fieldHelp } from "../help/registry";
 
 /*
  * /teams/trials — the trial board (canvas): invite → attend → outcome (offer / waitlist /
@@ -435,6 +436,7 @@ export function TrialCandidateRoute() {
                   <Button
                     className="min-h-11 sm:min-h-9"
                     isDisabled={c.status === "attended"}
+                    isPending={attend.isPending}
                     variant={c.status === "attended" ? "primary" : "secondary"}
                     onPress={() =>
                       void act(
@@ -448,6 +450,7 @@ export function TrialCandidateRoute() {
                   <Button
                     className="min-h-11 sm:min-h-9"
                     isDisabled={c.status === "no_show"}
+                    isPending={attend.isPending}
                     variant={c.status === "no_show" ? "danger" : "tertiary"}
                     onPress={() =>
                       void act(
@@ -621,6 +624,7 @@ const inviteFlow = (t: Translate) =>
           },
           {
             name: "source",
+            help: fieldHelp("trial", "source"),
             label: t("console.enrollment.trials.howHeard"),
             kind: "select",
             options: HEARD_FROM.map((x) => ({
@@ -813,6 +817,7 @@ const slotFlow = (t: Translate) =>
           },
           {
             name: "capacity",
+            help: fieldHelp("trialSession", "capacity"),
             label: t("console.enrollment.trials.places"),
             kind: "number",
             min: 1,

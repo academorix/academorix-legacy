@@ -55,14 +55,13 @@ const toVariables = (v: BranchFlowValues) => ({
 export function BranchCreateRoute() {
   const structure = useStructure();
   const create = useCreate<Branch, HttpError>();
-  // One key per open: a retry after a network failure replays instead of duplicating.
-  const [idempotencyKey] = useState(newIdempotencyKey);
 
   return (
     <CreateFlow
       data={structure.data}
       flow={branchFlow}
-      onSubmit={async (v) => {
+      // The flow's key survives a refresh and a failed attempt: a retry replays, never duplicates.
+      onSubmit={async (v, { idempotencyKey }) => {
         const { data } = await create.mutateAsync({
           resource: "branches",
           values: toVariables(v),

@@ -94,6 +94,7 @@ function PasskeysCard() {
   const qc = useQueryClient();
   const list = useQuery({ queryKey: KEYS.passkeys, queryFn: () => identity.listPasskeys() });
   const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -115,12 +116,15 @@ function PasskeysCard() {
   }
 
   async function remove(p: PasskeySummary) {
+    setRemoving(p.id);
     try {
       await identity.removePasskey(p.id);
       notify.success(t("auth.security.passkeyRemoved"));
       await qc.invalidateQueries({ queryKey: KEYS.passkeys });
     } catch {
       notify.danger(t("auth.security.error"));
+    } finally {
+      setRemoving(null);
     }
   }
 
@@ -172,6 +176,7 @@ function PasskeysCard() {
                   aria-label={t("auth.security.removeNamed", { name: label })}
                   size="sm"
                   variant="ghost"
+                  isPending={removing === p.id}
                   onPress={() => void remove(p)}
                 >
                   <TrashBin aria-hidden className="size-4" />
@@ -383,22 +388,30 @@ function SessionsCard() {
   const qc = useQueryClient();
   const list = useQuery({ queryKey: KEYS.sessions, queryFn: () => identity.listSessions() });
 
+  const [pending, setPending] = useState<string | null>(null);
+
   async function revoke(s: SessionSummary) {
+    setPending(s.sessionId);
     try {
       await identity.revokeSession(s.sessionId);
       await qc.invalidateQueries({ queryKey: KEYS.sessions });
     } catch {
       notify.danger(t("auth.security.error"));
+    } finally {
+      setPending(null);
     }
   }
 
   async function revokeOthers() {
+    setPending("others");
     try {
       await identity.revokeOtherSessions();
       notify.success(t("auth.security.signedOutOthers"));
       await qc.invalidateQueries({ queryKey: KEYS.sessions });
     } catch {
       notify.danger(t("auth.security.error"));
+    } finally {
+      setPending(null);
     }
   }
 
@@ -407,7 +420,12 @@ function SessionsCard() {
     <Section
       action={
         others > 0 ? (
-          <Button size="sm" variant="secondary" onPress={() => void revokeOthers()}>
+          <Button
+            isPending={pending === "others"}
+            size="sm"
+            variant="secondary"
+            onPress={() => void revokeOthers()}
+          >
             {t("auth.security.signOutOthers")}
           </Button>
         ) : null
@@ -435,7 +453,12 @@ function SessionsCard() {
                 </span>
               </span>
               {s.current ? null : (
-                <Button size="sm" variant="ghost" onPress={() => void revoke(s)}>
+                <Button
+                  isPending={pending === s.sessionId}
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => void revoke(s)}
+                >
                   {t("auth.security.signOutDevice")}
                 </Button>
               )}

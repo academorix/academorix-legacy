@@ -16,7 +16,7 @@ import { useNotification } from "@refinedev/core";
 import { useEffect, useMemo, useState } from "react";
 
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
-import { RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { ScopePicker } from "../tenancy/scope-picker";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard } from "./kit";
 import { EnumCombobox } from "../pickers";
@@ -45,7 +45,7 @@ function useErrorToast() {
 
 export function StructureLevelsCard() {
   const t = useT();
-  const { levels, scopes, scopeTypes } = useScopeLevels();
+  const { levels, scopes, scopeTypes, error, retry } = useScopeLevels();
   const canEdit = useCan("structure.edit", null);
   const setLevels = useSetScopeLevels();
   const notify = useNotification();
@@ -69,6 +69,7 @@ export function StructureLevelsCard() {
     setLabels(baseline.labels);
   }, [baseline]);
 
+  if (error && !levels) return <ErrorNote error={error} onRetry={retry} />;
   if (!levels || !baseline)
     return <RowsSkeleton label={t("console.settings.structure.loadingLevels")} rows={5} />;
 

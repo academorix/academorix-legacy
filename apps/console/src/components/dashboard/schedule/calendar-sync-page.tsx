@@ -162,6 +162,7 @@ export function CalendarSyncSettingsPage() {
                       s.canConnect ? (
                         mine?.status === "connected" ? (
                           <Button
+                            isPending={command.mutation.isPending}
                             size="sm"
                             variant="tertiary"
                             onPress={() =>
@@ -176,6 +177,7 @@ export function CalendarSyncSettingsPage() {
                           </Button>
                         ) : (
                           <Button
+                            isPending={command.mutation.isPending}
                             size="sm"
                             variant="secondary"
                             onPress={() =>

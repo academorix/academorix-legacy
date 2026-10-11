@@ -352,6 +352,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
           {!readOnly ? (
             <div className="ms-auto flex gap-1.5">
               <Button
+                isPending={archive.isPending}
                 size="sm"
                 variant="danger-soft"
                 onPress={() =>

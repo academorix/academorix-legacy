@@ -300,7 +300,7 @@ test.describe("scheduling: resources", () => {
       "list resources",
     );
     const row =
-      arr(listed.json, "resources").find((r) => r.id === w.resourceId) ??
+      arr(listed.json, "items").find((r) => r.id === w.resourceId) ??
       arr(listed.json).find((r) => r.id === w.resourceId);
     verify(!!row, listed, "owner", "wrong-status", "the new resource is listed on its branch");
     expect(row).toMatchObject({ name: w.resourceName, kind: "court", capacity: 10 });
@@ -400,7 +400,7 @@ test.describe("scheduling: resources", () => {
     const after = await send(owner, "owner", "GET", "/schedule/resources", {
       query: { branchScopeId: w.branchScopeId },
     });
-    const dupes = [...arr(after.json, "resources"), ...arr(after.json)].filter(
+    const dupes = [...arr(after.json, "items"), ...arr(after.json)].filter(
       (r) => r.name === body.name,
     );
     verify(
@@ -435,7 +435,7 @@ test.describe("scheduling: resources", () => {
     const w = await world(await as("owner"), await as("guardian"));
     const list = await send(tenantB, "tenantB", "GET", "/schedule/resources");
     verify(
-      ![...arr(list.json, "resources"), ...arr(list.json)].some((r) => r.id === w.resourceId),
+      ![...arr(list.json, "items"), ...arr(list.json)].some((r) => r.id === w.resourceId),
       list,
       "tenantB",
       "isolation",
@@ -450,9 +450,7 @@ test.describe("scheduling: resources", () => {
     const mine = await send(await as("owner"), "owner", "GET", "/schedule/resources", {
       query: { branchScopeId: w.branchScopeId },
     });
-    const row = [...arr(mine.json, "resources"), ...arr(mine.json)].find(
-      (r) => r.id === w.resourceId,
-    );
+    const row = [...arr(mine.json, "items"), ...arr(mine.json)].find((r) => r.id === w.resourceId);
     expect(str(row, "name")).toBe(w.resourceName);
   });
 });

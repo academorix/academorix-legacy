@@ -261,6 +261,9 @@ export const saveCategory = api(
             ? await tx.em.findOne(CategoryRow, { id: req.id as never })
             : await tx.em.findOne(CategoryRow, { code: req.code });
           if (req.id && !c) throw APIError.notFound("category not found");
+          // A create never takes over another category: the code names its ledger account.
+          if (!req.id && c)
+            throw APIError.alreadyExists("A category with this code already exists");
           if (c && req.id && c.code !== req.code)
             throw APIError.failedPrecondition(
               "A category's code can't change (it names a ledger account)",
@@ -519,6 +522,8 @@ export const submitExpense = api(
               : null;
           if (req.payee.kind === "vendor" && !vendor)
             throw APIError.invalidArgument("Unknown vendor");
+          if (vendor?.archived)
+            throw APIError.failedPrecondition("This vendor is archived — restore it to bill it");
           const e = await createExpense(tx, {
             scope: { id: scope.id, path: scope.path },
             category: cat,

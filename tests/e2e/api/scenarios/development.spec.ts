@@ -546,6 +546,18 @@ test.describe("development goals", () => {
     const w = await coachWorld(coach);
     test.skip(!w, "no athlete for the coach");
     const body = { athleteId: w!.athleteId, ...milestone(unique("matrix")) };
+    // The seeded athlete may already hold active goals: give the matrix room, then put it back.
+    const limit = Number(
+      asRecord((await owner.get("/development/settings/goals")).json).goalLimit ?? 3,
+    );
+    cleanup.add("restore goal limit", () =>
+      owner.put("/development/settings/goals", { goalLimit: limit }),
+    );
+    ok(
+      await owner.put("/development/settings/goals", { goalLimit: 10 }),
+      "owner",
+      "raise the limit",
+    );
 
     // No goal permission at all: finance, front desk, medical, branch manager (goals.view only).
     for (const p of ["finance", "frontDesk", "medical", "branchManager"] as const) {
@@ -566,9 +578,8 @@ test.describe("development goals", () => {
         p,
         "create as " + p,
       );
-      cleanup.add("drop", () =>
-        owner.put(`/development/goals/${str(g.id)}/drop`, { reason: "e2e cleanup" }),
-      );
+      // Drop at once: the academy caps active goals per athlete, and the next persona uses the same one.
+      await owner.put(`/development/goals/${str(g.id)}/drop`, { reason: "e2e cleanup" });
     }
     // A guardian can only propose for a child under 12; an athlete for themselves.
     const guardian = await as("guardian");
@@ -1431,12 +1442,15 @@ test.describe("development performance tests", () => {
         `${p} cannot record results`,
         [403, 404],
       );
-      refused(
-        await c.get(`/development/teams/${w!.teamId}/battery`),
-        p,
-        `${p} cannot read a team battery`,
-        [403, 404],
-      );
+      // The battery is the sport's test catalogue (no athlete data): `teams.view` reads it, and
+      // the front desk holds `teams.view`.
+      if (p !== "frontDesk")
+        refused(
+          await c.get(`/development/teams/${w!.teamId}/battery`),
+          p,
+          `${p} cannot read a team battery`,
+          [403, 404],
+        );
     }
     const guardian = await as("guardian");
     refused(
@@ -2423,7 +2437,11 @@ test.describe("development scouting", () => {
       ownerList.some((n) => n.id === shared.id),
       "a coaches-visible note reaches other scouts",
     );
-    invalid(await note("panel"), "coach", "a plain coach writing a panel-only note");
+    // A head coach holds `scouting.panel` (roles.ts); only a coach off the panel is refused.
+    const coachPanel =
+      asRecord(asRecord((await coach.get("/development/scouting")).json).can).panel === true;
+    if (!coachPanel)
+      invalid(await note("panel"), "coach", "a plain coach writing a panel-only note");
     invalid(await note("everyone"), "coach", "unknown visibility");
     invalid(await note("private", { rating: 0 }), "coach", "rating 0");
     invalid(await note("private", { rating: 6 }), "coach", "rating 6");

@@ -14,6 +14,7 @@ import {
   isAttended,
   isReportKey,
   monthsBetween,
+  parseIsoDate,
   reportCsv,
   reportDefinition,
   reportFilename,
@@ -221,6 +222,11 @@ export function cleanFilters(s: Store, f: ReportFiltersWire): ReportFilters {
     throw APIError.invalidArgument("Unknown branch");
   if (f.period === "custom" && (!f.from || !f.to))
     throw APIError.invalidArgument("A custom period needs a start and an end");
+  if (f.period === "custom") {
+    parseIsoDate(f.from, "from");
+    parseIsoDate(f.to, "to");
+    if (f.from! > f.to!) throw APIError.invalidArgument("The period ends before it starts");
+  }
   return f as ReportFilters;
 }
 

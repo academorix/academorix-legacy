@@ -374,11 +374,14 @@ function checkPatch(p: PreferencePatchWire) {
   for (const [c, row] of Object.entries(p.matrix ?? {})) {
     if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(c))
       throw APIError.invalidArgument(`unknown category ${c}`);
-    for (const [ch, on] of Object.entries(row))
+    for (const [ch, on] of Object.entries(row)) {
+      if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(ch))
+        throw APIError.invalidArgument(`unknown channel ${ch}`);
       if (!on && isLockedCell(c as NotificationCategory, ch as NotificationChannel))
         throw APIError.invalidArgument(
           `${CATEGORY_INFO[c as NotificationCategory].label} can't be turned off on ${ch}`,
         );
+    }
   }
   for (const hhmm of [p.quietHours?.start, p.quietHours?.end, p.digestAt])
     if (hhmm !== undefined)
@@ -844,6 +847,9 @@ export const sendAnnouncement = api(
       for (const c of req.channels)
         if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(c))
           throw APIError.invalidArgument(`unknown channel ${c}`);
+      for (const p of req.audience.personas)
+        if (!Object.hasOwn(ANNOUNCEMENT_PERSONA_LABELS, p))
+          throw APIError.invalidArgument(`unknown persona ${p}`);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "sendAnnouncement", key: req.idempotencyKey },

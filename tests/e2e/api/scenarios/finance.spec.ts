@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import {
   asRecord,
@@ -202,12 +202,42 @@ interface Ctx {
   policy: { approvalThresholdMinor: number; receiptRequiredOverMinor: number };
 }
 
-const receipt = () => ({
-  fileId: freshId("fil"),
-  name: "receipt.pdf",
-  contentType: "application/pdf",
-  sizeBytes: 2048,
-});
+/**
+ * A real receipt: uploaded by `who` as an expense receipt and scanned clean (the expense endpoint
+ * checks the uploader, the purpose and the scan, so a made-up file id is a 404).
+ */
+async function receipt(who: Actor): Promise<Rec> {
+  const bytes = Buffer.from(`%PDF-1.4\n% e2e receipt ${randomUUID()}\n%%EOF\n`);
+  const name = `${unique("receipt")}.pdf`;
+  const req = R(
+    ok(
+      await who.post("/files/uploads", {
+        purpose: "expense_receipt",
+        name,
+        mime: "application/pdf",
+        sizeBytes: bytes.length,
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+      }),
+      who,
+      "request a receipt upload",
+    ).json,
+  );
+  const fileId = str(R(req.file).id);
+  const put = await fetch(str(req.uploadUrl), {
+    method: "PUT",
+    body: new Uint8Array(bytes),
+    headers: { "content-type": "application/pdf" },
+  });
+  expect(put.status, "the signed upload URL accepts the receipt").toBeLessThan(300);
+  ok(await who.put(`/files/${fileId}/complete`), who, "complete the receipt upload");
+  await expect
+    .poll(async () => (await who.get(`/files/${fileId}/download`)).status, {
+      message: "the receipt is scanned clean",
+      timeout: 20_000,
+    })
+    .toBe(200);
+  return { fileId, name, contentType: "application/pdf", sizeBytes: bytes.length };
+}
 
 async function context(P: Cast, cleanup: Cleanup): Promise<Ctx> {
   const { finance } = P;
@@ -436,7 +466,7 @@ test.describe("finance: expenses", () => {
     const { owner, admin, finance } = c.P;
     const total = c.policy.approvalThresholdMinor + 100;
     const r = ok(
-      await submit(c, { totalMinor: total, receipt: receipt() }, owner),
+      await submit(c, { totalMinor: total, receipt: await receipt(owner) }, owner),
       owner,
       "large expense by the owner",
     );
@@ -686,7 +716,8 @@ test.describe("finance: catalogue, recurring costs and settings", () => {
     const gone = await finance.post("/finance/vendors", {
       id: freshId("ven"),
       name: "ghost",
-      taxNumber: "1",
+      // A well-formed body: validation runs before the lookup, so a bad TRN would answer 400.
+      taxNumber: "300000000000003",
     });
     check(gone.status === 404, gone, finance, "edit an unknown vendor");
     clientError(
@@ -824,7 +855,7 @@ test.describe("finance: catalogue, recurring costs and settings", () => {
       finance,
       "the new receipt limit applies at once",
     );
-    const withReceipt = await submit(c, { totalMinor: 1_500, receipt: receipt() });
+    const withReceipt = await submit(c, { totalMinor: 1_500, receipt: await receipt(c.P.finance) });
     check(
       withReceipt.status === 200,
       withReceipt,

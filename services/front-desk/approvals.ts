@@ -17,7 +17,7 @@ import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
-import { commerce, people } from "~encore/clients";
+import { commerce, people, scheduling } from "~encore/clients";
 
 import { invoiceChanged, refundChanged, type RefundChangedV1 } from "../commerce/events";
 import type { AuthData } from "../lib/auth-data";
@@ -35,8 +35,8 @@ import type { ApprovalInboxWire, ApprovalWire, DecideApprovalResultWire } from "
  * The approvals inbox (M9): ONE list of pending decisions across modules. A read model —
  * refunds (commerce `refund-changed`), transfers (people `transfer-changed`) and documents
  * (people `document-changed`) arrive as events; playing-up, discount and leave requests are
- * raised here until their modules have a request API. A decision calls the owning service,
- * which runs its own permission check and audit; one failure never blocks the others.
+ * raised here. A decision calls the owning service (people, commerce's wallet credit,
+ * scheduling's staff busy blocks), which runs its own checks; one failure never blocks the others.
  */
 
 const DAY = 86_400_000;
@@ -160,8 +160,8 @@ interface RaiseRequest {
 }
 
 /**
- * Raise a playing-up, discount or leave request (interim: those modules have no request API
- * yet). Any console role may ask; the inbox shows it to whoever decides it.
+ * Raise a playing-up, discount or leave request. Any console role may ask; the inbox shows it
+ * to whoever decides it, and approving applies it in the owning module.
  */
 export const raiseApprovalRequest = api(
   { expose: true, auth: true, method: "POST", path: "/front-desk/approvals/requests" },
@@ -313,7 +313,32 @@ async function decideOne(
           ageOverride: true,
         });
       break;
-    default:
+    case "discount":
+      // The discount lands as a promo credit lot in the family's wallet; commerce applies wallet
+      // credit to their invoices and checks `wallet.adjust` + audits on its side.
+      if (approve) {
+        if (!row.amount || !row.payload.payerUserId)
+          throw APIError.failedPrecondition("this request has no family or amount to credit");
+        await commerce.adjustWallet({
+          idempotencyKey: k,
+          payerUserId: String(row.payload.payerUserId),
+          amountMinor: row.amount.amountMinor,
+          currency: row.amount.currency,
+          source: "promo",
+          reason: `Approved discount: ${row.summary}`.slice(0, 500),
+        });
+      }
+      break;
+    case "leave":
+      // Leave blocks the requester's staff calendar in scheduling for the whole days asked.
+      if (approve) {
+        if (!row.requestedBy) throw APIError.failedPrecondition("this request has no requester");
+        await scheduling.recordStaffLeave({
+          userId: row.requestedBy,
+          from: String(row.payload.from),
+          until: String(row.payload.until),
+        });
+      }
       break;
   }
   await withTenant(orm, a, async (em) => {

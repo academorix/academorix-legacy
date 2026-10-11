@@ -2000,7 +2000,6 @@
   "console.onb.sample.load": "Загрузить демоданные",
   "console.onb.sample.failed": "Не удалось загрузить демоданные, ничего не добавлено. Повторите попытку или начните с пустого.",
   "console.onb.banner.text": "Вы просматриваете демоданные",
-  "console.onb.banner.stub": "генератор демоданных подключается",
   "console.onb.banner.remove": "Удалить демоданные",
   "console.onb.banner.confirmTitle": "Удалить все демоданные?",
   "console.onb.banner.confirmBody": "Удаляются только записи, помеченные как демонстрационные. Всё, что вы добавили сами, останется.",

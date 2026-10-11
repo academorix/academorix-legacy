@@ -2000,7 +2000,6 @@
   "console.onb.sample.load": "Load sample data",
   "console.onb.sample.failed": "Sample data couldn't be loaded, and nothing was left behind. Try again or start empty.",
   "console.onb.banner.text": "You're looking at sample data",
-  "console.onb.banner.stub": "the sample generator is being connected",
   "console.onb.banner.remove": "Remove sample data",
   "console.onb.banner.confirmTitle": "Remove all sample data?",
   "console.onb.banner.confirmBody": "Only records marked as sample are removed. Everything you added yourself stays.",

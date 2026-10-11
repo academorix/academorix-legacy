@@ -2000,7 +2000,6 @@
   "console.onb.sample.load": "تحميل البيانات التجريبية",
   "console.onb.sample.failed": "تعذّر تحميل البيانات التجريبية ولم يُترك أي أثر. حاول مرة أخرى أو ابدأ فارغًا.",
   "console.onb.banner.text": "أنت تشاهد بيانات تجريبية",
-  "console.onb.banner.stub": "يجري ربط مولّد البيانات التجريبية",
   "console.onb.banner.remove": "حذف البيانات التجريبية",
   "console.onb.banner.confirmTitle": "حذف كل البيانات التجريبية؟",
   "console.onb.banner.confirmBody": "تُحذف السجلات المميّزة كتجريبية فقط، ويبقى كل ما أضفته بنفسك.",

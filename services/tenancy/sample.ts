@@ -1,0 +1,305 @@
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { api, APIError } from "encore.dev/api";
+import log from "encore.dev/log";
+import { attendance, commerce, people, scheduling, tenancy } from "~encore/clients";
+
+import { tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { purgeSampleRows } from "../lib/seed/sample-data";
+import { SERVICES } from "./demo-run";
+import { TenantRow } from "./entities";
+import { getOrm } from "./orm";
+
+/*
+ * The per-academy sample-data engine (S.66, spec 045 Req 11; docs/staging.md "per-tenant sample
+ * data"), called by onboarding's "Start with sample data" / "Remove sample data".
+ *
+ *   seedSampleTenant   creates, as the calling owner and through the owners' own endpoints (so
+ *                      every read model is built the production way): a sample branch with one
+ *                      (minimal) or two (full) squads, a season, a membership plan, adult sample
+ *                      athletes enrolled in each squad (no guardian accounts: nothing is sent to
+ *                      anyone), a session starting soon per squad and its attendance register.
+ *                      Every record's public id goes into `sample_records` as it is created.
+ *   removeSampleData   fans the registered ids out to every service's private `purgeSample`
+ *                      (services/lib/seed/sample-data.ts), which deletes this tenant's rows that
+ *                      reference them; tenancy's own rows and the registry go last.
+ *
+ * Both are internal (onboarding's client); tenant and actor come from the propagated AuthData.
+ */
+
+export type SampleEngineSize = "none" | "minimal" | "full";
+
+export interface SampleEngineResult {
+  /** Records per kind, e.g. `{ athletes: 6, teams: 2 }`. */
+  counts: Record<string, number>;
+}
+
+const DAY = 86_400_000;
+const FIRST = ["Adam", "Lina", "Omar", "Maya", "Yusuf", "Noor", "Karim", "Sara", "Ziad", "Hana"];
+const LAST = ["Haddad", "Nasser", "Saleh", "Khoury", "Rahman", "Aziz"];
+
+/** "2026-10-01T17:00" in `zone` for an instant. */
+function localOf(at: Date, zone: string): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(at);
+  const p = (t: string) => parts.find((x) => x.type === t)?.value ?? "00";
+  return `${p("year")}-${p("month")}-${p("day")}T${p("hour")}:${p("minute")}`;
+}
+
+const PLURAL: Record<string, string> = {
+  branch: "branches",
+  team: "teams",
+  season: "seasons",
+  plan: "plans",
+  athlete: "athletes",
+  session: "sessions",
+  register: "registers",
+};
+
+async function record(tenantId: string, recordId: string, service: string, kind: string) {
+  await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute(
+      `INSERT INTO sample_records (tenant_id, record_id, service, kind) VALUES (?::uuid, ?, ?, ?)
+       ON CONFLICT (tenant_id, record_id) DO NOTHING`,
+      [fromPublicId("tenant", tenantId), recordId, service, kind],
+    ),
+  );
+}
+
+export const seedSampleTenant = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/sample/seed" },
+  async (req: { size: SampleEngineSize }): Promise<SampleEngineResult> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!["none", "minimal", "full"].includes(req.size))
+        throw APIError.invalidArgument("size must be none, minimal or full");
+      const counts: Record<string, number> = {};
+      if (req.size === "none") return { counts };
+      const note = async (id: string, service: string, kind: string) => {
+        await record(a.tenantID, id, service, kind);
+        const k = PLURAL[kind] ?? kind;
+        counts[k] = (counts[k] ?? 0) + 1;
+      };
+      const key = (...p: string[]) => `sample-${a.tenantID}-${p.join("-")}`.slice(0, 128);
+      const orm = await getOrm();
+      const tenant = await withTenant(orm, a, (em) =>
+        em.findOne(TenantRow, { id: a.tenantID as never }),
+      );
+      if (!tenant) throw APIError.notFound("academy not found");
+      const sportKey =
+        tenant.sports.find((s) => s.enabled)?.sportKey ?? tenant.sports[0]?.sportKey ?? null;
+      if (!sportKey)
+        throw APIError.failedPrecondition("Choose your academy's sports before loading sample data");
+      const currency = tenant.reportingCurrency;
+      const squads = req.size === "full" ? 2 : 1;
+      const perSquad = req.size === "full" ? 6 : 3;
+      const now = Date.now();
+      const today = new Date(now).toISOString().slice(0, 10);
+
+      // 1. Structure: a sample branch, its squads, a season (tenancy).
+      const root = await tenancy.rootScope();
+      const branch = await tenancy.saveScopeNode({
+        idempotencyKey: key("branch"),
+        type: "branch",
+        parentId: root.id,
+        name: "Sample branch",
+      });
+      await note(branch.id, "tenancy", "branch");
+      const season = await tenancy.saveSeason({
+        name: "Sample season",
+        status: "active",
+        startsOn: new Date(now - 30 * DAY).toISOString().slice(0, 10),
+        endsOn: new Date(now + 150 * DAY).toISOString().slice(0, 10),
+      });
+      await note(season.id, "tenancy", "season");
+
+      // 2. A membership plan (commerce).
+      const priceMinor = 30_000;
+      const plan = await commerce.upsertPlan({
+        idempotencyKey: key("plan"),
+        name: "Sample monthly membership",
+        cadence: "monthly",
+        priceMinor,
+        currency,
+        description: "Sample data — remove it from Settings when you're ready.",
+        active: true,
+      });
+      await note(plan.id, "commerce", "plan");
+
+      const { timeZone } = await scheduling.scheduleCalendar();
+      const soon = new Date(now + 20 * 60_000);
+      soon.setUTCSeconds(0, 0);
+
+      for (let s = 0; s < squads; s++) {
+        // 3. A squad: node + profile, synced straight into people and scheduling (the
+        //    team-changed delivery that follows is an idempotent no-op).
+        const name = `Sample squad ${String.fromCharCode(65 + s)}`;
+        const node = await tenancy.saveScopeNode({
+          idempotencyKey: key("team", String(s)),
+          type: "team",
+          parentId: branch.id,
+          name,
+        });
+        await note(node.id, "tenancy", "team");
+        const teamId = toPublicId("team", fromPublicId("scope", node.id));
+        const snap = await tenancy.saveTeam({
+          teamId,
+          name,
+          sportKey,
+          ageGroup: "Senior",
+          level: "development",
+          capacity: 20,
+          status: "active",
+          seasonId: season.id,
+          ageRule: null,
+          registrationWindow: null,
+          plan: { id: plan.id, name: "Sample monthly membership", price: { amountMinor: priceMinor, currency } },
+          coaches: [],
+        });
+        await people.syncTeam({
+          tenantId: a.tenantID,
+          team: {
+            id: snap.teamId,
+            scopeId: snap.scopeId,
+            scopePath: snap.scopePath,
+            branchScopeId: snap.branch?.scopeId ?? snap.scopeId,
+            branchPath: snap.branch?.path ?? snap.scopePath,
+            branchName: snap.branch?.name ?? "",
+            seasonId: season.id,
+            seasonName: season.name,
+            seasonStatus: season.status,
+            name: snap.name,
+            sportKey: snap.sportKey,
+            ageGroup: snap.ageGroup,
+            level: snap.level,
+            capacity: snap.capacity,
+            status: snap.status,
+            ageRule: snap.ageRule,
+            coachUserIds: [],
+            plan: snap.plan,
+            registrationWindow: snap.registrationWindow,
+          },
+        });
+        await scheduling.syncTeam({
+          teamId,
+          name: snap.name,
+          sportKey: snap.sportKey,
+          ageGroup: snap.ageGroup,
+          branchScopeId: snap.branch?.scopeId ?? null,
+          branchName: snap.branch?.name ?? "",
+          coachStaffIds: [],
+          status: "active",
+        });
+
+        // 4. Adult athletes (no guardian accounts, so no invitation goes out), enrolled (people).
+        for (let i = 0; i < perSquad; i++) {
+          const n = s * perSquad + i;
+          const created = await people.createAthlete({
+            idempotencyKey: key("athlete", String(n)),
+            athlete: {
+              firstName: FIRST[n % FIRST.length]!,
+              lastName: `${LAST[n % LAST.length]!} (sample)`,
+              dateOfBirth: `${2000 + (n % 6)}-0${1 + (n % 9)}-1${n % 10}`,
+              gender: n % 2 ? "female" : "male",
+              medicalNotes: null,
+            },
+            guardians: [],
+            documents: [],
+            enrollment: { teamId, squadRole: "player", jerseyNumber: 2 + i },
+            membership: null,
+            ageOverride: true,
+          });
+          await note(created.athlete.id, "people", "athlete");
+        }
+
+        // 5. A session starting soon (scheduling) and its register (attendance).
+        const made = await scheduling.createSessions({
+          idempotencyKey: key("session", String(s)),
+          teamId,
+          kind: "training",
+          title: `${name} training`,
+          startLocal: localOf(new Date(soon.getTime() + s * 90 * 60_000), timeZone),
+          durationMinutes: 60,
+          resourceIds: [],
+          coachStaffIds: [],
+          recurrence: null,
+          skipBreaks: false,
+          rsvp: { required: false, opensDaysBefore: 7, closesHoursBefore: 0, reminderHoursBefore: 0 },
+          notes: null,
+          acknowledgeWarnings: true,
+        });
+        const eventId = made.eventIds[0];
+        if (!eventId) throw APIError.internal("the sample session was not created");
+        await note(eventId, "scheduling", "session");
+        const { roster } = await people.teamRoster({ teamId });
+        await scheduling.syncRoster({
+          teamId,
+          members: roster.map((r) => ({
+            athleteId: r.athleteId,
+            firstName: r.firstName,
+            lastName: r.lastName,
+            dateOfBirth: r.dateOfBirth,
+            jerseyNumber: r.jerseyNumber,
+          })),
+        });
+        if (s === 0) {
+          const { roster: expected } = await scheduling.sessionInfo({ eventId });
+          await attendance.saveAttendance({
+            idempotencyKey: key("register", String(s)),
+            eventId,
+            version: 0,
+            submit: false,
+            marks: expected.map((r, i) =>
+              i === 1
+                ? { athleteId: r.athleteId, status: "late", minutesLate: 5, note: null }
+                : { athleteId: r.athleteId, status: "present", note: null },
+            ),
+          });
+          counts.registers = (counts.registers ?? 0) + 1;
+        }
+      }
+      log.info("tenancy: sample data loaded", { size: req.size, counts, today });
+      return { counts };
+    }),
+);
+
+export const removeSampleData = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/sample/remove" },
+  async (): Promise<SampleEngineResult & { rowsDeleted: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      const rows = await withTenant(orm, a, (em) =>
+        em.execute<{ record_id: string; kind: string }[]>(
+          `SELECT record_id, kind FROM sample_records WHERE tenant_id = ?::uuid`,
+          [fromPublicId("tenant", a.tenantID)],
+        ),
+      );
+      const counts: Record<string, number> = {};
+      if (!rows.length) return { counts, rowsDeleted: 0 };
+      for (const r of rows) {
+        const k = PLURAL[r.kind] ?? r.kind;
+        counts[k] = (counts[k] ?? 0) + 1;
+      }
+      const req = { tenantId: a.tenantID, ids: rows.map((r) => r.record_id), protect: [a.userID] };
+      let rowsDeleted = 0;
+      // Dependants first; tenancy's own rows (the scope nodes, the registry) last.
+      for (const s of SERVICES) rowsDeleted += (await s.purgeSample(req)).deleted;
+      rowsDeleted += (await purgeSampleRows("tenancy", orm, req)).deleted;
+      // The registry's own rows reference the ids, so the purge took them; make sure.
+      await withTenant(orm, a, (em) =>
+        em.execute(`DELETE FROM sample_records WHERE tenant_id = ?::uuid`, [
+          fromPublicId("tenant", a.tenantID),
+        ]),
+      );
+      log.info("tenancy: sample data removed", { counts, rowsDeleted });
+      return { counts, rowsDeleted };
+    }),
+);

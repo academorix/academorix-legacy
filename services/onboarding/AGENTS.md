@@ -4,8 +4,8 @@
   service's data or tables.
   - A step's settings are written by their owner's API from the client, each with
     `stepWriteKey(runId, step, record)` as the idempotency key.
-  - The sample rows are created and removed by the seed engine (`sample-engine.ts`,
-    INTEGRATION(seed)).
+  - The sample rows are created and removed by tenancy's sample engine
+    (`tenancy.seedSampleTenant` / `removeSampleData`, registry `tenancy.sample_records`).
 - **Journeys are coded, not configured.** They live in `@academorix/domain` `onboarding.ts`. Do not
   add a table of steps, because a runtime schema engine is rejected (R7).
 - **Runs move forward only.** Every transition goes through `reduceRun`:

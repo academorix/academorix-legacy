@@ -39,7 +39,11 @@ export function AcademyDashboard() {
   const scope = useAnalyticsScope();
   const q = useAnalyticsOverview(scope);
   const overview = useOverview();
-  useAssistantContext({ kind: "dashboard", recordId: null, label: "Academy overview" });
+  useAssistantContext({
+    kind: "dashboard",
+    recordId: null,
+    label: t("console.analytics.academyDashboard.academyOverview"),
+  });
   const o = q.data;
   const k = o?.kpis;
   const month = (ym: string) => format.date(`${ym}-15`, { month: "short" });

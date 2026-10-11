@@ -31,4 +31,6 @@ export function useIsTeamScoped(): boolean {
 }
 
 /** "the schedule" / "this page" — for the no-access note. */
+/** The area's catalog key, with the English phrase as the fallback. */
+export const areaKey = (path: string) => consoleAreaFor(path)?.id ?? null;
 export const areaWhat = (path: string) => consoleAreaFor(path)?.what ?? "this page";

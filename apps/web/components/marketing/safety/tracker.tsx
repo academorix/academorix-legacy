@@ -194,7 +194,8 @@ export function TrackerDemo({
         >
           {complete ? (
             <>
-              <ArrowRotateLeft aria-hidden className="size-3.5" /> Replay the tracker
+              <ArrowRotateLeft aria-hidden className="size-3.5 rtl:-scale-x-100" /> Replay the
+              tracker
             </>
           ) : playing ? (
             <>

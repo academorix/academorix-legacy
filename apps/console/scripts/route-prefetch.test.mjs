@@ -15,7 +15,7 @@ const routesSrc = src.slice(
 test("home and a drawer route are preloadable pages", () => {
   assert.ok(preloadable.has("Overview"));
   assert.ok(preloadable.has("BranchCreate"));
-  assert.match(routesSrc, /page\("Overview", <Overview \/>/);
+  assert.match(routesSrc, /page\("nav\.item\.overview", <Overview \/>/);
   assert.match(routesSrc, /path: "branches\/new", element: <BranchCreate \/>/);
 });
 

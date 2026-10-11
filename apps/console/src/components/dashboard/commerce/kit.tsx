@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/components/dashboard/format";
 import { isApiError, type CommerceBulkResult } from "@academorix/api";
 import { notify } from "@/components/platform";
 import {
@@ -698,5 +699,4 @@ export function Facts({ items }: { items: readonly { label: string; value: React
   );
 }
 
-export const formatDateTime = (iso: string) =>
-  new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+export { formatDateTime };

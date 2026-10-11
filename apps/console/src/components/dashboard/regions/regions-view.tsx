@@ -1,4 +1,3 @@
-import { useT } from "@/lib/i18n";
 import type { RegionBranch, RegionRow, RegionsBoard } from "@academorix/api";
 import {
   useAdminRegions,
@@ -29,8 +28,8 @@ import { DrawerSection, ResourceDrawer, RouteDrawer, RouteOverlayForm } from "..
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useOpenPageHelp } from "../help/page-help";
 import { fieldHelp } from "../help/registry";
-import { useI18n } from "@/lib/i18n";
-import { plural } from "../labels";
+import { useI18n, useT } from "@/lib/i18n";
+import { formatBps } from "../format";
 import { EnumCombobox } from "../pickers";
 import { ToneChip } from "../tone-chip";
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
@@ -44,13 +43,24 @@ import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
  * other workspace roles read; coaches never open it.
  */
 
-const bps = (n: number) => `${(n / 100).toFixed(n % 100 ? 1 : 0)}%`;
-const billingLine = (b: RegionBranch) =>
+type Translate = ReturnType<typeof useT>;
+
+const billingLine = (t: Translate, b: RegionBranch) =>
   b.billing
-    ? `${b.billing.currency} · VAT ${bps(b.billing.taxBps)} · ${b.billing.timezone}`
-    : "No billing region";
+    ? t("console.regions.regions.vatLine", {
+        currency: b.billing.currency,
+        rate: formatBps(b.billing.taxBps),
+        timezone: b.billing.timezone,
+      })
+    : t("console.regions.regions.noBillingRegion");
+
+const teamsLine = (t: Translate, b: RegionBranch) =>
+  [b.city, t("console.regions.regions.teamCount", { count: b.teamCount }), billingLine(t, b)]
+    .filter(Boolean)
+    .join(" · ");
 
 export function RegionsView() {
+  const t = useT();
   const navigate = useNavigate();
   const board = useAdminRegions();
   const data = board.data;
@@ -67,8 +77,8 @@ export function RegionsView() {
       refetch: () => void board.refetch(),
     },
   });
-  const label = data?.label ?? "Region";
-  const pluralLabel = data?.pluralLabel ?? "Regions";
+  const label = data?.label ?? t("console.regions.regions.regionFallback");
+  const pluralLabel = data?.pluralLabel ?? t("console.regions.regions.regionsFallback");
 
   const columns = useMemo<ResourceColumn<RegionRow>[]>(
     () => [
@@ -81,13 +91,15 @@ export function RegionsView() {
         cell: (r) => (
           <span className="block min-w-0">
             <span className="block truncate font-semibold">{r.node.name}</span>
-            <span className="type-small block truncate text-muted">in {r.parentName}</span>
+            <span className="type-small block truncate text-muted">
+              {t("console.regions.regions.inParent", { parent: r.parentName })}
+            </span>
           </span>
         ),
       },
       {
         id: "branches",
-        header: "Branches",
+        header: t("console.plan.page.branches"),
         align: "end",
         sortable: true,
         card: "field",
@@ -96,44 +108,44 @@ export function RegionsView() {
       },
       {
         id: "teams",
-        header: "Teams",
+        header: t("console.analytics.coach.teams"),
         align: "end",
         card: "field",
         value: (r) => r.branches.reduce((n, b) => n + b.teamCount, 0),
       },
       {
         id: "names",
-        header: "Branch names",
+        header: t("console.regions.regions.branchNames"),
         card: "subtitle",
         value: (r) => r.branches.map((b) => b.name).join(", "),
         cell: (r) =>
           r.branches.length ? (
             <span className="block truncate">{r.branches.map((b) => b.name).join(", ")}</span>
           ) : (
-            <span className="text-muted">No branches yet</span>
+            <span className="text-muted">{t("console.regions.regions.noBranchesYet")}</span>
           ),
       },
       {
         id: "currency",
-        header: "Currency",
+        header: t("console.commerce.discounts.field.currency"),
         card: "field",
         value: (r) => r.currencies.join(", "),
         cell: (r) => r.currencies.join(", ") || <span className="text-muted">—</span>,
       },
       {
         id: "status",
-        header: "Status",
+        header: t("console.goals.fact.status"),
         card: "status",
         value: (r) => r.node.status ?? "active",
         cell: (r) =>
           r.node.status === "archived" ? (
-            <ToneChip label="Archived" tone="default" />
+            <ToneChip label={t("console.athletes.status.archived")} tone="default" />
           ) : (
-            <ToneChip label="Active" tone="success" />
+            <ToneChip label={t("console.goals.status.active")} tone="success" />
           ),
       },
     ],
-    [label],
+    [label, t],
   );
 
   const active = (data?.regions ?? []).filter((r) => r.node.status !== "archived");
@@ -142,12 +154,15 @@ export function RegionsView() {
       <ResourcePageHeader
         count={data ? active.length : null}
         help="regions"
-        description={`Group branches into ${pluralLabel.toLowerCase()} — a level of your structure between the academy and its branches. Access, the scope switcher and reports can then cover a whole ${label.toLowerCase()}. Each branch keeps its own currency and tax.`}
+        description={t("console.regions.regions.descriptionTpl", {
+          plural: pluralLabel.toLowerCase(),
+          label: label.toLowerCase(),
+        })}
         module="M1"
         primary={
           data?.canManage && data.levelEnabled
             ? {
-                label: `New ${label.toLowerCase()}`,
+                label: t("console.regions.regions.newLabel", { label: label.toLowerCase() }),
                 module: "M1",
                 onPress: () => void navigate("new"),
               }
@@ -159,20 +174,23 @@ export function RegionsView() {
       {board.isError ? (
         <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
       ) : !data ? (
-        <KpiStripSkeleton count={3} label={`${pluralLabel} summary`} />
+        <KpiStripSkeleton
+          count={3}
+          label={t("console.regions.regions.summary", { plural: pluralLabel })}
+        />
       ) : !data.levelEnabled ? (
         <LevelOff board={data} />
       ) : (
         <>
-          <KpiStrip label={`${pluralLabel} summary`}>
+          <KpiStrip label={t("console.regions.regions.summary", { plural: pluralLabel })}>
             <MetricKpi label={pluralLabel} value={active.length} />
             <MetricKpi
-              label={`Branches in ${pluralLabel.toLowerCase()}`}
+              label={t("console.regions.regions.branchesIn", { plural: pluralLabel.toLowerCase() })}
               value={active.reduce((n, r) => n + r.branchCount, 0)}
             />
             <MetricKpi
-              detail={data.unassigned.length ? "Open a region to move them in" : undefined}
-              label="Branches not in one"
+              detail={data.unassigned.length ? t("console.regions.regions.openToMove") : undefined}
+              label={t("console.regions.regions.branchesNotInOne")}
               tone={data.unassigned.length ? "warning" : undefined}
               value={data.unassigned.length}
             />
@@ -182,20 +200,20 @@ export function RegionsView() {
             columns={columns}
             csvFilename="regions"
             empty={{
-              title: `No ${pluralLabel.toLowerCase()} yet`,
+              title: t("console.regions.regions.noneYet", { plural: pluralLabel.toLowerCase() }),
               description: data.canManage
-                ? `Create the first ${label.toLowerCase()}, then move branches into it.`
-                : `Owners and admins create ${pluralLabel.toLowerCase()}.`,
+                ? t("console.regions.regions.createFirst", { label: label.toLowerCase() })
+                : t("console.regions.regions.ownersCreate", { plural: pluralLabel.toLowerCase() }),
               illustration: "onboarding",
             }}
             filters={[
               {
                 id: "status",
-                label: "Status",
-                allLabel: "Any status",
+                label: t("console.goals.fact.status"),
+                allLabel: t("console.regions.regions.anyStatus"),
                 options: [
-                  { id: "active", label: "Active" },
-                  { id: "archived", label: "Archived" },
+                  { id: "active", label: t("console.goals.status.active") },
+                  { id: "archived", label: t("console.athletes.status.archived") },
                 ],
                 match: (r, v) => (r.node.status ?? "active") === v,
               },
@@ -203,12 +221,14 @@ export function RegionsView() {
             getRowId={(r) => r.node.id}
             resource={resource}
             search={(r) => `${r.node.name} ${r.branches.map((b) => b.name).join(" ")}`}
-            searchPlaceholder={`${label} or branch`}
+            searchPlaceholder={t("console.regions.regions.labelOrBranch", { label })}
             selectable={false}
             onView={(r) => void navigate(r.node.id)}
           />
           {data.unassigned.length ? (
-            <Panel title={`Branches not in a ${label.toLowerCase()}`}>
+            <Panel
+              title={t("console.regions.regions.branchesNotIn", { label: label.toLowerCase() })}
+            >
               <ul className="divide-y divide-separator">
                 {data.unassigned.map((b) => (
                   <li
@@ -217,11 +237,7 @@ export function RegionsView() {
                   >
                     <span className="min-w-0">
                       <span className="block font-medium">{b.name}</span>
-                      <span className="type-small block text-muted">
-                        {[b.city, plural(b.teamCount, "team"), billingLine(b)]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
+                      <span className="type-small block text-muted">{teamsLine(t, b)}</span>
                     </span>
                   </li>
                 ))}
@@ -254,13 +270,16 @@ function LevelOff({ board }: { board: RegionsBoard }) {
         },
         dryRun: false,
       });
-      if (!r.applied) throw new Error(r.preview.blocked[0] ?? "Couldn't turn it on");
+      if (!r.applied)
+        throw new Error(r.preview.blocked[0] ?? t("console.regions.regions.couldntTurnOn"));
       await qc.invalidateQueries({ queryKey: ["regions"] });
-      notify.success(`${board.pluralLabel} turned on`, {
-        description: `Create a ${board.label.toLowerCase()}, then move branches into it.`,
+      notify.success(t("console.regions.regions.turnedOn", { plural: board.pluralLabel }), {
+        description: t("console.regions.regions.turnedOnHint", {
+          label: board.label.toLowerCase(),
+        }),
       });
     } catch (e) {
-      notify.danger("Couldn't change the structure", {
+      notify.danger(t("console.regions.regions.couldntChange"), {
         description: e instanceof Error && !("code" in e) ? e.message : errorMessage(e),
       });
     } finally {
@@ -268,30 +287,36 @@ function LevelOff({ board }: { board: RegionsBoard }) {
     }
   };
   return (
-    <Panel title={`Turn on ${board.pluralLabel.toLowerCase()}`}>
+    <Panel title={t("console.regions.regions.turnOn", { plural: board.pluralLabel.toLowerCase() })}>
       <EmptyNote
         illustration="onboarding"
-        title={`${board.pluralLabel} aren't part of your structure yet`}
+        title={t("console.regions.regions.notPartYet", { plural: board.pluralLabel })}
       >
-        Your academy goes straight from the academy (or organization) to its branches. Turn on the{" "}
-        {board.label.toLowerCase()} level to group branches — nothing moves until you move it.
+        {t("console.regions.regions.offBody", { label: board.label.toLowerCase() })}
         {board.unassigned.length
-          ? ` ${plural(board.unassigned.length, "branch", "branches")} would start outside any ${board.label.toLowerCase()}.`
+          ? ` ${t("console.regions.regions.offUnassigned", {
+              branches: t("console.regions.regions.branchCount", {
+                count: board.unassigned.length,
+              }),
+              label: board.label.toLowerCase(),
+            })}`
           : ""}
       </EmptyNote>
       <div className="flex flex-wrap items-center justify-center gap-2 pb-6">
         {board.canManage ? (
           <Button className="min-h-11 sm:min-h-9" isPending={busy} onPress={() => void enable()}>
-            Turn on {board.pluralLabel.toLowerCase()}
+            {t("console.regions.regions.turnOn", { plural: board.pluralLabel.toLowerCase() })}
           </Button>
         ) : (
-          <p className="type-small text-muted">Owners and admins can turn this on.</p>
+          <p className="type-small text-muted">
+            {t("console.regions.regions.ownersAndAdminsCanTurn")}
+          </p>
         )}
         <Link
           className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-link sm:min-h-9"
           to="/settings/structure"
         >
-          Structure settings
+          {t("help.related.structureSettings.label")}
         </Link>
         {openHelp ? (
           <Button
@@ -315,76 +340,79 @@ interface RegionValues extends Record<string, unknown> {
   idempotencyKey: string;
 }
 
-const regionFlow = defineCreateFlow<RegionValues, RegionsBoard>({
-  id: "regions.create",
-  resource: "branches",
-  tier: "drawer",
-  module: "M1",
-  title: "New region",
-  description: "A region groups branches. Move branches into it from its page.",
-  submitLabel: "Create region",
-  review: false,
-  draft: false,
-  initialValues: (d) => ({
-    name: "",
-    parentId:
-      d.parents.length === 1
-        ? d.parents[0]!.id
-        : (d.parents.find((p) => p.type !== "academy")?.id ?? null),
-    idempotencyKey: crypto.randomUUID(),
-  }),
-  steps: [
-    {
-      id: "details",
-      title: "Details",
-      fields: (d) => [
-        {
-          name: "name",
-          label: "Name",
-          kind: "text",
-          required: true,
-          placeholder: "UAE",
-          help: fieldHelp("newRegion", "name"),
+const regionFlow = (t: Translate) =>
+  defineCreateFlow<RegionValues, RegionsBoard>({
+    id: "regions.create",
+    resource: "branches",
+    tier: "drawer",
+    module: "M1",
+    title: t("console.regions.regions.newRegion"),
+    description: t("console.regions.regions.aRegionGroupsBranchesMove"),
+    submitLabel: t("console.regions.regions.submit"),
+    review: false,
+    draft: false,
+    initialValues: (d) => ({
+      name: "",
+      parentId:
+        d.parents.length === 1
+          ? d.parents[0]!.id
+          : (d.parents.find((p) => p.type !== "academy")?.id ?? null),
+      idempotencyKey: crypto.randomUUID(),
+    }),
+    steps: [
+      {
+        id: "details",
+        title: t("console.goals.fact.description"),
+        fields: (d) => [
+          {
+            name: "name",
+            label: t("console.onb.staff.name"),
+            kind: "text",
+            required: true,
+            placeholder: "UAE", // i18n-ignore: example value
+            help: fieldHelp("newRegion", "name"),
+          },
+          {
+            name: "parentId",
+            label: t("console.settings.structure.parentLabelEdit"),
+            kind: "select",
+            required: true,
+            description: t("console.regions.regions.theAcademyOrOrganizationThe"),
+            help: fieldHelp("newRegion", "parentId", {
+              page: "regions",
+              tab: "howTo",
+              item: "create",
+            }),
+            options: d.parents.map((p) => ({ id: p.id, label: p.name })),
+          },
+        ],
+        validate: (v): Record<string, string> => {
+          const e: Record<string, string> = {};
+          if (!v.name.trim()) e.name = t("console.regions.regions.giveName");
+          else if (v.name.trim().length > 80) e.name = t("console.regions.regions.max80");
+          if (!v.parentId) e.parentId = t("console.regions.regions.chooseWhere");
+          return e;
         },
-        {
-          name: "parentId",
-          label: "Sits under",
-          kind: "select",
-          required: true,
-          description: "The academy or organization the region belongs to.",
-          help: fieldHelp("newRegion", "parentId", {
-            page: "regions",
-            tab: "howTo",
-            item: "create",
-          }),
-          options: d.parents.map((p) => ({ id: p.id, label: p.name })),
-        },
-      ],
-      validate: (v): Record<string, string> => {
-        const e: Record<string, string> = {};
-        if (!v.name.trim()) e.name = "Give it a name.";
-        else if (v.name.trim().length > 80) e.name = "80 characters at most.";
-        if (!v.parentId) e.parentId = "Choose where it sits.";
-        return e;
       },
-    },
-  ],
-});
+    ],
+  });
 
 export function RegionCreateRoute() {
+  const t = useT();
+  const flow = useMemo(() => regionFlow(t), [t]);
   const board = useAdminRegions();
   const save = useSaveRegion();
   return (
     <CreateFlow
       data={board.data}
-      flow={regionFlow}
+      flow={flow}
       onSubmit={async (v) => {
         const node = await save.mutateAsync({
           idempotencyKey: v.idempotencyKey,
           name: v.name.trim(),
           parentId: v.parentId as Id<"scope">,
         });
-        notify.success("Region created", { description: node.name });
+        notify.success(t("console.regions.regions.created"), { description: node.name });
         return { to: `/regions/${node.id}` };
       }}
     />
@@ -413,10 +441,10 @@ export function RegionRoute() {
     if (!row || !name?.trim() || name.trim() === row.node.name) return;
     try {
       await save.mutateAsync({ id: row.node.id, name: name.trim(), parentId: row.node.parentId! });
-      notify.success("Renamed", { description: name.trim() });
+      notify.success(t("console.regions.regions.renamed"), { description: name.trim() });
       setName(null);
     } catch (e) {
-      notify.danger("Couldn't rename", { description: errorMessage(e) });
+      notify.danger(t("console.regions.regions.couldntRename"), { description: errorMessage(e) });
     }
   };
   const moveBranch = async (branchId: string, into: boolean) => {
@@ -426,23 +454,32 @@ export function RegionRoute() {
         branchId: branchId as Id<"scope">,
         regionId: into ? row.node.id : null,
       });
-      notify.success(into ? "Branch moved in" : "Branch moved out");
+      notify.success(
+        into ? t("console.regions.regions.movedIn") : t("console.regions.regions.movedOut"),
+      );
       setAdding(null);
     } catch (e) {
-      notify.danger("Couldn't move the branch", { description: errorMessage(e) });
+      notify.danger(t("console.regions.regions.couldntMove"), { description: errorMessage(e) });
     }
   };
 
   return (
-    <RouteDrawer ariaLabel={row?.node.name ?? "Region"} size="lg">
+    <RouteDrawer
+      ariaLabel={row?.node.name ?? t("console.regions.regions.regionFallback")}
+      size="lg"
+    >
       {board.isError ? (
-        <ResourceDrawer hideCancel title="Region">
+        <ResourceDrawer hideCancel title={t("console.care.safety.settings.region")}>
           <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
         </ResourceDrawer>
       ) : !row ? (
         <ResourceDrawer
           hideCancel
-          title={board.isPending ? t("console.common.loading.ellipsis") : "Region not found"}
+          title={
+            board.isPending
+              ? t("console.common.loading.ellipsis")
+              : t("console.regions.regions.notFound")
+          }
         >
           {board.isPending ? (
             <RowsSkeleton label={t("console.common.loading.region")} rows={4} />
@@ -450,26 +487,29 @@ export function RegionRoute() {
         </ResourceDrawer>
       ) : (
         <ResourceDrawer
-          cancelLabel="Close"
+          cancelLabel={t("console.goals.close")}
           meta={
             row.node.status === "archived" ? (
-              <ToneChip label="Archived" tone="default" />
+              <ToneChip label={t("console.athletes.status.archived")} tone="default" />
             ) : (
-              <ToneChip label={plural(row.branchCount, "branch", "branches")} tone="default" />
+              <ToneChip
+                label={t("console.regions.regions.branchCount", { count: row.branchCount })}
+                tone="default"
+              />
             )
           }
           secondary={
             manage && row.branchCount === 0
               ? [
                   {
-                    label: "Archive",
+                    label: t("console.athletes.statusAction.archive"),
                     variant: "danger-soft",
                     onPress: () => setConfirmArchive(true),
                   },
                 ]
               : []
           }
-          subtitle={`in ${row.parentName}`}
+          subtitle={t("console.regions.regions.inParent", { parent: row.parentName })}
           title={row.node.name}
         >
           <RouteOverlayForm
@@ -479,14 +519,14 @@ export function RegionRoute() {
             onSubmit={() => void rename()}
           >
             {manage ? (
-              <DrawerSection title="Name">
+              <DrawerSection title={t("console.onb.staff.name")}>
                 <div className="flex flex-wrap items-end gap-2">
                   <TextField
                     className="min-w-0 flex-1"
                     value={name ?? row.node.name}
                     onChange={setName}
                   >
-                    <Label>Region name</Label>
+                    <Label>{t("console.regions.regions.regionName")}</Label>
                     <Input maxLength={80} />
                   </TextField>
                   <Button
@@ -496,12 +536,12 @@ export function RegionRoute() {
                     variant="secondary"
                     onPress={() => void rename()}
                   >
-                    Rename
+                    {t("console.regions.regions.rename")}
                   </Button>
                 </div>
               </DrawerSection>
             ) : null}
-            <DrawerSection title="Branches">
+            <DrawerSection title={t("console.plan.page.branches")}>
               {row.branches.length ? (
                 <ul className="divide-y divide-separator rounded-md border border-separator">
                   {row.branches.map((b) => (
@@ -513,11 +553,7 @@ export function RegionRoute() {
                         >
                           {b.name}
                         </Link>
-                        <span className="type-small block text-muted">
-                          {[b.city, plural(b.teamCount, "team"), billingLine(b)]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
+                        <span className="type-small block text-muted">{teamsLine(t, b)}</span>
                       </span>
                       {manage ? (
                         <Button
@@ -527,26 +563,28 @@ export function RegionRoute() {
                           variant="tertiary"
                           onPress={() => void moveBranch(b.scopeId, false)}
                         >
-                          Move out
+                          {t("console.regions.regions.moveOut")}
                         </Button>
                       ) : null}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="type-small text-muted">No branches in this region yet.</p>
+                <p className="type-small text-muted">
+                  {t("console.regions.regions.noBranchesInThisRegion")}
+                </p>
               )}
             </DrawerSection>
             {manage && board.data!.unassigned.length ? (
-              <DrawerSection title="Move a branch in">
+              <DrawerSection title={t("console.regions.regions.moveABranchIn")}>
                 <div className="flex flex-wrap items-end gap-2">
                   <EnumCombobox
                     className="min-w-0 flex-1"
-                    label="Branch"
+                    label={t("console.analytics.branches.branch")}
                     options={board.data!.unassigned.map((b) => ({
                       id: b.scopeId,
                       label: b.name,
-                      description: billingLine(b),
+                      description: billingLine(t, b),
                     }))}
                     value={adding}
                     onChange={setAdding}
@@ -558,12 +596,10 @@ export function RegionRoute() {
                     variant="secondary"
                     onPress={() => adding && void moveBranch(adding, true)}
                   >
-                    Move in
+                    {t("console.regions.regions.moveIn")}
                   </Button>
                 </div>
-                <p className="type-small text-muted">
-                  Its teams move with it; grants on the branch keep working.
-                </p>
+                <p className="type-small text-muted">{t("console.regions.regions.movesWith")}</p>
               </DrawerSection>
             ) : null}
           </RouteOverlayForm>
@@ -572,22 +608,26 @@ export function RegionRoute() {
       <ConfirmDialog
         isOpen={confirmArchive}
         spec={{
-          title: `Archive ${row?.node.name ?? "region"}?`,
+          title: t("console.regions.regions.archiveTitle", {
+            name: row?.node.name ?? t("console.regions.regions.regionFallback"),
+          }),
           body: row?.branchCount
-            ? "Move its branches out first — a region with branches can't be archived."
-            : "It leaves the structure and the scope switcher. Its history stays.",
-          confirmLabel: "Archive",
+            ? t("console.regions.regions.archiveBlocked")
+            : t("console.regions.regions.archiveBody"),
+          confirmLabel: t("console.athletes.statusAction.archive"),
           tone: "danger",
         }}
         onConfirm={async () => {
           if (!row) return;
           try {
             await archive.mutateAsync({ regionId: row.node.id });
-            notify.success("Region archived");
+            notify.success(t("console.regions.regions.archived"));
             // The region is gone: leave without the discard prompt.
             void navigate("/regions", { state: { isSubmitSuccessful: true } });
           } catch (e) {
-            notify.danger("Couldn't archive", { description: errorMessage(e) });
+            notify.danger(t("console.regions.regions.couldntArchive"), {
+              description: errorMessage(e),
+            });
           }
         }}
         onOpenChange={setConfirmArchive}

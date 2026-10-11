@@ -54,10 +54,11 @@ function DisabledWithReason({
   variant: "primary" | DrawerAction["variant"];
   icon?: ReactNode;
 }) {
+  const t = useT();
   return (
     <Tooltip delay={200}>
       <Tooltip.Trigger
-        aria-label={`${typeof label === "string" ? label : "Action"} — ${reason}`}
+        aria-label={`${typeof label === "string" ? label : t("console.care.safety.accessLog.action")} — ${reason}`}
         className="inline-flex rounded-[var(--radius)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <Button isDisabled aria-hidden excludeFromTabOrder variant={variant}>

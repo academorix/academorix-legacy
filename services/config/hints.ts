@@ -81,6 +81,8 @@ export interface AcademyProfileLike {
   name: string;
   logoUrl: string | null;
   brandColor: string;
+  /** The academy theme's logo pair (spec 043); wins over the legacy `logoUrl`. */
+  theme?: { logo: { light: string | null; dark: string | null } } | null;
 }
 
 /** The public field set only (Property 6): nothing else of the academy record leaves. */
@@ -89,7 +91,11 @@ export function toBranding(p: AcademyProfileLike): AcademyBranding {
     id: p.id,
     slug: p.slug,
     name: p.name,
-    logo: { light: p.logoUrl, dark: null },
+    // The Branding page writes the theme's logos; `logoUrl` is the pre-043 column.
+    logo: {
+      light: p.theme?.logo.light ?? p.theme?.logo.dark ?? p.logoUrl,
+      dark: p.theme?.logo.dark ?? null,
+    },
     theme: { brandColor: p.brandColor || null },
     poweredBy: true,
   };

@@ -1,12 +1,8 @@
+import { useLogoUrl } from "@academorix/api/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 
 import { useTheme } from "@/lib/theme";
-
-/** Only an https image can be shown directly; a file reference needs the files service. */
-export const displayableLogo = (ref: string | null | undefined): string | null =>
-  ref && ref.startsWith("https://") ? ref : null;
-// INTEGRATION(files): resolve `fil_…` refs to signed URLs once the files service serves them.
 
 /**
  * The academy logo for the current mode (spec 043): the dark-mode logo under dark, the light
@@ -28,7 +24,8 @@ export function BrandLogo({
   const theme = useTheme();
   const reduce = useReducedMotion();
   const pair = logo ?? theme.output.logo;
-  const src = displayableLogo((mode ?? theme.resolvedTheme) === "dark" ? pair.dark : pair.light);
+  // An https address as is; an uploaded `fil_…` logo through a signed URL (files service).
+  const src = useLogoUrl((mode ?? theme.resolvedTheme) === "dark" ? pair.dark : pair.light);
   return (
     <span className="relative inline-grid shrink-0" style={{ width: size, height: size }}>
       <AnimatePresence initial={false} mode="popLayout">

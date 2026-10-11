@@ -18,6 +18,7 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import { ToolbarToggle } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { useMediaQuery } from "../crud/use-media-query";
 import { ALL, FilterSelect } from "../filters";
@@ -54,7 +55,6 @@ import {
 
 type View = AgendaView | "resources" | "list" | "map";
 type DropPreview = NonNullable<UseAgendaReturn["dropPreview"]>;
-const DEFAULT_TZ = "Asia/Dubai";
 const START_HOUR = 6;
 const END_HOUR = 22;
 const SLOT = 30;
@@ -111,7 +111,9 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   const [pending, setPending] = useState<PendingChange | null>(null);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [hint, setHint] = useState<Hint | null>(null);
-  const [tz, setTz] = useState(DEFAULT_TZ);
+  // The board answers its own zone; until then the academy's (S.33).
+  const academyZone = useAcademyDefaults().timezone;
+  const [tz, setTz] = useState(academyZone);
   if (narrow && (view === "week" || view === "month")) setView("list");
 
   // --- range for the query ---------------------------------------------------------------

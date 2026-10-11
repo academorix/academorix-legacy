@@ -42,6 +42,8 @@ export const useSaveTenantTheme = () => {
       qc.setQueryData(themingKeys.tenant, view);
       // The tenancy snapshot carries the logo / brand colour the switchers show.
       void qc.invalidateQueries({ queryKey: ["tenant"] });
+      // The Member Config carries the academy theme too (spec 042).
+      void qc.invalidateQueries({ queryKey: ["config", "member"] });
     },
   });
 };
@@ -95,6 +97,9 @@ export const useSaveMyAppearance = () => {
     onError: (_e, _input, ctx) => {
       if (ctx?.prev) qc.setQueryData(themingKeys.appearance, ctx.prev);
     },
-    onSuccess: (r) => qc.setQueryData(themingKeys.appearance, r),
+    onSuccess: (r) => {
+      qc.setQueryData(themingKeys.appearance, r);
+      void qc.invalidateQueries({ queryKey: ["config", "member"] });
+    },
   });
 };

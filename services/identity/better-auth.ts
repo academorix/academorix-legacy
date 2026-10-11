@@ -32,6 +32,8 @@ const LOCAL_ORIGINS = [
   "http://localhost:5173",
   "http://localhost:5174",
   "http://localhost:3200", // console dev server (VITE_API_MODE=http)
+  "http://localhost:4200", // e2e console (tests/e2e: vite preview), signs in against encore run
+  "http://localhost:4201", // e2e console, dev-server variant (E2E_CONSOLE_DEV=1)
   "http://localhost:3000",
   "http://localhost:8081",
 ];

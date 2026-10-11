@@ -141,7 +141,7 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // Calendar sync: state, prefs, connect (OAuth redirect) / disconnect (calendar-sync).
   "calendar-sync",
   // Assistant capabilities + saved prompts (services/assistant) over the AI engine's settings
-  // (services/ai, docs/adr/0002-ai-engine.md).
+  // (services/ai, docs/adr/0007-ai-engine.md).
   "assistant",
   "ai",
   // Onboarding (045): journey runs, drafts, summary, sample data.
@@ -298,6 +298,21 @@ export const HTTP_ROUTES: HttpRoutes = {
     impl: (c) => (input) =>
       wire(c.enc.tenancy.choosePlan({ idempotencyKey: input.idempotencyKey, plan: input.plan })),
   },
+  academyBilling: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/billing",
+    impl: (c) => () => wire(c.enc.tenancy.academyBilling()),
+  },
+  subscribeAcademyPlan: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing/subscribe",
+    impl: (c) => (input) => wire(c.enc.tenancy.subscribeAcademyPlan({ ...input })),
+  },
+  academyBillingPortal: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing/portal",
+    impl: (c) => (input) => wire(c.enc.tenancy.billingPortal({ returnUrl: input.returnUrl })),
+  },
   // --- access grants (services/iam/api.ts) — Settings → Users & access ------------------
   accessGrants: {
     service: "iam",
@@ -360,6 +375,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "identity",
     endpoint: "PATCH /identity/me/appearance",
     impl: (c) => (input) => wire(c.enc.identity.saveMyAppearance({ ...input })),
+  },
+  mySecurity: {
+    service: "identity",
+    endpoint: "GET /identity/me/security",
+    impl: (c) => () => wire(c.enc.identity.mySecurity()),
   },
   // --- account + business entities (services/tenancy/account.ts) ------------------------
   account: {

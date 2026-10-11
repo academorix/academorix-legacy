@@ -68,6 +68,6 @@ describe("marketing wire types cover the client contract", () => {
       fits<Fits<PersonConsentView, PersonConsentViewWire>>(true),
       fits<Fits<MyMarketingConsent, MyConsentWire>>(true),
       fits<Fits<SmsProviderView, SmsProviderViewWire>>(true),
-    ]).toHaveLength(13);
+    ]).toHaveLength(14);
   });
 });

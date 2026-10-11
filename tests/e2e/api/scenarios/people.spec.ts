@@ -1341,11 +1341,12 @@ test.describe("guardians, families and consents", () => {
     const me = arr(rec(fam.json).guardians).find((g) => g.isYou);
     const myId = str(rec(me?.user).id);
 
+    // The family reads a child through the profile; `/people/athletes/:id` is the staff console page.
     const detail = await must(
       sara,
       "guardian",
       "GET",
-      `/people/athletes/${childId}`,
+      `/people/athletes/${childId}/profile`,
       "2xx",
       "guardian reads own child",
     );

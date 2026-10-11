@@ -1,3 +1,5 @@
+import { ResourceKpis, SummaryTable } from "@/components/platform";
+import { notify } from "@/components/platform";
 import {
   newIdempotencyKey,
   type AdminInvoiceRow,
@@ -20,7 +22,7 @@ import {
   type PaymentPlanStatus,
 } from "@academorix/domain";
 import { CircleXmark } from "@gravity-ui/icons";
-import { ProgressBar, toast } from "@heroui/react";
+import { ProgressBar } from "@heroui/react";
 import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -329,7 +331,36 @@ export function PaymentPlansView() {
           },
         ]}
       >
-        <PageTabs.Panel className="pt-4" id="plans">
+        <PageTabs.Panel className="space-y-4 pt-4" id="plans">
+          <ResourceKpis
+            items={[
+              { id: "total", label: t("console.commerce.plans.kpi.total"), value: (r) => r.length },
+              {
+                id: "active",
+                label: t("console.commerce.plans.kpi.active"),
+                value: (r) => r.filter((x) => x.status === "active").length,
+              },
+              {
+                id: "defaulted",
+                label: t("console.commerce.plans.kpi.defaulted"),
+                warn: "danger",
+                value: (r) => r.filter((x) => x.status === "defaulted").length,
+              },
+              {
+                id: "outstanding",
+                label: t("console.commerce.plans.kpi.outstanding"),
+                money: (r) =>
+                  r
+                    .filter((x) => x.status === "active" || x.status === "defaulted")
+                    .map((x) => ({
+                      amountMinor: x.total.amountMinor - x.paidMinor,
+                      currency: x.total.currency,
+                    })),
+              },
+            ]}
+            label={t("console.commerce.plans.kpi.label")}
+            rows={plans.rows}
+          />
           <ResourceTable
             ariaLabel={t("console.commerce.plans.title")}
             bulkActions={bulkActions}
@@ -422,37 +453,41 @@ function Schedule({ values, data }: { values: PlanValues; data: PlanData }) {
     return null;
   }
   return (
-    <table className="w-full text-sm">
-      <caption className="type-label pb-1 text-start text-muted">
-        {t("console.commerce.plans.schedule.caption")}
-      </caption>
-      <thead className="sr-only">
-        <tr>
-          <th scope="col">{t("console.commerce.plans.schedule.instalment")}</th>
-          <th scope="col">{t("console.commerce.plans.schedule.due")}</th>
-          <th scope="col">{t("console.commerce.plans.schedule.amount")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.n} className="border-t border-separator">
-            <th className="py-1.5 text-start font-normal" scope="row">
-              #{r.n}
-            </th>
-            <td className="type-data py-1.5">{formatDate(r.dueOn)}</td>
-            <td className="type-data py-1.5 text-end">{money(r.amount)}</td>
-          </tr>
-        ))}
-      </tbody>
-      <tfoot>
-        <tr className="border-t border-separator font-semibold">
-          <th className="py-1.5 text-start" colSpan={2} scope="row">
-            {t("console.commerce.plans.schedule.total")}
-          </th>
-          <td className="type-data py-1.5 text-end">{money(inv.amountDue)}</td>
-        </tr>
-      </tfoot>
-    </table>
+    <div className="space-y-1">
+      <p className="type-label text-muted">{t("console.commerce.plans.schedule.caption")}</p>
+      <SummaryTable
+        caption={t("console.commerce.plans.schedule.caption")}
+        columns={[
+          {
+            id: "n",
+            header: t("console.commerce.plans.schedule.instalment"),
+            cell: (r) => `#${r.n}`,
+          },
+          {
+            id: "due",
+            header: t("console.commerce.plans.schedule.due"),
+            cell: (r) => formatDate(r.dueOn),
+          },
+          {
+            id: "amount",
+            header: t("console.commerce.plans.schedule.amount"),
+            align: "end",
+            cell: (r) => money(r.amount),
+          },
+        ]}
+        getRowId={(r) => String(r.n)}
+        minWidth={320}
+        rows={rows}
+        totals={[
+          {
+            id: "total",
+            label: t("console.commerce.plans.schedule.total"),
+            value: money(inv.amountDue),
+            tone: "strong",
+          },
+        ]}
+      />
+    </div>
   );
 }
 
@@ -586,7 +621,7 @@ export function PaymentPlanCreateRoute() {
           autopay: v.autopay,
           idempotencyKey: v.idempotencyKey,
         });
-        toast.success(t("console.commerce.plans.toast.created"), {
+        notify.success(t("console.commerce.plans.toast.created"), {
           description: t("console.commerce.plans.toast.createdDescription", {
             count: p.instalments.length,
             payer: p.payer.name,

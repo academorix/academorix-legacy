@@ -21,13 +21,13 @@ describe("assistant context guardrails", () => {
     ])
       expect(
         sanitizeAssistantContext({
-          route: "/athletes/ath_adam",
+          route: "/people/athletes/ath_adam",
           kind,
           recordId: "x",
           label: "Adam",
         }),
       ).toEqual({
-        route: "/athletes/ath_adam",
+        route: "/people/athletes/ath_adam",
         kind: null,
         recordId: null,
         label: null,
@@ -65,7 +65,7 @@ describe("assistant context guardrails", () => {
     // The chip is built from kind + label; a denied drawer over an athlete page leaves both
     // empty (not the athlete underneath, which would attach the concern to the athlete).
     const r = createAssistantContextRegistry();
-    r.setRoute("/athletes/ath_adam");
+    r.setRoute("/people/athletes/ath_adam");
     r.set({ kind: "athlete", recordId: "ath_adam", label: "Adam Haddad" });
     const concern = r.set({ kind: "safeguarding-case", recordId: "sgc_1", label: "Adam Haddad" });
     expect(r.current()).toMatchObject({ kind: null, recordId: null, label: null });
@@ -79,11 +79,11 @@ describe("assistant context guardrails", () => {
     const r = createAssistantContextRegistry();
     const seen: string[] = [];
     r.subscribe(() => seen.push(r.current().kind ?? "route"));
-    r.setRoute("/athletes");
+    r.setRoute("/people/athletes");
     const page = r.set({ kind: "athlete-list" });
     const drawer = r.set({ kind: "athlete", recordId: "ath_adam", label: "Adam" });
     expect(r.current()).toMatchObject({
-      route: "/athletes",
+      route: "/people/athletes",
       kind: "athlete",
       recordId: "ath_adam",
     });
@@ -93,7 +93,12 @@ describe("assistant context guardrails", () => {
     drawer();
     expect(r.current().kind).toBe("athlete-list");
     page();
-    expect(r.current()).toEqual({ route: "/athletes", kind: null, recordId: null, label: null });
+    expect(r.current()).toEqual({
+      route: "/people/athletes",
+      kind: null,
+      recordId: null,
+      label: null,
+    });
     expect(seen.length).toBeGreaterThan(3);
   });
 });

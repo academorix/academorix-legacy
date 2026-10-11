@@ -11,7 +11,7 @@ test.describe("families (owner)", () => {
       if (/\/admin\/athletes\/[^/?]+/.test(url)) athleteCalls.push(url);
     });
 
-    await openConsole(page, "/families");
+    await openConsole(page, "/people/guardians");
     await expect(
       page.getByRole("heading", { name: "Families & guardians", level: 1 }),
     ).toBeVisible();
@@ -32,7 +32,7 @@ test.describe("families (owner)", () => {
     await page.getByPlaceholder("Guardian, child, email or phone").fill("Al Mansoori");
 
     await grid.getByRole("rowheader", { name: /Al Mansoori household/ }).click();
-    await expect(page).toHaveURL(/\/families\/[^/]+$/);
+    await expect(page).toHaveURL(/\/people\/guardians\/[^/]+$/);
     const drawer = page.getByRole("dialog").last();
     await expect(drawer.getByText("Guardians · contact order")).toBeVisible();
     await expect(drawer.getByText("Sara Al Mansoori", { exact: true })).toBeVisible();
@@ -40,7 +40,7 @@ test.describe("families (owner)", () => {
     await expect(drawer.getByRole("link", { name: /Al Mansoori$/ }).first()).toBeVisible();
 
     await drawer.getByRole("link", { name: "Link a guardian" }).click();
-    await expect(page).toHaveURL(/\/families\/link\?household=/);
+    await expect(page).toHaveURL(/\/people\/guardians\/link\?household=/);
     await expect(page.getByRole("dialog", { name: "Link a guardian" })).toBeVisible();
   });
 });

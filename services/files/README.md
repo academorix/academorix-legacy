@@ -10,10 +10,25 @@ Uploads / downloads for the care services through a **private Encore object-stor
 | `downloadUrl`                               | GET    | `/files/:fileId/download` | clean files only; uploader, granted readers, or `documents.manage` for document files; signed GET URL (5 min) |
 | `attachFiles` / `grantReaders` / `fileInfo` | POST   | `/internal/files/*`       | owner services (messaging, documents)                                                                         |
 
-**Virus-scan hook (placeholder):** the `files-virus-scan` subscription to `file-uploaded` calls
-`scan()`, which currently marks every file clean — and logs `files: VIRUS SCAN NOT CONFIGURED`
-(warn, file id + purpose only) for each one, so the gap is visible in every environment until
-the owner picks a provider. Swap in a provider there; infected files are
-removed from the bucket and never downloadable.
+**Virus scan** (`scan.ts`, ADR `docs/adr/0004-malware-scanning-guardduty.md`): a completed upload is
+`scanning` and queued in `scan_queue`; it is not downloadable or attachable until a verdict.
 
-Tests: `files.test.ts` (4, incl. isolation), `migrations.test.ts` (2).
+- `local` provider (`encore run` / `encore test`): reads the object; the EICAR test string ⇒ `infected`, else `clean`.
+- `guardduty` provider (staging / production): `care-files` is Encore-managed, so the object is copied
+  (`s3.ts`, SigV4 over fetch, no SDK) to the scan-staging bucket GuardDuty Malware Protection for S3
+  protects (`academorix-scan-staging` / `academorix-scan-prod`, eu-west-1). The sweeper reads the copy's
+  `GuardDutyMalwareScanStatus` tag: `NO_THREATS_FOUND` ⇒ `clean`, `THREATS_FOUND` ⇒ `infected`,
+  `UNSUPPORTED` ⇒ `unscannable`; `ACCESS_DENIED` / `FAILED` ⇒ copy dropped and sent again. Every verdict
+  deletes the copy.
+- `infected` / `unscannable` are quarantined: object removed, `file.quarantined` audited,
+  `file-quarantined` v1 → notifications tells the uploader and the `audit.view` holders.
+- `files-scan-sweep` (every minute) asks the provider again for each queued file and logs
+  `virus-scan verdict overdue` (error, once per file) after 15 minutes.
+- Not configured (`ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` unset): nothing is marked clean; files
+  stay `scanning`, the log names the two secrets, and the overdue alert fires.
+
+Owner setup (buckets, GuardDuty, IAM user, secrets): `docs/OWNER-ACTIONS.md` §5. Check afterwards:
+upload the EICAR test file in the console on staging → the row shows "Failed the virus scan" within two
+minutes and an "An upload was blocked" notification arrives.
+
+Tests: `files.test.ts`, `scan.test.ts` (every scan state), `isolation.test.ts`, `migrations.test.ts`.

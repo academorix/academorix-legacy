@@ -11,7 +11,7 @@ import { SupportTicketRow } from "./entities";
 import { articlesFor } from "./help-articles";
 import { getOrm } from "./orm";
 import { refuseInsideSession } from "./policy";
-import { supportSettings } from "./settings-stub";
+import { supportSettings } from "./settings-read";
 import type { HelpWire, SupportTicketWire } from "./wire";
 
 /*

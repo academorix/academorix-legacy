@@ -6,4 +6,9 @@ Decision, Consequences, Revival trigger.
 | ADR                                    | Title                                                                                           | Status   |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------- | -------- |
 | [0001](0001-delegation-to-opencode.md) | Delegation: bounded work goes to opencode (GLM-5 on Bedrock), design and review stay on Claude | Accepted |
-| [0002](0002-ai-engine.md)              | The AI engine: `services/ai` (os tier) on the AI SDK core, Bedrock default; capabilities in `assistant` | Accepted |
+| [0002](0002-alternate-app-icons.md)     | Alternate app icons: `expo-alternate-app-icons` (spec 057)                                      | Proposed |
+| [0003](0003-whatsapp-cloud-api.md)     | WhatsApp through Meta's WhatsApp Cloud API, called directly                                     | Accepted |
+| [0004](0004-malware-scanning-guardduty.md) | Malware scanning: GuardDuty Malware Protection for S3 through a scan-staging bucket | Accepted |
+| [0005](0005-native-passkeys-react-native-passkey.md) | Native passkeys on the app: react-native-passkey, verified by identity                       | Accepted |
+| [0006](0006-academorix-pay-and-subscription-billing.md) | Academorix Pay (Connect destination charges) and subscription billing on Stripe | Accepted |
+| [0007](0007-ai-engine.md)              | The AI engine: `services/ai` (os tier) on the AI SDK core, Bedrock default; capabilities in `assistant` | Accepted |

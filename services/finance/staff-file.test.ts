@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { files, finance } from "~encore/clients";
 
 import { makeWorld, type World } from "../commerce/test-world";
-import { onFileUploaded } from "../files/api";
+import { onFileUploaded } from "../files/scan";
 import { careFiles } from "../files/bucket";
 import type { AuthData } from "../lib/auth-data";
 import { idem } from "../lib/testing";

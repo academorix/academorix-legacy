@@ -44,12 +44,12 @@ test.describe("sign-in (identifier → method → session, real API)", () => {
   });
 
   test("the ?next= target is honoured after sign-in", async ({ page, signInPage }) => {
-    await signInPage.open("/athletes");
+    await signInPage.open("/people/athletes");
     await signInPage.dismissConsent();
     await signInPage.identify(personas.owner.email);
     await signInPage.pickAcademy();
     await signInPage.withPassword();
-    await expect(page).toHaveURL(/\/athletes$/);
+    await expect(page).toHaveURL(/\/people\/athletes$/);
     await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
   });
 

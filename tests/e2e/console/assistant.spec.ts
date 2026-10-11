@@ -4,7 +4,7 @@ import { expect, openConsole, test } from "../support/console-test";
 
 /*
  * The Academorix Assistant: one panel (✨ header button or ⌘J), no AI pages, built from HeroUI
- * Pro's AI components, backed by services/assistant + services/ai (docs/adr/0002-ai-engine.md).
+ * Pro's AI components, backed by services/assistant + services/ai (docs/adr/0007-ai-engine.md).
  * The academy's AI is off until an owner turns it on, and e2e environments set no provider
  * secret — so these runs assert the honest states: the switch, the refusal and the "not set
  * up" message naming the secret. Answers themselves are covered by the services' encore tests
@@ -52,7 +52,7 @@ test.describe("Academorix Assistant (owner)", () => {
   });
 
   test("⌘J toggles it and the palette has no AI pages", async ({ page }) => {
-    await openConsole(page, "/schedule");
+    await openConsole(page, "/schedule/calendar");
     await page.keyboard.press("ControlOrMeta+j");
     const panel = page.getByRole("dialog", { name: "Academorix Assistant" });
     await expect(panel).toBeVisible();
@@ -65,7 +65,7 @@ test.describe("Academorix Assistant (owner)", () => {
   });
 
   test("✨ Summarise on an athlete carries the athlete as context", async ({ page }) => {
-    await openConsole(page, "/athletes/ath_adam");
+    await openConsole(page, "/people/athletes/ath_adam");
     const drawer = page.getByRole("dialog").last();
     await drawer.getByTestId("summarise-chip").click();
     const panel = page.getByRole("dialog", { name: "Academorix Assistant" });

@@ -25,15 +25,16 @@ export const PROVIDER_SECRET: Record<AiProvider, string> = {
 };
 
 /**
- * Bedrock region. Customer data lives in me-central-1; whether the Claude models are served
- * in-region there is the owner's residency decision (docs/AI.md §2.8) — change this constant
- * (and the model id to the region's inference profile) once it is confirmed.
+ * Bedrock region: eu-west-1 (Ireland), where the backend runs (Encore Cloud EU; OWNER-ACTIONS.md
+ * §9, decision 13). Claude models there are served through the EU geo cross-region inference
+ * profile only (no In-Region option), so the Bedrock model id is the `eu.` profile id: requests
+ * stay inside the EU's Bedrock regions.
  */
-export const BEDROCK_REGION = "me-central-1";
+export const BEDROCK_REGION = "eu-west-1";
 
 /** Drafting model per provider (docs/AI.md §2.7: Sonnet for drafting). */
 export const MODEL_ID: Record<AiProvider, string> = {
-  bedrock: "anthropic.claude-sonnet-5-5",
+  bedrock: "eu.anthropic.claude-sonnet-5-5",
   anthropic: "claude-sonnet-5-5",
 };
 

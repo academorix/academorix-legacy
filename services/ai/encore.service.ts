@@ -5,7 +5,7 @@ import { readOnlyGuard } from "../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 
 /**
- * ai — the platform AI engine (os tier, docs/adr/0002-ai-engine.md). Product-agnostic: it knows
+ * ai — the platform AI engine (os tier, docs/adr/0007-ai-engine.md). Product-agnostic: it knows
  * providers (Amazon Bedrock by default, Anthropic), per-tenant enablement, rate limits, usage
  * metering, PII redaction and the audit of each call — never coaches, athletes or families.
  * Product services (today `assistant`) build the allow-listed context and call `ai.generate` /

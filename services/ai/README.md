@@ -1,6 +1,6 @@
 # ai
 
-The platform AI engine (os tier, `docs/adr/0002-ai-engine.md`). Product-agnostic: providers,
+The platform AI engine (os tier, `docs/adr/0007-ai-engine.md`). Product-agnostic: providers,
 per-academy enablement, rate limits, metering, PII redaction and the audit of each model call.
 Product capabilities live in `services/assistant`, which calls this service.
 
@@ -23,7 +23,8 @@ message, `unavailable` when the provider fails.
 ## Secrets and config
 
 - `BedrockApiKey` (default provider), `AnthropicApiKey` — `encore secret set --type <env> <Name>`.
-- `config.ts`: `BEDROCK_REGION` (`me-central-1`) and the model ids. Not secret.
+- `config.ts`: `BEDROCK_REGION` (`eu-west-1`, where the backend runs) and the model ids; Bedrock
+  uses the EU cross-region inference profile (`eu.anthropic.claude-sonnet-5-5`). Not secret.
 - Tests run a deterministic fake engine (test environment only) and need no secret.
 
 ```bash

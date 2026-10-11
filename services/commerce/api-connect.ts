@@ -1,3 +1,4 @@
+import { ACADEMORIX_PAY_FEE_BPS, academorixPayFee, isSignupCountry } from "@academorix/domain";
 import { fromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
@@ -6,17 +7,19 @@ import { guard } from "../lib/errors";
 import { resolveIssuer } from "./issuer";
 import { tenantRoot, userActor, writeOp } from "./op";
 import { me, read, staff } from "./shared";
-import { paymentProvider, type ConnectAccountState } from "./stripe";
+import { paymentProvider, type ChargeDestination, type ConnectAccountState } from "./stripe";
 
 /*
- * Stripe Connect onboarding — the skeleton (BE-1, Day 2 of the pilot plan). Each academy gets
- * one Express connected account; the owner / finance finishes onboarding on Stripe's hosted page
- * (an Account Link), and the account's flags come back through `GET …/connect` (refreshed from
- * Stripe) and the signed `account.updated` webhook (webhook.ts). Payouts are read from Stripe.
+ * Academorix Pay — Stripe Connect (decision D6). Each academy gets one Express connected
+ * account; the owner / finance finishes onboarding on Stripe's hosted page (an Account Link),
+ * and the account's flags come back through `GET …/connect` (refreshed from Stripe) and the
+ * signed `account.updated` webhook (webhook.ts).
  *
- * Nothing charges through the connected account yet: until Connect is approved the pilot runs
- * on the platform's test mode, or pay-by-transfer / cash (owner decision 2026-09-30). The next
- * step is destination charges with `application_fee_amount` on `createPaymentIntent`.
+ * Once the account can take charges, every card payment is a destination charge on it with
+ * Academorix's `application_fee_amount` (`chargeDestination`, used by pay / dunning retries);
+ * before that, card payments land on the platform account. The merchant wallet is the ledger's
+ * `cash` account (card payments in, fees, refunds and payouts out — `GET …/connect/balance`);
+ * payouts are mirrored from the signed `payout.paid` / `payout.failed` webhooks.
  *
  * `finance.manage`. Ids and flags only: no bank details, no identity documents reach us.
  */
@@ -110,6 +113,19 @@ export async function saveAccountState(em: EntityManager, s: ConnectAccountState
   );
 }
 
+/**
+ * Academorix Pay: where a card payment of `amountMinor` lands — the academy's connected account
+ * with Academorix's fee once it can take charges, else null (the platform account).
+ */
+export async function chargeDestination(
+  em: EntityManager,
+  amountMinor: number,
+): Promise<ChargeDestination | null> {
+  const row = await connectRow(em);
+  if (!row?.charges_enabled) return null;
+  return { accountRef: row.account_ref, applicationFeeMinor: academorixPayFee(amountMinor) };
+}
+
 /** Only our own app origins (https, or http on localhost for `encore run`) — never an open redirect. */
 function checkUrl(u: string, field: string): string {
   let url: URL;
@@ -179,8 +195,10 @@ export const startConnectOnboarding = api(
       staff(a, "finance.manage");
       const returnUrl = checkUrl(req.returnUrl, "returnUrl");
       const refreshUrl = checkUrl(req.refreshUrl, "refreshUrl");
-      if (req.country && !/^[A-Z]{2}$/.test(req.country))
-        throw APIError.invalidArgument("country is an ISO 3166 alpha-2 code");
+      if (req.country && !isSignupCountry(req.country))
+        throw APIError.invalidArgument(
+          "country is where the academy operates: AE, SA, BH, KW, OM or QA",
+        );
       let country = req.country ?? null;
       if (!country) {
         const root = a.grantedPaths[0]?.split(".")[0];
@@ -258,5 +276,62 @@ export const connectPayouts = api(
         })),
         status: statusWire(row),
       };
+    }),
+);
+
+export interface MerchantBalanceWire {
+  currency: string;
+  /** The academy's Stripe balance as the ledger knows it (`cash`): collected − fees − refunds − payouts. */
+  balanceMinor: number;
+  /** Card payments collected. */
+  collectedMinor: number;
+  /** Academorix Pay application fees. */
+  feesMinor: number;
+  /** Refunded to cards. */
+  refundedMinor: number;
+  /** Paid out to the academy's bank (net of failed payouts). */
+  paidOutMinor: number;
+}
+
+/**
+ * `GET /commerce/admin/connect/balance` — the merchant wallet (D6): derived from the ledger per
+ * currency, never a stored balance. `finance.manage`.
+ */
+export const connectBalance = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/admin/connect/balance" },
+  async (): Promise<{ balances: MerchantBalanceWire[]; feeBps: number }> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "finance.manage");
+      const rows = await read(a, (em) =>
+        em.execute<{ currency: string; kind: string; account: string; s: string }[]>(
+          `SELECT e.currency, t.kind, e.account, SUM(e.amount_minor)::text AS s
+             FROM ledger_entries e JOIN ledger_transactions t ON t.id = e.txn_id
+            WHERE e.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+              AND e.account IN ('cash', 'platform_fees')
+            GROUP BY e.currency, t.kind, e.account`,
+        ),
+      );
+      const by = new Map<string, MerchantBalanceWire>();
+      for (const r of rows) {
+        const b = by.get(r.currency) ?? {
+          currency: r.currency,
+          balanceMinor: 0,
+          collectedMinor: 0,
+          feesMinor: 0,
+          refundedMinor: 0,
+          paidOutMinor: 0,
+        };
+        const n = Number(r.s);
+        if (r.account === "platform_fees") b.feesMinor += n;
+        else {
+          b.balanceMinor += n;
+          if (r.kind === "card_payment") b.collectedMinor += n;
+          else if (r.kind === "refund_to_card") b.refundedMinor -= n;
+          else if (r.kind === "payout" || r.kind === "payout_reversed") b.paidOutMinor -= n;
+        }
+        by.set(r.currency, b);
+      }
+      return { balances: [...by.values()], feeBps: ACADEMORIX_PAY_FEE_BPS };
     }),
 );

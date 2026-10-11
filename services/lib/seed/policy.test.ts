@@ -23,7 +23,7 @@ const all = (envs: readonly SeedEnvironment[], allowed: boolean) =>
   envs.map((e) => ({ ...e, allowed }));
 
 describe("seed policy (which environments may load seed data or be wiped)", () => {
-  it("local runs and the Encore development environment: demo world, wipe, open dev endpoints", () => {
+  it("local runs and the Encore development environment: demo world and wipe", () => {
     const envs = [
       env("local", "development", "local"), // encore run
       env("local", "test", "local"), // encore test
@@ -33,7 +33,17 @@ describe("seed policy (which environments may load seed data or be wiped)", () =
     expect(answers(envs, "demo")).toEqual(all(envs, true));
     expect(answers(envs, "test-academy")).toEqual(all(envs, true));
     expect(resets(envs)).toEqual(all(envs, true));
-    expect(open(envs)).toEqual(all(envs, true));
+  });
+
+  it("only a local run opens the unauthenticated /dev/seed* endpoints — never a cloud dev env", () => {
+    const local = [env("local", "development", "local"), env("local", "test", "local")];
+    expect(open(local)).toEqual(all(local, true));
+    const cloud = [
+      env("dev", "development", "encore"),
+      env("development", "development", "aws"),
+      env("local", "development", "gcp"), // named "local" but in a cloud: still refused
+    ];
+    expect(open(cloud)).toEqual(all(cloud, false));
   });
 
   it("staging loads the full demo world and may be wiped (owner decision 2026-10-04)", () => {

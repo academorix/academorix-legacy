@@ -32,7 +32,16 @@ import { useI18n } from "@/lib/i18n";
  * signed PUT to the private bucket, then the virus scan). The form only ever holds FileRefs.
  */
 
-type Phase = "preparing" | "uploading" | "scanning" | "clean" | "infected" | "failed";
+type Phase =
+  | "preparing"
+  | "uploading"
+  | "scanning"
+  | "clean"
+  | "infected"
+  | "unscannable"
+  | "failed";
+/** Quarantined by the virus scan: never downloadable, dropped from the form. */
+const quarantined = (p: Phase) => p === "infected" || p === "unscannable";
 
 interface Upload {
   key: string;
@@ -106,7 +115,7 @@ const FORMAT_COLOR: Readonly<Record<string, "red" | "blue" | "green" | "purple" 
 
 const toPhase = (s: FileStatus): Phase => (s === "pending" ? "uploading" : s);
 const itemStatus = (p: Phase): "uploading" | "complete" | "failed" =>
-  p === "clean" ? "complete" : p === "failed" || p === "infected" ? "failed" : "uploading";
+  p === "clean" ? "complete" : p === "failed" || quarantined(p) ? "failed" : "uploading";
 
 let seq = 0;
 const nextKey = () => `u${++seq}`;
@@ -209,10 +218,10 @@ export function FileDropzone(props: FileDropzoneProps) {
         patch(u.key, { refId: ref.id, phase: toPhase(ref.status), progress: 1 });
         if (ref.status === "scanning" || ref.status === "pending") {
           const status = await uploader.pollStatus(ref.id, { signal: ctl.signal });
-          if (status === "infected") {
-            // Never leave an infected file in the form: drop the ref, keep the row to explain.
+          if (status === "infected" || status === "unscannable") {
+            // Never leave a quarantined file in the form: drop the ref, keep the row to explain.
             emit(refsRef.current.filter((r) => r.id !== ref.id));
-            patch(u.key, { refId: null, phase: "infected" });
+            patch(u.key, { refId: null, phase: status });
           } else {
             emit(refsRef.current.map((r) => (r.id === ref.id ? { ...r, status } : r)));
             patch(u.key, { phase: toPhase(status) });
@@ -278,7 +287,7 @@ export function FileDropzone(props: FileDropzoneProps) {
       }
       let picked = ok;
       if (multiple) {
-        const inFlight = uploads.filter((u) => u.refId === null && u.phase !== "infected").length;
+        const inFlight = uploads.filter((u) => u.refId === null && !quarantined(u.phase)).length;
         const room = Math.max(0, maxFiles - refs.length - inFlight);
         if (picked.length > room) {
           problems.push(t("files.error.count", { count: maxFiles }));
@@ -469,7 +478,9 @@ function FileRow({
             ? t("files.status.clean")
             : phase === "infected"
               ? t("files.status.infected")
-              : (upload?.error ?? t("files.status.failed"));
+              : phase === "unscannable"
+                ? t("files.status.unscannable")
+                : (upload?.error ?? t("files.status.failed"));
 
   return (
     <DropZone.FileItem role="listitem" status={itemStatus(phase)}>
@@ -499,11 +510,11 @@ function FileRow({
               className={clsx(
                 "inline-flex items-center gap-1",
                 phase === "clean" && "text-success",
-                (phase === "failed" || phase === "infected") && "text-danger",
+                (phase === "failed" || quarantined(phase)) && "text-danger",
               )}
             >
               {phase === "clean" ? <CircleCheckFill aria-hidden className="size-3" /> : null}
-              {phase === "infected" ? <ShieldExclamation aria-hidden className="size-3" /> : null}
+              {quarantined(phase) ? <ShieldExclamation aria-hidden className="size-3" /> : null}
               {phase === "failed" ? <CircleExclamationFill aria-hidden className="size-3" /> : null}
               {statusText}
             </span>
@@ -527,7 +538,7 @@ function FileRow({
           isDisabled={isDisabled}
           onPress={onRetry}
         >
-          <ArrowRotateLeft aria-hidden className="size-4" />
+          <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
           <span className="sr-only sm:not-sr-only sm:ms-1">{t("files.action.retry")}</span>
         </DropZone.FileRetryTrigger>
       ) : null}

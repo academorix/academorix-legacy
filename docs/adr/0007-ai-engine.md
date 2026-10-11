@@ -1,4 +1,4 @@
-# 0002 — The AI engine: `services/ai` (os tier) on the Vercel AI SDK core, Bedrock by default; capabilities in `services/assistant`
+# 0007 — The AI engine: `services/ai` (os tier) on the Vercel AI SDK core, Bedrock by default; capabilities in `services/assistant`
 
 - Status: Accepted
 - Date: 2026-10-11
@@ -50,8 +50,10 @@ second Figentra product could use it verbatim, and keeps coaches, athletes and f
 
 - New vendors: Amazon Bedrock (AWS, existing account) and Anthropic as sub-processors once enabled —
   the DPA / privacy-policy rows in `docs/AI.md` §7 apply; the DPO review (PENDING #68) stays open.
-- Residency: `BEDROCK_REGION` is `me-central-1`; whether the chosen Claude model is served there (or
-  needs a cross-region inference profile) is the owner's decision (`docs/AI.md` §2.8).
+- Residency: `BEDROCK_REGION` is `eu-west-1`, where the backend runs (OWNER-ACTIONS.md §9, decision
+  13). Claude is served there only through the EU geo cross-region inference profile
+  (`eu.anthropic.claude-sonnet-5-5`), so inference stays in EU Bedrock regions. Moving to
+  `me-central-1` follows the backend's move (`docs/AI.md` §2.8).
 - Not built yet from `docs/AI.md`: the citation verifier and Haiku check pass (§2.6), per-athlete AI
   consent (§7.3 — needs a consent kind in `people`), drafts/feedback tables and the Sunday family batch.
   The family summary is generated on demand for the guardian who asks, from their own children's data.

@@ -74,7 +74,7 @@ test.describe("console platform (owner) — spec 051", () => {
   });
 
   test("Breadcrumbs", async ({ page }) => {
-    await openConsole(page, "/athletes");
+    await openConsole(page, "/people/athletes");
     const breadcrumbs = page.getByRole("navigation", { name: "Breadcrumbs" });
     await expect(breadcrumbs).toBeVisible();
     await expect(breadcrumbs.getByText("People")).toBeVisible();
@@ -110,7 +110,7 @@ test.describe("console platform (owner) — spec 051", () => {
     await page.keyboard.press(isMac ? "Meta+K" : "Control+K");
     await expect(palette).toBeVisible();
     await palette.getByRole("option", { name: "New athlete" }).click();
-    await expect(page).toHaveURL(/\/athletes\/new$/);
+    await expect(page).toHaveURL(/\/people\/athletes\/new$/);
   });
 
   test("Shortcuts", async ({ page }) => {
@@ -128,7 +128,7 @@ test.describe("console platform (owner) — spec 051", () => {
   });
 
   test("Table page size", async ({ page }) => {
-    await openConsole(page, "/athletes");
+    await openConsole(page, "/people/athletes");
     await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
     // Click table-page-size
     const pageSizeButton = page.getByTestId("table-page-size");

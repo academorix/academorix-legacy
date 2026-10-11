@@ -1,7 +1,8 @@
 import { useGoalSettings, useSaveGoalSettings } from "@academorix/api/react";
+import { notify } from "@/components/platform";
 import { GOAL_LIMIT_MAX, GOAL_LIMIT_MIN } from "@academorix/domain";
 import { Lock } from "@gravity-ui/icons";
-import { Skeleton, toast } from "@heroui/react";
+import { Skeleton } from "@heroui/react";
 import { useMemo } from "react";
 
 import { useT } from "@/lib/i18n";
@@ -64,8 +65,8 @@ export function GoalSettingsPanel() {
               save.mutate(
                 { goalLimit: n },
                 {
-                  onSuccess: () => toast.success(t("console.goals.settings.saved", { count: n })),
-                  onError: (e) => toast.danger(describeError(e)),
+                  onSuccess: () => notify.success(t("console.goals.settings.saved", { count: n })),
+                  onError: (e) => notify.danger(describeError(e)),
                 },
               );
             }}

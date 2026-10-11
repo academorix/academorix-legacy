@@ -51,8 +51,8 @@ import { publishScope } from "./tree";
 export const DEMO_WORLD_FLAG = "demoWorld";
 
 /**
- * Whether a tenant row is one the demo seed created: it carries the demo flag. Local and
- * development databases seeded before the flag existed are recognised by slug alone.
+ * Whether a tenant row is one the demo seed created: it carries the demo flag. Local
+ * databases (a local run) seeded before the flag existed are recognised by slug alone.
  */
 export function isDemoTenantRow(row: { flags: Record<string, boolean> | null }): boolean {
   return row.flags?.[DEMO_WORLD_FLAG] === true || openDevSeedAllowed(appMeta().environment);

@@ -76,7 +76,7 @@ const ROUTE_PROMPTS: readonly [prefix: readonly string[], keys: readonly P[]][] 
     ],
   ],
   [
-    ["/athletes"],
+    ["/people/athletes"],
     [
       "console.assistant.prompt.absentThreeWeeks",
       "console.assistant.prompt.newRegistrations",

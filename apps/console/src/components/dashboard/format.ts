@@ -14,6 +14,11 @@ export {
   formatTimeRange,
   formatMonth,
   formatMonthYear,
+  formatNumber,
+  formatBps,
+  formatDateTime,
+  formatInZone,
+  setFormatLocale,
   type FormatOptions,
 } from "./datetime";
 
@@ -52,6 +57,8 @@ export function eventKindLabel(
   kind: EventKind,
   sportKey: SportKey,
   overlay?: readonly TenantSport[],
+  /** The UI translator, for the kinds the registry has no word for. */
+  tr?: (key: "console.events.trial" | "console.events.privateSession") => string,
 ): string {
   const t = terminology(sportKey, overlay);
   switch (kind) {
@@ -60,8 +67,8 @@ export function eventKindLabel(
     case "training":
       return t.training;
     case "trial":
-      return "Trial";
+      return tr ? tr("console.events.trial") : "Trial";
     case "private_session":
-      return "Private session";
+      return tr ? tr("console.events.privateSession") : "Private session";
   }
 }

@@ -20,6 +20,7 @@ describe("tenancy migrations", () => {
       "scope_settings",
       "tenant_plans",
       "custom_domains",
+      "tenant_subscriptions",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,

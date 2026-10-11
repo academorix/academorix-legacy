@@ -694,3 +694,21 @@ Detail, sizes and "done means": [`docs/specs/057-app-icons-branding-persona-sett
 - Settings by persona: V.22–V.30
 - First run: V.31–V.40
 - MVP recommendations: V.41–V.47
+
+## 12. v1.1 — spec 058 entitlements & session billing
+
+How an academy bills a family for sessions: monthly allowances, prepaid credit packs, pay-as-you-go,
+funding order, extra-session authorization, versioned prices (owner SOW "Billing & Subscription
+Management" v1.0, 11 Oct 2026). Pricing and entitlements are sub-domains of `services/commerce`;
+scheduling and attendance keep bookings and attendance. SOW Phase 1 = v1.1, Phase 2 = v1.2,
+Phase 3 = later. Detail, sizes, "done means" and the AC each task proves:
+[`docs/specs/058-session-entitlements-billing/tasks.md`](specs/058-session-entitlements-billing/tasks.md)
+(brief and gap analysis beside it).
+
+- Phase 1 (v1.1) — decisions: E.1–E.2 · domain rules: E.3–E.5 · data: E.6 · pricing, grants,
+  funding, bookings: E.7–E.12 · attendance, consumption, policies, money: E.13–E.20 · PAYG modes and
+  guests: E.21–E.22 · mobile and console: E.23–E.28 · notifications, reports, offline, AC gate,
+  docs: E.29–E.33
+- Phase 2 (v1.2) — family billing, promotions, make-up credits, freezes, upgrades / carryover,
+  waitlists, dunning, detailed reports: E.34–E.41
+- Phase 3 (later) — AI billing assistant, forecasting, plan recommendations: E.42–E.44

@@ -95,7 +95,7 @@ test("medical, safeguarding and audit routes are sensitive (segment-aware)", () 
     "/settings/audit?reveal=1",
   ])
     assert.ok(isSensitiveRoute(p), p);
-  for (const p of ["/", "/athletes", "/health/medicalx", "/settings", "/settings/general"])
+  for (const p of ["/", "/people/athletes", "/health/medicalx", "/settings", "/settings/general"])
     assert.ok(!isSensitiveRoute(p), p);
 });
 
@@ -103,7 +103,7 @@ const base = {
   enabled: true,
   appId: "abc123",
   userHash: "h",
-  pathname: "/athletes",
+  pathname: "/people/athletes",
   impersonating: false,
   signedIn: true,
 };

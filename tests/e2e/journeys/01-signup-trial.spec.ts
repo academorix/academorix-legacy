@@ -52,9 +52,9 @@ test("sign up → trial banner → add a team → invite a coach", async ({ page
     const teamId = asString(dig(row, "team", "id"));
     expect(teamId, "the new team's public id").toMatch(/^tea_/);
 
-    // The same flow through the UI (/coaches/invite), then verified at the API.
+    // The same flow through the UI (/people/coaches/invite), then verified at the API.
     const coachEmail = `coach.${founder.run}@falcon.example`;
-    await openConsole(page, "/coaches/invite");
+    await openConsole(page, "/people/coaches/invite");
     const flow = page.getByRole("dialog", { name: "Invite a coach" });
     await flow.getByRole("textbox", { name: /Full name/ }).fill("Karim Coach");
     await flow.getByRole("textbox", { name: /Email/ }).fill(coachEmail);
@@ -73,7 +73,7 @@ test("sign up → trial banner → add a team → invite a coach", async ({ page
   await test.step("the new academy sees none of Elite's people", async () => {
     const athletes = expectOk(await api.get("/people/athletes"), "GET /people/athletes");
     expect(asNumber(dig(athletes, "total"))).toBe(0);
-    await openConsole(page, "/athletes");
+    await openConsole(page, "/people/athletes");
     await expect(page.getByText(/Adam Al Mansoori|Layla Al Mansoori|Zain Rahman/)).toHaveCount(0);
   });
 });

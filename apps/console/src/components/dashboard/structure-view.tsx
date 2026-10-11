@@ -31,7 +31,7 @@ export function StructureView() {
   const t = data?.terminology;
 
   const allBranches = data?.organizations.flatMap((o) => o.branches) ?? [];
-  const open = (scopeId: string) => void navigate(`/structure/branches/${scopeId}`);
+  const open = (scopeId: string) => void navigate(`/academy/organizations/branches/${scopeId}`);
   const pins: VenuePin[] = allBranches.flatMap((b) =>
     b.branch.location
       ? [
@@ -67,7 +67,7 @@ export function StructureView() {
             />
           ) : null}
           {data?.canManage ? (
-            <Button onPress={() => void navigate("/structure/branches/new")}>
+            <Button onPress={() => void navigate("/academy/organizations/branches/new")}>
               <Plus aria-hidden className="size-4" />
               {tr("console.structure.view.addX", {
                 branch: t?.branch.toLowerCase() ?? tr("console.analytics.branches.branch"),

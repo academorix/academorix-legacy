@@ -65,11 +65,11 @@ export function SeasonDetailView({ id }: { id: string }) {
   const d = q.data;
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState<SeasonStatus | null>(null);
-  const go = (path: string) => void navigate(`/seasons/${id}/${path}`);
+  const go = (path: string) => void navigate(`/academy/seasons/${id}/${path}`);
   const editable = d?.canManage && (d.season.status === "upcoming" || d.season.status === "active");
 
   const back = (
-    <Link className="type-small inline-flex items-center gap-1 text-muted" href="/seasons">
+    <Link className="type-small inline-flex items-center gap-1 text-muted" href="/academy/seasons">
       <ArrowLeft aria-hidden className="size-3.5 rtl:-scale-x-100" />
       {t("console.settings.specs.seasons.manageTitle")}
     </Link>

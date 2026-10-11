@@ -128,7 +128,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
   const l = useStaffLabels();
   const list = useConsoleList<StaffRecord>("staff");
   const module: ModuleId = coaches ? "M3" : "M8";
-  const base = coaches ? "/coaches" : "/staff";
+  const base = coaches ? "/people/coaches" : "/people/staff";
   const data = useMemo(
     () => (coaches ? list.data?.filter((r) => COACH_TITLES.has(r.staff.title)) : list.data),
     [list.data, coaches],
@@ -209,7 +209,9 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
           action: (
             <Button
               size="sm"
-              onPress={() => void navigate(coaches ? "/coaches/invite" : "/staff/invite")}
+              onPress={() =>
+                void navigate(coaches ? "/people/coaches/invite" : "/people/staff/invite")
+              }
             >
               {t(coaches ? "console.empty.coaches.action" : "console.empty.staff.action")}
             </Button>

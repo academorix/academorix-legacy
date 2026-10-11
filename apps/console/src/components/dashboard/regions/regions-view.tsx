@@ -413,7 +413,7 @@ export function RegionCreateRoute() {
           parentId: v.parentId as Id<"scope">,
         });
         notify.success(t("console.regions.regions.created"), { description: node.name });
-        return { to: `/regions/${node.id}` };
+        return { to: `/academy/regions/${node.id}` };
       }}
     />
   );
@@ -549,7 +549,7 @@ export function RegionRoute() {
                       <span className="min-w-0 flex-1">
                         <Link
                           className="font-semibold text-link"
-                          to={`/structure/branches/${b.scopeId}`}
+                          to={`/academy/organizations/branches/${b.scopeId}`}
                         >
                           {b.name}
                         </Link>
@@ -623,7 +623,7 @@ export function RegionRoute() {
             await archive.mutateAsync({ regionId: row.node.id });
             notify.success(t("console.regions.regions.archived"));
             // The region is gone: leave without the discard prompt.
-            void navigate("/regions", { state: { isSubmitSuccessful: true } });
+            void navigate("/academy/regions", { state: { isSubmitSuccessful: true } });
           } catch (e) {
             notify.danger(t("console.regions.regions.couldntArchive"), {
               description: errorMessage(e),

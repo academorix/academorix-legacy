@@ -596,7 +596,7 @@ function occupancy(
   return {
     key: "venue_occupancy",
     rows: rows.map((r) => ({ ...r })),
-    facilitiesHref: "/facilities",
+    facilitiesHref: "/academy/facilities",
   };
 }
 

@@ -145,7 +145,10 @@ function SuggestionRow({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <p className="font-medium">
-            <Link className="underline-offset-4 hover:underline" to={`/athletes/${s.athleteId}`}>
+            <Link
+              className="underline-offset-4 hover:underline"
+              to={`/people/athletes/${s.athleteId}`}
+            >
               {s.athleteName}
             </Link>
             <span className="type-small ms-2 font-normal text-muted">{s.teamName}</span>
@@ -209,7 +212,7 @@ function SuggestionRow({
                 {t("console.development.footbar.suggestions.prefilled")}{" "}
                 <Link
                   className="text-link underline-offset-4 hover:underline"
-                  to={`/athletes/${s.athleteId}`}
+                  to={`/people/athletes/${s.athleteId}`}
                 >
                   {t("console.development.footbar.suggestions.openAssessment")}
                 </Link>

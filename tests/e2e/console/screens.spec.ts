@@ -7,9 +7,9 @@ import { expect, test } from "../support/console-test";
  */
 const pages = [
   "/",
-  "/athletes",
-  "/families",
-  "/schedule",
+  "/people/athletes",
+  "/people/guardians",
+  "/schedule/calendar",
   "/finance",
   "/enrollment/leads",
   "/front-desk",

@@ -48,7 +48,7 @@ describe("support policy (spec 046)", () => {
     expect(rootPathOf([])).toBeNull();
     expect(isSpecialRoute("medical", "/medical/profile/ath_1")).toBe(true);
     expect(isSpecialRoute("safety", "/safety/safeguarding/cases")).toBe(true);
-    expect(isSpecialRoute("people", "/athletes/ath_1")).toBe(false);
+    expect(isSpecialRoute("people", "/people/athletes/ath_1")).toBe(false);
   });
 
   it("5.3: the operator console needs a second factor on this sign-in, failing closed", () => {
@@ -82,7 +82,7 @@ describe("support policy (spec 046)", () => {
   });
 
   it("help articles: longest prefix wins; unknown routes have none (search fallback)", () => {
-    expect(articlesFor("/athletes/ath_1").map((x) => x.id)).toContain("add-athletes");
+    expect(articlesFor("/people/athletes/ath_1").map((x) => x.id)).toContain("add-athletes");
     expect(articlesFor("/settings/security").map((x) => x.id)).toEqual(["two-factor"]);
     expect(articlesFor("/nowhere")).toEqual([]);
   });

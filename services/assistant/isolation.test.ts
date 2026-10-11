@@ -40,7 +40,7 @@ const ask = (who: AuthData, over: Record<string, unknown> = {}) =>
   assistant.assistantInterest(
     {
       idempotencyKey: idem(),
-      context: { route: "/athletes/ath_x", kind: "athlete", recordId: "ath_x" },
+      context: { route: "/people/athletes/ath_x", kind: "athlete", recordId: "ath_x" },
       prompt: "Summarise this athlete's attendance",
       assistant: "coach",
       notify: false,
@@ -66,7 +66,7 @@ describe("assistant interest", () => {
       "Second",
       "Summarise this athlete's attendance",
     ]);
-    expect(mine.requests[0]).toMatchObject({ route: "/athletes/ath_x", kind: "athlete" });
+    expect(mine.requests[0]).toMatchObject({ route: "/people/athletes/ath_x", kind: "athlete" });
     expect((await assistant.assistantWaitlist({ authData: A.owner })).notifying).toBe(true);
     expect((await assistant.assistantWaitlist({ authData: A.coach })).notifying).toBe(false);
   });

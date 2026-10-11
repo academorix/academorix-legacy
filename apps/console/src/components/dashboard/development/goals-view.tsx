@@ -179,7 +179,7 @@ function GoalList({
               footer={
                 <Link
                   className="type-small inline-flex items-center gap-1 text-muted hover:text-foreground"
-                  to={`/athletes/${g.athleteId}?tab=goals`}
+                  to={`/people/athletes/${g.athleteId}?tab=goals`}
                 >
                   {t("console.goals.team.openAthlete", { name: g.athleteName })}
                   <ArrowUpRightFromSquare aria-hidden className="size-3 rtl:-scale-x-100" />

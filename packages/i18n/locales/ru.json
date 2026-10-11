@@ -12186,6 +12186,7 @@
   "files.status.scanning": "Проверка на вирусы…",
   "files.status.clean": "Готово",
   "files.status.infected": "Не прошёл проверку на вирусы и удалён",
+  "files.status.unscannable": "Не удалось проверить на вирусы (защищён паролем?), файл удалён",
   "files.status.failed": "Не удалось загрузить",
   "files.action.remove": "Удалить {name}",
   "files.action.retry": "Повторить",

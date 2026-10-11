@@ -193,6 +193,12 @@ describe("fileStatusVia", () => {
       },
     };
     expect(await fileStatusVia(infected, "file_1")).toBe("infected");
+    const unscannable = {
+      downloadUrl: async () => {
+        throw new ApiError("failed_precondition", "This file couldn't be checked for viruses");
+      },
+    };
+    expect(await fileStatusVia(unscannable, "file_1")).toBe("unscannable");
     const missing = {
       downloadUrl: async () => {
         throw new ApiError("not_found", "file not found");

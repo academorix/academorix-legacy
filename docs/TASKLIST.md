@@ -39,7 +39,7 @@ the section each row points to; this table is the gate.
 | L.9 | Staging smoke + e2e journeys green, EN + AR, desktop + phone (register→pay, RSVP→attendance, pickup, refund, transfer, payroll, booking, announcement) (BL 1.4) | P0 | C | [ ] |
 | L.10 | Pricing copy = 15-day trial + AED 249 / 449 / 799 / 2,500+: no pricing TODO left in `apps/web` (done 2026-10-04); left: the live Sanity pricing docs match after L.16 | P0 | C | [~] |
 | L.11 | Every §9 stub row at P0 / P1 closed (implemented on a real backend, never hidden) — incl. the 25 modules that are `pilot: false` and show "Coming soon" in production (S.1) | P0 | C | [ ] |
-| L.12 | Virus scanning: provider chosen (GuardDuty S3, §8.3; owner steps `OWNER-ACTIONS.md` §5) and `scan()` in `services/files/api.ts:312` calls it; infected files quarantined (3.5, BL 1.11, S.62) | P0 | Y decide → C | [ ] |
+| L.12 | Virus scanning: provider chosen (GuardDuty S3, §8.3; owner steps `OWNER-ACTIONS.md` §5) and `scan()` in `services/files/api.ts:312` calls it; infected files quarantined (3.5, BL 1.11, S.62) | P0 | Y decide → C | [~] code done, `feat/files-malware-scan` (ADR 0004: GuardDuty via scan-staging bucket); owner: `OWNER-ACTIONS.md` §5 (buckets, GuardDuty, IAM user, `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey`) |
 
 ### Owner's (you, or a third party)
 
@@ -133,7 +133,7 @@ the section each row points to; this table is the gate.
 | 3.2 | Settings framework page bodies ("Manage seasons", "Registration defaults", …) still English in AR/RU | P1 | C | [~] #42 (console i18n pass; a few template-literal / enum-map strings remain) |
 | 3.3 | **File uploads everywhere:** `useFileUpload` + `<FileDropzone>` (HeroUI Pro drop-zone) built in `.claude/worktrees/uploads` (uncommitted); wire 19 surfaces (registration documents step, Documents & Media, branding logos, academy logo, staff photos/credentials, athlete/pickup photos, incidents, medical, expense receipts, message attachments, marketing images, facilities, competition, Studio, imports, support, refund evidence) | P1 | C | [~] wave 1 done #8 (5 surfaces + staff photo); the remaining surfaces stay open (see X.28, X.66) |
 | 3.4 | Public assets: academy logo is shown before sign-in and in emails, but the files service is private-only → decide public "brand-assets" purpose/bucket | P1 | Y decide → C | [ ] |
-| 3.5 | Virus scanner is a placeholder (every file "clean") — pick a provider | P0 | Y decide → C | [ ] (BL 1.11) |
+| 3.5 | Virus scanner is a placeholder (every file "clean") — pick a provider | P0 | Y decide → C | [~] code done, `feat/files-malware-scan` (ADR 0004: GuardDuty via scan-staging bucket); owner: `OWNER-ACTIONS.md` §5 (buckets, GuardDuty, IAM user, `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey`) |
 | 3.6 | **Subdomains:** pick `elite.console.academorix.com` (rec., needs Cloudflare Advanced Certificate ~$10/mo) vs `elite.academorix.com` vs `.app`; then switch `workspace-host.ts`, wildcard DNS + Worker route, sign-in page uses the bootstrap `academy` branding (server already returns it) | P1 | Y decide → C | [ ] (BL 3.14) |
 | 3.7 | Dynamic branding: verify end to end on staging (change Elite colour → console, app, emails) | P2 | C | [ ] |
 | 3.8 | Field-level info popovers on every critical field (template exists from #59; list the fields, then GLM fills content) | P2 | C → G | [x] #30 (90 critical fields) |
@@ -520,7 +520,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 
 | # | Where | What is fake / missing | Done means | P | Owner | Status |
 |---|---|---|---|---|---|---|
-| S.62 | files — `services/files/api.ts:312-321` (`scan()`), `events.ts:5`, `encore.service.ts:10` | every upload (incl. safeguarding + medical) marked `clean` unscanned | real provider; `infected` quarantined + removed (3.5, BL 1.11, L.12) | P0 | Y decide → C | [ ] |
+| S.62 | files — `services/files/api.ts:312-321` (`scan()`), `events.ts:5`, `encore.service.ts:10` | every upload (incl. safeguarding + medical) marked `clean` unscanned | real provider; `infected` quarantined + removed (3.5, BL 1.11, L.12) | P0 | Y decide → C | [~] code done, `feat/files-malware-scan` (ADR 0004: GuardDuty via scan-staging bucket); owner: `OWNER-ACTIONS.md` §5 (buckets, GuardDuty, IAM user, `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey`) |
 | S.63 | identity — `security-settings.ts:28-33` | `academySecurityValues()` returns an empty Map: academy password minimum + session lifetime ignored | batch `effectiveValues` read of `security.*` via `lib/settings-client.ts` | P0 | C | [x] |
 | S.64 | identity — `account-erase-job.ts:28-51` | cron re-erases every past deletion and republishes `accountErased` forever; phone not cleared; not one transaction | `erased_at` filter, one transaction, phone cleared | P0 | C | [x] |
 | S.65 | identity / `lib/env-config.ts:72-119` | prod Google + Microsoft sign-in ids, Google / Microsoft calendar ids, Footbar prod id, Stripe `pk_live_` empty → "not configured" in production; Apple sign-in secret expires 2027-04-01 | values set by a human (L.20); calendar a reminder for the Apple secret | P0 | Y | [ ] |

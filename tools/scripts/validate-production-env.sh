@@ -37,6 +37,8 @@ BACKEND_SECRETS=(
     "CalendarTokenEncryptionKey"
     "FootbarTokenEncryptionKey"
     "FootbarWebhookPathToken"
+    "ScanAwsAccessKeyId"
+    "ScanAwsSecretAccessKey"
     "StripeSecretKey"
     "StripeWebhookSecret"
     "StripeConnectWebhookSecret"

@@ -248,6 +248,8 @@ export interface NotificationPayloads {
     trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso };
     /** A BYO messaging provider refused the academy's credentials; the channel is paused (048 7.7). */
     provider_paused: { channel: string; provider: string };
+    /** An upload failed the virus scan (or couldn't be scanned) and was quarantined (S.62). */
+    file_quarantined: { fileId: string; purpose: string; verdict: "infected" | "unscannable" };
   };
   marketing: {
     /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
@@ -799,6 +801,7 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   // Support access (spec 046): granted / entered / revoked / expired — the grants list.
   "account.support_access": () => ({ mobile: "/help", console: "/help/support-access" }),
   "account.provider_paused": () => ({ mobile: "/settings", console: "/marketing/settings" }),
+  "account.file_quarantined": () => ({ mobile: "/notifications", console: "/settings/audit" }),
   // Marketing (048): the preference link every promotional push / in-app message carries (6.2).
   "marketing.promotion": () => ({
     mobile: "/notifications/preferences",

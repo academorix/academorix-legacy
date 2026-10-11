@@ -76,6 +76,8 @@ sync_backend() {
         "CalendarTokenEncryptionKey"
         "FootbarTokenEncryptionKey"
         "FootbarWebhookPathToken"
+        "ScanAwsAccessKeyId"
+        "ScanAwsSecretAccessKey"
         "StripeSecretKey"
         "StripeWebhookSecret"
         "StripeConnectWebhookSecret"

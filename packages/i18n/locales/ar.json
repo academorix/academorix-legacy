@@ -12625,5 +12625,11 @@
   "story.console.settings.s3.body": "اشترط عاملًا ثانيًا للموظفين وحدّد مدة الجلسة.",
   "story.console.settings.s4.title": "ادعُ فريقك",
   "story.console.settings.s4.body": "أضف مدربًا أو مسؤولًا عبر البريد الإلكتروني.",
-  "story.console.settings.cta.invite-staff": "ادعُ الموظفين"
+  "story.console.settings.cta.invite-staff": "ادعُ الموظفين",
+  "console.shell.collapseSidebar": "طيّ الشريط الجانبي",
+  "console.shell.expandSidebar": "توسيع الشريط الجانبي",
+  "console.table.filters": "المرشحات",
+  "console.table.columnsToggle": "إظهار الأعمدة أو إخفاؤها",
+  "console.table.columnsVisible": "الأعمدة الظاهرة",
+  "console.palette.preferencesKeywords": "التفضيلات الإعدادات الكثافة اللغة السمة داكن فاتح المنطقة الزمنية التاريخ الوقت الأرقام الشريط الجانبي Preferences"
 }

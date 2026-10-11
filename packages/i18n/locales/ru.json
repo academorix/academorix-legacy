@@ -12625,5 +12625,11 @@
   "story.console.settings.s3.body": "Потребуйте второй фактор для сотрудников и задайте длительность сессии.",
   "story.console.settings.s4.title": "Пригласите команду",
   "story.console.settings.s4.body": "Добавьте тренера или администратора по электронной почте.",
-  "story.console.settings.cta.invite-staff": "Пригласить сотрудников"
+  "story.console.settings.cta.invite-staff": "Пригласить сотрудников",
+  "console.shell.collapseSidebar": "Свернуть боковую панель",
+  "console.shell.expandSidebar": "Развернуть боковую панель",
+  "console.table.filters": "Фильтры",
+  "console.table.columnsToggle": "Показать или скрыть столбцы",
+  "console.table.columnsVisible": "Видимые столбцы",
+  "console.palette.preferencesKeywords": "Настройки предпочтения плотность язык тема тёмная светлая часовой пояс дата время цифры боковая панель"
 }

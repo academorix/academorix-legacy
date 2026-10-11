@@ -4,7 +4,14 @@ import { parseDisplayId } from "@academorix/domain";
 import { notify } from "@/components/platform/notify";
 import { DisplayId } from "@/components/platform/records/display-id";
 import { useT } from "@/lib/i18n";
-import { ArrowDownToLine, Ellipsis, LayoutColumns3, LayoutRows3, Bars } from "@gravity-ui/icons";
+import {
+  ArrowDownToLine,
+  Ellipsis,
+  Funnel,
+  LayoutColumns3,
+  LayoutRows3,
+  Bars,
+} from "@gravity-ui/icons";
 import {
   Button,
   Card,
@@ -25,13 +32,14 @@ import { availableIn } from "../nav";
 import { EmptyState as PlatformEmptyState } from "@/components/platform/empty-state";
 import { type PictogramName } from "../pictogram";
 import { type SpotName } from "../spot-illustration";
+import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote } from "../ui";
 import { BulkActionBar } from "./bulk-action-bar";
 import { ConfirmDialog } from "./confirm-dialog";
 import { downloadCsv, toCsv, withDisplayIdColumn } from "./csv";
 import type { BulkAction, ConfirmSpec, ResourceColumn, ResourceFilter, RowAction } from "./types";
 import type { Resource } from "./use-resource";
-import { useIsDesktopTable } from "./use-media-query";
+import { useIsDesktopTable, useMediaQuery } from "./use-media-query";
 
 type Direction = "ascending" | "descending";
 type Cell = string | number | null | undefined;
@@ -116,6 +124,8 @@ export function ResourceTable<T extends object>({
 }: ResourceTableProps<T>) {
   const t = useT();
   const desktop = useIsDesktopTable();
+  const phone = useMediaQuery("(max-width: 639px)");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const { query, rows } = resource;
   const loadRefs = useLoadRecordRefs();
 
@@ -398,7 +408,44 @@ export function ResourceTable<T extends object>({
             onChange={setText}
           />
         ) : null}
-        {filters.length ? (
+        {filters.length && phone ? (
+          // Phones: the filters live in a bottom sheet behind one button.
+          <>
+            <Button size="sm" variant="secondary" onPress={() => setFiltersOpen(true)}>
+              <Funnel aria-hidden className="size-4" />
+              {t("console.table.filters")}
+              {activeFilters.length ? ` (${activeFilters.length})` : ""}
+            </Button>
+            <OverlaySheet
+              ariaLabel={t("console.table.filters")}
+              isOpen={filtersOpen}
+              size="sm"
+              onOpenChange={setFiltersOpen}
+            >
+              <ResourceDrawer
+                hideCancel
+                primary={{ label: t("console.prefs.done"), onPress: () => setFiltersOpen(false) }}
+                title={t("console.table.filters")}
+              >
+                <div className="flex flex-col gap-4">
+                  {filters.map((f) => (
+                    <FilterSelect
+                      key={f.id}
+                      allLabel={f.allLabel}
+                      className="w-full min-w-0 sm:w-52"
+                      label={f.label}
+                      options={f.options}
+                      value={filterValue(f)}
+                      onChange={(v) =>
+                        f.onChange ? f.onChange(v) : setLocal((s) => ({ ...s, [f.id]: v }))
+                      }
+                    />
+                  ))}
+                </div>
+              </ResourceDrawer>
+            </OverlaySheet>
+          </>
+        ) : filters.length ? (
           <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap">
             {filters.map((f) => (
               <FilterSelect
@@ -563,25 +610,31 @@ function ColumnsMenu<T>({
   hidden: Set<string>;
   onChange: (next: Set<string>) => void;
 }) {
+  const t = useT();
   const hideable = columns.filter((c) => !c.isPrimary && c.hideable !== false);
   if (hideable.length === 0) return null;
+  const shown = new Set(hideable.filter((c) => !hidden.has(c.id)).map((c) => c.id));
+  const apply = (keys: Set<string>) =>
+    onChange(new Set(hideable.filter((c) => !keys.has(c.id)).map((c) => c.id)));
+  const button = (
+    <Button isIconOnly aria-label={t("console.table.columnsToggle")} size="sm" variant="ghost">
+      <LayoutColumns3 aria-hidden className="size-4" />
+    </Button>
+  );
   return (
     <Dropdown>
-      <Button isIconOnly aria-label="Show or hide columns" size="sm" variant="ghost">
-        <LayoutColumns3 aria-hidden className="size-4" />
-      </Button>
+      {button}
       <Dropdown.Popover className="min-w-[220px]" placement="bottom end">
         <Dropdown.Menu
-          aria-label="Visible columns"
-          selectedKeys={new Set(hideable.filter((c) => !hidden.has(c.id)).map((c) => c.id))}
+          aria-label={t("console.table.columnsVisible")}
+          selectedKeys={shown}
           selectionMode="multiple"
-          onSelectionChange={(keys) => {
-            const shown = keys === "all" ? new Set(hideable.map((c) => c.id)) : keys;
-            onChange(new Set(hideable.filter((c) => !shown.has(c.id)).map((c) => c.id)));
-          }}
+          onSelectionChange={(keys) =>
+            apply(keys === "all" ? new Set(hideable.map((c) => c.id)) : (keys as Set<string>))
+          }
         >
           <Dropdown.Section>
-            <Header>Columns</Header>
+            <Header>{t("console.table.columns")}</Header>
             {hideable.map((c) => (
               <Dropdown.Item key={c.id} id={c.id} textValue={c.header}>
                 <Dropdown.ItemIndicator />

@@ -12625,5 +12625,11 @@
   "story.console.settings.s3.body": "Require a second factor for staff and set session length.",
   "story.console.settings.s4.title": "Invite your team",
   "story.console.settings.s4.body": "Add a coach or admin by email.",
-  "story.console.settings.cta.invite-staff": "Invite staff"
+  "story.console.settings.cta.invite-staff": "Invite staff",
+  "console.shell.collapseSidebar": "Collapse sidebar",
+  "console.shell.expandSidebar": "Expand sidebar",
+  "console.table.filters": "Filters",
+  "console.table.columnsToggle": "Show or hide columns",
+  "console.table.columnsVisible": "Visible columns",
+  "console.palette.preferencesKeywords": "Preferences settings density language theme dark light timezone date time digits sidebar"
 }

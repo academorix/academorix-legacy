@@ -6,5 +6,7 @@
  */
 export const OPEN_HELP_EVENT = "academorix:open-help";
 
+/** Ask the shell to open the Preferences drawer. */
+export const OPEN_PREFERENCES_EVENT = "academorix:open-preferences";
 /** Ask the shell to open the command center (⌘K). */
 export const OPEN_PALETTE_EVENT = "academorix:open-palette";

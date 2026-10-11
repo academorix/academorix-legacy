@@ -22,4 +22,7 @@
 | Receipts (file refs), vendor tax numbers                        | `expenses.receipt`, `vendors.tax_number` | internal | files via platform files later                        |
 | Reimbursed staff user id                                        | `expenses.payee_user_id`                 | internal | four-eyes check                                       |
 | Recurring payee (vendor / staff id + reimbursed user id)        | `recurring_expenses.payee_*`             | internal | expenses.view to read, expenses.manage to edit        |
+| Staff HR documents: kind, title, last 4 of the number, issue / expiry dates, scan file id | `staff_documents` | pii | payroll.view to read, payroll.manage to write; never the full number; scan readable with payroll.view |
+| Staff benefits (insurer / provider, yearly value, leave days, renewal) | `staff_benefits` | internal | payroll.view / payroll.manage |
+| Staff experience (organisations, roles, dates), achievements / milestones | `staff_experience`, `staff_achievements` | internal | structure.view or payroll.view to read, structure.edit to write |
 | Staff names / titles, user names (read per request, not stored) | — (tenancy / identity)                   | internal | shown on payslips, expenses, runs                     |

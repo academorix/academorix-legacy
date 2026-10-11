@@ -227,3 +227,93 @@ export interface BulkResultWire {
   ok: string[];
   failed: { id: string; message: string }[];
 }
+
+// --- the staff file (Staff 360 / Coach 360) ------------------------------------------------------
+
+export interface StaffDocumentWire {
+  id: string;
+  kind: string;
+  title: string;
+  /** Last 4 characters only — the full number is never stored. */
+  numberLast4: string | null;
+  issuedOn: string | null;
+  expiresOn: string | null;
+  /** valid · expiring (within 60 days) · expired · none (no date). */
+  status: string;
+  file: { id: string; name: string; mime: string } | null;
+  updatedAt: string;
+}
+
+export interface StaffExperienceWire {
+  id: string;
+  organisation: string;
+  role: string;
+  startsOn: string;
+  endsOn: string | null;
+  summary: string;
+}
+
+export interface StaffBenefitWire {
+  id: string;
+  kind: string;
+  provider: string;
+  annual: MoneyWire | null;
+  quantity: number | null;
+  renewsOn: string | null;
+  status: string;
+  notes: string;
+}
+
+export interface StaffAchievementWire {
+  id: string;
+  kind: string;
+  title: string;
+  achievedOn: string;
+  details: string;
+  teamId: string | null;
+}
+
+export interface StaffPayslipWire {
+  runId: string;
+  number: string;
+  period: PeriodWire;
+  status: string;
+  gross: MoneyWire;
+  deductions: MoneyWire;
+  net: MoneyWire;
+}
+
+export interface StaffExpiryWire {
+  /** document · benefit */
+  source: string;
+  id: string;
+  label: string;
+  date: string;
+  status: string;
+}
+
+export interface StaffFileWire {
+  staffId: string;
+  name: string;
+  title: string;
+  currency: string;
+  /** What the caller may see and change (server-decided). */
+  can: {
+    viewPay: boolean;
+    viewExpenses: boolean;
+    manageRecords: boolean;
+    editCareer: boolean;
+  };
+  documents: StaffDocumentWire[];
+  experience: StaffExperienceWire[];
+  benefits: StaffBenefitWire[];
+  achievements: StaffAchievementWire[];
+  /** The pay profile (masked bank) — null without payroll.view or before one exists. */
+  compensation: PayProfileViewWire | null;
+  /** Newest first. */
+  payslips: StaffPayslipWire[];
+  /** Paid to the staff member or submitted by them (expenses.view). */
+  expenses: ExpenseViewWire[];
+  /** Documents and benefits with a date, soonest first. */
+  expiries: StaffExpiryWire[];
+}

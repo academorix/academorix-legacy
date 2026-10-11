@@ -1,4 +1,4 @@
-import { createBetterAuthIdentityClient } from "../better-auth/client";
+import { createBetterAuthIdentityClient, type NativePasskeyCeremony } from "../better-auth/client";
 import type { IdentityClient, TokenStore } from "../core/client";
 
 /*
@@ -11,11 +11,14 @@ export function createNativeIdentityClient(opts: {
   apiBaseURL?: string;
   fetch?: typeof fetch;
   storage: TokenStore;
+  /** The platform passkey API (the app passes react-native-passkey's `Passkey.create`). */
+  nativePasskey?: NativePasskeyCeremony;
 }): IdentityClient {
   return createBetterAuthIdentityClient({
     baseURL: opts.baseURL,
     ...(opts.apiBaseURL ? { apiBaseURL: opts.apiBaseURL } : {}),
     ...(opts.fetch ? { fetch: opts.fetch } : {}),
     bearer: opts.storage,
+    ...(opts.nativePasskey ? { nativePasskey: opts.nativePasskey } : {}),
   });
 }

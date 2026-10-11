@@ -355,6 +355,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PATCH /identity/me/appearance",
     impl: (c) => (input) => wire(c.enc.identity.saveMyAppearance({ ...input })),
   },
+  mySecurity: {
+    service: "identity",
+    endpoint: "GET /identity/me/security",
+    impl: (c) => () => wire(c.enc.identity.mySecurity()),
+  },
   // --- account + business entities (services/tenancy/account.ts) ------------------------
   account: {
     service: "tenancy",

@@ -682,3 +682,15 @@ Owner: C unless noted. Everything ships working end to end — no stubs or "comi
 | X.80 | Tool set + contextual properties (select, move, draw, arrow, line, zone, text, player, ball, cone, marker, measure) | P1 | C | [ ] |
 | X.81 | Export PDF / PNG / SVG / share (MP4 / GIF later) | P2 | C | [ ] |
 | X.82 | Studio AI: command-driven agent producing reviewable operation proposals (Preview / Apply / Reject) | P2 | C | [ ] |
+
+## 11. v1.1 — spec 057
+
+App icons, branding everywhere, persona settings, first run (owner request 2026-10-11; after 1.0).
+Detail, sizes and "done means": [`docs/specs/057-app-icons-branding-persona-settings/tasks.md`](specs/057-app-icons-branding-persona-settings/tasks.md).
+
+- Decisions and spikes: V.1–V.3
+- Foundations: V.4–V.8
+- App icon and branding surfaces: V.9–V.21
+- Settings by persona: V.22–V.30
+- First run: V.31–V.40
+- MVP recommendations: V.41–V.47

@@ -1,4 +1,4 @@
-import { batchedRefresh, useApi } from "@academorix/api/react";
+import { refreshOnWrites, useApi } from "@academorix/api/react";
 import { Refine } from "@refinedev/core";
 import routerProvider from "@refinedev/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -44,12 +44,8 @@ export function ConsoleRefine({ children }: { children: ReactNode }) {
 
   // Cross-resource consistency: a write anywhere refreshes both caches. Writes that land in the
   // same tick (a bulk action, a save + its follow-up) share ONE refresh, not one per write.
-  useEffect(() => {
-    const refresh = batchedRefresh(qc, ["admin", "tenant", "data"]);
-    return qc.getMutationCache().subscribe((event) => {
-      if (event.type === "updated" && event.action.type === "success") refresh();
-    });
-  }, [qc]);
+  // Refine's auth mutations (onError after every failed read) are not writes: see isDataWrite.
+  useEffect(() => refreshOnWrites(qc, ["admin", "tenant", "data"]), [qc]);
 
   return (
     <Refine

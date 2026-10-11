@@ -1691,6 +1691,10 @@ export namespace commerce {
         missing: string[]
         zatca: ZatcaProfileViewWire | null
         zatcaMissing: string[]
+        /**
+         * Phase 2 CSID for this deployment's Fatoora environment (stage facts only, no secrets).
+         */
+        zatcaCsid: ZatcaCsidViewWire | null
     }
 
     export interface InvoicingSettingsViewWire {
@@ -1709,6 +1713,16 @@ export namespace commerce {
             creditNotePrefix: string
             orderPrefix: string
         }
+        /**
+         * The Fatoora environment onboarding talks to here.
+         */
+        zatcaEnvironment: string
+
+        /**
+         * Clearance / reporting queue counts by status.
+         */
+        zatcaSubmissions: { [key: string]: number }
+
         can: {
             edit: boolean
         }
@@ -1876,6 +1890,14 @@ export namespace commerce {
     export interface Money {
         amountMinor: number
         currency: string
+    }
+
+    export interface OnboardZatcaRequest {
+        idempotencyKey: string
+        /**
+         * The 6-digit OTP from the Fatoora portal (single use, short-lived). Never stored or logged.
+         */
+        otp: string
     }
 
     export interface OnboardingRequest {
@@ -2355,6 +2377,20 @@ export namespace commerce {
         additionalNumber?: string
     }
 
+    export interface ZatcaCsidViewWire {
+        /**
+         * fake (local / test) · sandbox (non-prod) · production.
+         */
+        environment: string
+
+        issuedAt: string
+        expiresAt: string
+        checks: {
+            document: string
+            status: string
+        }[]
+    }
+
     export interface ZatcaDataWire {
         uuid: string
         number: string
@@ -2441,6 +2477,18 @@ export namespace commerce {
         onboarding: "not_started" | "compliance_csid" | "production_csid"
     }
 
+    export interface ZatcaSubmissionWire {
+        documentId: string
+        documentKind: string
+        number: string
+        mode: string
+        status: string
+        attempts: number
+        nextAttemptAt: string
+        messages: string[]
+        updatedAt: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -2493,6 +2541,7 @@ export namespace commerce {
             this.myInvoices = this.myInvoices.bind(this)
             this.myMemberships = this.myMemberships.bind(this)
             this.myOrders = this.myOrders.bind(this)
+            this.onboardZatca = this.onboardZatca.bind(this)
             this.openCase = this.openCase.bind(this)
             this.order = this.order.bind(this)
             this.payWithSplit = this.payWithSplit.bind(this)
@@ -2526,6 +2575,8 @@ export namespace commerce {
             this.voidInvoices = this.voidInvoices.bind(this)
             this.wallet = this.wallet.bind(this)
             this.zatcaPreview = this.zatcaPreview.bind(this)
+            this.zatcaSandboxCheck = this.zatcaSandboxCheck.bind(this)
+            this.zatcaSubmissions = this.zatcaSubmissions.bind(this)
         }
 
         /**
@@ -3324,6 +3375,7 @@ export namespace commerce {
 
         /**
          * `GET /commerce/plans` — the membership price list (any member of the academy may read it).
+         * Families see the plans on sale; staff who sell or price plans also see retired ones.
          */
         public async membershipPlans(): Promise<{
     plans: PlanWire[]
@@ -3392,6 +3444,28 @@ export namespace commerce {
             return await resp.json() as {
     orders: OrderRowOutWire[]
 }
+        }
+
+        /**
+         * `POST /commerce/admin/zatca/onboarding/:entityId` — tax.manage. Onboards the entity's EGS unit:
+         * key + CSR → compliance CSID (the OTP) → the compliance sample checks → production CSID, sealed
+         * at rest. Answers the Invoicing & tax view. A repeated Idempotency-Key answers without calling
+         * ZATCA again; a new run (renewal) replaces the credentials.
+         */
+        public async onboardZatca(entityId: string, params: OnboardZatcaRequest): Promise<InvoicingSettingsViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                otp: params.otp,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/zatca/onboarding/${encodeURIComponent(entityId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as InvoicingSettingsViewWire
         }
 
         /**
@@ -4243,6 +4317,45 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/zatca/preview`, undefined, {query})
             return await resp.json() as ZatcaPreviewWire
+        }
+
+        /**
+         * `POST /commerce/admin/zatca/sandbox/:entityId` — tax.manage, NOT in production: sign a sample
+         * simplified invoice with the entity's credentials and report it to the Fatoora sandbox (the
+         * offline fake locally). Nothing is queued, numbered or chained.
+         */
+        public async zatcaSandboxCheck(entityId: string): Promise<{
+    status: string
+    httpStatus: number
+    messages: string[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/zatca/sandbox/${encodeURIComponent(entityId)}`)
+            return await resp.json() as {
+    status: string
+    httpStatus: number
+    messages: string[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/zatca/submissions` — finance.manage: the clearance / reporting queue (newest first).
+         */
+        public async zatcaSubmissions(params: {
+    status?: string
+}): Promise<{
+    submissions: ZatcaSubmissionWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                status: params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/zatca/submissions`, undefined, {query})
+            return await resp.json() as {
+    submissions: ZatcaSubmissionWire[]
+}
         }
     }
 }
@@ -10146,7 +10259,6 @@ export namespace identity {
             phone: string | null
             avatarUrl: string | null
             locale: "en" | "ar" | "ru"
-
             /**
              * false until the address is verified; the app offers a soft, skippable prompt.
              */

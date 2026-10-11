@@ -534,7 +534,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.73 | marketing — `settings.ts:17,147,201` | own `marketing_settings` table; keys not in `settings/definitions.ts` | moved into 049 (BL 2.8) | P2 | C | [ ] |
 | S.74 | marketing — `api-consent.ts:425` | no Resend webhook: opened / clicked always 0, async bounces never captured | signed Resend webhook publishing `deliveryUpdated` | P1 | C | [ ] |
 | S.75 | marketing — `campaigns.ts:196`, `packages/domain/src/marketing.ts:563` | `conversions: 0` always | conversion tracking (pairs with S.30) | P2 | C | [ ] |
-| S.76 | commerce — `api-zatca.ts:22-26`, `billing.ts:397-400` | ZATCA Phase 2 not built (QR tags 1-5 only) | CSID onboarding, signing, clearance (BL 2.19) | P1 (KSA) | C + Y VAT no. | [ ] |
+| S.76 | commerce — `api-zatca.ts:22-26`, `billing.ts:397-400` | ZATCA Phase 2 not built (QR tags 1-5 only) | CSID onboarding, signing, clearance (BL 2.19) | P1 (KSA) | C + Y VAT no. | [~] feat/zatca-phase2 (v1.1; first live run needs a real OTP + VAT no.) |
 | S.77 | commerce — `webhook.ts:130-315` | no `charge.refunded` / `refund.*` handling: dashboard or async refunds never reach the ledger | refund event handler into the ledger | P0 | C | [ ] |
 | S.78 | commerce — `internal.ts:453` | credit-expiry idempotency key includes `newPublicId(…)`: a replayed cron run double-expires | key on day + tenant | P1 | C | [ ] |
 | S.79 | commerce — Stripe Connect skeleton (`api-connect.ts`, `webhook.ts`) | no Express onboarding, payouts, disputes, live refunds, PaymentSheet + Apple / Google Pay | X.55, BL 2.2 | P0 | C + Y | [ ] (X.55) |

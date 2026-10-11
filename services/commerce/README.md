@@ -58,6 +58,7 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `adminDunning`                                                                      | GET                | `/commerce/admin/dunning`                                | finance.manage                                                                                            |
 | `commerceSettings` / `updateCommerceSettings`                                       | GET / PATCH        | `/commerce/admin/settings`                               | finance.manage / tax.manage                                                                               |
 | `zatcaPreview` / `updateZatcaProfile`                                               | GET / PUT          | `/commerce/admin/zatca/…`                                | finance.manage / tax.manage                                                                               |
+| `onboardZatca` / `zatcaSubmissions` / `zatcaSandboxCheck`                           | POST / GET / POST  | `/commerce/admin/zatca/onboarding/:entityId`, `…/submissions`, `…/sandbox/:entityId` | tax.manage / finance.manage / tax.manage (sandbox: not in production)                    |
 | `stripeWebhook`                                                                     | POST (raw)         | `/webhooks/stripe`                                       | **public**: untrusted until the Stripe-Signature verifies (`StripeWebhookSecret`); idempotent on event id |
 | `postLedger` / `ledgerTransactions`                                                 | POST               | `/internal/commerce/ledger/…`                            | internal (finance)                                                                                        |
 | `startMembership`                                                                   | POST               | `/internal/commerce/memberships/start`                   | internal                                                                                                  |
@@ -144,3 +145,17 @@ desk payments, refunds threshold / four eyes / never more than paid, credit expi
 promo limit, instalments, returns, dunning), `ledger.test.ts` (invariants), `isolation.test.ts`,
 `migrations.test.ts`. Webhook tests use recorded payloads and a per-run random signing secret —
 no real keys.
+
+## ZATCA Phase 2 (`zatca/`)
+
+Onboarding (`onboardZatca`, tax.manage): the owner generates an OTP in the Fatoora portal and
+enters it in Settings › Invoicing & tax. The service makes a secp256k1 key and a CSR (ZATCA
+template + EGS identity), gets the compliance CSID, passes the six compliance sample documents
+(standard / simplified × 388 / 381 / 383), gets the production CSID and seals key + secret
+(`zatca_credentials`, `ZatcaCredentialKey`). From then on, invoices and credit notes of that
+entity (profile enabled) are signed at issue — UBL 2.1, invoice hash, XAdES-BES ECDSA
+signature, QR tags 1–9 — and queued (`zatca_submissions`); the `commerce-zatca-submit` cron
+clears standard (B2B) and reports simplified (B2C) documents with exponential backoff (1 min
+→ 6 h, 12 attempts); 400 = rejected, shown in the console. Environments: production → Fatoora
+`core`, other cloud environments → ZATCA's developer-portal sandbox, local / test → the offline
+fake. `zatca.test.ts` covers it all offline.

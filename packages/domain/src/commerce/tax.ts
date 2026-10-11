@@ -416,14 +416,19 @@ export function buildZatcaQr(input: ZatcaQrInput): string {
   return toBase64(Uint8Array.from(parts));
 }
 
-/** Decode a QR payload back to tag → text (tags 1–5) — for previews and tests. */
+/**
+ * Decode a QR payload back to tag → text — for previews and tests. Tags 1–7 are text (6 and 7
+ * are base64 strings already); the binary Phase 2 tags 8 (public key) and 9 (certificate
+ * signature) come back base64-encoded.
+ */
 export function parseZatcaQr(b64: string): Map<number, string> {
   const bytes = fromBase64(b64);
   const out = new Map<number, string>();
   for (let i = 0; i < bytes.length;) {
     const tag = bytes[i]!;
     const len = bytes[i + 1]!;
-    out.set(tag, utf8Decode(bytes.slice(i + 2, i + 2 + len)));
+    const value = bytes.slice(i + 2, i + 2 + len);
+    out.set(tag, tag >= ZATCA_QR_TAGS.publicKey ? toBase64(value) : utf8Decode(value));
     i += 2 + len;
   }
   return out;

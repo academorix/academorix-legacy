@@ -4,12 +4,14 @@ import { notify, SummaryTable } from "@/components/platform";
 import {
   useAdminOrders,
   useInvoicingSettings,
+  useOnboardZatca,
   useUpdateZatcaProfile,
   useZatcaPreview,
+  useZatcaSandboxCheck,
 } from "@academorix/api/react";
 import { parseZatcaQr, ZATCA_QR_TAGS, type OrderId } from "@academorix/domain";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
-import { Chip } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { useLabel, useT } from "@/lib/i18n";
@@ -30,8 +32,10 @@ import { Bound, fieldErrors, humanize, money, useCommerceToasts } from "./kit";
  * invoices (regime, masked VAT / CR, what's missing), which entity each organization
  * and branch invoices through (own or inherited), numbering, the ZATCA (FATOORA)
  * profile of the Saudi entity (national address, prefix, ICV that only goes up,
- * simplified vs standard, onboarding state read-only), and a ZATCA preview for a SAR
- * order with its QR decoded tag by tag.
+ * simplified vs standard), Phase 2 onboarding (the owner enters the OTP from the Fatoora
+ * portal; the server makes the key + CSR, runs ZATCA's compliance checks and stores the
+ * production CSID — nothing secret reaches this screen), the clearance / reporting queue
+ * counts, and a ZATCA preview for a SAR order with its QR decoded tag by tag.
  */
 
 const TITLE = "Invoicing & tax";
@@ -340,6 +344,166 @@ function ZatcaCard({ entity, editable }: { entity: InvoicingEntityView; editable
   );
 }
 
+// --- ZATCA Phase 2 onboarding ------------------------------------------------------------------------
+
+function ZatcaOnboardingCard({
+  entity,
+  editable,
+  environment,
+  queue,
+}: {
+  entity: InvoicingEntityView;
+  editable: boolean;
+  environment: string;
+  queue: Readonly<Record<string, number>>;
+}) {
+  const t = useT();
+  const { errorText } = useCommerceToasts();
+  const onboard = useOnboardZatca();
+  const sandbox = useZatcaSandboxCheck();
+  const [otp, setOtp] = useState("");
+  const [error, setError] = useState<string | undefined>();
+  const csid = entity.zatcaCsid;
+  const ready = entity.zatcaMissing.length === 0;
+  const counts = Object.entries(queue).filter(([, n]) => n > 0);
+
+  const submit = async () => {
+    if (!/^\d{6}$/.test(otp)) {
+      setError(t("console.commerce.settings.invoicing.onboard.otpInvalid"));
+      return;
+    }
+    try {
+      await onboard.mutateAsync({ entityId: entity.entity.id, otp });
+      setOtp("");
+      notify.success(t("console.commerce.settings.invoicing.onboard.toast.done"));
+    } catch (err) {
+      notify.danger(t("console.commerce.settings.invoicing.onboard.toast.failed"), {
+        description: errorText(err),
+      });
+    }
+  };
+
+  const check = async () => {
+    try {
+      const r = await sandbox.mutateAsync({ entityId: entity.entity.id });
+      notify.success(
+        t("console.commerce.settings.invoicing.onboard.toast.sandbox", { status: r.status }),
+        {
+          description: r.messages.join(" · ") || undefined,
+        },
+      );
+    } catch (err) {
+      notify.danger(t("console.commerce.settings.invoicing.onboard.toast.sandboxFailed"), {
+        description: errorText(err),
+      });
+    }
+  };
+
+  return (
+    <SettingsCard
+      helper={t("console.commerce.settings.invoicing.onboard.helper", {
+        entity: entity.entity.legalName,
+      })}
+      title={t("console.commerce.settings.invoicing.onboard.title")}
+    >
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip color={csid ? "success" : "default"} size="sm" variant="soft">
+            <Chip.Label>
+              {csid
+                ? t("console.commerce.settings.invoicing.onboard.live")
+                : t("console.commerce.settings.invoicing.onboard.notOnboarded")}
+            </Chip.Label>
+          </Chip>
+          <span className="type-small text-muted">
+            {t("console.commerce.settings.invoicing.onboard.environment", { environment })}
+          </span>
+          {csid ? (
+            <span className="type-small text-muted">
+              {t("console.commerce.settings.invoicing.onboard.expires", {
+                date: csid.expiresAt.slice(0, 10),
+              })}
+            </span>
+          ) : null}
+        </div>
+        {csid ? (
+          <p className="type-small flex items-center gap-1.5 text-success">
+            <CircleCheck aria-hidden className="size-3.5" />
+            {t("console.commerce.settings.invoicing.onboard.checks", {
+              passed: csid.checks.filter((c) => c.status !== "ERROR").length,
+              total: csid.checks.length,
+            })}
+          </p>
+        ) : null}
+        <ol className="type-small list-decimal space-y-1 ps-5 text-muted">
+          <li>{t("console.commerce.settings.invoicing.onboard.step1")}</li>
+          <li>{t("console.commerce.settings.invoicing.onboard.step2")}</li>
+          <li>{t("console.commerce.settings.invoicing.onboard.step3")}</li>
+        </ol>
+        {!ready ? (
+          <Warn
+            items={entity.zatcaMissing}
+            label={t("console.commerce.settings.invoicing.onboard.before")}
+          />
+        ) : null}
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-48">
+            <Bound
+              error={error}
+              field={{
+                name: "otp",
+                label: t("console.commerce.settings.invoicing.onboard.otp"),
+                kind: "text",
+                placeholder: "123456",
+                description: t("console.commerce.settings.invoicing.onboard.otpHint"),
+              }}
+              value={otp}
+              onChange={(v) => {
+                setOtp(
+                  String(v ?? "")
+                    .replace(/\D/g, "")
+                    .slice(0, 6),
+                );
+                setError(undefined);
+              }}
+            />
+          </div>
+          <Button
+            isDisabled={!editable || !ready || onboard.isPending}
+            onPress={() => void submit()}
+          >
+            {onboard.isPending
+              ? t("console.commerce.settings.invoicing.onboard.working")
+              : csid
+                ? t("console.commerce.settings.invoicing.onboard.renew")
+                : t("console.commerce.settings.invoicing.onboard.submit")}
+          </Button>
+          {csid && environment !== "production" ? (
+            <Button
+              isDisabled={!editable || sandbox.isPending}
+              variant="secondary"
+              onPress={() => void check()}
+            >
+              {t("console.commerce.settings.invoicing.onboard.sandbox")}
+            </Button>
+          ) : null}
+        </div>
+        {counts.length ? (
+          <p className="type-small text-muted">
+            {t("console.commerce.settings.invoicing.onboard.queue")}{" "}
+            {counts
+              .map(
+                ([status, n]) =>
+                  `${n} ${t.dynamic(`console.commerce.settings.invoicing.onboard.status.${status}`, humanize(status))}`,
+              )
+              .join(" · ")}
+          </p>
+        ) : null}
+      </div>
+    </SettingsCard>
+  );
+}
+
 // --- ZATCA preview ----------------------------------------------------------------------------------
 
 function ZatcaPreviewCard() {
@@ -639,6 +803,15 @@ export function InvoicingSettingsPage() {
         <>
           {saudi.map((e) => (
             <ZatcaCard key={e.entity.id} editable={s.can.edit} entity={e} />
+          ))}
+          {saudi.map((e) => (
+            <ZatcaOnboardingCard
+              key={`onboard-${e.entity.id}`}
+              editable={s.can.edit}
+              entity={e}
+              environment={s.zatcaEnvironment}
+              queue={s.zatcaSubmissions}
+            />
           ))}
           <ZatcaPreviewCard />
         </>

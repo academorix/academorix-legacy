@@ -643,6 +643,24 @@ describe("ZATCA", () => {
     expect(toBase64(fromBase64(qr))).toBe(qr);
   });
 
+  it("decodes Phase 2 binary tags 8–9 as base64, text tags as text", () => {
+    const qr = buildZatcaQr({
+      sellerName: "x",
+      vatNumber: "300000000000003",
+      timestamp: "2026-09-15T10:00:00",
+      total: "115.00",
+      vatTotal: "15.00",
+      invoiceHash: "aGFzaA==",
+      signature: "c2ln",
+      publicKey: Uint8Array.from([0x30, 0xff, 0xfe]),
+      certificateSignature: Uint8Array.from([0xc0, 0x80]),
+    });
+    const t = parseZatcaQr(qr);
+    expect(t.get(6)).toBe("aGFzaA==");
+    expect(t.get(8)).toBe(toBase64(Uint8Array.from([0x30, 0xff, 0xfe])));
+    expect(t.get(9)).toBe(toBase64(Uint8Array.from([0xc0, 0x80])));
+  });
+
   it("builds the invoice data model and demands a reference on credit notes", () => {
     const seller = {
       name: "Elite Aquatics Arabia Co.",

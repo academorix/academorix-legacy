@@ -13,7 +13,7 @@ import { fromPublicId, newPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 
-import { applyTransition, money } from "./billing";
+import { applyTransition, money, zatcaFor } from "./billing";
 import {
   CreditNoteRow,
   InvoiceRow,
@@ -24,6 +24,7 @@ import {
   type Order,
   type Refund,
 } from "./entities";
+import { resolveIssuer } from "./issuer";
 import { invoicePayments, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
 import { loadSettings, nextNumber, type Settings } from "./settings";
@@ -277,6 +278,34 @@ export async function processRefund(
     issuerEntityId: (inv.entityId ?? null) as never,
     zatca: null,
   });
+  if (inv.zatca && inv.entityId) {
+    // A KSA invoice's credit note is a ZATCA document too (381, referencing the invoice).
+    const issuer = await resolveIssuer(tx.actor, inv.scopeId, inv.currency);
+    if (issuer.entity && issuer.regime.eInvoicing === "zatca")
+      cn.zatca = (await zatcaFor(
+        em,
+        fromPublicId("tenant", tx.tenantID),
+        issuer,
+        {
+          kind: "credit_note",
+          id: cn.id,
+          number: cn.number,
+          createdAt: tx.now,
+          currency: cn.currency,
+          rateBps: inv.rateBps,
+          lines: [
+            {
+              description: `Credit · ${inv.number}`,
+              quantity: 1,
+              unitMinor: split.net,
+              discountMinor: 0,
+            },
+          ],
+        },
+        381,
+        { invoiceNumber: inv.number, reason: cn.reason },
+      )) as never;
+  }
   if (r.destination === "card") {
     const pi = await em.findOne(
       PaymentIntentRow,

@@ -1,15 +1,35 @@
-import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { development, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../lib/testing";
+import { applyEnrollment, applyGuardian, type DevEnrollmentSync } from "./internal";
+import { getOrm } from "./orm";
 
 /*
  * Test world for development's `encore test` suites (never called by service code): an
  * academy with a branch, a U10 football team, a U12 girls team and a swim squad, athletes on
  * them, guardians, and the callers the fixture tests sign in as. The read models are loaded
- * through development's internal sync endpoints — the same path people's events take.
+ * through development's internal sync endpoints, and enrollments / guardians through the same
+ * `apply*` functions people's events reach (`subscriptions.ts`).
  */
+
+/** Seed one enrollment into development's read model (what `enrollment-changed` does). */
+export const seedEnrollment = async (req: { tenantId: string; enrollment: DevEnrollmentSync }) =>
+  withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
+    applyEnrollment(em, req.tenantId, req.enrollment),
+  );
+
+/** Seed one guardian link into development's read model (what `guardian-linked` does). */
+export const seedGuardian = async (req: {
+  tenantId: string;
+  userId: string;
+  athleteId: string;
+  linked: boolean;
+}) =>
+  withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
+    applyGuardian(em, req.tenantId, req.userId, req.athleteId, req.linked),
+  );
 
 export interface DevTeamT {
   id: string;
@@ -98,7 +118,7 @@ export async function devWorld(label = "dev"): Promise<DevWorld> {
           photoConsent: i !== 0,
         },
       });
-      await development.syncEnrollment({
+      await seedEnrollment({
         tenantId: t.tenantId,
         enrollment: {
           id: enrollmentId,
@@ -126,13 +146,13 @@ export async function devWorld(label = "dev"): Promise<DevWorld> {
   const guardian = as("guardian", t.rootPath, "Sara Parent");
   const otherGuardian = as("guardian", t.rootPath, "Khalid Parent");
   const athleteSelf = as("athlete", t.rootPath, "Kid Self");
-  await development.syncGuardian({
+  await seedGuardian({
     tenantId: t.tenantId,
     userId: guardian.userID,
     athleteId: u10.athletes[0]!,
     linked: true,
   });
-  await development.syncGuardian({
+  await seedGuardian({
     tenantId: t.tenantId,
     userId: otherGuardian.userID,
     athleteId: u10.athletes[1]!,

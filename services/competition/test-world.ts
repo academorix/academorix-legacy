@@ -1,14 +1,22 @@
-import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { competition, development, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
+import { seedEnrollment } from "../development/test-world";
 import { authAs, grant, idem, testSlug } from "../lib/testing";
+import { applyAthlete, applyGuardian, applySquad } from "./internal";
+import type { Em } from "./model";
+import { getOrm } from "./orm";
 
 /*
  * Test world for competition's `encore test` suites (never called by service code): an
  * academy with two football teams and a swim squad, synced into competition's and
- * development's read models through their internal endpoints.
+ * development's read models through their internal endpoints and `apply*` functions (what
+ * people's events do).
  */
+
+const inTenant = async (tenantId: string, fn: (em: Em) => Promise<void>) =>
+  withTenant(await getOrm(), { tenantID: tenantId }, fn);
 
 export const code = async (p: Promise<unknown>) => {
   try {
@@ -73,19 +81,21 @@ export async function world(label: string): Promise<World> {
       const athleteId = newPublicId("athlete");
       const enrollmentId = newPublicId("enrollment");
       const a = { id: athleteId, firstName: `P${i}`, lastName: name.replace(/\s/g, "") };
-      await competition.syncSquadMember({
-        tenantId: t.tenantId,
-        enrollmentId,
-        athlete: a,
-        teamId: id,
-        jersey: i + 1,
-        active: true,
+      await inTenant(t.tenantId, async (em) => {
+        await applyAthlete(em, t.tenantId, a);
+        await applySquad(em, t.tenantId, {
+          enrollmentId,
+          athleteId,
+          teamId: id,
+          jersey: i + 1,
+          active: true,
+        });
       });
       await development.syncAthlete({
         tenantId: t.tenantId,
         athlete: { ...a, dateOfBirth: "2015-01-01", gender: "female", photoConsent: true },
       });
-      await development.syncEnrollment({
+      await seedEnrollment({
         tenantId: t.tenantId,
         enrollment: {
           id: enrollmentId,
@@ -105,12 +115,9 @@ export async function world(label: string): Promise<World> {
   const u12 = await team("U12 Girls", "football", 3);
   const swim = await team("Swim Squad", "swimming", 2);
   const guardian = authAs({ tenantID: t.tenantId, grants: [grant("guardian", t.rootPath)] });
-  await competition.syncGuardian({
-    tenantId: t.tenantId,
-    userId: guardian.userID,
-    athleteId: u10.athletes[0]!,
-    linked: true,
-  });
+  await inTenant(t.tenantId, (em) =>
+    applyGuardian(em, t.tenantId, guardian.userID, u10.athletes[0]!, true),
+  );
   return {
     tenantId: t.tenantId,
     owner,

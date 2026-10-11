@@ -4,7 +4,7 @@ import { development, people, tenancy } from "~encore/clients";
 
 import { idem } from "../lib/testing";
 import { buildTestWorld, draft } from "../people/testing";
-import { code, daysAgo, devWorld, type DevWorld } from "./test-world";
+import { code, daysAgo, devWorld, type DevWorld, seedEnrollment } from "./test-world";
 
 /*
  * Ported from the retired fixture adapter's development tests (+ the player-card / suggestion
@@ -751,7 +751,7 @@ describe("pathways → people transfer", () => {
         dateOfBirth: r.athlete.dateOfBirth,
       },
     });
-    await development.syncEnrollment({
+    await seedEnrollment({
       tenantId: P.tenantId,
       enrollment: {
         id: r.enrollment!.id,

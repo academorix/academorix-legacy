@@ -109,7 +109,8 @@ beforeAll(async () => {
       metadata: { tenant_id: W.tenantId, invoice_id: invoiceId },
     }),
   );
-  expect(paid).toMatchObject({ outcome: "applied" });
+  if (!("outcome" in paid) || paid.outcome !== "applied")
+    throw new Error(`payment setup failed: ${JSON.stringify(paid)}`);
 });
 
 describe("Stripe refund webhooks", () => {

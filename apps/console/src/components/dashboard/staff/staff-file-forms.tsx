@@ -23,6 +23,7 @@ import { useParams } from "react-router";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useStaffLabels } from "./staff-labels";
@@ -409,7 +410,8 @@ export function StaffFileEntryRoute() {
   const saveExperience = useSaveStaffExperience();
   const saveBenefit = useSaveStaffBenefit();
   const saveAchievement = useSaveStaffAchievement();
-  const currency = q.data?.currency ?? "AED";
+  const academy = useAcademyDefaults();
+  const currency = q.data?.currency ?? academy.currency;
   const saved = () => notify.success(t("console.staff.file.saved", { name: q.data?.name ?? "" }));
   if (!staffId) return null;
 

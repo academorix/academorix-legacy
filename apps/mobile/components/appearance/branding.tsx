@@ -1,3 +1,4 @@
+import { useLogoUrl } from "@academorix/api/react";
 import { isBaselineInput, toHex, toOklch } from "@academorix/theming";
 import { ListGroup } from "heroui-native";
 import { Image, Text, View } from "react-native";
@@ -18,7 +19,7 @@ const hex = (v: string) => toHex(toOklch(v));
 export function BrandingReadOnly() {
   const { t } = useI18n();
   const { output } = useAppTheme();
-  const logo = output.logo.light?.startsWith("https://") ? output.logo.light : null;
+  const logo = useLogoUrl(output.logo.light);
   const swatch = (label: string, value: string) => (
     <View
       accessible

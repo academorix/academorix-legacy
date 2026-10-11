@@ -36,13 +36,35 @@ type Errors = Partial<Record<keyof Values, string>>;
 
 const EMPTY: Values = { name: "", email: "", role: null, assistants: [], consent: false };
 
-function messages({ common, waitlist }: FormsCopy): Required<Errors> {
+/**
+ * What differs between the sign-up forms built on this one: the AI waitlist (`/ai`, choices =
+ * assistants) and the mobile beta (`/download`, choices = platforms, posted as `platforms`).
+ */
+export interface ChoiceFormSpec {
+  kind: "waitlist" | "beta";
+  roles: readonly { id: string; label: string }[];
+  choices: readonly { id: string; label: string }[];
+  roleLabel: string;
+  choicesLabel: string;
+  consentLabel: string;
+  submitLabel: string;
+  /** `{name}`. */
+  successTitle: string;
+  /** `{email}`, `{picked}`. */
+  successBody: string;
+  errors: { role: string; choices: string; consent: string };
+}
+
+/** The body field the endpoint expects for the choices (the form state calls it `assistants`). */
+const CHOICES_FIELD = { waitlist: "assistants", beta: "platforms" } as const;
+
+function messages({ common }: FormsCopy, spec: ChoiceFormSpec): Required<Errors> {
   return {
     name: common.errors.name,
     email: common.errors.email,
-    role: waitlist.errors.role,
-    assistants: waitlist.errors.assistants,
-    consent: waitlist.errors.consent,
+    role: spec.errors.role,
+    assistants: spec.errors.choices,
+    consent: spec.errors.consent,
   };
 }
 
@@ -58,13 +80,59 @@ function validate(v: Values, m: Required<Errors>): Errors {
 
 const fieldCls = "flex flex-col gap-1.5";
 
-/**
- * "Join the waitlist" form. Validated here for inline errors, then posted to
- * `/api/forms/waitlist` (same schema server-side, emailed to the team). Its submit button is the one volt action in this view.
- */
+/** "Join the waitlist" (`/ai`): the AI section's options and `forms.waitlist` copy. */
 export function WaitlistForm({ section, copy }: { section: AiWaitlistSection; copy: FormsCopy }) {
-  const { common, waitlist } = copy;
-  const m = messages(copy);
+  const { waitlist } = copy;
+  return (
+    <ChoiceForm
+      copy={copy}
+      spec={{
+        kind: "waitlist",
+        roles: section.roles,
+        choices: section.assistants,
+        roleLabel: waitlist.role,
+        choicesLabel: waitlist.assistants,
+        consentLabel: section.consentLabel,
+        submitLabel: section.submitLabel,
+        successTitle: waitlist.successTitle,
+        successBody: waitlist.successBody,
+        errors: { ...waitlist.errors, choices: waitlist.errors.assistants },
+      }}
+    />
+  );
+}
+
+/** "Join the beta" (`/download`): TestFlight / Google Play testing, `forms.beta` copy. */
+export function BetaForm({ copy }: { copy: FormsCopy }) {
+  const { beta } = copy;
+  return (
+    <ChoiceForm
+      copy={copy}
+      spec={{
+        kind: "beta",
+        roles: beta.roles,
+        choices: beta.platformOptions,
+        roleLabel: beta.role,
+        choicesLabel: beta.platforms,
+        consentLabel: beta.consent,
+        submitLabel: beta.submit,
+        successTitle: beta.successTitle,
+        successBody: beta.successBody,
+        errors: { ...beta.errors, choices: beta.errors.platforms },
+      }}
+    />
+  );
+}
+
+/**
+ * A sign-up with a role and a set of choices. Validated here for inline errors, then posted to
+ * `/api/forms/<kind>` (same schema server-side, emailed to the team). Its submit button is the
+ * one volt action in this view.
+ */
+function ChoiceForm({ spec, copy }: { spec: ChoiceFormSpec; copy: FormsCopy }) {
+  const { common } = copy;
+  const m = messages(copy, spec);
+  const section = { roles: spec.roles, assistants: spec.choices };
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
@@ -100,10 +168,19 @@ export function WaitlistForm({ section, copy }: { section: AiWaitlistSection; co
     setErrors(e);
     if (focusFirst(form, e)) return;
     setPending(true);
-    const res = await submitForm("waitlist", { ...values, website: trap });
+    const { assistants, ...rest } = values;
+    const res = await submitForm(spec.kind, {
+      ...rest,
+      [CHOICES_FIELD[spec.kind]]: assistants,
+      website: trap,
+    });
     setPending(false);
     if (!res.ok) {
-      const server = localizeFieldErrors<keyof Values>(res.errors, m);
+      const { [CHOICES_FIELD[spec.kind]]: choicesError, ...others } = res.errors ?? {};
+      const server = localizeFieldErrors<keyof Values>(
+        choicesError ? { ...others, assistants: choicesError } : others,
+        m,
+      );
       setErrors(server);
       setAlert(common.server[res.failure]);
       focusFirst(form, server);
@@ -129,10 +206,10 @@ export function WaitlistForm({ section, copy }: { section: AiWaitlistSection; co
           <CircleCheck aria-hidden className="size-6" />
         </span>
         <Display as="h3" size="title">
-          {fill(waitlist.successTitle, { name: done.name.trim().split(/\s+/)[0] ?? "" })}
+          {fill(spec.successTitle, { name: done.name.trim().split(/\s+/)[0] ?? "" })}
         </Display>
         <p className="type-body-lg text-muted">
-          {fillNodes(waitlist.successBody, {
+          {fillNodes(spec.successBody, {
             email: <strong className="text-foreground">{done.email.trim()}</strong>,
             picked: picked.join(", "),
           })}
@@ -213,7 +290,7 @@ export function WaitlistForm({ section, copy }: { section: AiWaitlistSection; co
           variant="secondary"
           onSelectionChange={(k) => set("role", k === null ? null : String(k))}
         >
-          <Label>{waitlist.role}</Label>
+          <Label>{spec.roleLabel}</Label>
           <Select.Trigger>
             <Select.Value />
             <Select.Indicator />
@@ -233,13 +310,13 @@ export function WaitlistForm({ section, copy }: { section: AiWaitlistSection; co
       </div>
 
       <fieldset
-        aria-describedby={errors.assistants ? "ai-assistants-error" : undefined}
+        aria-describedby={errors.assistants ? `${spec.kind}-choices-error` : undefined}
         aria-invalid={errors.assistants ? true : undefined}
         className="flex flex-col gap-3"
         data-field="assistants"
       >
         <legend className="mb-3 text-sm font-medium">
-          {waitlist.assistants} <span className="text-muted">{common.chooseAll}</span>
+          {spec.choicesLabel} <span className="text-muted">{common.chooseAll}</span>
         </legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {section.assistants.map((a) => (
@@ -265,7 +342,7 @@ export function WaitlistForm({ section, copy }: { section: AiWaitlistSection; co
           ))}
         </div>
         {errors.assistants ? (
-          <p className="text-sm text-danger" id="ai-assistants-error">
+          <p className="text-sm text-danger" id={`${spec.kind}-choices-error`}>
             {errors.assistants}
           </p>
         ) : null}
@@ -282,7 +359,7 @@ export function WaitlistForm({ section, copy }: { section: AiWaitlistSection; co
             <Checkbox.Control>
               <Checkbox.Indicator />
             </Checkbox.Control>
-            {section.consentLabel}
+            {spec.consentLabel}
           </Checkbox.Content>
         </Checkbox>
         {errors.consent ? <p className="text-sm text-danger">{errors.consent}</p> : null}
@@ -296,7 +373,7 @@ export function WaitlistForm({ section, copy }: { section: AiWaitlistSection; co
           size="lg"
           type="submit"
         >
-          {section.submitLabel}
+          {spec.submitLabel}
         </Button>
       </div>
     </Form>

@@ -2,7 +2,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
 import { attendanceSubmitted } from "../attendance/events";
-import { invoiceChanged } from "../commerce/events";
+import { invoiceChanged, refundChanged, type RefundChangedV1 } from "../commerce/events";
 import {
   athleteRegistered,
   enrollmentChanged,
@@ -24,6 +24,7 @@ import {
   applyInvoiceChanged,
   applyLead,
   applyPerson,
+  applyRefundChanged,
   applySessionChanged,
   applyTeam,
 } from "./internal";
@@ -48,6 +49,14 @@ export const _sessions = new Subscription(sessionChanged, "reports-sessions", {
 
 export const _invoices = new Subscription(invoiceChanged, "reports-invoices", {
   handler: async (m) => inTenant(m.tenantId, (em) => applyInvoiceChanged(em, m)),
+});
+
+/** Handler of `reports-refunds` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
+export const onRefundChanged = async (m: RefundChangedV1) =>
+  m.version === 1 ? inTenant(m.tenantId, (em) => applyRefundChanged(em, m)) : undefined;
+
+export const _refunds = new Subscription(refundChanged, "reports-refunds", {
+  handler: onRefundChanged,
 });
 
 export const _athletes = new Subscription(athleteRegistered, "reports-athletes", {

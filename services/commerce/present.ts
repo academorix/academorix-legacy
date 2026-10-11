@@ -257,9 +257,7 @@ export function presentRefund(r: RefundViewWire, names: Names, f: Facts): Refund
       : (r.creditNote?.invoiceNumber ?? null),
     payer: names.payer(r.payerUserId),
     requestedByName:
-      r.requestedByUserId === r.payerUserId
-        ? names.payer(r.payerUserId).name
-        : names.payer(r.requestedByUserId).name,
+      r.requestedByUserId === null ? "Stripe" : names.payer(r.requestedByUserId).name,
     decidedByName: r.decidedByUserId ? names.payer(r.decidedByUserId).name : null,
   };
 }

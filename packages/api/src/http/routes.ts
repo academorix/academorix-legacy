@@ -140,8 +140,10 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "frontdesk",
   // Calendar sync: state, prefs, connect (OAuth redirect) / disconnect (calendar-sync).
   "calendar-sync",
-  // Assistant interest capture (OPS, 2026-10-03): ask, launch list, own saved requests.
+  // Assistant capabilities + saved prompts (services/assistant) over the AI engine's settings
+  // (services/ai, docs/adr/0007-ai-engine.md).
   "assistant",
+  "ai",
   // Onboarding (045): journey runs, drafts, summary, sample data.
   "onboarding",
   // Support access + help (spec 046): grants, the session marker, operator console, tickets.

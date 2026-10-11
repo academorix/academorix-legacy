@@ -197,6 +197,18 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
     for (const x of ctx.athletes)
       if (can(v.a, "messages.send", null) || x.teams.some((t) => coached.has(t.teamId)))
         familyOf(x);
+  // Staff ↔ staff (Staff → Message / Request documents, S.7): colleagues, about no child.
+  if (v.isStaff)
+    for (const p of ctx.people)
+      if (p.kind === "staff")
+        add({
+          userId: p.userId,
+          name: p.name,
+          kind: "staff",
+          detail: "Staff",
+          athleteIds: [],
+          minor: false,
+        });
   const own = new Set([...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])]);
   for (const x of ctx.athletes.filter((y) => own.has(y.id))) {
     const teams = new Set(x.teams.map((t) => t.teamId));

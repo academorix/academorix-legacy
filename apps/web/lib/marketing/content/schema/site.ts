@@ -211,6 +211,21 @@ export interface WaitlistFormCopy {
   errors: { role: string; assistants: string; consent: string };
 }
 
+export interface BetaFormCopy {
+  role: string;
+  roles: { id: string; label: string }[];
+  platforms: string;
+  /** Ids are the values the endpoint accepts: `ios`, `android`. */
+  platformOptions: { id: string; label: string }[];
+  consent: string;
+  submit: string;
+  /** `{name}`. */
+  successTitle: string;
+  /** `{email}`, `{picked}`. */
+  successBody: string;
+  errors: { role: string; platforms: string; consent: string };
+}
+
 export interface DpaFormCopy {
   formLabel: string;
   organisation: string;
@@ -227,6 +242,7 @@ export interface FormsCopy {
   common: FormCommonCopy;
   demo: DemoFormCopy;
   waitlist: WaitlistFormCopy;
+  beta: BetaFormCopy;
   dpa: DpaFormCopy;
 }
 
@@ -267,6 +283,10 @@ export interface UiLabels {
     playLine: string;
     googlePlay: string;
     playLabel: string;
+    /** Accessible name while the App Store listing is not linked (the button opens /download). */
+    appStoreBetaLabel: string;
+    /** Accessible name while the Google Play listing is not linked. */
+    playBetaLabel: string;
   };
   pricing: {
     perMonth: string;

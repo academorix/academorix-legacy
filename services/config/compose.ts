@@ -12,6 +12,7 @@ import {
   type MemberConfig,
   type PlatformStatus,
   type ReleasePolicy,
+  type TenantThemeInputWire,
   type UserAppearanceWire,
 } from "@academorix/api";
 import log from "encore.dev/log";
@@ -100,6 +101,8 @@ export async function composeBootstrap(
 export interface AcademyProfileFull extends AcademyProfileLike {
   defaultLocale: string | null;
   reportingCurrency: string;
+  theme: TenantThemeInputWire | null;
+  timezone: string | null;
 }
 
 export interface PlanAnswer {
@@ -149,8 +152,8 @@ export async function composeMember(
   now = new Date(),
 ): Promise<MemberConfig> {
   const flagsP = src.flags({ tenantID: auth.tenantID, userID: auth.userID });
-  // User-level: served with or without an academy; a slow or failed identity answers null.
-  const appearanceP = withDeadline(() => src.appearance()).then((s) => (s.ok ? s.value : null));
+  // Personal, not an academy section: a failed read is "none saved" — the device keeps its own.
+  const appearanceP = withDeadline(() => src.appearance()).then((r) => (r.ok ? r.value : null));
   const onboarding: MemberConfig["onboarding"] = {
     ...down("not_provided"),
     personal: null,
@@ -166,7 +169,7 @@ export async function composeMember(
   });
 
   if (!auth.tenantID) {
-    const flags = await flagsP;
+    const [flags, appearance] = await Promise.all([flagsP, appearanceP]);
     const none = down("no_academy");
     return {
       generatedAt: now.toISOString(),
@@ -187,16 +190,17 @@ export async function composeMember(
       locale: localeOf(null, ok()),
       flags: { ...ok(), ...flags },
       onboarding,
-      appearance: await appearanceP,
+      appearance,
     };
   }
 
   const tenantID = auth.tenantID;
-  const [profile, plan, pay, flags] = await Promise.all([
+  const [profile, plan, pay, flags, appearance] = await Promise.all([
     withDeadline(() => src.academyProfile(tenantID)),
     withDeadline(() => src.academyPlan()),
     withDeadline(() => src.paymentConfig()),
     flagsP,
+    appearanceP,
   ]);
   noteFailures({ tenancy: profile, plan, commerce: pay });
 
@@ -212,8 +216,18 @@ export async function composeMember(
           ...ok(),
           id: tenantID,
           branding: profile.value ? toBranding(profile.value) : null,
+          theme: profile.value?.theme ?? null,
+          timezone: profile.value?.timezone ?? null,
+          currency: profile.value?.reportingCurrency ?? null,
         }
-      : { ...down(profile.reason), id: tenantID, branding: null },
+      : {
+          ...down(profile.reason),
+          id: tenantID,
+          branding: null,
+          theme: null,
+          timezone: null,
+          currency: null,
+        },
     modules: plan.ok
       ? {
           ...ok(),
@@ -258,7 +272,7 @@ export async function composeMember(
       : localeOf(null, down(profile.reason)),
     flags: { ...ok(), ...flags },
     onboarding,
-    appearance: await appearanceP,
+    appearance,
   };
 }
 

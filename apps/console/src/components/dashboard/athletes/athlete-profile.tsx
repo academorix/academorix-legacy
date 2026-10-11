@@ -133,7 +133,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const athlete = q.data;
   const pageCommands = useMemo<Command[]>(() => {
     if (!athlete) return [];
-    const base = `/athletes/${athlete.athlete.id}`;
+    const base = `/people/athletes/${athlete.athlete.id}`;
     const name = fullName(athlete.athlete);
     const open = (key: string, title: string, to: string, icon: ReactNode, description: string) =>
       ({

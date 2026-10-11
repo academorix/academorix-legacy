@@ -61,11 +61,11 @@ const ENTITY_ICON: Record<SearchHit["kind"], ReactNode> = {
 function hitHref(h: SearchHit): string {
   switch (h.kind) {
     case "athlete":
-      return `/athletes/${h.id}`;
+      return `/people/athletes/${h.id}`;
     case "guardian":
-      return `/athletes/${h.athleteId}?tab=guardians`;
+      return `/people/athletes/${h.athleteId}?tab=guardians`;
     case "document":
-      return `/athletes/${h.athleteId}?tab=documents`;
+      return `/people/athletes/${h.athleteId}?tab=documents`;
     case "team":
       return `/teams/rosters?team=${h.id}`;
   }
@@ -89,7 +89,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   }, [isOpen]);
   const term = useDebounced(input.trim(), 250);
   const searching = input.trim().length >= MIN_SEARCH_LENGTH;
-  const entities = useEntitySearch(term, isOpen && canOpen("/athletes"));
+  const entities = useEntitySearch(term, isOpen && canOpen("/people/athletes"));
 
   // Recent and Frequent are read when the palette opens (they change on every run).
   const [stamp, setStamp] = useState(0);

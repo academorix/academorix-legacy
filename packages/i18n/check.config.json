@@ -45,7 +45,10 @@
     "console.finance.payroll.run.wpsSif",
     "console.finance.payroll.field.iban",
     "console.ops.notifications.channel.sms",
-    "console.ops.notifications.channel.whatsapp"
+    "console.ops.notifications.channel.whatsapp",
+    "console.settings.domains.hostnamePlaceholder",
+    "console.settings.billing.pdf",
+    "console.area.global-id"
   ],
   "allow": [
     "Academorix",

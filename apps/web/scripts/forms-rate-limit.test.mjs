@@ -6,9 +6,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { EMAIL_RULE, IP_RULE, limitBoth, rateLimit, resetRateLimit } = await import(
-  "../lib/forms/rate-limit.ts"
-);
+const { EMAIL_RULE, IP_RULE, limitBoth, rateLimit, resetRateLimit } =
+  await import("../lib/forms/rate-limit.ts");
 
 const T0 = 1_800_000_000_000;
 
@@ -24,7 +23,8 @@ test("allows IP_RULE.limit hits per window, then 429 with the seconds left", () 
 
 test("the per-email rule is its own, longer window", () => {
   resetRateLimit();
-  for (let i = 0; i < EMAIL_RULE.limit; i++) assert.equal(rateLimit("email:x", EMAIL_RULE, T0).ok, true);
+  for (let i = 0; i < EMAIL_RULE.limit; i++)
+    assert.equal(rateLimit("email:x", EMAIL_RULE, T0).ok, true);
   const refused = rateLimit("email:x", EMAIL_RULE, T0);
   assert.equal(refused.ok, false);
   assert.equal(refused.retryAfter, EMAIL_RULE.windowMs / 1000);

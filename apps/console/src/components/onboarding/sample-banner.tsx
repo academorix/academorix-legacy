@@ -44,9 +44,7 @@ export function SampleBanner() {
       role="status"
     >
       <Flask aria-hidden className="size-4 shrink-0" />
-      <p className="type-small min-w-0 flex-1 font-medium">
-        {t("console.onb.banner.text")}
-      </p>
+      <p className="type-small min-w-0 flex-1 font-medium">{t("console.onb.banner.text")}</p>
       {canRemove ? (
         <>
           <Button size="sm" variant="secondary" onPress={() => setOpen(true)}>

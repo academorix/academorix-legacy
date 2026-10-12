@@ -43,7 +43,11 @@
   // L.6: the landing forms' edge rate limit (lib/forms/rate-limit.ts), keyed on hashed network /
   // email per form; the in-memory window in the same file sets the exact Retry-After.
   "ratelimits": [
-    { "name": "FORMS_RATE_LIMITER", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
+    {
+      "name": "FORMS_RATE_LIMITER",
+      "namespace_id": "2001",
+      "simple": { "limit": 10, "period": 60 },
+    },
   ],
   "observability": { "enabled": true },
   // academorix.com is attached to this Worker (owner, 2026-09-30); declared here so a deploy
@@ -83,7 +87,11 @@
         },
       ],
       "ratelimits": [
-        { "name": "FORMS_RATE_LIMITER", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } },
+        {
+          "name": "FORMS_RATE_LIMITER",
+          "namespace_id": "2002",
+          "simple": { "limit": 10, "period": 60 },
+        },
       ],
     },
   },

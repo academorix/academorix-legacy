@@ -128,7 +128,10 @@ describe("Better Auth per-address limits (L.6)", () => {
     for (let i = 0; i < rule.max; i++)
       expect(await run(plugin, post("/sign-in/email", { email, password: "x" }))).toBeUndefined();
     // case and spacing don't open a new bucket
-    const refused = await run(plugin, post("/sign-in/email", { email: ` ${email.toUpperCase()} ` }));
+    const refused = await run(
+      plugin,
+      post("/sign-in/email", { email: ` ${email.toUpperCase()} ` }),
+    );
     const res = (refused as { response: Response }).response;
     expect(res.status).toBe(429);
     expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
@@ -147,7 +150,9 @@ describe("Better Auth per-address limits (L.6)", () => {
     const off = emailRateLimitPlugin(memoryCounter(), false);
     const on = emailRateLimitPlugin(memoryCounter(), true);
     for (let i = 0; i < 20; i++)
-      expect(await run(off, post("/sign-in/magic-link", { email: "a@example.test" }))).toBeUndefined();
+      expect(
+        await run(off, post("/sign-in/magic-link", { email: "a@example.test" })),
+      ).toBeUndefined();
     expect(await run(on, new Request("http://api.local/auth/sign-in/email"))).toBeUndefined();
     expect(await run(on, post("/sign-in/email", { token: "x" }))).toBeUndefined();
   });

@@ -1,4 +1,9 @@
-import { asRecord, type ApiResponse } from "../support/api-client";
+import { request } from "@playwright/test";
+import { createHmac, randomUUID } from "node:crypto";
+
+import { ApiClient, asRecord, type ApiResponse } from "../support/api-client";
+import { unique } from "../support/create";
+import { API_URL, isLocalApi } from "../support/env";
 import { record, type Severity } from "../support/findings";
 import { expect, test } from "../support/fixtures";
 
@@ -21,6 +26,23 @@ const arr = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.map
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const missingId = (prefix: string): string =>
   `${prefix}_0${Array.from({ length: 25 }, () => "0123456789abcdefghjkmnpqrstvwxyz"[Math.floor(Math.random() * 32)]).join("")}`;
+
+/** services/lib/support-access.ts OPERATOR_FACTOR_REQUIRED — the step-up refusal. */
+const FACTOR_REQUIRED = "the operator console needs a second factor";
+
+/** RFC 6238 code (SHA-1, 6 digits, 30 s — Better Auth's defaults) for a base32 secret. */
+function totp(base32: string, at = Date.now()): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const c of base32.replace(/=+$/, "").toUpperCase())
+    bits += alphabet.indexOf(c).toString(2).padStart(5, "0");
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
+  const h = createHmac("sha1", key).update(counter).digest();
+  const o = h[h.length - 1]! & 0xf;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
 
 function must(
   res: ApiResponse,
@@ -496,6 +518,123 @@ test.describe("support session, operator and chat identity", () => {
       "grant without credentials",
       [401],
     );
+  });
+
+  test("a rostered operator needs a second factor: password only is refused, TOTP and a backup code open the console", async () => {
+    test.skip(!isLocalApi, "needs the local-only POST /dev/support/roster and /dev/signup-outbox");
+    test.setTimeout(120_000);
+    const ctx = await request.newContext({ baseURL: API_URL });
+    const raw = new ApiClient(ctx, "operator", null);
+    const email = `${unique("operator")}@example.com`;
+    const password = `Op-${randomUUID()}`;
+
+    // An account with a password, verified through the local dev outbox.
+    ok(
+      await raw.post("/signup/account", {
+        email,
+        password,
+        firstName: "Olga",
+        lastName: "Operator",
+        locale: "en",
+        callbackURL: "http://localhost:3000/verified",
+      }),
+      "operator",
+      "sign up the operator account",
+    );
+    const link = str(
+      asRecord(asRecord((await raw.get("/dev/signup-outbox", { query: { email } })).json).entry)
+        .url,
+    );
+    expect(link, "verification link in the dev outbox").not.toBe("");
+    const verifyUrl = new URL(link);
+    await ctx.get(`${verifyUrl.pathname}${verifyUrl.search}`, { maxRedirects: 0 });
+
+    // Rostered before its first authenticated call (identity caches the Operator Flag a minute).
+    const userId = str(asRecord((await raw.post("/dev/sign-in", { email })).json).userId);
+    ok(await raw.post("/dev/support/roster", { userId }), "operator", "put the user on the roster");
+
+    const signIn = async (): Promise<ApiResponse> =>
+      raw.post("/auth/sign-in/email", { email, password }, { idempotencyKey: false });
+    const tokenOf = (r: ApiResponse): string =>
+      r.headers["set-auth-token"] ?? str(asRecord(r.json).token);
+
+    // Password only: the operator flag is there, the second factor is not — every operator
+    // action refuses with the stable step-up message (criterion 5.3).
+    const first = await signIn();
+    ok(first, "operator", "password sign-in");
+    const pw = new ApiClient(ctx, "operator (password)", tokenOf(first));
+    const sessionRes = await pw.get("/support/session");
+    const s = ok(sessionRes, "operator", "read the support session");
+    must(
+      sessionRes,
+      "operator",
+      s.operator === true && s.operatorFactor === false,
+      "password-only operator: operator=true, operatorFactor=false",
+    );
+    for (const path of ["/support/operator/tenants", "/support/operator/grants"]) {
+      const r = await pw.get(path);
+      must(
+        r,
+        "operator",
+        r.status === 403 && r.message === FACTOR_REQUIRED,
+        `${path} without a second factor answers the step-up refusal`,
+      );
+    }
+    const enter = await pw.post(`/support/grants/${missingId("sag")}/enter`);
+    must(
+      enter,
+      "operator",
+      enter.status === 403 || enter.status === 404,
+      "enter without a second factor is refused",
+    );
+
+    // Enrol TOTP (enable + first code), keep the backup codes.
+    const enable = ok(
+      await pw.post("/auth/two-factor/enable", { password }, { idempotencyKey: false }),
+      "operator",
+      "enable two-factor",
+    );
+    const secret = new URL(str(enable.totpURI)).searchParams.get("secret") ?? "";
+    const backupCodes = Array.isArray(enable.backupCodes) ? enable.backupCodes.map(str) : [];
+    expect(secret, "TOTP secret").not.toBe("");
+    expect(backupCodes.length, "backup codes issued").toBeGreaterThan(0);
+    ok(
+      await pw.post(
+        "/auth/two-factor/verify-totp",
+        { code: totp(secret) },
+        { idempotencyKey: false },
+      ),
+      "operator",
+      "confirm the TOTP enrolment",
+    );
+
+    // Each factor: password → challenge → factor → a session that opens the operator console.
+    for (const [factor, path, code] of [
+      ["totp", "/auth/two-factor/verify-totp", () => totp(secret)],
+      ["backup code", "/auth/two-factor/verify-backup-code", () => backupCodes[0]!],
+    ] as const) {
+      const challenge = await signIn();
+      must(
+        challenge,
+        "operator",
+        asRecord(challenge.json).twoFactorRedirect === true,
+        "a password sign-in now asks for the second factor",
+      );
+      const done = await raw.post(path, { code: code() }, { idempotencyKey: false });
+      ok(done, "operator", `finish sign-in with a ${factor}`);
+      const op = new ApiClient(ctx, `operator (${factor})`, tokenOf(done));
+      const opSession = await op.get("/support/session");
+      const session = ok(opSession, "operator", "read the support session");
+      must(
+        opSession,
+        "operator",
+        session.operator === true && session.operatorFactor === true,
+        `${factor}: operator=true, operatorFactor=true`,
+      );
+      ok(await op.get("/support/operator/tenants"), "operator", `${factor}: list academies`);
+      ok(await op.get("/support/operator/grants"), "operator", `${factor}: list open grants`);
+    }
+    await ctx.dispose();
   });
 
   test("help articles for a route; unknown routes and locales are safe", async ({ as }) => {

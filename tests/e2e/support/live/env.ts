@@ -8,8 +8,6 @@
  *                            the same variable `pnpm --filter @academorix/backend seed:dev` reads).
  *                            Absent: UI sign-in journeys skip, API journeys still run through the
  *                            local-only POST /dev/sign-in.
- *   E2E_TRIAL_EXPIRY_HOOK=1  the backend has a dev-only "expire this academy's trial" endpoint
- *                            (see journeys/05-trial-expiry.spec.ts); off = those steps stay fixme.
  */
 
 const trimSlash = (s: string): string => s.replace(/\/+$/, "");
@@ -22,8 +20,6 @@ export function demoPassword(): string | undefined {
   const v = process.env.ACADEMORIX_DEMO_PASSWORD;
   return v && v.length > 0 ? v : undefined;
 }
-
-export const trialExpiryHookAvailable = process.env.E2E_TRIAL_EXPIRY_HOOK === "1";
 
 /** A local backend is the only one that may be seeded or minted dev sessions. */
 export const isLocalApi = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(API_URL);

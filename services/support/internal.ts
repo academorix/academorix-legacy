@@ -1,9 +1,11 @@
 import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
+import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 
 import type { ActingFor } from "../lib/auth-data";
 import { caller } from "../lib/authz";
+import { localDevOnly } from "../lib/dev-only";
 import { guard } from "../lib/errors";
 import { recordAudit } from "./audit-publish";
 import {
@@ -328,6 +330,47 @@ export const listOperators = api(
           capabilities: r.capabilities,
         })),
       };
+    }),
+);
+
+/**
+ * `POST /dev/support/roster` — LOCAL ONLY (lib/dev-only.ts; `not_found` anywhere but Encore's
+ * local cloud). Puts a user on the roster with `support` so the operator step-up gate can be
+ * exercised end to end (tests/e2e/api/scenarios/support.spec.ts). No caller session on purpose:
+ * identity caches the Operator Flag per user for a minute, so the user joins before making any
+ * authenticated call (the id comes from `POST /dev/sign-in`). Grants no second factor: the
+ * operator still has to sign in with TOTP, a backup code or a passkey.
+ */
+export const devAddOperator = api(
+  // Public on purpose (local tooling, like /dev/sign-in). Outside local it is a 404.
+  { expose: true, auth: false, method: "POST", path: "/dev/support/roster" },
+  async (req: { userId: string }): Promise<{ userId: string; capabilities: string[] }> =>
+    guard(async () => {
+      if (!localDevOnly(appMeta().environment)) throw APIError.notFound("not found");
+      fromPublicId("user", req.userId);
+      const capabilities = ["support"];
+      await withGlobal(await getOrm(), async (em) => {
+        if (await em.findOne(OperatorRosterRow, { userId: req.userId as never })) return;
+        const now = new Date();
+        em.create(OperatorRosterRow, {
+          userId: req.userId as never,
+          name: "",
+          capabilities,
+          addedBy: null,
+          addedAt: now,
+        });
+        em.create(OperatorRosterChangeRow, {
+          id: newPublicId("event") as never,
+          userId: req.userId as never,
+          change: "added",
+          capabilities,
+          changedBy: null,
+          reason: "local e2e operator (POST /dev/support/roster)",
+          changedAt: now,
+        });
+        await em.flush();
+      });
+      return { userId: req.userId, capabilities };
     }),
 );
 

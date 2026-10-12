@@ -656,8 +656,9 @@ export default withErrorReporting(RootLayout);
 function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <HeroUINativeProvider config={heroConfig}>
-        <AppI18n>
+      {/* Above HeroUI: sheets portal to its host, so their content needs the i18n context there. */}
+      <AppI18n>
+        <HeroUINativeProvider config={heroConfig}>
           <QueryClientProvider client={queryClient}>
             <ApiProvider client={api}>
               <ConfigEnvironment env={APP_ENV}>
@@ -681,8 +682,8 @@ function RootLayout() {
               </ConfigEnvironment>
             </ApiProvider>
           </QueryClientProvider>
-        </AppI18n>
-      </HeroUINativeProvider>
+        </HeroUINativeProvider>
+      </AppI18n>
     </GestureHandlerRootView>
   );
 }

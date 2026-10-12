@@ -46,5 +46,7 @@ export const purgeReviewTenant = api(
 export const purgeSample = api(
   { expose: false, method: "POST", path: "/internal/medical/sample/purge" },
   async (req: PurgeSampleRequest): Promise<PurgeSampleResponse> =>
-    purgeSampleRows("medical", await getOrm(), req, { restrictedSettings: ["app.medical_clinical"] }),
+    purgeSampleRows("medical", await getOrm(), req, {
+      restrictedSettings: ["app.medical_clinical"],
+    }),
 );

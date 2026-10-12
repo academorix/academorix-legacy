@@ -140,7 +140,11 @@ export async function hit(
 export function rateLimitedResponse(e: unknown): HandlerResponse | null {
   const s = retryAfterOf(e);
   if (s === null) return null;
-  const r = new HandlerResponse({ code: "resource_exhausted", message: RATE_LIMITED, details: null });
+  const r = new HandlerResponse({
+    code: "resource_exhausted",
+    message: RATE_LIMITED,
+    details: null,
+  });
   r.status = 429;
   r.header.set("Retry-After", String(s));
   return r;

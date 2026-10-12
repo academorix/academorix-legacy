@@ -355,7 +355,9 @@ export const inviteAcademy = api(
  */
 export const acceptStaffInvite = api(
   { expose: true, auth: true, method: "POST", path: "/iam/invites/accept", sensitive: true },
-  async (req: Idem & { token: string }): Promise<{ tenantId: string; role: string; active: boolean }> =>
+  async (
+    req: Idem & { token: string },
+  ): Promise<{ tenantId: string; role: string; active: boolean }> =>
     guard(async () => {
       const a = caller();
       const [tenantPart, secret] = req.token.split(".");

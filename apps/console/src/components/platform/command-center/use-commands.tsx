@@ -12,7 +12,7 @@ import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
 import { useAssistant } from "@/components/dashboard/assistant";
-import { MODULES, NAV, NAV_ITEMS, type NavItem } from "@/components/dashboard/nav";
+import { NAV, NAV_ITEMS, type NavItem } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
 import { SETTINGS_ITEMS, useSettingsFlags } from "@/components/dashboard/settings/registry";
 import { useCanOpen } from "@/lib/access";
@@ -75,14 +75,6 @@ export function useBuiltInCommands({
         group: "navigate",
         keywords: [heading, i.label, ...(i.keywords ?? [])],
         icon: <Pictogram className="shrink-0 text-muted" name={i.pictogram} size={16} />,
-        hint:
-          i.status === "soon"
-            ? t("common.comingSoon")
-            : i.status === "planned"
-              ? t("console.palette.planned", { module: MODULES[i.module].label })
-              : i.status !== "live"
-                ? MODULES[i.module].label
-                : undefined,
         run: () => void navigate(i.href),
       };
     }

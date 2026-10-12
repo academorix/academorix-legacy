@@ -9,6 +9,7 @@ import {
   fieldErrorsOf,
   mapFieldErrors,
   serverMessage,
+  unavailableService,
 } from "../src/components/platform/errors.ts";
 
 test("server field errors map onto form fields; the rest stay form-level", () => {
@@ -51,4 +52,26 @@ test("each category offers one action; only validation / permission show the ser
     "Date of birth is required",
   );
   assert.equal(serverMessage({ message: "pg: deadlock detected" }, "server"), null);
+});
+
+test("S.37: a switched-off service says which one and why", () => {
+  const off = {
+    name: "NotAvailableError",
+    code: "unavailable",
+    service: "person-registry",
+    message: "Global ID links are switched off in this region.",
+  };
+  assert.equal(classifyError(off), "unavailable");
+  assert.equal(unavailableService(off), "person-registry");
+  assert.equal(serverMessage(off, "unavailable"), off.message);
+  const unmapped = {
+    name: "NotAvailableError",
+    code: "unavailable",
+    service: null,
+    message: "x has no endpoint on this server.",
+  };
+  assert.equal(unavailableService(unmapped), null);
+  assert.equal(serverMessage(unmapped, "unavailable"), unmapped.message);
+  // A server 503 "unavailable" is a retry (network), not a switched-off service.
+  assert.equal(unavailableService({ code: "unavailable", service: "x" }), null);
 });

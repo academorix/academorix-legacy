@@ -176,6 +176,8 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
   // --- the method map ----------------------------------------------------------------------
   const out: Record<string, unknown> = {};
   const backing: Record<string, MethodBacking> = {};
+  /** The switched-off service behind each `off` method, so its refusal can say why. */
+  const offService: Record<string, string> = {};
 
   for (const name of Object.keys(routes)) {
     if (isSessionMethod(name)) continue;
@@ -186,6 +188,7 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     const alwaysOn = name === "me" || route.service === CONFIG_SERVICE;
     if (!enabled(route.service) && !alwaysOn) {
       backing[name] = "off";
+      offService[name] = route.service;
       continue;
     }
     const impl = (route.impl as (c: RouteContext) => (...a: unknown[]) => Promise<unknown>)(ctx);
@@ -250,7 +253,7 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
       if (prop in t || typeof prop !== "string" || PROBES.has(prop))
         return Reflect.get(t, prop, receiver);
       return async () => {
-        throw new NotAvailableError(prop);
+        throw new NotAvailableError(prop, offService[prop]);
       };
     },
   }) as HttpAcademorixClient;

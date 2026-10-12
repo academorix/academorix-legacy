@@ -5,16 +5,13 @@ import type { PictogramName } from "@academorix/brand/pictograms";
  * blueprint (Part IV, §10–§16) has a place and a route here. Pure data: safe to
  * import from server components (metadata, the not-found catch-all route).
  *
- * `status` says how much of the item works today:
- *   live     — real data from `@academorix/api` (writes may still be gated)
- *   partial  — a read-only view derived from existing read models
- *   planned  — the module page scaffold (columns, records, states), no data yet
- *   soon     — a marketed "Coming soon" preview: description + an illustrative mock,
- *              nothing live. (Academorix AI has no pages: it is the ✨ assistant panel.)
+ * `status` is `live` for every item: real data from `@academorix/api`, reads and writes (v1.0
+ * ships no preview, scaffold or read-only stand-in pages). Academorix AI has no pages: it is the
+ * ✨ assistant panel.
  */
 
 export type ModuleId = "M1" | "M2" | "M3" | "M4" | "M5" | "M6" | "M7" | "M8" | "M9" | "M10" | "M11";
-export type NavStatus = "live" | "partial" | "planned" | "soon";
+export type NavStatus = "live";
 
 export interface ModuleInfo {
   id: ModuleId;
@@ -58,8 +55,6 @@ export interface NavGroup {
   id: string;
   label: string;
   pictogram: PictogramName;
-  /** A chip after the group label ("Coming soon"). */
-  badge?: string;
   items: readonly NavItem[];
 }
 
@@ -92,7 +87,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/academy/organizations`,
         pictogram: "venue",
         module: "M1",
-        status: "partial",
+        status: "live",
         keywords: ["org", "branch", "venue", "location"],
       },
       {
@@ -110,7 +105,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/academy/seasons`,
         pictogram: "schedule",
         module: "M1",
-        status: "partial",
+        status: "live",
         keywords: ["registration window", "age cut-off", "rollover"],
       },
       {
@@ -119,7 +114,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/settings/sports`,
         pictogram: "sport-other",
         module: "M1",
-        status: "partial",
+        status: "live",
         keywords: ["sport registry", "terms", "overlay"],
       },
       {
@@ -182,7 +177,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/people/coaches`,
         pictogram: "coach",
         module: "M3",
-        status: "partial",
+        status: "live",
         keywords: ["coaching", "assignments"],
       },
       {
@@ -369,10 +364,10 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "check-in",
         label: "Check-in & credentials", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/health/credentials?view=board`,
+        href: `${D}/attendance/check-in`,
         pictogram: "attendance",
         module: "M5",
-        status: "partial",
+        status: "live",
         keywords: ["nfc", "rfid", "wristband", "qr", "gate"],
       },
       {
@@ -424,7 +419,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/people/athletes?tab=card`,
         pictogram: "report",
         module: "M11",
-        status: "partial",
+        status: "live",
         keywords: ["rating", "belt", "grading", "card"],
       },
       {
@@ -433,7 +428,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/people/athletes?tab=assessment`,
         pictogram: "exam",
         module: "M11",
-        status: "partial",
+        status: "live",
         keywords: ["skills", "coach notes"],
       },
       {

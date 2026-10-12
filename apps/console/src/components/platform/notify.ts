@@ -1,7 +1,7 @@
 import { toast } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { classifyError, serverMessage, type ErrorCategory } from "./errors";
+import { classifyError, serverMessage, unavailableService, type ErrorCategory } from "./errors";
 
 /*
  * The console's one toast helper (spec 051 D11, plan §82), over HeroUI's toast queue.
@@ -54,8 +54,17 @@ const FALLBACK: Record<ErrorCategory, string> = {
   not_found: "This record no longer exists.",
   expired: "Your session ended. Sign in again to continue.",
   integration: "A connected service didn't respond. Check the integration's settings.",
-  unavailable: "This part of the console isn't available yet.",
+  unavailable: "This feature is switched off for your academy.",
 };
+
+/** One sentence for a failed request: the service's own copy, the error's, or the category's. */
+function sentence(e: unknown, category: ErrorCategory): string {
+  const own = serverMessage(e, category);
+  const service = unavailableService(e);
+  if (service)
+    return translate(`console.error.unavailable.${service}`, own ?? FALLBACK.unavailable);
+  return own ?? translate(`console.error.${category}.body`, FALLBACK[category]);
+}
 
 export const notify = {
   success: (message: ReactNode, o?: NotifyOptions) => toast.success(message, options("success", o)),
@@ -65,8 +74,7 @@ export const notify = {
   /** A failed request: the category's sentence (or the server's, for validation / permission). */
   apiError: (e: unknown, o?: NotifyOptions) => {
     const category = classifyError(e);
-    const message =
-      serverMessage(e, category) ?? translate(`console.error.${category}.body`, FALLBACK[category]);
+    const message = sentence(e, category);
     const action =
       o?.action ??
       (category === "conflict"
@@ -82,8 +90,5 @@ export const notify = {
 
 /** The sentence `notify.apiError` would show, for inline use (form-level errors). */
 export function errorSentence(e: unknown): string {
-  const category = classifyError(e);
-  return (
-    serverMessage(e, category) ?? translate(`console.error.${category}.body`, FALLBACK[category])
-  );
+  return sentence(e, classifyError(e));
 }

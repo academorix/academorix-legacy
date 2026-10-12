@@ -154,18 +154,6 @@ function NavTree({ filter }: { filter: string }) {
         <Pictogram name={item.pictogram} size={16} />
       </Sidebar.MenuIcon>
       <Sidebar.MenuLabel>{label("nav.item", item.id, item.label)}</Sidebar.MenuLabel>
-      {item.status === "soon" ? (
-        <Sidebar.MenuChip aria-label={t("console.shell.soonChip")} className="flex items-center">
-          <span aria-hidden className="size-1.5 rounded-full bg-(--mark)" />
-        </Sidebar.MenuChip>
-      ) : item.status === "planned" ? (
-        <Sidebar.MenuChip
-          aria-label={t("console.shell.plannedChip", { module: MODULES[item.module].label })}
-          className="text-[11px] font-medium text-muted tabular-nums"
-        >
-          {MODULES[item.module].label}
-        </Sidebar.MenuChip>
-      ) : null}
     </Sidebar.MenuItem>
   );
 
@@ -190,11 +178,6 @@ function NavTree({ filter }: { filter: string }) {
               <Pictogram name={e.pictogram} size={16} />
             </Sidebar.MenuIcon>
             <Sidebar.MenuLabel>{label("nav.group", e.id, e.label)}</Sidebar.MenuLabel>
-            {e.badge ? (
-              <Sidebar.MenuChip className="rounded-sm bg-surface-secondary px-1.5 text-[11px] font-medium text-muted">
-                {e.badge === "Coming soon" ? t("common.comingSoon") : e.badge}
-              </Sidebar.MenuChip>
-            ) : null}
             <Sidebar.MenuTrigger>
               <Sidebar.MenuIndicator />
             </Sidebar.MenuTrigger>

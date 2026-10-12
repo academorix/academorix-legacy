@@ -6,9 +6,10 @@
  *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04)
  *   production   the pilot set only
  *
- * `pilot: true` = wired to the real backend and on in production
- * (LAUNCH-PLAN.md §0). A module that is off shows the same "Coming soon" page in the console
- * and is hidden in the mobile app; it never falls back to demo data.
+ * `pilot: true` = wired to the real backend and on in production (LAUNCH-PLAN.md §0). Every
+ * module is, except the two that wait on an owner decision (globalIds, marketing). A module
+ * switched off (here, by env or by the academy's config) is hidden from the nav, ⌘K and the
+ * mobile app; a typed console link to it says it is switched off. Never demo data.
  *
  * Ops can flip a single module without a code change through the apps' env (`…_MODULES_ON`,
  * `…_MODULES_OFF`: comma lists of keys), e.g. when a backend agent lands a module early or a
@@ -49,7 +50,7 @@ export const MODULE_FLAGS = {
   seasons: { label: "Seasons", pilot: true },
   sports: { label: "Sports & terminology", pilot: true },
   facilities: { label: "Facilities & resources", pilot: true },
-  bookings: { label: "Facility bookings", pilot: false },
+  bookings: { label: "Facility bookings", pilot: true },
   // --- people -----------------------------------------------------------------------
   athletes: { label: "Athletes", pilot: true },
   families: { label: "Families & guardians", pilot: true },
@@ -64,43 +65,43 @@ export const MODULE_FLAGS = {
   // --- teams ------------------------------------------------------------------------
   teams: { label: "Teams", pilot: true },
   rosters: { label: "Rosters", pilot: true },
-  trials: { label: "Trials", pilot: false },
+  trials: { label: "Trials", pilot: true },
   enrollment: { label: "Enrollment & CRM", pilot: true },
   // --- schedule & attendance --------------------------------------------------------
   schedule: { label: "Schedule & matches", pilot: true },
-  privateSessions: { label: "Private sessions", pilot: false },
+  privateSessions: { label: "Private sessions", pilot: true },
   attendance: { label: "Attendance registers", pilot: true },
-  attendanceAnalytics: { label: "Attendance analytics", pilot: false },
+  attendanceAnalytics: { label: "Attendance analytics", pilot: true },
   // --- development ------------------------------------------------------------------
   goals: { label: "Goals & assessments", pilot: true },
-  performance: { label: "Performance tests", pilot: false },
-  pathways: { label: "Pathways & scouting", pilot: false },
-  awards: { label: "Awards", pilot: false },
-  wearables: { label: "Wearables (Footbar)", pilot: false },
-  studio: { label: "Coach Studio", pilot: false },
-  competition: { label: "Competition", pilot: false },
+  performance: { label: "Performance tests", pilot: true },
+  pathways: { label: "Pathways & scouting", pilot: true },
+  awards: { label: "Awards", pilot: true },
+  wearables: { label: "Wearables (Footbar)", pilot: true },
+  studio: { label: "Coach Studio", pilot: true },
+  competition: { label: "Competition", pilot: true },
   // --- health & safety --------------------------------------------------------------
   medical: { label: "Medical status", pilot: true },
   medicalRecords: {
     label: "Medical profiles & clearances",
-    pilot: false,
-    note: "the pilot is medical STATUS only (roster + team status); profiles, clearances and injury writes stay off.",
+    pilot: true,
+    note: "profiles, clearances and injury writes; the card and team status are `medical`.",
   },
   incidents: { label: "Incidents & injuries", pilot: true },
   pickup: { label: "Safe pickup", pilot: true },
-  safeguarding: { label: "Safeguarding cases", pilot: false },
+  safeguarding: { label: "Safeguarding cases", pilot: true },
   raiseConcern: {
     label: "Raise a concern",
-    pilot: false,
-    note: "on together with `safeguarding`: a concern raised while the case queue is off would land where no one can open it.",
+    pilot: true,
+    note: "keep on together with `safeguarding`: a concern raised while the case queue is off would land where no one can open it.",
   },
   credentials: {
     label: "Staff credentials",
-    pilot: false,
-    note: "credential board isn't in the pilot.",
+    pilot: true,
+    note: "the credential board; also backs check-in wristbands / QR (spec 056 2.8).",
   },
   consents: { label: "Consents", pilot: true },
-  accessLog: { label: "Access log", pilot: false },
+  accessLog: { label: "Access log", pilot: true },
   emergency: { label: "Emergency alerts & roll call", pilot: true },
   // --- money ------------------------------------------------------------------------
   invoices: {
@@ -110,19 +111,19 @@ export const MODULE_FLAGS = {
   },
   payments: { label: "Orders, payments & refunds", pilot: true },
   memberships: { label: "Memberships", pilot: true },
-  expenses: { label: "Expenses", pilot: false },
-  payroll: { label: "Payroll", pilot: false },
-  financeOps: { label: "Finance overview & commerce ops", pilot: false },
+  expenses: { label: "Expenses", pilot: true },
+  payroll: { label: "Payroll", pilot: true },
+  financeOps: { label: "Finance overview & commerce ops", pilot: true },
   // --- communication ----------------------------------------------------------------
   announcements: { label: "Announcements & delivery log", pilot: true },
-  messages: { label: "Messaging threads", pilot: false },
+  messages: { label: "Messaging threads", pilot: true },
   marketing: {
     label: "Marketing",
     pilot: false,
     note: "spec 048 Phase 1 (+ SMS). On in staging/production once legal review of the consent text and the SMS sender registration are done.",
   },
-  reports: { label: "Reports & exports", pilot: false },
-  frontDesk: { label: "Front desk", pilot: false },
+  reports: { label: "Reports & exports", pilot: true },
+  frontDesk: { label: "Front desk", pilot: true },
 } as const satisfies Record<string, ModuleFlag>;
 
 export type ModuleKey = keyof typeof MODULE_FLAGS;

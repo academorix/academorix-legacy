@@ -31,15 +31,28 @@ export function isApiError(e: unknown, code?: ApiErrorCode): e is ApiError {
   return e instanceof ApiError && (code === undefined || e.code === code);
 }
 
+/** Why a switched-off service is off, in words a member can act on (keyed by Encore service). */
+export const SERVICE_OFF_REASONS: Readonly<Record<string, string>> = {
+  "person-registry": "Global ID links are switched off in this region.",
+};
+
 /**
- * A method the backend doesn't serve yet, refused by a strict (staging / production) client
- * instead of answered from demo data. Screens show it as "not available yet"; retrying is
- * pointless (`isNotAvailable`).
+ * A method refused without a request instead of answered from demo data: its Encore service is
+ * switched off for this build (`service` set — the person registry until the data-residency
+ * decision), or it has no endpoint at all. The message names which; retrying is pointless
+ * (`isNotAvailable`). Apps translate `service` when they have copy for it.
  */
 export class NotAvailableError extends ApiError {
-  constructor(what: string) {
-    super("unavailable", `${what} isn't available yet.`);
+  readonly service: string | null;
+  constructor(what: string, service?: string) {
+    super(
+      "unavailable",
+      service
+        ? (SERVICE_OFF_REASONS[service] ?? `${what}: the ${service} service is switched off here.`)
+        : `${what} has no endpoint on this server.`,
+    );
     this.name = "NotAvailableError";
+    this.service = service ?? null;
   }
 }
 

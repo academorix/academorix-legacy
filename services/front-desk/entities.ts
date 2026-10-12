@@ -159,6 +159,58 @@ export const SettingsRow = defineEntity({
   },
 });
 
+/** A cashier session (till): float in, count out; four-eyes over the variance threshold. */
+export const CashierSessionRow = defineEntity({
+  name: "CashierSessionRow",
+  tableName: "cashier_sessions",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("cashierSession"),
+    ...tenantColumns(),
+    cashierUserId: publicIdRef("user"),
+    cashierName: p.text(),
+    status: p.text(),
+    currency: p.text(),
+    floatMinor: p.integer(),
+    openedAt: ts(),
+    closedAt: ts().nullable(),
+    countedMinor: p.integer().nullable(),
+    expectedMinor: p.integer().nullable(),
+    varianceMinor: p.integer().nullable(),
+    varianceReason: p.text().nullable(),
+    reviewedBy: publicIdRef("user").nullable(),
+    reviewedByName: p.text().nullable(),
+    reviewedAt: ts().nullable(),
+    reviewNote: p.text().nullable(),
+  },
+});
+
+/** Cash in / out, or a desk payment (with its receipt number) on a till. */
+export const TillMovementRow = defineEntity({
+  name: "TillMovementRow",
+  tableName: "till_movements",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("tillMovement"),
+    ...tenantColumns(),
+    sessionId: publicIdRef("cashierSession"),
+    kind: p.text(),
+    method: p.text().nullable(),
+    amountMinor: p.integer(),
+    currency: p.text(),
+    note: p.text().nullable(),
+    orderId: p.text().nullable(),
+    orderNumber: p.text().nullable(),
+    invoiceNumber: p.text().nullable(),
+    payerName: p.text().nullable(),
+    reference: p.text().nullable(),
+    receiptSeq: p.integer().nullable(),
+    at: ts(),
+    byUserId: publicIdRef("user"),
+    byName: p.text(),
+  },
+});
+
 export const ENTITIES = [
   ArrivalRow,
   VisitorRow,
@@ -167,7 +219,11 @@ export const ENTITIES = [
   ApprovalRow,
   InvoiceRefRow,
   SettingsRow,
+  CashierSessionRow,
+  TillMovementRow,
 ];
+export type CashierSession = InferEntity<typeof CashierSessionRow>;
+export type TillMovement = InferEntity<typeof TillMovementRow>;
 export type Arrival = InferEntity<typeof ArrivalRow>;
 export type Visitor = InferEntity<typeof VisitorRow>;
 export type Venue = InferEntity<typeof VenueRow>;

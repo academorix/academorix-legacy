@@ -216,3 +216,74 @@ export interface FrontDeskTodayWire {
     overdueMinor: number;
   } | null;
 }
+
+// --- till (X.71) ------------------------------------------------------------------------------
+
+export interface TillTotalsWire {
+  float: MoneyWire;
+  cashIn: MoneyWire;
+  cashOut: MoneyWire;
+  cashTaken: MoneyWire;
+  cardTaken: MoneyWire;
+  payments: number;
+  expectedCash: MoneyWire;
+}
+
+export interface TillMovementWire {
+  id: string;
+  sessionId: string;
+  kind: string;
+  method: string | null;
+  amount: MoneyWire;
+  note: string | null;
+  orderId: string | null;
+  orderNumber: string | null;
+  invoiceNumber: string | null;
+  payerName: string | null;
+  reference: string | null;
+  receiptNumber: string | null;
+  at: string;
+  byName: string;
+}
+
+export interface TillSessionWire {
+  id: string;
+  cashierUserId: string;
+  cashierName: string;
+  status: string;
+  currency: string;
+  openedAt: string;
+  closedAt: string | null;
+  totals: TillTotalsWire;
+  counted: MoneyWire | null;
+  variance: MoneyWire | null;
+  varianceReason: string | null;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  movements: TillMovementWire[];
+  mine: boolean;
+  can: { review: boolean };
+}
+
+export interface TillStateWire {
+  session: TillSessionWire | null;
+  reviewThreshold: MoneyWire;
+  awaitingReview: number;
+  can: { run: boolean; review: boolean };
+}
+
+export interface TillDayWire {
+  date: string;
+  sessions: TillSessionWire[];
+  totals: TillTotalsWire;
+  counted: MoneyWire;
+  variance: MoneyWire;
+  openTills: number;
+  awaitingReview: number;
+}
+
+export interface TillReceiptWire extends TillMovementWire {
+  receiptNumber: string;
+  academyName: string;
+}

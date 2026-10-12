@@ -477,12 +477,13 @@ export const transitionOrders = api(
 );
 
 /**
- * `POST /commerce/admin/orders/:id/desk-payment` — reception settles the whole amount due in
- * person (cash drawer or card terminal): Dr cash_desk / terminal_clearing, Cr receivable.
+ * Reception settles the whole amount due in person (cash drawer or card terminal): Dr cash_desk
+ * / terminal_clearing, Cr receivable. Internal: the desk calls it through frontdesk's
+ * `takeTillPayment`, which refuses without an open cashier session (X.71) and keeps the receipt.
  */
 export const recordDeskPayment = api(
   {
-    expose: true,
+    expose: false,
     auth: true,
     method: "POST",
     path: "/commerce/admin/orders/:id/desk-payment",

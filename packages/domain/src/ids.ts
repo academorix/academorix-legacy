@@ -176,6 +176,10 @@ export const ID_PREFIX = {
   approvalRequest: "apr",
   /** Front desk (M9): an Arrived / Checked in stage recorded at the desk. */
   deskArrival: "dar",
+  /** Front desk (X.71): a cashier session (till) opened with a float and closed with a count. */
+  cashierSession: "csh",
+  /** Front desk (X.71): one till movement — cash in / out, or a desk payment with its receipt. */
+  tillMovement: "tmv",
   // --- people service (agent-be-people): M4 prefixes match enrollment/ids.ts ---
   /** Enrollment & CRM: a lead in the acquisition pipeline. */
   lead: "led",

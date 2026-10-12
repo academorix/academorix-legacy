@@ -8,3 +8,4 @@ export * from "./expenses";
 export * from "./payroll";
 export * from "./bank-file";
 export * from "./pnl";
+export * from "./till";

@@ -78,9 +78,35 @@ describe("front desk isolation", () => {
     ).toBe("not_found");
   });
 
+  it("tills: B sees none of A's tills and can't review one", async () => {
+    const till = await frontdesk.openTill(
+      { idempotencyKey: idem(), floatMinor: 1_000 },
+      { authData: A.frontDesk },
+    );
+    const day = await frontdesk.tillDay({}, { authData: B.owner });
+    expect(day.sessions.map((s) => s.id)).not.toContain(till.id);
+    expect((await frontdesk.tillState({ authData: B.frontDesk })).session).toBeNull();
+    expect(
+      await code(
+        frontdesk.reviewTill(
+          { idempotencyKey: idem(), sessionId: till.id, note: "not mine" },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const conn = (await getOrm()).em.fork().getConnection();
-    for (const t of ["desk_arrivals", "visitors", "day_pass_venues", "day_passes", "desk_invoices"])
+    for (const t of [
+      "desk_arrivals",
+      "visitors",
+      "day_pass_venues",
+      "day_passes",
+      "desk_invoices",
+      "cashier_sessions",
+      "till_movements",
+    ])
       expect({ t, n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n }).toEqual({
         t,
         n: 0,

@@ -14,6 +14,7 @@ import { useEffect, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+import { AssistantButton } from "@/components/ai/assistant-button";
 import { AssistantProvider } from "@/components/ai/assistant";
 import {
   LimitedModeNotice,
@@ -159,10 +160,22 @@ function RootStack() {
           <Stack.Screen name="athlete" options={{ headerShown: false, animation: "fade" }} />
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
-          <Stack.Screen name="events/[id]" options={{ title: "" }} />
-          <Stack.Screen name="teams/[id]" options={{ title: "" }} />
-          <Stack.Screen name="players/[id]" options={{ title: "" }} />
-          <Stack.Screen name="goals/[id]" options={{ title: "" }} />
+          <Stack.Screen
+            name="events/[id]"
+            options={{ title: "", headerRight: () => <AssistantButton /> }}
+          />
+          <Stack.Screen
+            name="teams/[id]"
+            options={{ title: "", headerRight: () => <AssistantButton /> }}
+          />
+          <Stack.Screen
+            name="players/[id]"
+            options={{ title: "", headerRight: () => <AssistantButton /> }}
+          />
+          <Stack.Screen
+            name="goals/[id]"
+            options={{ title: "", headerRight: () => <AssistantButton /> }}
+          />
           <Stack.Screen name="goals/team" options={{ title: t("mobile.goals.team.title") }} />
           <Stack.Screen
             name="attendance/[eventId]"

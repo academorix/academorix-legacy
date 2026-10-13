@@ -112,6 +112,7 @@ const CalendarSync = named(
   "CalendarSyncSettingsPage",
 );
 const Finance = named(() => import("@/components/dashboard/finance-view"), "FinanceView");
+const Payments = named(() => import("@/components/dashboard/finance-view"), "PaymentsView");
 const InvoiceCreate = named(
   () => import("@/components/dashboard/commerce/invoice-actions"),
   "InvoiceCreateRoute",
@@ -543,10 +544,8 @@ export const routes: RouteObject[] = [
               },
               { path: "notifications", element: <NotificationSettings /> },
               { path: "calendar", element: <CalendarSync /> },
-              { path: "safeguarding", element: <SafeguardingSettings /> },
               { path: "integrations/footbar", element: <FootbarSettings /> },
               { path: "invoicing", element: <InvoicingSettings /> },
-              { path: "memberships", element: <MembershipsSettings /> },
               { path: "audit", element: <AuditSettings /> },
               // Settings framework pages (spec 049): rendered from the generated Form Metadata.
               { path: "security", element: <FrameworkSettings page="security" /> },
@@ -716,6 +715,14 @@ export const routes: RouteObject[] = [
           },
           { path: "attendance/registers", element: page("nav.item.registers", <Registers />) },
           {
+            path: "finance/memberships/plans",
+            element: page("nav.item.plans", <MembershipsSettings />),
+          },
+          {
+            path: "health/pickup",
+            element: page("nav.item.safety-settings", <SafeguardingSettings />),
+          },
+          {
             path: "finance/memberships",
             element: page("nav.item.memberships", <Memberships />),
             children: [{ path: ":membershipId", element: <MembershipDetail /> }],
@@ -734,9 +741,13 @@ export const routes: RouteObject[] = [
             children: [{ path: "new", element: <NewSession /> }],
           },
           {
-            path: "finance",
-            element: page("nav.group.finance", <Finance />),
+            path: "finance/invoices",
+            element: page("nav.item.invoices", <Finance />),
             children: [{ path: "new", element: <InvoiceCreate /> }],
+          },
+          {
+            path: "finance/payments",
+            element: page("nav.item.payments", <Payments />),
           },
           {
             path: "finance/expenses",
@@ -778,7 +789,7 @@ export const routes: RouteObject[] = [
           },
           { path: "reports/:key", element: page("mobile.messages.report", <ReportView />) },
           {
-            path: "orders",
+            path: "commerce/orders",
             element: page("nav.item.orders", <Orders />),
             children: [
               { path: "new", element: <OrderCreate /> },
@@ -786,18 +797,18 @@ export const routes: RouteObject[] = [
             ],
           },
           {
-            path: "refunds",
+            path: "commerce/refunds",
             element: page("nav.item.commerce-refunds", <Refunds />),
             children: [{ path: "new", element: <RefundCreate /> }],
           },
-          { path: "returns", element: page("nav.item.returns", <Returns />) },
+          { path: "commerce/returns", element: page("nav.item.returns", <Returns />) },
           {
-            path: "disputes",
+            path: "commerce/disputes",
             element: page("nav.item.disputes", <Disputes />),
             children: [{ path: ":id", element: <DisputeDetail /> }],
           },
           {
-            path: "cases",
+            path: "commerce/cases",
             element: page("nav.item.cases", <Cases />),
             children: [
               { path: "new", element: <CaseCreate /> },
@@ -805,12 +816,12 @@ export const routes: RouteObject[] = [
             ],
           },
           {
-            path: "wallets",
+            path: "commerce/wallets",
             element: page("nav.item.wallets", <Wallets />),
             children: [{ path: "adjust", element: <WalletAdjust /> }],
           },
           {
-            path: "discounts",
+            path: "commerce/discounts",
             element: page("nav.item.discounts", <Discounts />),
             children: [
               { path: "new", element: <DiscountCreate /> },
@@ -818,7 +829,7 @@ export const routes: RouteObject[] = [
             ],
           },
           {
-            path: "payment-plans",
+            path: "commerce/payment-plans",
             element: page("nav.item.payment-plans", <PaymentPlans />),
             children: [{ path: "new", element: <PaymentPlanCreate /> }],
           },
@@ -838,11 +849,14 @@ export const routes: RouteObject[] = [
           { path: "enrollment/waitlist", element: page("nav.item.waitlist", <Waitlist />) },
           { path: "enrollment/offers", element: page("nav.item.offers", <Offers />) },
           {
-            path: "announcements",
+            path: "communication/announcements",
             element: page("nav.item.announcements", <Announcements />),
             children: [{ path: "new", element: <SendAnnouncement /> }],
           },
-          { path: "notifications/log", element: page("nav.item.delivery-log", <DeliveryLog />) },
+          {
+            path: "communication/notifications/log",
+            element: page("nav.item.delivery-log", <DeliveryLog />),
+          },
           { path: "marketing", element: <Navigate replace to="/marketing/campaigns" /> },
           {
             path: "marketing/campaigns",
@@ -892,7 +906,7 @@ export const routes: RouteObject[] = [
             path: "marketing/settings",
             element: page("marketing.settings.pageTitle", <MarketingSettings />),
           },
-          { path: "messages", element: page("nav.item.messages", <Messages />) },
+          { path: "communication/messages", element: page("nav.item.messages", <Messages />) },
           { path: "people/documents", element: page("nav.item.documents", <Documents />) },
           { path: "health/medical", element: page("nav.item.medical", <Medical />) },
           {

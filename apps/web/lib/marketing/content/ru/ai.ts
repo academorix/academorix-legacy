@@ -165,6 +165,119 @@ export const STRINGS: Record<string, string> = {
   Families: "Семьи",
   "A weekly digest, EN or AR": "Еженедельная сводка, EN или AR",
   "Explore Academorix AI": "Узнать об ИИ Academorix",
+
+  // Live AI page content
+  "Academorix AI: assistants for sports academies":
+    "Academorix AI: ассистенты для спортивных академий",
+  "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts, sources shown, people decide.":
+    "ИИ в консоли и приложениях Academorix, который превращает то, что ваша академия уже записывает, в сводки, резюме и рекомендации, которые проверяет человек. Редактируемые черновики, источники видны, решают люди.",
+  "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft that shows the record it came from, and a person decides what happens next.":
+    "Academorix AI читает то, что ваша академия уже записывает, и превращает это в сводки, резюме и рекомендации. Каждый ответ — редактируемый черновик, который показывает запись, из которой он взят, а человек решает, что делать дальше.",
+  "Academorix AI · On every plan": "Academorix AI · на всех тарифах",
+  "Follow one request through the engine: what it may read, what is removed before anything leaves Academorix, and the checks that run before a draft reaches a person.":
+    "Проследите путь одного запроса через движок: что он может читать, что удаляется до того, как что-либо покинет Academorix, и какие проверки проходят, прежде чем черновик попадёт к человеку.",
+  "Diagram of the Academorix AI engine: a stack of layers, from the records it reads at the top to the checked draft at the bottom. The layer for the current phase is highlighted.":
+    "Схема движка Academorix AI: стек слоёв — от записей, которые он читает, вверху до проверенного черновика внизу. Слой текущего этапа выделен.",
+  "Collect the records": "Сбор записей",
+  "The engine has no data of its own. Every answer starts from what coaches and staff have already entered in Academorix, and only from a short, fixed list of facts for each kind of request.":
+    "У движка нет собственных данных. Каждый ответ строится на том, что тренеры и сотрудники уже внесли в Academorix, и только на коротком фиксированном списке фактов для каждого типа запросов.",
+  "Only data your academy already holds: sessions, attendance, assessments and messages":
+    "Только данные, которые уже есть у академии: занятия, посещаемость, оценки и сообщения",
+  "A fixed list of facts for each kind of request":
+    "Фиксированный список фактов для каждого типа запросов",
+  "Children are named by first name only": "Дети упоминаются только по имени",
+  "Know who's asking": "Знать, кто спрашивает",
+  "Run with the asker's own permissions": "Работать с правами спрашивающего",
+  "The same question means different things to a coach, an owner, a guardian and an athlete. The engine reads as the person asking, so it can only use records they could already open.":
+    "Один и тот же вопрос значит разное для тренера, владельца, родителя и спортсмена. Движок читает как спрашивающий, поэтому может использовать только те записи, которые тот уже мог открыть.",
+  "Only the academy, branches and teams they can see":
+    "Только академия, филиалы и команды, которые они видят",
+  "The record on screen, shown as the answer's source":
+    "Запись на экране показана как источник ответа",
+  "The sport's own attributes and scales": "Собственные атрибуты и шкалы вида спорта",
+  "Remove personal details": "Удаление личных данных",
+  "Strip what a model never needs": "Удалить то, что модели никогда не понадобится",
+  "Before anything leaves Academorix, contact details and numbers that identify a person are replaced with placeholders. Only a count of what was removed is kept.":
+    "Прежде чем что-либо покинет Academorix, контактные данные и номера, идентифицирующие человека, заменяются заполнителями. Сохраняется только количество удалённых данных.",
+  "Email addresses removed": "Адреса электронной почты удалены",
+  "Phone, card and ID numbers removed": "Номера телефонов, карт и удостоверений удалены",
+  "Bank account numbers (IBANs) removed": "Номера банковских счетов (IBAN) удалены",
+  "Draft something useful, source attached": "Подготовить что-то полезное, с указанием источника",
+  "What comes out is a draft: a brief before a session, a summary for a family or a suggestion for a coach, labelled as AI-generated and open for editing before anyone uses it.":
+    "На выходе получается черновик: сводка перед занятием, резюме для семьи или рекомендация для тренера, помеченный как созданный ИИ и открытый для редактирования, прежде чем кто-либо его использует.",
+  "Written in English, Arabic or Russian": "На английском, арабском или русском",
+  "The record it is about shown as its source":
+    "Запись, к которой он относится, показана как источник",
+  "Check it before anyone uses it": "Проверить перед использованием",
+  "Suggestions are checked against your academy's own data before they reach a screen. Anything that does not fit is dropped, not guessed.":
+    "Рекомендации проверяются против собственных данных вашей академии, прежде чем попадут на экран. Всё, что не подходит, отбрасывается, а не угадывается.",
+  "Rating suggestions must name a real attribute of the sport and fit its scale":
+    "Предложения по оценке должны называть реальный атрибут вида спорта и соответствовать его шкале",
+  "The engine never saves ratings: it pre-fills, and a coach decides":
+    "Движок никогда не сохраняет оценки: он заполняет заранее, а решает тренер",
+  "It never ranks or compares children": "Он никогда не ранжирует и не сравнивает детей",
+  "A person approves anything that is saved or sent":
+    "Человек утверждает всё, что сохраняется или отправляется",
+  "Your academy's controls": "Контроли вашей академии",
+  "Your academy decides when it runs": "Ваша академия решает, когда он работает",
+  "Academorix AI stays off until an owner or admin turns it on, and they can set a monthly allowance. Limits per person and per academy keep usage predictable.":
+    "Academorix AI остаётся выключенным, пока владелец или администратор не включит его, и они могут установить месячный лимит. Ограничения на человека и на академию делают использование предсказуемым.",
+  "Off until an owner or admin switches it on":
+    "Выключен, пока владелец или администратор не включит его",
+  "An optional monthly allowance per academy": "Необязательный месячный лимит для академии",
+  "Up to 20 requests a minute per person": "До 20 запросов в минуту на человека",
+  "These hold in every phase and on every plan. An academy can switch AI off at any time, and everything else keeps working.":
+    "Это действует на каждом этапе и на всех тарифах. Академия может выключить ИИ в любой момент, и всё остальное продолжит работать.",
+  "Processed in the EU; AI providers listed as sub-processors":
+    "Обработка в ЕС; поставщики ИИ указаны как субобработчики",
+  "Not used to train AI models": "Не используется для обучения моделей ИИ",
+  "Every use recorded in the audit log, with counts and never the text":
+    "Каждое использование записывается в журнал аудита, с количеством, но без текста",
+  "What owners, coaches and families ask us most about Academorix AI.":
+    "Что владельцы, тренеры и семьи чаще всего спрашивают о Academorix AI.",
+  "Is Academorix AI available now?": "Academorix AI уже доступен?",
+  "Yes. It is in the console and the apps today. An owner or admin turns it on in the academy's settings, and it stays off until they do.":
+    "Да. Он уже в консоли и приложениях. Владелец или администратор включает его в настройках академии, и он остаётся выключенным, пока они это сделают.",
+  "No. It never selects, rates or grades a child on its own. It drafts and suggests, shows its source, and a coach or owner decides.":
+    "Нет. Он никогда самостоятельно не отбирает, не оценивает и не аттестует ребёнка. Он готовит черновики и предложения, показывает источники, а решает тренер или владелец.",
+  "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and messages. It never reads safeguarding or medical records.":
+    "Только то, что ваша академия уже записывает в Academorix, и только фиксированный список фактов для каждого типа запросов: занятия, посещаемость, оценки и сообщения. Он никогда не читает данные о защите детей и медицинские записи.",
+  "Only the person who asked. The engine uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
+    "Только спрашивающий. Движок использует те же права, что и весь Academorix, поэтому сводка тренера охватывает только его команды.",
+  "No. Requests are processed in the EU, personal details are removed before they are sent, and nothing is used to train AI models.":
+    "Нет. Запросы обрабатываются в ЕС, личные данные удаляются перед отправкой, и ничего не используется для обучения моделей ИИ.",
+  "Which languages does it write in?": "На каких языках он пишет?",
+  "English, Arabic and Russian. Each person gets their drafts in the language they use Academorix in.":
+    "На английском, арабском и русском. Каждый получает черновики на языке, на котором использует Academorix.",
+  "Yes. An owner or admin can turn it off at any time, and every other part of Academorix keeps working as before.":
+    "Да. Владелец или администратор может выключить его в любой момент, и все остальные части Academorix продолжат работать как раньше.",
+  "Which plans include it?": "Какие тарифы его включают?",
+  "Every plan: Starter, Pro, Business and Enterprise, and the free trial. An academy can set a monthly allowance to keep usage in check.":
+    "Все тарифы: Starter, Pro, Business и Enterprise, а также бесплатный пробный период. Академия может установить месячный лимит, чтобы контролировать использование.",
+  "Seven kinds of output, each an editable draft that shows its source and that a person checks.":
+    "Семь видов вывода, каждый — редактируемый черновик, который показывает источник и который проверяет человек.",
+  "Before the day's sessions: what's on, where, which replies are still pending and one thing to plan for this week.":
+    "Перед сегодняшними занятиями: что scheduled, где, какие ответы ещё ожидаются, и одно, что нужно запланировать на этой неделе.",
+  "Player summary and session notes": "Сводка об игроке и заметки к занятию",
+  "An at-a-glance summary of a player, and session notes drafted from the register for the coach to finish.":
+    "Краткий обзор игрока и заметки к занятию, составленные на основе журнала, которые тренер должен завершить.",
+  "Assessment suggestions": "Предложения по оценкам",
+  "Updated ratings suggested from a coach's observation and checked against the sport's attributes. The coach applies them, or doesn't.":
+    "Обновлённые оценки, предложенные на основе наблюдения тренера и проверенные по атрибутам вида спорта. Тренер применяет их или нет.",
+  "Athlete progress and drills": "Прогресс спортсмена и упражнения",
+  "An encouraging progress note for the athlete, and three simple drills aimed at what they're working on.":
+    "Ободряющая заметка о прогрессе для спортсмена и три простых упражнения, направленные на то, над чем он работает.",
+  "One short summary per child: attendance so far and the week's sessions, in the family's language.":
+    "Одна короткая сводка на каждого ребёнка: посещаемость на данный момент и занятия недели — на языке семьи.",
+  "Message summaries and translation": "Сводки сообщений и перевод",
+  "A long conversation summed up in a few lines, or its latest messages translated, keeping who said what.":
+    "Долгий разговор, резюмированный в нескольких строках, или последние сообщения переведены с сохранением того, кто что сказал.",
+  "Ask the assistant": "Спросить ассистента",
+  "A question about the record on screen, answered from that record, or a pointer to where in the app to look.":
+    "Вопрос о записи на экране, на который отвечает сама запись, или указание, где в приложении посмотреть.",
+  Everyone: "Все",
+  "Every output is a draft labelled as AI-generated.":
+    "Каждый вывод — черновик, помеченный как созданный ИИ.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

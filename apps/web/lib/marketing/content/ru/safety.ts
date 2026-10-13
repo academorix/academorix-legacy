@@ -454,6 +454,13 @@ export const STRINGS: Record<string, string> = {
   "No academy data": "Без данных академий",
   "Website analytics (with consent)": "Аналитика сайта (с согласия)",
   "Website usage, no academy data": "Использование сайта, без данных академий",
+
+  // Trust page - AI data processing
+  "Academorix AI (when an academy turns it on)": "Academorix AI (когда академия включает его)",
+  "The facts a request needs, with contact details removed":
+    "Факты, необходимые для запроса, с удалёнными контактными данными",
+  "Amazon Web Services (Amazon Bedrock), Anthropic":
+    "Amazon Web Services (Amazon Bedrock), Anthropic",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

@@ -162,6 +162,91 @@ describe("no child PII — redaction", () => {
   });
 });
 
+describe("children and consent gate", () => {
+  it("with consent unset, track reaches no provider adapter but reaches the debug adapter", () => {
+    const provider = recorder("analytics");
+    const local = recorder("local");
+    const consent = createConsentStore(); // unset
+    const analytics = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [provider.adapter, local.adapter],
+      consent,
+    });
+    analytics.track("click", { target: "nav.athletes" });
+    expect(provider.events).toHaveLength(0);
+    expect(local.events).toHaveLength(1);
+    expect(local.events[0]!.name).toBe("click");
+  });
+
+  it("after withdraw, identify is not forwarded and later events stop", () => {
+    const identify = vi.fn();
+    const track = vi.fn();
+    const consent = createConsentStore();
+    consent.dispatch({ type: "accept_all" });
+    const analytics = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [{ id: "x", category: "analytics", track, identify }],
+      consent,
+    });
+    // Before withdraw: identify works for non-athlete personas
+    analytics.identify("usr_reem", "family");
+    expect(identify).toHaveBeenCalledTimes(1);
+    analytics.track("click", { target: "nav.home" });
+    expect(track).toHaveBeenCalledTimes(1);
+    // Withdraw
+    consent.dispatch({ type: "withdraw" });
+    // After withdraw: identify and track are no longer forwarded
+    analytics.identify("usr_other", "coach");
+    analytics.track("click", { target: "nav.teams" });
+    expect(identify).toHaveBeenCalledTimes(1); // no new call
+    expect(track).toHaveBeenCalledTimes(1); // no new call
+  });
+
+  it("identify with an athlete persona never reaches an adapter even with accept_all", () => {
+    const identify = vi.fn();
+    const consent = createConsentStore();
+    consent.dispatch({ type: "accept_all" });
+    const analytics = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [{ id: "x", category: "analytics", track: () => undefined, identify }],
+      consent,
+    });
+    // Adult personas should forward to adapters
+    analytics.identify("usr_guardian", "family");
+    expect(identify).toHaveBeenCalledWith("usr_guardian");
+    // Athlete (child) persona is never identified
+    identify.mockClear();
+    analytics.identify("usr_minor", "athlete");
+    expect(identify).not.toHaveBeenCalled();
+    // Re-test with another child-like value if the type allows
+    identify.mockClear();
+    analytics.identify("usr_other_minor", "athlete");
+    expect(identify).not.toHaveBeenCalled();
+  });
+
+  it("events tracked for an athlete persona carry no userId/distinctId in what the adapter receives", () => {
+    const provider = recorder("analytics");
+    const consent = createConsentStore();
+    consent.dispatch({ type: "accept_all" });
+    const analytics = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [provider.adapter],
+      consent,
+    });
+    // Identify an athlete — should be no-op
+    analytics.identify("usr_minor", "athlete");
+    // Track an event
+    analytics.track("click", { target: "profile.view" });
+    expect(provider.events).toHaveLength(1);
+    const event = provider.events[0]!;
+    expect(event.name).toBe("click");
+    expect(event).not.toHaveProperty("userId");
+    expect(event).not.toHaveProperty("distinctId");
+    expect(event.props).not.toHaveProperty("userId");
+    expect(event.props).not.toHaveProperty("distinctId");
+  });
+});
+
 describe("consent state machine", () => {
   it("starts unset: only necessary is allowed", () => {
     const s = initialConsent();

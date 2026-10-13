@@ -16,6 +16,7 @@
     "spelling": "cspell --no-progress 'public/**/*.html'"
   },
   "devDependencies": {
+    "cspell": "catalog:",
     "wrangler": "^4.143.0"
   }
 }

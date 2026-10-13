@@ -18,6 +18,7 @@ catalog:
   # Platform gate check runners: same pins as enterprise-ci-cd's `web-checks` catalog.
   "size-limit": "14.2.0"
   "@size-limit/file": "14.2.0"
+  "cspell": "10.3.6"
 
 # Packages allowed to run install scripts (security approval — same set as drs-lounge + esbuild for vitest).
 onlyBuiltDependencies:

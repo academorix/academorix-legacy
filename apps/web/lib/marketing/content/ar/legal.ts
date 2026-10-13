@@ -167,6 +167,9 @@ export const STRINGS: Record<string, string> = {
   "You are responsible for the lawfulness and accuracy of Customer Data, for the privacy notices you give families and staff, and for obtaining the consents you need.":
     "أنت مسؤول عن مشروعية بيانات العميل ودقتها، وعن إشعارات الخصوصية التي تُقدّمها للعائلات والموظفين، وعن الحصول على الموافقات اللازمة.",
   "9. AI features (when available)": "9. مزايا الذكاء الاصطناعي (عند توفّرها)",
+  "9. AI features": "9. مزايا الذكاء الاصطناعي",
+  "Some features use artificial intelligence (Academorix AI). These principles apply to every one of them:":
+    "بعض المزايا تستخدم الذكاء الاصطناعي (Academorix AI). وتسري هذه المبادئ على جميعها:",
   "Some features that use artificial intelligence are coming soon. When we make one available, we will describe it before you can switch it on, and these principles will apply:":
     "ستتوفّر قريباً بعض المزايا التي تستخدم الذكاء الاصطناعي. وعندما نُتيح أياً منها، سنصفها قبل أن تتمكّن من تفعيلها، وستسري المبادئ التالية:",
   "AI features are optional and stay off until an Academy administrator turns them on;":
@@ -181,6 +184,8 @@ export const STRINGS: Record<string, string> = {
     "تعمل أي ميزة للذكاء الاصطناعي بصلاحيات الشخص الذي يستخدمها، ولا تتجاوزها أبداً؛",
   "any AI provider we use will be listed as a sub-processor before the feature launches.":
     "سيُدرج أي مزوّد للذكاء الاصطناعي نستعين به بوصفه معالِجاً فرعياً قبل إطلاق الميزة.",
+  "every AI provider we use is listed as a sub-processor.":
+    "كل مزوّد ذكاء اصطناعي نستعين به مُدرَج كمعالِج فرعي.",
   "AI output can be wrong. You are responsible for reviewing it before you rely on it.":
     "قد تكون مخرجات الذكاء الاصطناعي خاطئة. وأنت مسؤول عن مراجعتها قبل الاعتماد عليها.",
   "10. Intellectual property and third-party services": "10. الملكية الفكرية وخدمات الأطراف الثالثة",
@@ -415,6 +420,10 @@ export const STRINGS: Record<string, string> = {
     "Footbar — تكامل اختياري مع الأجهزة القابلة للارتداء، فقط عند موافقة ولي الأمر.",
   "Better Stack — our status page (status.academorix.com).":
     "Better Stack — صفحة الحالة الخاصة بنا (status.academorix.com).",
+  "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on. Processed in the EU.":
+    "Amazon Web Services (Amazon Bedrock) — Academorix AI، فقط عندما تفعّله الأكاديمية. يُعالَج في الاتحاد الأوروبي.",
+  "Anthropic — Academorix AI, only when an academy chooses it as its AI provider.":
+    "Anthropic — Academorix AI، فقط عندما تختاره الأكاديمية مزوّداً للذكاء الاصطناعي لديها.",
   "This list will be confirmed before general availability. The current list, including where each provider processes data, is published in our Trust Center.":
     "سيتم تأكيد هذه القائمة قبل الإتاحة العامة. وتُنشر القائمة الحالية، بما في ذلك أماكن معالجة كل مزوّد للبيانات، في مركز الثقة الخاص بنا.",
   "If Academorix later lets a family link a child's record between two academies, it will share only the fields the guardian approves, and never medical or safeguarding records.":
@@ -488,6 +497,8 @@ export const STRINGS: Record<string, string> = {
     "لا نتخذ بشأن أي شخص قرارات ذات آثار قانونية أو آثار مماثلة في أهميتها بناءً على المعالجة الآلية وحدها.",
   "AI features are coming soon. When they are available, they will be optional, a person will approve their output before it is used, medical and safeguarding records will be excluded, and no third-party AI provider will be allowed to train its models on academy data.":
     "ميزات الذكاء الاصطناعي قادمة قريباً. وعند إتاحتها، ستكون اختيارية، وسيعتمد شخصٌ مخرجاتها قبل استخدامها، وستُستثنى منها السجلات الطبية وسجلات حماية الأطفال، ولن يُسمح لأي مزوّد ذكاء اصطناعي من طرف ثالث بتدريب نماذجه على بيانات الأكاديميات.",
+  "AI features are optional and stay off until the academy turns them on. A person approves their output before it is used, medical and safeguarding records are excluded, and no third-party AI provider may train its models on academy data.":
+    "مزايا الذكاء الاصطناعي اختيارية وتظل معطّلة إلى أن تفعّلها الأكاديمية. يعتمد شخصٌ مخرجاتها قبل استخدامها، وتُستثنى السجلات الطبية وسجلات حماية الأطفال، ولا يحق لأي مزوّد ذكاء اصطناعي طرف ثالث تدريب نماذجه على بيانات الأكاديمية.",
   "17. Contact": "17. التواصل",
   "Send privacy questions and requests to legal@academorix.com. We have not appointed a data protection officer; this address reaches the team responsible for data protection.":
     "أرسل أسئلتك وطلباتك المتعلقة بالخصوصية إلى legal@academorix.com. لم نعيّن مسؤولاً لحماية البيانات؛ ويصل هذا العنوان إلى الفريق المسؤول عن حماية البيانات.",

@@ -86,6 +86,12 @@ export const STRINGS: Record<string, string> = {
   "Visit the Trust center": "Перейти в Центр доверия",
   "Our first academies shape what we build next. Start a 15-day free trial, or see it with your own squads in a demo.":
     "Наши первые академии определяют, что мы создадим дальше. Начните 15-дневный бесплатный пробный период или посмотрите продукт на своих составах на демонстрации.",
+
+  // Home page AI section
+  "✦ New": "✦ Новое",
+  "On every plan": "На всех тарифах",
+  "A brief before every session": "Сводка перед каждым занятием",
+  "A weekly summary in their language": "Еженедельная сводка на их языке",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

@@ -993,6 +993,13 @@ export const STRINGS: Record<string, string> = {
     "Посмотрите, как ваше расписание, листы ожидания и абонементы настраиваются на демонстрации.",
   "For coaches": "Для тренеров",
   "For athletes": "Для спортсменов",
+
+  // Sports academies solution page
+  "Website registration link": "Ссылка для регистрации на сайте",
+  "A public link for your website: families send registration requests straight to your list.":
+    "Публичная ссылка для вашего сайта: семьи отправляют запросы на регистрацию прямо в ваш список.",
+  "Revenue and arrears reports exported as CSV for your accountant.":
+    "Отчёты по выручке и задолженностям в формате CSV для вашего бухгалтера.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

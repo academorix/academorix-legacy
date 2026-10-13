@@ -90,8 +90,6 @@ Gaps and caveats:
   Stripe prod secrets were set on 2026-10-04 03:23 **before** the prod apps existed — treat them
   as placeholders and re-set each one when you create the app below.
 - `SentryDsn` exists in Encore but no service declares it (harmless; Claude will tidy).
-- `tools/scripts/secrets/doctor.mjs` fails: `SECRETS-NEEDED.txt` is missing from the repo
-  (BL 1.14, Claude's).
 - Coming with open lanes: `ResendWebhookSecret` (§4), `WhatsAppAccessToken`,
   `WhatsAppAppSecret` (§10), Bedrock credentials (§9).
 

@@ -186,7 +186,7 @@ manager per environment; developer and CI tokens live in the Infisical vault (`/
 A human sets every value; nothing is written into a file, test or chat.
 
 - Names come from the `secret("…")` declarations in `services/`. List them with
-  `node tools/scripts/secrets/doctor.mjs` (names only; currently broken, see PENDING-TASKS) and copy values
+  `node tools/scripts/secrets/doctor.mjs` (names only) and copy values
   from Infisical into Encore with `bash tools/scripts/secrets/sync-to-encore.sh staging <encore-type>`.
 - Landing Worker secrets (`SANITY_API_READ_TOKEN`, `SANITY_REVALIDATE_SECRET`):
   `bash tools/scripts/secrets/sync-to-worker.sh staging staging`.

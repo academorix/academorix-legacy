@@ -47,7 +47,7 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 1.11 | Virus scanning: every upload is marked clean today (`services/files/api.ts:265`) — pick a provider or block uploads | P0 | You (decide) + Claude | PT:18 |
 | 1.12 | Operator console 2FA is not enforced (`operatorFactorSatisfied` always true) | P0 | Claude | code sweep |
 | 1.13 | Production secrets: provider values (Stripe, Google, Microsoft, Apple, Footbar, Expo, Resend prod, Better Auth dash) — today 10 are empty/"off" | P0/P1 | You | S5 |
-| 1.14 | `SECRETS-NEEDED.txt` misses 9 declared secrets → doctor drift; fix the list | P1 | Claude | code sweep |
+| 1.14 | ~~`SECRETS-NEEDED.txt` misses 9 declared secrets → doctor drift~~ — done 2026-10-13: the doctor lists the declared `secret("…")` names itself (no list file) | P1 | done | code sweep |
 | 1.15 | Resend: DMARC record; domain verified for prod | P1 | You | EMAILS:129 |
 
 ## 2. Backend

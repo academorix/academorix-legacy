@@ -31,7 +31,9 @@
     "settings:gen:check": "pnpm --filter @academorix/backend settings:gen:check",
     "api:coverage": "pnpm --filter @academorix/api coverage",
     "api:inventory": "node tools/scripts/api-inventory.mjs",
-    "api:e2e": "pnpm --filter @academorix/e2e api:e2e"
+    "api:e2e": "pnpm --filter @academorix/e2e api:e2e",
+    "structure:check": "node tools/scripts/check-package-shape.mjs",
+    "new:package": "node tools/scripts/new-package.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",

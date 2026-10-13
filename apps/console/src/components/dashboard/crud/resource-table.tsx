@@ -23,7 +23,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ColumnCustomizer } from "@/components/platform";
 
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "../filters";
-import { availableIn } from "../nav";
 import { EnumCombobox } from "../pickers";
 import { EmptyState as PlatformEmptyState } from "@/components/platform/empty-state";
 import { type PictogramName } from "../pictogram";
@@ -763,7 +762,6 @@ function RowMenu<T>({
   onRun: (spec: ConfirmSpec | undefined, run: () => unknown) => void;
 }) {
   const t = useT();
-  const gated = actions.filter((a) => !a.onAction).map((a) => a.id);
   // Dangerous actions sit in their own section, below a divider, never next to "Edit".
   const safe = actions.filter((a) => a.tone !== "danger");
   const danger = actions.filter((a) => a.tone === "danger");
@@ -775,12 +773,7 @@ function RowMenu<T>({
       variant={a.tone === "danger" ? "danger" : undefined}
     >
       {a.icon ? <span className="flex size-4 shrink-0 items-center">{a.icon}</span> : null}
-      <div className="flex flex-col">
-        <Label>{a.label}</Label>
-        {!a.onAction && a.availableIn ? (
-          <Description>{availableIn(a.availableIn)}</Description>
-        ) : null}
-      </div>
+      <Label>{a.label}</Label>
     </Dropdown.Item>
   );
   return (
@@ -796,10 +789,9 @@ function RowMenu<T>({
       <Dropdown.Popover className="min-w-[220px]" placement="bottom end">
         <Dropdown.Menu
           aria-label={t("console.table.actionsFor", { title })}
-          disabledKeys={gated}
           onAction={(key) => {
             const a = actions.find((x) => x.id === key);
-            if (a?.onAction) onRun(a.confirm?.(row), () => a.onAction!(row));
+            if (a) onRun(a.confirm?.(row), () => a.onAction(row));
           }}
         >
           <Dropdown.Section>{safe.map(item)}</Dropdown.Section>

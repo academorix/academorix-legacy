@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 
 import type { FieldHelpRef } from "../help/registry";
 import type { TeamPickerTeam } from "../pickers/team-combobox";
-import type { ModuleId } from "../nav";
 
 /*
  * The CRUD kit's coded resource contract. Each console page declares its own
@@ -59,26 +58,24 @@ export interface ConfirmSpec {
   tone?: "danger" | "default";
 }
 
-/** A per-row action. Without `onAction` it renders disabled with "Available in M#". */
+/** A per-row action. An action without a handler is not shown. */
 export interface RowAction<T> {
   id: string;
   label: string;
   icon?: ReactNode;
   tone?: "danger";
-  onAction?: (row: T) => void | Promise<unknown>;
-  availableIn?: ModuleId;
+  onAction: (row: T) => void | Promise<unknown>;
   /** Ask first (destructive actions). */
   confirm?: (row: T) => ConfirmSpec;
 }
 
-/** A bulk action on the selection. Without `onAction` it renders disabled with "Available in M#". */
+/** A bulk action on the selection. An action without a handler is not shown. */
 export interface BulkAction<T> {
   id: string;
   label: string;
   icon?: ReactNode;
   tone?: "danger";
-  onAction?: (rows: readonly T[]) => void | Promise<unknown>;
-  availableIn?: ModuleId;
+  onAction: (rows: readonly T[]) => void | Promise<unknown>;
   confirm?: (rows: readonly T[]) => ConfirmSpec;
 }
 

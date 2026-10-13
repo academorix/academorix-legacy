@@ -232,12 +232,16 @@ export function LeadsList({
                 icon: <CircleCheck aria-hidden className="size-4" />,
                 onAction: markContacted,
               },
-              {
-                id: "assign",
-                label: t("console.enrollment.list.assignToMe"),
-                icon: <Person aria-hidden className="size-4" />,
-                onAction: me.data ? assignToMe : undefined,
-              },
+              ...(me.data
+                ? [
+                    {
+                      id: "assign",
+                      label: t("console.enrollment.list.assignToMe"),
+                      icon: <Person aria-hidden className="size-4" />,
+                      onAction: assignToMe,
+                    },
+                  ]
+                : []),
             ]
           : undefined
       }

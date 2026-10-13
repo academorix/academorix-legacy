@@ -6,7 +6,6 @@ import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
 import { useT } from "@/lib/i18n";
-import { availableIn, type ModuleId } from "../nav";
 import { useOverlayLayer } from "./layer";
 
 /*
@@ -17,9 +16,8 @@ import { useOverlayLayer } from "./layer";
  *   body       — the only scrolling region
  *   footer  — sticky; secondaries, then ONE primary (the view's single volt action)
  *
- * The primary is permission-aware: give it `access` and `useCan` decides; without an
- * `onPress` it renders gated ("Available in M#"). Close goes through the layer, so a
- * dirty form asks "Discard unsaved changes?" first.
+ * The primary is permission-aware: give it `access` and `useCan` decides; close goes
+ * through the layer, so a dirty form asks "Discard unsaved changes?" first.
  */
 
 export interface DrawerAccess {
@@ -28,20 +26,18 @@ export interface DrawerAccess {
   params?: Record<string, unknown>;
 }
 
-export interface DrawerAction {
+export type DrawerAction = (
+  | { onPress: () => void; form?: never }
+  | { form: string; onPress?: never }
+) & {
   label: ReactNode;
-  onPress?: () => void;
-  /** Submit a form by id (the form lives in the body; the button in the footer). */
-  form?: string;
   isPending?: boolean;
   isDisabled?: boolean;
   /** Ask Refine's access control before enabling. */
   access?: DrawerAccess;
-  /** When there's no handler: which module brings it. */
-  module?: ModuleId;
   variant?: "secondary" | "tertiary" | "ghost" | "danger" | "danger-soft";
   icon?: ReactNode;
-}
+};
 
 function DisabledWithReason({
   reason,
@@ -81,14 +77,12 @@ function ActionButton({ action, primary }: { action: DrawerAction; primary?: boo
   const variant = primary ? "primary" : (action.variant ?? "secondary");
   const denied =
     action.access && can.data && !can.data.can ? (can.data.reason ?? "Not allowed") : null;
-  const gated = !action.onPress && !action.form ? availableIn(action.module ?? "M11") : null;
-  const reason = denied ?? gated;
-  if (reason)
+  if (denied)
     return (
       <DisabledWithReason
         icon={action.icon}
         label={action.label}
-        reason={reason}
+        reason={denied}
         variant={variant}
       />
     );
@@ -136,7 +130,7 @@ export function ResourceDrawer({
   secondary?: readonly DrawerAction[];
   /** Left side of the footer (e.g. "Step 2 of 4", Back). */
   footerStart?: ReactNode;
-  /** Custom buttons before the primary (e.g. GatedButtons for writes still to come). */
+  /** Custom buttons before the primary. */
   footerEnd?: ReactNode;
   hideCancel?: boolean;
   cancelLabel?: string;

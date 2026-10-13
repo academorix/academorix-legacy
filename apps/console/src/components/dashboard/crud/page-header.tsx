@@ -1,5 +1,5 @@
 import { Plus } from "@gravity-ui/icons";
-import { Chip } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router";
@@ -9,7 +9,6 @@ import { useShellChrome } from "../layout/shell-layout";
 import { RouteHelpButton } from "../help/page-help";
 import type { PageHelpId } from "../help/registry";
 import { MODULES, type ModuleId, type NavStatus } from "../nav";
-import { GatedButton } from "./gated-button";
 
 const STATUS_LABEL: Record<NavStatus, string> = { live: "Live" };
 
@@ -27,8 +26,8 @@ export function ModuleChip({ module, status }: { module: ModuleId; status?: NavS
 
 /**
  * The console page header: italic title (≤28px), count, module chip, the page's single
- * volt primary action ("Add athlete" — gated until its module's API exists), quieter
- * secondary actions, and an optional filters row underneath.
+ * volt primary action ("Add athlete"), quieter secondary actions, and an optional
+ * filters row underneath.
  *
  * It is the `list` layout of PageShell for the table pages built on it: the shell frame
  * goes wide and the title/actions row sticks under the top bar while the table scrolls
@@ -52,8 +51,8 @@ export function ResourcePageHeader({
   description?: ReactNode;
   module?: ModuleId;
   status?: NavStatus;
-  /** The one volt action on the page. Omit `onPress` to gate it. */
-  primary?: { label: string; onPress?: () => void; module: ModuleId };
+  /** The one volt action on the page. */
+  primary?: { label: string; onPress: () => void; module?: ModuleId }; // ignored; callers still pass it, removed by a later codemod
   secondary?: ReactNode;
   children?: ReactNode;
 }) {
@@ -89,15 +88,10 @@ export function ResourcePageHeader({
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {secondary}
             {primary ? (
-              <GatedButton
-                className="max-sm:flex-1"
-                module={primary.module}
-                variant="primary"
-                onPress={primary.onPress}
-              >
+              <Button className="max-sm:flex-1" variant="primary" onPress={primary.onPress}>
                 <Plus aria-hidden className="size-4" />
                 {primary.label}
-              </GatedButton>
+              </Button>
             ) : null}
           </div>
         ) : null}

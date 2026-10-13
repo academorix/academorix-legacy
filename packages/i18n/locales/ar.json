@@ -14010,5 +14010,17 @@
   "mobile.biometrics.otherWay": "تسجيل الدخول بطريقة أخرى",
   "mobile.biometrics.turnOnPrompt": "تفعيل {method}",
   "mobile.security.grace.setUp": "الإعداد الآن",
-  "mobile.security.required.switchAcademy": "تبديل الأكاديمية"
+  "mobile.security.required.switchAcademy": "تبديل الأكاديمية",
+  "help.page.payments.title": "المدفوعات",
+  "help.page.payments.overview.1": "تسرد المدفوعات المبالغ المستلمة مقابل الفواتير: مدفوعات البطاقات التي تُسوّى تلقائيًا والتحويلات البنكية أو النقد الذي تسجّله.",
+  "help.page.payments.overview.2": "ترتبط كل دفعة بفاتورتها، فتبقى الأرصدة والإيصالات صحيحة.",
+  "help.page.payments.howTo.s1": "ابحث باسم الدافع أو الرياضي أو رقم الفاتورة.",
+  "help.page.payments.howTo.s2": "سجّل تحويلًا بنكيًا أو دفعة نقدية مقابل فاتورة مفتوحة.",
+  "help.page.payments.howTo.s3": "افتح فاتورة الدفعة لترى الرصيد أو لتصدر استردادًا.",
+  "help.page.payments.faq.f1.q": "هل تظهر مدفوعات البطاقات هنا تلقائيًا؟",
+  "help.page.payments.faq.f1.a": "نعم. تُضاف دفعة البطاقة المسوّاة وتُطابَق مع فاتورتها تلقائيًا.",
+  "help.page.payments.faq.f2.q": "كيف ألغي دفعة سُجّلت بالخطأ؟",
+  "help.page.payments.faq.f2.a": "استردّها من الفاتورة؛ وتبقى الدفعة الأصلية في السجل.",
+  "help.related.payments.label": "المدفوعات",
+  "help.related.payments.desc": "المبالغ المستلمة مقابل الفواتير."
 }

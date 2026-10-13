@@ -209,6 +209,9 @@ export const saveStudioBoardDocument = api(
       const incoming = fromBase64(req.update);
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {
+        // Serialise persists of one board (two relay instances): without it both read the same
+        // state, both write, and the later write drops the other's edit.
+        await em.execute("select pg_advisory_xact_lock(hashtext(?))", [`studio:board:${req.id}`]);
         const { b, canEdit } = await readableBoard(em, a, req.id);
         if (!canEdit) throw APIError.permissionDenied("you can't edit this board");
         const d = await em.findOne(BoardDocumentRow, { id: req.id as never });

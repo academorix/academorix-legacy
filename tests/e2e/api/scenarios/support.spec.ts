@@ -29,6 +29,8 @@ const missingId = (prefix: string): string =>
 
 /** services/lib/support-access.ts OPERATOR_FACTOR_REQUIRED — the step-up refusal. */
 const FACTOR_REQUIRED = "the operator console needs a second factor";
+/** Better Auth's routes check the Origin (a trusted local console origin) and take no idempotency key. */
+const AUTH = { idempotencyKey: false, headers: { Origin: "http://localhost:3000" } } as const;
 
 /** RFC 6238 code (SHA-1, 6 digits, 30 s — Better Auth's defaults) for a base32 secret. */
 function totp(base32: string, at = Date.now()): string {
@@ -547,14 +549,18 @@ test.describe("support session, operator and chat identity", () => {
     );
     expect(link, "verification link in the dev outbox").not.toBe("");
     const verifyUrl = new URL(link);
-    await ctx.get(`${verifyUrl.pathname}${verifyUrl.search}`, { maxRedirects: 0 });
+    // Its own cookie jar: verification signs the user in, and any request carrying that session
+    // would run the authHandler and cache "not an operator" before the roster change below.
+    const verifier = await request.newContext({ baseURL: API_URL });
+    await verifier.get(`${verifyUrl.pathname}${verifyUrl.search}`, { maxRedirects: 0 });
+    await verifier.dispose();
 
     // Rostered before its first authenticated call (identity caches the Operator Flag a minute).
     const userId = str(asRecord((await raw.post("/dev/sign-in", { email })).json).userId);
     ok(await raw.post("/dev/support/roster", { userId }), "operator", "put the user on the roster");
 
     const signIn = async (): Promise<ApiResponse> =>
-      raw.post("/auth/sign-in/email", { email, password }, { idempotencyKey: false });
+      raw.post("/auth/sign-in/email", { email, password }, AUTH);
     const tokenOf = (r: ApiResponse): string =>
       r.headers["set-auth-token"] ?? str(asRecord(r.json).token);
 
@@ -590,7 +596,7 @@ test.describe("support session, operator and chat identity", () => {
 
     // Enrol TOTP (enable + first code), keep the backup codes.
     const enable = ok(
-      await pw.post("/auth/two-factor/enable", { password }, { idempotencyKey: false }),
+      await pw.post("/auth/two-factor/enable", { password }, AUTH),
       "operator",
       "enable two-factor",
     );
@@ -599,11 +605,7 @@ test.describe("support session, operator and chat identity", () => {
     expect(secret, "TOTP secret").not.toBe("");
     expect(backupCodes.length, "backup codes issued").toBeGreaterThan(0);
     ok(
-      await pw.post(
-        "/auth/two-factor/verify-totp",
-        { code: totp(secret) },
-        { idempotencyKey: false },
-      ),
+      await pw.post("/auth/two-factor/verify-totp", { code: totp(secret) }, AUTH),
       "operator",
       "confirm the TOTP enrolment",
     );
@@ -620,7 +622,7 @@ test.describe("support session, operator and chat identity", () => {
         asRecord(challenge.json).twoFactorRedirect === true,
         "a password sign-in now asks for the second factor",
       );
-      const done = await raw.post(path, { code: code() }, { idempotencyKey: false });
+      const done = await raw.post(path, { code: code() }, AUTH);
       ok(done, "operator", `finish sign-in with a ${factor}`);
       const op = new ApiClient(ctx, `operator (${factor})`, tokenOf(done));
       const opSession = await op.get("/support/session");

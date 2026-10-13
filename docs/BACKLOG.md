@@ -97,8 +97,32 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 3.10 | Full click-through QA at desktop + 375 px | P1 | Claude |
 | 3.11 | `adminHouseholds` API (Families page is N+1) | P2 | Claude |
 | 3.12 | Set `VITE_POSTHOG_KEY` | P2 | You |
-| 3.13 | Tauri desktop app: signing, notarization, auto-update | P3 | You + Claude |
+| 3.13 | Tauri desktop app — expanded into §3D below | P2 | — |
 | 3.14 | Workspace hosts: decide `.app` vs `.com`; wildcard DNS | P2 | You |
+
+### 3D. Desktop app (Tauri 2) — full-fledged
+
+Today (2026-10-13): `apps/console/src-tauri` is a bare shell — one window loading the console build,
+`core:default` permissions only. `Cargo.toml` declares window-state, deep-link, updater and single-instance
+plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no signing, no release channel.
+
+| # | Task | P | Owner |
+|---|---|---|---|
+| 3D.1 | **Decisions:** target OSes (macOS universal, Windows x64/arm64, Linux AppImage/deb?); direct download vs Mac App Store / Microsoft Store; one app for all academies (workspace switch) vs per-tenant builds; staging + prod channels | P2 | You |
+| 3D.2 | Spec + ADR: what the desktop app adds over the web console (offline tolerance, front-desk kiosk, printing, notifications, scanners), what stays web-only; `figentra.yaml` member (`cap-desktop` — policy already allows a custom pipeline for it) | P2 | Claude |
+| 3D.3 | Wire the declared plugins in `lib.rs`: single-instance (focus the running window), window-state, deep-link (`academorix://` + console https links open in-app), updater; add `log` / `tauri-plugin-log` deps properly; least-privilege capabilities per window | P2 | Claude / GLM |
+| 3D.4 | Auth in the webview: Better Auth session cookie vs bearer token in the OS keychain (`tauri-plugin-stronghold` or keyring); sign-in via system browser + deep-link return for OAuth / SSO / passkeys (WebAuthn support differs per webview: WKWebView, WebView2, WebKitGTK) | P2 | Claude |
+| 3D.5 | CSP and API origins per build (staging / prod) from the build env, not hard-coded; workspace hosts (3.14) | P2 | Claude |
+| 3D.6 | Native shell: app menu + keyboard shortcuts (command palette, new athlete, search), tray / dock badge with pending approvals, native notifications (`tauri-plugin-notification`) for approvals, check-ins, messages | P2 | Claude / GLM |
+| 3D.7 | Front-desk kiosk mode: fullscreen check-in station window, HID barcode / QR scanner input, auto-lock to a PIN, multi-window (front desk + schedule) | P2 | Claude |
+| 3D.8 | Files and printing: native save dialogs for CSV / PDF exports (`tauri-plugin-dialog`, `-fs` scoped), print receipts, invoices, badges, pickup slips | P2 | GLM |
+| 3D.9 | Offline / connectivity: "can't reach Academorix" banner, retry, read-only cached shell; no PII cached on disk beyond what the web console caches (medical / safeguarding never) | P2 | Claude |
+| 3D.10 | Errors + analytics: Sentry for the Rust side and the webview (no PII, like mobile ADR-0008); PostHog `platform: desktop` after consent | P3 | Claude |
+| 3D.11 | Signing: Apple Developer ID certificate + notarization (`notarytool`), Windows code-signing (EV / Azure Trusted Signing), Linux GPG; updater signing key pair — private key and passwords in Infisical `/ci` (prod), set by a human | P2 | You (certs, keys) + Claude |
+| 3D.12 | Release pipeline: GitHub Actions matrix (macos-latest universal, windows-latest, ubuntu) via `tauri-action`, artifacts + `latest.json` updater manifest on a release host (R2/S3 is not allowed — use GitHub Releases or Encore object storage), staging/prod channels, version tied to the console release | P2 | Claude |
+| 3D.13 | Distribution: `/download` page on the landing (exists — add desktop links + checksums), store listings if 3D.1 says so | P3 | Claude + You |
+| 3D.14 | Tests: `tauri-driver` / WebdriverIO smoke (launch, sign in, deep link, update check) on each OS in CI; a11y + RTL in each webview | P2 | Claude / GLM |
+| 3D.15 | Docs: `apps/console/src-tauri/README.md` (dev, build, sign, release, rollback), PII table row for anything stored on the device | P3 | GLM |
 
 ## 4. Mobile & EAS
 

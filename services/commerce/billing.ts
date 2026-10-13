@@ -32,6 +32,7 @@ import type { Issuer } from "./issuer";
 import { invoicePayments, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
 import { nextNumber, type Settings } from "./settings";
+import { stamp } from "./zatca/einvoice";
 import type { InvoiceWire, Money } from "./wire";
 
 export const money = (amountMinor: number, currency: string): Money => ({ amountMinor, currency });
@@ -111,7 +112,7 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
       em,
       fromPublicId("tenant", tx.tenantID),
       input.issuer,
-      row,
+      { ...row, kind: "invoice" },
       388,
       null,
     )) as never;
@@ -394,16 +395,34 @@ export function zatcaSeller(issuer: Issuer, profile: ZatcaProfileJson | null): Z
   };
 }
 
+/** The document a ZATCA record is built for: an invoice, or a credit note against one. */
+export interface ZatcaDoc {
+  kind: "invoice" | "credit_note";
+  id: string;
+  number: string;
+  createdAt: Date;
+  currency: string;
+  rateBps: number;
+  lines: readonly {
+    description: string;
+    quantity: number;
+    unitMinor: number;
+    discountMinor: number;
+  }[];
+}
+
 /**
  * Build the ZATCA data model (UBL fields, line VAT, QR TLV tags 1–5) and advance the entity's
- * invoice counter (ICV) and previous-invoice-hash chain. Signing / clearance (Phase 2 CSID) is a
- * follow-up: the certificate would be an application secret, never stored here.
+ * invoice counter (ICV) and previous-invoice-hash chain. Phase 2: when the entity is onboarded
+ * (production CSID) and enabled, the document is also signed, its QR carries tags 6–9 and it
+ * is queued for clearance / reporting (zatca/einvoice.ts); the chain then follows the signed
+ * invoice hash.
  */
 async function zatcaFor(
   em: EntityManager,
   tenantUuid: string,
   issuer: Issuer,
-  inv: Invoice,
+  doc: ZatcaDoc,
   typeCode: 388 | 381,
   billingReference: { invoiceNumber: string; reason: string } | null,
 ) {
@@ -411,28 +430,36 @@ async function zatcaFor(
   const found = await zatcaProfile(em, tenantUuid, entityId);
   const icv = found?.icv ?? 1;
   const data = buildZatcaInvoice({
-    uuid: fromPublicId("invoice", inv.id),
-    number: inv.number,
+    uuid: fromPublicId(doc.kind === "invoice" ? "invoice" : "creditNote", doc.id),
+    number: doc.number,
     kind: found?.profile.defaultKind ?? "simplified",
     typeCode,
-    issuedAt: inv.createdAt.toISOString(),
+    issuedAt: doc.createdAt.toISOString(),
     icv,
     previousInvoiceHash: found?.lastHash ?? ZATCA_FIRST_PIH,
-    currency: inv.currency,
+    currency: doc.currency,
     seller: zatcaSeller(issuer, found?.profile ?? null),
     buyer: null,
     billingReference,
-    rateBps: inv.rateBps,
-    lines: inv.lines.map((l) => ({
+    rateBps: doc.rateBps,
+    lines: doc.lines.map((l) => ({
       name: l.description,
       quantity: l.quantity,
       unitMinor: l.unitMinor,
       discountMinor: l.discountMinor,
     })),
   });
-  const hash = createHash("sha256")
-    .update(JSON.stringify({ ...data, qr: undefined }))
-    .digest("base64");
+  const signed = await stamp(em, tenantUuid, found?.profile.enabled ?? false, {
+    entityId,
+    documentId: doc.id,
+    documentKind: doc.kind,
+    data,
+  });
+  const hash =
+    signed?.invoiceHash ??
+    createHash("sha256")
+      .update(JSON.stringify({ ...data, qr: undefined }))
+      .digest("base64");
   await em.execute(
     `INSERT INTO zatca_profiles (tenant_id, entity_id, profile, icv, last_hash, updated_at)
      VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?::jsonb, ?, ?, now())
@@ -459,7 +486,11 @@ async function zatcaFor(
       hash,
     ],
   );
-  return { ...data, readiness: zatcaReadiness(zatcaSeller(issuer, found?.profile ?? null)) };
+  return {
+    ...data,
+    ...(signed ? { qr: signed.qr, invoiceHash: signed.invoiceHash, submission: "pending" } : {}),
+    readiness: zatcaReadiness(zatcaSeller(issuer, found?.profile ?? null)),
+  };
 }
 
 export { zatcaFor };

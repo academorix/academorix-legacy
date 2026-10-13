@@ -1,5 +1,6 @@
 import {
   buildZatcaInvoice,
+  isKsaVatNumber,
   taxRegimeFor,
   zatcaReadiness,
   ZATCA_FIRST_PIH,
@@ -7,6 +8,7 @@ import {
   type ZatcaAddress,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId } from "@academorix/db";
+import { randomUUID } from "node:crypto";
 import { tenancy } from "~encore/clients";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
@@ -18,12 +20,17 @@ import { tenantRoot, userActor, writeOp } from "./op";
 import { loadSettings } from "./settings";
 import { holds, me, read, staff } from "./shared";
 import type { ZatcaDataWire, ZatcaPreviewWire } from "./wire";
+import { credentialsSummary, loadCredentials } from "./zatca/credentials";
+import { onboard } from "./zatca/einvoice";
+import { fatoora, fatooraEnv, messagesOf } from "./zatca/fatoora";
+import { signInvoice } from "./zatca/ubl";
 
 /*
- * KSA ZATCA (FATOORA): the invoice data model + QR TLV (tags 1–5) for invoices issued by a Saudi
- * entity, the per-entity profile (national address, invoice prefix, counter, hash chain) and a
- * preview. Phase 2 signing + clearance need a CSID certificate — an application secret a human
- * onboards; not built here.
+ * KSA ZATCA (FATOORA): the invoice data model + QR TLV for invoices issued by a Saudi entity,
+ * the per-entity profile (national address, invoice prefix, counter, hash chain), a preview, and
+ * Phase 2: CSID onboarding with the OTP the owner generates in the Fatoora portal, the
+ * clearance / reporting queue (zatca/einvoice.ts) and, outside production, a sandbox check.
+ * Credentials are sealed server-side (zatca/credentials.ts) and never leave it.
  */
 
 /** `GET /commerce/admin/zatca/preview` — the stored ZATCA data for an invoice, or a fresh build. */
@@ -118,12 +125,15 @@ export const updateZatcaProfile = api(
         userActor(a),
         { op: "updateZatcaProfile", key: req.idempotencyKey, request: req },
         async (tx) => {
+          const tenantUuid = fromPublicId("tenant", tx.tenantID);
+          const before = await zatcaProfile(tx.em, tenantUuid, req.entityId);
           const profile: ZatcaProfileJson = {
             enabled: req.enabled,
             defaultKind: req.defaultKind,
             address: req.address,
             invoicePrefix: req.invoicePrefix,
-            onboarding: req.onboarding,
+            // Server-owned since Phase 2: only onboarding (the OTP flow) moves it.
+            onboarding: before?.profile.onboarding ?? "not_started",
           };
           await tx.em.execute(
             `INSERT INTO zatca_profiles (tenant_id, entity_id, profile, icv, last_hash, updated_at)
@@ -131,16 +141,12 @@ export const updateZatcaProfile = api(
            ON CONFLICT (tenant_id, entity_id) DO UPDATE SET profile = EXCLUDED.profile, updated_at = now()`,
             [fromPublicId("entity", req.entityId), JSON.stringify(profile), ZATCA_FIRST_PIH],
           );
-          const tenantUuid = fromPublicId("tenant", tx.tenantID);
           const found = await zatcaProfile(tx.em, tenantUuid, req.entityId);
           await tx.audit({
             action: "settings.updated",
             scopePath: await tenantRoot(tx),
             target: { type: "settings", id: req.entityId, label: "ZATCA profile" },
-            changes: [
-              { field: "enabled", after: req.enabled, class: "public" },
-              { field: "onboarding", after: req.onboarding, class: "public" },
-            ],
+            changes: [{ field: "enabled", after: req.enabled, class: "public" }],
           });
           return {
             entityId: req.entityId,
@@ -185,6 +191,16 @@ export interface InvoicingEntityViewWire {
   missing: string[];
   zatca: ZatcaProfileViewWire | null;
   zatcaMissing: string[];
+  /** Phase 2 CSID for this deployment's Fatoora environment (stage facts only, no secrets). */
+  zatcaCsid: ZatcaCsidViewWire | null;
+}
+
+export interface ZatcaCsidViewWire {
+  /** fake (local / test) · sandbox (non-prod) · production. */
+  environment: string;
+  issuedAt: string;
+  expiresAt: string;
+  checks: { document: string; status: string }[];
 }
 
 export interface InvoicingSettingsViewWire {
@@ -199,6 +215,10 @@ export interface InvoicingSettingsViewWire {
     regime: TaxRegime | null;
   }[];
   numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
+  /** The Fatoora environment onboarding talks to here. */
+  zatcaEnvironment: string;
+  /** Clearance / reporting queue counts by status. */
+  zatcaSubmissions: Record<string, number>;
   can: { edit: boolean };
 }
 
@@ -220,8 +240,17 @@ export const invoicingSettings = api(
 
 async function invoicingView(a: ReturnType<typeof me>): Promise<InvoicingSettingsViewWire> {
   const map = await tenancy.invoicingMap();
-  const { profiles, numbering } = await read(a, async (em) => {
+  const { profiles, numbering, csids, queue } = await read(a, async (em) => {
     const tenantUuid = fromPublicId("tenant", a.tenantID);
+    const counts = await em.execute<{ status: string; n: string }[]>(
+      `SELECT status, count(*)::text AS n FROM zatca_submissions WHERE tenant_id = ?::uuid GROUP BY status`,
+      [tenantUuid],
+    );
+    const sums = new Map<string, ZatcaCsidViewWire>();
+    for (const e of map.entities) {
+      const c = await credentialsSummary(em, e.id);
+      if (c && c.environment === fatooraEnv()) sums.set(e.id, c);
+    }
     const rows = await em.execute<{ entity_id: string; profile: ZatcaProfileJson; icv: string }[]>(
       `SELECT entity_id::text AS entity_id, profile, icv::text AS icv FROM zatca_profiles WHERE tenant_id = ?::uuid`,
       [tenantUuid],
@@ -234,6 +263,8 @@ async function invoicingView(a: ReturnType<typeof me>): Promise<InvoicingSetting
         ]),
       ),
       numbering: (await loadSettings(em)).numbering,
+      csids: sums,
+      queue: Object.fromEntries(counts.map((c) => [c.status, Number(c.n)])),
     };
   });
   const regimeOf = new Map(map.entities.map((e) => [e.id, taxRegimeFor(e.country)]));
@@ -262,9 +293,10 @@ async function invoicingView(a: ReturnType<typeof me>): Promise<InvoicingSetting
               address: p.address,
               invoicePrefix: p.invoicePrefix,
               nextIcv: p.nextIcv,
-              onboarding: p.onboarding,
+              onboarding: csids.has(e.id) ? "production_csid" : "not_started",
             }
           : null,
+        zatcaCsid: csids.get(e.id) ?? null,
         zatcaMissing:
           regime.eInvoicing === "zatca"
             ? [...e.zatcaIdentityMissing, ...addressMissing(p?.address ?? null)]
@@ -276,6 +308,8 @@ async function invoicingView(a: ReturnType<typeof me>): Promise<InvoicingSetting
       regime: s.entityId ? (regimeOf.get(s.entityId) ?? null) : null,
     })),
     numbering: { ...numbering },
+    zatcaEnvironment: fatooraEnv(),
+    zatcaSubmissions: queue,
     can: { edit: holds(a, "tax.manage") },
   };
 }
@@ -285,3 +319,207 @@ const addressMissing = (address: ZatcaAddress | null) =>
   zatcaReadiness({ name: "-", vatNumber: KSA_VAT_SAMPLE, crNumber: "-", address });
 /** A well-formed KSA VAT number — stands in for the seller's so only address gaps are reported. */
 const KSA_VAT_SAMPLE = "300000000000003";
+
+// --- Phase 2: onboarding, queue, sandbox check --------------------------------------------------
+
+/** The entity's seller identity (full VAT / CR from tenancy, address from the profile). */
+async function sellerOf(a: ReturnType<typeof me>, entityId: string) {
+  fromPublicId("entity", entityId);
+  const ent = (await tenancy.invoicingMap()).entities.find((e) => e.id === entityId);
+  if (!ent) throw APIError.notFound("business entity not found");
+  if (taxRegimeFor(ent.country).eInvoicing !== "zatca")
+    throw APIError.failedPrecondition("ZATCA applies to Saudi entities only");
+  const scopeId = ent.assignedScopeIds[0];
+  if (!scopeId)
+    throw APIError.failedPrecondition("Assign the entity to an organization or branch first");
+  const issuer = await resolveIssuer(userActor(a), scopeId, "SAR");
+  const tenantUuid = fromPublicId("tenant", a.tenantID);
+  const found = await read(a, (em) => zatcaProfile(em, tenantUuid, entityId));
+  const seller = zatcaSeller(issuer, found?.profile ?? null);
+  return { ent, seller, profile: found };
+}
+
+interface OnboardZatcaRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  entityId: string;
+  /** The 6-digit OTP from the Fatoora portal (single use, short-lived). Never stored or logged. */
+  otp: string;
+}
+
+/**
+ * `POST /commerce/admin/zatca/onboarding/:entityId` — tax.manage. Onboards the entity's EGS unit:
+ * key + CSR → compliance CSID (the OTP) → the compliance sample checks → production CSID, sealed
+ * at rest. Answers the Invoicing & tax view. A repeated Idempotency-Key answers without calling
+ * ZATCA again; a new run (renewal) replaces the credentials.
+ */
+export const onboardZatca = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/zatca/onboarding/:entityId",
+    tags: ["financial"],
+  },
+  async (req: OnboardZatcaRequest): Promise<InvoicingSettingsViewWire> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "tax.manage");
+      if (!req.idempotencyKey) throw APIError.invalidArgument("Idempotency-Key header is required");
+      const done = await read(a, (em) =>
+        em.execute<{ key: string }[]>(
+          `SELECT key FROM financial_idempotency
+            WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND op = 'onboardZatca' AND key = ?`,
+          [req.idempotencyKey],
+        ),
+      );
+      if (done.length) return invoicingView(a);
+      const { ent, seller } = await sellerOf(a, req.entityId);
+      const missing = zatcaReadiness(seller);
+      if (!isKsaVatNumber(seller.vatNumber) || missing.length)
+        throw APIError.failedPrecondition(
+          `Complete the ZATCA details first: ${missing.join(", ")}`,
+        );
+      await onboard(
+        {
+          tenantId: a.tenantID,
+          entityId: req.entityId,
+          otp: req.otp,
+          seller,
+          unitName: ent.legalName,
+          industry: "Sports academy",
+          onboardedByUserId: a.userID,
+        },
+        (persist) =>
+          writeOp(
+            userActor(a),
+            { op: "onboardZatca", key: req.idempotencyKey, request: { entityId: req.entityId } },
+            async (tx) => {
+              await persist(tx.em);
+              await tx.audit({
+                action: "settings.updated",
+                scopePath: await tenantRoot(tx),
+                target: { type: "settings", id: req.entityId, label: "ZATCA onboarding" },
+                changes: [
+                  { field: "zatcaCsid", after: "production", class: "public" },
+                  { field: "environment", after: fatooraEnv(), class: "public" },
+                ],
+              });
+              return true;
+            },
+          ).then(() => undefined),
+      );
+      return invoicingView(a);
+    }),
+);
+
+export interface ZatcaSubmissionWire {
+  documentId: string;
+  documentKind: string;
+  number: string;
+  mode: string;
+  status: string;
+  attempts: number;
+  nextAttemptAt: string;
+  messages: string[];
+  updatedAt: string;
+}
+
+/** `GET /commerce/admin/zatca/submissions` — finance.manage: the clearance / reporting queue (newest first). */
+export const zatcaSubmissions = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/admin/zatca/submissions" },
+  async (req: { status?: Query<"status"> }): Promise<{ submissions: ZatcaSubmissionWire[] }> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "finance.manage");
+      const rows = await read(a, (em) =>
+        em.execute<
+          {
+            document_id: string;
+            document_kind: string;
+            number: string | null;
+            mode: string;
+            status: string;
+            attempts: number;
+            next_attempt_at: Date;
+            messages: string[];
+            updated_at: Date;
+          }[]
+        >(
+          `SELECT s.document_id::text AS document_id, s.document_kind, COALESCE(i.number, c.number) AS number,
+                  s.mode, s.status, s.attempts, s.next_attempt_at, s.messages, s.updated_at
+             FROM zatca_submissions s
+             LEFT JOIN invoices i ON i.tenant_id = s.tenant_id AND i.id = s.document_id
+             LEFT JOIN credit_notes c ON c.tenant_id = s.tenant_id AND c.id = s.document_id
+            WHERE s.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+              AND (?::text IS NULL OR s.status = ?)
+            ORDER BY s.updated_at DESC LIMIT 100`,
+          [req.status ?? null, req.status ?? null],
+        ),
+      );
+      return {
+        submissions: rows.map((r) => ({
+          documentId: toPublicId(
+            r.document_kind === "invoice" ? "invoice" : "creditNote",
+            r.document_id,
+          ),
+          documentKind: r.document_kind,
+          number: r.number ?? "",
+          mode: r.mode,
+          status: r.status,
+          attempts: r.attempts,
+          nextAttemptAt: new Date(r.next_attempt_at).toISOString(),
+          messages: r.messages,
+          updatedAt: new Date(r.updated_at).toISOString(),
+        })),
+      };
+    }),
+);
+
+/**
+ * `POST /commerce/admin/zatca/sandbox/:entityId` — tax.manage, NOT in production: sign a sample
+ * simplified invoice with the entity's credentials and report it to the Fatoora sandbox (the
+ * offline fake locally). Nothing is queued, numbered or chained.
+ */
+export const zatcaSandboxCheck = api(
+  { expose: true, auth: true, method: "POST", path: "/commerce/admin/zatca/sandbox/:entityId" },
+  async (req: {
+    entityId: string;
+  }): Promise<{ status: string; httpStatus: number; messages: string[] }> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "tax.manage");
+      if (fatooraEnv() === "production")
+        throw APIError.failedPrecondition("The sandbox check isn't available in production");
+      const { seller } = await sellerOf(a, req.entityId);
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
+      const creds = await read(a, (em) =>
+        loadCredentials(em, tenantUuid, req.entityId, fatooraEnv()),
+      );
+      if (!creds) throw APIError.failedPrecondition("Onboard the entity with ZATCA first");
+      const data = buildZatcaInvoice({
+        uuid: randomUUID(),
+        number: "SANDBOX-1",
+        kind: "simplified",
+        typeCode: 388,
+        issuedAt: new Date().toISOString(),
+        icv: 1,
+        previousInvoiceHash: ZATCA_FIRST_PIH,
+        currency: "SAR",
+        seller,
+        buyer: null,
+        rateBps: 1500,
+        lines: [{ name: "Sandbox sample", quantity: 1, unitMinor: 10_000, discountMinor: 0 }],
+      });
+      const signed = signInvoice(data, {}, creds);
+      const r = await fatoora().reporting(creds.csid, {
+        invoiceHash: signed.invoiceHash,
+        uuid: data.uuid,
+        invoice: Buffer.from(signed.xml).toString("base64"),
+      });
+      return {
+        status: r.body.reportingStatus ?? r.body.validationResults?.status ?? "UNKNOWN",
+        httpStatus: r.status,
+        messages: messagesOf(r.body),
+      };
+    }),
+);

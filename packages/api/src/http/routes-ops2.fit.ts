@@ -49,6 +49,13 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"commerce", "invoicingSettings">, Out<"invoicingSettings">>>(true),
   updateZatcaProfile:
     fits<Serves<Wire<"commerce", "invoicingSettings">, Out<"updateZatcaProfile">>>(true),
+  onboardZatca: fits<Serves<Wire<"commerce", "onboardZatca">, Out<"onboardZatca">>>(true),
+  zatcaSubmissions:
+    fits<Serves<Wire<"commerce", "zatcaSubmissions">["submissions"], Out<"zatcaSubmissions">>>(
+      true,
+    ),
+  zatcaSandboxCheck:
+    fits<Serves<Wire<"commerce", "zatcaSandboxCheck">, Out<"zatcaSandboxCheck">>>(true),
   approvals: fits<Serves<Wire<"frontdesk", "approvals">, Out<"approvals">>>(true),
   decideApprovals: fits<Serves<Wire<"frontdesk", "decideApprovals">, Out<"decideApprovals">>>(true),
   ownerSnapshot: fits<Serves<Wire<"reports", "ownerSnapshot">, Out<"ownerSnapshot">>>(true),

@@ -440,8 +440,32 @@ export interface ZatcaProfile {
   invoicePrefix: string;
   /** Next invoice counter value (ICV) for the device. */
   nextIcv: number;
-  /** CSID onboarding state — the real certificate lives in the vault, never here. */
+  /** CSID onboarding state — server-owned (the OTP onboarding moves it); credentials never leave the server. */
   onboarding: "not_started" | "compliance_csid" | "production_csid";
+}
+
+/** The entity's Phase 2 CSID in this deployment's Fatoora environment — facts only, no secrets. */
+export interface ZatcaCsid {
+  /** fake (local / test) · sandbox (non-prod) · production. */
+  environment: string;
+  issuedAt: Iso;
+  expiresAt: Iso;
+  /** The compliance sample documents ZATCA checked during onboarding. */
+  checks: readonly { document: string; status: string }[];
+}
+
+/** One signed document in the clearance (B2B) / reporting (B2C) queue. */
+export interface ZatcaSubmission {
+  documentId: string;
+  documentKind: string;
+  number: string;
+  mode: string;
+  /** pending · cleared · reported · rejected · failed */
+  status: string;
+  attempts: number;
+  nextAttemptAt: Iso;
+  messages: readonly string[];
+  updatedAt: Iso;
 }
 
 export interface InvoicingEntityView {
@@ -455,6 +479,7 @@ export interface InvoicingEntityView {
   missing: readonly string[];
   zatca: ZatcaProfile | null;
   zatcaMissing: readonly string[];
+  zatcaCsid: ZatcaCsid | null;
 }
 
 export interface InvoicingSettingsView {
@@ -470,6 +495,10 @@ export interface InvoicingSettingsView {
     regime: TaxRegime | null;
   }[];
   numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
+  /** The Fatoora environment onboarding talks to here. */
+  zatcaEnvironment: string;
+  /** Clearance / reporting queue counts by status. */
+  zatcaSubmissions: Readonly<Record<string, number>>;
   can: { edit: boolean };
 }
 
@@ -733,5 +762,14 @@ export interface CommerceApi {
   ): Promise<CommerceSettings>;
   invoicingSettings(): Promise<InvoicingSettingsView>;
   updateZatcaProfile(input: Idempotent & { profile: ZatcaProfile }): Promise<InvoicingSettingsView>;
+  /** Phase 2 onboarding with the OTP from the Fatoora portal (tax.manage). */
+  onboardZatca(
+    input: Idempotent & { entityId: string; otp: string },
+  ): Promise<InvoicingSettingsView>;
+  zatcaSubmissions(query?: { status?: string }): Promise<readonly ZatcaSubmission[]>;
+  /** Non-production only: report a signed sample to the Fatoora sandbox. */
+  zatcaSandboxCheck(input: {
+    entityId: string;
+  }): Promise<{ status: string; httpStatus: number; messages: readonly string[] }>;
   zatcaPreview(query: { invoiceId?: Id<"invoice">; orderId?: OrderId }): Promise<ZatcaPreview>;
 }

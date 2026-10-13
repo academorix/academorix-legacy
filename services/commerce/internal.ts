@@ -33,6 +33,7 @@ import { chargeDestination } from "./api-connect";
 import { paymentProvider } from "./stripe";
 import { planWire } from "./views";
 import { expireCredit } from "./wallet";
+import { submitDue } from "./zatca/einvoice";
 import type { MembershipWire } from "./wire";
 import { membershipWire } from "./api-family";
 
@@ -478,4 +479,18 @@ export const _creditExpiry = new CronJob("commerce-credit-expiry", {
   title: "Expire wallet credit past its last day (breakage posting)",
   schedule: "15 0 * * *",
   endpoint: creditExpiryDaily,
+});
+
+/** Internal: clear / report the ZATCA queue for every tenant (the cron's body). */
+export const runZatcaSubmissions = api(
+  { expose: false, method: "POST", path: "/internal/commerce/zatca/submit" },
+  async (): Promise<{ submitted: number }> => ({
+    submitted: await forEachTenant("zatca submission", async (t) => (await submitDue(t)).submitted),
+  }),
+);
+
+export const _zatcaSubmit = new CronJob("commerce-zatca-submit", {
+  title: "ZATCA Phase 2: clear (B2B) / report (B2C) signed invoices, with retries",
+  every: "5m",
+  endpoint: runZatcaSubmissions,
 });

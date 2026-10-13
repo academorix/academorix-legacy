@@ -10,7 +10,12 @@
   a client secret or a card reference beyond `pm_…` / last4.
 - The ZATCA certificate / CSID and every provider key are application secrets (`secret()`), set
   by a human. Tests need none. Declared: `StripeSecretKey`, `StripeWebhookSecret`,
-  `StripeConnectWebhookSecret` (the Connect endpoint's signing secret).
+  `StripeConnectWebhookSecret` (the Connect endpoint's signing secret), `ZatcaCredentialKey`
+  (keyring `<kid>:<base64 32 bytes>[,…]` sealing each entity's ZATCA EGS private key + CSID
+  secret; local / test use the development keyring).
+- ZATCA Phase 2 lives in `zatca/`: never log or return the OTP, the private key, the CSID
+  secret or a signed XML body; views carry stage / environment / expiry only. Local / test talk
+  to the offline fake (`zatca/fake-fatoora.ts`); other non-prod environments to ZATCA's sandbox.
 - Names are never stored here: `names.ts` asks people / identity per request, outside writeOp.
 
 ## PII
@@ -27,3 +32,5 @@
 | Connect account ref + flags (`acct_…`)           | `connect_accounts`                            | internal                   | ids, capability flags, requirement keys — no bank / KYC data |
 | Destination account + application fee of a charge | `payment_intents.destination_ref`, `application_fee_minor` | internal          | `acct_…` id and an amount; payouts are ledger rows (`po_…` in the memo) |
 | Invoice payer note, void reason                  | `invoices.notes`, `invoices.void_reason`      | internal / may contain PII | staff-entered free text                                      |
+| ZATCA EGS private key + CSID secret              | `zatca_credentials`                           | secret (sealed AES-256-GCM) | `ZatcaCredentialKey`; never leaves the service unsealed      |
+| Signed / cleared invoice XML (seller + payer-free lines) | `zatca_submissions`                    | internal                   | the tax document ZATCA receives; no payer name on B2C        |

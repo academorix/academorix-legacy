@@ -88,17 +88,24 @@ export interface SyncAthleteRequest {
   teams?: { teamId: string; teamName: string; teamPath: string }[];
 }
 
+/**
+ * The sync endpoint and the people events (athlete-registered / -updated, guardian-linked) write the
+ * same athlete concurrently; their find-then-insert paths race on athlete_guardians' primary key.
+ * A transaction-scoped advisory lock per athlete orders them (released at commit / rollback).
+ */
+async function lockAthlete(em: Em, athleteId: string) {
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+    `safety:athlete:${athleteId}`,
+  ]);
+}
+
 export async function upsertAthlete(
   em: Em,
   tenantId: string,
   req: SyncAthleteRequest,
 ): Promise<Athlete> {
   fromPublicId("athlete", req.athleteId);
-  // The sync endpoint and the people events upsert the same athlete concurrently; without this the
-  // two find-then-insert paths race on athlete_guardians' primary key. Held until the transaction ends.
-  await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
-    `safety:athlete:${req.athleteId}`,
-  ]);
+  await lockAthlete(em, req.athleteId);
   const now = new Date();
   let x = await em.findOne(AthleteRow, { id: req.athleteId as never });
   if (!x)
@@ -629,6 +636,7 @@ export async function onAthleteRegistered(msg: AthleteRegisteredV1): Promise<voi
 
 export async function onGuardianLinked(msg: GuardianLinkedV1): Promise<void> {
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
+    await lockAthlete(em, msg.athleteId);
     const x = await em.findOne(AthleteRow, { id: msg.athleteId as never });
     if (!x) return; // the athlete arrives with athlete-registered; its guardians come with it
     if (msg.kind === "linked") await linkGuardian(em, msg.tenantId, x, msg.userId, false, null);

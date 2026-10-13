@@ -32,4 +32,5 @@ jobs:
     with:
       platform_ref: "1" # @figentra/cli major range on npm.figentra.com (pnpm dlx)
       install_secrets: HEROUI_AUTH_TOKEN # @heroui-pro/react fetches its licensed build at install (ADR-0005 §9)
+      verify_timeout_minutes: 90 # the full encore test suite (backend.yml allows the same)
     secrets: inherit

@@ -17,8 +17,8 @@
     "./swatches/*": "./assets/swatches/*"
   },
   "scripts": {
-    "build:tokens": "node --no-warnings --import ./scripts/ts-resolve.mjs scripts/build.ts",
-    "report:contrast": "node --no-warnings --import ./scripts/ts-resolve.mjs scripts/contrast-report.ts",
+    "build:tokens": "node --no-warnings --import ../../tools/scripts/ts-resolve.mjs scripts/build.ts",
+    "report:contrast": "node --no-warnings --import ../../tools/scripts/ts-resolve.mjs scripts/contrast-report.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "oxlint -c ../../.oxlintrc.json . && node ../../ci/scripts/check-rtl.mjs src",

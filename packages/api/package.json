@@ -17,8 +17,8 @@
     "check:rtl": "node ../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../.oxfmtrc.json .",
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
-    "coverage": "node --no-warnings --experimental-transform-types --import ./scripts/ts-resolve.mjs scripts/api-coverage.ts",
-    "smoke:http": "node --no-warnings --experimental-transform-types --import ./scripts/ts-resolve.mjs scripts/smoke-http.ts"
+    "coverage": "node --no-warnings --experimental-transform-types --import ../../tools/scripts/ts-resolve.mjs scripts/api-coverage.ts",
+    "smoke:http": "node --no-warnings --experimental-transform-types --import ../../tools/scripts/ts-resolve.mjs scripts/smoke-http.ts"
   },
   "dependencies": {
     "@academorix/audit": "workspace:^",

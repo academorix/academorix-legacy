@@ -1,6 +1,6 @@
 /*
  * Print the semantic theme's key contrast ratios and field-fill separation (light + dark).
- * Run: node --no-warnings --import ./scripts/ts-resolve.mjs scripts/contrast-report.ts
+ * Run: node --no-warnings --import ../../tools/scripts/ts-resolve.mjs scripts/contrast-report.ts
  */
 import { BASELINE_DECLARED } from "../src/core/baseline";
 import { contrastRatio, toOklch } from "../src/core/color";

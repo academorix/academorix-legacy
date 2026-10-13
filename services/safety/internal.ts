@@ -94,6 +94,11 @@ export async function upsertAthlete(
   req: SyncAthleteRequest,
 ): Promise<Athlete> {
   fromPublicId("athlete", req.athleteId);
+  // The sync endpoint and the people events upsert the same athlete concurrently; without this the
+  // two find-then-insert paths race on athlete_guardians' primary key. Held until the transaction ends.
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+    `safety:athlete:${req.athleteId}`,
+  ]);
   const now = new Date();
   let x = await em.findOne(AthleteRow, { id: req.athleteId as never });
   if (!x)

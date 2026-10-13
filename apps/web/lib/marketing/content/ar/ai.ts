@@ -156,9 +156,26 @@ export const STRINGS: Record<string, string> = {
   "Guardian or family member": "وليّ أمر أو فرد من العائلة",
   "Academorix may email me about the Academorix Engine. I can leave the waitlist at any time.":
     "أوافق على أن تراسلني Academorix بخصوص محرّك Academorix. ويمكنني مغادرة قائمة الانتظار في أي وقت.",
+
+  // Home page teaser (AI_HOME_SECTION)
+  "Academorix Intelligence": "ذكاء Academorix",
+  "✦ Soon": "✦ قريباً",
+  "An assistant for everyone at the academy": "مساعد للجميع في الأكاديمية",
+  "Your records in, explainable suggestions out, and a person makes every call.":
+    "سجلاتك دخلاً، واقتراحات مُفسَّرة خروجاً، والقرار للشخص دائماً.",
+  Coaches: "المدرّبون",
+  "Plans and a pre-session heads-up": "خطط وتنبيهات قبل الحصص",
+  Owners: "المالكون",
+  "Answers in plain language": "إجابات بلغة بسيطة",
+  Athletes: "الرياضيون",
+  "One thing to work on next": "أمر واحد للعمل عليه لاحقاً",
+  Families: "العائلات",
+  "A weekly digest, EN or AR": "ملخّص أسبوعي، بالعربية أو الإنجليزية",
+  "Explore Academorix AI": "استكشف ذكاء Academorix",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */
 export const MARKS: Record<string, string> = {
   "AI built for the people who coach kids": "يدرّبون الأطفال",
+  "An assistant for everyone at the academy": "للجميع",
 };

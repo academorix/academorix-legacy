@@ -149,9 +149,26 @@ export const STRINGS: Record<string, string> = {
   "Guardian or family member": "Родитель или член семьи",
   "Academorix may email me about the Academorix Engine. I can leave the waitlist at any time.":
     "Academorix может отправлять мне письма об Academorix Engine. Я могу покинуть список ожидания в любой момент.",
+
+  // Home page teaser (AI_HOME_SECTION)
+  "Academorix Intelligence": "Academorix Intelligence",
+  "✦ Soon": "✦ Скоро",
+  "An assistant for everyone at the academy": "Ассистент для всех в академии",
+  "Your records in, explainable suggestions out, and a person makes every call.":
+    "Ваши данные на входе, объяснимые рекомендации на выходе, и каждый раз решает человек.",
+  Coaches: "Тренеры",
+  "Plans and a pre-session heads-up": "Планы и напоминания перед занятиями",
+  Owners: "Владельцы",
+  "Answers in plain language": "Ответы простым языком",
+  Athletes: "Спортсмены",
+  "One thing to work on next": "Одно, над чем работать дальше",
+  Families: "Семьи",
+  "A weekly digest, EN or AR": "Еженедельная сводка, EN или AR",
+  "Explore Academorix AI": "Узнать об ИИ Academorix",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */
 export const MARKS: Record<string, string> = {
   "AI built for the people who coach kids": "тренирует детей",
+  "An assistant for everyone at the academy": "для всех",
 };

@@ -253,6 +253,8 @@ export function guardianViews(b: Bundle, athleteId: string): GuardianViewWire[] 
     communication: { channels: [...l.communication.channels], language: l.communication.language },
     user: guardianUserWire(b.guardians.get(l.userId), l.userId),
     isPayer: !!a?.payerUserId && a.payerUserId === l.userId,
+    linkStatus:
+      b.links.find((x) => x.athleteId === athleteId && x.userId === l.userId)?.status ?? "active",
   }));
 }
 

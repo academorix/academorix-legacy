@@ -24,12 +24,14 @@ export const PUBLIC_LIMITS = {
   submit: { bucket: "reg-submit-ip", max: 10, windowMs: HOUR },
   /** …and 5 per hour per guardian email. */
   submitEmail: { bucket: "reg-submit-email", max: 5, windowMs: HOUR },
+  /** Family invite previews (/join/:token): 30 per hour per network — a token is unguessable. */
+  invite: { bucket: "invite-preview-ip", max: 30, windowMs: HOUR },
 } as const satisfies Record<string, RateLimitRule>;
 
 /** Count this request; `resource_exhausted` (429 + Retry-After) over a limit. */
 export async function limitPublic(
   tenantId: string,
-  op: "options" | "submit",
+  op: "options" | "submit" | "invite",
   opts: { ip?: string; email?: string | null; now?: number } = {},
 ): Promise<void> {
   const ip = opts.ip ?? clientIp();

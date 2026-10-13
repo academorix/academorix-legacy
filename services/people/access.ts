@@ -38,7 +38,8 @@ export interface Viewer {
 /** Resolve the caller's relationships (inside withTenant / withScope). */
 export async function loadViewer(em: EntityManager, a: Caller): Promise<Viewer> {
   const tenantUuid = fromPublicId("tenant", a.tenantID);
-  const links = await em.find(GuardianLinkRow, { userId: a.userID as never });
+  // Only an active link (spec 052): a pending or suspended one reaches nothing.
+  const links = await em.find(GuardianLinkRow, { userId: a.userID as never, status: "active" });
   const teams = await em.execute<{ id: string }[]>(
     "SELECT id FROM team_refs WHERE tenant_id = ?::uuid AND ? = ANY (coach_user_ids)",
     [tenantUuid, a.userID],

@@ -19,6 +19,7 @@ export type AuditTargetType =
   | "clearance"
   | "injury"
   | "guardian_link"
+  | "family_invite"
   | "document"
   | "enrollment"
   | "transfer"
@@ -135,6 +136,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   clearance: "Medical clearance",
   injury: "Injury",
   guardian_link: "Guardian link",
+  family_invite: "Family invite",
   document: "Document",
   enrollment: "Enrollment",
   transfer: "Transfer",
@@ -291,6 +293,54 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "athlete.imported": a("Athletes imported", "athletes", "athlete", "create"),
   "guardian_link.saved": a("Guardian link saved", "athletes", "guardian_link", "update"),
   "guardian_link.removed": a("Guardian link removed", "athletes", "guardian_link", "delete"),
+  "guardian_link.suspended": a(
+    "Guardian link suspended",
+    "athletes",
+    "guardian_link",
+    "transition",
+  ),
+  "guardian_link.reactivated": a(
+    "Guardian link reactivated",
+    "athletes",
+    "guardian_link",
+    "transition",
+  ),
+  "family_invite.sent": a("Family invite sent", "athletes", "family_invite", "create", "security"),
+  "family_invite.accepted": a(
+    "Family invite accepted",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  "family_invite.declined": a(
+    "Family invite declined",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  "family_invite.revoked": a(
+    "Family invite revoked",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  "family_invite.email_changed": a(
+    "Family invite address changed",
+    "athletes",
+    "family_invite",
+    "update",
+    "security",
+  ),
+  "family_invite.paper_confirmed": a(
+    "Family confirmed on paper",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
   "consent.changed": a("Consents changed", "athletes", "consent", "update"),
   "document.added": a("Document added", "athletes", "document", "create"),
   "document.updated": a("Document updated", "athletes", "document", "update"),

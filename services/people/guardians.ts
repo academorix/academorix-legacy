@@ -29,6 +29,7 @@ import {
   toComm,
 } from "./core";
 import { GuardianLinkRow } from "./entities";
+import { dropFromInvites, inviteGuardians } from "./invites";
 import { getOrm } from "./orm";
 import { guardianViews, loadBundle } from "./views";
 import type { GuardianViewWire } from "./wire";
@@ -153,7 +154,15 @@ export const upsertGuardianLink = api(
             await em.flush();
             return { before, isNew: !prev };
           });
-          if (isNew) await afterGuardianLinked(a.tenantID, athlete.id, g.userId, "linked");
+          if (isNew) {
+            await afterGuardianLinked(a.tenantID, athlete.id, g.userId, "linked");
+            await inviteGuardians(
+              a.tenantID,
+              athlete.id,
+              { userId: a.userID, name: a.displayName },
+              a,
+            );
+          }
           await recordAudit(a, a.tenantID, {
             action: "guardian_link.saved",
             scopePath: athlete.scopePath,
@@ -227,6 +236,7 @@ export const removeGuardianLink = api(
             if (why) throw APIError.failedPrecondition(why);
             const gone = links.find((l) => l.userId === req.userId)!;
             em.remove(gone);
+            await dropFromInvites(em, athlete.id, req.userId);
             const rest = links.filter((l) => l !== gone);
             renumber(rest);
             await em.flush();

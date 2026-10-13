@@ -76,6 +76,10 @@ import SessionChangeEmail, {
   subject as sessionChangeSubject,
   type SessionChangeEmailProps,
 } from "./emails/session-change";
+import FamilyInviteEmail, {
+  subject as familyInviteSubject,
+  type FamilyInviteEmailProps,
+} from "./emails/family-invite";
 import StaffInviteEmail, {
   subject as staffInviteSubject,
   type StaffInviteEmailProps,
@@ -99,6 +103,7 @@ export type {
   AnnouncementEmailProps,
   DigestEmailProps,
   DocumentRequestEmailProps,
+  FamilyInviteEmailProps,
   IncidentReportEmailProps,
   LeadMessageEmailProps,
   MagicLinkEmailProps,
@@ -122,6 +127,7 @@ export {
   AnnouncementEmail,
   DigestEmail,
   DocumentRequestEmail,
+  FamilyInviteEmail,
   IncidentReportEmail,
   LeadMessageEmail,
   MagicLinkEmail,
@@ -153,6 +159,7 @@ export interface EmailTemplates {
   digest: DigestEmailProps;
   "report-digest": ReportDigestEmailProps;
   "staff-invite": StaffInviteEmailProps;
+  "family-invite": FamilyInviteEmailProps;
   "lead-message": LeadMessageEmailProps;
   "marketing-campaign": MarketingCampaignEmailProps;
   // Academorix's own (account, security, plan)
@@ -181,6 +188,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   digest: DigestEmail,
   "report-digest": ReportDigestEmail,
   "staff-invite": StaffInviteEmail,
+  "family-invite": FamilyInviteEmail,
   "lead-message": LeadMessageEmail,
   "marketing-campaign": MarketingCampaignEmail,
   "verify-email": VerifyEmail,
@@ -205,6 +213,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   digest: digestSubject,
   "report-digest": reportDigestSubject,
   "staff-invite": staffInviteSubject,
+  "family-invite": familyInviteSubject,
   "lead-message": leadMessageSubject,
   "marketing-campaign": marketingCampaignSubject,
   "verify-email": verifyEmailSubject,

@@ -85,7 +85,7 @@ export const marketingRecipients = api(
              SELECT DISTINCT ON (g.user_id) g.user_id, g.first_name, g.email, g.phone,
                     gl.communication->>'language' AS language, m.team_name
                FROM matched m
-               JOIN guardian_links gl ON gl.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND gl.athlete_id = m.id
+               JOIN guardian_links gl ON gl.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND gl.athlete_id = m.id AND gl.status = 'active'
                JOIN guardians g ON g.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND g.user_id = gl.user_id
               WHERE ?::boolean
               ORDER BY g.user_id, gl.updated_at DESC

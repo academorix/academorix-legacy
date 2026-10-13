@@ -4,6 +4,7 @@ import { APIError } from "encore.dev/api";
 import type { Caller } from "../access";
 import { afterCreate, placeChild } from "../athletes";
 import {
+  activeGuardiansOf,
   branchScopeOf,
   createEnrollment,
   enrollmentBlocker,
@@ -87,7 +88,7 @@ export async function placeFor(
           lastName: athlete.lastName,
           dateOfBirth: athlete.dateOfBirth,
         },
-        guardians: [{ userId: p.guardian.userId, isPrimary: true }],
+        guardians: await activeGuardiansOf(a.tenantID, athlete.id),
         enrollment: {
           enrollmentId: enrollment.id,
           teamId: enrollment.teamId,
@@ -131,7 +132,9 @@ export async function placeFor(
         gender: p.child.gender ?? "male",
         medicalNotes: p.child.medicalNotes ?? null,
       },
-      guardians: [{ resolved: guardian, draft: { relationship: "guardian", isPrimary: true } }],
+      guardians: [
+        { resolved: guardian, draft: { relationship: "guardian", isPrimary: true }, via: "family" },
+      ],
       documents: [],
       team: p.team,
       enrollment: { ageOverride: p.ageOverride },

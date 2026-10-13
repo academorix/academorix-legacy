@@ -106,8 +106,57 @@ export const GuardianLinkRow = defineEntity({
     custodyNote: p.text().nullable(),
     canPickUp: p.boolean(),
     communication: p.json<Communication>(),
+    /**
+     * pending_claim | pending_confirmation | active | suspended — only `active` grants family
+     * access (spec 052; see core.ts `newLinkStatus`).
+     */
+    status: p.text(),
     createdAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/**
+ * An invite to claim one or more children (spec 052). Only the token's SHA-256 is stored.
+ * `athleteIds` holds row uuids (toPublicId("athlete", …) at the boundary).
+ */
+export const FamilyInviteRow = defineEntity({
+  name: "FamilyInviteRow",
+  tableName: "family_invites",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("familyInvite"),
+    ...tenantColumns(),
+    /** guardian | athlete_self */
+    kind: p.text(),
+    athleteIds: p.array().columnType("uuid[]"),
+    guardianUserId: publicIdRef("user"),
+    guardianEmail: p.text(),
+    /** email | paper */
+    channel: p.text(),
+    tokenHash: p.text(),
+    expiresAt: p.datetime().columnType("timestamptz"),
+    /** sent | accepted | revoked | expired */
+    status: p.text(),
+    resendCount: p.integer(),
+    resendDay: p.date().nullable(),
+    paperReason: p.text().nullable(),
+    createdBy: publicIdRef("user").nullable(),
+    createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+    acceptedAt: p.datetime().columnType("timestamptz").nullable(),
+    revokedAt: p.datetime().columnType("timestamptz").nullable(),
+  },
+});
+
+/** Global by design (ids only): which academy holds an invite for which user. */
+export const FamilyInviteInboxRow = defineEntity({
+  name: "FamilyInviteInboxRow",
+  tableName: "family_invite_inbox",
+  properties: {
+    inviteId: publicIdPk("familyInvite").fieldName("invite_id"),
+    tenantId: publicIdRef("tenant"),
+    userId: publicIdRef("user"),
   },
 });
 
@@ -519,6 +568,8 @@ export const PEOPLE_ENTITIES = [
   StatusChangeRow,
   GuardianRow,
   GuardianLinkRow,
+  FamilyInviteRow,
+  FamilyInviteInboxRow,
   DocumentRow,
   EnrollmentRow,
   TransferRow,
@@ -538,6 +589,7 @@ export const PEOPLE_ENTITIES = [
 
 export type Athlete = InferEntity<typeof AthleteRow>;
 export type GuardianLinkEntity = InferEntity<typeof GuardianLinkRow>;
+export type FamilyInviteEntity = InferEntity<typeof FamilyInviteRow>;
 export type GuardianEntity = InferEntity<typeof GuardianRow>;
 export type DocumentEntity = InferEntity<typeof DocumentRow>;
 export type EnrollmentEntity = InferEntity<typeof EnrollmentRow>;

@@ -164,7 +164,11 @@ export const _medical = new Subscription(medicalStatusChanged, "people-medical-c
   handler: onMedicalStatus,
 });
 
-/** The invitee proved their address: grant the guardian access held back at link time. */
+/**
+ * The guardian proved their address: `pending_confirmation` links (the family's own request)
+ * and active ones held back by a pending membership become effective. A `pending_claim` link
+ * (a staff-typed address) is untouched — it needs the invite accepted (spec 052, invites.ts).
+ */
 export async function onEmailVerified(msg: EmailVerifiedV1): Promise<void> {
   if (msg.version !== 1) {
     log.warn("email-verified: unknown version, skipped", { version: msg.version });
@@ -172,7 +176,10 @@ export async function onEmailVerified(msg: EmailVerifiedV1): Promise<void> {
   }
   const orm = await getOrm();
   const { links, waiting } = await withTenant(orm, { tenantID: msg.tenantId }, async (em) => ({
-    links: await em.find(GuardianLinkRow, { userId: msg.userId as never }),
+    links: await em.find(GuardianLinkRow, {
+      userId: msg.userId as never,
+      status: { $in: ["pending_confirmation", "active"] },
+    }),
     waiting: await em.count(WaitlistEntryRow, {
       guardianUserId: msg.userId as never,
       status: { $in: ["waiting", "offered"] },

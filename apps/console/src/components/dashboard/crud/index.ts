@@ -5,6 +5,7 @@ export { ModuleChip, ResourcePageHeader } from "./page-header";
 export { ResourceDetail, type DetailSection } from "./resource-detail";
 export { Field, ResourceForm, sameValue, validateField } from "./resource-form";
 export { ResourceTable, type ResourceTableProps } from "./resource-table";
+export { SavedViewsMenu, type ViewOption } from "./saved-views-menu";
 export type * from "./types";
 export { useIsDesktopTable, useMediaQuery } from "./use-media-query";
 export {

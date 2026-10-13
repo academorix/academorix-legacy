@@ -19,6 +19,8 @@ export interface TableView {
   hidden?: string[];
 }
 
+export type TableViewState = Pick<TableView, "filters" | "search" | "sort" | "hidden">;
+
 export interface TableMemory {
   pageSize?: PageSize;
   hidden?: string[];
@@ -146,4 +148,49 @@ export function reorderColumn(ids: readonly string[], id: string, over: string):
   next.splice(from, 1);
   next.splice(to, 0, id);
   return next;
+}
+
+/** Build a view from a state snapshot; id from label. */
+export function viewFromState(label: string, state: TableViewState): TableView {
+  return {
+    id: `view:${label.toLowerCase().trim()}`,
+    label,
+    filters: state.filters,
+    search: state.search,
+    sort: state.sort,
+    hidden: state.hidden,
+  };
+}
+
+/** Compare view state for equality; missing filter = allValue, case-insensitive search, order-independent hidden. */
+export function sameState(a: TableViewState, b: TableViewState, allValue: string): boolean {
+  const aFilters = a.filters ?? {};
+  const bFilters = b.filters ?? {};
+  const allKeys = new Set([...Object.keys(aFilters), ...Object.keys(bFilters)]);
+  for (const key of allKeys) {
+    const av = aFilters[key] ?? allValue;
+    const bv = bFilters[key] ?? allValue;
+    if (av !== bv) return false;
+  }
+  const aSearch = (a.search ?? "").trim().toLowerCase();
+  const bSearch = (b.search ?? "").trim().toLowerCase();
+  if (aSearch !== bSearch) return false;
+  const aSort = a.sort;
+  const bSort = b.sort;
+  if (aSort || bSort) {
+    if (!aSort || !bSort) return false;
+    if (aSort.column !== bSort.column || aSort.direction !== bSort.direction) return false;
+  }
+  const aHidden = [...(a.hidden ?? [])].sort();
+  const bHidden = [...(b.hidden ?? [])].sort();
+  if (aHidden.length !== bHidden.length) return false;
+  for (let i = 0; i < aHidden.length; i++) {
+    if (aHidden[i] !== bHidden[i]) return false;
+  }
+  return true;
+}
+
+/** Remove a view by id, preserving order. */
+export function deleteView(views: readonly TableView[], id: string): TableView[] {
+  return views.filter((v) => v.id !== id);
 }

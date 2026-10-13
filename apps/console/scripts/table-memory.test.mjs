@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  deleteView,
   moveColumn,
   pageRange,
   pageWindow,
@@ -11,6 +12,8 @@ import {
   orderColumns,
   sanitizeMemory,
   saveView,
+  sameState,
+  viewFromState,
 } from "../src/components/dashboard/crud/table-memory.ts";
 
 const cols = ["name", "team", "status", "dob"].map((id) => ({ id }));
@@ -69,4 +72,46 @@ test("drag reorder and renames", () => {
   assert.deepEqual(reorderColumn(["a", "b", "c"], "c", "a"), ["c", "a", "b"]);
   assert.deepEqual(reorderColumn(["a", "b"], "a", "zz"), ["a", "b"]);
   assert.deepEqual(sanitizeMemory({ names: { a: "  Nom ", b: "", c: 3 } }).names, { a: "Nom" });
+});
+
+test("sameState treats a missing filter as all", () => {
+  const ALL = "all";
+  const a = { filters: { status: "active" } };
+  const b = { filters: { status: "active", team: ALL } };
+  assert.equal(sameState(a, b, ALL), true);
+  assert.equal(sameState({ filters: {} }, { filters: { x: ALL } }, ALL), true);
+});
+
+test("sameState ignores search case and hidden order", () => {
+  const ALL = "all";
+  assert.equal(
+    sameState({ search: "ABC", hidden: ["a", "b"] }, { search: "abc", hidden: ["b", "a"] }, ALL),
+    true,
+  );
+  assert.equal(sameState({ search: "X" }, { search: "Y" }, ALL), false);
+});
+
+test("viewFromState replaces a view with the same label ignoring case (with saveView)", () => {
+  const state = { filters: { status: "past_due" } };
+  const existing = [
+    { id: "view:late payers", label: "Late payers", filters: {} },
+    { id: "view:u12", label: "U12", filters: {} },
+  ];
+  const created = viewFromState("late payers", state);
+  const merged = saveView(existing, created);
+  assert.equal(merged.length, 2);
+  assert.equal(merged[0].id, "view:late payers");
+  assert.deepEqual(merged[0].filters, state.filters);
+});
+
+test("deleteView removes only that id", () => {
+  const views = [
+    { id: "view:a", label: "A", filters: {} },
+    { id: "view:b", label: "B", filters: {} },
+  ];
+  assert.deepEqual(
+    deleteView(views, "view:a").map((v) => v.id),
+    ["view:b"],
+  );
+  assert.equal(deleteView(views, "view:missing").length, 2);
 });

@@ -38,16 +38,22 @@ import type { Resource } from "./use-resource";
 import {
   DEFAULT_PAGE_SIZE,
   PAGE_SIZES,
+  deleteView,
   orderColumns,
   pageRange,
   pageWindow,
   readMemory,
   reorderColumn,
+  sameState,
+  saveView,
+  viewFromState,
   writeMemory,
   type PageSize,
   type TableMemory,
+  type TableViewState,
 } from "./table-memory";
 import { useIsDesktopTable, useMediaQuery } from "./use-media-query";
+import { SavedViewsMenu, type ViewOption } from "./saved-views-menu";
 
 type Direction = "ascending" | "descending";
 type Cell = string | number | null | undefined;
@@ -200,6 +206,94 @@ export function ResourceTable<T extends object>({
 
   const filterValue = (f: ResourceFilter<T>) => f.value ?? local[f.id] ?? ALL;
   const activeFilters = filters.filter((f) => filterValue(f) !== ALL);
+
+  // Saved views: build default state (all filters at ALL, empty search, initial sort, default hidden)
+  const defaultHidden = columns.filter((c) => c.defaultHidden).map((c) => c.id);
+  const defaultState: TableViewState = useMemo(
+    () => ({
+      filters: Object.fromEntries(filters.map((f) => [f.id, ALL])),
+      search: "",
+      sort: initialSort,
+      hidden: defaultHidden,
+    }),
+    [filters, initialSort, defaultHidden],
+  );
+
+  // Current state from filter values, text, sort, hidden
+  const currentState = (): TableViewState => ({
+    filters: Object.fromEntries(filters.map((f) => [f.id, filterValue(f)])),
+    search: text.trim(),
+    sort,
+    hidden: [...hidden],
+  });
+
+  // Build view options: built-in "All" + personal views from memory
+  const viewOptions: ViewOption[] = useMemo(
+    () => [
+      {
+        id: "__all",
+        label: t("console.table.viewsAll", { plural: resource.plural }),
+        group: "builtIn",
+      },
+      ...(mem.views ?? []).map((v) => ({
+        id: v.id,
+        label: v.label,
+        group: "personal" as const,
+        deletable: true,
+      })),
+    ],
+    [t, resource.plural, mem.views],
+  );
+
+  // Determine active view: "__all" if current state matches default, first personal view that matches, or null
+  const activeViewId: string | null = useMemo(() => {
+    const curr = currentState();
+    if (sameState(curr, defaultState, ALL)) return "__all";
+    const personalMatch = (mem.views ?? []).find((v) => sameState(curr, v, ALL));
+    return personalMatch?.id ?? null;
+  }, [defaultState, mem.views, filters, local, text, sort, hidden]);
+
+  const canSaveView = activeViewId === null;
+
+  // Apply a view: set each filter value, search, sort, and hidden
+  const applyView = (viewId: string) => {
+    if (viewId === "__all") {
+      // Apply default state
+      for (const f of filters) {
+        if (f.onChange) f.onChange(ALL);
+        else setLocal((s) => ({ ...s, [f.id]: ALL }));
+      }
+      setText("");
+      setSort(initialSort);
+      remember({ hidden: defaultHidden });
+    } else {
+      const v = (mem.views ?? []).find((x) => x.id === viewId);
+      if (!v) return;
+      for (const f of filters) {
+        const val = v.filters[f.id] ?? ALL;
+        if (f.onChange) f.onChange(val);
+        else setLocal((s) => ({ ...s, [f.id]: val }));
+      }
+      setText(v.search ?? "");
+      setSort(v.sort);
+      remember({ hidden: v.hidden });
+    }
+  };
+
+  // Save current state as a new view
+  const saveCurrentView = (name: string) => {
+    const state = currentState();
+    const view = viewFromState(name, state);
+    remember({ views: saveView(mem.views ?? [], view) });
+    notify.success(t("console.table.viewSaved", { name }));
+  };
+
+  // Delete a personal view
+  const deletePersonalView = (id: string) => {
+    const view = (mem.views ?? []).find((v) => v.id === id);
+    remember({ views: deleteView(mem.views ?? [], id) });
+    if (view) notify.info(t("console.table.viewDeleted", { name: view.label }));
+  };
 
   // filter → search → sort
   const view = useMemo(() => {
@@ -442,6 +536,14 @@ export function ResourceTable<T extends object>({
   return (
     <Card className={clsx("min-w-0 gap-0 p-0", selected.size > 0 && "mb-24")}>
       <div className="flex flex-wrap items-end gap-3 p-4" role="search">
+        <SavedViewsMenu
+          activeId={activeViewId}
+          canSave={canSaveView}
+          views={viewOptions}
+          onApply={applyView}
+          onDelete={deletePersonalView}
+          onSave={saveCurrentView}
+        />
         {search !== false ? (
           <SearchFilter
             label={t("console.table.search")}

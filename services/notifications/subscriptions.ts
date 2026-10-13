@@ -26,7 +26,7 @@ import { getOrm } from "./orm";
  * stable dedupeKey from the event's own, so a redelivered event notifies once.
  *
  *   commerce.invoice-changed   payments: invoice_issued / payment_received / payment_failed / payment_due
- *   commerce.refund-changed    payments: refund_requested / refund_decided
+ *   commerce.refund-changed    payments: refund_requested / refund_decided / refund_failed
  *   commerce.wallet-credited   payments: wallet_credit_added
  *   scheduling.session-changed schedule: session_created / session_changed / session_cancelled; rsvp: rsvp_reminder
  *                              → the athletes' guardians (guardian_links read model)
@@ -142,7 +142,7 @@ export const _invoices = new Subscription(invoiceChanged, "notifications-invoice
 
 /** Handler of `notifications-refunds` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onRefunds(m: RefundChangedV1): Promise<void> {
-  if (m.kind === "failed") return; // staff reconcile a failed card refund; no family notice yet
+  if (m.kind === "resolved") return; // a wallet reissue notifies as its own refund
   const base = { recipientUserId: m.payerUserId, createdAt: m.occurredAt };
   const data = {
     refundId: m.refundId,
@@ -150,24 +150,33 @@ export async function onRefunds(m: RefundChangedV1): Promise<void> {
     currency: m.amount.currency,
   };
   const intent =
-    m.kind === "requested"
-      ? notificationIntent("payments", "refund_requested", {
+    m.kind === "failed"
+      ? // No card details: the payer only learns it didn't go through and that the academy follows up.
+        notificationIntent("payments", "refund_failed", {
           ...base,
           dedupeKey: m.dedupeKey,
-          title: "Refund request received",
-          body: `We've received your refund request for ${money(m.amount)}. We'll let you know once it's reviewed.`,
+          title: "Refund didn't go through",
+          body: `We couldn't return ${money(m.amount)} to your card. The academy will be in touch to settle it another way.`,
           data: { ...data, ...(m.orderId ? { orderId: m.orderId } : {}) },
         })
-      : notificationIntent("payments", "refund_decided", {
-          ...base,
-          dedupeKey: m.dedupeKey,
-          title: m.kind === "processed" ? "Refund issued" : "Refund request declined",
-          body:
-            m.kind === "processed"
-              ? `${money(m.amount)} is on its way ${m.destination === "card" ? "to your card (5–10 days)" : "to your wallet"}.`
-              : "Your refund request was declined. Open the order for details.",
-          data: { ...data, approved: m.kind === "processed" },
-        });
+      : m.kind === "requested"
+        ? notificationIntent("payments", "refund_requested", {
+            ...base,
+            dedupeKey: m.dedupeKey,
+            title: "Refund request received",
+            body: `We've received your refund request for ${money(m.amount)}. We'll let you know once it's reviewed.`,
+            data: { ...data, ...(m.orderId ? { orderId: m.orderId } : {}) },
+          })
+        : notificationIntent("payments", "refund_decided", {
+            ...base,
+            dedupeKey: m.dedupeKey,
+            title: m.kind === "processed" ? "Refund issued" : "Refund request declined",
+            body:
+              m.kind === "processed"
+                ? `${money(m.amount)} is on its way ${m.destination === "card" ? "to your card (5–10 days)" : "to your wallet"}.`
+                : "Your refund request was declined. Open the order for details.",
+            data: { ...data, approved: m.kind === "processed" },
+          });
   await deliverIntent(m.tenantId, intent);
 }
 

@@ -442,21 +442,37 @@ async function upsert(
 }
 
 export async function onRefundChanged(m: RefundChangedV1): Promise<void> {
-  await upsert(m.tenantId, `refund:${m.refundId}`, m.kind === "requested", () => ({
+  // A failed card refund (S.77) waits here too: approving credits the family's wallet instead,
+  // declining closes it (settled outside the app). A redelivered event never reopens a decision.
+  const failed = m.kind === "failed";
+  const id = `refund:${m.refundId}`;
+  if (failed) {
+    const decided = await withTenant(await getOrm(), { tenantID: m.tenantId }, (em) =>
+      em.findOne(ApprovalRow, { id, status: "closed" }),
+    );
+    if (decided?.payload.event === "failed" || decided?.payload.event === "resolved") return;
+  }
+  const amount = formatMoney({
+    amountMinor: m.amount.amountMinor,
+    currency: m.amount.currency,
+  } as never);
+  await upsert(m.tenantId, id, m.kind === "requested" || failed, () => ({
     kind: "refund",
     sourceId: m.refundId,
     origin: "event",
     scopePath: null,
-    title: `Refund ${formatMoney({ amountMinor: m.amount.amountMinor, currency: m.amount.currency } as never)} · ${m.orderId ?? m.invoiceId ?? "payment"}`,
-    summary: `To ${m.destination === "wallet" ? "the family's wallet" : "the card"}`,
+    title: `${failed ? "Card refund failed" : "Refund"} ${amount} · ${m.orderId ?? m.invoiceId ?? "payment"}`,
+    summary: failed
+      ? "The card couldn't take it back. Approve to credit the family's wallet instead, or decline to close it once settled another way."
+      : `To ${m.destination === "wallet" ? "the family's wallet" : "the card"}`,
     requestedBy: null,
     requestedByName: "Commerce",
     requestedAt: new Date(m.occurredAt),
     amount: { amountMinor: m.amount.amountMinor, currency: m.amount.currency },
     athlete: null,
-    href: "/commerce/refunds",
-    priority: "normal",
-    payload: { payerUserId: m.payerUserId },
+    href: "/refunds",
+    priority: failed ? "high" : "normal",
+    payload: { payerUserId: m.payerUserId, event: m.kind },
   }));
 }
 

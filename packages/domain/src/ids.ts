@@ -142,6 +142,8 @@ export const ID_PREFIX = {
   paymentPlan: "ipl",
   /** Commerce: a tax credit note. */
   creditNote: "crn",
+  /** Commerce: a debit note reversing a credit note (a card refund that failed). */
+  debitNote: "dbn",
   /** Commerce: a catalogue product. */
   product: "prd",
   /** Commerce: a saved card (brand / last4 / expiry + provider ref only). */

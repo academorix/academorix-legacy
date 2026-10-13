@@ -206,6 +206,9 @@ export const RefundRow = defineEntity({
     processedAt: tsNull(),
     creditNoteId: publicIdRef("creditNote").nullable(),
     providerRef: p.text().nullable(),
+    debitNoteId: publicIdRef("debitNote").nullable(),
+    resolution: p.text().nullable(),
+    reissuedRefundId: publicIdRef("refund").nullable(),
   },
 });
 
@@ -227,6 +230,29 @@ export const CreditNoteRow = defineEntity({
     currency: p.text(),
     issuerEntityId: publicIdRef("entity").nullable(),
     zatca: p.json<Record<string, unknown>>().nullable(),
+  },
+});
+
+/** Reverses a credit note when the card refund behind it failed (S.77). */
+export const DebitNoteRow = defineEntity({
+  name: "DebitNoteRow",
+  tableName: "debit_notes",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("debitNote"),
+    ...tenantColumns(),
+    number: p.text(),
+    invoiceId: publicIdRef("invoice"),
+    refundId: publicIdRef("refund"),
+    creditNoteId: publicIdRef("creditNote"),
+    issuedOn: p.date(),
+    reason: p.text(),
+    netMinor: minor(),
+    taxMinor: minor(),
+    totalMinor: minor(),
+    currency: p.text(),
+    issuerEntityId: publicIdRef("entity").nullable(),
+    qr: p.text().nullable(),
   },
 });
 
@@ -444,6 +470,7 @@ export const ENTITIES = [
   OrderRow,
   RefundRow,
   CreditNoteRow,
+  DebitNoteRow,
   CreditGrantRow,
   ReturnRow,
   DisputeRow,
@@ -469,3 +496,4 @@ export type PaymentPlanE = InferEntity<typeof PaymentPlanRow>;
 export type PaymentMethodE = InferEntity<typeof PaymentMethodRow>;
 export type PaymentIntentE = InferEntity<typeof PaymentIntentRow>;
 export type CreditNoteE = InferEntity<typeof CreditNoteRow>;
+export type DebitNoteE = InferEntity<typeof DebitNoteRow>;

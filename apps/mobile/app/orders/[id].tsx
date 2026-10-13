@@ -295,6 +295,18 @@ function OrderBody({
                           {t("mobile.orders.detail.creditNote", { number: r.creditNote.number })}
                         </Text>
                       ) : null}
+                      {r.status === "failed" ? (
+                        <Text className="font-body text-xs text-danger">
+                          {r.resolution === "reissued_to_wallet"
+                            ? t("mobile.orders.detail.refundReissued")
+                            : t("mobile.orders.detail.refundFailed")}
+                        </Text>
+                      ) : null}
+                      {r.debitNote ? (
+                        <Text className="font-body text-xs text-muted">
+                          {t("mobile.orders.detail.debitNote", { number: r.debitNote.number })}
+                        </Text>
+                      ) : null}
                     </View>
                     <Pill label={t(st.labelKey)} tone={st.tone} />
                   </View>

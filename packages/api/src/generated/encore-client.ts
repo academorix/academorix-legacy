@@ -1685,6 +1685,21 @@ export namespace commerce {
         issuerEntityId: string | null
     }
 
+    export interface DebitNoteWire {
+        id: string
+        number: string
+        creditNoteId: string
+        issuedOn: string
+        reason: string
+        net: Money
+        tax: Money
+        total: Money
+        /**
+         * ZATCA Phase 1 QR (base64 TLV) for a KSA issuer; null elsewhere.
+         */
+        qr: string | null
+    }
+
     export interface DeskChangeRequest {
         kind: "pause" | "resume" | "cancel" | "change_plan"
         reason?: string | null
@@ -2356,6 +2371,7 @@ export namespace commerce {
         requestedByName: string
         decidedByName: string | null
         creditNote: CreditNoteWire | null
+        debitNote: DebitNoteWire | null
         overThreshold: boolean
         can: {
             decide: boolean
@@ -2383,6 +2399,20 @@ export namespace commerce {
         decisionNote: string | null
         processedAt: string | null
         creditNoteId: string | null
+        /**
+         * A failed card refund's debit note (reverses its credit note).
+         */
+        debitNoteId: string | null
+
+        /**
+         * How staff settled a failed card refund; null while it waits (or for any other refund).
+         */
+        resolution: "reissued_to_wallet" | "closed" | null
+
+        /**
+         * `reissued_to_wallet`: the wallet refund made instead.
+         */
+        reissuedRefundId: string | null
     }
 
     export interface RequestRefundRequest {
@@ -14147,6 +14177,15 @@ export namespace onboarding {
  * trials, registrations, waitlists, offers with expiry, swept on a schedule).
  */
 export namespace people {
+    export interface AcceptRequest {
+        /**
+         * Optional proof: one of the children's dates of birth (YYYY-MM-DD).
+         */
+        dateOfBirth?: string
+
+        idempotencyKey: string
+    }
+
     export interface AddDocumentRequest {
         idempotencyKey: string
         type: string
@@ -14463,6 +14502,17 @@ export namespace people {
         jerseyNumber: boolean
     }
 
+    export interface ChangeEmailRequest {
+        email: string
+        /**
+         * The guardian's name for the new address (defaults to the current contact's name).
+         */
+        firstName?: string
+
+        lastName?: string
+        idempotencyKey: string
+    }
+
     export interface CommunicationWire {
         channels: string[]
         language: string
@@ -14673,6 +14723,35 @@ export namespace people {
         offers: OfferViewWire[]
     }
 
+    export interface FamilyInviteWire {
+        id: string
+        /**
+         * guardian | athlete_self
+         */
+        kind: string
+
+        /**
+         * sent | accepted | revoked | expired
+         */
+        status: string
+
+        /**
+         * email | paper
+         */
+        channel: string
+
+        guardianUserId: string
+        guardianName: string
+        guardianEmail: string
+        athleteIds: string[]
+        athleteNames: string[]
+        createdAt: string
+        expiresAt: string
+        acceptedAt: string | null
+        resendCount: number
+        paperReason: string | null
+    }
+
     /**
      * `GET /people/family` — the people half of the family overview (children + household).
      */
@@ -14737,6 +14816,17 @@ export namespace people {
         }
     }
 
+    export interface GuardianInviteStateWire {
+        userId: string
+        name: string
+        /**
+         * pending_claim | pending_confirmation | active | suspended
+         */
+        linkStatus: string
+
+        invite: FamilyInviteWire | null
+    }
+
     export interface GuardianUserWire {
         id: string
         firstName: string
@@ -14748,6 +14838,11 @@ export namespace people {
     export interface GuardianViewWire {
         user: GuardianUserWire
         isPayer: boolean
+        /**
+         * pending_claim | pending_confirmation | active | suspended (spec 052).
+         */
+        linkStatus: string
+
         athleteId: string
         userId: string
         relationship: string
@@ -14824,6 +14919,33 @@ export namespace people {
         warnings: FieldErrorWire[]
     }
 
+    export interface InviteAcceptedWire {
+        inviteId: string
+        tenantId: string
+        athleteIds: string[]
+        /**
+         * active | pending_confirmation (the account's address isn't verified yet).
+         */
+        status: string
+    }
+
+    export interface InvitePreviewWire {
+        inviteId: string
+        academyName: string
+        academyLogoUrl: string | null
+        /**
+         * The invited address, masked (`m•••@example.com`).
+         */
+        maskedEmail: string
+
+        /**
+         * guardian | athlete_self
+         */
+        kind: string
+
+        expiresAt: string
+    }
+
     export interface LeadActivityViewWire {
         id: string
         leadId: string
@@ -14896,6 +15018,16 @@ export namespace people {
         }
     }
 
+    export interface LinkStatusRequest {
+        reason?: string
+        idempotencyKey: string
+    }
+
+    export interface LinkStatusRequest {
+        reason?: string
+        idempotencyKey: string
+    }
+
     export interface MessageLeadsResultWire {
         sent: string[]
         skipped: {
@@ -14908,6 +15040,29 @@ export namespace people {
     export interface MoneyWire {
         amountMinor: number
         currency: string
+    }
+
+    export interface MyInviteWire {
+        tenantId: string
+        /**
+         * How many children the invite claims (no names before the address is claimed).
+         */
+        childCount: number
+
+        inviteId: string
+        academyName: string
+        academyLogoUrl: string | null
+        /**
+         * The invited address, masked (`m•••@example.com`).
+         */
+        maskedEmail: string
+
+        /**
+         * guardian | athlete_self
+         */
+        kind: string
+
+        expiresAt: string
     }
 
     export interface OfferCountdownWire {
@@ -15502,17 +15657,21 @@ export namespace people {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.acceptFamilyInvite = this.acceptFamilyInvite.bind(this)
             this.addDocument = this.addDocument.bind(this)
             this.addToRoster = this.addToRoster.bind(this)
             this.adminRosters = this.adminRosters.bind(this)
             this.archiveAthletes = this.archiveAthletes.bind(this)
             this.archiveDocument = this.archiveDocument.bind(this)
             this.athleteDataExport = this.athleteDataExport.bind(this)
+            this.athleteInvites = this.athleteInvites.bind(this)
             this.athleteProfile = this.athleteProfile.bind(this)
             this.athleteTimeline = this.athleteTimeline.bind(this)
             this.bookTrial = this.bookTrial.bind(this)
             this.bulkUpdateAthletes = this.bulkUpdateAthletes.bind(this)
+            this.changeFamilyInviteEmail = this.changeFamilyInviteEmail.bind(this)
             this.completeTransfer = this.completeTransfer.bind(this)
+            this.confirmFamilyInviteOnPaper = this.confirmFamilyInviteOnPaper.bind(this)
             this.convertTrialCandidate = this.convertTrialCandidate.bind(this)
             this.createAthlete = this.createAthlete.bind(this)
             this.createLead = this.createLead.bind(this)
@@ -15520,11 +15679,13 @@ export namespace people {
             this.decideRegistration = this.decideRegistration.bind(this)
             this.decideTransfer = this.decideTransfer.bind(this)
             this.decideTrialCandidate = this.decideTrialCandidate.bind(this)
+            this.declineFamilyInvite = this.declineFamilyInvite.bind(this)
             this.deleteDocument = this.deleteDocument.bind(this)
             this.eligibilityPreview = this.eligibilityPreview.bind(this)
             this.endEnrollment = this.endEnrollment.bind(this)
             this.enrollAthlete = this.enrollAthlete.bind(this)
             this.extendOffer = this.extendOffer.bind(this)
+            this.familiesToChase = this.familiesToChase.bind(this)
             this.family = this.family.bind(this)
             this.familyEnrollment = this.familyEnrollment.bind(this)
             this.getAthlete = this.getAthlete.bind(this)
@@ -15542,7 +15703,10 @@ export namespace people {
             this.logLeadActivity = this.logLeadActivity.bind(this)
             this.messageLeads = this.messageLeads.bind(this)
             this.moveLead = this.moveLead.bind(this)
+            this.myFamilyInvites = this.myFamilyInvites.bind(this)
+            this.previewFamilyInvite = this.previewFamilyInvite.bind(this)
             this.publicRegistrationOptions = this.publicRegistrationOptions.bind(this)
+            this.reactivateGuardianLink = this.reactivateGuardianLink.bind(this)
             this.recordTrial = this.recordTrial.bind(this)
             this.recordTrialAttendance = this.recordTrialAttendance.bind(this)
             this.registrationOptions = this.registrationOptions.bind(this)
@@ -15551,7 +15715,9 @@ export namespace people {
             this.removeFromWaitlist = this.removeFromWaitlist.bind(this)
             this.removeGuardianLink = this.removeGuardianLink.bind(this)
             this.requestTransfer = this.requestTransfer.bind(this)
+            this.resendFamilyInvite = this.resendFamilyInvite.bind(this)
             this.respondOffer = this.respondOffer.bind(this)
+            this.revokeFamilyInvite = this.revokeFamilyInvite.bind(this)
             this.runWaitlist = this.runWaitlist.bind(this)
             this.search = this.search.bind(this)
             this.sendOffer = this.sendOffer.bind(this)
@@ -15560,6 +15726,7 @@ export namespace people {
             this.setGuardianPreferences = this.setGuardianPreferences.bind(this)
             this.submitPublicRegistration = this.submitPublicRegistration.bind(this)
             this.submitRegistration = this.submitRegistration.bind(this)
+            this.suspendGuardianLink = this.suspendGuardianLink.bind(this)
             this.teamRosterEntries = this.teamRosterEntries.bind(this)
             this.transferPreview = this.transferPreview.bind(this)
             this.trialBoard = this.trialBoard.bind(this)
@@ -15572,6 +15739,28 @@ export namespace people {
             this.verifyDocument = this.verifyDocument.bind(this)
             this.waitlistBoard = this.waitlistBoard.bind(this)
             this.withdrawOffer = this.withdrawOffer.bind(this)
+        }
+
+        /**
+         * `PUT /people/invites/:id/accept` — the invitee claims. Only the account the invite was made
+         * for (the address's account, signed in through the emailed code / link) — anyone else is
+         * not_found. Every pending link of theirs in the academy (siblings too) is claimed: `active`
+         * when the address is verified, else `pending_confirmation` until it is. Idempotent.
+         */
+        public async acceptFamilyInvite(id: string, params: AcceptRequest): Promise<InviteAcceptedWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                dateOfBirth: params.dateOfBirth,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/invites/${encodeURIComponent(id)}/accept`, JSON.stringify(body), {headers})
+            return await resp.json() as InviteAcceptedWire
         }
 
         /**
@@ -15722,6 +15911,19 @@ export namespace people {
         }
 
         /**
+         * `GET /people/athletes/:athleteId/invites` — the onboarding chip: each guardian's claim state.
+         */
+        public async athleteInvites(athleteId: string): Promise<{
+    guardians: GuardianInviteStateWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/athletes/${encodeURIComponent(athleteId)}/invites`)
+            return await resp.json() as {
+    guardians: GuardianInviteStateWire[]
+}
+        }
+
+        /**
          * The mobile athlete screen: staff, the athlete's guardians and coaches, and the athlete.
          */
         public async athleteProfile(id: string): Promise<AthleteProfileWire> {
@@ -15783,6 +15985,29 @@ export namespace people {
         }
 
         /**
+         * `PATCH /people/invites/:id/email` — the address was wrong: the unclaimed links move to the
+         * new address's account, the old invite is revoked and a new one goes out. Audited (both
+         * addresses, as PII).
+         */
+        public async changeFamilyInviteEmail(id: string, params: ChangeEmailRequest): Promise<FamilyInviteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                email:     params.email,
+                firstName: params.firstName,
+                lastName:  params.lastName,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/people/invites/${encodeURIComponent(id)}/email`, JSON.stringify(body), {headers})
+            return await resp.json() as FamilyInviteWire
+        }
+
+        /**
          * `completeTransfer` — approved + effective date reached. `transfers.approve`.
          */
         public async completeTransfer(transferId: string, params: {
@@ -15796,6 +16021,30 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/transfers/${encodeURIComponent(transferId)}/complete`, undefined, {headers})
             return await resp.json() as TransferViewWire
+        }
+
+        /**
+         * `PUT /people/invites/:id/paper` — paper-form mode: the guardian confirmed in person at the
+         * desk (ID seen, form signed). The links become active and the invite is closed; the reason is
+         * required and audited. Access still needs the guardian's address verified at first sign-in.
+         */
+        public async confirmFamilyInviteOnPaper(id: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<FamilyInviteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/invites/${encodeURIComponent(id)}/paper`, JSON.stringify(body), {headers})
+            return await resp.json() as FamilyInviteWire
         }
 
         /**
@@ -15955,6 +16204,28 @@ export namespace people {
         }
 
         /**
+         * `PUT /people/invites/:id/decline` — "This isn't me". The invite is revoked, the pending links
+         * made for this address are removed (the child is no longer tied to a stranger's account) and
+         * the staff member who sent it is told. Idempotent.
+         */
+        public async declineFamilyInvite(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    declined: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/invites/${encodeURIComponent(id)}/decline`, undefined, {headers})
+            return await resp.json() as {
+    declined: boolean
+}
+        }
+
+        /**
          * Delete a record for good: staff, or the guardian who added it until it is verified.
          */
         public async deleteDocument(documentId: string, params: DocumentActionRequest): Promise<{
@@ -16045,6 +16316,20 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/offers/${encodeURIComponent(offerId)}/extend`, JSON.stringify(body), {headers})
             return await resp.json() as OfferViewWire
+        }
+
+        /**
+         * `GET /people/invites/to-chase` — "Families to chase": invites still open after two days, or
+         * expired unclaimed, for children the caller manages guardians of. Oldest first.
+         */
+        public async familiesToChase(): Promise<{
+    invites: FamilyInviteWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/invites/to-chase`)
+            return await resp.json() as {
+    invites: FamilyInviteWire[]
+}
         }
 
         /**
@@ -16338,12 +16623,59 @@ export namespace people {
         }
 
         /**
+         * `GET /people/invites/mine` — the signed-in account's open invites, across academies.
+         */
+        public async myFamilyInvites(): Promise<{
+    invites: MyInviteWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/invites/mine`)
+            return await resp.json() as {
+    invites: MyInviteWire[]
+}
+        }
+
+        /**
+         * `GET /people/invites/preview/:token` — what the join page shows before sign-in: the academy
+         * and the masked address. Public by design (the invitee has no account yet); rate-limited per
+         * network; never a child's data. Unknown, expired, revoked or used → not_found.
+         */
+        public async previewFamilyInvite(token: string): Promise<InvitePreviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/invites/preview/${encodeURIComponent(token)}`)
+            return await resp.json() as InvitePreviewWire
+        }
+
+        /**
          * The same for the academy's public registration link. Public: no sign-in by design.
          */
         public async publicRegistrationOptions(tenantId: string): Promise<RegistrationOptionsWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/people/public/${encodeURIComponent(tenantId)}/registration-options`)
             return await resp.json() as RegistrationOptionsWire
+        }
+
+        /**
+         * `PUT …/guardians/:userId/reactivate` — a suspended guardian's access comes back.
+         */
+        public async reactivateGuardianLink(athleteId: string, userId: string, params: LinkStatusRequest): Promise<{
+    linkStatus: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/athletes/${encodeURIComponent(athleteId)}/guardians/${encodeURIComponent(userId)}/reactivate`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    linkStatus: string
+}
         }
 
         /**
@@ -16499,6 +16831,22 @@ export namespace people {
         }
 
         /**
+         * `PUT /people/invites/:id/resend` — a new link (the old one stops working), 7 more days.
+         */
+        public async resendFamilyInvite(id: string, params: {
+    idempotencyKey: string
+}): Promise<FamilyInviteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/invites/${encodeURIComponent(id)}/resend`, undefined, {headers})
+            return await resp.json() as FamilyInviteWire
+        }
+
+        /**
          * `respondOffer` — the family answers (or staff record it on their behalf). Accepting places
          * the child; declining frees the place and the next family is offered it at once.
          */
@@ -16517,6 +16865,22 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/offers/${encodeURIComponent(offerId)}/respond`, JSON.stringify(body), {headers})
             return await resp.json() as OfferViewWire
+        }
+
+        /**
+         * `PUT /people/invites/:id/revoke` — the link can't be used; the guardian stays unclaimed.
+         */
+        public async revokeFamilyInvite(id: string, params: {
+    idempotencyKey: string
+}): Promise<FamilyInviteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/invites/${encodeURIComponent(id)}/revoke`, undefined, {headers})
+            return await resp.json() as FamilyInviteWire
         }
 
         /**
@@ -16716,6 +17080,29 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/people/registrations`, JSON.stringify(body), {headers})
             return await resp.json() as RegistrationViewWire
+        }
+
+        /**
+         * `PUT …/guardians/:userId/suspend` — the guardian loses access to this child until reactivated.
+         */
+        public async suspendGuardianLink(athleteId: string, userId: string, params: LinkStatusRequest): Promise<{
+    linkStatus: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/athletes/${encodeURIComponent(athleteId)}/guardians/${encodeURIComponent(userId)}/suspend`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    linkStatus: string
+}
         }
 
         /**
@@ -22136,6 +22523,7 @@ export namespace support {
             this.baseClient = baseClient
             this.createGrant = this.createGrant.bind(this)
             this.createTicket = this.createTicket.bind(this)
+            this.devAddOperator = this.devAddOperator.bind(this)
             this.enterGrant = this.enterGrant.bind(this)
             this.exitSession = this.exitSession.bind(this)
             this.grantActivity = this.grantActivity.bind(this)
@@ -22188,6 +22576,28 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/tickets`, JSON.stringify(body), {headers})
             return await resp.json() as SupportTicketWire
+        }
+
+        /**
+         * `POST /dev/support/roster` — LOCAL ONLY (lib/dev-only.ts; `not_found` anywhere but Encore's
+         * local cloud). Puts a user on the roster with `support` so the operator step-up gate can be
+         * exercised end to end (tests/e2e/api/scenarios/support.spec.ts). No caller session on purpose:
+         * identity caches the Operator Flag per user for a minute, so the user joins before making any
+         * authenticated call (the id comes from `POST /dev/sign-in`). Grants no second factor: the
+         * operator still has to sign in with TOTP, a backup code or a passkey.
+         */
+        public async devAddOperator(params: {
+    userId: string
+}): Promise<{
+    userId: string
+    capabilities: string[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/dev/support/roster`, JSON.stringify(params))
+            return await resp.json() as {
+    userId: string
+    capabilities: string[]
+}
         }
 
         public async enterGrant(id: string, params: EnterRequest): Promise<EnteredSessionWire> {

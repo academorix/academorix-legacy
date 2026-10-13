@@ -64,6 +64,8 @@ export interface GuardianUserWire {
 export interface GuardianViewWire extends GuardianLinkWire {
   user: GuardianUserWire;
   isPayer: boolean;
+  /** pending_claim | pending_confirmation | active | suspended (spec 052). */
+  linkStatus: string;
 }
 
 export interface EffectiveConsentWire {

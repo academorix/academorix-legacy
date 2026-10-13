@@ -116,6 +116,12 @@ export const branchScopeOf = (t: TeamRef): ScopeRef => ({
 
 export interface GuardianInput {
   relationship: Relationship;
+  /**
+   * Who asked for the link (spec 052): `staff` typed the address (it must be claimed through an
+   * invite), `family` asked for it themselves (registration / offer: a verified address confirms
+   * it). Default `staff`.
+   */
+  via?: "staff" | "family";
   isPrimary?: boolean;
   consents?: Partial<Record<ConsentKind, boolean>>;
   custodyNote?: string | null;
@@ -246,6 +252,7 @@ export async function linkGuardian(
   let link = links.find((l) => l.userId === g.userId);
   const { consents, consentLog } = consentsFrom(input.consents, recorder, link);
   if (!link) {
+    const status = await newLinkStatus(em, g.userId, input.via ?? "staff");
     link = em.create(GuardianLinkRow, {
       tenantId: tenantId as never,
       athleteId: athleteId as never,
@@ -258,6 +265,7 @@ export async function linkGuardian(
       custodyNote: input.custodyNote ?? null,
       canPickUp: input.canPickUp ?? true,
       communication: toComm(input.communication ?? DEFAULT_COMMUNICATION),
+      status,
       createdAt: now,
       updatedAt: now,
     });
@@ -275,6 +283,38 @@ export async function linkGuardian(
   if (input.isPrimary) for (const l of links) if (l.userId !== g.userId) l.isPrimary = false;
   renumber(links, input.order ? { userId: g.userId, toOrder: input.order } : undefined);
   return link;
+}
+
+export type LinkStatus = "pending_claim" | "pending_confirmation" | "active" | "suspended";
+
+/**
+ * A new link's status (spec 052). A guardian who already holds an active link here is a known,
+ * claimed family: a sibling is active at once. Otherwise a staff-typed address waits for the
+ * invite to be claimed, and the family's own request waits for a verified address.
+ */
+export async function newLinkStatus(
+  em: EntityManager,
+  userId: string,
+  via: "staff" | "family",
+): Promise<LinkStatus> {
+  const claimed = await em.count(GuardianLinkRow, { userId: userId as never, status: "active" });
+  if (claimed > 0) return "active";
+  return via === "family" ? "pending_confirmation" : "pending_claim";
+}
+
+/** The athlete's guardians whose link grants access (the only ones events may carry). */
+export async function activeGuardiansOf(
+  tenantId: string,
+  athleteId: string,
+): Promise<{ userId: string; isPrimary: boolean }[]> {
+  const links = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.find(
+      GuardianLinkRow,
+      { athleteId: athleteId as never, status: "active" },
+      { orderBy: { order: "asc" } },
+    ),
+  );
+  return links.map((l) => ({ userId: l.userId as string, isPrimary: l.isPrimary }));
 }
 
 export const toComm = (c: CommunicationPrefs) => ({
@@ -488,8 +528,11 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
 }
 
 /**
- * Family membership (identity, synchronous) + `guardian-linked` (iam grants the role).
- * Returns false when nothing was granted (membership not active: unverified or identity error).
+ * Family membership (identity, synchronous) + `guardian-linked` (iam grants the role, safety and
+ * scheduling follow). Only an `active` link (spec 052) — or a `pending_confirmation` one whose
+ * address is now verified, which becomes active here — grants anything; `pending_claim` and
+ * `suspended` links publish nothing. `childCount` counts active links only. Returns false when
+ * nothing was granted.
  */
 export async function afterGuardianLinked(
   tenantId: string,
@@ -497,22 +540,38 @@ export async function afterGuardianLinked(
   userId: string,
   kind: "linked" | "unlinked",
 ): Promise<boolean> {
+  const orm = await getOrm();
   if (kind === "linked") {
-    // An unverified address gets no access (membership stays pending, no guardian-linked event,
-    // so no role grant) until identity.email-verified re-runs this (subscriptions.ts).
+    const link = await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.findOne(GuardianLinkRow, { athleteId: athleteId as never, userId: userId as never }),
+    ).catch(() => null);
+    if (!link || (link.status !== "active" && link.status !== "pending_confirmation")) return false;
+    // An unverified address gets no access: the membership stays pending and nothing is
+    // published until identity.email-verified re-runs this (subscriptions.ts).
     const m = await identity
       .addMembership({ userId, tenantId, personas: ["family"] })
       .catch(() => undefined);
-    // Fail closed: continue only on a confirmed active membership (an identity error retries
-    // through the next link or the email-verified event, never grants).
+    // Fail closed: continue only on a confirmed active membership.
     if (!m?.active) return false;
+    if (link.status === "pending_confirmation")
+      await withTenant(orm, { tenantID: tenantId }, (em) =>
+        em.nativeUpdate(
+          GuardianLinkRow,
+          {
+            athleteId: athleteId as never,
+            userId: userId as never,
+            status: "pending_confirmation",
+          },
+          { status: "active", updatedAt: new Date() },
+        ),
+      );
   }
-  const orm = await getOrm();
-  const childCount = await withTenant(orm, { tenantID: tenantId }, (em) =>
-    em.count(GuardianLinkRow, { userId: userId as never }),
-  );
-  // Unverified invitee with no child left: drop the pending membership so verifying admits no one.
-  if (kind === "unlinked" && childCount === 0)
+  const { active, any } = await withTenant(orm, { tenantID: tenantId }, async (em) => ({
+    active: await em.count(GuardianLinkRow, { userId: userId as never, status: "active" }),
+    any: await em.count(GuardianLinkRow, { userId: userId as never }),
+  }));
+  // An invitee with no child left: drop the pending membership so verifying admits no one.
+  if (kind === "unlinked" && any === 0)
     await identity.removePendingMembership({ userId, tenantId }).catch(() => undefined);
   await guardianLinked.publish({
     version: 1,
@@ -521,7 +580,7 @@ export async function afterGuardianLinked(
     athleteId,
     userId,
     kind,
-    childCount,
+    childCount: active,
     occurredAt: new Date().toISOString(),
   });
   return true;

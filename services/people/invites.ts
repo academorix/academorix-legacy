@@ -1,0 +1,1167 @@
+import { createHash, randomBytes } from "node:crypto";
+
+import { isEmail, isIsoDate } from "@academorix/domain";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { emailLocale, renderEmail } from "@academorix/emails";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { appMeta } from "encore.dev";
+import { api, APIError, type Header } from "encore.dev/api";
+import log from "encore.dev/log";
+import { identity, notifications, tenancy } from "~encore/clients";
+
+import type { AuthData } from "../lib/auth-data";
+import { can, caller, tenantCaller } from "../lib/authz";
+import { envConfig } from "../lib/env-config";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { authAs } from "../lib/synthetic-auth";
+import { loadViewer, visibleAthlete, type Caller } from "./access";
+import { recordAudit, recordSystemAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import {
+  afterGuardianLinked,
+  newLinkStatus,
+  renumber,
+  resolveGuardian,
+  saveGuardian,
+} from "./core";
+import {
+  AthleteRow,
+  FamilyInviteInboxRow,
+  FamilyInviteRow,
+  GuardianLinkRow,
+  GuardianRow,
+  type Athlete,
+  type FamilyInviteEntity,
+} from "./entities";
+import { getOrm } from "./orm";
+import { limitPublic } from "./rate-limit";
+
+/*
+ * Family invites (spec 052, docs/specs/052-athlete-invite/plan.md). A staff-typed guardian
+ * address gets a `pending_claim` link and an invite; the person behind the address proves the
+ * inbox (magic link / OTP sign-in) and accepts, which turns every pending link of theirs in the
+ * academy `active` — or says "This isn't me", which drops the links and tells the academy.
+ *
+ * The token is `<tenant id>.<random>` (the staff-invite shape): the tenant part only picks the
+ * academy whose RLS-bound table is searched; only the SHA-256 of the whole token is stored and
+ * the token is never logged. Tenant and user otherwise come from AuthData, never from a body.
+ */
+
+type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+
+const TTL_DAYS = 7;
+const DAY = 86_400_000;
+/** Resends per invite per day. */
+const MAX_RESENDS_PER_DAY = 5;
+/** An open invite older than this is a family to chase. */
+const CHASE_AFTER_MS = 2 * DAY;
+
+const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+const newToken = (tenantId: string) => `${tenantId}.${randomBytes(32).toString("base64url")}`;
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+/** `m•••@example.com` — enough for the invitee to recognise their own address. */
+export function maskEmail(email: string): string {
+  const [local = "", domain = ""] = email.split("@");
+  return `${local.slice(0, 1)}•••@${domain}`;
+}
+
+// Local runs keep the last token per invite so `encore test` can follow the email link.
+const devTokens = new Map<string, string>();
+const isLocal = () => appMeta().environment.cloud === "local";
+/** Tests only (local environment): the token the last email for this invite carried. */
+export const devInviteToken = (inviteId: string): string | null =>
+  isLocal() ? (devTokens.get(inviteId) ?? null) : null;
+
+// --- wire -------------------------------------------------------------------------------------
+
+export interface InvitePreviewWire {
+  inviteId: string;
+  academyName: string;
+  academyLogoUrl: string | null;
+  /** The invited address, masked (`m•••@example.com`). */
+  maskedEmail: string;
+  /** guardian | athlete_self */
+  kind: string;
+  expiresAt: string;
+}
+
+export interface MyInviteWire extends InvitePreviewWire {
+  tenantId: string;
+  /** How many children the invite claims (no names before the address is claimed). */
+  childCount: number;
+}
+
+export interface InviteAcceptedWire {
+  inviteId: string;
+  tenantId: string;
+  athleteIds: string[];
+  /** active | pending_confirmation (the account's address isn't verified yet). */
+  status: string;
+}
+
+export interface FamilyInviteWire {
+  id: string;
+  /** guardian | athlete_self */
+  kind: string;
+  /** sent | accepted | revoked | expired */
+  status: string;
+  /** email | paper */
+  channel: string;
+  guardianUserId: string;
+  guardianName: string;
+  guardianEmail: string;
+  athleteIds: string[];
+  athleteNames: string[];
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt: string | null;
+  resendCount: number;
+  paperReason: string | null;
+}
+
+export interface GuardianInviteStateWire {
+  userId: string;
+  name: string;
+  /** pending_claim | pending_confirmation | active | suspended */
+  linkStatus: string;
+  invite: FamilyInviteWire | null;
+}
+
+/** The status an invite really has now (an open one past its date is expired). */
+const effectiveStatus = (i: FamilyInviteEntity, now = new Date()) =>
+  i.status === "sent" && i.expiresAt <= now ? "expired" : i.status;
+
+function inviteWire(
+  i: FamilyInviteEntity,
+  guardian: { firstName: string; lastName: string } | null,
+  names: Map<string, string>,
+): FamilyInviteWire {
+  const athleteIds = i.athleteIds.map((u) => toPublicId("athlete", u) as string);
+  return {
+    id: i.id,
+    kind: i.kind,
+    status: effectiveStatus(i),
+    channel: i.channel,
+    guardianUserId: i.guardianUserId,
+    guardianName: guardian ? `${guardian.firstName} ${guardian.lastName}`.trim() : "",
+    guardianEmail: i.guardianEmail,
+    athleteIds,
+    athleteNames: athleteIds.map((id) => names.get(id) ?? ""),
+    createdAt: i.createdAt.toISOString(),
+    expiresAt: i.expiresAt.toISOString(),
+    acceptedAt: i.acceptedAt?.toISOString() ?? null,
+    resendCount: i.resendCount,
+    paperReason: i.paperReason ?? null,
+  };
+}
+
+async function wiresOf(em: EntityManager, invites: FamilyInviteEntity[]) {
+  const ids = [...new Set(invites.flatMap((i) => i.athleteIds))].map((u) =>
+    toPublicId("athlete", u),
+  );
+  const athletes = ids.length
+    ? await em.find(AthleteRow, { id: { $in: ids as never[] } }, { filters: { scope: false } })
+    : [];
+  const names = new Map(athletes.map((x) => [x.id as string, `${x.firstName} ${x.lastName}`]));
+  const userIds = [...new Set(invites.map((i) => i.guardianUserId as string))];
+  const guardians = userIds.length
+    ? await em.find(GuardianRow, { userId: { $in: userIds as never[] } })
+    : [];
+  const g = new Map(guardians.map((x) => [x.userId as string, x]));
+  return invites.map((i) => inviteWire(i, g.get(i.guardianUserId) ?? null, names));
+}
+
+// --- academy + delivery --------------------------------------------------------------------------
+
+async function academyOf(tenantId: string) {
+  const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
+  if (!t || t.status === "suspended") return null;
+  return {
+    name: t.name,
+    logoUrl: t.logoUrl ?? null,
+    locale: emailLocale(t.defaultLocale),
+  };
+}
+
+/** The join email (best effort: a delivery outage never undoes the invite — staff can resend). */
+async function deliver(tenantId: string, invite: FamilyInviteEntity, token: string): Promise<void> {
+  if (isLocal()) devTokens.set(invite.id, token);
+  if (invite.channel !== "email") return;
+  try {
+    const academy = (await academyOf(tenantId)) ?? {
+      name: "Academorix",
+      logoUrl: null,
+      locale: "en" as const,
+    };
+    const joinUrl = `${envConfig().siteUrl}/join/${encodeURIComponent(token)}`;
+    const mail = await renderEmail("family-invite", {
+      academy: { name: academy.name, logoUrl: academy.logoUrl },
+      joinUrl,
+      expiresInDays: TTL_DAYS,
+      locale: academy.locale,
+    });
+    const r = await notifications.sendTransactionalEmail({
+      to: invite.guardianEmail,
+      ...mail,
+      // A resend carries a new token, so it is a new message.
+      idempotencyKey: `family-invite-${invite.id}-${hash(token).slice(0, 16)}`,
+    });
+    if (r.status !== "sent")
+      log.warn("family invite email not sent", { status: r.status, invite: invite.id });
+  } catch (e) {
+    log.warn("family invite email failed", {
+      invite: invite.id,
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+}
+
+/** In-app notices (best effort). The tenant comes from a system AuthData for this academy. */
+async function notify(
+  tenantId: string,
+  intents: {
+    recipientUserId: string;
+    kind: string;
+    dedupeKey: string;
+    title: string;
+    body: string;
+    athleteId?: string | null;
+    data: Record<string, string>;
+  }[],
+): Promise<void> {
+  if (!intents.length) return;
+  try {
+    await notifications.emitIntents(
+      { intents: intents.map((i) => ({ category: "account", athleteId: null, ...i })) },
+      { authData: authAs({ tenantID: tenantId, name: "Family invites" }) },
+    );
+  } catch (e) {
+    log.warn("family invite notice not delivered", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+}
+
+const NOTICE = {
+  en: {
+    newGuardian: (name: string, child: string) => ({
+      title: "New guardian added",
+      body: `${name} is now a guardian of ${child}.`,
+    }),
+    declined: () => ({
+      title: "A family invite was declined",
+      body: "The person at the address you entered says it isn't them. Check the guardian's email.",
+    }),
+  },
+  ar: {
+    newGuardian: (name: string, child: string) => ({
+      title: "تمت إضافة وليّ أمر",
+      body: `أصبح ${name} وليّ أمر ${child}.`,
+    }),
+    declined: () => ({
+      title: "رُفضت دعوة عائلة",
+      body: "يقول صاحب العنوان الذي أدخلته إنه ليس المقصود. تحقّق من بريد وليّ الأمر.",
+    }),
+  },
+  ru: {
+    newGuardian: (name: string, child: string) => ({
+      title: "Добавлен опекун",
+      body: `${name} теперь опекун: ${child}.`,
+    }),
+    declined: () => ({
+      title: "Приглашение семьи отклонено",
+      body: "Владелец указанного адреса сообщает, что это не он. Проверьте email опекуна.",
+    }),
+  },
+} as const;
+
+async function localesOf(userIds: string[]): Promise<Map<string, keyof typeof NOTICE>> {
+  const out = new Map<string, keyof typeof NOTICE>();
+  if (!userIds.length) return out;
+  const { contacts } = await identity.contacts({ userIds }).catch(() => ({ contacts: [] }));
+  for (const c of contacts as { userId: string; locale: string | null }[])
+    out.set(c.userId, c.locale === "ar" ? "ar" : c.locale === "ru" ? "ru" : "en");
+  return out;
+}
+
+// --- creating invites ------------------------------------------------------------------------------
+
+/**
+ * Invite every `pending_claim` guardian of the athlete (after-commit). A guardian with an open
+ * invite in this academy gets the child added to it — one email per family, not per child.
+ */
+export async function inviteGuardians(
+  tenantId: string,
+  athleteId: string,
+  by: { userId: string | null; name: string },
+  a: AuthData | null = null,
+): Promise<void> {
+  const orm = await getOrm();
+  const now = new Date();
+  const made = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const athlete = await em.findOne(
+      AthleteRow,
+      { id: athleteId as never },
+      { filters: { scope: false } },
+    );
+    if (!athlete) return [];
+    const links = await em.find(GuardianLinkRow, {
+      athleteId: athleteId as never,
+      status: "pending_claim",
+    });
+    const uuid = fromPublicId("athlete", athleteId);
+    const out: { invite: FamilyInviteEntity; token: string; athlete: Athlete }[] = [];
+    for (const l of links) {
+      const g = await em.findOne(GuardianRow, { userId: l.userId });
+      if (!g) continue;
+      const open = await em.findOne(FamilyInviteRow, {
+        guardianUserId: l.userId,
+        kind: "guardian",
+        status: "sent",
+        expiresAt: { $gt: now },
+      });
+      if (open) {
+        if (!open.athleteIds.includes(uuid)) {
+          open.athleteIds = [...open.athleteIds, uuid];
+          open.updatedAt = now;
+        }
+        continue;
+      }
+      const token = newToken(tenantId);
+      const invite = em.create(FamilyInviteRow, {
+        id: newInviteId(),
+        tenantId: tenantId as never,
+        kind: "guardian",
+        athleteIds: [uuid],
+        guardianUserId: l.userId,
+        guardianEmail: g.email,
+        channel: "email",
+        tokenHash: hash(token),
+        expiresAt: new Date(now.getTime() + TTL_DAYS * DAY),
+        status: "sent",
+        resendCount: 0,
+        resendDay: null,
+        paperReason: null,
+        createdBy: (by.userId ?? null) as never,
+        createdAt: now,
+        updatedAt: now,
+        acceptedAt: null,
+        revokedAt: null,
+      });
+      em.create(FamilyInviteInboxRow, {
+        inviteId: invite.id,
+        tenantId: tenantId as never,
+        userId: l.userId,
+      });
+      out.push({ invite, token, athlete });
+    }
+    await em.flush();
+    return out;
+  });
+  for (const m of made) {
+    await deliver(tenantId, m.invite, m.token);
+    const audit = {
+      action: "family_invite.sent",
+      scopePath: m.athlete.scopePath,
+      target: { type: "family_invite", id: m.invite.id, label: null, athleteId },
+      changes: [
+        { field: "guardianUserId", after: m.invite.guardianUserId, class: "internal" as const },
+        { field: "channel", after: m.invite.channel, class: "public" as const },
+      ],
+    };
+    if (a) await recordAudit(a, tenantId, audit);
+    else await recordSystemAudit(tenantId, by.name || "Family invites", audit);
+  }
+}
+
+const newInviteId = () => newPublicId("familyInvite") as string;
+
+/** A child left a guardian (link removed): drop it from their open invite; empty → revoked. */
+export async function dropFromInvites(
+  em: EntityManager,
+  athleteId: string,
+  userId: string,
+): Promise<void> {
+  const uuid = fromPublicId("athlete", athleteId);
+  const open = await em.find(FamilyInviteRow, { guardianUserId: userId as never, status: "sent" });
+  for (const i of open) {
+    if (!i.athleteIds.includes(uuid)) continue;
+    i.athleteIds = i.athleteIds.filter((x) => x !== uuid);
+    i.updatedAt = new Date();
+    if (!i.athleteIds.length) {
+      i.status = "revoked";
+      i.revokedAt = new Date();
+      await em.nativeDelete(FamilyInviteInboxRow, { inviteId: i.id });
+    }
+  }
+}
+
+// --- public preview -------------------------------------------------------------------------------
+
+function tenantOfToken(token: string): string {
+  const [tenantPart, secret] = token.split(".");
+  if (!tenantPart || !secret) throw APIError.notFound("invite not found");
+  try {
+    fromPublicId("tenant", tenantPart);
+  } catch {
+    throw APIError.notFound("invite not found");
+  }
+  return tenantPart;
+}
+
+/**
+ * `GET /people/invites/preview/:token` — what the join page shows before sign-in: the academy
+ * and the masked address. Public by design (the invitee has no account yet); rate-limited per
+ * network; never a child's data. Unknown, expired, revoked or used → not_found.
+ */
+export const previewFamilyInvite = api(
+  { expose: true, auth: false, method: "GET", path: "/people/invites/preview/:token" },
+  async ({ token }: { token: string }): Promise<InvitePreviewWire> =>
+    guard(async () => {
+      const tenantId = tenantOfToken(token);
+      await limitPublic(tenantId, "invite");
+      const academy = await academyOf(tenantId);
+      if (!academy) throw APIError.notFound("invite not found");
+      const inv = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+        em.findOne(FamilyInviteRow, { tokenHash: hash(token) }),
+      );
+      if (!inv || effectiveStatus(inv) !== "sent") throw APIError.notFound("invite not found");
+      return {
+        inviteId: inv.id,
+        academyName: academy.name,
+        academyLogoUrl: academy.logoUrl,
+        maskedEmail: maskEmail(inv.guardianEmail),
+        kind: inv.kind,
+        expiresAt: inv.expiresAt.toISOString(),
+      };
+    }),
+);
+
+// --- the invitee --------------------------------------------------------------------------------------
+
+async function routeOf(inviteId: string, userId: string): Promise<string> {
+  try {
+    fromPublicId("familyInvite", inviteId);
+  } catch {
+    throw APIError.notFound("invite not found");
+  }
+  const orm = await getOrm();
+  const r = await orm.em.fork().findOne(FamilyInviteInboxRow, { inviteId: inviteId as never });
+  if (!r || r.userId !== userId) throw APIError.notFound("invite not found");
+  return r.tenantId as string;
+}
+
+/** `GET /people/invites/mine` — the signed-in account's open invites, across academies. */
+export const myFamilyInvites = api(
+  { expose: true, auth: true, method: "GET", path: "/people/invites/mine" },
+  async (): Promise<{ invites: MyInviteWire[] }> =>
+    guard(async () => {
+      const a = caller();
+      const orm = await getOrm();
+      const routes = await orm.em
+        .fork()
+        .find(FamilyInviteInboxRow, { userId: a.userID as never }, { limit: 50 });
+      const out: MyInviteWire[] = [];
+      for (const tenantId of new Set(routes.map((r) => r.tenantId as string))) {
+        const academy = await academyOf(tenantId);
+        if (!academy) continue;
+        const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
+          em.find(FamilyInviteRow, {
+            guardianUserId: a.userID as never,
+            status: "sent",
+            expiresAt: { $gt: new Date() },
+          }),
+        );
+        for (const i of rows)
+          out.push({
+            inviteId: i.id,
+            tenantId,
+            academyName: academy.name,
+            academyLogoUrl: academy.logoUrl,
+            maskedEmail: maskEmail(i.guardianEmail),
+            kind: i.kind,
+            expiresAt: i.expiresAt.toISOString(),
+            childCount: i.athleteIds.length,
+          });
+      }
+      return { invites: out };
+    }),
+);
+
+interface AcceptRequest extends Idem {
+  id: string;
+  /** Optional proof: one of the children's dates of birth (YYYY-MM-DD). */
+  dateOfBirth?: string;
+}
+
+/**
+ * `PUT /people/invites/:id/accept` — the invitee claims. Only the account the invite was made
+ * for (the address's account, signed in through the emailed code / link) — anyone else is
+ * not_found. Every pending link of theirs in the academy (siblings too) is claimed: `active`
+ * when the address is verified, else `pending_confirmation` until it is. Idempotent.
+ */
+export const acceptFamilyInvite = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/invites/:id/accept" },
+  async (req: AcceptRequest): Promise<InviteAcceptedWire> =>
+    guard(async () => {
+      const a = caller();
+      const tenantId = await routeOf(req.id, a.userID);
+      if (req.dateOfBirth && !isIsoDate(req.dateOfBirth))
+        throw APIError.invalidArgument("dateOfBirth must be YYYY-MM-DD");
+      return idempotent(
+        idempotencyStore,
+        { tenant: tenantId, op: `acceptFamilyInvite:${a.userID}`, key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const bound: AuthData & { tenantID: string } = { ...a, tenantID: tenantId };
+          const now = new Date();
+          const { inv, fresh, scopePath } = await withTenant(orm, bound, async (em) => {
+            const inv = await em.findOne(FamilyInviteRow, { id: req.id as never });
+            if (!inv || inv.guardianUserId !== a.userID)
+              throw APIError.notFound("invite not found");
+            const athletes = await em.find(
+              AthleteRow,
+              { id: { $in: inv.athleteIds.map((u) => toPublicId("athlete", u)) as never[] } },
+              { filters: { scope: false } },
+            );
+            const scopePath = athletes[0]?.scopePath ?? "";
+            if (inv.status === "accepted") return { inv, fresh: false, scopePath };
+            if (effectiveStatus(inv, now) !== "sent") {
+              if (inv.status === "sent") {
+                inv.status = "expired";
+                inv.updatedAt = now;
+                await em.flush();
+              }
+              throw APIError.notFound("invite not found");
+            }
+            const needsDob = inv.kind === "athlete_self";
+            if (needsDob && !req.dateOfBirth)
+              throw APIError.invalidArgument("Enter your date of birth to confirm it's you");
+            if (req.dateOfBirth && !athletes.some((x) => x.dateOfBirth === req.dateOfBirth))
+              throw APIError.invalidArgument("That date of birth doesn't match our records");
+            // Every pending claim of this address here — siblings invited separately too.
+            await em.nativeUpdate(
+              GuardianLinkRow,
+              { userId: a.userID as never, status: "pending_claim" },
+              { status: "pending_confirmation", updatedAt: now },
+            );
+            const open = await em.find(FamilyInviteRow, {
+              guardianUserId: a.userID as never,
+              status: "sent",
+            });
+            for (const o of open) {
+              o.status = "accepted";
+              o.acceptedAt = now;
+              o.updatedAt = now;
+            }
+            await em.flush();
+            return { inv, fresh: true, scopePath };
+          });
+          if (fresh) {
+            const activated = await confirmLinks(tenantId, a.userID);
+            await alertCoGuardians(tenantId, a.userID, activated);
+            await recordAudit(bound, tenantId, {
+              action: "family_invite.accepted",
+              scopePath,
+              target: { type: "family_invite", id: inv.id, label: null },
+              changes: [{ field: "children", after: inv.athleteIds.length, class: "internal" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+          }
+          const links = await withTenant(orm, bound, (em) =>
+            em.find(GuardianLinkRow, {
+              userId: a.userID as never,
+              athleteId: { $in: inv.athleteIds.map((u) => toPublicId("athlete", u)) as never[] },
+            }),
+          );
+          return {
+            inviteId: inv.id,
+            tenantId,
+            athleteIds: inv.athleteIds.map((u) => toPublicId("athlete", u) as string),
+            status:
+              links.length && links.every((l) => l.status === "active")
+                ? "active"
+                : "pending_confirmation",
+          };
+        },
+      );
+    }),
+);
+
+/**
+ * Make the user's confirmable links effective (afterGuardianLinked: membership, events, the
+ * pending → active flip when the address is verified). Returns the athletes that are now active.
+ */
+async function confirmLinks(tenantId: string, userId: string): Promise<string[]> {
+  const orm = await getOrm();
+  const links = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.find(GuardianLinkRow, { userId: userId as never, status: "pending_confirmation" }),
+  );
+  const out: string[] = [];
+  for (const l of links)
+    if (await afterGuardianLinked(tenantId, l.athleteId as string, userId, "linked"))
+      out.push(l.athleteId as string);
+  return out;
+}
+
+/** "New guardian": the child's other active guardians hear the newcomer's name (and nothing else). */
+async function alertCoGuardians(tenantId: string, userId: string, athleteIds: string[]) {
+  if (!athleteIds.length) return;
+  const orm = await getOrm();
+  const { me, others, kids } = await withTenant(orm, { tenantID: tenantId }, async (em) => ({
+    me: await em.findOne(GuardianRow, { userId: userId as never }),
+    others: await em.find(GuardianLinkRow, {
+      athleteId: { $in: athleteIds as never[] },
+      status: "active",
+      userId: { $ne: userId as never },
+    }),
+    kids: await em.find(
+      AthleteRow,
+      { id: { $in: athleteIds as never[] } },
+      { filters: { scope: false } },
+    ),
+  }));
+  if (!me || !others.length) return;
+  const name = `${me.firstName} ${me.lastName}`.trim();
+  const child = new Map(kids.map((k) => [k.id as string, k.firstName]));
+  const locales = await localesOf([...new Set(others.map((o) => o.userId as string))]);
+  await notify(
+    tenantId,
+    others.map((o) => {
+      const n = NOTICE[locales.get(o.userId as string) ?? "en"].newGuardian(
+        name,
+        child.get(o.athleteId as string) ?? "",
+      );
+      return {
+        recipientUserId: o.userId as string,
+        kind: "guardian_added",
+        dedupeKey: `guardian-added:${o.athleteId}:${userId}:${o.userId}`,
+        athleteId: o.athleteId as string,
+        ...n,
+        data: { athleteId: o.athleteId as string },
+      };
+    }),
+  );
+}
+
+/**
+ * `PUT /people/invites/:id/decline` — "This isn't me". The invite is revoked, the pending links
+ * made for this address are removed (the child is no longer tied to a stranger's account) and
+ * the staff member who sent it is told. Idempotent.
+ */
+export const declineFamilyInvite = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/invites/:id/decline" },
+  async (req: Idem & { id: string }): Promise<{ declined: boolean }> =>
+    guard(async () => {
+      const a = caller();
+      const tenantId = await routeOf(req.id, a.userID);
+      return idempotent(
+        idempotencyStore,
+        { tenant: tenantId, op: `declineFamilyInvite:${a.userID}`, key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const bound: AuthData & { tenantID: string } = { ...a, tenantID: tenantId };
+          const now = new Date();
+          const r = await withTenant(orm, bound, async (em) => {
+            const inv = await em.findOne(FamilyInviteRow, { id: req.id as never });
+            if (!inv || inv.guardianUserId !== a.userID)
+              throw APIError.notFound("invite not found");
+            if (inv.status === "accepted" || inv.status === "revoked")
+              throw APIError.notFound("invite not found");
+            inv.status = "revoked";
+            inv.revokedAt = now;
+            inv.updatedAt = now;
+            const athleteIds = inv.athleteIds.map((u) => toPublicId("athlete", u) as string);
+            let scopePath = "";
+            for (const athleteId of athleteIds) {
+              const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
+              const mine = links.find((l) => l.userId === a.userID && l.status === "pending_claim");
+              if (!mine) continue;
+              em.remove(mine);
+              renumber(links.filter((l) => l !== mine));
+              const x = await em.findOne(
+                AthleteRow,
+                { id: athleteId as never },
+                { filters: { scope: false } },
+              );
+              scopePath ||= x?.scopePath ?? "";
+            }
+            await em.nativeDelete(FamilyInviteInboxRow, { inviteId: inv.id });
+            await em.flush();
+            // No child left here: the contact record held an address that isn't theirs.
+            if ((await em.count(GuardianLinkRow, { userId: a.userID as never })) === 0)
+              await em.nativeDelete(GuardianRow, { userId: a.userID as never });
+            return { inv, scopePath };
+          });
+          await recordAudit(bound, tenantId, {
+            action: "family_invite.declined",
+            scopePath: r.scopePath,
+            target: { type: "family_invite", id: r.inv.id, label: null },
+            changes: [{ field: "children", after: r.inv.athleteIds.length, class: "internal" }],
+            reason: "This isn't me",
+            idempotencyKey: req.idempotencyKey,
+          });
+          const staff = r.inv.createdBy as string | null;
+          if (staff) {
+            const locale = (await localesOf([staff])).get(staff) ?? "en";
+            await notify(tenantId, [
+              {
+                recipientUserId: staff,
+                kind: "family_invite_declined",
+                dedupeKey: `family-invite-declined:${r.inv.id}`,
+                ...NOTICE[locale].declined(),
+                data: { inviteId: r.inv.id },
+              },
+            ]);
+          }
+          return { declined: true };
+        },
+      );
+    }),
+);
+
+// --- staff ------------------------------------------------------------------------------------------
+
+/** The invite, when the caller manages guardians of every child on it (else not_found / denied). */
+async function managedInvite(em: EntityManager, a: Caller, id: string) {
+  try {
+    fromPublicId("familyInvite", id);
+  } catch {
+    throw APIError.notFound("invite not found");
+  }
+  const inv = await em.findOne(FamilyInviteRow, { id: id as never });
+  if (!inv) throw APIError.notFound("invite not found");
+  const v = await loadViewer(em, a);
+  const athletes: Athlete[] = [];
+  for (const u of inv.athleteIds) {
+    const { athlete } = await visibleAthlete(em, v, toPublicId("athlete", u));
+    if (!can(a, "guardians.manage", athlete.scopePath))
+      throw APIError.permissionDenied("your role can't manage guardians");
+    athletes.push(athlete);
+  }
+  return { inv, athletes, scopePath: athletes[0]?.scopePath ?? "" };
+}
+
+/** `GET /people/athletes/:athleteId/invites` — the onboarding chip: each guardian's claim state. */
+export const athleteInvites = api(
+  { expose: true, auth: true, method: "GET", path: "/people/athletes/:athleteId/invites" },
+  async ({ athleteId }: { athleteId: string }): Promise<{ guardians: GuardianInviteStateWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const v = await loadViewer(em, a);
+        const { athlete } = await visibleAthlete(em, v, athleteId);
+        if (!can(a, "guardians.manage", athlete.scopePath))
+          throw APIError.permissionDenied("your role can't manage guardians");
+        const links = await em.find(
+          GuardianLinkRow,
+          { athleteId: athlete.id as never },
+          { orderBy: { order: "asc" } },
+        );
+        const uuid = fromPublicId("athlete", athlete.id);
+        const invites = links.length
+          ? await em.find(
+              FamilyInviteRow,
+              { guardianUserId: { $in: links.map((l) => l.userId) as never[] } },
+              { orderBy: { createdAt: "desc" } },
+            )
+          : [];
+        const mine = invites.filter((i) => i.athleteIds.includes(uuid));
+        const wires = await wiresOf(em, mine);
+        const guardians = await em.find(GuardianRow, {
+          userId: { $in: links.map((l) => l.userId) as never[] },
+        });
+        return {
+          guardians: links.map((l) => {
+            const g = guardians.find((x) => x.userId === l.userId);
+            return {
+              userId: l.userId as string,
+              name: g ? `${g.firstName} ${g.lastName}`.trim() : "",
+              linkStatus: l.status,
+              invite: wires.find((w) => w.guardianUserId === l.userId) ?? null,
+            };
+          }),
+        };
+      });
+    }),
+);
+
+/**
+ * `GET /people/invites/to-chase` — "Families to chase": invites still open after two days, or
+ * expired unclaimed, for children the caller manages guardians of. Oldest first.
+ */
+export const familiesToChase = api(
+  { expose: true, auth: true, method: "GET", path: "/people/invites/to-chase" },
+  async (): Promise<{ invites: FamilyInviteWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const cutoff = new Date(Date.now() - CHASE_AFTER_MS);
+        const rows = await em.find(
+          FamilyInviteRow,
+          { status: { $in: ["sent", "expired"] }, createdAt: { $lt: cutoff } },
+          { orderBy: { createdAt: "asc" }, limit: 500 },
+        );
+        const athletes = await em.find(
+          AthleteRow,
+          {
+            id: {
+              $in: [...new Set(rows.flatMap((r) => r.athleteIds))].map((u) =>
+                toPublicId("athlete", u),
+              ) as never[],
+            },
+          },
+          { filters: { scope: false } },
+        );
+        const scope = new Map(athletes.map((x) => [fromPublicId("athlete", x.id), x.scopePath]));
+        const mine = rows.filter(
+          (r) =>
+            r.athleteIds.length > 0 &&
+            r.athleteIds.every((u) => {
+              const p = scope.get(u);
+              return p !== undefined && can(a, "guardians.manage", p);
+            }),
+        );
+        return { invites: (await wiresOf(em, mine)).slice(0, 200) };
+      });
+    }),
+);
+
+/** `PUT /people/invites/:id/resend` — a new link (the old one stops working), 7 more days. */
+export const resendFamilyInvite = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/invites/:id/resend" },
+  async (req: Idem & { id: string }): Promise<FamilyInviteWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "resendFamilyInvite", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const now = new Date();
+          const token = newToken(a.tenantID);
+          const { inv, scopePath } = await withTenant(orm, a, async (em) => {
+            const { inv, scopePath } = await managedInvite(em, a, req.id);
+            if (inv.status === "accepted" || inv.status === "revoked")
+              throw APIError.failedPrecondition("This invite was already answered");
+            const today = isoDay(now);
+            const count = inv.resendDay === today ? inv.resendCount : 0;
+            if (count >= MAX_RESENDS_PER_DAY)
+              throw APIError.resourceExhausted(
+                "This invite was resent 5 times today. Try again tomorrow.",
+              );
+            inv.tokenHash = hash(token);
+            inv.expiresAt = new Date(now.getTime() + TTL_DAYS * DAY);
+            inv.status = "sent";
+            inv.channel = "email";
+            inv.resendCount = count + 1;
+            inv.resendDay = today;
+            inv.updatedAt = now;
+            const has = await em.count(FamilyInviteInboxRow, { inviteId: inv.id as never });
+            if (!has)
+              em.create(FamilyInviteInboxRow, {
+                inviteId: inv.id,
+                tenantId: a.tenantID as never,
+                userId: inv.guardianUserId,
+              });
+            await em.flush();
+            return { inv, scopePath };
+          });
+          await deliver(a.tenantID, inv, token);
+          await recordAudit(a, a.tenantID, {
+            action: "family_invite.sent",
+            scopePath,
+            target: { type: "family_invite", id: inv.id, label: null },
+            changes: [{ field: "resend", after: inv.resendCount, class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return withTenant(orm, a, async (em) => (await wiresOf(em, [inv]))[0]!);
+        },
+      );
+    }),
+);
+
+/** `PUT /people/invites/:id/revoke` — the link can't be used; the guardian stays unclaimed. */
+export const revokeFamilyInvite = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/invites/:id/revoke" },
+  async (req: Idem & { id: string }): Promise<FamilyInviteWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "revokeFamilyInvite", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const { inv, scopePath } = await withTenant(orm, a, async (em) => {
+            const r = await managedInvite(em, a, req.id);
+            if (r.inv.status === "accepted")
+              throw APIError.failedPrecondition("This invite was already accepted");
+            if (r.inv.status !== "revoked") {
+              r.inv.status = "revoked";
+              r.inv.revokedAt = new Date();
+              r.inv.updatedAt = new Date();
+              await em.nativeDelete(FamilyInviteInboxRow, { inviteId: r.inv.id });
+              await em.flush();
+            }
+            return r;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "family_invite.revoked",
+            scopePath,
+            target: { type: "family_invite", id: inv.id, label: null },
+            idempotencyKey: req.idempotencyKey,
+          });
+          return withTenant(orm, a, async (em) => (await wiresOf(em, [inv]))[0]!);
+        },
+      );
+    }),
+);
+
+interface ChangeEmailRequest extends Idem {
+  id: string;
+  email: string;
+  /** The guardian's name for the new address (defaults to the current contact's name). */
+  firstName?: string;
+  lastName?: string;
+}
+
+/**
+ * `PATCH /people/invites/:id/email` — the address was wrong: the unclaimed links move to the
+ * new address's account, the old invite is revoked and a new one goes out. Audited (both
+ * addresses, as PII).
+ */
+export const changeFamilyInviteEmail = api(
+  { expose: true, auth: true, method: "PATCH", path: "/people/invites/:id/email" },
+  async (req: ChangeEmailRequest): Promise<FamilyInviteWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const email = req.email?.trim().toLowerCase() ?? "";
+      if (!isEmail(email)) throw APIError.invalidArgument("Enter a valid email");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "changeFamilyInviteEmail", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const before = await withTenant(orm, a, async (em) => {
+            const r = await managedInvite(em, a, req.id);
+            if (r.inv.status === "accepted")
+              throw APIError.failedPrecondition("This invite was already accepted");
+            const g = await em.findOne(GuardianRow, { userId: r.inv.guardianUserId });
+            return { ...r, guardian: g };
+          });
+          if (before.inv.guardianEmail === email)
+            throw APIError.invalidArgument("That's the address the invite already went to");
+          const firstName = req.firstName?.trim() || before.guardian?.firstName || "";
+          const lastName = req.lastName?.trim() || before.guardian?.lastName || "";
+          if (!firstName || !lastName)
+            throw APIError.invalidArgument("A new guardian needs a first and last name");
+          const next = await resolveGuardian(a.tenantID, { firstName, lastName, email });
+          const oldUser = before.inv.guardianUserId as string;
+          const now = new Date();
+          await withTenant(orm, a, async (em) => {
+            const inv = (await em.findOne(FamilyInviteRow, { id: before.inv.id as never }))!;
+            await saveGuardian(em, a.tenantID, next);
+            const status = await newLinkStatus(em, next.userId, "staff");
+            for (const x of before.athletes) {
+              const links = await em.find(GuardianLinkRow, { athleteId: x.id as never });
+              const old = links.find((l) => l.userId === oldUser && l.status === "pending_claim");
+              if (!old) continue;
+              if (!links.some((l) => l.userId === next.userId))
+                links.push(
+                  em.create(GuardianLinkRow, {
+                    tenantId: a.tenantID as never,
+                    athleteId: x.id as never,
+                    userId: next.userId as never,
+                    relationship: old.relationship,
+                    isPrimary: old.isPrimary,
+                    order: old.order,
+                    consents: { ...old.consents },
+                    consentLog: { ...old.consentLog },
+                    custodyNote: old.custodyNote ?? null,
+                    canPickUp: old.canPickUp,
+                    communication: { ...old.communication },
+                    status,
+                    createdAt: now,
+                    updatedAt: now,
+                  }),
+                );
+              em.remove(old);
+              renumber(links.filter((l) => l !== old));
+            }
+            inv.status = "revoked";
+            inv.revokedAt = now;
+            inv.updatedAt = now;
+            await em.nativeDelete(FamilyInviteInboxRow, { inviteId: inv.id });
+            await em.flush();
+            if ((await em.count(GuardianLinkRow, { userId: oldUser as never })) === 0)
+              await em.nativeDelete(GuardianRow, { userId: oldUser as never });
+          });
+          for (const x of before.athletes) {
+            await inviteGuardians(a.tenantID, x.id, { userId: a.userID, name: a.displayName }, a);
+            await afterGuardianLinked(a.tenantID, x.id, next.userId, "linked");
+          }
+          await recordAudit(a, a.tenantID, {
+            action: "family_invite.email_changed",
+            scopePath: before.scopePath,
+            target: { type: "family_invite", id: before.inv.id, label: null },
+            changes: [
+              { field: "email", before: before.inv.guardianEmail, after: email, class: "pii" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return withTenant(orm, a, async (em) => {
+            const fresh = await em.findOne(
+              FamilyInviteRow,
+              { guardianUserId: next.userId as never },
+              { orderBy: { createdAt: "desc" } },
+            );
+            return (await wiresOf(em, [fresh ?? before.inv]))[0]!;
+          });
+        },
+      );
+    }),
+);
+
+/**
+ * `PUT /people/invites/:id/paper` — paper-form mode: the guardian confirmed in person at the
+ * desk (ID seen, form signed). The links become active and the invite is closed; the reason is
+ * required and audited. Access still needs the guardian's address verified at first sign-in.
+ */
+export const confirmFamilyInviteOnPaper = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/invites/:id/paper" },
+  async (req: Idem & { id: string; reason: string }): Promise<FamilyInviteWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const reason = req.reason?.trim() ?? "";
+      if (reason.length < 3) throw APIError.invalidArgument("Say how the guardian confirmed");
+      if (reason.length > 300)
+        throw APIError.invalidArgument("Keep the reason under 300 characters");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "confirmFamilyInviteOnPaper", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const now = new Date();
+          const { inv, athletes, scopePath } = await withTenant(orm, a, async (em) => {
+            const r = await managedInvite(em, a, req.id);
+            if (r.inv.status === "accepted" || r.inv.status === "revoked")
+              throw APIError.failedPrecondition("This invite was already answered");
+            for (const x of r.athletes)
+              await em.nativeUpdate(
+                GuardianLinkRow,
+                { athleteId: x.id as never, userId: r.inv.guardianUserId, status: "pending_claim" },
+                { status: "active", updatedAt: now },
+              );
+            r.inv.status = "accepted";
+            r.inv.channel = "paper";
+            r.inv.paperReason = reason;
+            r.inv.acceptedAt = now;
+            r.inv.updatedAt = now;
+            await em.nativeDelete(FamilyInviteInboxRow, { inviteId: r.inv.id });
+            await em.flush();
+            return r;
+          });
+          for (const x of athletes)
+            await afterGuardianLinked(a.tenantID, x.id, inv.guardianUserId as string, "linked");
+          await recordAudit(a, a.tenantID, {
+            action: "family_invite.paper_confirmed",
+            scopePath,
+            target: { type: "family_invite", id: inv.id, label: null },
+            reason,
+            idempotencyKey: req.idempotencyKey,
+          });
+          return withTenant(orm, a, async (em) => (await wiresOf(em, [inv]))[0]!);
+        },
+      );
+    }),
+);
+
+interface LinkStatusRequest extends Idem {
+  athleteId: string;
+  userId: string;
+  reason?: string;
+}
+
+async function setLinkStatus(
+  req: LinkStatusRequest,
+  to: "suspended" | "active",
+): Promise<{ linkStatus: string }> {
+  const a = tenantCaller();
+  fromPublicId("user", req.userId);
+  const from = to === "suspended" ? "active" : "suspended";
+  return idempotent(
+    idempotencyStore,
+    { tenant: a.tenantID, op: `guardianLink:${to}`, key: req.idempotencyKey },
+    async () => {
+      const orm = await getOrm();
+      const athlete = await withTenant(orm, a, async (em) => {
+        const v = await loadViewer(em, a);
+        const { athlete } = await visibleAthlete(em, v, req.athleteId);
+        if (!can(a, "guardians.manage", athlete.scopePath))
+          throw APIError.permissionDenied("your role can't manage guardians");
+        const link = await em.findOne(GuardianLinkRow, {
+          athleteId: athlete.id as never,
+          userId: req.userId as never,
+        });
+        if (!link) throw APIError.notFound("guardian not linked to this athlete");
+        if (link.status === to) return athlete;
+        if (link.status !== from)
+          throw APIError.failedPrecondition(
+            to === "suspended"
+              ? "Only an active guardian can be suspended"
+              : "Only a suspended guardian can be reactivated",
+          );
+        link.status = to;
+        link.updatedAt = new Date();
+        await em.flush();
+        return athlete;
+      });
+      await afterGuardianLinked(
+        a.tenantID,
+        athlete.id,
+        req.userId,
+        to === "active" ? "linked" : "unlinked",
+      );
+      await recordAudit(a, a.tenantID, {
+        action: to === "active" ? "guardian_link.reactivated" : "guardian_link.suspended",
+        scopePath: athlete.scopePath,
+        target: {
+          type: "guardian_link",
+          id: `${athlete.id}:${req.userId}`,
+          label: null,
+          athleteId: athlete.id,
+        },
+        changes: [{ field: "status", before: from, after: to, class: "public" }],
+        reason: req.reason?.trim() || null,
+        idempotencyKey: req.idempotencyKey,
+      });
+      return { linkStatus: to };
+    },
+  );
+}
+
+/** `PUT …/guardians/:userId/suspend` — the guardian loses access to this child until reactivated. */
+export const suspendGuardianLink = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/athletes/:athleteId/guardians/:userId/suspend",
+  },
+  async (req: LinkStatusRequest): Promise<{ linkStatus: string }> =>
+    guard(() => setLinkStatus(req, "suspended")),
+);
+
+/** `PUT …/guardians/:userId/reactivate` — a suspended guardian's access comes back. */
+export const reactivateGuardianLink = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/athletes/:athleteId/guardians/:userId/reactivate",
+  },
+  async (req: LinkStatusRequest): Promise<{ linkStatus: string }> =>
+    guard(() => setLinkStatus(req, "active")),
+);

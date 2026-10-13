@@ -16,6 +16,8 @@ export const ID_PREFIX = {
   staff: "stf",
   /** A staff invite (iam): email → accept → role grant. */
   staffInvite: "sti",
+  /** A family invite (people, spec 052): address → claim the children → active guardian links. */
+  familyInvite: "fin",
   event: "evt",
   membership: "mem",
   plan: "pln",

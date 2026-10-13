@@ -43,6 +43,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
   actorOf,
+  activeGuardiansOf,
   afterGuardianLinked,
   branchScopeOf,
   createEnrollment,
@@ -72,6 +73,7 @@ import {
   type TeamRef,
 } from "./entities";
 import { markSweepDue } from "./crm/shared";
+import { inviteGuardians } from "./invites";
 import { assertAthleteRoom } from "./plan-limits";
 import { getOrm } from "./orm";
 import {
@@ -453,7 +455,8 @@ export interface PlaceChildInput {
     gender: string;
     medicalNotes?: string | null;
   };
-  guardians: { resolved: ResolvedGuardian; draft: GuardianDraftWire }[];
+  /** `via: "family"` when the guardian asked for the place themselves (spec 052). */
+  guardians: { resolved: ResolvedGuardian; draft: GuardianDraftWire; via?: "staff" | "family" }[];
   documents: DocumentDraftWire[];
   team: TeamRef | null;
   enrollment: { squadRole?: string; jerseyNumber?: number | null; ageOverride?: boolean } | null;
@@ -518,6 +521,7 @@ export async function placeChild(
         custodyNote: g.draft.custodyNote?.trim() || null,
         canPickUp: g.draft.canPickUp,
         communication: g.draft.communication as never,
+        via: g.via,
       },
       by,
     );
@@ -654,6 +658,15 @@ export async function afterCreate(
   },
 ): Promise<void> {
   const tenantId = a?.tenantID ?? o.tenantId!;
+  // Links first: a confirmable link turns active here, so the event carries only guardians
+  // with access (spec 052). Staff-typed addresses get their claim invite.
+  for (const g of guardians) await afterGuardianLinked(tenantId, athlete.id, g.userId, "linked");
+  await inviteGuardians(
+    tenantId,
+    athlete.id,
+    { userId: a?.userID ?? null, name: a?.displayName ?? "" },
+    a,
+  );
   await publishRegistered({
     tenantId,
     scopeId: athlete.scopeId,
@@ -664,7 +677,7 @@ export async function afterCreate(
       lastName: athlete.lastName,
       dateOfBirth: athlete.dateOfBirth,
     },
-    guardians: guardians.map((g, i) => ({ userId: g.userId, isPrimary: i === 0 })),
+    guardians: await activeGuardiansOf(tenantId, athlete.id),
     enrollment: enrollment
       ? {
           enrollmentId: enrollment.id,
@@ -680,7 +693,6 @@ export async function afterCreate(
     actorUserId: a?.userID ?? null,
   });
   if (enrollment) await publishEnrollment(tenantId, enrollment, "started");
-  for (const g of guardians) await afterGuardianLinked(tenantId, athlete.id, g.userId, "linked");
   await publishAthleteUpdated(tenantId, athlete.id);
   await announce(
     recordChanged.publish(

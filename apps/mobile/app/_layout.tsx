@@ -6,7 +6,10 @@ import { useFonts } from "expo-font";
 import { Stack, usePathname, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { HeroUINativeProvider, useThemeColor, type HeroUINativeConfig } from "heroui-native";
+import { useThemeColor } from "heroui-native";
+import { PortalHost } from "heroui-native/portal";
+import { HeroUINativeProviderRaw, type HeroUINativeConfigRaw } from "heroui-native/provider-raw";
+import { ToastProvider } from "heroui-native/toast";
 import { useEffect, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -50,10 +53,9 @@ applyStoredAppearance();
 // React Native fixes LTR/RTL at launch: align it with the stored language before rendering.
 applyStoredDirection();
 
-const heroConfig: HeroUINativeConfig = {
+const heroConfig: HeroUINativeConfigRaw = {
   textProps: { maxFontSizeMultiplier: 1.4 },
   devInfo: { stylingPrinciples: false },
-  toast: { defaultProps: { placement: "top", isSwipeable: true }, maxVisibleToasts: 2 },
 };
 
 function RootStack() {
@@ -635,6 +637,8 @@ function RootStack() {
       <SupportFrame>
         <NavigationDirection>{stack}</NavigationDirection>
       </SupportFrame>
+      {/* HeroUI sheets / dialogs render here: inside every app provider, under the lock cover. */}
+      <PortalHost />
     </BiometricLock>
   );
 }
@@ -656,9 +660,11 @@ export default withErrorReporting(RootLayout);
 function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      {/* Above HeroUI: sheets portal to its host, so their content needs the i18n context there. */}
       <AppI18n>
-        <HeroUINativeProvider config={heroConfig}>
+        {/* Raw provider: no built-in PortalHost / toasts. Sheets, dialogs and toasts read
+            session, tenant, query and assistant context, so both mount inside every app
+            provider (ToastProvider below, PortalHost in RootStack). */}
+        <HeroUINativeProviderRaw config={heroConfig}>
           <QueryClientProvider client={queryClient}>
             <ApiProvider client={api}>
               <ConfigEnvironment env={APP_ENV}>
@@ -671,7 +677,12 @@ function RootLayout() {
                           <SessionThemeRuntime>
                             {/* Academorix AI (coming soon): one assistant sheet for the whole app. */}
                             <AssistantProvider>
-                              <RootStack />
+                              <ToastProvider
+                                defaultProps={{ placement: "top", isSwipeable: true }}
+                                maxVisibleToasts={2}
+                              >
+                                <RootStack />
+                              </ToastProvider>
                             </AssistantProvider>
                           </SessionThemeRuntime>
                         </AppAnalytics>
@@ -682,7 +693,7 @@ function RootLayout() {
               </ConfigEnvironment>
             </ApiProvider>
           </QueryClientProvider>
-        </HeroUINativeProvider>
+        </HeroUINativeProviderRaw>
       </AppI18n>
     </GestureHandlerRootView>
   );

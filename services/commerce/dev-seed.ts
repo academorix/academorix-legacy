@@ -1,7 +1,7 @@
 import { withTenant } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
 import { openDevSeedAllowed } from "../lib/seed/policy";
@@ -226,12 +226,12 @@ async function seedCommerceFor(tenantIds: readonly string[]): Promise<SeedCommer
       if (await seedTenant(t, errors)) tenants++;
       else skipped++;
     } catch (e) {
-      log.error("seed-commerce failed for a tenant", {
+      error("seed-commerce failed for a tenant", {
         tenant: t,
         error: e instanceof Error ? e.message : "unknown",
       });
     }
-  for (const e of errors) log.warn("seed-commerce step failed", { error: e });
+  for (const e of errors) warn("seed-commerce step failed", { error: e });
   return { tenants, skipped, errors };
 }
 

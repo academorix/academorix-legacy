@@ -1,7 +1,7 @@
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { competition } from "~encore/clients";
 
 import { fixtureChanged, type FixtureChangedV1 } from "../competition/events";
@@ -266,7 +266,7 @@ export async function applyRosterMember(
 export async function onEnrollmentChanged(msg: EnrollmentChangedV1): Promise<void> {
   if (msg.version !== 1) return;
   if (msg.kind === "started" && !msg.athlete) {
-    log.warn("enrollment-changed without athlete names; roster waits for a newer message", {
+    warn("enrollment-changed without athlete names; roster waits for a newer message", {
       enrollment: msg.enrollmentId,
     });
     return;

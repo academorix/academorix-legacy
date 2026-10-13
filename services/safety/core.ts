@@ -14,7 +14,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
 import { notifications, scheduling } from "~encore/clients";
 
@@ -380,7 +380,7 @@ export async function notify(intents: readonly NotificationIntent[]): Promise<vo
       })),
     });
   } catch (e) {
-    log.warn("safety: notification hand-off failed", {
+    warn("safety: notification hand-off failed", {
       error: e instanceof Error ? e.message : String(e),
     });
   }

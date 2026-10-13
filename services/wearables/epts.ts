@@ -9,7 +9,7 @@ import {
   type FootbarClient,
 } from "@academorix/footbar";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../lib/authz";
@@ -305,7 +305,7 @@ export async function runEptsJob(
         attempts,
         error: "Footbar couldn't provide this timeline",
       });
-      log.warn("epts request failed", {
+      warn("epts request failed", {
         eptsRequestId: r.id,
         status: e instanceof FootbarHttpError ? e.status : null,
       });

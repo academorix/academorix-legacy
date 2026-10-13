@@ -1,7 +1,7 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { attendanceSubmitted } from "../attendance/events";
 import { authAs } from "../lib/synthetic-auth";
@@ -59,7 +59,7 @@ export async function providerVendor(
 export async function onWearableCost(msg: WearableCostIncurredV1): Promise<void> {
   if (msg.version !== 1) return;
   if (!Number.isSafeInteger(msg.amountMinor) || msg.amountMinor <= 0) {
-    log.warn("wearable-cost-incurred without a positive amount; nothing posted", {
+    warn("wearable-cost-incurred without a positive amount; nothing posted", {
       id: msg.eptsRequestId,
     });
     return;

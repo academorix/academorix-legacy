@@ -12,7 +12,7 @@ import {
 } from "@academorix/api";
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { envConfig } from "../lib/env-config";
 import { getOrm } from "./orm";
@@ -76,7 +76,7 @@ export async function effectiveFlags(
     ]);
     return { source: "store", values: layerFlags(FLAG_CATALOGUE, env, { global, tenant, user }) };
   } catch (e) {
-    log.warn("config: flag store unreachable, serving catalogue defaults", {
+    warn("config: flag store unreachable, serving catalogue defaults", {
       error: e instanceof Error ? e.name : "unknown",
     });
     return { source: "defaults", values: layerFlags(FLAG_CATALOGUE, env) };

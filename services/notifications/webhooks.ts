@@ -3,7 +3,7 @@ import type { IncomingMessage } from "node:http";
 import { isSmsProvider, isStopKeyword, stopConfirmation } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error, warn, info } from "encore.dev/log";
 
 import { envConfig } from "../lib/env-config";
 import { sha256Hex } from "../lib/token-crypto";
@@ -135,7 +135,7 @@ export async function handleSmsWebhook(
         keyword: parsed.text.trim().toLowerCase().slice(0, 20),
         occurredAt: now.toISOString(),
       });
-    else log.info("opt-out keyword from an unknown number", { provider });
+    else info("opt-out keyword from an unknown number", { provider });
     if (adapter.repliesToKeyword(parsed.text)) return json(200, { ok: true });
     const locale = /[؀-ۿ]/.test(parsed.text) ? "ar" : "en";
     const text = stopConfirmation(locale, (await academyOf(tenantId)).name);
@@ -158,7 +158,7 @@ export async function handleSmsWebhook(
         creds,
       );
     } catch {
-      log.warn("opt-out confirmation not sent", { provider });
+      warn("opt-out confirmation not sent", { provider });
     }
     return json(200, { ok: true });
   });
@@ -209,7 +209,7 @@ export const smsWebhook = api.raw(
         rawBody: await readBody(req),
       });
     } catch (e) {
-      log.error("sms webhook failed", { error: e instanceof Error ? e.message : "unknown" });
+      error("sms webhook failed", { error: e instanceof Error ? e.message : "unknown" });
       result = json(500, { error: "temporarily unavailable" });
     }
     resp.statusCode = result.status;

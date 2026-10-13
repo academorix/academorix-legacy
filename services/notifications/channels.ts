@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
-import log from "encore.dev/log";
+import { error, info } from "encore.dev/log";
 
 import { isDemoWorldAddress } from "../lib/seed/demo-accounts";
 import { reviewSeedAllowed } from "../lib/seed/policy";
@@ -80,7 +80,7 @@ export async function sendEmail(input: {
   // addresses: never hand those to the real provider. Production holds only the App Store
   // review academy, whose people (other than its two sign-in accounts) are at review.example.com.
   if (reviewSeedAllowed(appMeta().environment) && isDemoWorldAddress(input.to)) {
-    log.info("email not sent: demo-world address", {
+    info("email not sent: demo-world address", {
       to: redact(input.to),
       subject: input.subject,
     });
@@ -134,10 +134,10 @@ export function missingKeyOutcome(
   to: string,
 ): SendOutcome {
   if (env.cloud === "local" || env.type === "test") {
-    log.info("email not sent: ResendApiKey is not set", { to, subject });
+    info("email not sent: ResendApiKey is not set", { to, subject });
     return { status: "skipped", error: "email provider not configured" };
   }
-  log.error("email not sent: ResendApiKey is not set in this environment", { to, subject });
+  error("email not sent: ResendApiKey is not set in this environment", { to, subject });
   return { status: "failed", error: "not configured: ResendApiKey is not set" };
 }
 
@@ -170,7 +170,7 @@ async function sendToMailpit(input: {
     });
     const body = (await r.json().catch(() => ({}))) as { ID?: string };
     if (!r.ok || !body.ID) return null;
-    log.info("email delivered to local Mailpit (no ResendApiKey)", { subject: input.subject });
+    info("email delivered to local Mailpit (no ResendApiKey)", { subject: input.subject });
     return { status: "sent", providerRef: `mailpit:${body.ID}` };
   } catch {
     return null;

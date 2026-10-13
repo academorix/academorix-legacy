@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { withTenant } from "@academorix/db";
 import { emailLocale, renderEmail } from "@academorix/emails";
-import log from "encore.dev/log";
+import { info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { identity } from "~encore/clients";
 
@@ -58,7 +58,7 @@ export async function onLeadMessage(m: LeadMessageRequestedV1): Promise<LeadMess
         else result.failed++;
       }
     });
-    log.info("lead message handled", { tenant: m.tenantId, purpose: m.purpose, ...result });
+    info("lead message handled", { tenant: m.tenantId, purpose: m.purpose, ...result });
     return result;
   }
   const sender = await identity
@@ -96,7 +96,7 @@ export async function onLeadMessage(m: LeadMessageRequestedV1): Promise<LeadMess
     else if (out.status === "skipped") result.skipped++;
     else result.failed++;
   }
-  log.info("lead message handled", { tenant: m.tenantId, purpose: m.purpose, ...result });
+  info("lead message handled", { tenant: m.tenantId, purpose: m.purpose, ...result });
   return result;
 }
 

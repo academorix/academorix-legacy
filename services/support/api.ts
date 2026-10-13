@@ -1,6 +1,6 @@
 import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
 import { caller, can } from "../lib/authz";
@@ -326,7 +326,7 @@ export const supportSession = api(
       const row = await withGlobal(await getOrm(), (em) =>
         em.findOne(OperatorRosterRow, { userId: a.userID as never }),
       );
-      if (!row) log.warn("support: operator flag without a roster row");
+      if (!row) warn("support: operator flag without a roster row");
       return {
         operator: !!row,
         // Criterion 5.3: whether this sign-in completed a second factor; the console shows the

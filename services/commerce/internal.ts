@@ -8,7 +8,7 @@ import {
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import log from "encore.dev/log";
+import { error } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../lib/authz";
@@ -232,7 +232,7 @@ async function forEachTenant(
     try {
       n += await fn(t);
     } catch (e) {
-      log.error(`${name} failed for a tenant`, {
+      error(`${name} failed for a tenant`, {
         tenant: t,
         error: e instanceof Error ? e.message : "unknown",
       });

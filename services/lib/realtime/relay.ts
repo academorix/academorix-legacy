@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import type { IntKeyspace, StructKeyspace } from "encore.dev/storage/cache";
 
 /*
@@ -138,7 +138,7 @@ export class RoomRelay<E> {
       });
       return { seq, fannedOut: true };
     } catch (e) {
-      log.warn("realtime fan-out publish failed; local delivery only", { error: String(e) });
+      warn("realtime fan-out publish failed; local delivery only", { error: String(e) });
       return { seq, fannedOut: false };
     }
   }
@@ -178,7 +178,7 @@ export class RoomRelay<E> {
         this.drain(room, c, head);
       }
     } catch (e) {
-      log.warn("realtime tail failed", { error: String(e) });
+      warn("realtime tail failed", { error: String(e) });
     } finally {
       this.ticking = false;
     }

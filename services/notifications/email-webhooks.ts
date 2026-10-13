@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
-import log from "encore.dev/log";
+import { error } from "encore.dev/log";
 
 import { safeEqual } from "../lib/token-crypto";
 import { publishDelivery } from "./core";
@@ -105,7 +105,7 @@ export async function handleResendWebhook(
   now = new Date(),
 ): Promise<WebhookResult> {
   if (!secretValue) {
-    log.error("resend webhook refused: ResendWebhookSecret is not set in this environment");
+    error("resend webhook refused: ResendWebhookSecret is not set in this environment");
     return json(503, { error: "not configured" });
   }
   if (!verifySvix(secretValue, req, now.getTime())) return json(401, { error: "unauthorized" });
@@ -190,7 +190,7 @@ export const resendWebhook = api.raw(
         readSecret(),
       );
     } catch (e) {
-      log.error("resend webhook failed", { error: e instanceof Error ? e.message : "unknown" });
+      error("resend webhook failed", { error: e instanceof Error ? e.message : "unknown" });
       result = json(500, { error: "temporarily unavailable" });
     }
     resp.statusCode = result.status;

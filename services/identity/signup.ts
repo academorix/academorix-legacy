@@ -4,7 +4,7 @@ import { normalizeEmail } from "@academorix/identity";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Query } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { caller } from "../lib/authz";
 import { guard } from "../lib/errors";
@@ -229,7 +229,7 @@ export const registerAccount = api(
         else if (code.includes("PASSWORD"))
           throw refusedPassword(passwordMessage(e) ?? "Choose a stronger password");
         else {
-          log.warn("sign-up failed", { code, emailDomain: email.split("@")[1] ?? "" });
+          warn("sign-up failed", { code, emailDomain: email.split("@")[1] ?? "" });
           throw APIError.unavailable("sign-up is unavailable; try again");
         }
       }

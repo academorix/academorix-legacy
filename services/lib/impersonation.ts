@@ -1,5 +1,5 @@
 import { APIError, middleware } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 
 import { FINANCIAL_REFUSAL, guardDecision } from "./support-access";
@@ -45,7 +45,7 @@ async function begin(rec: ImpersonationRecorder, route: ImpersonatedRoute): Prom
   try {
     return (await rec.begin(route)).requestId;
   } catch (e) {
-    log.error("support access: request not recorded, refusing", {
+    error("support access: request not recorded, refusing", {
       service: route.service,
       endpoint: route.endpoint,
       error: e instanceof Error ? e.message : String(e),
@@ -58,7 +58,7 @@ async function end(rec: ImpersonationRecorder, requestId: string, outcome: strin
   try {
     await rec.end({ requestId, outcome });
   } catch (e) {
-    log.error("support access: outcome not recorded", {
+    error("support access: outcome not recorded", {
       outcome,
       error: e instanceof Error ? e.message : String(e),
     });

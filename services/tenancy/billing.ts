@@ -12,8 +12,9 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import type { IncomingMessage } from "node:http";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 
 import { auditRecorded } from "../audit/events";
 import type { AuditInput } from "../lib/audit";
@@ -157,7 +158,7 @@ export const academyBilling = api(
           }));
         } catch (e) {
           // Stripe unreachable: the subscription we know still shows.
-          log.warn("billing invoices unavailable", {
+          warn("billing invoices unavailable", {
             error: e instanceof Error ? e.message : "unknown",
           });
         }
@@ -504,7 +505,7 @@ export async function handleBillingWebhook(
   return { status: 200, outcome: res.outcome };
 }
 
-async function readBody(req: import("node:http").IncomingMessage): Promise<string> {
+async function readBody(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const c of req) {
@@ -533,7 +534,7 @@ export const stripeBillingWebhook = api.raw(
         billingWebhookSecret(),
       );
     } catch (e) {
-      log.error("stripe billing webhook failed", {
+      error("stripe billing webhook failed", {
         error: e instanceof Error ? e.message : "unknown",
       });
       resp.statusCode = 500;

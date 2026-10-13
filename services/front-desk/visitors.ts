@@ -14,7 +14,7 @@ import {
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import log from "encore.dev/log";
+import { error } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
@@ -328,7 +328,7 @@ export const redactVisitorsDaily = api(
       try {
         redacted += await redactVisitors(t);
       } catch (e) {
-        log.error("visitor redaction failed for a tenant", {
+        error("visitor redaction failed for a tenant", {
           tenant: t,
           error: e instanceof Error ? e.message : "unknown",
         });

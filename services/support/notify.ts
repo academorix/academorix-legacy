@@ -1,4 +1,4 @@
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { identity, notifications } from "~encore/clients";
 
 import { authAs } from "../lib/synthetic-auth";
@@ -113,7 +113,7 @@ export async function notifyGrantor(
       });
     }
   } catch (e) {
-    log.warn("support: grant email not sent", {
+    warn("support: grant email not sent", {
       event,
       error: e instanceof Error ? e.message : String(e),
     });
@@ -139,7 +139,7 @@ export async function notifyGrantor(
       { authData: authAs({ tenantID: g.tenantId, name: "Academorix support" }) },
     );
   } catch (e) {
-    log.warn("support: grant in-app notice not delivered", {
+    warn("support: grant in-app notice not delivered", {
       event,
       error: e instanceof Error ? e.message : String(e),
     });

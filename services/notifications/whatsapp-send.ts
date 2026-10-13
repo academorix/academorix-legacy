@@ -1,6 +1,6 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { secret } from "encore.dev/config";
-import log from "encore.dev/log";
+import { error } from "encore.dev/log";
 
 import { envConfig } from "../lib/env-config";
 import { sha256Hex } from "../lib/token-crypto";
@@ -120,7 +120,7 @@ export async function sendWhatsApp(
   const toHash = sha256Hex(input.to);
   const creds = whatsappCredentials();
   if (!creds) {
-    log.error("whatsapp not sent: not configured in this environment", {
+    error("whatsapp not sent: not configured in this environment", {
       missing: whatsappMissing(),
     });
     return { outcome: notConfigured(), toHash };
@@ -164,7 +164,7 @@ export async function sendWhatsApp(
     if (!(e instanceof ProviderError))
       return { outcome: { status: "failed", error: "whatsapp:error" }, toHash };
     if (e.code === "AUTH")
-      log.error("whatsapp refused Academorix's access token", { code: e.providerCode });
+      error("whatsapp refused Academorix's access token", { code: e.providerCode });
     return {
       outcome: {
         status: e.code === "RECIPIENT_INVALID" ? "bounced" : "failed",

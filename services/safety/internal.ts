@@ -8,7 +8,7 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import log from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../lib/authz";
@@ -791,7 +791,7 @@ async function notifyAs(tenantId: string, intents: Parameters<typeof notify>[0])
       { authData: authAs({ tenantID: tenantId, name: "Safety" }) },
     );
   } catch (e) {
-    log.warn("safety: credential reminders not handed off", {
+    warn("safety: credential reminders not handed off", {
       error: e instanceof Error ? e.message : String(e),
     });
   }
@@ -810,7 +810,7 @@ export const runCredentialExpiry = api(
         out.reminders += r.reminders;
         out.blocked += r.blocked;
       } catch (e) {
-        log.error("credential expiry failed for a tenant", {
+        error("credential expiry failed for a tenant", {
           tenant: t,
           error: e instanceof Error ? e.message : "unknown",
         });

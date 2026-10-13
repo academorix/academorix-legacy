@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { emailLocale, renderEmail, type EmailLocale, type RenderedEmail } from "@academorix/emails";
 import { normalizeEmail } from "@academorix/identity";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { notifications } from "~encore/clients";
 
 import { envConfig } from "../lib/env-config";
@@ -180,7 +180,7 @@ export async function sendAuthEmail(input: AuthEmail & { locale?: string | null 
       idempotencyKey: createHash("sha256").update(`${input.kind}:${key}`).digest("hex"),
     });
   } catch (e) {
-    log.warn("account email not delivered", {
+    warn("account email not delivered", {
       kind: input.kind,
       emailDomain: email.split("@")[1] ?? "",
       error: e instanceof Error ? e.message : String(e),

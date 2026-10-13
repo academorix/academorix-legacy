@@ -1,4 +1,4 @@
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { iam, identity, notifications } from "~encore/clients";
 
 /*
@@ -77,7 +77,7 @@ export async function notifyMentions(input: {
       }),
     });
   } catch (e) {
-    log.warn("activity: mention notice not delivered", {
+    warn("activity: mention notice not delivered", {
       commentId: input.commentId,
       error: e instanceof Error ? e.message : String(e),
     });

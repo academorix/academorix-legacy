@@ -22,7 +22,6 @@ import {
   type OrderKind,
 } from "@academorix/domain";
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
-import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import { guard } from "../lib/errors";
@@ -39,7 +38,7 @@ import {
   ProductRow,
   RefundRow,
   ReturnRow,
-  type Order,
+  type CaseE,
   type Plan,
 } from "./entities";
 import { issuerView, resolveIssuer, type IssuerViewWire } from "./issuer";
@@ -1123,7 +1122,7 @@ export const assignCases = api(
     }),
 );
 
-async function caseOutcome(tx: Tx, c: import("./entities").CaseE, outcome: CaseOutcomeWire) {
+async function caseOutcome(tx: Tx, c: CaseE, outcome: CaseOutcomeWire) {
   if (outcome.kind === "credit" && outcome.amount) {
     staff(tx.actor.auth!, "wallet.adjust");
     await grantCredit(tx, {

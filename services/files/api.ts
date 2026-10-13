@@ -1,7 +1,7 @@
 import { validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { can, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
@@ -326,7 +326,7 @@ export const removeOwnedFiles = api(
         for (const f of rows) {
           await careFiles
             .remove(f.objectKey)
-            .catch((e) => log.warn("files: remove failed", { fileId: f.id, error: String(e) }));
+            .catch((e) => warn("files: remove failed", { fileId: f.id, error: String(e) }));
           await dequeueScan(f.objectKey);
         }
         if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });

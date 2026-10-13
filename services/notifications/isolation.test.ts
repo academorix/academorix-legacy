@@ -1,4 +1,5 @@
 import { withGlobal, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
@@ -83,7 +84,7 @@ describe("notifications isolation", () => {
          VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'iso-hash', now())`,
       );
     });
-    const count = (em: import("@mikro-orm/postgresql").EntityManager) =>
+    const count = (em: EntityManager) =>
       em.execute<{ n: string }[]>(
         `SELECT ((SELECT COUNT(*) FROM email_suppressions) + (SELECT COUNT(*) FROM whatsapp_contacts))::text AS n`,
       );

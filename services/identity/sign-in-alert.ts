@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { db } from "./db";
 import { sendAuthEmail, type DeviceLabel } from "./mailer";
@@ -84,7 +84,7 @@ export async function noteSignIn(session: {
     });
     return "alerted";
   } catch (e) {
-    log.warn("new-sign-in check failed", { error: e instanceof Error ? e.message : String(e) });
+    warn("new-sign-in check failed", { error: e instanceof Error ? e.message : String(e) });
     return "skipped";
   }
 }

@@ -1,6 +1,6 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { identity, tenancy } from "~encore/clients";
 
 import { auditRecorded } from "../audit/events";
@@ -32,7 +32,7 @@ const SYSTEM = "Guardian links";
 
 export async function onGuardianLinked(msg: GuardianLinkedV1): Promise<void> {
   if (msg.version !== 1) {
-    log.warn("guardian-linked: unknown version, skipped", { version: msg.version });
+    warn("guardian-linked: unknown version, skipped", { version: msg.version });
     return;
   }
   const at = new Date(msg.occurredAt);
@@ -151,8 +151,7 @@ export async function onInviteeVerified(msg: EmailVerifiedV1): Promise<void> {
     tenantId: msg.tenantId,
     personas: [],
   });
-  if (!r.active)
-    log.warn("invitee verified but membership still pending", { tenantId: msg.tenantId });
+  if (!r.active) warn("invitee verified but membership still pending", { tenantId: msg.tenantId });
 }
 
 export const _inviteeVerified = new Subscription(emailVerified, "iam-invitee-verified", {

@@ -1,4 +1,5 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
@@ -74,7 +75,7 @@ beforeAll(async () => {
   );
 });
 
-const inTenant = async <T>(fn: (em: import("@mikro-orm/postgresql").EntityManager) => Promise<T>) =>
+const inTenant = async <T>(fn: (em: EntityManager) => Promise<T>) =>
   withTenant(await getOrm(), W.owner, fn);
 
 describe("ledger invariants", () => {

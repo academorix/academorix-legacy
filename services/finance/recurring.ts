@@ -1,7 +1,7 @@
 import { dueOccurrences, validateExpenseDraft, type RecurrenceCadence } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../lib/authz";
@@ -87,7 +87,7 @@ export async function raiseRecurring(a: Caller): Promise<void> {
       (tx) => raiseDue(tx),
     );
   } catch (e) {
-    log.warn("finance: raising recurring expenses deferred", {
+    warn("finance: raising recurring expenses deferred", {
       error: e instanceof Error ? e.message : "unknown",
     });
   }

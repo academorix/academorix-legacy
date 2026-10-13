@@ -1,7 +1,7 @@
 import { withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import {
   activity,
   assistant,
@@ -252,7 +252,7 @@ async function step(
     steps.push({ name, ok: true, detail: await fn() });
     return true;
   } catch (e) {
-    log.warn("demo-world run: step failed", { step: name, error: message(e) });
+    warn("demo-world run: step failed", { step: name, error: message(e) });
     steps.push({ name, ok: false, detail: message(e) });
     return false;
   }

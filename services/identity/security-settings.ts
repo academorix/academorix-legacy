@@ -5,7 +5,7 @@ import {
   type PasswordPolicy,
 } from "@academorix/identity";
 import { toPublicId } from "@academorix/db";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
 import { activeMembershipsOf } from "./membership-store";
@@ -53,12 +53,9 @@ export async function academySecurityValues(
       }
     }
   } catch (e) {
-    log.warn(
-      "academy security values unavailable; last known values or the platform minimum apply",
-      {
-        error: e instanceof Error ? e.message : String(e),
-      },
-    );
+    warn("academy security values unavailable; last known values or the platform minimum apply", {
+      error: e instanceof Error ? e.message : String(e),
+    });
     const stale = new Map<string, AcademySecurityValues>();
     for (const id of tenantIds) {
       const hit = lastKnown.get(id);

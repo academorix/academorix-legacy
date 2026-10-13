@@ -1,5 +1,5 @@
 import { api } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { sendEmail } from "./channels";
 
@@ -37,7 +37,7 @@ export const sendTransactionalEmail = api(
     const r = await sendEmail(req);
     // The provider code only (e.g. "resend:validation_error"), never the address or the body.
     if (r.status !== "sent")
-      log.warn("transactional email not sent", { status: r.status, error: r.error });
+      warn("transactional email not sent", { status: r.status, error: r.error });
     return { status: r.status };
   },
 );

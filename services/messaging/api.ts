@@ -21,7 +21,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import log from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import { files, notifications, safety } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
@@ -461,7 +461,7 @@ async function notify(intents: readonly NotificationIntent[]) {
       })),
     });
   } catch (e) {
-    log.warn("messaging: notification hand-off failed", {
+    warn("messaging: notification hand-off failed", {
       error: e instanceof Error ? e.message : String(e),
     });
   }
@@ -1262,7 +1262,7 @@ export const purgeDaily = api(
         out.messages += (await purgeTenant(tenantId)).messages;
         out.tenants++;
       } catch (e) {
-        log.error("message retention failed for a tenant", {
+        error("message retention failed for a tenant", {
           tenant: tenantId,
           error: e instanceof Error ? e.message : "unknown",
         });

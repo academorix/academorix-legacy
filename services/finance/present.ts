@@ -15,7 +15,7 @@ import {
   type WpsFile,
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { identity, tenancy } from "~encore/clients";
 
 import { can } from "../lib/authz";
@@ -98,17 +98,17 @@ export interface Directory {
 export async function loadDirectory(
   userIds: readonly (string | null | undefined)[] = [],
 ): Promise<Directory> {
-  const warn = (what: string) => (e: unknown) => {
-    log.warn(`finance: ${what} unavailable`, {
+  const logWarn = (what: string) => (e: unknown) => {
+    warn(`finance: ${what} unavailable`, {
       error: e instanceof Error ? e.message : "unknown",
     });
     return null;
   };
   const ids = [...new Set(userIds.filter((x): x is string => !!x))];
   const [ctx, dir, contacts] = await Promise.all([
-    tenancy.context().catch(warn("tenancy context")),
-    tenancy.staffDirectory().catch(warn("staff directory")),
-    ids.length ? identity.contacts({ userIds: ids }).catch(warn("user names")) : null,
+    tenancy.context().catch(logWarn("tenancy context")),
+    tenancy.staffDirectory().catch(logWarn("staff directory")),
+    ids.length ? identity.contacts({ userIds: ids }).catch(logWarn("user names")) : null,
   ]);
   const scopes = new Map((ctx?.scopes ?? []).map((s) => [s.id, s]));
   const branchNodes = (ctx?.scopes ?? []).filter(

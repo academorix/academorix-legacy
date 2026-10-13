@@ -1,6 +1,6 @@
 import { toPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error } from "encore.dev/log";
 
 import { db } from "./db";
 import { accountErased } from "./events";
@@ -63,7 +63,7 @@ export const eraseDeletedAccounts = api(
         erased++;
       } catch (e) {
         await tx.rollback().catch(() => undefined);
-        log.error("failed to erase deleted account", { userId, error: String(e) });
+        error("failed to erase deleted account", { userId, error: String(e) });
       }
     }
 

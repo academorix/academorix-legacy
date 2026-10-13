@@ -1,4 +1,4 @@
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 /*
  * The academies platform jobs leave out: `tenants.is_demo` in tenancy's registry — the App Store
@@ -24,7 +24,7 @@ export async function demoTenantIds(registry: Registry): Promise<ReadonlySet<str
     cached = { at: Date.now(), ids: new Set(tenantIds) };
     return cached.ids;
   } catch (e) {
-    log.warn("demo tenant registry unavailable", {
+    warn("demo tenant registry unavailable", {
       error: e instanceof Error ? e.message : "unknown",
     });
     return cached?.ids ?? new Set();

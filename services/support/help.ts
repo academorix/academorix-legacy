@@ -1,6 +1,6 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { identity, notifications } from "~encore/clients";
 
 import { caller, tenantCaller } from "../lib/authz";
@@ -164,7 +164,7 @@ async function notifyTicket(t: {
       idempotencyKey: `support-ticket:${t.id}:mailbox`,
     });
   } catch (e) {
-    log.warn("support: ticket not sent to the mailbox", {
+    warn("support: ticket not sent to the mailbox", {
       ticket: t.id,
       error: e instanceof Error ? e.message : String(e),
     });
@@ -194,7 +194,7 @@ async function notifyTicket(t: {
       idempotencyKey: `support-ticket:${t.id}:copy`,
     });
   } catch (e) {
-    log.warn("support: ticket copy not sent", {
+    warn("support: ticket copy not sent", {
       ticket: t.id,
       error: e instanceof Error ? e.message : String(e),
     });

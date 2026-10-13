@@ -1,5 +1,5 @@
 import { withTenant } from "@academorix/db";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { identity } from "~encore/clients";
 
@@ -167,7 +167,7 @@ export const _medical = new Subscription(medicalStatusChanged, "people-medical-c
 /** The invitee proved their address: grant the guardian access held back at link time. */
 export async function onEmailVerified(msg: EmailVerifiedV1): Promise<void> {
   if (msg.version !== 1) {
-    log.warn("email-verified: unknown version, skipped", { version: msg.version });
+    warn("email-verified: unknown version, skipped", { version: msg.version });
     return;
   }
   const orm = await getOrm();

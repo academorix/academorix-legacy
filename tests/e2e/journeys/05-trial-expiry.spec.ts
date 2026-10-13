@@ -1,5 +1,4 @@
 import { asString, dig, expectOk, LiveApi } from "../support/live/api";
-import { trialExpiryHookAvailable } from "../support/live/env";
 import { signUpAcademy } from "../support/live/signup";
 import { expect, test } from "../support/live/test";
 import { openConsole } from "../support/live/ui";
@@ -10,11 +9,9 @@ import { openConsole } from "../support/live/ui";
  * until a plan is chosen; nothing is ever deleted).
  *
  *   • plan page + choosing a plan during the trial — runs against any local backend.
- *   • expiry → read-only → refused writes → choose a plan → writes work — needs a way to move
- *     an academy's trial into the past. The only expiry paths today are the hourly cron body
- *     and `POST /internal/tenancy/plan` (both unexposed), so that journey is `fixme` until the
- *     backend offers a LOCAL-ONLY hook (contract in docs/TESTING.md, "Backend hooks the suite
- *     needs"). Set E2E_TRIAL_EXPIRY_HOOK=1 once it exists and the same test runs.
+ *   • expiry → read-only → refused writes → choose a plan → writes work — moves the new
+ *     academy's trial into the past through the local-only `POST /dev/expire-trial`
+ *     (services/tenancy/plans.ts; tenant from AuthData, refused outside a local backend).
  */
 
 test.use({ persona: null });
@@ -48,11 +45,6 @@ test("trial expiry → read-only with the upgrade message → choose a plan → 
   page,
   context,
 }) => {
-  test.fixme(
-    !trialExpiryHookAvailable,
-    "needs a local-only backend hook that expires the caller's academy trial " +
-      "(proposed: POST /dev/expire-trial, tenant from AuthData) — see docs/TESTING.md",
-  );
   test.setTimeout(240_000);
   await signUpAcademy(page);
   const api = LiveApi.over(context.request);

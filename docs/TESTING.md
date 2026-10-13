@@ -37,8 +37,7 @@ pnpm --filter @academorix/backend seed:dev
   Maestro picks the account from it by name.
 - **Password:** the suites read `ACADEMORIX_DEMO_PASSWORD` (Playwright) or `-e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD"`
   (Maestro). Missing: UI sign-in journeys skip; API journeys still run through the passwordless local `POST /dev/sign-in`.
-- **Other env:** `E2E_CONSOLE_URL` (default `http://localhost:3200`), `E2E_API_URL` (default `http://localhost:4000`),
-  `E2E_TRIAL_EXPIRY_HOOK=1` (see "Backend hooks the suite needs").
+- **Other env:** `E2E_CONSOLE_URL` (default `http://localhost:3200`), `E2E_API_URL` (default `http://localhost:4000`).
 - Stripe: the **test** secret key is set on the backend by a human; the mobile build gets `pk_test_…` publishable
   key. Tests only ever type Stripe's published test card 4242 4242 4242 4242.
 
@@ -142,11 +141,15 @@ Not automatable on a simulator; run by a person on a TestFlight / EAS preview bu
    the app closed, tapping it deep-links to the right screen; notification text names no child.
 5. Camera / photo permissions (pickup person photo, document scan) and the Apple Wallet pass once built.
 
-## Backend hooks the suite needs
+## Backend hooks
 
-| Hook | Why | Status |
-| --- | --- | --- |
-| `POST /dev/expire-trial` (auth: true, **local only**, same guard as `/dev/sign-in`, tenant from `AuthData`): sets the caller's academy trial end to the past and runs the sweep body | the expiry → read-only → choose-plan step of `05-trial-expiry` | **missing** — the only paths today are the hourly cron body and `POST /internal/tenancy/plan`, both unexposed. Until it exists the step is `test.fixme`; set `E2E_TRIAL_EXPIRY_HOOK=1` to run it. |
+Local-only endpoints the suites use. Each is guarded by `localDevOnly()` (`services/lib/dev-only.ts`) and answers
+`not_found` on every deployed environment; tenant and user come from `AuthData`, never from input.
+
+| Hook | Used by |
+| --- | --- |
+| `POST /dev/expire-trial` (`services/tenancy/plans.ts`): ends the caller's academy trial now (status `read_only`) | `journeys/05-trial-expiry` — expiry → read-only → choose plan → writes work |
+| `POST /dev/support/roster` (`services/support/operator.ts`): puts the caller on the operator roster (no TOTP enrolled) | `api/scenarios/support.spec.ts` — operator step-up gate |
 
 ## Seed gaps (found while writing the suite)
 

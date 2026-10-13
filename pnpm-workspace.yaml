@@ -39,3 +39,17 @@ overrides:
   adm-zip@<0.6.1: ^0.6.1
   uuid@<11.1.1: ^11.1.1
   undici@>=7.28.0 <7.29.1: ^7.29.1
+  # Platform gate audit (2026-10-13). tinypool: critical prototype-pollution → RCE (GHSA-5gmw-xhrv-c9v3,
+  # GHSA-85c8-ppgw-ccpr) via the vitest 3 that better-auth pulls in as a peer; 2.x still runs vitest 3.
+  tinypool@<2.1.2: ^2.1.2
+  shell-quote@>=1.8.4 <1.11.0: ^1.11.0 # critical, react-native > react-devtools-core
+  figlet@<1.11.3: ^1.11.3 # high, heroui-pro + uniwind-pro CLIs
+  source-map-js@>=1.0.0 <1.2.2: ^1.2.2 # high, postcss under expo/metro
+
+# Advisories with no patched release (npm "patched: <0.0.0"), reached only through apps/mobile >
+# expo > @expo/cli (the local dev server / CLI, never shipped in the app bundle). Ignored per GHSA
+# so every other high/critical still fails the gate; drop each line once a fixed version exists.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-86w9-cpqp-85rv # node-forge <=1.4.0, PKCS#1 v1.5 signature check (expo dev-server certs)
+    - GHSA-vfj7-8cjw-p6xm # braces <=3.0.3, stack exhaustion on nested patterns (metro file map)

@@ -11,6 +11,20 @@ import { onDocumentChanged } from "./api";
 import { DocRow, SignatureRow } from "./entities";
 import { getOrm } from "./orm";
 
+/**
+ * Spec 052: athlete-registered carries no guardian until the invite is claimed, and safety
+ * replaces an athlete's guardians with it. Let it land before the claim, or a late delivery
+ * would drop the claimed guardian from safety.
+ */
+async function registeredInSafety(W: TestWorld, athleteId: string): Promise<void> {
+  for (let i = 0; i < 100; i++) {
+    const r = await safety.careContext({ athleteIds: [athleteId] }, { authData: W.owner });
+    if (r.athletes.some((x) => x.id === athleteId)) return;
+    await new Promise((done) => setTimeout(done, 50));
+  }
+  throw new Error(`athlete ${athleteId} never reached safety`);
+}
+
 /* Ported from the retired fixture adapter's documents tests, over people's real records. */
 
 const code = async (p: Promise<unknown>) => {
@@ -36,6 +50,7 @@ export async function docWorld(label: string): Promise<DocWorld> {
   const make = async () => {
     const r = await people.createAthlete(draft(W.teams.u10.id) as never, { authData: W.frontDesk });
     const g = r.guardians[0]!.userId;
+    await registeredInSafety(W, r.athlete.id);
     await W.claim(g); // spec 052: the guardian's link is active once claimed
     await safety.syncAthlete(
       {

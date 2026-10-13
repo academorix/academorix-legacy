@@ -39,15 +39,15 @@ export const STRINGS: Record<string, string> = {
   "Every branch, every invoice, one console": "Все филиалы и счета в одной панели",
   "Collected, due and overdue on one screen — no month-end spreadsheet.":
     "Собрано, к оплате и просрочено — на одном экране, без таблиц в конце месяца.",
-  Coaches: "Тренерам",
+  Coaches: "Тренеры",
   "Run the session, not the admin": "Проводите занятие, а не бумажную работу",
   "The register in a few taps at the poolside, even with no signal.":
     "Журнал посещаемости в несколько касаний прямо у бассейна, даже без связи.",
-  Families: "Семьям",
+  Families: "Семьи",
   "Every child, one calm app": "Все дети — в одном спокойном приложении",
   "Both children's weeks, one-tap replies and every receipt together.":
     "Неделя обоих детей, ответы в одно касание и все чеки в одном месте.",
-  Athletes: "Спортсменам",
+  Athletes: "Спортсмены",
   "Your card, your progress, your goals": "Ваша карточка, ваш прогресс, ваши цели",
   "A progress card shaped by your sport, updated after every assessment.":
     "Карточка прогресса под ваш вид спорта, обновляется после каждой оценки.",
@@ -157,6 +157,12 @@ export const STRINGS: Record<string, string> = {
   "Six weeks out, one calendar and a plan families can read.":
     "За шесть недель — один календарь и план, понятный семьям.",
   "Delete account": "Удалить аккаунт",
+
+  // AI navigation entries
+  "See what it does": "Посмотрите, что он делает",
+  "Academorix AI is live": "Academorix AI запущен",
+  "Briefs, summaries and suggestions in the console and apps, on every plan.":
+    "Сводки, резюме и рекомендации в консоли и приложениях — на всех тарифах.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

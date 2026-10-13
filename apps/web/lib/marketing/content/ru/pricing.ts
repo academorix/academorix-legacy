@@ -156,6 +156,9 @@ export const STRINGS: Record<string, string> = {
   "Get a price for your academy": "Узнайте цену для вашей академии",
   "Start your 15-day free trial, or book a demo: we'll size the plan to your athletes and branches, and show you the app with your own sports.":
     "Начните 15-дневный бесплатный пробный период или запишитесь на демонстрацию: мы подберём тариф под ваших спортсменов и филиалы и покажем приложение на ваших видах спорта.",
+
+  // AI feature
+  "AI assistants": "ИИ-ассистенты",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

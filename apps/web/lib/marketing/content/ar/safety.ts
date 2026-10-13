@@ -442,6 +442,13 @@ export const STRINGS: Record<string, string> = {
   "No academy data": "لا بيانات للأكاديميات",
   "Website analytics (with consent)": "تحليلات الموقع (بموافقة)",
   "Website usage, no academy data": "استخدام الموقع، ولا بيانات للأكاديميات",
+
+  // Trust page - AI data processing
+  "Academorix AI (when an academy turns it on)": "Academorix AI (عندما تفعّله الأكاديمية)",
+  "The facts a request needs, with contact details removed":
+    "الحقائق التي يحتاجها الطلب، مع إزالة تفاصيل الاتصال",
+  "Amazon Web Services (Amazon Bedrock), Anthropic":
+    "Amazon Web Services (Amazon Bedrock)، Anthropic",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

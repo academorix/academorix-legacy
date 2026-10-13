@@ -93,6 +93,12 @@ export const STRINGS: Record<string, string> = {
   "Visit the Trust center": "زر مركز الثقة",
   "Our first academies shape what we build next. Start a 15-day free trial, or see it with your own squads in a demo.":
     "أولى أكاديمياتنا تحدد ما نبنيه لاحقاً. ابدأ تجربة مجانية لمدة 15 يومًا، أو شاهده مع فرقك في عرض توضيحي.",
+
+  // Home page AI section
+  "✦ New": "✦ جديد",
+  "On every plan": "على كل خطة",
+  "A brief before every session": "موجز قبل كل حصة",
+  "A weekly summary in their language": "ملخّص أسبوعي بلغتهم",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

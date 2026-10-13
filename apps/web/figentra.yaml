@@ -23,7 +23,17 @@ capabilities:
 runtime: { language: typescript, versions: { node: "24" }, package_manager: pnpm }
 
 checks:
-  standard: [format, lint, typecheck, test, build]
+  standard: [format, lint, typecheck, test, build, wrangler-config]
+  config:
+    # Lighthouse budgets are manifest data (docs/03 §2): the former apps/web/lighthouserc.json, against the
+    # PR preview. Listed under `standard` once kind-web-nextjs plans `lighthouse` from check-lighthouse
+    # (today it runs the package script `lighthouse`, which does not exist).
+    lighthouse:
+      url_from: preview
+      urls: ["/"]
+      runs: 3
+      preset: mobile
+      budgets: { accessibility: 95 } # performance, best_practices and seo warn under 0.9 until budgeted
 
 build:
   strategy: build-wrangler

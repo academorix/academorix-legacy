@@ -9,10 +9,10 @@ Senders:
 
 | From | Used by | Defined in |
 | --- | --- | --- |
-| `Academorix <notifications@academorix.com>` | every backend email | `services/notifications/channels.ts` (`EMAIL_FROM`) |
+| `Academorix <notifications@academorix.com>` | every backend email | `services/platform/notifications/channels.ts` (`EMAIL_FROM`) |
 | `forms@academorix.com` (`LEADS_FROM`) → `hello@academorix.com` (`LEADS_TO`) | landing lead forms | `apps/web/lib/forms/deliver.ts` |
 
-All backend sends go through one function, `sendEmail()` in `services/notifications/channels.ts`
+All backend sends go through one function, `sendEmail()` in `services/platform/notifications/channels.ts`
 (Resend idempotency key per send). Account emails and staff invites reach it through the internal
 endpoint `notifications.sendTransactionalEmail` (`sensitive: true` — it carries sign-in links).
 
@@ -72,7 +72,7 @@ Every email is a React Email template in `packages/emails/src/emails/`, rendered
 | `digest` | academy | `notifications/core.ts` `sendDigests()` | daily digest |
 | `report-digest` | academy | `notifications/wiring.ts` | scheduled report |
 | `lead-message` | academy | `notifications/lead-messages.ts` ← `people.lead-message-requested` | CRM "Message leads" (email channel) |
-| `marketing-campaign` | academy | `emailFor()` ← `marketing.promotion` (spec 048, `services/marketing` dispatcher) | a campaign email to a guardian / adult athlete who opted in — unsubscribe link + `List-Unsubscribe` / one-click POST; from-name "<academy> via Academorix" |
+| `marketing-campaign` | academy | `emailFor()` ← `marketing.promotion` (spec 048, `services/comms/marketing` dispatcher) | a campaign email to a guardian / adult athlete who opted in — unsubscribe link + `List-Unsubscribe` / one-click POST; from-name "<academy> via Academorix" |
 
 ### Language
 
@@ -98,8 +98,8 @@ Every email is a React Email template in `packages/emails/src/emails/`, rendered
   user agent is reduced to a coarse label (browser family + OS, no versions) and stored only as an
   HMAC (keyed by `BetterAuthSecret`) in `identity.known_devices` — never the raw UA or an IP. The
   first device is remembered silently; a new device of a verified account gets `new-sign-in`.
-- **Emitters** (already in place): documents (`services/documents/api.ts`: rejected, signature
-  requested; expiry reminders via `expiryReminderIntents`), safety (`services/safety/coach.ts`:
+- **Emitters** (already in place): documents (`services/care/documents/api.ts`: rejected, signature
+  requested; expiry reminders via `expiryReminderIntents`), safety (`services/care/safety/coach.ts`:
   pickup completed, incident reported) → `notifications.emitIntents`. Their payloads now carry the
   child's first name / document label / local time the emails need (incident: ids only).
 - **CRM lead messages.** `people.messageLeads` gates consent (`contactBlocker`: marketing needs a
@@ -116,9 +116,9 @@ Every email is a React Email template in `packages/emails/src/emails/`, rendered
 2. Register it in `src/index.ts` (`EmailTemplates`, `EMAIL_TEMPLATES`, `SUBJECTS`, exports). The
    test suite renders every template in EN and AR automatically; add assertions for anything
    special (mandatory copy, PII that must never appear).
-3. Notification email? Set `emailTemplate` in `services/notifications/templates.ts` and add a case
-   to `emailFor()` in `services/notifications/core.ts` that maps the intent's `data` to props
-   (always pass `locale`). Account email? Add a kind to `services/identity/mailer.ts`.
+3. Notification email? Set `emailTemplate` in `services/platform/notifications/templates.ts` and add a case
+   to `emailFor()` in `services/platform/notifications/core.ts` that maps the intent's `data` to props
+   (always pass `locale`). Account email? Add a kind to `services/platform/identity/mailer.ts`.
 4. Preview: `pnpm --filter @academorix/emails preview` (port 3300). Never put a secret, a real
    address or a real link in `PreviewProps`.
 

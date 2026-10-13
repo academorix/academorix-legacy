@@ -60,7 +60,7 @@ export interface AuthData {
    */
   apiKeyAccess?: "read" | "write";
   /**
-   * True only when the user is on the support operator roster (services/support, spec 046).
+   * True only when the user is on the support operator roster (services/platform/support, spec 046).
    * Never derived from a tenant role or grant. Absent = false.
    */
   operator?: boolean;

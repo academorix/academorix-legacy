@@ -48,8 +48,8 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
     - Owner: Claude · Files: `packages/domain/src/people.ts`, `apps/mobile/lib/persona.ts`, `apps/mobile/app/switch-profile.tsx`, `packages/analytics/src/core/events.ts`
     - Acceptance: `pnpm verify` typecheck green; `PERSONAS.staff.root === "/staff"`.
       _Requirements: 1.4, 12.2_
-  - [ ] 1.3 `services/identity/me.ts`: `staffPersona(grants)` appends `"staff"` for the active tenant when a Staff Mode Role is held; never written to `memberships`.
-    - Owner: Claude (service-builder) · Files: `services/identity/me.ts`, `services/identity/me.test.ts`
+  - [ ] 1.3 `services/platform/identity/me.ts`: `staffPersona(grants)` appends `"staff"` for the active tenant when a Staff Mode Role is held; never written to `memberships`.
+    - Owner: Claude (service-builder) · Files: `services/platform/identity/me.ts`, `services/platform/identity/me.test.ts`
     - Acceptance: tests for each of the 9 staff roles (6 → staff, coach / head_coach / dsl / viewer → unchanged); a revoked grant drops staff on the next call; a caller without a staff role gets identical `personas` to before.
     - Verify: `encore test ./identity`
       _Requirements: 1.1, 1.2, 1.3, 1.5_
@@ -68,7 +68,7 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
       _Requirements: 9.2_
 
 - [ ] 3. Seed and analytics
-  - [ ] 3.1 Seed staff demo people (front desk, finance, medical, branch manager) in `services/tenancy/dev-seed-world.ts` and list them in `docs/DEMO-ACCOUNTS.md` (names and roles only).
+  - [ ] 3.1 Seed staff demo people (front desk, finance, medical, branch manager) in `services/platform/tenancy/dev-seed-world.ts` and list them in `docs/DEMO-ACCOUNTS.md` (names and roles only).
     - Owner: GLM · Acceptance: `seed:dev` creates them with grants on the demo branches; no password in any file.
       _Requirements: 13.1_
   - [ ] 3.2 Analytics: `staff_task_completed`, `staff_console_handoff`, `desk_queue_replayed`; redact tests refusing ids, names and amounts.
@@ -140,7 +140,7 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
     - Acceptance: unit tests for every error class; payload schema refuses any string field other than ids, stage and ISO time (property 7).
       _Requirements: 7.2, 7.4, 7.5_
   - [ ] 9.2 `deskCheckIn` accepts `observedAt` (B2), bounded to 12 h past / 5 min future, stored as `recordedAt` and passed to `safety.advanceSession`; regenerate the client.
-    - Owner: Claude (service-builder) · Files: `services/front-desk/reception.ts`, `services/safety/*` (advanceSession `at`), `services/front-desk/front-desk.test.ts`, `packages/api/src/generated/encore-client.ts`
+    - Owner: Claude (service-builder) · Files: `services/academy/front-desk/reception.ts`, `services/care/safety/*` (advanceSession `at`), `services/academy/front-desk/front-desk.test.ts`, `packages/api/src/generated/encore-client.ts`
     - Acceptance: bounds tests; replaying the same key after the idempotency cache is flushed creates no second arrival (property 4).
     - Verify: `encore test ./front-desk ./safety`
       _Requirements: 7.2, 7.3_
@@ -171,7 +171,7 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
 
 - [ ] 11. Money and registration
   - [ ] 11.1 Commerce B4: `GET /commerce/admin/payers?q=&cursor=&limit=` and `GET /commerce/admin/invoices?payerId=`; isolation test; client + hooks.
-    - Owner: Claude (service-builder) · Files: `services/commerce/api-admin.ts`, `services/commerce/isolation.test.ts`, `packages/api/src/http/routes-money.ts`, `packages/api/src/react/commerce.tsx`
+    - Owner: Claude (service-builder) · Files: `services/money/commerce/api-admin.ts`, `services/money/commerce/isolation.test.ts`, `packages/api/src/http/routes-money.ts`, `packages/api/src/react/commerce.tsx`
     - Verify: `encore test ./commerce`
       _Requirements: 8.1_
   - [ ] 11.2 Take payment sheet: payer search → open invoices → `useRecordInvoicePayment` (cash / card terminal + reference), or product → `useCreateOrder` + `useRecordDeskPayment`; confirm step with `formatMoney`; disabled offline; hidden without `payments.record_desk`.
@@ -194,7 +194,7 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
 
 - [ ] 13. Staff push (B5)
   - [ ] 13.1 Domain: category `staff` and its kinds; preferences row (mutable except `incident_reported_staff`); kind-only templates in en / ar / ru.
-    - Owner: Claude · Files: `packages/domain/src/notifications.ts`, `services/notifications/templates.ts`, `services/notifications/notifications.test.ts`
+    - Owner: Claude · Files: `packages/domain/src/notifications.ts`, `services/platform/notifications/templates.ts`, `services/platform/notifications/notifications.test.ts`
     - Acceptance: property 10 test renders every staff, safeguarding and emergency template with seeded data and finds no athlete name.
       _Requirements: 10.1, 10.3, 10.4_
   - [ ] 13.2 Emitters: front-desk (approval requested), finance (expense submitted), people (registration submitted), medical (clearance due, daily cron), safety (incident reported → `safety.manage` holders in scope); recipients resolved server-side from grants.
@@ -212,7 +212,7 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
 
 - [ ] 15. Check-in Pass (B3)
   - [ ] 15.1 `POST /front-desk/passes/check-in` (guardian / athlete for own child, HMAC with `secret("CheckInPassKey")`, 10 min) and `POST /front-desk/check-in/scan` (idempotent; one session → check in; several → choose); `checkin_pass_uses` via `scopedTable()`; isolation test. Report the new secret name; a human sets its value.
-    - Owner: Claude (service-builder) · Files: `services/front-desk/passes-checkin.ts`, migration, tests
+    - Owner: Claude (service-builder) · Files: `services/academy/front-desk/passes-checkin.ts`, migration, tests
       _Requirements: 6.4_
   - [ ] 15.2 Family / athlete pass screen (rotating QR, brightness up) and desk scanner accepting the pass.
     - Owner: Claude (mobile-builder) · Files: `apps/mobile/app/family/**`, `apps/mobile/app/athlete/**`, `apps/mobile/app/staff/desk/pickup.tsx` (scanner modes)
@@ -230,7 +230,7 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
     - Owner: Claude · Files: `apps/mobile/app.json`, `docs/MOBILE-RELEASE.md`
       _Requirements: 13.2, 13.4, 13.5_
   - [ ] 18.2 Owner account-deletion refusal "transfer ownership first" with console target (B9).
-    - Owner: Claude (service-builder) · Files: `services/identity/*`
+    - Owner: Claude (service-builder) · Files: `services/platform/identity/*`
       _Requirements: 13.3_
   - [ ] 18.3 Create staging demo staff (one per profile) and enter the credentials and review steps in App Store Connect (OD-11).
     - Owner: Human

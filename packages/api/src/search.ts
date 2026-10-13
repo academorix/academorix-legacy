@@ -1,7 +1,7 @@
 import type { Id } from "@academorix/domain";
 
 /*
- * Command-center entity search (`GET /people/search`, services/people/search.ts). The server
+ * Command-center entity search (`GET /people/search`, services/academy/people/search.ts). The server
  * answers only what the caller may already see in the console lists; branches and settings are
  * searched client-side from the nav and the scope tree.
  */

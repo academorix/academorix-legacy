@@ -1,0 +1,752 @@
+import {
+  planSubdivision,
+  toFreeBusy,
+  validateRatioRules,
+  type Id,
+  type RatioRule,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { api, APIError } from "encore.dev/api";
+import { Subscription } from "encore.dev/pubsub";
+import { randomUUID } from "node:crypto";
+import { tenancy } from "~encore/clients";
+
+import { facilityOccupancyChanged } from "../facilities/events";
+import { tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { scopeChanged } from "../../platform/tenancy/events";
+import {
+  BusyRow,
+  EventRow,
+  FacilitySlotRow,
+  PersonLinkRow,
+  RatioRulesRow,
+  ResourceRow,
+  RosterRow,
+  RsvpRow,
+  TeamRow,
+  type Event,
+} from "./entities";
+import { rosterChanged } from "./events";
+import { eventWire, loadCalendar, resourceOf, resourceWire, slotOf } from "./model";
+import { getOrm } from "./orm";
+import type { ResourceWire, ScheduledEventWire } from "./wire";
+
+/*
+ * Internal endpoints (expose: false) — the read-model feeds owners call (structure, enrollment,
+ * athletes, safety, staff calendar sync) and the reads attendance, facilities, front desk and
+ * studio need. They run under the caller's AuthData (propagated by `~encore/clients`, or an
+ * explicit `authData` from an event handler); tenant never comes from the body.
+ */
+
+// --- read-model feeds -------------------------------------------------------------------------
+
+interface SyncTeamRequest {
+  teamId: string;
+  name: string;
+  sportKey: string;
+  ageGroup?: string | null;
+  branchScopeId?: string | null;
+  branchName?: string;
+  coachStaffIds?: string[];
+  /** Coach names for session detail / the board (tenancy.team-changed carries them in prod). */
+  coaches?: { staffId: string; userId: string | null; name: string; title: string; role: string }[];
+  status?: "active" | "archived";
+}
+
+/** Upsert a team (a `team` scope node). Its path comes from tenancy, never from the body. */
+export const syncTeam = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/teams" },
+  async (req: SyncTeamRequest): Promise<{ id: string; scopePath: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const scopeId = toPublicId("scope", fromPublicId("team", req.teamId));
+      const node = await tenancy.resolveScope({ scopeId });
+      if (node.type !== "team") throw APIError.invalidArgument("that scope node isn't a team");
+      const orm = await getOrm();
+      // team-changed (subscriptions.ts) may insert the same row concurrently: a unique
+      // violation means it won the race — run again and take the update path.
+      const run = () =>
+        withTenant(orm, a, async (em) => {
+          const now = new Date();
+          let t = await em.findOne(TeamRow, { id: req.teamId as never });
+          if (!t)
+            t = em.create(TeamRow, {
+              id: req.teamId as never,
+              tenantId: a.tenantID as never,
+              scopeId: scopeId as never,
+              scopePath: node.path,
+              name: req.name,
+              sportKey: req.sportKey,
+              ageGroup: req.ageGroup ?? null,
+              branchScopeId: (req.branchScopeId ?? null) as never,
+              branchName: req.branchName ?? "",
+              coachStaffIds: req.coachStaffIds ?? [],
+              coaches: req.coaches ?? [],
+              status: req.status ?? "active",
+              updatedAt: now,
+            });
+          else {
+            t.scopePath = node.path;
+            t.name = req.name;
+            t.sportKey = req.sportKey;
+            t.ageGroup = req.ageGroup ?? null;
+            t.branchScopeId = (req.branchScopeId ?? null) as never;
+            t.branchName = req.branchName ?? t.branchName;
+            if (req.coachStaffIds) t.coachStaffIds = req.coachStaffIds;
+            if (req.coaches) t.coaches = req.coaches;
+            t.status = req.status ?? t.status;
+            t.updatedAt = now;
+          }
+          await em.flush();
+          return { id: t.id, scopePath: t.scopePath };
+        });
+      try {
+        return await run();
+      } catch (e) {
+        if (!/duplicate key|23505/.test(String((e as { code?: string })?.code ?? e))) throw e;
+        return run();
+      }
+    }),
+);
+
+interface RosterMember {
+  athleteId: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth?: string | null;
+  jerseyNumber?: number | null;
+  position?: string | null;
+  eligibility?: "eligible" | "ineligible" | null;
+}
+
+/**
+ * Replace a team's active roster (enrollment's `athlete-enrolled` / ended feed). New members
+ * get a pending invitation to every upcoming session; leavers lose their pending ones.
+ */
+export const syncRoster = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/rosters" },
+  async (req: { teamId: string; members: RosterMember[] }): Promise<{ size: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const team = await em.findOne(TeamRow, { id: req.teamId as never });
+        if (!team) throw APIError.notFound("team not found");
+        const now = new Date();
+        const current = await em.find(RosterRow, { teamId: req.teamId as never });
+        const next = new Map(req.members.map((m) => [m.athleteId, m]));
+        const leavers = current.filter((r) => !next.has(r.athleteId));
+        for (const r of leavers) em.remove(r);
+        const joiners: string[] = [];
+        for (const m of req.members) {
+          fromPublicId("athlete", m.athleteId);
+          const r = current.find((x) => x.athleteId === m.athleteId);
+          if (r) {
+            r.firstName = m.firstName;
+            r.lastName = m.lastName;
+            r.dateOfBirth = m.dateOfBirth ?? null;
+            if (m.jerseyNumber !== undefined) r.jerseyNumber = m.jerseyNumber;
+            if (m.position !== undefined) r.position = m.position;
+            if (m.eligibility !== undefined) r.eligibility = m.eligibility;
+            r.updatedAt = now;
+          } else {
+            joiners.push(m.athleteId);
+            em.create(RosterRow, {
+              teamId: req.teamId as never,
+              athleteId: m.athleteId as never,
+              tenantId: a.tenantID as never,
+              firstName: m.firstName,
+              lastName: m.lastName,
+              dateOfBirth: m.dateOfBirth ?? null,
+              enrollmentId: null,
+              jerseyNumber: m.jerseyNumber ?? null,
+              position: m.position ?? null,
+              eligibility: m.eligibility ?? null,
+              updatedAt: now,
+            });
+          }
+        }
+        const upcoming = await em.find(EventRow, {
+          teamId: req.teamId as never,
+          status: "scheduled",
+          startsAt: { $gt: now },
+        });
+        for (const e of upcoming) {
+          for (const athleteId of joiners)
+            em.create(RsvpRow, {
+              eventId: e.id,
+              athleteId: athleteId as never,
+              tenantId: a.tenantID as never,
+              scopeId: e.scopeId,
+              scopePath: e.scopePath,
+              status: "pending",
+              note: null,
+              respondedBy: null,
+              respondedAt: null,
+              version: 1,
+            });
+          if (leavers.length)
+            await em.nativeDelete(RsvpRow, {
+              eventId: e.id as never,
+              athleteId: { $in: leavers.map((l) => l.athleteId) as never[] },
+              status: "pending",
+            });
+        }
+        await em.flush();
+        if (joiners.length || leavers.length)
+          await rosterChanged.publish({
+            version: 1,
+            dedupeKey: `roster:${req.teamId}:${Date.now()}`,
+            tenantId: a.tenantID,
+            teamId: req.teamId,
+            teamName: team.name,
+            teamPath: team.scopePath,
+            joined: req.members
+              .filter((m) => joiners.includes(m.athleteId))
+              .map((m) => ({
+                athleteId: m.athleteId,
+                firstName: m.firstName,
+                lastName: m.lastName,
+                dateOfBirth: m.dateOfBirth ?? null,
+              })),
+            left: leavers.map((l) => l.athleteId),
+            occurredAt: new Date().toISOString(),
+          });
+        return { size: req.members.length };
+      });
+    }),
+);
+
+/** Replace a user's links (guardian of / is athlete / is staff) — athletes' + staff feeds. */
+export const syncPersonLinks = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/person-links" },
+  async (req: {
+    userId: string;
+    links: { relation: "guardian" | "self" | "staff"; targetId: string }[];
+  }): Promise<{ links: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("user", req.userId);
+      for (const l of req.links)
+        fromPublicId(l.relation === "staff" ? "staff" : "athlete", l.targetId);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        await em.nativeDelete(PersonLinkRow, { userId: req.userId as never });
+        const now = new Date();
+        for (const l of req.links)
+          em.create(PersonLinkRow, {
+            userId: req.userId as never,
+            relation: l.relation,
+            targetId: l.targetId,
+            tenantId: a.tenantID as never,
+            updatedAt: now,
+          });
+        await em.flush();
+        return { links: req.links.length };
+      });
+    }),
+);
+
+/** Safety's ratio rules (read on every check, so a settings save applies at once). */
+export const syncRatioRules = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/ratio-rules" },
+  async (req: { rules: RatioRule[] }): Promise<{ rules: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const problem = validateRatioRules(req.rules);
+      if (problem) throw APIError.invalidArgument(problem);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const row = await em.findOne(RatioRulesRow, { tenantId: a.tenantID as never });
+        if (row) {
+          row.rules = req.rules;
+          row.updatedAt = new Date();
+        } else
+          em.create(RatioRulesRow, {
+            tenantId: a.tenantID as never,
+            rules: req.rules,
+            updatedAt: new Date(),
+          });
+        await em.flush();
+        return { rules: req.rules.length };
+      });
+    }),
+);
+
+/**
+ * Replace a coach's synced busy blocks in a window (the calendar-sync worker's feed). Times
+ * only: whatever the provider sent, titles never reach the table.
+ */
+export const replaceBusyBlocks = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/busy" },
+  async (req: {
+    staffId: string;
+    provider: "google" | "microsoft";
+    from: string;
+    to: string;
+    blocks: { start: string; end: string }[];
+  }): Promise<{ blocks: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("staff", req.staffId);
+      const from = new Date(req.from);
+      const to = new Date(req.to);
+      if (!(from < to)) throw APIError.invalidArgument("a valid window is required");
+      const blocks = toFreeBusy(req.staffId as Id<"staff">, req.provider, req.blocks);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        // Only this provider's blocks: approved leave (provider "leave") survives a calendar sync.
+        await em.nativeDelete(BusyRow, {
+          staffId: req.staffId as never,
+          provider: req.provider,
+          startsAt: { $lt: to },
+          endsAt: { $gt: from },
+        });
+        for (const b of blocks)
+          em.create(BusyRow, {
+            id: randomUUID(),
+            tenantId: a.tenantID as never,
+            staffId: req.staffId as never,
+            provider: b.provider,
+            startsAt: new Date(b.start),
+            endsAt: new Date(b.end),
+          });
+        await em.flush();
+        return { blocks: blocks.length };
+      });
+    }),
+);
+
+const DAY_MS = 86_400_000;
+const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
+
+/**
+ * Approved staff leave (the front desk's approvals inbox): every staff profile linked to the
+ * user is busy from `from` through `until` (whole days), so the planner and private-session
+ * booking route around them. Re-running with the same dates is a no-op.
+ */
+export const recordStaffLeave = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/leave" },
+  async (req: { userId: string; from: string; until: string }): Promise<{ staffIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("user", req.userId);
+      if (!isDay(req.from) || !isDay(req.until) || req.until < req.from)
+        throw APIError.invalidArgument("leave needs a from and until day (YYYY-MM-DD)");
+      // shortcut: whole UTC days, not branch-local midnight; upgrade when branches carry a time zone here.
+      const startsAt = new Date(`${req.from}T00:00:00Z`);
+      const endsAt = new Date(Date.parse(`${req.until}T00:00:00Z`) + DAY_MS);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const links = await em.find(PersonLinkRow, {
+          userId: req.userId as never,
+          relation: "staff",
+        });
+        if (!links.length)
+          throw APIError.failedPrecondition("this person has no staff profile to put on leave");
+        const staffIds = links.map((l) => l.targetId);
+        await em.nativeDelete(BusyRow, {
+          staffId: { $in: staffIds as never[] },
+          provider: "leave",
+          startsAt,
+          endsAt,
+        });
+        for (const staffId of staffIds)
+          em.create(BusyRow, {
+            id: randomUUID(),
+            tenantId: a.tenantID as never,
+            staffId: staffId as never,
+            provider: "leave",
+            startsAt,
+            endsAt,
+          });
+        await em.flush();
+        return { staffIds };
+      });
+    }),
+);
+
+// --- reads for other services ----------------------------------------------------------------------
+
+export interface SessionInfo {
+  event: ScheduledEventWire;
+  scopePath: string;
+  team: { id: string; name: string; sportKey: string; ageGroup: string | null; branchName: string };
+  coachStaffIds: string[];
+  roster: { athleteId: string; firstName: string; lastName: string }[];
+  /** Declined / cancelled invitations (reception shows them as "not coming"). */
+  declined: string[];
+  /** Confirmed invitations (attendance pre-fills them as present). */
+  confirmed: string[];
+  timeZone: string;
+}
+
+/** One session with its team and roster (attendance, front desk, studio). notFound across tenants. */
+export const sessionInfo = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/session-info" },
+  async (req: { eventId: string }): Promise<SessionInfo> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const e = await em.findOne(EventRow, { id: req.eventId as never });
+        if (!e) throw APIError.notFound("session not found");
+        return (await sessionInfos(em, a.tenantID, [e]))[0]!;
+      });
+    }),
+);
+
+async function sessionInfos(
+  em: Parameters<Parameters<typeof withTenant>[2]>[0],
+  tenantId: string,
+  events: Event[],
+): Promise<SessionInfo[]> {
+  const teamIds = [...new Set(events.map((e) => e.teamId as string))];
+  const teams = new Map(
+    (await em.find(TeamRow, { id: { $in: teamIds as never[] } })).map((t) => [t.id as string, t]),
+  );
+  const roster = await em.find(RosterRow, { teamId: { $in: teamIds as never[] } });
+  const answered = events.length
+    ? await em.find(RsvpRow, {
+        eventId: { $in: events.map((e) => e.id) as never[] },
+        status: { $in: ["declined", "cancelled", "confirmed"] },
+      })
+    : [];
+  const cal = await loadCalendar(em, tenantId);
+  return events.map((e) => {
+    const t = teams.get(e.teamId);
+    return {
+      event: eventWire(e),
+      scopePath: e.scopePath,
+      team: {
+        id: e.teamId,
+        name: t?.name ?? "",
+        sportKey: e.sportKey,
+        ageGroup: t?.ageGroup ?? null,
+        branchName: t?.branchName ?? "",
+      },
+      coachStaffIds: [...e.coachStaffIds],
+      roster: roster
+        .filter((r) => r.teamId === e.teamId)
+        .map((r) => ({ athleteId: r.athleteId, firstName: r.firstName, lastName: r.lastName })),
+      declined: answered
+        .filter((r) => r.eventId === e.id && r.status !== "confirmed")
+        .map((r) => r.athleteId as string),
+      confirmed: answered
+        .filter((r) => r.eventId === e.id && r.status === "confirmed")
+        .map((r) => r.athleteId as string),
+      timeZone: cal.timeZone,
+    };
+  });
+}
+
+/** Sessions overlapping [from, to) (front desk's day board). */
+export const sessionsBetween = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/sessions-between" },
+  async (req: { from: string; to: string }): Promise<{ sessions: SessionInfo[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const rows = await em.find(
+          EventRow,
+          { startsAt: { $lt: new Date(req.to) }, endsAt: { $gt: new Date(req.from) } },
+          { orderBy: { startsAt: "asc" }, limit: 300 },
+        );
+        return { sessions: await sessionInfos(em, a.tenantID, rows) };
+      });
+    }),
+);
+
+export interface TeamInfo {
+  id: string;
+  name: string;
+  sportKey: string;
+  ageGroup: string | null;
+  scopePath: string;
+  branchName: string;
+  coachStaffIds: string[];
+  level: string;
+  roster: {
+    athleteId: string;
+    firstName: string;
+    lastName: string;
+    jerseyNumber: number | null;
+    position: string | null;
+    eligibility: string | null;
+  }[];
+}
+
+/** Teams (optionally one) with rosters (studio). */
+export const teamsInfo = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/teams-info" },
+  async (req: { teamIds?: string[] }): Promise<{ teams: TeamInfo[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const teams = await em.find(TeamRow, {
+          status: "active",
+          ...(req.teamIds ? { id: { $in: req.teamIds as never[] } } : {}),
+        });
+        const roster = teams.length
+          ? await em.find(RosterRow, { teamId: { $in: teams.map((t) => t.id) as never[] } })
+          : [];
+        return {
+          teams: teams.map((t) => ({
+            id: t.id,
+            name: t.name,
+            sportKey: t.sportKey,
+            ageGroup: t.ageGroup ?? null,
+            scopePath: t.scopePath,
+            branchName: t.branchName,
+            coachStaffIds: [...t.coachStaffIds],
+            level: t.level,
+            roster: roster
+              .filter((r) => r.teamId === t.id)
+              .map((r) => ({
+                athleteId: r.athleteId,
+                firstName: r.firstName,
+                lastName: r.lastName,
+                jerseyNumber: r.jerseyNumber ?? null,
+                position: r.position ?? null,
+                eligibility: r.eligibility ?? null,
+              })),
+          })),
+        };
+      });
+    }),
+);
+
+export interface OccupancySlot {
+  id: string;
+  title: string;
+  teamId: string;
+  start: string;
+  end: string;
+  resourceIds: string[];
+  coachStaffIds: string[];
+  status: string;
+  rosterSize: number;
+}
+
+/**
+ * Facilities' view of the calendar: every resource, the sessions around [from, to) (with
+ * roster sizes for shared-capacity maths), the zone and the closed days.
+ */
+export const occupancy = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/occupancy" },
+  async (req: {
+    from: string;
+    to: string;
+  }): Promise<{
+    resources: (ResourceWire & { scopePath: string })[];
+    sessions: OccupancySlot[];
+    timeZone: string;
+    breaks: {
+      id: string;
+      kind: string;
+      name: string;
+      startsOn: string;
+      endsOn: string;
+      closed: boolean;
+    }[];
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const res = await em.find(
+          ResourceRow,
+          { archivedAt: null },
+          { orderBy: { sortOrder: "asc" } },
+        );
+        const events = await em.find(EventRow, {
+          status: { $ne: "cancelled" },
+          startsAt: { $lt: new Date(req.to) },
+          endsAt: { $gt: new Date(req.from) },
+        });
+        const counts = new Map<string, number>();
+        for (const r of await em.find(RosterRow, {
+          teamId: { $in: [...new Set(events.map((e) => e.teamId))] as never[] },
+        }))
+          counts.set(r.teamId, (counts.get(r.teamId) ?? 0) + 1);
+        const cal = await loadCalendar(em, a.tenantID);
+        return {
+          resources: res.map((r) => ({ ...resourceWire(resourceOf(r)), scopePath: r.scopePath })),
+          sessions: events.map((e) => ({
+            ...slotOf(e),
+            resourceIds: [...e.resourceIds],
+            coachStaffIds: [...e.coachStaffIds],
+            status: e.status,
+            rosterSize: counts.get(e.teamId) ?? 0,
+          })),
+          timeZone: cal.timeZone,
+          breaks: cal.breaks.map((b) => ({ ...b })),
+        };
+      });
+    }),
+);
+
+/** Split a space into sub-resources (facilities' subdivide). */
+export const subdivideResource = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/subdivide" },
+  async (req: {
+    resourceId: string;
+    plan: { kind: string; names: string[]; capacityEach: number | null };
+  }): Promise<{ created: ResourceWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const parent = await em.findOne(ResourceRow, {
+          id: req.resourceId as never,
+          archivedAt: null,
+        });
+        if (!parent) throw APIError.notFound("resource not found");
+        const siblings = (
+          await em.find(ResourceRow, { parentId: parent.id as never, archivedAt: null })
+        ).map(resourceOf);
+        const plan = planSubdivision(resourceOf(parent), req.plan as never, siblings);
+        if (!plan.ok) throw APIError.invalidArgument(plan.reason);
+        let order = await em.count(ResourceRow, { scopeId: parent.scopeId as never });
+        const now = new Date();
+        const created = plan.parts.map((part) =>
+          em.create(ResourceRow, {
+            id: newPublicId("resource"),
+            tenantId: a.tenantID as never,
+            scopeId: parent.scopeId,
+            scopePath: parent.scopePath,
+            kind: part.kind,
+            name: part.name,
+            parentId: parent.id as never,
+            capacity: part.capacity,
+            shared: part.shared,
+            staffId: null,
+            sportKeys: [...part.sportKeys],
+            sortOrder: order++,
+            location: null,
+            archivedAt: null,
+            version: 1,
+            createdAt: now,
+            updatedAt: now,
+          }),
+        );
+        await em.flush();
+        return { created: created.map((r) => resourceWire(resourceOf(r))) };
+      });
+    }),
+);
+
+/** Rename / resize a space (facilities' update). */
+export const updateResource = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/update-resource" },
+  async (req: {
+    resourceId: string;
+    name?: string;
+    capacity?: number | null;
+  }): Promise<ResourceWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const r = await em.findOne(ResourceRow, { id: req.resourceId as never, archivedAt: null });
+        if (!r) throw APIError.notFound("resource not found");
+        if (req.name !== undefined) {
+          if (!req.name.trim()) throw APIError.invalidArgument("a space needs a name");
+          r.name = req.name.trim();
+        }
+        if (req.capacity !== undefined) r.capacity = req.capacity;
+        r.version += 1;
+        r.updatedAt = new Date();
+        await em.flush();
+        return resourceWire(resourceOf(r));
+      });
+    }),
+);
+
+// --- subscriptions --------------------------------------------------------------------------------
+
+/** Scope moves rewrite the denormalised scope_path of everything under the old path. */
+export const _scopeMoves = new Subscription(scopeChanged, "scheduling-rewrite-scope-paths", {
+  handler: async (msg) => {
+    const orm = await getOrm();
+    await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
+      if (msg.kind === "moved" && msg.oldPath) {
+        for (const table of ["teams", "resources", "series", "events", "rsvps"])
+          await em.execute(
+            `UPDATE ${table} SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
+              WHERE scope_path <@ ?::ltree`,
+            [msg.path, msg.oldPath, msg.oldPath],
+          );
+      }
+      if (msg.kind === "archived" && msg.type === "team")
+        await em.nativeUpdate(TeamRow, { scopeId: msg.scopeId as never }, { status: "archived" });
+    });
+  },
+});
+
+/** facilities' bookings + blocks become slots the conflict engine sees. */
+export const _facilityOccupancy = new Subscription(
+  facilityOccupancyChanged,
+  "scheduling-facility-occupancy",
+  {
+    handler: async (msg) => {
+      const orm = await getOrm();
+      await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
+        const row = await em.findOne(FacilitySlotRow, { id: msg.id });
+        const values = {
+          kind: msg.kind,
+          resourceId: msg.resourceId as never,
+          title: msg.title,
+          startsAt: new Date(msg.startsAt),
+          endsAt: new Date(msg.endsAt),
+          headcount: msg.headcount,
+          live: msg.live,
+          updatedAt: new Date(msg.occurredAt),
+        };
+        if (row) {
+          // Out-of-order redelivery never resurrects an older state.
+          if (row.updatedAt > values.updatedAt) return;
+          Object.assign(row, values);
+        } else
+          em.create(FacilitySlotRow, { id: msg.id, tenantId: msg.tenantId as never, ...values });
+        await em.flush();
+      });
+    },
+  },
+);
+
+/**
+ * Coach Studio attaches (or detaches, `id: null`) a session plan or lineup to a session.
+ * Studio checks the caller may edit the team; here the session must be the tenant's, not
+ * cancelled, and (when given) of `teamId`. notFound across tenants.
+ */
+export const setSessionStudio = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/session-studio" },
+  async (req: {
+    eventId: string;
+    kind: string;
+    id: string | null;
+    teamId?: string | null;
+  }): Promise<{ sessionPlanId: string | null; lineupId: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (req.kind !== "plan" && req.kind !== "lineup")
+        throw APIError.invalidArgument("kind is plan | lineup");
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const e = await em.findOne(EventRow, { id: req.eventId as never });
+        if (!e) throw APIError.notFound("session not found");
+        if (req.id && req.teamId && e.teamId !== req.teamId)
+          throw APIError.failedPrecondition("that session belongs to another team");
+        if (req.id && e.status === "cancelled")
+          throw APIError.failedPrecondition("that session is cancelled");
+        if (req.kind === "plan") e.sessionPlanId = req.id;
+        else e.lineupId = req.id;
+        await em.flush();
+        return { sessionPlanId: e.sessionPlanId ?? null, lineupId: e.lineupId ?? null };
+      });
+    }),
+);

@@ -125,7 +125,7 @@ async function refused(
 }
 
 /*
- * Notifications + announcements (services/notifications). Rules (AGENTS.md, packages/domain):
+ * Notifications + announcements (services/platform/notifications). Rules (AGENTS.md, packages/domain):
  *   - announcements.send (owner admin branchManager) composes, previews and reads the audience;
  *     an announcement fans out to its recipients' inboxes per channel; a future sendAt is
  *     "scheduled" and invisible in the feed until released;

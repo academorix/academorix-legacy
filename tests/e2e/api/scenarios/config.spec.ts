@@ -5,7 +5,7 @@ import { expect, test } from "../support/fixtures";
 import { ALL_PERSONAS, expectThat, list, rec, str, want } from "./_foundation";
 
 /*
- * config (services/config): `GET /config/bootstrap` (public, pre-sign-in) and `GET /me/config`
+ * config (services/platform/config): `GET /config/bootstrap` (public, pre-sign-in) and `GET /me/config`
  * (the signed-in member's config). Both are raw endpoints that answer ETag / 304 and must never
  * carry a secret. The bootstrap endpoint allows 120 requests a minute per address (hinted ones
  * 60), so this file keeps its calls to a few dozen.

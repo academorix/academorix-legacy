@@ -15,7 +15,7 @@ import { useRealtime } from "./collaboration";
  * Without a realtime connection (fixture builds, tests) it does nothing.
  */
 
-/** Query-key prefixes to refresh, per resource key of `record-changed` v1 (services/live). */
+/** Query-key prefixes to refresh, per resource key of `record-changed` v1 (services/platform/live). */
 export type LiveResourceKeys = Readonly<Record<string, readonly (readonly string[])[]>>;
 
 export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {

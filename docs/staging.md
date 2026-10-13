@@ -20,7 +20,7 @@ Retired: `staging-app.academorix.com`, `app.academorix.com`, `api-staging.academ
 Kept on purpose: the workspace hosts `<slug>.academorix.app` (a UI hint in `apps/console/src/lib/workspace-host.ts`,
 and a Better Auth trusted origin / CORS entry — `https://academorix.app`, `https://*.academorix.app` in
 `services/encore.app` and `packages/identity/src/server/index.ts`), plus `cal.academorix.app` (calendar feed
-host, `services/scheduling/feeds.ts`) and `releases.academorix.app` (Tauri updater endpoint). Their future is
+host, `services/academy/scheduling/feeds.ts`) and `releases.academorix.app` (Tauri updater endpoint). Their future is
 the open item "domain ownership: `.app` vs `.com`" in `docs/PENDING-TASKS.md`.
 
 Cloudflare account `Academorix` (`8c6048c0174bc3ae148c88792e7db5a9`, written in each `wrangler.jsonc`):

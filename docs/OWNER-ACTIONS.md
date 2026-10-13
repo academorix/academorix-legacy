@@ -126,7 +126,7 @@ PR and redeploys.
   DMARC is `p=none` (monitor only).
 
 1. <https://resend.com/domains> → `academorix.com` → confirm **Verified** (all records green).
-   Sender is `notifications@academorix.com` (`services/notifications/channels.ts`).
+   Sender is `notifications@academorix.com` (`services/platform/notifications/channels.ts`).
 2. Check the prod key is a **sending-only** key scoped to `academorix.com` (API Keys → permission
    "Sending access"); if not, create one and `encore secret set --type production ResendApiKey`.
 3. **Webhook** (delivery / open / click / bounce / complaint; notifications PR on branch
@@ -142,7 +142,7 @@ PR and redeploys.
 
 ## 5. Virus scanning — needs you (L.12, decision 3)
 
-**Why:** the scanner is built (`services/files/scan.ts`, ADR 0004, branch `feat/files-malware-scan`)
+**Why:** the scanner is built (`services/platform/files/scan.ts`, ADR 0004, branch `feat/files-malware-scan`)
 but has no AWS side yet: until steps 1–8 are done, staging / production uploads stay "checking for
 viruses" and can't be opened (fail closed — nothing is marked clean unscanned).
 

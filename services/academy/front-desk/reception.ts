@@ -1,0 +1,356 @@
+import {
+  arrivalState,
+  countArrivals,
+  isDeskStage,
+  sessionPhase,
+  walkInLookup,
+  visitorFlags,
+  type ArrivalState,
+  type SessionStage,
+} from "@academorix/domain";
+import { newPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { people, safety, scheduling } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { pendingApprovalCount } from "./approvals";
+import { idempotencyStore } from "./cache";
+import { ArrivalRow, InvoiceRefRow, VisitorRow } from "./entities";
+import { getOrm } from "./orm";
+import { canCheckInAt, canSeeSession, deskDay, deskOrHeadCoach } from "./shared";
+import type {
+  ArrivalCountsWire,
+  ArrivalRowWire,
+  ReceptionBoardWire,
+  ReceptionSessionWire,
+  VerifyPickupResultWire,
+  WalkInMatchWire,
+} from "./wire";
+
+/*
+ * Reception (M9): today's board, desk check-in (Arrived / Checked in only) and walk-in lookup.
+ * Sessions + rosters are scheduling's (`sessionsBetween`, `sessionInfo`); the desk's stages
+ * are recorded here and published (`desk-arrival-recorded`) for safety's session timeline.
+ * Pickup at the desk is safety's `verifyPickup`.
+ */
+
+type SessionInfo = Awaited<ReturnType<typeof scheduling.sessionInfo>>;
+
+type SafetyRoster = Awaited<ReturnType<typeof safety.sessionSafety>>["roster"];
+
+/** Safety's roster per session (stages, pickup list, medical flag); absent when safety refuses. */
+async function safetyRosters(eventIds: string[]): Promise<Map<string, SafetyRoster>> {
+  const out = new Map<string, SafetyRoster>();
+  await Promise.all(
+    eventIds.map(async (eventId) => {
+      try {
+        out.set(eventId, (await safety.sessionSafety({ eventId })).roster);
+      } catch {
+        // reception.use without reception.checkin, or safety unavailable: fall back.
+      }
+    }),
+  );
+  return out;
+}
+
+const STAGE_RANK: Record<string, number> = { arrived: 1, checked_in: 2 };
+
+async function stagesFor(em: EntityManager, eventIds: string[]) {
+  const rows = eventIds.length ? await em.find(ArrivalRow, { eventId: { $in: eventIds } }) : [];
+  const best = new Map<string, "arrived" | "checked_in">();
+  for (const r of rows) {
+    const k = `${r.eventId}:${r.athleteId}`;
+    const cur = best.get(k);
+    if (!cur || STAGE_RANK[r.stage]! > STAGE_RANK[cur]!)
+      best.set(k, r.stage as "arrived" | "checked_in");
+  }
+  return best;
+}
+
+function sessionRow(
+  a: AuthData,
+  s: SessionInfo,
+  stages: Map<string, "arrived" | "checked_in">,
+  now: Date,
+  roster?: SafetyRoster,
+): ReceptionSessionWire {
+  const e = s.event;
+  const declined = new Set(s.declined);
+  const arrivals: ArrivalRowWire[] = roster
+    ? roster
+        .map((r) => ({
+          athleteId: r.athleteId,
+          name: r.name,
+          photoUrl: r.photoUrl,
+          state: arrivalState(r.stage as SessionStage | null, r.declined),
+          pickedUpBy: r.pickedUpBy,
+          hasMedicalAlert: r.hasMedicalAlert,
+          // Names + relationship only (never phone numbers or codes).
+          pickupList: r.pickupList
+            .filter((p) => p.state === "active")
+            .map((p) => ({
+              authorisationId: p.authorisationId,
+              name: p.name,
+              relationship: p.relationship,
+              isGuardian: p.isGuardian,
+            })),
+        }))
+        .sort((x, y) => x.name.localeCompare(y.name))
+    : s.roster
+        .map((r) => ({
+          athleteId: r.athleteId,
+          name: `${r.firstName} ${r.lastName}`,
+          photoUrl: null,
+          state: arrivalState(
+            stages.get(`${e.id}:${r.athleteId}`) ?? null,
+            declined.has(r.athleteId),
+          ),
+          // Safety didn't answer: the desk's own stages, no pickup / medical detail.
+          pickedUpBy: null,
+          hasMedicalAlert: false,
+          pickupList: [],
+        }))
+        .sort((x, y) => x.name.localeCompare(y.name));
+  const cancelled = e.status === "cancelled";
+  return {
+    eventId: e.id,
+    title: e.title,
+    teamName: s.team.name,
+    sportKey: e.sportKey,
+    venue: e.venue,
+    branchName: s.team.branchName,
+    startsAt: e.startsAt,
+    endsAt: e.endsAt,
+    meetAt: e.meetAt,
+    phase: sessionPhase(e, now),
+    cancelled,
+    counts: countArrivals(arrivals.map((x) => x.state as ArrivalState)),
+    arrivals,
+    canCheckIn: !cancelled && canCheckInAt(a, s.scopePath),
+  };
+}
+
+/** Today's sessions (or `date`'s) with arrivals, visitors on site and approvals waiting. */
+export const receptionBoard = api(
+  { expose: true, auth: true, method: "GET", path: "/front-desk/board" },
+  async (q: { date?: Query<"date"> }): Promise<ReceptionBoardWire> =>
+    guard(async () => buildBoard(tenantCaller(), q.date)),
+);
+
+/** The board for `date` (default today) — shared by the board and `frontDeskToday`. */
+export async function buildBoard(
+  a: AuthData & { tenantID: string },
+  date: string | undefined,
+): Promise<ReceptionBoardWire> {
+  if (!deskOrHeadCoach(a)) throw APIError.permissionDenied("your role can't use the front desk");
+  const day = await deskDay(date);
+  const { sessions } = await scheduling.sessionsBetween({
+    from: day.start.toISOString(),
+    to: day.end.toISOString(),
+  });
+  const mine = sessions.filter((s) => canSeeSession(a, s.scopePath));
+  const rosters = await safetyRosters(mine.map((s) => s.event.id));
+  const orm = await getOrm();
+  const now = new Date();
+  const { rows, onSite } = await withTenant(orm, a, async (em) => {
+    const stages = await stagesFor(
+      em,
+      mine.map((s) => s.event.id),
+    );
+    return {
+      rows: mine.map((s) => sessionRow(a, s, stages, now, rosters.get(s.event.id))),
+      onSite: can(a, "reception.use", null) ? await em.find(VisitorRow, { outAt: null }) : [],
+    };
+  });
+  const totals: ArrivalCountsWire = {
+    expected: 0,
+    here: 0,
+    notComing: 0,
+    pickedUp: 0,
+    total: 0,
+  };
+  for (const s of rows.filter((x) => !x.cancelled))
+    for (const k of Object.keys(totals) as (keyof ArrivalCountsWire)[]) totals[k] += s.counts[k];
+  return {
+    date: day.date,
+    sessions: rows,
+    totals,
+    visitorsOnSite: onSite.length,
+    visitorAlerts: onSite.filter((v) =>
+      visitorFlags(
+        {
+          nearMinors: v.nearMinors,
+          escortUserId: v.escortUserId ?? null,
+          inAt: v.inAt.toISOString(),
+          outAt: null,
+        },
+        now,
+      ).includes("unescorted_with_minors"),
+    ).length,
+    approvalsWaiting: can(a, "approvals.view", null) ? await pendingApprovalCount(a) : 0,
+    can: {
+      checkIn: rows.some((s) => s.canCheckIn),
+      visitors: can(a, "visitors.manage", null),
+      approvals: can(a, "approvals.view", null),
+      takePayment: can(a, "orders.manage", null),
+    },
+  };
+}
+
+async function visibleSession(a: AuthData, eventId: string): Promise<SessionInfo> {
+  const s = await scheduling.sessionInfo({ eventId });
+  if (!canSeeSession(a, s.scopePath)) throw APIError.notFound("session not found");
+  return s;
+}
+
+/** Arrived / Checked in at the door. Never starts or ends a session (the coach's call). */
+export const deskCheckIn = api(
+  { expose: true, auth: true, method: "POST", path: "/front-desk/check-in" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    eventId: string;
+    athleteIds: string[];
+    stage: string;
+  }): Promise<ReceptionSessionWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!isDeskStage(req.stage))
+        throw APIError.invalidArgument("the desk records Arrived and Checked in only");
+      if (!req.athleteIds.length) throw APIError.invalidArgument("choose who's here");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "deskCheckIn", key: req.idempotencyKey },
+        async () => {
+          const s = await visibleSession(a, req.eventId);
+          if (!canCheckInAt(a, s.scopePath))
+            throw APIError.permissionDenied("your role can't check athletes in");
+          if (s.event.status === "cancelled")
+            throw APIError.failedPrecondition("this session was cancelled");
+          const onRoster = new Set(s.roster.map((r) => r.athleteId));
+          const stranger = req.athleteIds.find((id) => !onRoster.has(id));
+          if (stranger)
+            throw APIError.invalidArgument("that athlete isn't on this session's roster");
+          // Safety's own write: its timeline rules, its notifications to guardians, its audit.
+          const view = await safety.advanceSession({
+            idempotencyKey: `desk:${req.idempotencyKey}`,
+            eventId: s.event.id,
+            athleteIds: [...new Set(req.athleteIds)],
+            stage: req.stage,
+          });
+          // The desk's own record (who checked in at the door, and when).
+          const orm = await getOrm();
+          const now = new Date();
+          const row = await withTenant(orm, a, async (em) => {
+            const have = await em.find(ArrivalRow, { eventId: s.event.id, stage: req.stage });
+            const done = new Set(have.map((x) => x.athleteId as string));
+            for (const athleteId of new Set(req.athleteIds)) {
+              if (done.has(athleteId)) continue;
+              em.create(ArrivalRow, {
+                id: newPublicId("deskArrival"),
+                tenantId: a.tenantID as never,
+                eventId: s.event.id,
+                scopePath: s.scopePath,
+                athleteId: athleteId as never,
+                stage: req.stage,
+                recordedBy: a.userID as never,
+                recordedByName: a.displayName,
+                recordedAt: now,
+              });
+            }
+            await em.flush();
+            return sessionRow(a, s, await stagesFor(em, [s.event.id]), now, view.roster);
+          });
+          return row;
+        },
+      );
+    }),
+);
+
+/** Pickup at the desk: safety's `verifyPickup` rules (unknown person ⇒ blocked + alert). */
+export const deskVerifyPickup = api(
+  { expose: true, auth: true, method: "POST", path: "/front-desk/pickup" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    eventId: string;
+    athleteId?: string;
+    /** `{ kind: "code", code }` · `{ kind: "person", authorisationId }` · `{ kind: "unknown", description }` */
+    presented: { kind: string; code?: string; authorisationId?: string; description?: string };
+  }): Promise<VerifyPickupResultWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const s = await visibleSession(a, req.eventId);
+      if (!canCheckInAt(a, s.scopePath))
+        throw APIError.permissionDenied("your role can't release athletes at pickup");
+      return safety.verifyPickup({ ...req, idempotencyKey: `desk:${req.idempotencyKey}` });
+    }),
+);
+
+/** Find a walk-in by name, team, children or the last 4+ digits of a phone number. */
+export const walkInLookupEndpoint = api(
+  { expose: true, auth: true, method: "GET", path: "/front-desk/walk-in" },
+  async (q: { q: Query<"q"> }): Promise<{ matches: WalkInMatchWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "reception.use", null);
+      const { candidates } = await people.walkInCandidates();
+      const found = walkInLookup(candidates, q.q, 10);
+      if (!found.length) return { matches: [] };
+      const day = await deskDay();
+      const { sessions } = await scheduling.sessionsBetween({
+        from: day.start.toISOString(),
+        to: day.end.toISOString(),
+      });
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const payers = [
+          ...new Set(found.map((c) => c.payerUserId).filter((x): x is string => !!x)),
+        ];
+        const open = payers.length
+          ? await em.find(InvoiceRefRow, { payerUserId: { $in: payers }, open: true })
+          : [];
+        const live = sessions.filter((s) => s.event.status !== "cancelled");
+        const stages = await stagesFor(
+          em,
+          live.map((s) => s.event.id),
+        );
+        const now = new Date();
+        return {
+          matches: found.map((c): WalkInMatchWire => {
+            const mineOpen = c.payerUserId
+              ? open.filter((i) => i.payerUserId === c.payerUserId)
+              : [];
+            const s =
+              c.kind === "athlete" ? live.find((x) => c.teamIds.includes(x.team.id)) : undefined;
+            const state = s
+              ? (sessionRow(a, s, stages, now).arrivals.find((r) => r.athleteId === c.id)?.state ??
+                "expected")
+              : null;
+            return {
+              kind: c.kind,
+              id: c.id,
+              name: c.name,
+              detail:
+                c.kind === "athlete"
+                  ? c.terms.filter(Boolean).join(" · ") || "Not on a team"
+                  : `Parent of ${c.children.map((k) => k.name.split(" ")[0]).join(", ")}`,
+              payerUserId: c.payerUserId,
+              todaySession:
+                s && state ? { eventId: s.event.id, title: s.event.title, state } : null,
+              children: c.children,
+              openInvoices: mineOpen.length,
+              amountDue: mineOpen.length
+                ? {
+                    amountMinor: mineOpen.reduce((n, i) => n + i.amountDueMinor, 0),
+                    currency: mineOpen[0]!.currency,
+                  }
+                : null,
+            };
+          }),
+        };
+      });
+    }),
+);

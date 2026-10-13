@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-11
 - Deciders: the owner (WhatsApp channel approved, TASKLIST §8); notifications lane
-- Refines: `services/notifications` (S.70, BL 2.7). Same port pattern as SMS (spec 048).
+- Refines: `services/platform/notifications` (S.70, BL 2.7). Same port pattern as SMS (spec 048).
 
 ## Context
 

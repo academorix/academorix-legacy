@@ -7,17 +7,21 @@ over Postgres, with MikroORM v6 on each service's own `SQLDatabase` connection.
 services/
   encore.app            the one app; global CORS lives here (a service never sets CORS)
   lib/                  shared wiring: AuthData, authz, idempotency, errors, audit message, cache cluster, contracts
-  tenancy/              accounts, academies, business entities, scope levels + scope tree (ltree)
-  identity/             Better Auth, persons, memberships, the single authHandler
-  iam/                  grants, grants cache, check()
-  audit/                append-only hash-chained audit log, fed by the audit-recorded event
-  config/               remote config (spec 042): bootstrap + member payloads, release policy, flag overrides
-  presence/             spec 047: who is viewing / editing a record (streamInOut /presence, cache TTL, fan-out)
-  live/                 live tables: record-changed v1 (ids only) → streamOut /live/changes, filtered by grants
-  studio-sync/          spec 047: Live Boards — Yjs co-editing over streamInOut /studio/sync/:boardId
-  scripts/              test.mjs (turbo ↔ encore test), seed-dev.mjs
+  platform/             identity, iam, tenancy, audit, config, settings, files, notifications, presence,
+                        live, activity, support, ai, person-registry, onboarding
+  academy/              structure, people, scheduling, attendance, facilities, competition, calendar-sync, front-desk
+  coaching/             development, studio, studio-sync, wearables
+  care/                 safety, medical, documents
+  money/                commerce, finance
+  comms/                messaging, marketing
+  insights/             reports, assistant
+  scripts/              test.mjs (turbo ↔ encore test), seed-dev.mjs, gen-client.mjs, settings-gen.ts
 packages/db             @academorix/db — MikroORM helpers shared by every service
 ```
+
+The domain folders are only a filing scheme: Encore identifies a service by
+`new Service("<name>")`, so service, database, topic and endpoint names are the folder's leaf name
+and do not change when a service moves between folders.
 
 Each service owns: `encore.service.ts`, `db.ts` (one `SQLDatabase`), `entities.ts`
 (`defineEntity`, no decorators), `orm.ts`, `migrations/` (plain SQL, applied by Encore),

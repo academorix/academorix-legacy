@@ -13,17 +13,17 @@ Repository docs and tooling stop contradicting the code: `SECRETS-NEEDED.txt` li
 ## Read first (absolute paths, in this order)
 
 - {{WT}}/AGENTS.md
-- {{WT}}/services/config/sentinel.ts
+- {{WT}}/services/platform/config/sentinel.ts
 - {{WT}}/SECRETS-NEEDED.txt
 - {{WT}}/docs/BACKLOG.md
 
 ## Files you may touch
 
 - {{WT}}/SECRETS-NEEDED.txt
-- {{WT}}/services/front-desk/reception.ts
-- {{WT}}/services/structure/test-e2e.sh
-- {{WT}}/services/settings/operator.ts
-- {{WT}}/services/support/settings-stub.ts
+- {{WT}}/services/academy/front-desk/reception.ts
+- {{WT}}/services/academy/structure/test-e2e.sh
+- {{WT}}/services/platform/settings/operator.ts
+- {{WT}}/services/platform/support/settings-stub.ts
 - {{WT}}/packages/api/src/wearables.ts
 - {{WT}}/packages/api/src/flags.ts
 - {{WT}}/tests/e2e/journeys/05-trial-expiry.spec.ts
@@ -36,9 +36,9 @@ Repository docs and tooling stop contradicting the code: `SECRETS-NEEDED.txt` li
 
 ## Steps
 
-1. `SECRETS-NEEDED.txt`: make its list equal to `DECLARED_SECRET_NAMES` in `services/config/sentinel.ts` (names only, one per line, same format as the file already uses).
-2. Fix only the stale COMMENTS (no code changes): `front-desk/reception.ts:38` (pickup IS available via `verifyPickup`), `structure/test-e2e.sh:132` (auth is implemented), `settings/operator.ts:4-7` (AuthData.operator is set in identity/auth.ts), `support/settings-stub.ts` header (services/settings exists), `packages/api/src/wearables.ts:209` (webhook path is computed in services/wearables/integration.ts), `packages/api/src/flags.ts` staff note (GET /tenancy/staff exists).
-3. `tests/e2e/journeys/05-trial-expiry.spec.ts`: remove the `test.fixme` gate; the `POST /dev/expire-trial` hook exists (services/tenancy/plans.ts).
+1. `SECRETS-NEEDED.txt`: make its list equal to `DECLARED_SECRET_NAMES` in `services/platform/config/sentinel.ts` (names only, one per line, same format as the file already uses).
+2. Fix only the stale COMMENTS (no code changes): `front-desk/reception.ts:38` (pickup IS available via `verifyPickup`), `structure/test-e2e.sh:132` (auth is implemented), `settings/operator.ts:4-7` (AuthData.operator is set in identity/auth.ts), `support/settings-stub.ts` header (services/platform/settings exists), `packages/api/src/wearables.ts:209` (webhook path is computed in services/coaching/wearables/integration.ts), `packages/api/src/flags.ts` staff note (GET /tenancy/staff exists).
+3. `tests/e2e/journeys/05-trial-expiry.spec.ts`: remove the `test.fixme` gate; the `POST /dev/expire-trial` hook exists (services/platform/tenancy/plans.ts).
 4. `tools/scripts/verify-deployment.sh` and `validate-production-env.sh`: replace references to the deleted `DEPLOYMENT.md`, `SECRETS.md`, `LAUNCH-CHECKLIST.md` with `docs/staging.md` and `docs/HANDOFF.md`.
 
 ## Standards (copy; do not shorten)
@@ -54,7 +54,7 @@ skipped tests: finish every step or report exactly which step failed and why.
 ## Verify (one at a time, all must exit 0)
 
 node tools/scripts/secrets-doctor.mjs
-pnpm exec oxfmt --check services/front-desk services/settings services/support packages/api/src
+pnpm exec oxfmt --check services/academy/front-desk services/platform/settings services/platform/support packages/api/src
 
 ## Report
 

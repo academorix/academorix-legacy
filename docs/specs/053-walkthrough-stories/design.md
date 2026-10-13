@@ -14,7 +14,7 @@ Spec 053 has five parts:
 3. **Mobile player.** A full-screen story route with progress bars, auto-advance, hold to
    pause, tap and swipe navigation and Skip. It is triggered on the first focus of each
    persona tab and from Settings → Tours.
-4. **Seen state.** Two user-scope settings keys in `services/identity/settings.ts`
+4. **Seen state.** Two user-scope settings keys in `services/platform/identity/settings.ts`
    (`tours.seen` json, `tours.autoplay` boolean). They are read and written through the
    existing Settings Service, with a local per-user store as the offline fallback. No new
    service.
@@ -117,7 +117,7 @@ apps/mobile/components/story/{progress-bars,story-slide}.tsx
 apps/mobile/components/notifications/push-primer.tsx   the one primer
 apps/mobile/lib/tours-store.ts                     local Seen Records per user (SecureStore)
 packages/api/src/react/tours.ts                    hooks
-services/identity/settings.ts                      tours.seen, tours.autoplay
+services/platform/identity/settings.ts                      tours.seen, tours.autoplay
 packages/analytics/src/core/events.ts              new events
 packages/i18n/locales/{en,ar,ru}.json              story.*, tours.*, push.primer.*
 ```
@@ -376,7 +376,7 @@ Variant has its own `story_id`, so role reach is visible without a person proper
 ## Data Model
 
 There are no new tables, migrations or services. There are two settings definitions in
-`services/identity/settings.ts`:
+`services/platform/identity/settings.ts`:
 
 ```ts
 "tours.autoplay": {
@@ -408,7 +408,7 @@ plus an `Idempotency-Key`. Reset uses `DELETE /settings/values?scope=user&key=to
 The read is folded into the client's existing user-settings fetch, so navigation adds no
 extra request (Requirement 12.4).
 
-**Why settings and not `services/onboarding`:**
+**Why settings and not `services/platform/onboarding`:**
 
 - Seen state is a per-person preference that has to follow the person across devices. That
   is exactly what user scope is for (spec 051 D4 precedent).
@@ -416,7 +416,7 @@ extra request (Requirement 12.4).
   coded ids.
 - The settings service already provides ETags, idempotency, optimistic concurrency and
   history.
-- `services/onboarding` stores journey runs per tenant. Adding a table there would need RLS
+- `services/platform/onboarding` stores journey runs per tenant. Adding a table there would need RLS
   and an isolation test for a value with no tenant meaning.
 
 **The cost:** each write appends a history row and a `setting.changed` audit event. A
@@ -512,7 +512,7 @@ console `console-session.tsx`.
 | Unit | `requestPermission` call sites (P9) | `apps/mobile/lib/push.test.ts` |
 | Unit | analytics catalogue PII check (P10) | existing `packages/analytics` catalogue test |
 | Unit | auth carousel unchanged after the extraction | existing `auth/carousel` tests |
-| Service | `tours.seen` validator; user-scope write and read; conflict on a stale `expectedVersion` | `services/settings/settings.test.ts` (definitions are loaded there) |
+| Service | `tours.seen` validator; user-scope write and read; conflict on a stale `expectedVersion` | `services/platform/settings/settings.test.ts` (definitions are loaded there) |
 | e2e console | first visit opens the dialog once; Skip records; reload doesn't re-open; info button replays; Learn more opens help; module off → no story; coach doesn't get Finance; RTL keyboard mirror | `tests/e2e/console/walkthroughs.spec.ts` |
 | e2e mobile | J-story: family first Home → story → hold → swipe → CTA; second sign-in on another device → not shown; Settings → Replay | `apps/mobile/.maestro/journeys/story-family.yaml`, `story-coach.yaml` |
 | Accessibility | axe on the dialog (light, dark, `ar`); VoiceOver and TalkBack pass on the Story Screen; XXL type; contrast of bars | `accessibility-reviewer`; spec 050 Device Checklist group "Stories" |

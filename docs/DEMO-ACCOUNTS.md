@@ -59,7 +59,7 @@ credentials (one lapsed), safeguarding cases; medical cards, profiles, clearance
 notification inbox, preferences and delivery log; CRM leads; audit events; calendar feeds; wearables (sandbox, no
 provider tokens); saved reports and digests.
 
-What the app screens show for Elite (the records area, `services/tenancy/demo-world-records.ts`, and the
+What the app screens show for Elite (the records area, `services/platform/tenancy/demo-world-records.ts`, and the
 coverage test's `assertPopulated`):
 
 - **Eligibility** — every placed athlete holds a verified proof of identity (birth certificate, passport or Emirates
@@ -88,7 +88,7 @@ change on every reset; address records by slug, email or name.
 ## App Store review academy (production)
 
 The one fictional academy production holds, for Apple / Google app review: **Academorix Demo Academy**, slug
-`review`, flagged `tenants.is_demo` (`services/lib/seed/review-world.ts`, `services/tenancy/review-run.ts`). A small
+`review`, flagged `tenants.is_demo` (`services/lib/seed/review-world.ts`, `services/platform/tenancy/review-run.ts`). A small
 slice of the demo world: three teams (U10 Boys, U12 Girls, Advanced Swim Squad), about a dozen athletes with their
 guardians and memberships, three coaches, this week's sessions plus registers on past sessions, membership invoices
 with a transfer payment, a kit invoice paid at the desk and an open camp deposit, a consent form waiting for

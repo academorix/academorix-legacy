@@ -1,0 +1,577 @@
+import {
+  ageOn,
+  ATHLETE_STATUS_ACTIONS,
+  buildCareerTimeline,
+  checkEligibility,
+  checkTransferCompletion,
+  CONSENT_KINDS,
+  daysBetween,
+  DEFAULT_DOCUMENT_REQUIREMENTS,
+  documentAlerts,
+  documentStatus,
+  DOCUMENT_TYPES,
+  effectiveConsents,
+  maskDocumentNumber,
+  OPEN_TRANSFER_STATUSES,
+  orderGuardians,
+  requirementsFor,
+  toIsoDate,
+  worstEligibility,
+  type AthleteStatus,
+  type AthleteStatusAction,
+  type ConsentKind,
+  type DocumentType,
+  type EligibilityResult,
+  type GuardianLink,
+  type SportKey,
+  type TransferStatus,
+} from "@academorix/domain";
+import type { EntityManager } from "@mikro-orm/postgresql";
+
+import { can } from "../../lib/authz";
+import type { Viewer } from "./access";
+import {
+  AthleteRow,
+  DocumentRow,
+  EnrollmentRow,
+  GuardianLinkRow,
+  GuardianRow,
+  StatusChangeRow,
+  TeamRefRow,
+  TransferRow,
+  type Athlete,
+  type DocumentEntity,
+  type EnrollmentEntity,
+  type GuardianEntity,
+  type GuardianLinkEntity,
+  type TeamRef,
+  type TransferEntity,
+} from "./entities";
+import type {
+  AdminAthleteRowWire,
+  AthleteEligibilityWire,
+  AthleteWire,
+  ConsentSummaryWire,
+  DocumentViewWire,
+  EligibilityResultWire,
+  EnrollmentWire,
+  GuardianViewWire,
+  StatusActionOptionWire,
+  TeamRefWire,
+  TimelineEntryWire,
+  TransferViewWire,
+} from "./wire";
+
+/*
+ * Rows → wire views. Rules come from @academorix/domain; this file only maps rows onto them.
+ * A bundle is everything the athlete screens need for a set of athletes, loaded in a handful
+ * of queries (no per-row round trips).
+ */
+
+export const today = (now = new Date()) => toIsoDate(now);
+const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
+
+export interface Bundle {
+  athletes: Map<string, Athlete>;
+  links: GuardianLinkEntity[];
+  guardians: Map<string, GuardianEntity>;
+  docs: DocumentEntity[];
+  enrollments: EnrollmentEntity[];
+  transfers: TransferEntity[];
+  teams: Map<string, TeamRef>;
+  statusChanges: {
+    athleteId: string;
+    fromStatus: string;
+    toStatus: string;
+    action: string;
+    reason: string | null;
+    at: Date;
+    byName: string;
+  }[];
+}
+
+/** Load the bundle for `athleteIds` (inside withTenant). */
+export async function loadBundle(
+  em: EntityManager,
+  athleteIds: readonly string[],
+  opts: { history?: boolean } = {},
+): Promise<Bundle> {
+  const ids = [...new Set(athleteIds)] as never[];
+  if (!ids.length)
+    return {
+      athletes: new Map(),
+      links: [],
+      guardians: new Map(),
+      docs: [],
+      enrollments: [],
+      transfers: [],
+      teams: new Map(),
+      statusChanges: [],
+    };
+  const athletes = await em.find(AthleteRow, { id: { $in: ids } });
+  const links = await em.find(GuardianLinkRow, { athleteId: { $in: ids } });
+  const guardianIds = [...new Set(links.map((l) => l.userId as string))] as never[];
+  const guardians = guardianIds.length
+    ? await em.find(GuardianRow, { userId: { $in: guardianIds } })
+    : [];
+  const docs = await em.find(DocumentRow, { athleteId: { $in: ids } });
+  const enrollments = await em.find(
+    EnrollmentRow,
+    { athleteId: { $in: ids } },
+    { filters: { scope: false } },
+  );
+  const transfers = await em.find(
+    TransferRow,
+    { athleteId: { $in: ids } },
+    { filters: { scope: false } },
+  );
+  const teamIds = [
+    ...new Set([
+      ...enrollments.map((e) => e.teamId as string),
+      ...transfers.flatMap((t) => [t.fromTeamId as string, t.toTeamId as string]),
+    ]),
+  ] as never[];
+  const teams = teamIds.length
+    ? await em.find(TeamRefRow, { id: { $in: teamIds } }, { filters: { scope: false } })
+    : [];
+  const statusChanges = opts.history
+    ? await em.find(StatusChangeRow, { athleteId: { $in: ids } }, { orderBy: { at: "asc" } })
+    : [];
+  return {
+    athletes: new Map(athletes.map((a) => [a.id as string, a])),
+    links,
+    guardians: new Map(guardians.map((g) => [g.userId as string, g])),
+    docs,
+    enrollments,
+    transfers,
+    teams: new Map(teams.map((t) => [t.id as string, t])),
+    statusChanges: statusChanges.map((s) => ({
+      athleteId: s.athleteId as string,
+      fromStatus: s.fromStatus,
+      toStatus: s.toStatus,
+      action: s.action,
+      reason: s.reason ?? null,
+      at: s.at,
+      byName: s.byName,
+    })),
+  };
+}
+
+// --- plain rows ----------------------------------------------------------------------------
+
+export function athleteWire(a: Athlete): AthleteWire {
+  return {
+    id: a.id,
+    firstName: a.firstName,
+    lastName: a.lastName,
+    dateOfBirth: a.dateOfBirth,
+    gender: a.gender,
+    photoUrl: a.photoUrl ?? null,
+    status: a.status,
+    personId: (a.personId as string | null) ?? null,
+    medicalNotes: a.medicalNotes ?? null,
+  };
+}
+
+/** A list row never carries medical notes (special category). */
+export const athleteListWire = (a: Athlete): AthleteWire => ({
+  ...athleteWire(a),
+  medicalNotes: null,
+});
+
+export function teamRefWire(t: TeamRef | undefined, fallbackId = ""): TeamRefWire {
+  if (!t)
+    return { id: fallbackId, name: "Unknown team", sportKey: "generic", ageGroup: "", level: "" };
+  return { id: t.id, name: t.name, sportKey: t.sportKey, ageGroup: t.ageGroup, level: t.level };
+}
+
+export function enrollmentWire(e: EnrollmentEntity): EnrollmentWire {
+  return {
+    id: e.id,
+    athleteId: e.athleteId,
+    teamId: e.teamId,
+    seasonId: e.seasonId,
+    sportKey: e.sportKey,
+    squadRole: e.squadRole,
+    jerseyNumber: e.jerseyNumber ?? null,
+    startedOn: e.startedOn,
+    endedOn: e.endedOn ?? null,
+    endReason: e.endReason ?? null,
+    transferId: (e.transferId as string | null) ?? null,
+    attributeSetVersion: e.attributeSetVersion,
+    attributes: { ...e.attributes },
+  };
+}
+
+// --- guardians + consents ------------------------------------------------------------------
+
+type StoredLog = Record<string, { by: string | null; at: string | null; byName?: string | null }>;
+
+export function linkDomain(l: GuardianLinkEntity): GuardianLink {
+  const log = l.consentLog as StoredLog;
+  const consentLog = {} as GuardianLink["consentLog"];
+  const consents = {} as GuardianLink["consents"];
+  for (const k of CONSENT_KINDS) {
+    consents[k] = !!l.consents[k];
+    consentLog[k] = {
+      by: (log[k]?.by ?? null) as GuardianLink["consentLog"][ConsentKind]["by"],
+      at: log[k]?.at ?? null,
+    };
+  }
+  return {
+    athleteId: l.athleteId as GuardianLink["athleteId"],
+    userId: l.userId as GuardianLink["userId"],
+    relationship: l.relationship as GuardianLink["relationship"],
+    isPrimary: l.isPrimary,
+    consents,
+    consentLog,
+    order: l.order,
+    custodyNote: l.custodyNote ?? null,
+    canPickUp: l.canPickUp,
+    communication: {
+      channels: l.communication.channels as GuardianLink["communication"]["channels"],
+      language: l.communication.language as "en" | "ar" | "ru",
+    },
+  };
+}
+
+export function guardianUserWire(g: GuardianEntity | undefined, userId: string) {
+  return {
+    id: userId,
+    firstName: g?.firstName ?? "",
+    lastName: g?.lastName ?? "",
+    phone: g?.phone ?? null,
+    email: g?.email ?? "",
+  };
+}
+
+export function guardianViews(b: Bundle, athleteId: string): GuardianViewWire[] {
+  const a = b.athletes.get(athleteId);
+  const links = b.links.filter((l) => l.athleteId === athleteId).map(linkDomain);
+  return orderGuardians(links).map((l) => ({
+    ...l,
+    communication: { channels: [...l.communication.channels], language: l.communication.language },
+    user: guardianUserWire(b.guardians.get(l.userId), l.userId),
+    isPayer: !!a?.payerUserId && a.payerUserId === l.userId,
+    linkStatus:
+      b.links.find((x) => x.athleteId === athleteId && x.userId === l.userId)?.status ?? "active",
+  }));
+}
+
+export function consentSummary(b: Bundle, athleteId: string): ConsentSummaryWire {
+  const raw = b.links.filter((l) => l.athleteId === athleteId);
+  const eff = effectiveConsents(raw.map(linkDomain));
+  const nameOf = (by: string | null) => {
+    if (!by) return null;
+    for (const l of raw) {
+      for (const k of CONSENT_KINDS) {
+        const r = (l.consentLog as StoredLog)[k];
+        if (r?.by === by && r.byName) return r.byName;
+      }
+    }
+    const g = b.guardians.get(by);
+    return g ? `${g.firstName} ${g.lastName}` : null;
+  };
+  const out: ConsentSummaryWire = {};
+  for (const k of CONSENT_KINDS)
+    out[k] = { granted: eff[k].granted, by: eff[k].by, at: eff[k].at, byName: nameOf(eff[k].by) };
+  return out;
+}
+
+// --- documents ------------------------------------------------------------------------------
+
+export function documentView(
+  d: DocumentEntity,
+  v: Viewer,
+  athleteScopePath: string,
+  now = new Date(),
+): DocumentViewWire {
+  const t = today(now);
+  const staff = can(v.a, "documents.manage", athleteScopePath);
+  return {
+    id: d.id,
+    athleteId: d.athleteId,
+    type: d.type,
+    label: d.label ?? null,
+    issuedOn: d.issuedOn ?? null,
+    expiresOn: d.expiresOn ?? null,
+    verifiedBy: (d.verifiedBy as string | null) ?? null,
+    verifiedAt: iso(d.verifiedAt),
+    uploadedBy: d.uploadedBy,
+    uploadedAt: d.uploadedAt.toISOString(),
+    fileId: d.fileId ?? null,
+    archivedAt: iso(d.archivedAt),
+    rejection:
+      d.rejectedAt && d.rejectedBy
+        ? {
+            rejectedBy: d.rejectedBy,
+            rejectedAt: d.rejectedAt.toISOString(),
+            reason: d.rejectionReason ?? "",
+          }
+        : null,
+    typeLabel: DOCUMENT_TYPES[d.type as DocumentType]?.label ?? d.type,
+    numberMasked: maskDocumentNumber(d.number ?? null),
+    status: documentStatus({ expiresOn: d.expiresOn ?? null }, t),
+    daysToExpiry: d.expiresOn ? daysBetween(t, d.expiresOn) : null,
+    uploadedByName: d.uploadedByName,
+    verifiedByName: d.verifiedByName ?? null,
+    canEdit: staff || (v.childIds.has(d.athleteId) && d.uploadedBy === v.a.userID && !d.verifiedAt),
+  };
+}
+
+export function documentViews(
+  b: Bundle,
+  athleteId: string,
+  v: Viewer,
+  now = new Date(),
+): DocumentViewWire[] {
+  const a = b.athletes.get(athleteId);
+  return b.docs
+    .filter((d) => d.athleteId === athleteId)
+    .map((d) => documentView(d, v, a?.scopePath ?? "", now))
+    .sort((x, y) => (x.expiresOn ?? "9999").localeCompare(y.expiresOn ?? "9999"));
+}
+
+export function documentAlertsOf(b: Bundle, athleteId: string, now = new Date()) {
+  return documentAlerts(
+    b.docs
+      .filter((d) => d.athleteId === athleteId && !d.archivedAt)
+      .map((d) => ({ expiresOn: d.expiresOn ?? null })),
+    today(now),
+  );
+}
+
+// --- eligibility ------------------------------------------------------------------------------
+
+const clearanceOf = (c: string | null | undefined): "valid" | "expired" | "unknown" =>
+  c === "valid" || c === "expired" ? c : "unknown";
+
+export function eligibilityFor(
+  athlete: { dateOfBirth: string; medicalClearance?: string | null },
+  team: TeamRef,
+  docs: readonly { id: string; type: string; expiresOn: string | null }[],
+  now = new Date(),
+): EligibilityResult {
+  return checkEligibility({
+    dateOfBirth: athlete.dateOfBirth,
+    ageGroup: team.ageGroup,
+    ageRule: team.ageRule ?? null,
+    documents: docs.map((d) => ({
+      id: d.id as never,
+      type: d.type as DocumentType,
+      expiresOn: d.expiresOn,
+    })),
+    // Academy-specific requirements arrive with settings; the academy default until then.
+    requirements: requirementsFor(DEFAULT_DOCUMENT_REQUIREMENTS, {
+      sportKey: team.sportKey as SportKey,
+      seasonId: team.seasonId as never,
+    }),
+    // From `medical.medical-status-changed` (medical owns clearance).
+    medicalClearance: clearanceOf(athlete.medicalClearance),
+    today: today(now),
+  });
+}
+
+export const eligibilityWire = (r: EligibilityResult): EligibilityResultWire => ({
+  status: r.status,
+  checks: r.checks.map((c) => ({ ...c })),
+  requirements: r.requirements.map((q) => ({ ...q })),
+});
+
+export function athleteEligibility(
+  b: Bundle,
+  athleteId: string,
+  now = new Date(),
+): AthleteEligibilityWire {
+  const a = b.athletes.get(athleteId)!;
+  const docs = b.docs
+    .filter((d) => d.athleteId === athleteId && !d.archivedAt)
+    .map((d) => ({ id: d.id as string, type: d.type, expiresOn: d.expiresOn ?? null }));
+  const placements = b.enrollments
+    .filter((e) => e.athleteId === athleteId && !e.endedOn)
+    .flatMap((e) => {
+      const t = b.teams.get(e.teamId);
+      if (!t) return [];
+      const result = eligibilityFor(a, t, docs, now);
+      return [
+        {
+          enrollmentId: e.id as string,
+          team: teamRefWire(t),
+          seasonId: t.seasonId as string,
+          seasonName: t.seasonName,
+          result: eligibilityWire(result),
+        },
+      ];
+    });
+  return {
+    status: worstEligibility(placements.map((p) => p.result.status as EligibilityResult["status"])),
+    medicalClearance: clearanceOf(a.medicalClearance),
+    placements,
+  };
+}
+
+// --- transfers + timeline --------------------------------------------------------------------
+
+export function transferView(
+  t: TransferEntity,
+  b: Pick<Bundle, "teams" | "athletes">,
+  v: Viewer,
+  now = new Date(),
+): TransferViewWire {
+  const from = b.teams.get(t.fromTeamId);
+  const to = b.teams.get(t.toTeamId);
+  const approver = can(v.a, "transfers.approve", t.scopePath);
+  const status = t.status as TransferStatus;
+  const completeWhy = OPEN_TRANSFER_STATUSES.includes(status)
+    ? checkTransferCompletion({ status, effectiveOn: t.effectiveOn }, today(now))
+    : null;
+  const a = b.athletes.get(t.athleteId);
+  return {
+    id: t.id,
+    athleteId: t.athleteId,
+    kind: t.kind,
+    fromEnrollmentId: t.fromEnrollmentId,
+    fromTeamId: t.fromTeamId,
+    toTeamId: t.toTeamId,
+    fromBranchScopeId: t.fromBranchScopeId,
+    toBranchScopeId: t.toBranchScopeId,
+    effectiveOn: t.effectiveOn,
+    reason: t.reason,
+    carryOver: { ...t.carryOver },
+    status: t.status,
+    requestedBy: t.requestedBy,
+    requestedAt: t.requestedAt.toISOString(),
+    decidedBy: (t.decidedBy as string | null) ?? null,
+    decidedAt: iso(t.decidedAt),
+    decisionNote: t.decisionNote ?? null,
+    completedBy: (t.completedBy as string | null) ?? null,
+    completedAt: iso(t.completedAt),
+    toEnrollmentId: (t.toEnrollmentId as string | null) ?? null,
+    athleteName: a ? `${a.firstName} ${a.lastName}` : "Unknown",
+    fromTeam: teamRefWire(from, t.fromTeamId),
+    toTeam: teamRefWire(to, t.toTeamId),
+    fromBranchName: from?.branchName ?? "",
+    toBranchName: to?.branchName ?? "",
+    toSeasonName: to?.seasonName ?? "",
+    requestedByName: t.requestedByName,
+    decidedByName: t.decidedByName ?? null,
+    canDecide: approver && status === "requested",
+    canComplete: approver && status === "approved" && completeWhy === null,
+    completeBlockedReason: approver ? completeWhy : null,
+  };
+}
+
+export function timelineOf(b: Bundle, athleteId: string): TimelineEntryWire[] {
+  const teamName = (id: string) => b.teams.get(id)?.name ?? "Unknown team";
+  return buildCareerTimeline({
+    enrollments: b.enrollments
+      .filter((e) => e.athleteId === athleteId)
+      .map((e) => ({
+        id: e.id as never,
+        startedOn: e.startedOn,
+        endedOn: e.endedOn ?? null,
+        endReason: (e.endReason ?? null) as never,
+        transferId: (e.transferId ?? null) as never,
+        teamName: teamName(e.teamId),
+        branchName: b.teams.get(e.teamId)?.branchName ?? "",
+        seasonName: b.teams.get(e.teamId)?.seasonName ?? "",
+      })),
+    transfers: b.transfers
+      .filter((t) => t.athleteId === athleteId)
+      .map((t) => ({
+        id: t.id as never,
+        kind: t.kind as never,
+        status: t.status as never,
+        effectiveOn: t.effectiveOn,
+        reason: t.reason,
+        requestedAt: t.requestedAt.toISOString(),
+        toEnrollmentId: (t.toEnrollmentId ?? null) as never,
+        fromTeamName: teamName(t.fromTeamId),
+        toTeamName: teamName(t.toTeamId),
+        fromBranchName: b.teams.get(t.fromTeamId)?.branchName ?? "",
+        toBranchName: b.teams.get(t.toTeamId)?.branchName ?? "",
+      })),
+    statusChanges: b.statusChanges
+      .filter((s) => s.athleteId === athleteId)
+      .map((s) => ({
+        to: s.toStatus as AthleteStatus,
+        action: s.action as AthleteStatusAction,
+        reason: s.reason,
+        at: s.at.toISOString(),
+      })),
+    awards: [],
+  }).map((e) => ({ ...e }));
+}
+
+// --- lists + detail ---------------------------------------------------------------------------
+
+/** The lifecycle actions open from the athlete's status, with why each is blocked. */
+export function statusActions(
+  a: Athlete,
+  mayChange: boolean,
+  openTransfer: boolean,
+): StatusActionOptionWire[] {
+  return (ATHLETE_STATUS_ACTIONS[a.status as AthleteStatus] ?? []).map((action) => ({
+    action,
+    reasonRequired: action !== "reactivate",
+    blockedReason: !mayChange
+      ? "Your role can't change an athlete's status"
+      : action === "archive" && openTransfer
+        ? "Resolve the open transfer first"
+        : null,
+  }));
+}
+
+/** Unique required documents missing across the athlete's placements. */
+const missingDocs = (e: AthleteEligibilityWire) =>
+  new Set(
+    e.placements.flatMap((p) =>
+      p.result.requirements.filter((r) => r.state === "missing").map((r) => r.id),
+    ),
+  ).size;
+
+export function adminRow(b: Bundle, athleteId: string, now = new Date()): AdminAthleteRowWire {
+  const a = b.athletes.get(athleteId)!;
+  const active = b.enrollments.filter((e) => e.athleteId === athleteId && !e.endedOn);
+  const teams = active.map((e) => b.teams.get(e.teamId)).filter((t): t is TeamRef => !!t);
+  const elig = athleteEligibility(b, athleteId, now);
+  const alerts = documentAlerts(
+    b.docs
+      .filter((d) => d.athleteId === athleteId && !d.archivedAt)
+      .map((d) => ({ expiresOn: d.expiresOn ?? null })),
+    today(now),
+  );
+  const open = b.transfers.find(
+    (t) => t.athleteId === athleteId && OPEN_TRANSFER_STATUSES.includes(t.status as TransferStatus),
+  );
+  const branches = new Map(teams.map((t) => [t.branchScopeId as string, t.branchName]));
+  return {
+    athlete: athleteListWire(a),
+    age: ageOn(a.dateOfBirth, now),
+    teams: teams.map((t) => teamRefWire(t)),
+    guardians: guardianViews(b, athleteId).map((g) => ({
+      name: `${g.user.firstName} ${g.user.lastName}`,
+      phone: g.user.phone,
+      email: g.user.email,
+      isPayer: g.isPayer,
+      userId: g.userId,
+      relationship: g.relationship,
+      isPrimary: g.isPrimary,
+    })),
+    membershipStatus: null,
+    attendanceRate: null,
+    sports: [...new Set(teams.map((t) => t.sportKey))],
+    branches: [...branches].map(([scopeId, name]) => ({ scopeId, name })),
+    eligibility: elig.status,
+    documentAlerts: { ...alerts, missing: missingDocs(elig) },
+    openTransfer: open
+      ? {
+          id: open.id,
+          status: open.status,
+          toTeamName: b.teams.get(open.toTeamId)?.name ?? "Unknown team",
+        }
+      : null,
+    balance: null,
+    lastAttendedOn: null,
+  };
+}

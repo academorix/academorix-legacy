@@ -8,7 +8,7 @@
 ## Context
 
 Academies take card payments from families, and Academorix bills academies for their plan. Both run on
-Stripe, which the platform already uses (`services/commerce/stripe.ts`, REST, no SDK). Decision D6 fixed
+Stripe, which the platform already uses (`services/money/commerce/stripe.ts`, REST, no SDK). Decision D6 fixed
 the shape of the first: Stripe Connect Express accounts, destination charges with
 `application_fee_amount`, merchant wallet = a ledger-derived balance (never a mutable column), payouts
 via Stripe. The second was either Stripe Billing or a documented manual process (BL 2.3). No new vendor
@@ -25,7 +25,7 @@ and no new dependency is introduced.
    `platform_fee` (Dr `platform_fees`, Cr `cash`) when a destination payment succeeds, `payout`
    (Dr `bank`, Cr `cash`) on the signed Connect `payout.paid`, `payout_reversed` on `payout.failed`.
    `GET /commerce/admin/connect/balance` sums them per currency.
-3. **Subscription billing.** Stripe Billing on the platform account (`services/tenancy/billing*.ts`):
+3. **Subscription billing.** Stripe Billing on the platform account (`services/platform/tenancy/billing*.ts`):
    one Customer per academy; prices found by `lookup_key` and created from `ACADEMY_PLANS` on first use
    (a price-list change creates new prices, never edits live ones); monthly or yearly (ten months for
    twelve). The first subscription goes through hosted Checkout and carries the rest of the 15-day trial

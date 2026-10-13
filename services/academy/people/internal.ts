@@ -1,0 +1,565 @@
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { api, APIError } from "encore.dev/api";
+
+import { requirePermission, tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { retryOnConflict } from "../../lib/retry";
+import { loadViewer } from "./access";
+import {
+  AthleteRow,
+  EnrollmentRow,
+  GuardianLinkRow,
+  GuardianRow,
+  TeamRefRow,
+  TrialSessionRow,
+} from "./entities";
+import { publishAthleteUpdated } from "./core";
+import { getOrm } from "./orm";
+
+/*
+ * Internal endpoints (expose: false): callable only from other services of this app.
+ *
+ *   syncTeam                      keeps people's read model of teams (structure) current;
+ *                                 trial sessions arrive via `trial-session-changed`
+ *   teamEnrollmentCounts          structure's archive guard ("a team with athletes can't go")
+ *   teamRoster, athleteSummaries  names + placements for scheduling / attendance / commerce
+ *   relationships                 the caller's children / coached teams / own athlete (iam
+ *                                 conditions `own-children`, `own-teams`, `self` elsewhere)
+ *   linkAthleteLogin              give an athlete their own login (`self` access); the dev seed
+ *                                 links its adult / older demo athletes
+ */
+
+export interface TeamSyncWire {
+  id: string;
+  scopeId: string;
+  scopePath: string;
+  branchScopeId: string;
+  branchPath: string;
+  branchName: string;
+  seasonId: string;
+  seasonName: string;
+  /** upcoming | active | closed | archived */
+  seasonStatus: string;
+  name: string;
+  sportKey: string;
+  ageGroup: string;
+  level: string;
+  capacity: number;
+  /** active | archived */
+  status: string;
+  ageRule: { cutoff: string; minAge: number | null; maxAge: number } | null;
+  coachUserIds: string[];
+  plan: { id: string; name: string; price: { amountMinor: number; currency: string } } | null;
+  registrationWindow: {
+    id: string;
+    name: string;
+    capacity: number | null;
+    registered: number;
+    closesAt: string;
+  } | null;
+}
+
+/** Upsert the read model of one team (the sync endpoint and `tenancy.team-changed`). */
+export async function applyTeamRef(
+  tenantId: string,
+  t: TeamSyncWire,
+  revision: number | null = null,
+): Promise<boolean> {
+  fromPublicId("team", t.id);
+  fromPublicId("scope", t.scopeId);
+  fromPublicId("scope", t.branchScopeId);
+  fromPublicId("season", t.seasonId);
+  if (!Number.isInteger(t.capacity) || t.capacity < 0)
+    throw APIError.invalidArgument("capacity must be a whole number");
+  const orm = await getOrm();
+  return withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const row = await em.findOne(TeamRefRow, { id: t.id as never }, { filters: { scope: false } });
+    // An older structure revision redelivered late never overwrites a newer one.
+    if (row && revision !== null && row.structureRevision > revision) return false;
+    const data = {
+      scopeId: t.scopeId as never,
+      scopePath: t.scopePath,
+      branchScopeId: t.branchScopeId as never,
+      branchPath: t.branchPath,
+      branchName: t.branchName,
+      seasonId: t.seasonId as never,
+      seasonName: t.seasonName,
+      seasonStatus: t.seasonStatus,
+      name: t.name,
+      sportKey: t.sportKey,
+      ageGroup: t.ageGroup,
+      level: t.level,
+      capacity: t.capacity,
+      status: t.status,
+      ageRule: t.ageRule,
+      coachUserIds: t.coachUserIds,
+      plan: t.plan,
+      registrationWindow: t.registrationWindow,
+      structureRevision: revision ?? row?.structureRevision ?? 0,
+      updatedAt: new Date(),
+    };
+    if (row) em.assign(row, data);
+    else em.create(TeamRefRow, { id: t.id as never, tenantId: tenantId as never, ...data });
+    await em.flush();
+    return true;
+  });
+}
+
+/**
+ * Upsert the read model of one team. Interim / dev-seed feed: production teams arrive from
+ * `tenancy.team-changed` (see subscriptions.ts).
+ */
+export const syncTeam = api(
+  { expose: false, method: "POST", path: "/internal/people/teams" },
+  async (req: { tenantId: string; team: TeamSyncWire }): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      // The team-changed delivery may insert the row concurrently (the dev seed calls both).
+      await retryOnConflict(() => applyTeamRef(req.tenantId, req.team));
+      return { ok: true };
+    }),
+);
+
+export interface TrialSessionSyncWire {
+  id: string;
+  scopeId: string;
+  scopePath: string;
+  teamId: string | null;
+  title: string;
+  sportKey: string;
+  branchName: string;
+  venue: string;
+  startsAt: string;
+  endsAt: string;
+  capacity: number;
+  /** scheduled | cancelled */
+  status: string;
+}
+
+/** Upsert the read model of one trial session (from `trial-session-changed`). */
+export async function applyTrialSession(tenantId: string, s: TrialSessionSyncWire): Promise<void> {
+  fromPublicId("event", s.id);
+  const orm = await getOrm();
+  await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const row = await em.findOne(
+      TrialSessionRow,
+      { id: s.id as never },
+      { filters: { scope: false } },
+    );
+    const data = {
+      scopeId: s.scopeId as never,
+      scopePath: s.scopePath,
+      teamId: (s.teamId ?? null) as never,
+      title: s.title,
+      sportKey: s.sportKey,
+      branchName: s.branchName,
+      venue: s.venue,
+      startsAt: new Date(s.startsAt),
+      endsAt: new Date(s.endsAt),
+      capacity: s.capacity,
+      status: s.status,
+      updatedAt: new Date(),
+    };
+    if (row) em.assign(row, data);
+    else em.create(TrialSessionRow, { id: s.id as never, tenantId: tenantId as never, ...data });
+    await em.flush();
+  });
+}
+
+/** Athletes counted against the plan (every non-archived one), for tenancy's plan usage. */
+export const athleteUsage = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/athlete-usage" },
+  async (): Promise<{ athletes: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => ({
+        athletes: await em.count(
+          AthleteRow,
+          { status: { $ne: "archived" } },
+          { filters: { scope: false } },
+        ),
+      }));
+    }),
+);
+
+/** Active enrollments per team (structure's archive guard). */
+export const teamEnrollmentCounts = api(
+  { expose: false, method: "POST", path: "/internal/people/team-enrollment-counts" },
+  async (req: {
+    tenantId: string;
+    teamIds: string[];
+  }): Promise<{ counts: Record<string, number> }> =>
+    guard(async () => {
+      const orm = await getOrm();
+      return withTenant(orm, { tenantID: req.tenantId }, async (em) => {
+        const tenantUuid = fromPublicId("tenant", req.tenantId);
+        const ids = req.teamIds.slice(0, 500).map((id) => fromPublicId("team", id));
+        const rows = ids.length
+          ? await em.execute<{ team_id: string; n: number }[]>(
+              `SELECT team_id, count(*)::int AS n FROM enrollments
+                WHERE tenant_id = ?::uuid AND ended_on IS NULL AND team_id = ANY (?::uuid[]) GROUP BY team_id`,
+              [tenantUuid, `{${ids.join(",")}}`],
+            )
+          : [];
+        const counts: Record<string, number> = {};
+        for (const id of req.teamIds) counts[id] = 0;
+        for (const r of rows) counts[toPublicId("team", r.team_id)] = r.n;
+        return { counts };
+      });
+    }),
+);
+
+export interface RosterEntryWire {
+  enrollmentId: string;
+  athleteId: string;
+  firstName: string;
+  lastName: string;
+  photoUrl: string | null;
+  dateOfBirth: string;
+  squadRole: string;
+  jerseyNumber: number | null;
+}
+
+/** A team's active roster, for the caller's tenant (scheduling invitations, attendance sheets). */
+export const teamRoster = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/team-roster" },
+  async (req: { teamId: string }): Promise<{ roster: RosterEntryWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("team", req.teamId);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const on = await em.find(
+          EnrollmentRow,
+          { teamId: req.teamId as never, endedOn: null },
+          { filters: { scope: false } },
+        );
+        const athletes = on.length
+          ? await em.find(
+              AthleteRow,
+              { id: { $in: on.map((e) => e.athleteId) as never[] }, status: { $ne: "archived" } },
+              { filters: { scope: false } },
+            )
+          : [];
+        const byId = new Map(athletes.map((x) => [x.id as string, x]));
+        return {
+          roster: on.flatMap((e) => {
+            const x = byId.get(e.athleteId);
+            return x
+              ? [
+                  {
+                    enrollmentId: e.id,
+                    athleteId: x.id,
+                    firstName: x.firstName,
+                    lastName: x.lastName,
+                    photoUrl: x.photoUrl ?? null,
+                    dateOfBirth: x.dateOfBirth,
+                    squadRole: e.squadRole,
+                    jerseyNumber: e.jerseyNumber ?? null,
+                  },
+                ]
+              : [];
+          }),
+        };
+      });
+    }),
+);
+
+/** Names of athletes in the caller's tenant (at most 200). */
+export const athleteSummaries = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/athlete-summaries" },
+  async (req: {
+    ids: string[];
+  }): Promise<{
+    athletes: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      photoUrl: string | null;
+      status: string;
+    }[];
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = req.ids.slice(0, 200);
+      for (const id of ids) fromPublicId("athlete", id);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const rows = ids.length
+          ? await em.find(
+              AthleteRow,
+              { id: { $in: ids as never[] } },
+              { filters: { scope: false } },
+            )
+          : [];
+        return {
+          athletes: rows.map((x) => ({
+            id: x.id,
+            firstName: x.firstName,
+            lastName: x.lastName,
+            photoUrl: x.photoUrl ?? null,
+            status: x.status,
+          })),
+        };
+      });
+    }),
+);
+
+/** The caller's relationships in the active tenant (for iam conditions elsewhere). */
+export const relationships = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/people/relationships" },
+  async (): Promise<{ childIds: string[]; teamIds: string[]; athleteId: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const v = await loadViewer(em, a);
+        return { childIds: [...v.childIds], teamIds: [...v.teamIds], athleteId: v.selfAthleteId };
+      });
+    }),
+);
+
+export interface WalkInCandidateWire {
+  kind: "athlete" | "guardian";
+  id: string;
+  name: string;
+  /** Athletes: active team names; guardians: children's names + email. */
+  terms: string[];
+  /** Guardians: phone digits (the caller matches only the ending); athletes: null. */
+  phoneDigits: string | null;
+  /** Athletes: their payer (the first-membership payer, else the primary guardian). */
+  payerUserId: string | null;
+  /** Athletes: active team ids (today's session); guardians: []. */
+  teamIds: string[];
+  /** Guardians: their children. */
+  children: { id: string; name: string }[];
+}
+
+/**
+ * Walk-in lookup candidates for the front desk (added by agent-be-ops): active athletes and
+ * the guardians linked to them, in the caller's tenant. The desk scores them itself with
+ * `walkInLookup`; PII here is names, email and phone digits, never stored by the caller.
+ */
+export const walkInCandidates = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/walk-in-candidates" },
+  async (): Promise<{ candidates: WalkInCandidateWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const noScope = { filters: { scope: false } };
+        const athletes = await em.find(
+          AthleteRow,
+          { status: { $ne: "archived" } },
+          { ...noScope, limit: 5000 },
+        );
+        const enrollments = await em.find(EnrollmentRow, { endedOn: null }, noScope);
+        const teams = new Map(
+          (await em.find(TeamRefRow, {}, noScope)).map((t) => [t.id as string, t.name]),
+        );
+        const links = await em.find(GuardianLinkRow, {});
+        const guardians = await em.find(GuardianRow, {});
+        const nameOf = new Map(
+          athletes.map((x) => [x.id as string, `${x.firstName} ${x.lastName}`]),
+        );
+        const out: WalkInCandidateWire[] = athletes.map((x) => {
+          const teamIds = enrollments
+            .filter((e) => e.athleteId === x.id)
+            .map((e) => e.teamId as string);
+          const primary = links.find((l) => l.athleteId === x.id && l.isPrimary);
+          return {
+            kind: "athlete",
+            id: x.id,
+            name: `${x.firstName} ${x.lastName}`,
+            terms: teamIds.map((t) => teams.get(t) ?? "").filter(Boolean),
+            phoneDigits: null,
+            payerUserId:
+              (x.payerUserId as string | null) ?? (primary?.userId as string | undefined) ?? null,
+            teamIds,
+            children: [],
+          };
+        });
+        for (const g of guardians) {
+          const children = links
+            .filter((l) => l.userId === g.userId && nameOf.has(l.athleteId))
+            .map((l) => ({ id: l.athleteId as string, name: nameOf.get(l.athleteId)! }));
+          if (!children.length) continue;
+          out.push({
+            kind: "guardian",
+            id: g.userId,
+            name: `${g.firstName} ${g.lastName}`,
+            terms: [...children.map((c) => c.name), g.email],
+            phoneDigits: g.phone?.replace(/\D/g, "") || null,
+            payerUserId: g.userId,
+            teamIds: [],
+            children,
+          });
+        }
+        return { candidates: out };
+      });
+    }),
+);
+
+export interface BillingAthleteWire {
+  id: string;
+  name: string;
+  status: string;
+  /** The athlete's own node (commerce bills a one-off invoice there when no membership says otherwise). */
+  scopeId: string;
+  scopePath: string;
+  /** The payer asked for at registration (commerce's membership payer is the truth). */
+  payerUserId: string | null;
+  /** The primary guardian (else the first by contact order) — who pays when no payer is set. */
+  primaryGuardianUserId: string | null;
+  /** The first active placement's team and branch, for billing rows. */
+  teamId: string | null;
+  teamName: string | null;
+  branchName: string | null;
+  /** Every active placement's team (a team-bound plan must match one). */
+  teamIds: string[];
+}
+
+/**
+ * Names for billing screens (added by BE-1, pilot 2026-09-30): athletes (name, status, first
+ * active team / branch, registration payer) and guardians (name + email) by id, in the caller's
+ * tenant, at most 200 of each. Commerce owns no names; it asks here instead of copying PII.
+ */
+export const billingNames = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/billing-names" },
+  async (req: {
+    athleteIds: string[];
+    userIds: string[];
+  }): Promise<{
+    athletes: BillingAthleteWire[];
+    users: { userId: string; name: string; email: string }[];
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const athleteIds = [...new Set(req.athleteIds)].slice(0, 200);
+      const userIds = [...new Set(req.userIds)].slice(0, 200);
+      for (const id of athleteIds) fromPublicId("athlete", id);
+      for (const id of userIds) fromPublicId("user", id);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const noScope = { filters: { scope: false } } as const;
+        const athletes = athleteIds.length
+          ? await em.find(AthleteRow, { id: { $in: athleteIds as never[] } }, noScope)
+          : [];
+        const enrollments = athleteIds.length
+          ? await em.find(
+              EnrollmentRow,
+              { athleteId: { $in: athleteIds as never[] }, endedOn: null },
+              { ...noScope, orderBy: { startedOn: "asc" } },
+            )
+          : [];
+        const teamIds = [...new Set(enrollments.map((e) => e.teamId as string))];
+        const teams = teamIds.length
+          ? await em.find(TeamRefRow, { id: { $in: teamIds as never[] } }, noScope)
+          : [];
+        const teamBy = new Map(teams.map((t) => [t.id as string, t]));
+        const guardians = userIds.length
+          ? await em.find(GuardianRow, { userId: { $in: userIds as never[] } })
+          : [];
+        const links = athleteIds.length
+          ? await em.find(
+              GuardianLinkRow,
+              { athleteId: { $in: athleteIds } },
+              { orderBy: { isPrimary: "desc", order: "asc" } },
+            )
+          : [];
+        return {
+          athletes: athletes.map((x) => {
+            const en = enrollments.find((e) => e.athleteId === x.id);
+            const t = en ? teamBy.get(en.teamId as string) : undefined;
+            return {
+              id: x.id,
+              name: `${x.firstName} ${x.lastName}`.trim(),
+              status: x.status,
+              scopeId: x.scopeId,
+              scopePath: x.scopePath,
+              payerUserId: x.payerUserId ?? null,
+              primaryGuardianUserId: links.find((l) => l.athleteId === x.id)?.userId ?? null,
+              teamId: en?.teamId ?? null,
+              teamName: t?.name ?? null,
+              branchName: t?.branchName ?? null,
+              teamIds: enrollments
+                .filter((e) => e.athleteId === x.id)
+                .map((e) => e.teamId as string),
+            };
+          }),
+          users: guardians.map((g) => ({
+            userId: g.userId,
+            name: `${g.firstName} ${g.lastName}`.trim(),
+            email: g.email,
+          })),
+        };
+      });
+    }),
+);
+
+/**
+ * Link an athlete to their own login (older and adult athletes: `self` access — their own
+ * schedule, documents, medical profile). Staff with `athletes.edit` only; a login already linked
+ * to another athlete, or an athlete linked to another login, is `already_exists`. Idempotent for
+ * the same pair. Publishes `athlete-updated` so read models learn `selfUserId`.
+ */
+export const linkAthleteLogin = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/athletes/link-login" },
+  async (req: { athleteId: string; userId: string }): Promise<{ linked: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", req.athleteId);
+      fromPublicId("user", req.userId);
+      const orm = await getOrm();
+      const changed = await withTenant(orm, a, async (em) => {
+        const athlete = await em.findOne(AthleteRow, { id: req.athleteId });
+        if (!athlete) throw APIError.notFound("athlete not found");
+        requirePermission(a, "athletes.edit", athlete.scopePath);
+        if (athlete.userId === req.userId) return false;
+        if (athlete.userId) throw APIError.alreadyExists("this athlete already has a login");
+        const other = await em.findOne(AthleteRow, { userId: req.userId });
+        if (other) throw APIError.alreadyExists("that login belongs to another athlete");
+        athlete.userId = req.userId;
+        athlete.updatedAt = new Date();
+        await em.flush();
+        return true;
+      });
+      if (changed) await publishAthleteUpdated(a.tenantID, req.athleteId);
+      return { linked: changed };
+    }),
+);
+
+export interface ContactLanguageWire {
+  userId: string;
+  /** en | ar — the guardian's chosen language for messages from this academy. */
+  language: string;
+}
+
+/**
+ * Internal (for notifications' email rendering): the language each user asked this academy to
+ * write to them in — the guardian's `communication.language`, the most recently updated link
+ * when a guardian has several children. Users who aren't guardians here are simply absent.
+ * Tenant from AuthData only.
+ */
+export const contactLanguages = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/contact-languages" },
+  async (req: { userIds: string[] }): Promise<{ languages: ContactLanguageWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.userIds)].slice(0, 500).map((id) => fromPublicId("user", id));
+      if (ids.length === 0) return { languages: [] };
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.execute<{ user_id: string; language: string | null }[]>(
+          `SELECT DISTINCT ON (user_id) user_id::text AS user_id, communication->>'language' AS language
+             FROM guardian_links WHERE tenant_id = ?::uuid AND user_id = ANY(?::uuid[])
+            ORDER BY user_id, updated_at DESC`,
+          [tenantUuid, `{${ids.join(",")}}`],
+        ),
+      );
+      return {
+        languages: rows.flatMap((r) =>
+          r.language ? [{ userId: toPublicId("user", r.user_id), language: r.language }] : [],
+        ),
+      };
+    }),
+);

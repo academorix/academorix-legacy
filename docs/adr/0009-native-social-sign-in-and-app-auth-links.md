@@ -20,7 +20,7 @@ whenever the iOS app offers another third-party sign-in.
 1. **Apple.** `expo-apple-authentication@~57` (Expo SDK module, iOS only, MIT). The native sheet returns
    an identity token minted for the bundle id; the app sends it with the raw nonce (its SHA-256 went to
    Apple) to Better Auth's `signIn.social({ idToken })`. identity accepts the Services ID and the bundle id
-   as the token audience (`APP_BUNDLE_ID`, services/identity/better-auth.ts). The native
+   as the token audience (`APP_BUNDLE_ID`, services/platform/identity/better-auth.ts). The native
    `AppleAuthenticationButton` is used as is (black on light, white on dark).
 2. **Google.** `@react-native-google-signin/google-signin@^16.1.5` (the maintained Expo-compatible module,
    MIT). `GoogleSignin.signIn()` returns an ID token for the **web** client id, which is already the

@@ -20,12 +20,15 @@ import type {
   PersonLinksOverviewWire,
   PersonLinkViewWire,
   SharedRecordWire,
-} from "../person-registry/views";
-import type { ConnectStartWire, WearableConnectionViewWire } from "../wearables/connect";
-import type { EptsQuoteWire } from "../wearables/epts";
-import type { EptsTimelineWire } from "../wearables/epts-view";
-import type { FootbarIntegrationWire } from "../wearables/integration";
-import type { WearableSessionDetailWire, WearableSessionRowWire } from "../wearables/sessions";
+} from "../platform/person-registry/views";
+import type { ConnectStartWire, WearableConnectionViewWire } from "../coaching/wearables/connect";
+import type { EptsQuoteWire } from "../coaching/wearables/epts";
+import type { EptsTimelineWire } from "../coaching/wearables/epts-view";
+import type { FootbarIntegrationWire } from "../coaching/wearables/integration";
+import type {
+  WearableSessionDetailWire,
+  WearableSessionRowWire,
+} from "../coaching/wearables/sessions";
 
 /*
  * Contract drift check for wearables (Footbar) and person-registry's Academorix ID links (type

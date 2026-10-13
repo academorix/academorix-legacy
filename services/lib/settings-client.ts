@@ -14,7 +14,7 @@ import { buildRegistry, type Registry } from "@academorix/settings";
  * Wiring in a consuming service (its own subscription; the Topic import is the one allowed
  * cross-service import):
  *
- *   import { settingsChanged } from "../settings/events";
+ *   import { settingsChanged } from "../platform/settings/events";
  *   new Subscription(settingsChanged, "<svc>-settings-cache", {
  *     handler: async (e) => settingsCache.invalidate(e.tenantId),
  *   });
@@ -91,6 +91,6 @@ export function createSettingsClient(opts: SettingsClientOptions): SettingsClien
 
 /** The Registry for consumers (pure: the same Definitions Files the Settings Service loads). */
 export async function consumerRegistry(): Promise<Registry> {
-  const { DEFINITION_FILES } = await import("../settings/definitions");
+  const { DEFINITION_FILES } = await import("../platform/settings/definitions");
   return buildRegistry(DEFINITION_FILES);
 }

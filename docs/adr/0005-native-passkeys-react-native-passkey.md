@@ -22,7 +22,7 @@ challenge cookie Better Auth sets.
    A binary without it reports "can't create passkeys" (`passkeysSupported()` checks the module is linked).
 2. **Server.** identity runs Better Auth's own `generatePasskeyRegistrationOptions` /
    `verifyPasskeyRegistration` server-side for the app (`POST /identity/me/passkeys/native/options`,
-   `/verify`, `services/identity/security.ts`). The challenge cookie travels to the app and back as an
+   `/verify`, `services/platform/identity/security.ts`). The challenge cookie travels to the app and back as an
    opaque value; the origin is accepted only from `envConfig().passkeyNativeOrigins` (never from the
    request), so the stored passkey is the same row the console's sign-in reads.
 3. **Client.** `@academorix/identity` stays free of React Native: the app injects the ceremony

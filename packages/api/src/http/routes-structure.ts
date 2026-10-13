@@ -9,9 +9,9 @@ import type { HttpRoutes, RouteContext } from "./routes";
  * honest by `routes-structure.fit.ts` (typecheck) and the contract scenarios.
  *
  *   tenancy   structure, seasons, sports, branches, regions, teams (+ create / edit), staff,
- *             the coach's teams, team detail — services/tenancy/console.ts
- *   iam       staff invites — services/iam/invites.ts
- *   people    rosters (board, add / edit / end), the team page roster — services/people/rosters.ts
+ *             the coach's teams, team detail — services/platform/tenancy/console.ts
+ *   iam       staff invites — services/platform/iam/invites.ts
+ *   people    rosters (board, add / edit / end), the team page roster — services/academy/people/rosters.ts
  *   attendance  register review = scheduling's sessions + attendance's register summaries
  *
  * Next / upcoming sessions are joined from `GET /events` (one call per screen).

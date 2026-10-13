@@ -17,7 +17,7 @@ import {
 import { useApi } from "./api-context";
 
 /*
- * Upload hooks (services/files). `useFileUpload` gives a screen an `upload(file)` that runs the
+ * Upload hooks (services/platform/files). `useFileUpload` gives a screen an `upload(file)` that runs the
  * whole signed-URL flow for one file (hash → slot → PUT with progress → complete) and a
  * `pollStatus(fileId)` that follows the virus scan. Nothing here is cached: a FileRef lives in
  * the form that uploaded it until the owning service attaches it to a record.

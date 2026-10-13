@@ -47,7 +47,7 @@ const viewQuery = (q?: { branchScopeId?: string | null; teamId?: string | null }
 });
 
 export const ENGAGE_ROUTES: HttpRoutes = {
-  // --- messaging (services/messaging) -------------------------------------------------------
+  // --- messaging (services/comms/messaging) -------------------------------------------------------
   messageInbox: {
     service: "messaging",
     endpoint: "GET /messages",
@@ -150,7 +150,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
       ),
   },
 
-  // --- dashboard analytics (services/reports; developmentStats via development) ----------------
+  // --- dashboard analytics (services/insights/reports; developmentStats via development) ----------------
   analyticsOverview: {
     service: "reports",
     endpoint: "GET /reports/analytics/overview",
@@ -201,7 +201,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     impl: (c) => () => wire(c.enc.frontdesk.frontDeskToday()),
   },
 
-  // --- reports (services/reports) -----------------------------------------------------------
+  // --- reports (services/insights/reports) -----------------------------------------------------------
   reportCatalog: {
     service: "reports",
     endpoint: "GET /reports/catalog",
@@ -311,7 +311,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
       ),
   },
 
-  // --- front desk (services/front-desk) -----------------------------------------------------
+  // --- front desk (services/academy/front-desk) -----------------------------------------------------
   receptionBoard: {
     service: "frontdesk",
     endpoint: "GET /front-desk/board",

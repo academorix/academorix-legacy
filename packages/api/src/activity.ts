@@ -1,5 +1,5 @@
 /**
- * Record identity + Activity (spec 056 §14, §16; D8, D10) — the contract of `services/activity`.
+ * Record identity + Activity (spec 056 §14, §16; D8, D10) — the contract of `services/platform/activity`.
  *
  * - Display ids: `ATH-000123`, per tenant and record type, assigned on first show. Copy ID,
  *   `/r/<display id>` URLs and ⌘K resolve through `resolveRecordRef`.

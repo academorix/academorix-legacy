@@ -1,0 +1,98 @@
+import { withGlobal } from "@academorix/db";
+import { iam, identity, tenancy } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { OperatorRosterRow } from "./entities";
+import { getOrm } from "./orm";
+
+/*
+ * A small world for support tests: one academy with an owner, an admin and a coach (real users
+ * with memberships, so identity can mint an Impersonation Session for them), and an operator on
+ * the roster. AuthData is built the way the authHandler would build it.
+ */
+
+export interface SupportWorld {
+  tenantId: string;
+  rootPath: string;
+  owner: AuthData;
+  admin: AuthData;
+  coach: AuthData;
+  operator: AuthData;
+}
+
+async function member(tenantId: string, name: string): Promise<string> {
+  const u = await identity.createUser({
+    email: `${testSlug("sup")}@example.test`,
+    name,
+    password: null,
+    givenName: name.split(" ")[0]!,
+    familyName: name.split(" ")[1] ?? "Test",
+  });
+  await identity.addMembership({
+    userId: u.userId,
+    tenantId,
+    personas: ["staff"],
+    requireVerified: false,
+  });
+  return u.userId;
+}
+
+export async function supportWorld(prefix = "sup"): Promise<SupportWorld> {
+  const t = await tenancy.provisionTenant({
+    accountId: null,
+    accountName: `${prefix} group`,
+    slug: testSlug(prefix),
+    name: `${prefix} academy`,
+    businessType: "academy",
+    brandColor: "#123456",
+    reportingCurrency: "AED",
+    sports: [],
+    flags: {},
+    scopeConfig: { enabled: ["academy", "team"] },
+  });
+  const [ownerId, adminId, coachId] = await Promise.all([
+    member(t.tenantId, "Reem Owner"),
+    member(t.tenantId, "Ali Admin"),
+    member(t.tenantId, "Coach Carter"),
+  ]);
+  const op = await identity.createUser({
+    email: `${testSlug("op")}@example.test`,
+    name: "Sam Support",
+    password: null,
+    givenName: "Sam",
+    familyName: "Support",
+  });
+  await withGlobal(await getOrm(), async (em) => {
+    em.create(OperatorRosterRow, {
+      userId: op.userId as never,
+      name: "Sam Support",
+      capabilities: ["support", "roster"],
+      addedBy: null,
+      addedAt: new Date(),
+    });
+    await em.flush();
+  });
+  const at = (userID: string, name: string, role: string) =>
+    authAs({ tenantID: t.tenantId, userID, name, grants: [grant(role, t.rootPath)] });
+  const owner = at(ownerId, "Reem Owner", "owner");
+  // A real iam grant for the owner's user, so an Impersonation Session of them (resolved by the
+  // authHandler through iam) carries real permissions.
+  await iam.createGrant(
+    { idempotencyKey: idem(), subjectUserId: ownerId, role: "admin", scopeId: t.rootScopeId },
+    { authData: owner },
+  );
+  return {
+    tenantId: t.tenantId,
+    rootPath: t.rootPath,
+    owner,
+    admin: at(adminId, "Ali Admin", "admin"),
+    coach: at(coachId, "Coach Carter", "coach"),
+    operator: {
+      ...authAs({ tenantID: null, userID: op.userId, name: "Sam Support" }),
+      operator: true,
+      // Criterion 5.3: the operator signed in with a second factor.
+      secondFactor: "totp",
+    },
+  };
+}

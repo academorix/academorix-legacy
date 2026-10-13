@@ -47,7 +47,7 @@ export type AuditTargetType =
   // Settings → Integrations & API and Domains (BL 3.1)
   | "api_key"
   | "custom_domain"
-  // AI engine (services/ai): one generation, the academy's AI settings
+  // AI engine (services/platform/ai): one generation, the academy's AI settings
   | "ai_call"
   | "ai_settings"
   | "setting"
@@ -606,7 +606,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
-  // AI engine (services/ai, docs/adr/0007-ai-engine.md): ids and counts only, never prompt text
+  // AI engine (services/platform/ai, docs/adr/0007-ai-engine.md): ids and counts only, never prompt text
   "ai.generated": a("AI draft generated", "settings", "ai_call", "create"),
   "ai_settings.changed": a("AI settings changed", "settings", "ai_settings", "update"),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity

@@ -11,7 +11,7 @@ import { expect, test } from "../support/fixtures";
  * support: Support Access grants (the grantor's side), in-app help, tickets, the Intercom
  * identity and the operator endpoints (spec 046).
  *
- * Rules (services/support/AGENTS.md, policy.ts): an account grant by any member; an academy grant
+ * Rules (services/platform/support/AGENTS.md, policy.ts): an account grant by any member; an academy grant
  * only by an Academy Owner (holds `owner`); hours are 1, 4, 24 or 72; the reason is 10-500
  * characters; the grantor or (academy grants) an owner revokes, a second revoke is a no-op 200;
  * a grantor's list holds their own account grants, and academy grants (all of them for owner and

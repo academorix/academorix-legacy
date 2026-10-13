@@ -8,7 +8,7 @@ import type {
 } from "@academorix/domain";
 
 /*
- * Onboarding (spec 045, `services/onboarding`): the personal journey (every member) and the
+ * Onboarding (spec 045, `services/platform/onboarding`): the personal journey (every member) and the
  * academy journey (the founder's first run), resumable on any device, plus "start with sample
  * data". The service records progress only: a step's settings are written by their owners'
  * hooks (each with `stepWriteKey(run, step, record)` as the idempotency key) before the step is

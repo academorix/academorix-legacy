@@ -63,7 +63,7 @@ Payments · Family`, athlete `Home · Schedule · Progress · Goals · Me`, all 
 - Missing features found: no account deletion anywhere in `apps/mobile`; onboarding links
   `/security/passkeys` and `/security/two-factor`, which are not routes (BACKLOG 4.1); the offline
   queue is not built (BACKLOG 4.10); AASA / `assetlinks.json` are not served (BACKLOG 4.3).
-- Seed: `services/tenancy/dev-seed-world.ts` falls back to the first name "Guardian" (line 266)
+- Seed: `services/platform/tenancy/dev-seed-world.ts` falls back to the first name "Guardian" (line 266)
   and titles a session "Today's session" (line 399); athletes are not eligible, ratings and
   progress are empty in the owner's device pass.
 - CI: EAS workflows `apps/mobile/.eas/workflows/{preview,staging,production}.yml` build and ship;
@@ -71,8 +71,8 @@ Payments · Family`, athlete `Home · Schedule · Progress · Goals · Me`, all 
 
 **Repository topology:** `apps/mobile` (screens, `.maestro`, `.eas/workflows`, `lib/session.tsx`,
 `lib/i18n.tsx`), `packages/i18n` (catalogues, a `ru` locale), `packages/api` (flags, hooks),
-`services/tenancy/dev-seed-world.ts` and `services/lib/seed` (seed), `services/identity`
-(account deletion endpoint), `services/notifications` (push device delete), `apps/web`
+`services/platform/tenancy/dev-seed-world.ts` and `services/lib/seed` (seed), `services/platform/identity`
+(account deletion endpoint), `services/platform/notifications` (push device delete), `apps/web`
 (`/.well-known` files), `tests/e2e` (API contract specs), `.github/workflows` (macOS runner).
 
 **Dependencies:** Maestro CLI ≥ 1.39 (local + EAS `maestro` job type); EAS Workflows
@@ -101,7 +101,7 @@ assumed free during authoring — flows are written, not run, by this spec's fir
 | `apps/mobile/components/commerce/shortcuts.tsx`, `components/front-desk/front-desk-entry.tsx`, `app/safety/index.tsx`, `components/player-card/enrollment-card.tsx`, `app/invoices/[id].tsx` | unguarded entries, Pay button                        |
 | `apps/mobile/.maestro/**`, `docs/TESTING.md`                                                                                                                                                 | current flows, prerequisites, persona accounts       |
 | `docs/BACKLOG.md` §4, `docs/MOBILE-UI-AUDIT.md`, `docs/MOBILE-RELEASE.md`                                                                                                                    | open mobile items, list virtualisation, EAS profiles |
-| `services/tenancy/dev-seed-world.ts`                                                                                                                                                         | seed fallbacks                                       |
+| `services/platform/tenancy/dev-seed-world.ts`                                                                                                                                                         | seed fallbacks                                       |
 
 ## Introduction
 

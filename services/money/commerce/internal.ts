@@ -1,0 +1,496 @@
+import {
+  addMonthsIso,
+  dunningSchedule,
+  refreshPlan,
+  type LedgerAccount,
+  type LedgerTxnKind,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { api, APIError } from "encore.dev/api";
+import { CronJob } from "encore.dev/cron";
+import { error } from "encore.dev/log";
+import { tenancy } from "~encore/clients";
+
+import { tenantCaller } from "../../lib/authz";
+import { withoutDemoTenants } from "../../lib/demo-tenants";
+import { guard } from "../../lib/errors";
+import { invoiceEvent, invoiceWire, issueInvoice } from "./billing";
+import {
+  InvoiceRow,
+  MembershipRow,
+  PaymentIntentRow,
+  PaymentMethodRow,
+  PaymentPlanRow,
+} from "./entities";
+import { resolveIssuer } from "./issuer";
+import { post, transactions, type LedgerTxnRow } from "./ledger";
+import { systemActor, userActor, writeOp, type Actor, type Tx } from "./op";
+import { getOrm } from "./orm";
+import { walkInPayerOf } from "./walk-in";
+import { knownTenants } from "./outbox";
+import { loadSettings } from "./settings";
+import { chargeDestination } from "./api-connect";
+import { paymentProvider } from "./stripe";
+import { planWire } from "./views";
+import { expireCredit } from "./wallet";
+import { submitDue } from "./zatca/einvoice";
+import type { MembershipWire } from "./wire";
+import { membershipWire } from "./api-family";
+
+/*
+ * Internal endpoints (expose: false) — the finance service posts to the ONE ledger and reads it
+ * for the P&L; people's athlete-registered flow starts a membership. Plus the crons: membership
+ * billing, dunning (reminders, autopay retries, final notice, suspension) and wallet-credit expiry.
+ */
+
+// --- ledger access for finance ------------------------------------------------------------------
+
+const FINANCE_KINDS = new Set<LedgerTxnKind>([
+  "expense_accrued",
+  "expense_paid",
+  "payroll_accrued",
+  "payroll_paid",
+]);
+const FINANCE_ACCOUNT =
+  /^(expense:[a-z_]+|vat_input|payable:(ven|stf)_[0-9a-z]+|payroll_expense|wages_payable:stf_[0-9a-z]+|payroll_withholdings|bank)$/;
+
+export interface PostLedgerRequest {
+  kind: string;
+  memo: string;
+  entries: { account: string; amountMinor: number; currency: string }[];
+  expenseId?: string | null;
+  payRunId?: string | null;
+  costCentre?: string | null;
+  /** Posting key (finance's own id-derived key): the same key posts once. */
+  key: string;
+}
+
+/**
+ * Internal: finance's accruals / payments on the shared ledger. Only finance kinds and finance
+ * accounts; balanced or refused; idempotent on `key`; audited through commerce's outbox with the
+ * caller's AuthData.
+ */
+export const postLedger = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/commerce/ledger/post" },
+  async (req: PostLedgerRequest): Promise<{ id: string; created: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!FINANCE_KINDS.has(req.kind as LedgerTxnKind))
+        throw APIError.invalidArgument("not a finance posting kind");
+      for (const e of req.entries)
+        if (!FINANCE_ACCOUNT.test(e.account))
+          throw APIError.invalidArgument(`account ${e.account} is not a finance account`);
+      return writeOp(userActor(a), { op: "postLedger", key: req.key, request: req }, async (tx) =>
+        post(tx.em, {
+          kind: req.kind as LedgerTxnKind,
+          memo: req.memo,
+          entries: req.entries.map((e) => ({ ...e, account: e.account as LedgerAccount })),
+          ref: { expenseId: req.expenseId ?? null, payRunId: req.payRunId ?? null },
+          costCentre: req.costCentre ?? null,
+          actorUserId: a.userID,
+          key: `finance:${req.key}`,
+          at: tx.now,
+        }),
+      );
+    }),
+);
+
+/** Internal: ledger transactions (with entries) in [from, to) — finance's P&L reads this. */
+export const ledgerTransactions = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/commerce/ledger/transactions" },
+  async (req: {
+    from?: string | null;
+    to?: string | null;
+  }): Promise<{ transactions: LedgerTxnRow[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => ({
+        transactions: await transactions(em, req),
+      }));
+    }),
+);
+
+// --- memberships ---------------------------------------------------------------------------------
+
+export interface StartMembershipRequest {
+  athleteId: string;
+  payerUserId: string;
+  scopeId: string;
+  planName: string;
+  /** Per-period price before VAT, minor units. */
+  priceMinor: number;
+  cadence: "monthly" | "termly" | "annual";
+  startsOn: string;
+  siblingDiscountBps?: number;
+  /** The membership plan (pln_…) it was started from, when there is one. */
+  planId?: string | null;
+  /** Dedupe key (the registering event's dedupeKey): the same key starts one membership. */
+  sourceKey: string;
+}
+
+const PERIOD_MONTHS = { monthly: 1, termly: 4, annual: 12 } as const;
+
+export async function startMembershipCore(
+  actor: Actor,
+  req: StartMembershipRequest,
+): Promise<MembershipWire> {
+  fromPublicId("athlete", req.athleteId);
+  fromPublicId("user", req.payerUserId);
+  if (!Number.isSafeInteger(req.priceMinor) || req.priceMinor < 0)
+    throw APIError.invalidArgument("price is whole minor units");
+  const s0 = await withTenant(await getOrm(), { tenantID: actor.tenantID }, (em) =>
+    loadSettings(em),
+  );
+  const issuer = await resolveIssuer(actor, req.scopeId, s0.currency);
+  return writeOp(
+    actor,
+    { op: "startMembership", key: `membership:${req.sourceKey}`.slice(0, 160), request: req },
+    async (tx) => {
+      const existing = await tx.em.findOne(MembershipRow, { sourceKey: req.sourceKey });
+      if (existing) return membershipWire(existing);
+      const months = PERIOD_MONTHS[req.cadence];
+      const periodEnd = new Date(
+        Date.parse(`${addMonthsIso(req.startsOn, months)}T00:00:00Z`) - 86_400_000,
+      )
+        .toISOString()
+        .slice(0, 10);
+      const m = tx.em.create(MembershipRow, {
+        id: newPublicId("membership"),
+        tenantId: tx.tenantID as never,
+        scopeId: req.scopeId as never,
+        scopePath: issuer.scopePath,
+        athleteId: req.athleteId as never,
+        payerUserId: req.payerUserId as never,
+        planName: req.planName,
+        priceMinor: req.priceMinor,
+        currency: issuer.currency,
+        cadence: req.cadence,
+        status: "active",
+        currentPeriodStart: req.startsOn,
+        currentPeriodEnd: periodEnd,
+        nextBillOn: addMonthsIso(req.startsOn, months),
+        siblingDiscountBps: req.siblingDiscountBps ?? 0,
+        planId: (req.planId ?? null) as never,
+        cancelAtPeriodEnd: false,
+        pausedAt: null,
+        pendingPlanId: null,
+        sourceKey: req.sourceKey,
+        createdAt: tx.now,
+        updatedAt: tx.now,
+      });
+      await tx.em.flush();
+      const s = await loadSettings(tx.em);
+      await issueInvoice(tx, {
+        issuer,
+        scopeId: req.scopeId,
+        payerUserId: req.payerUserId,
+        athleteId: req.athleteId,
+        membershipId: m.id,
+        orderId: null,
+        settings: s,
+        lines: [
+          {
+            description: `${req.planName} · ${req.startsOn} → ${periodEnd}`,
+            quantity: 1,
+            unitMinor: req.priceMinor,
+            discountMinor: Math.round((req.priceMinor * (req.siblingDiscountBps ?? 0)) / 10_000),
+          },
+        ],
+      });
+      await tx.audit({
+        action: "membership.created",
+        scopePath: m.scopePath,
+        target: { type: "membership", id: m.id, label: req.planName, athleteId: req.athleteId },
+        changes: [
+          { field: "priceMinor", after: req.priceMinor, class: "public" },
+          { field: "cadence", after: req.cadence, class: "public" },
+        ],
+        dedupeKey: `membership.created:${req.sourceKey}`,
+      });
+      return membershipWire(m);
+    },
+  );
+}
+
+/** Internal: start a membership and issue its first invoice (athlete-registered flow). */
+export const startMembership = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/commerce/memberships/start" },
+  async (req: StartMembershipRequest): Promise<MembershipWire> =>
+    guard(async () => startMembershipCore(userActor(tenantCaller()), req)),
+);
+
+// --- crons -----------------------------------------------------------------------------------------
+
+async function forEachTenant(
+  name: string,
+  fn: (tenantId: string) => Promise<number>,
+): Promise<number> {
+  let n = 0;
+  // The App Store review academy (tenants.is_demo) is never billed, dunned or expired.
+  for (const t of await withoutDemoTenants(await knownTenants(), () =>
+    tenancy.demoTenantRegistry(),
+  ))
+    try {
+      n += await fn(t);
+    } catch (e) {
+      error(`${name} failed for a tenant`, {
+        tenant: t,
+        error: e instanceof Error ? e.message : "unknown",
+      });
+    }
+  return n;
+}
+
+/** Issue the next period's invoice for memberships whose bill date has come. */
+export async function billMemberships(tenantId: string, day: string): Promise<number> {
+  const actor = systemActor(tenantId, "Membership billing");
+  const due = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.find(MembershipRow, { status: { $in: ["active", "past_due"] }, nextBillOn: { $lte: day } }),
+  );
+  let n = 0;
+  for (const m of due) {
+    const s = await withTenant(await getOrm(), { tenantID: tenantId }, (em) => loadSettings(em));
+    const issuer = await resolveIssuer(actor, m.scopeId, s.currency);
+    await writeOp(
+      actor,
+      {
+        op: "billMembership",
+        key: `bill:${m.id}:${m.nextBillOn}`,
+        request: { m: m.id, on: m.nextBillOn },
+      },
+      async (tx) => {
+        const row = await tx.em.findOne(MembershipRow, { id: m.id as never });
+        if (!row || !row.nextBillOn || row.nextBillOn > day) return;
+        const months = PERIOD_MONTHS[row.cadence as keyof typeof PERIOD_MONTHS] ?? 1;
+        const start = row.nextBillOn;
+        const next = addMonthsIso(start, months);
+        const end = new Date(Date.parse(`${next}T00:00:00Z`) - 86_400_000)
+          .toISOString()
+          .slice(0, 10);
+        await issueInvoice(tx, {
+          issuer,
+          scopeId: row.scopeId,
+          payerUserId: row.payerUserId,
+          athleteId: row.athleteId,
+          membershipId: row.id,
+          orderId: null,
+          settings: s,
+          lines: [
+            {
+              description: `${row.planName} · ${start} → ${end}`,
+              quantity: 1,
+              unitMinor: row.priceMinor,
+              discountMinor: Math.round((row.priceMinor * row.siblingDiscountBps) / 10_000),
+            },
+          ],
+        });
+        row.currentPeriodStart = start;
+        row.currentPeriodEnd = end;
+        row.nextBillOn = next;
+        row.updatedAt = tx.now;
+        n++;
+      },
+    );
+  }
+  return n;
+}
+
+/**
+ * Dunning for one tenant on `day`: open invoices past due → `overdue`; each due step of the
+ * schedule taken once (dunning_steps): reminders and final notice → an invoice-changed event
+ * (notifications sends them), retries → an off-session PaymentIntent on the autopay card,
+ * suspend → the membership goes past_due. Instalment plans are refreshed.
+ */
+export async function runDunningFor(tenantId: string, day: string): Promise<number> {
+  const actor = systemActor(tenantId, "Dunning");
+  // Deterministic per day + tenant: a replayed cron run replays instead of re-running; each
+  // invoice's step is also deduplicated by dunning_steps, each posting by its own key.
+  return writeOp(
+    actor,
+    { op: "dunning", key: `dunning:${day}:${tenantId}`, request: { day } },
+    async (tx: Tx) => {
+      const { em } = tx;
+      const s = await loadSettings(em);
+      let n = 0;
+      const open = await em.find(InvoiceRow, {
+        status: { $in: ["issued", "partially_paid", "overdue"] },
+      });
+      const walkIn = await walkInPayerOf(em); // the desk's walk-in payer is never chased
+      for (const inv of open) {
+        if (inv.payerUserId === walkIn) continue;
+        const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
+        if (due === 0) continue;
+        if (inv.dueOn < day && inv.status !== "overdue") {
+          inv.status = "overdue";
+          await tx.emit({
+            topic: "invoice-changed",
+            message: invoiceEvent(tx, inv, "overdue", due),
+          });
+          if (inv.membershipId) {
+            const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
+            if (m && m.status === "active") m.status = "past_due";
+          }
+        }
+        const card = await em.findOne(PaymentMethodRow, {
+          userId: inv.payerUserId as never,
+          autopay: true,
+          removedAt: null,
+        });
+        const dueSteps = dunningSchedule(inv.dueOn, s.dunning, !!card).filter((x) => x.on <= day);
+        const latest = dueSteps.at(-1);
+        for (const step of dueSteps) {
+          const taken = await em.execute<{ n: number }[]>(
+            `INSERT INTO dunning_steps (tenant_id, invoice_id, action, day_offset, taken_on)
+           VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?::date)
+           ON CONFLICT DO NOTHING RETURNING 1 AS n`,
+            [fromPublicId("invoice", inv.id), step.action, step.dayOffset, day],
+          );
+          if (taken.length === 0) continue;
+          // Only the latest due step acts (a missed older step is recorded, not replayed late),
+          // except suspension, which always applies once reached.
+          if (step !== latest && step.action !== "suspend") continue;
+          n++;
+          if (step.action === "reminder" || step.action === "final_notice")
+            await tx.emit({
+              topic: "invoice-changed",
+              message: invoiceEvent(
+                tx,
+                inv,
+                "reminder",
+                due,
+                step.dayOffset,
+                `invoice-reminder:${inv.id}:${step.action}:${step.dayOffset}`,
+              ),
+            });
+          else if (step.action === "retry" && card) {
+            const destination = await chargeDestination(em, due);
+            const created = await paymentProvider().createPaymentIntent({
+              amountMinor: due,
+              currency: inv.currency,
+              paymentMethodRef: card.providerRef,
+              destination,
+              metadata: {
+                tenant_id: tenantId,
+                invoice_id: inv.id,
+                dunning: String(step.dayOffset),
+              },
+              idempotencyKey: `${tenantId}:dunning:${inv.id}:${step.dayOffset}`,
+            });
+            em.create(PaymentIntentRow, {
+              id: newPublicId("paymentIntent"),
+              tenantId: tenantId as never,
+              invoiceId: inv.id as never,
+              payerUserId: inv.payerUserId as never,
+              providerRef: created.id,
+              clientSecret: null,
+              amountMinor: due,
+              currency: inv.currency,
+              status: created.status,
+              paymentMethodId: card.id as never,
+              destinationRef: destination?.accountRef ?? null,
+              applicationFeeMinor: destination?.applicationFeeMinor ?? 0,
+              createdAt: tx.now,
+              updatedAt: tx.now,
+            });
+            await em.execute(
+              `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at) VALUES (?, ?, 'payment_intent', now()) ON CONFLICT DO NOTHING`,
+              [created.id, fromPublicId("tenant", tenantId)],
+            );
+          } else if (step.action === "suspend" && inv.membershipId) {
+            const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
+            if (m && m.status !== "cancelled" && m.status !== "paused") {
+              m.status = "paused";
+              await tx.audit({
+                action: "membership.suspended",
+                scopePath: m.scopePath,
+                target: { type: "membership", id: m.id, athleteId: m.athleteId, label: m.planName },
+                changes: [{ field: "status", after: "paused", class: "public" }],
+                reason: `Invoice ${inv.number} unpaid ${step.dayOffset} days`,
+                dedupeKey: `membership.suspended:${m.id}:${inv.id}`,
+              });
+            }
+          }
+        }
+      }
+      for (const p of await em.find(PaymentPlanRow, { status: "active" })) {
+        const fresh = refreshPlan(planWire(p) as never, day);
+        p.instalments = fresh.instalments.map((i) => ({ ...i, amount: { ...i.amount } }));
+        p.status = fresh.status;
+      }
+      return n;
+    },
+  );
+}
+
+/** Internal: run membership billing + dunning for every tenant (the daily cron's body). */
+export const runDunning = api(
+  { expose: false, method: "POST", path: "/internal/commerce/dunning/run" },
+  async (req: { day?: string }): Promise<{ invoicesBilled: number; stepsTaken: number }> => {
+    const day = req.day ?? new Date().toISOString().slice(0, 10);
+    const invoicesBilled = await forEachTenant("membership billing", (t) =>
+      billMemberships(t, day),
+    );
+    const stepsTaken = await forEachTenant("dunning", (t) => runDunningFor(t, day));
+    return { invoicesBilled, stepsTaken };
+  },
+);
+
+/** Cron target (no parameters): today's membership billing + dunning. */
+export const dunningDaily = api(
+  { expose: false, method: "POST", path: "/internal/commerce/dunning/daily" },
+  async (): Promise<{ invoicesBilled: number; stepsTaken: number }> => runDunning({}),
+);
+
+export const _dunning = new CronJob("commerce-dunning", {
+  title: "Membership billing + dunning (reminders, autopay retries, final notice, suspension)",
+  schedule: "0 5 * * *",
+  endpoint: dunningDaily,
+});
+
+/** Internal: post breakage for expired wallet credit, every tenant (the daily cron's body). */
+export const runCreditExpiry = api(
+  { expose: false, method: "POST", path: "/internal/commerce/credit-expiry/run" },
+  async (req: { day?: string }): Promise<{ expired: number }> => {
+    const day = req.day ?? new Date().toISOString().slice(0, 10);
+    const expired = await forEachTenant("credit expiry", (t) =>
+      writeOp(
+        systemActor(t, "Credit expiry"),
+        {
+          op: "creditExpiry",
+          // Deterministic: a replayed cron run for the same day + tenant replays, never re-expires
+          // (each lot's posting is also keyed `credit_expiry:<grant id>`, wallet.ts).
+          key: `credit-expiry:${day}:${t}`,
+          request: { day },
+        },
+        (tx) => expireCredit({ ...tx, today: day }),
+      ),
+    );
+    return { expired };
+  },
+);
+
+/** Cron target (no parameters): today's wallet-credit expiry. */
+export const creditExpiryDaily = api(
+  { expose: false, method: "POST", path: "/internal/commerce/credit-expiry/daily" },
+  async (): Promise<{ expired: number }> => runCreditExpiry({}),
+);
+
+export const _creditExpiry = new CronJob("commerce-credit-expiry", {
+  title: "Expire wallet credit past its last day (breakage posting)",
+  schedule: "15 0 * * *",
+  endpoint: creditExpiryDaily,
+});
+
+/** Internal: clear / report the ZATCA queue for every tenant (the cron's body). */
+export const runZatcaSubmissions = api(
+  { expose: false, method: "POST", path: "/internal/commerce/zatca/submit" },
+  async (): Promise<{ submitted: number }> => ({
+    submitted: await forEachTenant("zatca submission", async (t) => (await submitDue(t)).submitted),
+  }),
+);
+
+export const _zatcaSubmit = new CronJob("commerce-zatca-submit", {
+  title: "ZATCA Phase 2: clear (B2B) / report (B2C) signed invoices, with retries",
+  every: "5m",
+  endpoint: runZatcaSubmissions,
+});

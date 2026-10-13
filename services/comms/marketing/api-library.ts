@@ -1,0 +1,665 @@
+import {
+  isMarketingChannel,
+  MARKETING_CHANNELS,
+  PERSONALISATION_FIELDS,
+  sport,
+  validateContent,
+  type AudienceFilters,
+  type MarketingContent,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+
+import { can, requirePermission } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { audienceNames, cleanFilters, describeFilters, evaluate, previewOf } from "./audiences";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { readSettings, validatePatch, writeSettings, type MarketingSettings } from "./settings";
+import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
+import { tid } from "./tenant-sql";
+import type {
+  AudienceOptionsWire,
+  AudiencePreviewWire,
+  AudienceViewWire,
+  ReportRowWire,
+  ReportWire,
+  SettingsViewWire,
+  TemplateViewWire,
+} from "./wire";
+
+/*
+ * Audiences (3.1, 3.2), templates (3.3, 3.4), reports (5.3, 8.5 basic) and Marketing Settings
+ * (7.1). Reads: `marketing.view`; audiences / templates: `marketing.manage`; settings:
+ * `settings.tenant.edit` (the Academy Admin).
+ */
+
+type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+
+const view = (a: Caller) => requirePermission(a, "marketing.view", null);
+const manage = (a: Caller) => requirePermission(a, "marketing.manage", null);
+
+// --- audiences -----------------------------------------------------------------------------------
+
+interface AudienceSqlRow {
+  id: string;
+  name: string;
+  filters: AudienceFilters;
+  last_count: number | null;
+  updated_at: Date;
+}
+
+async function audienceViews(
+  em: EntityManager,
+  a: Caller,
+  rows: AudienceSqlRow[],
+): Promise<AudienceViewWire[]> {
+  const names = rows.length ? await audienceNames(a) : null;
+  return rows.map((r) => ({
+    id: toPublicId("audience", r.id),
+    name: r.name,
+    filters: r.filters,
+    description: names ? describeFilters(r.filters, names) : "",
+    updatedAt: new Date(r.updated_at).toISOString(),
+    lastCount: r.last_count,
+  }));
+}
+
+const AUDIENCE_COLUMNS = `id::text AS id, name, filters, last_count, updated_at`;
+
+/** `GET /marketing/audiences` — saved audiences (not archived), A–Z. */
+export const audiences = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/audiences" },
+  async (): Promise<{ items: AudienceViewWire[] }> =>
+    guard(async () => {
+      const a = me();
+      view(a);
+      return inTenant(a, async (em) => ({
+        items: await audienceViews(
+          em,
+          a,
+          await em.execute<AudienceSqlRow[]>(
+            `SELECT ${AUDIENCE_COLUMNS} FROM audiences
+              WHERE tenant_id = ?::uuid AND archived_at IS NULL ORDER BY name LIMIT 200`,
+            [tid(em)],
+          ),
+        ),
+      }));
+    }),
+);
+
+/** `GET /marketing/audience-options` — branches, teams and sports to filter on. */
+export const audienceOptions = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/audience-options" },
+  async (): Promise<AudienceOptionsWire> =>
+    guard(async () => {
+      const a = me();
+      view(a);
+      const { raw } = await audienceNames(a);
+      return {
+        branches: raw.branches,
+        teams: raw.teams,
+        sports: raw.sportKeys.map((k) => ({ key: k, name: sport(k).name })),
+      };
+    }),
+);
+
+interface PreviewWire {
+  filters: AudienceFilters;
+  channels: string[];
+}
+
+/** `POST /marketing/audiences/preview` — live counts per channel (2.2); no write. */
+export const previewMarketingAudience = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/audiences/preview" },
+  async (req: PreviewWire): Promise<AudiencePreviewWire> =>
+    guard(async () => {
+      const a = me();
+      view(a);
+      const filters = cleanFilters(req.filters);
+      const channels = [...new Set(req.channels)].filter(isMarketingChannel);
+      return inTenant(a, async (em) => {
+        const settings = await readSettings(em);
+        const ev = await evaluate(
+          em,
+          filters,
+          channels.length ? channels : [...MARKETING_CHANNELS],
+          a,
+        );
+        return previewOf(
+          ev,
+          describeFilters(filters, await audienceNames(a)),
+          settings.approvalThreshold,
+        ) as AudiencePreviewWire;
+      });
+    }),
+);
+
+interface AudienceInputWire extends Idem {
+  name: string;
+  filters: AudienceFilters;
+}
+
+/** `POST /marketing/audiences` — save named filters (3.1). */
+export const createAudience = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/audiences" },
+  async (req: AudienceInputWire): Promise<AudienceViewWire> =>
+    guard(async () => {
+      const a = me();
+      manage(a);
+      const name = req.name.trim();
+      if (name.length < 2 || name.length > 80) throw APIError.invalidArgument("Name the audience");
+      const filters = cleanFilters(req.filters);
+      if (filters.userIds?.length)
+        throw APIError.invalidArgument("A saved audience uses filters, not named people");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "createAudience", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const ev = await evaluate(em, filters, [], a);
+            const id = newPublicId("audience");
+            await em.execute(
+              `INSERT INTO audiences (id, tenant_id, name, filters, last_count, created_by, created_at, updated_at)
+               VALUES (?, ?::uuid, ?, ?::jsonb, ?, ?, now(), now())`,
+              [
+                fromPublicId("audience", id),
+                tid(em),
+                name,
+                JSON.stringify(filters),
+                ev.recipients.length,
+                fromPublicId("user", a.userID),
+              ],
+            );
+            await recordAudit(a, a.tenantID, {
+              action: "audience.saved",
+              scopePath: rootOf(a),
+              target: { type: "audience", id, label: name },
+              changes: [{ field: "filters", after: filters as never, class: "public" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+            const rows = await em.execute<AudienceSqlRow[]>(
+              `SELECT ${AUDIENCE_COLUMNS} FROM audiences WHERE id = ? AND tenant_id = ?::uuid`,
+              [fromPublicId("audience", id), tid(em)],
+            );
+            return (await audienceViews(em, a, rows))[0]!;
+          }),
+      );
+    }),
+);
+
+interface AudiencePatchWire extends Idem {
+  audienceId: string;
+  name?: string;
+  filters?: AudienceFilters;
+  archived?: boolean;
+}
+
+/** `PATCH /marketing/audiences/:audienceId` — rename, refilter or archive. */
+export const updateAudience = api(
+  { expose: true, auth: true, method: "PATCH", path: "/marketing/audiences/:audienceId" },
+  async (req: AudiencePatchWire): Promise<AudienceViewWire> =>
+    guard(async () => {
+      const a = me();
+      manage(a);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateAudience", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            let rows: AudienceSqlRow[] = [];
+            try {
+              rows = await em.execute<AudienceSqlRow[]>(
+                `SELECT ${AUDIENCE_COLUMNS} FROM audiences WHERE id = ? AND tenant_id = ?::uuid`,
+                [fromPublicId("audience", req.audienceId), tid(em)],
+              );
+            } catch {
+              rows = [];
+            }
+            const cur = rows[0];
+            if (!cur) throw APIError.notFound("audience not found");
+            const name = req.name !== undefined ? req.name.trim() : cur.name;
+            if (name.length < 2 || name.length > 80)
+              throw APIError.invalidArgument("Name the audience");
+            const filters = req.filters ? cleanFilters(req.filters) : cur.filters;
+            if (filters.userIds?.length)
+              throw APIError.invalidArgument("A saved audience uses filters, not named people");
+            const count = req.filters
+              ? (await evaluate(em, filters, [], a)).recipients.length
+              : cur.last_count;
+            await em.execute(
+              `UPDATE audiences SET name = ?, filters = ?::jsonb, last_count = ?, updated_at = now(),
+                      archived_at = CASE WHEN ? THEN COALESCE(archived_at, now()) WHEN ? THEN NULL ELSE archived_at END
+                WHERE id = ? AND tenant_id = ?::uuid`,
+              [
+                name,
+                JSON.stringify(filters),
+                count,
+                req.archived === true,
+                req.archived === false,
+                cur.id,
+                tid(em),
+              ],
+            );
+            await recordAudit(a, a.tenantID, {
+              action: "audience.saved",
+              scopePath: rootOf(a),
+              target: { type: "audience", id: req.audienceId, label: name },
+              changes: [
+                ...(name !== cur.name
+                  ? [{ field: "name", before: cur.name, after: name, class: "public" as const }]
+                  : []),
+                ...(req.filters
+                  ? [{ field: "filters", after: filters as never, class: "public" as const }]
+                  : []),
+                ...(req.archived !== undefined
+                  ? [{ field: "archived", after: req.archived, class: "public" as const }]
+                  : []),
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            const after = await em.execute<AudienceSqlRow[]>(
+              `SELECT ${AUDIENCE_COLUMNS} FROM audiences WHERE id = ? AND tenant_id = ?::uuid`,
+              [cur.id, tid(em)],
+            );
+            return (await audienceViews(em, a, after))[0]!;
+          }),
+      );
+    }),
+);
+
+// --- templates -----------------------------------------------------------------------------------
+
+interface TemplateSqlRow {
+  id: string;
+  name: string;
+  channels: string[];
+  content: MarketingContent;
+  updated_at: Date;
+  updated_by: string;
+}
+
+const TEMPLATE_COLUMNS = `id::text AS id, name, channels, content, updated_at, updated_by::text AS updated_by`;
+
+async function templateViews(rows: TemplateSqlRow[]): Promise<TemplateViewWire[]> {
+  const names = await namesOf(rows.map((r) => toPublicId("user", r.updated_by)));
+  return rows.map((r) => ({
+    id: toPublicId("marketingTemplate", r.id),
+    name: r.name,
+    channels: r.channels,
+    content: r.content,
+    updatedAt: new Date(r.updated_at).toISOString(),
+    updatedByName: names.get(toPublicId("user", r.updated_by)) ?? "A member",
+  }));
+}
+
+const FIELD_INFO: Record<
+  (typeof PERSONALISATION_FIELDS)[number],
+  { label: string; example: string }
+> = {
+  first_name: { label: "Recipient's first name", example: "Huda" },
+  academy_name: { label: "Academy name", example: "Elite Sports Academy" },
+  team_name: { label: "Team name", example: "U12 Lions" },
+};
+
+/** `GET /marketing/templates` — templates + the personalisation fields they may use. */
+export const marketingTemplates = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/templates" },
+  async (): Promise<{
+    items: TemplateViewWire[];
+    fields: { field: string; label: string; example: string }[];
+  }> =>
+    guard(async () => {
+      const a = me();
+      view(a);
+      return inTenant(a, async (em) => ({
+        items: await templateViews(
+          await em.execute<TemplateSqlRow[]>(
+            `SELECT ${TEMPLATE_COLUMNS} FROM templates
+              WHERE tenant_id = ?::uuid AND archived_at IS NULL ORDER BY name LIMIT 200`,
+            [tid(em)],
+          ),
+        ),
+        fields: PERSONALISATION_FIELDS.map((f) => ({ field: f, ...FIELD_INFO[f] })),
+      }));
+    }),
+);
+
+function checkTemplate(name: string, channels: string[], content: MarketingContent) {
+  if (name.length < 2 || name.length > 80) throw APIError.invalidArgument("Name the template");
+  if (channels.some((c) => !isMarketingChannel(c)))
+    throw APIError.invalidArgument("unknown channel");
+  if (!content?.default) throw APIError.invalidArgument("Write the message");
+  const problems = validateContent(content);
+  if (problems.length) throw APIError.invalidArgument(problems[0]!);
+}
+
+interface TemplateInputWire extends Idem {
+  name: string;
+  channels: string[];
+  content: MarketingContent;
+}
+
+/** `POST /marketing/templates` — EN / AR content; unknown placeholders are refused (3.4). */
+export const createMarketingTemplate = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/templates" },
+  async (req: TemplateInputWire): Promise<TemplateViewWire> =>
+    guard(async () => {
+      const a = me();
+      manage(a);
+      const name = req.name.trim();
+      const channels = [...new Set(req.channels)];
+      checkTemplate(name, channels, req.content);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "createTemplate", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const id = newPublicId("marketingTemplate");
+            await em.execute(
+              `INSERT INTO templates (id, tenant_id, name, channels, content, updated_by, created_at, updated_at)
+               VALUES (?, ?::uuid, ?, ?::text[], ?::jsonb, ?, now(), now())`,
+              [
+                fromPublicId("marketingTemplate", id),
+                tid(em),
+                name,
+                `{${channels.join(",")}}`,
+                JSON.stringify(req.content),
+                fromPublicId("user", a.userID),
+              ],
+            );
+            await recordAudit(a, a.tenantID, {
+              action: "marketing_template.saved",
+              scopePath: rootOf(a),
+              target: { type: "marketing_template", id, label: name },
+              changes: [{ field: "channels", after: channels, class: "public" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+            return (
+              await templateViews(
+                await em.execute<TemplateSqlRow[]>(
+                  `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
+                  [fromPublicId("marketingTemplate", id), tid(em)],
+                ),
+              )
+            )[0]!;
+          }),
+      );
+    }),
+);
+
+interface TemplatePatchWire extends Idem {
+  templateId: string;
+  name?: string;
+  channels?: string[];
+  content?: MarketingContent;
+  archived?: boolean;
+}
+
+/** `PATCH /marketing/templates/:templateId` */
+export const updateMarketingTemplate = api(
+  { expose: true, auth: true, method: "PATCH", path: "/marketing/templates/:templateId" },
+  async (req: TemplatePatchWire): Promise<TemplateViewWire> =>
+    guard(async () => {
+      const a = me();
+      manage(a);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateTemplate", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            let rows: TemplateSqlRow[] = [];
+            try {
+              rows = await em.execute<TemplateSqlRow[]>(
+                `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
+                [fromPublicId("marketingTemplate", req.templateId), tid(em)],
+              );
+            } catch {
+              rows = [];
+            }
+            const cur = rows[0];
+            if (!cur) throw APIError.notFound("template not found");
+            const name = req.name !== undefined ? req.name.trim() : cur.name;
+            const channels = req.channels ? [...new Set(req.channels)] : cur.channels;
+            const content = req.content ?? cur.content;
+            checkTemplate(name, channels, content);
+            await em.execute(
+              `UPDATE templates SET name = ?, channels = ?::text[], content = ?::jsonb, updated_by = ?, updated_at = now(),
+                      archived_at = CASE WHEN ? THEN COALESCE(archived_at, now()) WHEN ? THEN NULL ELSE archived_at END
+                WHERE id = ? AND tenant_id = ?::uuid`,
+              [
+                name,
+                `{${channels.join(",")}}`,
+                JSON.stringify(content),
+                fromPublicId("user", a.userID),
+                req.archived === true,
+                req.archived === false,
+                cur.id,
+                tid(em),
+              ],
+            );
+            await recordAudit(a, a.tenantID, {
+              action: "marketing_template.saved",
+              scopePath: rootOf(a),
+              target: { type: "marketing_template", id: req.templateId, label: name },
+              changes: [
+                ...(name !== cur.name
+                  ? [{ field: "name", before: cur.name, after: name, class: "public" as const }]
+                  : []),
+                ...(req.content
+                  ? [{ field: "content", after: "edited", class: "public" as const }]
+                  : []),
+                ...(req.archived !== undefined
+                  ? [{ field: "archived", after: req.archived, class: "public" as const }]
+                  : []),
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            return (
+              await templateViews(
+                await em.execute<TemplateSqlRow[]>(
+                  `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
+                  [cur.id, tid(em)],
+                ),
+              )
+            )[0]!;
+          }),
+      );
+    }),
+);
+
+// --- reports -------------------------------------------------------------------------------------
+
+interface ReportQueryWire {
+  from?: Query<"from">;
+  to?: Query<"to">;
+}
+
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function range(q: ReportQueryWire): { from: string; to: string } {
+  const now = new Date();
+  const to = q.to ?? now.toISOString().slice(0, 7);
+  const f = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
+  const from = q.from ?? f.toISOString().slice(0, 7);
+  if (!MONTH.test(from) || !MONTH.test(to) || from > to)
+    throw APIError.invalidArgument("from / to are YYYY-MM, from ≤ to");
+  return { from, to };
+}
+
+async function reportRows(
+  em: EntityManager,
+  r: { from: string; to: string },
+): Promise<ReportRowWire[]> {
+  const rows = await em.execute<ReportRowWire[]>(
+    `SELECT to_char(scheduled_at, 'YYYY-MM') AS month, channel,
+            count(DISTINCT campaign_id)::int AS campaigns,
+            count(*) FILTER (WHERE status IN ('sent','delivered'))::int AS sent,
+            count(*) FILTER (WHERE status = 'delivered')::int AS delivered,
+            count(*) FILTER (WHERE status IN ('failed','bounced'))::int AS failed,
+            count(*) FILTER (WHERE opened_at IS NOT NULL)::int AS opened,
+            count(*) FILTER (WHERE clicked_at IS NOT NULL)::int AS clicked,
+            count(*) FILTER (WHERE unsubscribed_at IS NOT NULL)::int AS unsubscribed,
+            COALESCE(sum(units), 0)::int AS units
+       FROM sends
+      WHERE tenant_id = ?::uuid AND to_char(scheduled_at, 'YYYY-MM') BETWEEN ? AND ?
+      GROUP BY 1, 2 ORDER BY 1 DESC, 2`,
+    [tid(em), r.from, r.to],
+  );
+  return rows;
+}
+
+/** `GET /marketing/reports` — by month × channel (5.3; SMS units = 8.5 basic). */
+export const marketingReport = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/reports" },
+  async (q: ReportQueryWire): Promise<ReportWire> =>
+    guard(async () => {
+      const a = me();
+      view(a);
+      const r = range(q);
+      return inTenant(a, async (em) => ({ ...r, rows: await reportRows(em, r) }));
+    }),
+);
+
+const csvCell = (v: string | number) => {
+  const s = String(v);
+  // Neutralise spreadsheet formulas and quote separators.
+  const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
+  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+
+/** `GET /marketing/reports/export` — the same rows as CSV (no personal data). */
+export const marketingReportCsv = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/reports/export" },
+  async (q: ReportQueryWire): Promise<{ filename: string; csv: string }> =>
+    guard(async () => {
+      const a = me();
+      view(a);
+      const r = range(q);
+      const rows = await inTenant(a, (em) => reportRows(em, r));
+      const head = [
+        "month",
+        "channel",
+        "campaigns",
+        "sent",
+        "delivered",
+        "failed",
+        "opened",
+        "clicked",
+        "unsubscribed",
+        "units",
+      ];
+      const lines = [
+        head.join(","),
+        ...rows.map((x) =>
+          [
+            x.month,
+            x.channel,
+            x.campaigns,
+            x.sent,
+            x.delivered,
+            x.failed,
+            x.opened,
+            x.clicked,
+            x.unsubscribed,
+            x.units,
+          ]
+            .map(csvCell)
+            .join(","),
+        ),
+      ];
+      return { filename: `marketing-${r.from}-to-${r.to}.csv`, csv: `${lines.join("\n")}\n` };
+    }),
+);
+
+// --- settings ------------------------------------------------------------------------------------
+
+const settingsView = (s: MarketingSettings, a: Caller): SettingsViewWire => ({
+  emailFromName: s.emailFromName,
+  emailReplyTo: s.emailReplyTo,
+  consentTextVersion: s.consentTextVersion,
+  consentText: s.consentText,
+  quietHours: s.quietHours,
+  frequencyCap: s.frequencyCap,
+  approvalThreshold: s.approvalThreshold,
+  timezone: s.timezone,
+  canEdit: can(a, "settings.tenant.edit", null),
+  version: s.version,
+});
+
+/** `GET /marketing/settings` */
+export const marketingSettings = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/settings" },
+  async (): Promise<SettingsViewWire> =>
+    guard(async () => {
+      const a = me();
+      if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
+        throw APIError.permissionDenied("missing permission marketing.view");
+      return inTenant(a, async (em) => settingsView(await readSettings(em), a));
+    }),
+);
+
+interface SettingsPatchWire extends Idem {
+  version: number;
+  emailFromName?: string;
+  emailReplyTo?: string | null;
+  consentText?: { en: string; ar: string };
+  quietHours?: { start: string; end: string };
+  frequencyCap?: number;
+  approvalThreshold?: number;
+}
+
+/** `PATCH /marketing/settings` — within legal bounds (quiet hours ⊇ 21:00–07:00, cap 1–7). */
+export const updateMarketingSettings = api(
+  { expose: true, auth: true, method: "PATCH", path: "/marketing/settings" },
+  async (req: SettingsPatchWire): Promise<SettingsViewWire> =>
+    guard(async () => {
+      const a = me();
+      requirePermission(a, "settings.tenant.edit", null);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateMarketingSettings", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const cur = await readSettings(em);
+            if (cur.version !== req.version)
+              throw APIError.aborted("The settings changed — reload and try again");
+            const patch = {
+              ...(req.emailFromName !== undefined
+                ? { emailFromName: req.emailFromName.trim() }
+                : {}),
+              ...(req.emailReplyTo !== undefined
+                ? { emailReplyTo: req.emailReplyTo?.trim() || null }
+                : {}),
+              ...(req.consentText
+                ? { consentText: { en: req.consentText.en.trim(), ar: req.consentText.ar.trim() } }
+                : {}),
+              ...(req.quietHours ? { quietHours: req.quietHours } : {}),
+              ...(req.frequencyCap !== undefined ? { frequencyCap: req.frequencyCap } : {}),
+              ...(req.approvalThreshold !== undefined
+                ? { approvalThreshold: req.approvalThreshold }
+                : {}),
+            };
+            const problems = validatePatch(cur, patch);
+            if (problems.length) throw APIError.invalidArgument(problems[0]!);
+            const next = await writeSettings(em, cur, patch, req.version, a.userID);
+            if (!next) throw APIError.aborted("The settings changed — reload and try again");
+            await recordAudit(a, a.tenantID, {
+              action: "marketing_settings.changed",
+              scopePath: rootOf(a),
+              target: { type: "settings", id: "marketing", label: "Marketing settings" },
+              changes: Object.keys(patch).map((k) => ({
+                field: k,
+                before: (cur as unknown as Record<string, unknown>)[k] as never,
+                after: (next as unknown as Record<string, unknown>)[k] as never,
+                class: "public" as const,
+              })),
+              idempotencyKey: req.idempotencyKey,
+            });
+            return settingsView(next, a);
+          }),
+      );
+    }),
+);

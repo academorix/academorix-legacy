@@ -81,8 +81,8 @@ last.
       _Requirements: 3.4, 5.9, 13.6_
 
 - [ ] 2. Seen state
-  - [ ] 2.1 Declare `tours.autoplay` (boolean) and `tours.seen` (json, `customPage: "tours"`, `validateToursValue`) in `services/identity/settings.ts`, run `pnpm --filter @academorix/backend settings:gen`, and add the label keys. Add tests in `services/settings/settings.test.ts`: a user-scope write and read, a stale `expectedVersion` conflict, and validator rejections (bad shape, more than 200 entries, a 65-character id, version 0).
-    - Owner: C (`service-builder`) · Files: `services/identity/settings.ts`, `packages/api/src/generated/settings.ts`, `services/settings/settings.test.ts`, `packages/i18n/locales/*.json`
+  - [ ] 2.1 Declare `tours.autoplay` (boolean) and `tours.seen` (json, `customPage: "tours"`, `validateToursValue`) in `services/platform/identity/settings.ts`, run `pnpm --filter @academorix/backend settings:gen`, and add the label keys. Add tests in `services/platform/settings/settings.test.ts`: a user-scope write and read, a stale `expectedVersion` conflict, and validator rejections (bad shape, more than 200 entries, a 65-character id, version 0).
+    - Owner: C (`service-builder`) · Files: `services/platform/identity/settings.ts`, `packages/api/src/generated/settings.ts`, `services/platform/settings/settings.test.ts`, `packages/i18n/locales/*.json`
     - Acceptance: `settings:gen:check` is clean. `encore test settings/settings.test.ts` is green. No migration or service is added.
     - Verify: `encore test ./settings/...`
       _Requirements: 6.2, 7.1, 7.3_

@@ -7,7 +7,7 @@ Total 115: 36 server errors (5xx), 3 tenant isolation, 74 wrong status, 2 schema
 ### Tenant isolation (1)
 
 - **GET /attendance/athletes/:athleteId** [cross-tenant, tenant-b-owner] another academy read tenant A's record
-  - status 200, trace `ge1h3baeb90mqkd5ugl9rlts5c`, source `services/attendance/api.ts:508`
+  - status 200, trace `ge1h3baeb90mqkd5ugl9rlts5c`, source `services/academy/attendance/api.ts:508`
   - request: `{"query":{},"headers":{}}`
   - response: `{"athleteId":"ath_01m43c4dv8epkrv8kzrcyh4t4z","counts":{"absent":0,"excused":0,"late":0,"present":0},"rate":null}`
 
@@ -37,35 +37,35 @@ Total 115: 36 server errors (5xx), 3 tenant isolation, 74 wrong status, 2 schema
 ### Wrong status (9)
 
 - **GET /audit/history/:targetType/:targetId** [malformed, owner] accepted invalid input (targetType: bad id not-an-id)
-  - status 200, trace `a53s7ebbov1f483r4u9fihqnhg`, source `services/audit/api.ts:137`
+  - status 200, trace `a53s7ebbov1f483r4u9fihqnhg`, source `services/platform/audit/api.ts:137`
   - request: `{"query":{},"headers":{}}`
   - response: `{"items":[],"chain":{"broken":null,"checkedAt":"2026-10-10T15:03:43.656Z","count":4523,"headHash":"dd8c…","headSeq":4523,"ok":true},"targetId":"00000000-0000-7000-8000-000000000001","targetType":"not-an-id","canReveal":{"pii":true,"special":true}}`
 - **GET /audit/history/:targetType/:targetId** [malformed, owner] accepted invalid input (targetType: bad id ../../etc/pa)
-  - status 200, trace `471m4pdhmha286amju4851hkbk`, source `services/audit/api.ts:137`
+  - status 200, trace `471m4pdhmha286amju4851hkbk`, source `services/platform/audit/api.ts:137`
   - request: `{"query":{},"headers":{}}`
   - response: `{"items":[],"chain":{"broken":null,"checkedAt":"2026-10-10T15:03:43.656Z","count":4523,"headHash":"dd8c…","headSeq":4523,"ok":true},"targetId":"00000000-0000-7000-8000-000000000001","targetType":"../../etc/passwd","canReveal":{"pii":true,"special":true}}`
 - **GET /audit/history/:targetType/:targetId** [malformed, owner] accepted invalid input (targetType: bad id %00)
-  - status 200, trace `kfldt60slekf8o4qikv0oa55g8`, source `services/audit/api.ts:137`
+  - status 200, trace `kfldt60slekf8o4qikv0oa55g8`, source `services/platform/audit/api.ts:137`
   - request: `{"query":{},"headers":{}}`
   - response: `{"items":[],"chain":{"broken":null,"checkedAt":"2026-10-10T15:03:43.656Z","count":4523,"headHash":"dd8c…","headSeq":4523,"ok":true},"targetId":"00000000-0000-7000-8000-000000000001","targetType":"%00","canReveal":{"pii":true,"special":true}}`
 - **GET /audit/history/:targetType/:targetId** [malformed, owner] accepted invalid input (targetType: bad id 000000000000)
-  - status 200, trace `6b756eujs5om809vd70s5efom4`, source `services/audit/api.ts:137`
+  - status 200, trace `6b756eujs5om809vd70s5efom4`, source `services/platform/audit/api.ts:137`
   - request: `{"query":{},"headers":{}}`
   - response: `{"items":[],"chain":{"broken":null,"checkedAt":"2026-10-10T15:03:43.656Z","count":4523,"headHash":"dd8c…","headSeq":4523,"ok":true},"targetId":"00000000-0000-7000-8000-000000000001","targetType":"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000`
 - **GET /audit/history/:targetType/:targetId** [malformed, owner] accepted invalid input (targetId: bad id not-an-id)
-  - status 200, trace `6tv1mg5mbcodl1j9ihre6tsq0k`, source `services/audit/api.ts:137`
+  - status 200, trace `6tv1mg5mbcodl1j9ihre6tsq0k`, source `services/platform/audit/api.ts:137`
   - request: `{"query":{},"headers":{}}`
   - response: `{"items":[],"chain":{"broken":null,"checkedAt":"2026-10-10T15:03:43.656Z","count":4523,"headHash":"dd8c…","headSeq":4523,"ok":true},"targetId":"not-an-id","targetType":"e2e","canReveal":{"pii":true,"special":true}}`
 - **GET /audit/history/:targetType/:targetId** [malformed, owner] accepted invalid input (targetId: bad id ../../etc/pa)
-  - status 200, trace `e7hganqfpu87m0gbqakjcakhto`, source `services/audit/api.ts:137`
+  - status 200, trace `e7hganqfpu87m0gbqakjcakhto`, source `services/platform/audit/api.ts:137`
   - request: `{"query":{},"headers":{}}`
   - response: `{"items":[],"chain":{"broken":null,"checkedAt":"2026-10-10T15:03:43.656Z","count":4523,"headHash":"dd8c…","headSeq":4523,"ok":true},"targetId":"../../etc/passwd","targetType":"e2e","canReveal":{"pii":true,"special":true}}`
 - **GET /audit/history/:targetType/:targetId** [malformed, owner] accepted invalid input (targetId: bad id %00)
-  - status 200, trace `o48nibu1puie0mn4bad9b2m470`, source `services/audit/api.ts:137`
+  - status 200, trace `o48nibu1puie0mn4bad9b2m470`, source `services/platform/audit/api.ts:137`
   - request: `{"query":{},"headers":{}}`
   - response: `{"items":[],"chain":{"broken":null,"checkedAt":"2026-10-10T15:03:43.656Z","count":4523,"headHash":"dd8c…","headSeq":4523,"ok":true},"targetId":"%00","targetType":"e2e","canReveal":{"pii":true,"special":true}}`
 - **GET /audit/history/:targetType/:targetId** [malformed, owner] accepted invalid input (targetId: bad id 000000000000)
-  - status 200, trace `orkjrtkvgkqodc6ea9qtjlh60c`, source `services/audit/api.ts:137`
+  - status 200, trace `orkjrtkvgkqodc6ea9qtjlh60c`, source `services/platform/audit/api.ts:137`
   - request: `{"query":{},"headers":{}}`
   - response: `{"items":[],"chain":{"broken":null,"checkedAt":"2026-10-10T15:03:43.656Z","count":4523,"headHash":"dd8c…","headSeq":4523,"ok":true},"targetId":"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000`
 - **POST /audit/reveal** [scenario, owner] reveal an unknown event: expected 404
@@ -82,11 +82,11 @@ Total 115: 36 server errors (5xx), 3 tenant isolation, 74 wrong status, 2 schema
   - request: `{"body":{"payerUserId":"usr_01m43c4aajeakvvp9jgz6jbbkz","category":"billing","subject":"Valid subject","description":"A long enough description.","priority":"urgent"}}`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Invalid time value"}`
 - **POST /commerce/admin/discounts** [valid, owner] server error on a schema-valid request
-  - status 500 `internal`, trace `fgs3tvqjjbcuabgtma1vmj4khk`, source `services/commerce/api-admin.ts:1301`
+  - status 500 `internal`, trace `fgs3tvqjjbcuabgtma1vmj4khk`, source `services/money/commerce/api-admin.ts:1301`
   - request: `{"query":{},"body":{"name":"e2e","code":"e2e","kind":"percent","value":1,"currency":"e2e","appliesTo":["e2e"],"validFrom":"e2e","validUntil":"e2e","maxRedemptions":1,"perPayerLimit":1,"minSubtotalMinor":1,"active":false},"headers":{"Idempotency-Key":"8bee78ba-ebe2-4d49-8d87-034c9b68a24c"}}`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"insert into \"discounts\" (\"id\", \"tenant_id\", \"name\", \"code\", \"kind\", \"value\", \"currency\", \"applies_to\", \"valid_from\", \"valid_until\", \"max_redemptions\", \"per_payer_limit\", \"min_subto`
 - **POST /commerce/admin/discounts** [malformed, owner] server error on name: oversize string
-  - status 500 `internal`, trace `liu32jbhda1bptlsckesaeouek`, source `services/commerce/api-admin.ts:1301`
+  - status 500 `internal`, trace `liu32jbhda1bptlsckesaeouek`, source `services/money/commerce/api-admin.ts:1301`
   - request: `{"query":{},"body":{"name":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"insert into \"discounts\" (\"id\", \"tenant_id\", \"name\", \"code\", \"kind\", \"value\", \"currency\", \"applies_to\", \"valid_from\", \"valid_until\", \"max_redemptions\", \"per_payer_limit\", \"min_subto`
 - **PUT /commerce/memberships/mem_01m43c4cbde399rh10fthk4sr9/freeze** [scenario, guardian] server error 500 on PUT /commerce/memberships/mem_01m43c4cbde399rh10fthk4sr9/freeze
@@ -293,23 +293,23 @@ Total 115: 36 server errors (5xx), 3 tenant isolation, 74 wrong status, 2 schema
 ### Server errors (5xx) (5)
 
 - **POST /facilities/bookings/preview** [malformed, owner] server error on resourceId: oversize string
-  - status 500 `internal`, trace `v67nrcmmc70hg5o1vq52s46dsc`, source `services/facilities/api.ts:989`
+  - status 500 `internal`, trace `v67nrcmmc70hg5o1vq52s46dsc`, source `services/academy/facilities/api.ts:989`
   - request: `{"query":{},"body":{"resourceId":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Invalid time value"}`
 - **POST /facilities/bookings/preview** [malformed, owner] server error on kind: oversize string
-  - status 500 `internal`, trace `cr60lq02kcg1ci9uuusou1m11g`, source `services/facilities/api.ts:989`
+  - status 500 `internal`, trace `cr60lq02kcg1ci9uuusou1m11g`, source `services/academy/facilities/api.ts:989`
   - request: `{"query":{},"body":{"resourceId":"res_01m43gn1j9eht90sp90031353w","kind":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Invalid time value"}`
 - **POST /facilities/bookings/preview** [malformed, owner] server error on title: oversize string
-  - status 500 `internal`, trace `6gu2vphtc9f1o9nv56iqtiekv4`, source `services/facilities/api.ts:989`
+  - status 500 `internal`, trace `6gu2vphtc9f1o9nv56iqtiekv4`, source `services/academy/facilities/api.ts:989`
   - request: `{"query":{},"body":{"resourceId":"res_01m43gn1j9eht90sp90031353w","kind":"e2e","title":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Invalid time value"}`
 - **POST /facilities/bookings/preview** [malformed, owner] server error on start: oversize string
-  - status 500 `internal`, trace `lpg6t31rm7p84air7ljbi7mkb4`, source `services/facilities/api.ts:989`
+  - status 500 `internal`, trace `lpg6t31rm7p84air7ljbi7mkb4`, source `services/academy/facilities/api.ts:989`
   - request: `{"query":{},"body":{"resourceId":"res_01m43gn1j9eht90sp90031353w","kind":"e2e","title":"e2e","start":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Invalid time value"}`
 - **POST /facilities/bookings/preview** [valid, owner] server error on a schema-valid request
-  - status 500 `internal`, trace `1titvn99mv1i8bk4kn9o5anj2o`, source `services/facilities/api.ts:989`
+  - status 500 `internal`, trace `1titvn99mv1i8bk4kn9o5anj2o`, source `services/academy/facilities/api.ts:989`
   - request: `{"query":{},"body":{"resourceId":"res_01m43gn1j9eht90sp90031353w","kind":"e2e","title":"e2e","start":"e2e","end":"e2e","headcount":1,"customer":{"kind":"e2e"}},"headers":{}}`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Invalid time value"}`
 
@@ -503,7 +503,7 @@ Total 115: 36 server errors (5xx), 3 tenant isolation, 74 wrong status, 2 schema
 ### Schema gaps (1)
 
 - **GET /settings/effective** [valid, owner] response differs from its declared type: $.etagHeader: required field missing
-  - status 200, trace `d7nldbm27h8l02abikartr7tfk`, source `services/settings/api.ts:37`
+  - status 200, trace `d7nldbm27h8l02abikartr7tfk`, source `services/platform/settings/api.ts:37`
   - request: `{"query":{},"headers":{}}`
   - response: `{"scope":"tenant","entries":[{"clamped":false,"editable":true,"enforced":false,"inherited":"latn","key":"appearance.digits","locked":null,"overridden":false,"planBlocked":false,"planGate":null,"redacted":false,"rowVersion":0,"secret":null,"source":"default","sourceRef":null,"value":"latn"},{"clamped`
 
@@ -512,71 +512,71 @@ Total 115: 36 server errors (5xx), 3 tenant isolation, 74 wrong status, 2 schema
 ### Server errors (5xx) (17)
 
 - **POST /admin/age-rules** [malformed, owner] server error on seasonId: oversize string
-  - status 500 `internal`, trace `9qf92vulugctk1d1bimt55g5p0`, source `services/structure/api.ts:438`
+  - status 500 `internal`, trace `9qf92vulugctk1d1bimt55g5p0`, source `services/academy/structure/api.ts:438`
   - request: `{"query":{},"body":{"idempotencyKey":"e2e","seasonId":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a season id (sea_…), got \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
 - **POST /admin/rollover/preview** [malformed, owner] server error on fromSeasonId: oversize string
-  - status 500 `internal`, trace `vmvhq59jlrfqedj8jc2dnkddc0`, source `services/structure/rollover.ts:14`
+  - status 500 `internal`, trace `vmvhq59jlrfqedj8jc2dnkddc0`, source `services/academy/structure/rollover.ts:14`
   - request: `{"query":{},"body":{"fromSeasonId":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a season id (sea_…), got \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
 - **POST /admin/rollover/preview** [malformed, owner] server error on toSeasonId: oversize string
-  - status 500 `internal`, trace `ccau8ji10ns3225nerf2mnbb0k`, source `services/structure/rollover.ts:14`
+  - status 500 `internal`, trace `ccau8ji10ns3225nerf2mnbb0k`, source `services/academy/structure/rollover.ts:14`
   - request: `{"query":{},"body":{"fromSeasonId":"00000000-0000-7000-8000-000000000001","toSeasonId":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a season id (sea_…), got \"00000000-0000-7000-8000-000000000001\""}`
 - **POST /admin/rollover/preview** [valid, owner] server error on a schema-valid request
-  - status 500 `internal`, trace `bqe4erejko3dpjm5tg893o7b78`, source `services/structure/rollover.ts:14`
+  - status 500 `internal`, trace `bqe4erejko3dpjm5tg893o7b78`, source `services/academy/structure/rollover.ts:14`
   - request: `{"query":{},"body":{"fromSeasonId":"00000000-0000-7000-8000-000000000001","toSeasonId":"00000000-0000-7000-8000-000000000001"},"headers":{}}`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a season id (sea_…), got \"00000000-0000-7000-8000-000000000001\""}`
 - **POST /admin/seasons** [malformed, owner] server error on idempotencyKey: oversize string
-  - status 500 `internal`, trace `soiipcu07ts8j3qkqa4in95eb4`, source `services/structure/api.ts:134`
+  - status 500 `internal`, trace `soiipcu07ts8j3qkqa4in95eb4`, source `services/academy/structure/api.ts:134`
   - request: `{"query":{},"body":{"idempotencyKey":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a scope id (scp_…), got \"00000000-0000-7000-8000-000000000001\""}`
 - **POST /admin/seasons** [malformed, owner] server error on organizationScopeId: oversize string
-  - status 500 `internal`, trace `8lbl8ba0t2i2fiu0qfa653iq64`, source `services/structure/api.ts:134`
+  - status 500 `internal`, trace `8lbl8ba0t2i2fiu0qfa653iq64`, source `services/academy/structure/api.ts:134`
   - request: `{"query":{},"body":{"idempotencyKey":"e2e","organizationScopeId":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a scope id (scp_…), got \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
 - **POST /admin/seasons** [malformed, owner] server error on name: oversize string
-  - status 500 `internal`, trace `egph8plagsejces9mdhk03s8i8`, source `services/structure/api.ts:134`
+  - status 500 `internal`, trace `egph8plagsejces9mdhk03s8i8`, source `services/academy/structure/api.ts:134`
   - request: `{"query":{},"body":{"idempotencyKey":"e2e","organizationScopeId":"00000000-0000-7000-8000-000000000001","name":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a scope id (scp_…), got \"00000000-0000-7000-8000-000000000001\""}`
 - **POST /admin/seasons** [malformed, owner] server error on startsOn: oversize string
-  - status 500 `internal`, trace `ll7djfupj962euv23mh4546bbo`, source `services/structure/api.ts:134`
+  - status 500 `internal`, trace `ll7djfupj962euv23mh4546bbo`, source `services/academy/structure/api.ts:134`
   - request: `{"query":{},"body":{"idempotencyKey":"e2e","organizationScopeId":"00000000-0000-7000-8000-000000000001","name":"e2e","startsOn":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a scope id (scp_…), got \"00000000-0000-7000-8000-000000000001\""}`
 - **POST /admin/seasons** [valid, owner] server error on a schema-valid request
-  - status 500 `internal`, trace `fojrhfrqovbbatk55ofqor3lmc`, source `services/structure/api.ts:134`
+  - status 500 `internal`, trace `fojrhfrqovbbatk55ofqor3lmc`, source `services/academy/structure/api.ts:134`
   - request: `{"query":{},"body":{"idempotencyKey":"e2e","organizationScopeId":"00000000-0000-7000-8000-000000000001","name":"e2e","startsOn":"2026-01-15","endsOn":"2026-01-15","ageCutoff":"e2e"},"headers":{}}`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a scope id (scp_…), got \"00000000-0000-7000-8000-000000000001\""}`
 - **POST /admin/seasons/:id/status** [malformed, owner] server error on id: bad id not-an-id
-  - status 500 `internal`, trace `ctbom9cmtab88o95scjhp6n1ts`, source `services/structure/api.ts:222`
+  - status 500 `internal`, trace `ctbom9cmtab88o95scjhp6n1ts`, source `services/academy/structure/api.ts:222`
   - request: `{"query":{},"body":{"status":"e2e"},"headers":{}}`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a season id (sea_…), got \"not-an-id\""}`
 - **POST /admin/seasons/:id/status** [malformed, owner] server error on id: bad id ../../etc/pa
-  - status 500 `internal`, trace `608ekms9e02e2judvenl25kpqo`, source `services/structure/api.ts:222`
+  - status 500 `internal`, trace `608ekms9e02e2judvenl25kpqo`, source `services/academy/structure/api.ts:222`
   - request: `{"query":{},"body":{"status":"e2e"},"headers":{}}`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a season id (sea_…), got \"../../etc/passwd\""}`
 - **POST /admin/seasons/:id/status** [malformed, owner] server error on id: bad id %00
-  - status 500 `internal`, trace `bvthn3cahf4fvppu3aa5vfpm9s`, source `services/structure/api.ts:222`
+  - status 500 `internal`, trace `bvthn3cahf4fvppu3aa5vfpm9s`, source `services/academy/structure/api.ts:222`
   - request: `{"query":{},"body":{"status":"e2e"},"headers":{}}`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a season id (sea_…), got \"%00\""}`
 - **POST /admin/seasons/:id/status** [malformed, owner] server error on id: bad id 000000000000
-  - status 500 `internal`, trace `os3ijqc2tp1o2099j1q2vp1rqo`, source `services/structure/api.ts:222`
+  - status 500 `internal`, trace `os3ijqc2tp1o2099j1q2vp1rqo`, source `services/academy/structure/api.ts:222`
   - request: `{"query":{},"body":{"status":"e2e"},"headers":{}}`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a season id (sea_…), got \"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000`
 - **POST /admin/seasons/:id/status** [malformed, owner] server error on status: oversize string
-  - status 500 `internal`, trace `qidkh8lfvsjj56egaahl4gon9o`, source `services/structure/api.ts:222`
+  - status 500 `internal`, trace `qidkh8lfvsjj56egaahl4gon9o`, source `services/academy/structure/api.ts:222`
   - request: `{"query":{},"body":{"status":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a season id (sea_…), got \"00000000-0000-7000-8000-000000000001\""}`
 - **POST /admin/seasons/:id/status** [valid, owner] server error on a schema-valid request
-  - status 500 `internal`, trace `lnfp35theee53187rhoutiu9cg`, source `services/structure/api.ts:222`
+  - status 500 `internal`, trace `lnfp35theee53187rhoutiu9cg`, source `services/academy/structure/api.ts:222`
   - request: `{"query":{},"body":{"status":"e2e"},"headers":{}}`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a season id (sea_…), got \"00000000-0000-7000-8000-000000000001\""}`
 - **POST /admin/windows** [malformed, owner] server error on seasonId: oversize string
-  - status 500 `internal`, trace `qerrdt142kthrauj71ok3k8erk`, source `services/structure/api.ts:297`
+  - status 500 `internal`, trace `qerrdt142kthrauj71ok3k8erk`, source `services/academy/structure/api.ts:297`
   - request: `{"query":{},"body":{"idempotencyKey":"e2e","seasonId":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a season id (sea_…), got \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
 - **POST /admin/windows** [malformed, owner] server error on teamId: oversize string
-  - status 500 `internal`, trace `tn3dekpde26s5mvcne4idfvkbg`, source `services/structure/api.ts:297`
+  - status 500 `internal`, trace `tn3dekpde26s5mvcne4idfvkbg`, source `services/academy/structure/api.ts:297`
   - request: `{"query":{},"body":{"idempotencyKey":"e2e","seasonId":"sea_01m43c4bsae0b8jyt2m88vhrrf","teamId":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
   - response: `{"code":"internal","message":"an internal error occurred","details":null,"internal_message":"Expected a team id (tea_…), got \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`
 
@@ -630,7 +630,7 @@ left here is replaced by this one. Nothing was fixed by loosening a check.
 | commerce | payment plan with a past first due date; plan with a blank name; wallet expiry not a date; lower-case currency; unknown return reason | Fixed | #36 |
 | commerce | `POST /commerce/admin/refunds/decide` "already decided" | Probe: "the rest" of the order was under the approval threshold, so it was processed at once; the order is now sized so it waits for the decision | this PR, `commerce.spec.ts` |
 | commerce | finance `GET /commerce/admin/returns` → 403 | Fixed: readable with `returns.manage` or `invoices.refund` (a return ends in the refund finance issues); moving a return still needs `returns.manage` | this PR, `api-admin.ts` |
-| commerce | wallet debit below zero → 400 (probe wanted 412) | Correct as-is: the wallet rules answer `invalid_argument`, pinned by `services/commerce/commerce.test.ts`; the probe expects 400 | this PR, `commerce.spec.ts` |
+| commerce | wallet debit below zero → 400 (probe wanted 412) | Correct as-is: the wallet rules answer `invalid_argument`, pinned by `services/money/commerce/commerce.test.ts`; the probe expects 400 | this PR, `commerce.spec.ts` |
 | commerce | `GET /commerce/plans` shows a retired plan to families | Fixed: families see active plans; staff with `discounts.manage` or `orders.manage` see all | this PR, `api-admin.ts` |
 | commerce | `POST /commerce/returns` second return 412 | Not reproduced on re-run | #36 / #37 |
 | competition | swims on a non-gala accepted | Fixed: `invalid_argument` "Swims are entered on a gala" | this PR, `competition/api.ts` |
@@ -679,8 +679,8 @@ left here is replaced by this one. Nothing was fixed by loosening a check.
 | commerce | `POST /commerce/admin/returns/advance` to an unknown status → 200 with per-row failures | Fixed: 400 before any row is touched | this PR, `api-admin.ts` |
 | development | award template with the `volt` accent accepted | Fixed: gold, silver, bronze or navy | this PR, `packages/domain/src/development/awards.ts` |
 | finance | expense with a receipt → 404 "file not found" (2) | Probe: it invented a file id; the receipt is now a real clean `expense_receipt` upload by the submitter | this PR, `finance.spec.ts` |
-| frontdesk | declining a leave request without a note succeeds | Correct as-is: leave requests have `noteRequiredToReject: false` (`services/front-desk/approvals.ts`); the probe follows the row's flag | this PR, `front-desk.spec.ts` |
-| iam | `POST /iam/grants` to a user who is not a member → 200 | Fixed: `createGrant` calls `identity.memberCheck` before writing and answers 404 "user not found" (no existence leak); test in `services/iam/grants.test.ts` | 50afec14 (follow-up lane) |
+| frontdesk | declining a leave request without a note succeeds | Correct as-is: leave requests have `noteRequiredToReject: false` (`services/academy/front-desk/approvals.ts`); the probe follows the row's flag | this PR, `front-desk.spec.ts` |
+| iam | `POST /iam/grants` to a user who is not a member → 200 | Fixed: `createGrant` calls `identity.memberCheck` before writing and answers 404 "user not found" (no existence leak); test in `services/platform/iam/grants.test.ts` | 50afec14 (follow-up lane) |
 | marketing | approve replay → 409; schedule over the threshold → 412 "No one … has opted in" | Probe: the file's tests share the seeded guardians' consent and the approval threshold, and ran side by side, so one test's opt-out cleanup landed inside another's send. The file now runs in one worker, in order | this PR, `marketing.spec.ts` |
 | notifications | announcement to an unknown persona, or with no channel at all; preference for an unknown channel | Fixed: 400 | this PR, `notifications/api.ts` (+ test) |
 | reports | custom period that ends before it starts | Fixed: real dates, `from` ≤ `to` | this PR, `reports/engine.ts` |
@@ -695,4 +695,4 @@ left here is replaced by this one. Nothing was fixed by loosening a check.
 | scheduling | cancel "following" reported 3 cancellations for 2 sessions | Fixed: an occurrence already cancelled on its own (scope "this") is no longer reported, or announced, again when the series is split | this PR, `scheduling/sessions.ts` (+ `board.test.ts`) |
 | scheduling | tenant B revokes an unknown calendar feed → 400 | Probe: it sent a `cfd_` id; a feed is `cal_` | this PR, `scheduling.spec.ts` |
 | notifications | another persona "sees the guardian's notifications" | Probe: the loop included the guardian, who is the recipient | this PR, `notifications.spec.ts` |
-| tenancy | branch with a blank facility → 200 | Correct as-is: blank facilities are trimmed away, pinned by `services/tenancy/console-rules.test.ts`; the probe case is removed | this PR, `tenancy.spec.ts` |
+| tenancy | branch with a blank facility → 200 | Correct as-is: blank facilities are trimmed away, pinned by `services/platform/tenancy/console-rules.test.ts`; the probe case is removed | this PR, `tenancy.spec.ts` |

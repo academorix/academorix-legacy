@@ -1,0 +1,243 @@
+import {
+  ACADEMORIX_SCOPE_PRESETS,
+  SIGNUP_COUNTRY_CURRENCY,
+  TRIAL_DAYS,
+  TRIAL_PLAN,
+  normalizeWorkspaceSlug,
+  parseId,
+  validateAcademySignup,
+  workspaceSlugProblem,
+  type SignupCountry,
+} from "@academorix/domain";
+import { withGlobal, withTenant } from "@academorix/db";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { iam, identity } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { caller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
+import { authAs, grant } from "../../lib/synthetic-auth";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore, signupCounters } from "./cache";
+import { TenantPlanRow, TenantRow } from "./entities";
+import { provisionTenant } from "./internal";
+import { getOrm } from "./orm";
+import { newTrial, planView, type AcademyPlanWire } from "./plans";
+import { activateNode, publishScope, saveNode } from "./tree";
+
+/*
+ * Self-serve sign-up — the academy half (identity's `POST /signup/account` is the account half).
+ *
+ *   GET  /signup/slug-availability   public, rate-limited: is `<slug>.academorix.app` free?
+ *   POST /signup/academy             a signed-in, VERIFIED account founds an academy:
+ *     1. tenant (country, language, currency, sports) + scope levels academy → branch → team
+ *        and the root node (provisionTenant);
+ *     2. one branch ("Main branch") and the plan record — a 15-day trial on Pro, no card
+ *        (owner decision 2026-10-03; the plan is chosen later, `POST /tenancy/plan/choose`);
+ *     3. the founder's membership (identity) and owner grant on the root (iam.grantFounder —
+ *        only possible while the academy has no grants);
+ *     4. the session enters the new academy (identity.switchTenant, membership-checked);
+ *     5. audit: academy.created, plan.changed.
+ *   The call is deduped by its Idempotency-Key per user (a replay returns the first result).
+ *   Ordering keeps a partial failure safe: until step 3 the academy has no member, so nobody
+ *   can reach it; such an orphan keeps its slug until an operator removes it (open item).
+ *
+ * The tenant is never an input: steps 2–5 run with AuthData the server builds for the new
+ * tenant (the founder's own user id), exactly as the dev seed does.
+ */
+
+const RULES = {
+  slugIp: { bucket: "slug-ip", max: 120, windowMs: 3_600_000 },
+  academyUser: { bucket: "academy-user", max: 3, windowMs: 86_400_000 },
+  academyIp: { bucket: "academy-ip", max: 10, windowMs: 86_400_000 },
+} as const satisfies Record<string, RateLimitRule>;
+
+export interface SlugAvailabilityWire {
+  slug: string;
+  available: boolean;
+  reason: "taken" | "reserved" | "invalid" | null;
+  suggestion: string | null;
+}
+
+async function slugTaken(slug: string): Promise<boolean> {
+  const orm = await getOrm();
+  return withGlobal(orm, async (em) => !!(await em.findOne(TenantRow, { slug })));
+}
+
+async function suggestion(slug: string): Promise<string | null> {
+  const base = slug.replace(/-\d+$/, "").slice(0, 36);
+  for (let i = 2; i < 12; i++) {
+    const s = `${base}-${i}`;
+    if (!workspaceSlugProblem(s) && !(await slugTaken(s))) return s;
+  }
+  return null;
+}
+
+export async function slugAvailability(raw: string): Promise<SlugAvailabilityWire> {
+  const slug = normalizeWorkspaceSlug(raw ?? "");
+  const problem = workspaceSlugProblem(slug);
+  if (problem) return { slug, available: false, reason: problem, suggestion: null };
+  if (await slugTaken(slug))
+    return { slug, available: false, reason: "taken", suggestion: await suggestion(slug) };
+  return { slug, available: true, reason: null, suggestion: null };
+}
+
+export const workspaceSlugAvailability = api(
+  // Public on purpose: the sign-up form checks the address as you type. Rate-limited per IP;
+  // it only says whether a public workspace address is in use.
+  { expose: true, auth: false, method: "GET", path: "/signup/slug-availability" },
+  async (req: { slug: Query<"slug"> }): Promise<SlugAvailabilityWire> =>
+    guard(async () => {
+      await hitIp(signupCounters, RULES.slugIp);
+      return slugAvailability(req.slug);
+    }),
+);
+
+interface CreateAcademyRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  name: string;
+  sports: string[];
+  country: string;
+  language: string;
+  slug: string;
+}
+
+export interface CreatedAcademyWire {
+  tenantId: string;
+  slug: string;
+  name: string;
+  plan: AcademyPlanWire;
+}
+
+export const createAcademy = api(
+  { expose: true, auth: true, method: "POST", path: "/signup/academy" },
+  async (req: CreateAcademyRequest): Promise<CreatedAcademyWire> =>
+    guard(async () => {
+      const a = caller();
+      const errors = validateAcademySignup(req);
+      if (errors.length)
+        throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `createAcademy:${a.userID}`, key: req.idempotencyKey },
+        () => founderFlow(a, req),
+      );
+    }),
+);
+
+async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<CreatedAcademyWire> {
+  const account = await identity.accountStatus();
+  if (!account.emailVerified) throw APIError.failedPrecondition("verify your email address first");
+  await hit(signupCounters, RULES.academyUser, a.userID);
+  await hitIp(signupCounters, RULES.academyIp);
+
+  const slug = normalizeWorkspaceSlug(req.slug);
+  const free = await slugAvailability(slug);
+  if (!free.available)
+    throw free.reason === "taken"
+      ? APIError.alreadyExists("that address is taken").withDetails({
+          fields: [{ field: "slug", message: "taken" }],
+        })
+      : APIError.invalidArgument("that address can't be used");
+
+  const country = req.country as SignupCountry;
+  const name = req.name.trim();
+  let t;
+  try {
+    t = await provisionTenant({
+      accountId: null,
+      accountName: name,
+      slug,
+      name,
+      businessType: req.sports.length > 1 ? "multi_sport" : "academy",
+      brandColor: "#0E7C66",
+      reportingCurrency: SIGNUP_COUNTRY_CURRENCY[country],
+      sports: req.sports.map((sportKey) => ({ sportKey, enabled: true })),
+      flags: { multiBranch: false, aiPreview: false, onlinePayments: false },
+      scopeConfig: { enabled: [...ACADEMORIX_SCOPE_PRESETS.branches.enabled] },
+      country,
+      defaultLocale: req.language,
+    });
+  } catch (e) {
+    // Two founders racing for one slug: the unique index answers for the loser.
+    if ((e as { code?: string })?.code === "23505" || /duplicate key/i.test(String(e)))
+      throw APIError.alreadyExists("that address is taken");
+    throw e;
+  }
+
+  // The founder, bound to the new tenant by the server (never by a body).
+  const founder = authAs({
+    tenantID: t.tenantId,
+    userID: a.userID,
+    name: a.displayName,
+    grants: [grant("owner", t.rootPath)],
+  });
+  founder.personID = account.personId;
+
+  const orm = await getOrm();
+  const now = new Date();
+  const branch = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
+    if (!(await em.findOne(TenantPlanRow, {})))
+      em.create(TenantPlanRow, {
+        tenantId: parseId("tenant", t.tenantId),
+        ...newTrial(now),
+        source: "self_serve",
+        startedAt: now,
+        updatedAt: now,
+      });
+    await em.flush();
+    return (
+      await saveNode(em, t.tenantId, {
+        type: "branch",
+        parentId: t.rootScopeId,
+        name: "Main branch",
+      })
+    ).node;
+  });
+  await publishScope(t.tenantId, branch, "created");
+  const active =
+    (await withTenant(orm, { tenantID: t.tenantId }, (em) => activateNode(em, branch.id))) ??
+    branch;
+  await publishScope(t.tenantId, active, "activated");
+
+  await identity.addMembership({
+    userId: a.userID,
+    tenantId: t.tenantId,
+    personas: [],
+    requireVerified: false,
+  });
+  await iam.grantFounder({ authData: founder });
+
+  await recordAudit(founder, t.tenantId, {
+    action: "academy.created",
+    scopePath: t.rootPath,
+    target: { type: "settings", id: `${t.tenantId}:academy`, label: name },
+    changes: [
+      { field: "slug", after: slug, class: "public" },
+      { field: "country", after: country, class: "public" },
+      { field: "language", after: req.language, class: "public" },
+      { field: "sports", after: req.sports, class: "public" },
+    ],
+    idempotencyKey: req.idempotencyKey,
+  });
+  await recordAudit(founder, t.tenantId, {
+    action: "plan.changed",
+    scopePath: t.rootPath,
+    target: { type: "settings", id: `${t.tenantId}:plan`, label: "Plan" },
+    changes: [
+      { field: "plan", after: TRIAL_PLAN, class: "public" },
+      { field: "status", after: "trialing", class: "public" },
+    ],
+    reason: `Self-serve sign-up: ${TRIAL_DAYS}-day trial`,
+  });
+
+  // Enter the new academy on this session (membership-checked by identity). A caller without a
+  // session (an API key, a JWT minted before `sid`) switches on its next sign-in.
+  if (a.sessionID)
+    await identity.switchTenant({ idempotencyKey: `signup-${t.tenantId}`, tenantId: t.tenantId });
+
+  const plan = await withTenant(orm, { tenantID: t.tenantId }, (em) => planView(em));
+  return { tenantId: t.tenantId, slug, name, plan };
+}

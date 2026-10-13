@@ -6,7 +6,7 @@ sees it and where it is placed. A metric that is not in this file is not shown a
 - **Phase 1** — this catalog, the console analytics kit, role dashboards (owner/admin, branch
   manager, front desk, coach, finance, medical) and list-page KPI strips. Served by the typed,
   fixture-backed `AnalyticsApi` (`packages/api/src/analytics.ts`), derived from Reports internals.
-- **Phase 2** — rebuild Reports on the same definitions; give `services/reports` the endpoints
+- **Phase 2** — rebuild Reports on the same definitions; give `services/insights/reports` the endpoints
   the phase-1 methods need and map them in `packages/api/src/http/routes.ts`.
 - **Phase 3** — restrained stats in the mobile apps (family, coach, athlete).
 
@@ -320,7 +320,7 @@ manager, front desk, coach, finance, medical; list strips built on all ten list 
 sport), `coachToday` (registers due, pending RSVPs), `family` (child attendance rate, open
 invoices), wearables `teamLoad` / `eventLoad` / `footbarIntegration`.
 
-**`services/reports`** (Encore, own read models fed by `attendance-submitted`,
+**`services/insights/reports`** (Encore, own read models fed by `attendance-submitted`,
 `session-changed`, `invoice-changed`, `athlete-registered`, `enrollment-changed`,
 `scope-changed`): `GET /reports/catalog`, `GET /reports/attendance`,
 `GET /reports/athletes/:athleteId/attendance`, `POST /reports/run`, `POST /reports/export`,
@@ -335,16 +335,16 @@ endpoint. Every figure in this catalog is served from fixtures today.
 
 ## Phase 2 — endpoints needed
 
-Phase 1 serves every dashboard figure from the fixture adapter (`packages/api/src/fixtures/analytics.ts`, reusing the Reports derivations). None of the methods below has an Encore endpoint yet, and none of the existing `services/reports` endpoints is mapped in `packages/api/src/http/routes.ts` either. Phase 2 needs these on `services/reports`, which reads the owning services through `/internal/reports/*` (teams, athletes, sessions, registers and leads exist there today):
+Phase 1 serves every dashboard figure from the fixture adapter (`packages/api/src/fixtures/analytics.ts`, reusing the Reports derivations). None of the methods below has an Encore endpoint yet, and none of the existing `services/insights/reports` endpoints is mapped in `packages/api/src/http/routes.ts` either. Phase 2 needs these on `services/insights/reports`, which reads the owning services through `/internal/reports/*` (teams, athletes, sessions, registers and leads exist there today):
 
 | Contract method (`AnalyticsApi`) | Proposed endpoint                                          | Reads from                                                                                                | Notes                                                                                                                                                                                                                   |
 | -------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `analyticsOverview(q)`           | `GET /reports/analytics/overview?branchScopeId=`           | registers + sessions (attendance), enrolments (people), ledger + invoices (commerce/finance), leads (CRM) | Money fields null without `reports.finance`. The per-branch rows come from the same read, grouped by branch.                                                                                                            |
 | `attendanceStats(q)`             | `GET /reports/analytics/attendance?branchScopeId=&teamId=` | registers, sessions, staff assignments                                                                    | Coaches: their own teams only (from grants, never from `teamId`).                                                                                                                                                       |
-| `financeStats(q)`                | `GET /reports/analytics/finance?branchScopeId=`            | invoices, the ledger (refund txns)                                                                        | `reports.finance`. The **card-payment success rate** needs Stripe payment-attempt events (`payment_intent.payment_failed`) stored by `services/commerce`, which don't exist yet; phase 1 shows on-time payment instead. |
+| `financeStats(q)`                | `GET /reports/analytics/finance?branchScopeId=`            | invoices, the ledger (refund txns)                                                                        | `reports.finance`. The **card-payment success rate** needs Stripe payment-attempt events (`payment_intent.payment_failed`) stored by `services/money/commerce`, which don't exist yet; phase 1 shows on-time payment instead. |
 | `enrollmentStats(q)`             | `GET /reports/analytics/enrollment?branchScopeId=`         | leads (+ `/internal/reports/leads`), enrolments                                                           | Also needs the CRM's own permission.                                                                                                                                                                                    |
-| `developmentStats(q)`            | `GET /reports/analytics/development?teamId=`               | `services/development` goals (+ assessments)                                                              | Needs an `/internal/reports/goals` read on development. The previous value of "achieved" needs achieved dates on goals (today only `recentlyAchieved` is exposed).                                                      |
-| `frontDeskToday()`               | `GET /front-desk/today` on `services/front-desk`           | reception board, invoices due                                                                             | Better owned by front-desk than by reports. It is one call that composes the board's totals and the invoices due today.                                                                                                 |
+| `developmentStats(q)`            | `GET /reports/analytics/development?teamId=`               | `services/coaching/development` goals (+ assessments)                                                              | Needs an `/internal/reports/goals` read on development. The previous value of "achieved" needs achieved dates on goals (today only `recentlyAchieved` is exposed).                                                      |
+| `frontDeskToday()`               | `GET /front-desk/today` on `services/academy/front-desk`           | reception board, invoices due                                                                             | Better owned by front-desk than by reports. It is one call that composes the board's totals and the invoices due today.                                                                                                 |
 
 Map the existing ones as well, as `ready` routes (the `reports` service is switched off until its read models are complete): `reportCatalog` → `GET /reports/catalog`, `attendanceAnalytics` → `GET /reports/attendance`, `athleteAttendance` → `GET /reports/athletes/:athleteId/attendance`, `runReport` → `POST /reports/run`, `exportReport` → `POST /reports/export`, `ownerSnapshot` → `GET /reports/snapshot`, saved reports, recipients, schedules and digest preview.
 
@@ -364,7 +364,7 @@ The owner's scope rule for branch managers also needs a grant change. In fixture
 
 1. **Derived at read time.** Every figure comes from the owning module's records through the
    pure functions in `@academorix/domain` (`reports/*` and friends). No copied reporting store;
-   `services/reports` read models are rebuilt from owners' events. A corrected register or a
+   `services/insights/reports` read models are rebuilt from owners' events. A corrected register or a
    refund corrects every figure.
 2. **Money** is integer minor units, formatted only with `formatMoney` in the tenant currency.
 3. **Tenant and scope come from the session** (`AuthData`), never from query input.

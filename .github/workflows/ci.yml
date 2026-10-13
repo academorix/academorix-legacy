@@ -1,0 +1,34 @@
+# ci — the one gate of this repository for the web members (console, web, studio, pitch) and the
+# verify phase of the backend. Everything a job does comes from figentra.yaml + the platform's plan:
+# there is no pipeline logic here (figentra/enterprise-ci-cd docs/03 §9).
+#
+#   pull_request / push to main → figentra validate → collect → plan → verify per affected member
+#   (build and deploy phases, previews, staging and the production promotion follow in the platform's
+#   gate once its build/deploy workflows are published)
+#
+# `@v1` resolves once figentra/enterprise-ci-cd is published and tagged v1; until then this workflow
+# cannot run on GitHub (verify locally with `figentra ci`, docs/06-local-ci.md of the platform).
+# Secrets: none. The verify phase needs zero secrets; `secrets: inherit` passes only OIDC, never a value.
+# backend.yml and api-e2e.yml stay as they are until the platform's Wave 3 (build-encore, deploy-encore-cloud).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    uses: figentra/enterprise-ci-cd/.github/workflows/gate.yml@v1
+    with:
+      platform_ref: v1
+    secrets: inherit

@@ -1,22 +1,17 @@
-# release — versioning on main, PRODUCTION deploys by hand.
+# release — versioning on main; mobile production by hand.
 #
 #   1. push to main → changesets: opens / updates the "Version Packages" PR while changesets are
 #      pending. Every member is private, so nothing is published to npm (.changeset/config.json).
-#      Nothing is deployed to production by a push.
-#   2. workflow_dispatch ("Run workflow" on main) → deploy to production: landing
-#      (https://academorix.com), console (https://console.academorix.com) and Studio. Every deploy
-#      job sits behind the `production` GitHub environment — configure it with REQUIRED REVIEWERS,
-#      so a human approves each one.
-#   3. EAS Build production (iOS + Android) behind the `mobile-production` environment (required
-#      reviewers), then EAS Submit (TestFlight / Play internal track, draft). Only when the
-#      `mobile` input is ticked.
-#   The BACKEND is not deployed here: production promotion stays a manual step in Encore Cloud
-#   until AWS is connected (docs/staging.md).
+#   2. workflow_dispatch ("Run workflow" on main) → EAS Build production (iOS + Android) behind the
+#      `mobile-production` environment (required reviewers), then EAS Submit (TestFlight / Play
+#      internal track, draft). Only when the `mobile` input is ticked.
+#   The web members (landing, console, Studio, pitch) are promoted by the figentra platform from their
+#   figentra.yaml (ci.yml → gate.yml; production = promote.yml behind required reviewers). The BACKEND
+#   stays a manual promotion in Encore Cloud until the platform's Wave 3 (docs/staging.md).
 #
-# Secrets are referenced by NAME only: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
-# EXPO_TOKEN, SANITY_DEPLOY_TOKEN, TURBO_TOKEN. Their values come from the Infisical vault
-# (/ci, env prod) via GitHub OIDC (.github/actions/vault-secrets); a human sets each one.
-# Nothing is stored as a GitHub secret. Each deploy is skipped while its secret is absent.
+# Secrets are referenced by NAME only: EXPO_TOKEN, TURBO_TOKEN. Their values come from the Infisical
+# vault (/ci, env prod) via GitHub OIDC (.github/actions/vault-secrets); a human sets each one.
+# Nothing is stored as a GitHub secret. The EAS jobs are skipped while EXPO_TOKEN is absent.
 name: release
 
 on:
@@ -24,18 +19,6 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      landing:
-        description: Deploy the landing (academorix.com)
-        type: boolean
-        default: true
-      console:
-        description: Deploy the console (console.academorix.com)
-        type: boolean
-        default: true
-      studio:
-        description: Deploy Sanity Studio
-        type: boolean
-        default: true
       mobile:
         description: Run EAS Build + Submit (production)
         type: boolean
@@ -74,108 +57,6 @@ jobs:
           title: "chore(release): version packages"
         env:
           GITHUB_TOKEN: ${{ github.token }} # built-in, scoped to this run
-
-  deploy-landing:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.landing
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    environment: production
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/vault-secrets
-        with:
-          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
-          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
-          env-slug: prod
-      - id: guard
-        run: |
-          if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
-          else echo "::warning::Cloudflare secrets not in the vault — landing deploy skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.guard.outputs.ok == 'true'
-        uses: ./.github/actions/setup
-      - if: steps.guard.outputs.ok == 'true'
-        name: Build + deploy landing (OpenNext → Workers, production env)
-        working-directory: apps/web
-        env:
-          ACADEMORIX_APP_ENV: production
-          ACADEMORIX_API_URL: https://api.academorix.com
-          NEXT_PUBLIC_SITE_URL: https://academorix.com
-          NEXT_PUBLIC_CONSOLE_URL: https://console.academorix.com
-          NEXT_PUBLIC_SANITY_PROJECT_ID: 8h1qe8ww
-          NEXT_PUBLIC_SANITY_DATASET: production
-        run: |
-          pnpm build:cf
-          pnpm exec opennextjs-cloudflare deploy
-
-  deploy-console:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.console
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    environment: production
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/vault-secrets
-        with:
-          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
-          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
-          env-slug: prod
-      - id: guard
-        run: |
-          if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
-          else echo "::warning::Cloudflare secrets not in the vault — console deploy skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.guard.outputs.ok == 'true'
-        uses: ./.github/actions/setup
-      - if: steps.guard.outputs.ok == 'true'
-        name: Build console + budget (production env)
-        env:
-          VITE_APP_ENV: production
-          VITE_API_URL: https://api.academorix.com
-          VITE_SENTRY_DSN: ${{ env.SENTRY_DSN_CONSOLE }} # from Infisical /ci (vault step)
-          VITE_COOKIE_DOMAIN: .academorix.com
-          VITE_CONSOLE_URL: https://console.academorix.com
-          VITE_LANDING_URL: https://academorix.com
-        run: |
-          pnpm exec turbo run build --filter=@academorix/console
-          pnpm budget:console
-      - if: steps.guard.outputs.ok == 'true'
-        name: Deploy console (Workers static assets)
-        working-directory: apps/console
-        run: pnpm exec wrangler deploy
-
-  deploy-studio:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.studio
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: production
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/vault-secrets
-        with:
-          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
-          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
-          env-slug: prod
-      - id: guard
-        run: |
-          if [ -n "${SANITY_DEPLOY_TOKEN:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
-          else echo "::warning::SANITY_DEPLOY_TOKEN not in the vault — Studio deploy skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.guard.outputs.ok == 'true'
-        uses: ./.github/actions/setup
-      - if: steps.guard.outputs.ok == 'true'
-        name: sanity deploy (Sanity-hosted Studio)
-        working-directory: apps/studio
-        env:
-          SANITY_STUDIO_PREVIEW_ORIGIN: https://academorix.com
-        # `pnpm run deploy`, not `pnpm deploy` (that is a pnpm builtin).
-        run: SANITY_AUTH_TOKEN="$SANITY_DEPLOY_TOKEN" pnpm run deploy --yes
 
   mobile-build:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mobile

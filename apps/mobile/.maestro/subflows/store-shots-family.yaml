@@ -1,0 +1,20 @@
+# Capture store screenshots for the family persona.
+# Called by store-screenshots.yaml with EMAIL set (Release build).
+# Takes 3 shots: Home, Schedule, Payments.
+#
+# env: EMAIL (from parent), OUT (output path), DEMO_PASSWORD (from parent).
+# The app must be signed in before this runs; sign-out is done by the parent.
+appId: app.academorix.mobile
+---
+# Home tab — next session card
+- assertVisible: "Home|الرئيسية"
+- tapOn: "Home|الرئيسية"
+- takeScreenshot: ${OUT}/01-home
+# Schedule tab
+- assertVisible: "Schedule|الجدول"
+- tapOn: "Schedule|الجدول"
+- takeScreenshot: ${OUT}/02-schedule
+# Payments tab
+- assertVisible: "Payments|المدفوعات"
+- tapOn: "Payments|المدفوعات"
+- takeScreenshot: ${OUT}/03-payments

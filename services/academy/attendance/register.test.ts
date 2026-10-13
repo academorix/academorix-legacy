@@ -93,3 +93,79 @@ describe("register submit", () => {
     expect(mine.registers.map((r) => r.eventId)).toEqual([forHead]);
   });
 });
+
+describe("per-athlete mark (offline queue unit)", () => {
+  it("same idempotencyKey twice returns equal sheets and bumps version once", async () => {
+    const eventId = await soonSession(w, 15);
+    const key = idem();
+    const mark = {
+      athleteId: w.u10.athletes[0]!,
+      status: "present" as const,
+      method: "manual" as const,
+      note: null,
+    };
+    const before = await attendance.attendance({ eventId }, { authData: w.headCoach });
+    expect(before.version).toBe(0);
+    const first = await attendance.markAthlete(
+      { eventId, idempotencyKey: key, ...mark },
+      { authData: w.headCoach },
+    );
+    const after = await attendance.attendance({ eventId }, { authData: w.headCoach });
+    expect(after.version).toBe(1);
+    const second = await attendance.markAthlete(
+      { eventId, idempotencyKey: key, ...mark },
+      { authData: w.headCoach },
+    );
+    expect(second).toEqual(first);
+    const final = await attendance.attendance({ eventId }, { authData: w.headCoach });
+    expect(final.version).toBe(1);
+  });
+
+  it("confirmed register rejects markAthlete with failed_precondition", async () => {
+    const eventId = await soonSession(w, 16);
+    const sheet = await attendance.attendance({ eventId }, { authData: w.headCoach });
+    await attendance.saveAttendance(
+      {
+        idempotencyKey: idem(),
+        eventId,
+        marks: [],
+        version: sheet.version,
+        submit: true,
+      },
+      { authData: w.headCoach },
+    );
+    await expect(
+      attendance.markAthlete(
+        {
+          eventId,
+          idempotencyKey: idem(),
+          athleteId: w.u10.athletes[0]!,
+          status: "present",
+          method: "manual",
+        },
+        { authData: w.headCoach },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("cancelled session rejects markAthlete with failed_precondition", async () => {
+    const { scheduling } = await import("~encore/clients");
+    const eventId = await soonSession(w, 17);
+    await scheduling.cancelSession(
+      { idempotencyKey: idem(), eventId, scope: "this", reason: "Pitch closed" },
+      { authData: w.owner },
+    );
+    await expect(
+      attendance.markAthlete(
+        {
+          eventId,
+          idempotencyKey: idem(),
+          athleteId: w.u10.athletes[0]!,
+          status: "present",
+          method: "manual",
+        },
+        { authData: w.headCoach },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition", message: "this session was cancelled" });
+  });
+});

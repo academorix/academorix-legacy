@@ -298,6 +298,7 @@ export const ROUTE_SERVES = {
   scheduleBoard: fits<Serves<Wire<"scheduling", "scheduleBoard">, Out<"scheduleBoard">>>(true),
   attendance: fits<Serves<SheetWire, Out<"attendance">>>(true),
   saveAttendance: fits<Serves<Wire<"attendance", "saveAttendance">, Out<"saveAttendance">>>(true),
+  markAttendance: fits<Serves<Wire<"attendance", "markAthlete">, Out<"markAttendance">>>(true),
   scopeSettings:
     fits<Serves<Wire<"tenancy", "scopeSettings">["values"], Out<"scopeSettings">>>(true),
   saveScopeSettings:

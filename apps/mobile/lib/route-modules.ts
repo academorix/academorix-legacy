@@ -1,0 +1,64 @@
+import type { ModuleKey } from "@academorix/api";
+
+/*
+ * Mobile routes → module flags (`MODULE_FLAGS` in @academorix/api). The first matching prefix
+ * wins, so list the more specific paths first. A path with no entry is always available.
+ *
+ * In production only modules with `pilot: false` in `MODULE_FLAGS` are hidden (today `globalIds`);
+ * a route reached anyway is replaced by the Coming soon screen.
+ */
+export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] = [
+  ["/coach/plans", "studio"],
+  ["/studio", "studio"],
+  ["/my-role", "studio"],
+  ["/academorix-id", "globalIds"],
+  ["/announcements", "announcements"],
+  ["/notifications", "announcements"],
+  ["/attendance", "attendance"],
+  ["/cases", "financeOps"],
+  ["/return", "financeOps"],
+  ["/wallet", "financeOps"],
+  ["/refund", "payments"],
+  ["/orders", "payments"],
+  ["/competition", "competition"],
+  ["/development", "performance"],
+  ["/documents", "documents"],
+  ["/enrollment", "enrollment"],
+  ["/events", "schedule"],
+  ["/calendar-subscribe", "schedule"],
+  ["/facilities", "facilities"],
+  ["/footbar", "wearables"],
+  ["/front-desk", "frontDesk"],
+  ["/goals", "goals"],
+  ["/athlete/goals", "goals"],
+  ["/messages", "messages"],
+  ["/players", "athletes"],
+  ["/teams", "teams"],
+  ["/medical/team", "medical"],
+  ["/safety/medical-edit", "medicalRecords"],
+  ["/safety/medical", "medicalRecords"],
+  ["/medical", "medicalRecords"],
+  // Full medical profiles / cards / edits: the pilot is medical STATUS only.
+  ["/safety/incidents", "incidents"],
+  ["/safety/incident", "incidents"],
+  ["/safety/report-incident", "incidents"],
+  ["/safety/concern", "raiseConcern"],
+  ["/safety/access", "accessLog"],
+  ["/safety/consents", "consents"],
+  ["/safety/alerts", "emergency"],
+  ["/safety/roll-call", "emergency"],
+  ["/safety", "pickup"],
+  ["/invoices", "invoices"],
+  ["/pay", "invoices"],
+  ["/payment-methods", "invoices"],
+];
+
+const bare = (path: string) => (path.split(/[?#]/)[0] ?? "").replace(/\/+$/, "") || "/";
+
+/** The module a mobile route belongs to, or null (always available). */
+export function moduleForPath(path: string): ModuleKey | null {
+  const p = bare(path);
+  for (const [prefix, key] of ROUTE_MODULES)
+    if (p === prefix || p.startsWith(`${prefix}/`)) return key;
+  return null;
+}

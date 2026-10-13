@@ -1,5 +1,5 @@
 import type { StudioLineupView, StudioPlayer } from "@academorix/api";
-import { useStudioLineup, useStudioSquad } from "@academorix/api/react";
+import { usePresenceRoom, useStudioLineup, useStudioSquad } from "@academorix/api/react";
 import { formation, lineupBoard, sport, type Id, type SquadRef } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
@@ -7,6 +7,7 @@ import { Text, useWindowDimensions, View } from "react-native";
 
 import { BoardView } from "@/components/studio/board-view";
 import { PlayerStatus } from "@/components/studio/player-status";
+import { PresenceAvatars } from "@/components/presence/presence-avatars";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
@@ -51,6 +52,8 @@ function Row({
 function LineupBody({ lineup }: { lineup: StudioLineupView }) {
   const { t } = useI18n();
   const { width } = useWindowDimensions();
+  // Spec 047: presence for Studio documents (board, lineup, plan).
+  const presence = usePresenceRoom(`lineup:${lineup.id}` as const);
   const squadQ = useStudioSquad(lineup.teamId, lineup.eventId);
   const byId = useMemo(
     () => new Map((squadQ.data?.players ?? []).map((p) => [p.athleteId as string, p])),
@@ -78,6 +81,7 @@ function LineupBody({ lineup }: { lineup: StudioLineupView }) {
   return (
     <Screen onRefresh={() => squadQ.refetch()}>
       <Stack.Screen options={{ title: lineup.title }} />
+      <PresenceAvatars view={presence} />
       <View className="flex-row flex-wrap items-center gap-2">
         <Pill label={lineup.team.name} />
         {fm ? <Pill label={fm.name} tone="accent" /> : null}

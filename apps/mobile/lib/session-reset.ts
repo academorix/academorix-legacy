@@ -31,6 +31,8 @@ export interface SessionResetDeps {
   clearImageCache?: () => Promise<unknown> | unknown;
   /** Remote config: drop the Member Config. */
   forgetMemberConfig?: () => void;
+  /** Close the realtime WebSocket (presence, Live Boards). */
+  closeRealtime?: () => void;
 }
 
 export async function resetPerUserState(deps: SessionResetDeps): Promise<void> {
@@ -39,6 +41,7 @@ export async function resetPerUserState(deps: SessionResetDeps): Promise<void> {
   await Promise.resolve(deps.forgetApiState()).catch(() => undefined);
   deps.queryClient.clear();
   deps.forgetMemberConfig?.();
+  deps.closeRealtime?.();
   await Promise.resolve()
     .then(() => deps.clearImageCache?.())
     .catch(() => undefined);

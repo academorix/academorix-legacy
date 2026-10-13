@@ -22,6 +22,7 @@ import {
 } from "react";
 
 import { api } from "./api";
+import { backend } from "./live";
 import { identity } from "./identity";
 import { forgetMemberConfig } from "./remote-config";
 import { clearDeviceJourneys } from "./onboarding";
@@ -111,6 +112,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         queryClient: qc,
         clearImageCache: () => Promise.all([Image.clearMemoryCache(), Image.clearDiskCache()]),
         forgetMemberConfig,
+        closeRealtime: () => backend?.realtime.close(),
       }),
     [qc],
   );

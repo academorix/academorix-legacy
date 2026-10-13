@@ -1,0 +1,12 @@
+# Capture store screenshots for the athlete persona.
+# Called by store-screenshots.yaml with EMAIL set (Release build).
+# Takes 1 shot: Progress (player card).
+#
+# env: EMAIL (from parent), OUT (output path), DEMO_PASSWORD (from parent).
+# The app must be signed in before this runs; sign-out is done by the parent.
+appId: app.academorix.mobile
+---
+# Progress tab
+- assertVisible: "Progress|التقدم"
+- tapOn: "Progress|التقدم"
+- takeScreenshot: ${OUT}/06-progress

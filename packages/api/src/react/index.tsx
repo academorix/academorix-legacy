@@ -183,6 +183,15 @@ export const useSaveAttendance = () =>
     "athlete",
     "events",
   ]);
+export const useMarkAttendance = () =>
+  useWrite("markAttendance", () => [
+    "attendance",
+    "event",
+    "coachToday",
+    "team",
+    "athlete",
+    "events",
+  ]);
 export const useUpdateAttributes = () =>
   useWrite("updateAttributes", () => ["athlete", "team", "admin"]);
 export const usePayInvoice = () => useWrite("payInvoice", () => ["invoices", "invoice", "family"]);

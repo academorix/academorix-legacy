@@ -359,6 +359,10 @@ export interface AcademorixClient
       submit: boolean;
     },
   ): Promise<AttendanceSheet>;
+  /** One athlete's mark; no version, last write wins. The offline queue's unit. */
+  markAttendance(
+    input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark },
+  ): Promise<AttendanceSheet>;
   updateAttributes(
     input: Idempotent & { enrollmentId: Id<"enrollment">; values: AttributeValues },
   ): Promise<Enrollment>;

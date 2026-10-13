@@ -1092,6 +1092,20 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  markAttendance: {
+    service: "attendance",
+    endpoint: "POST /attendance/:eventId/marks",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.attendance.markAthlete(i.eventId, {
+          idempotencyKey: i.idempotencyKey,
+          athleteId: i.mark.athleteId,
+          status: i.mark.status,
+          method: i.mark.method,
+          note: i.mark.note,
+        }),
+      ),
+  },
 
   // --- goals (services/development) — goals' reads and writes are all mapped --------------
   athleteGoals: {

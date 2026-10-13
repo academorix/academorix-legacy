@@ -1,4 +1,5 @@
-import { newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId } from "@academorix/db";
+import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
@@ -17,6 +18,8 @@ export interface TestTeam {
   scopeId: string;
   scopePath: string;
 }
+
+const identityDb = SQLDatabase.named("identity");
 
 export interface TestWorld {
   tenantId: string;
@@ -37,6 +40,12 @@ export interface TestWorld {
   addTeam: (over: Partial<TeamSyncWire> & { name: string; branch?: 1 | 2 }) => Promise<TestTeam>;
   /** A guardian's AuthData (the `guardian` role on the root, as iam would grant it). */
   guardianAuth: (userId: string, name?: string) => AuthData;
+  /**
+   * Spec 052: a staff-typed guardian's link stays `pending_claim` until they accept the invite,
+   * and turns active only for a verified address. Verifies the address (test-only write to
+   * identity's table, as invite-verification.test.ts does) and accepts every open invite here.
+   */
+  claim: (userId: string) => Promise<void>;
 }
 
 export async function buildTestWorld(label = "p"): Promise<TestWorld> {
@@ -132,6 +141,13 @@ export async function buildTestWorld(label = "p"): Promise<TestWorld> {
     teams: { u10, u12, u10b, swim },
     addTeam,
     guardianAuth: (userId, name = "Guardian") => as("guardian", t.rootPath, name, userId),
+    claim: async (userId) => {
+      await identityDb.exec`UPDATE "user" SET "emailVerified" = true WHERE id = ${fromPublicId("user", userId)}`;
+      const authData = as("guardian", t.rootPath, "Guardian", userId);
+      const { invites } = await people.myFamilyInvites({ authData });
+      for (const i of invites.filter((x) => x.tenantId === t.tenantId))
+        await people.acceptFamilyInvite({ id: i.inviteId, idempotencyKey: idem() }, { authData });
+    },
   };
 }
 

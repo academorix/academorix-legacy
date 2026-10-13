@@ -1,0 +1,9 @@
+# Figentra file contract:
+# Purpose: the toolchain the platform gate installs (figentra/enterprise-ci-cd setup-toolchain → mise). `pnpm`
+#          must equal `packageManager` in package.json (the gate asserts it); node matches the old CI (24).
+# Scope: repository-wide
+# Secrets: forbidden
+[tools]
+node = "24"
+pnpm = "10.12.4"
+lychee = "0.24.2" # apps/pitch `links` (lychee --offline); aqua:lycheeverse/lychee

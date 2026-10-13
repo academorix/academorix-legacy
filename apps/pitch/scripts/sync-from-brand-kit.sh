@@ -27,6 +27,8 @@ done
 KIT="${OUT%/_deck/out}"
 mkdir -p "$here/public/assets/academorix-sales" "$here/public/academorix/assets/academy" "$here/public/academorix/assets/logos/png"
 cp -R "$KIT/_deck/assets/academorix-sales/english" "$KIT/_deck/assets/academorix-sales/arabic" "$here/public/assets/academorix-sales/"
+# In the kit these sit one folder deeper than here; re-point their brand assets at public/academorix/.
+sed -i.bak 's#\.\./\.\./\.\./\.\./academorix/#../../../academorix/#g' "$here"/public/assets/academorix-sales/*/*.html && rm -f "$here"/public/assets/academorix-sales/*/*.html.bak
 for f in academy/crest-slot-en.svg academy/crest-slot-ar.svg logos/png/wordmark-ar-light@2x.png logos/png/wordmark-en-light@2x.png; do
   cp "$KIT/academorix/assets/$f" "$here/public/academorix/assets/$f"
 done

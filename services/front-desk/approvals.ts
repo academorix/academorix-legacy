@@ -444,14 +444,17 @@ async function upsert(
 export async function onRefundChanged(m: RefundChangedV1): Promise<void> {
   // A failed card refund (S.77) waits here too: approving credits the family's wallet instead,
   // declining closes it (settled outside the app). A redelivered event never reopens a decision.
+  // The outbox delivers out of order too: a late `requested` / `processed` must not overwrite a
+  // recorded failure, or a redelivered `failed` would then reopen the decided row.
   const failed = m.kind === "failed";
   const id = `refund:${m.refundId}`;
-  if (failed) {
-    const decided = await withTenant(await getOrm(), { tenantID: m.tenantId }, (em) =>
-      em.findOne(ApprovalRow, { id, status: "closed" }),
-    );
-    if (decided?.payload.event === "failed" || decided?.payload.event === "resolved") return;
-  }
+  const row = await withTenant(await getOrm(), { tenantID: m.tenantId }, (em) =>
+    em.findOne(ApprovalRow, { id }),
+  );
+  const event = row?.payload.event;
+  if (event === "resolved" && m.kind !== "resolved") return;
+  if (event === "failed" && !failed && m.kind !== "resolved") return;
+  if (failed && row?.status === "closed" && event === "failed") return;
   const amount = formatMoney({
     amountMinor: m.amount.amountMinor,
     currency: m.amount.currency,

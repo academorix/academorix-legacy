@@ -85,6 +85,9 @@ beforeAll(async () => {
   guardian2 = (
     await people.createAthlete(draft(W.teams.u10b.id) as never, { authData: W.frontDesk })
   ).guardians[0]!.userId;
+  // Spec 052: staff-typed guardians claim their invite, so their links are active.
+  await W.claim(guardian);
+  await W.claim(guardian2);
 });
 
 describe("adapters", () => {

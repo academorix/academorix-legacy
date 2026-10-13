@@ -6,9 +6,9 @@
 #   (build and deploy phases, previews, staging and the production promotion follow in the platform's
 #   gate once its build/deploy workflows are published)
 #
-# `@v1` resolves once figentra/enterprise-ci-cd is published and tagged v1; until then this workflow
-# cannot run on GitHub (verify locally with `figentra ci`, docs/06-local-ci.md of the platform).
-# Secrets: none. The verify phase needs zero secrets; `secrets: inherit` passes only OIDC, never a value.
+# `@v1` is the moving major tag of figentra/enterprise-ci-cd (published 2026-10-13); the CLI comes from
+# npm.figentra.com with NPM_FIGENTRA_TOKEN read from Infisical /ci via OIDC (vars.INFISICAL_*).
+# Secrets: none static. `secrets: inherit` passes only OIDC; the gate reads one value (the registry read token).
 # backend.yml and api-e2e.yml stay as they are until the platform's Wave 3 (build-encore, deploy-encore-cloud).
 name: ci
 
@@ -30,5 +30,7 @@ jobs:
   gate:
     uses: figentra/enterprise-ci-cd/.github/workflows/gate.yml@v1
     with:
-      platform_ref: v1
+      platform_ref: "1" # @figentra/cli major range on npm.figentra.com (pnpm dlx)
+      install_secrets: HEROUI_AUTH_TOKEN # @heroui-pro/react fetches its licensed build at install (ADR-0005 §9)
+      verify_timeout_minutes: 90 # the full encore test suite (backend.yml allows the same)
     secrets: inherit

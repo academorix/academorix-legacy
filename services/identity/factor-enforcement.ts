@@ -5,7 +5,7 @@ import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
 import { db } from "./db";
-import { graceStart, securityStatusFrom } from "./security";
+import { graceStart, securityStatusFrom } from "./security-status";
 
 /*
  * The academy's second-factor policy, enforced (BL 3.1; settings `security.factor.requireFor`

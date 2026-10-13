@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { identity, settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../lib/testing";
-import { challengeCookie, nativeOriginOf, securityStatusFrom } from "./security";
+import { challengeCookie, nativeOriginOf } from "./security";
+import { securityStatusFrom } from "./security-status";
 
 const NOW = new Date("2026-10-11T08:00:00Z");
 const DAY = 86_400_000;

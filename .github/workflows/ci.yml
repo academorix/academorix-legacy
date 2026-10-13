@@ -31,4 +31,5 @@ jobs:
     uses: figentra/enterprise-ci-cd/.github/workflows/gate.yml@v1
     with:
       platform_ref: "1" # @figentra/cli major range on npm.figentra.com (pnpm dlx)
+      install_secrets: HEROUI_AUTH_TOKEN # @heroui-pro/react fetches its licensed build at install (ADR-0005 §9)
     secrets: inherit

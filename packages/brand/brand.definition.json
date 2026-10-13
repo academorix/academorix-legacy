@@ -1,0 +1,14 @@
+{
+  "name": "academorix",
+  "urls": {
+    "production": {
+      "landing": "https://academorix.com",
+      "console": "https://console.academorix.com",
+      "pitch": "https://pitch.academorix.com"
+    },
+    "staging": {
+      "landing": "https://staging.academorix.com",
+      "console": "https://staging.console.academorix.com"
+    }
+  }
+}

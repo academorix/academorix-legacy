@@ -4,17 +4,31 @@ The CI host is not decided yet (docs/STATUS.md §6, 🔒). The pipeline is writt
 in `.github/workflows/`; everything a job actually does is a `pnpm` script, so porting to
 GitLab CI is a translation of triggers, caching and the secret step — not of logic.
 
-| Workflow             | Trigger                              | Does                                                                                                                                                                                                     |
-| -------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `verify.yml`         | PR, push to `main`                   | format, lint, typecheck, tests, build, boundaries, console budget, changeset status; audit; `expo-doctor`; `gen:client:check`                                                                            |
-| `preview.yml`        | PR                                   | landing (OpenNext) + console built with the **staging** env and uploaded as preview versions (`pr-<n>`) of `academorix-web-staging` / `academorix-console-staging`; EAS Update → `preview`; one sticky PR comment |
-| `deploy-staging.yml` | `Verify` succeeded on `main`, manual | deploys landing → `academorix-web-staging` (staging.academorix.com), console → `academorix-console-staging` (staging.console.academorix.com), Studio (only with `SANITY_DEPLOY_TOKEN`). Not the backend — Encore's GitHub integration deploys that |
-| `release.yml`        | push to `main`; manual               | push: changesets "Version Packages" PR only. Manual (`workflow_dispatch`, on `main`): production landing, console, Studio (env `production`, required reviewer); optional EAS Build production (env `mobile-production`) → EAS Submit. Backend promotion stays manual in Encore |
+| Workflow        | Trigger                   | Does                                                                                                                                                                                                                  |
+| --------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`        | PR, push to `main`        | the figentra platform gate (`figentra/enterprise-ci-cd` `gate.yml@v1`): `figentra validate` → `collect` → `plan` → verify per affected member. What each member runs is declared in its `figentra.yaml` (console, web, studio, pitch, services); previews, staging and production promotion follow from the same manifests once the platform's build/deploy workflows are published. Locally: `figentra ci` |
+| `backend.yml`   | PR, push to `main`, manual | `encore test`, then the Encore Cloud staging rollout (unchanged until the platform's Wave 3)                                                                                                                         |
+| `api-e2e.yml`   | see file                  | API end-to-end suite (unchanged)                                                                                                                                                                                       |
+| `release.yml`   | push to `main`; manual    | push: changesets "Version Packages" PR only. Manual: EAS Build production (env `mobile-production`) → EAS Submit. Web members and the backend are not deployed here any more                                         |
+
+The hand-written `verify.yml`, `preview.yml`, `deploy-staging.yml`, `console-a11y.yml` and `console-size-check.yml` were
+replaced by the manifests (`figentra.yaml` at the root and in every app) + `policy.yaml` (a verbatim copy of the platform
+policy; a manifest can never relax it).
 
 Domains and the full pipeline picture: `docs/staging.md`.
 
 Scripts in this folder: `scripts/console-bundle-budget.mjs` (`pnpm budget:console`) — gzip budget
 for the console build, set at measured size + 10% on 2026-09-28.
+
+**App-owned vs manifest-owned config.** A file the tool also reads outside CI stays in the app and the
+platform only validates it: `wrangler.jsonc`, `open-next.config.ts`, `tests/e2e/playwright.config.ts`
+(the `wrangler-config` check asserts the wrangler file agrees with the manifest — name, a
+`compatibility_date` under a year old, routes within `cap-custom-domains`, `assets.directory` =
+`build.out_dir`, no secret-looking `vars`). What only CI reads lives in the member's `figentra.yaml`:
+the Lighthouse budgets under `checks.config.lighthouse` (there is no `lighthouserc.json` any more), the
+axe routes under `checks.config.a11y` (`package: @academorix/e2e` — the `a11y` / `a11y-rtl` Playwright
+projects in `tests/e2e/a11y/`). The console size budget is still the script above until the platform plans
+`size` from `check-size`.
 
 ## Secrets
 

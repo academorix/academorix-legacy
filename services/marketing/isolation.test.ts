@@ -69,6 +69,10 @@ beforeAll(async () => {
   ).guardians[0]!.userId;
   // The same person in both academies (identity dedupes by email).
   if (sharedInB !== shared) throw new Error("expected one global user for the shared guardian");
+  // Spec 052: staff-typed guardians claim their invite, so their links are active.
+  await A.claim(guardianA);
+  await A.claim(shared);
+  await B.claim(shared);
   const sB = await marketing.marketingSettings({ authData: B.owner });
   await marketing.recordMarketingConsent(
     {

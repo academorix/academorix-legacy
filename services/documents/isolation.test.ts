@@ -26,6 +26,7 @@ async function side(label: string): Promise<Side> {
   const W = await buildTestWorld(label);
   const r = await people.createAthlete(draft(W.teams.u10.id) as never, { authData: W.frontDesk });
   const g = r.guardians[0]!.userId;
+  await W.claim(g); // spec 052: the guardian's link is active once claimed
   await safety.syncAthlete(
     {
       athleteId: r.athlete.id,

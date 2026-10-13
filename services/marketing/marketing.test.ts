@@ -98,6 +98,9 @@ beforeAll(async () => {
     },
   );
   guardian2 = kid2.guardians[0]!.userId;
+  // Spec 052: staff-typed guardians claim their invite, so their links are active.
+  await W.claim(guardian);
+  await W.claim(guardian2);
   const grown = await people.createAthlete(
     draft(null, {
       athlete: { firstName: "Omar", lastName: "Khalid", dateOfBirth: "2006-02-01", gender: "male" },
@@ -653,6 +656,7 @@ describe("automations (S.2: joins audience → wait → message)", () => {
       authData: W.frontDesk,
     });
     const joiner = kid.guardians[0]!.userId;
+    await W.claim(joiner);
     await consent(joiner, ["in_app"]);
 
     const t1 = new Date(t0.getTime() + 6 * 60_000);

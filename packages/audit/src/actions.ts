@@ -65,6 +65,7 @@ export type AuditTargetType =
   | "trial_booking"
   | "visitor"
   | "day_pass"
+  | "cashier_session"
   | "approval_request"
   | "facility"
   | "facility_booking"
@@ -185,6 +186,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   trial_booking: "Trial booking",
   visitor: "Visitor",
   day_pass: "Day pass",
+  cashier_session: "Cashier session",
   approval_request: "Approval request",
   facility: "Facility",
   facility_booking: "Facility booking",
@@ -651,6 +653,32 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "visitor.redacted": a("Visitor redacted (retention)", "front_desk", "visitor", "update"),
   "day_pass.sold": a("Day pass sold", "front_desk", "day_pass", "create", "financial"),
   "day_pass.redeemed": a("Day pass used", "front_desk", "day_pass", "transition"),
+  // cashier sessions / till (X.71)
+  "till.opened": a("Till opened", "front_desk", "cashier_session", "create", "financial"),
+  "till.cash_in": a("Cash paid in", "front_desk", "cashier_session", "update", "financial"),
+  "till.cash_out": a("Cash paid out", "front_desk", "cashier_session", "update", "financial"),
+  "till.payment_taken": a(
+    "Till payment taken",
+    "front_desk",
+    "cashier_session",
+    "create",
+    "financial",
+  ),
+  "till.close_requested": a(
+    "Till close sent for review",
+    "front_desk",
+    "cashier_session",
+    "transition",
+    "financial",
+  ),
+  "till.closed": a("Till closed", "front_desk", "cashier_session", "transition", "financial"),
+  "till.variance_approved": a(
+    "Till variance approved",
+    "front_desk",
+    "cashier_session",
+    "transition",
+    "financial",
+  ),
   "approval_request.decided": a(
     "Request approved / declined",
     "front_desk",

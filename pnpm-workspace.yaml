@@ -15,6 +15,9 @@ catalog:
   "heroui-native": "^1.0.10"
   "heroui-native-pro": "1.0.0-beta.10"
   "uniwind": "npm:uniwind-pro@1.7.0"
+  # Platform gate check runners: same pins as enterprise-ci-cd's `web-checks` catalog.
+  "size-limit": "14.2.0"
+  "@size-limit/file": "14.2.0"
 
 # Packages allowed to run install scripts (security approval — same set as drs-lounge + esbuild for vitest).
 onlyBuiltDependencies:

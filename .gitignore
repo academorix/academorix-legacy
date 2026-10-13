@@ -66,3 +66,6 @@ secrets.json
 
 # Lighthouse CI run output (lhci autorun)
 .lighthouseci/
+
+# Screenshot directories
+.screens/

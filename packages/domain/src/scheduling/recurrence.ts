@@ -6,8 +6,7 @@
  * and never rewrites history: an edit only reaches occurrences that start
  * after `now` (attendance already taken stays with the session it was taken in).
  */
-import * as rruleNs from "rrule";
-import type { Options } from "rrule";
+import { RRule, Weekday, type Options } from "rrule";
 
 import type { Id, Iso, IsoDate } from "../ids";
 import type { EventKind } from "../schedule";
@@ -24,15 +23,6 @@ import {
   zonedWallToUtc,
   type LocalDateTime,
 } from "./timezone";
-
-// `rrule` ships a UMD `main` and an extensionless ESM `module`. Bundlers (Vite, Metro, esbuild)
-// read the named exports; Node's own ESM loader (the Encore backend) only sees `default`.
-const rrule: typeof rruleNs =
-  "RRule" in rruleNs && rruleNs.RRule
-    ? rruleNs
-    : (rruleNs as unknown as { default: typeof rruleNs }).default;
-const { RRule, Weekday } = rrule;
-type RRule = rruleNs.RRule;
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;

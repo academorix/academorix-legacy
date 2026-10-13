@@ -10,7 +10,8 @@ test.describe("safeguarding — the DSL rota only", () => {
   test("owner (DSL) sees the case queue and opens a case", async ({ page }) => {
     await openConsole(page, "/health/safeguarding");
     await expect(page.getByRole("heading", { name: "Safeguarding", level: 1 })).toBeVisible();
-    await expect(page.getByText(/Designated Safeguarding Lead rota: Reem Aziz/)).toBeVisible();
+    await expect(page.getByText(/Designated Safeguarding Lead rota:/)).toBeVisible();
+    await expect(page.getByText(/Reem Aziz/)).toBeVisible();
     await expect(page.getByRole("radio", { name: /^Queue/ })).toHaveAttribute(
       "aria-checked",
       "true",

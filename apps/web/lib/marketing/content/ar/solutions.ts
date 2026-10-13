@@ -960,6 +960,13 @@ export const STRINGS: Record<string, string> = {
     "شاهد جدولك وقوائم انتظارك وتذاكرك مُعدّة في عرض توضيحي.",
   "For coaches": "للمدرّبين",
   "For athletes": "للرياضيين",
+
+  // Sports academies solution page
+  "Website registration link": "رابط تسجيل للموقع الإلكتروني",
+  "A public link for your website: families send registration requests straight to your list.":
+    "رابط عام لموقعك الإلكتروني: العائلات تُرسل طلبات التسجيل مباشرةً إلى قائمتك.",
+  "Revenue and arrears reports exported as CSV for your accountant.":
+    "تقارير الإيرادات والمتأخرات مُصدَّرة كملفات CSV للمحاسب.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

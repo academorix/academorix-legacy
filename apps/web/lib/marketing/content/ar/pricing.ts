@@ -167,6 +167,9 @@ export const STRINGS: Record<string, string> = {
   "Get a price for your academy": "احصل على سعر لأكاديميتك",
   "Start your 15-day free trial, or book a demo: we'll size the plan to your athletes and branches, and show you the app with your own sports.":
     "ابدأ تجربتك المجانية لمدة 15 يومًا، أو احجز عرضاً توضيحياً: سنحدّد الخطة وفق رياضييك وفروعك، ونعرض لك التطبيق برياضاتك أنت.",
+
+  // AI feature
+  "AI assistants": "مساعد الذكاء الاصطناعي",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

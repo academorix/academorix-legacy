@@ -58,14 +58,14 @@ const plexArabic = IBM_Plex_Sans_Arabic({
  * and it sits after Barlow in the stacks, so Latin pages never download it.
  */
 const robotoCyrillic = Roboto({
-  subsets: ["cyrillic"],
+  subsets: ["cyrillic", "latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-roboto",
   display: "swap",
   preload: false,
 });
 const robotoCondensedCyrillic = Roboto_Condensed({
-  subsets: ["cyrillic"],
+  subsets: ["cyrillic", "latin"],
   weight: ["800", "900"],
   style: ["normal", "italic"],
   variable: "--font-roboto-condensed",

@@ -49,7 +49,7 @@ export async function saveSettings(em: EntityManager, s: Settings): Promise<void
 /** Gapless per-tenant document number, taken inside the write's transaction. */
 export async function nextNumber(
   em: EntityManager,
-  kind: "invoice" | "credit_note" | "order" | "case",
+  kind: "invoice" | "credit_note" | "debit_note" | "order" | "case",
   prefix: string,
 ): Promise<string> {
   const rows = await em.execute<{ n: string }[]>(

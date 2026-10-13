@@ -1,5 +1,9 @@
 import {
+  buildZatcaQr,
   checkRefundAmount,
+  refundAwaitsResolution,
+  statusAfterRefundFailed,
+  zatcaAmount,
   creditNoteSplit,
   refundDecisionBlocker,
   refundEntries,
@@ -17,10 +21,12 @@ import { warn } from "encore.dev/log";
 import { applyTransition, money } from "./billing";
 import {
   CreditNoteRow,
+  DebitNoteRow,
   InvoiceRow,
   OrderRow,
   PaymentIntentRow,
   RefundRow,
+  ReturnRow,
   type Invoice,
   type Order,
   type Refund,
@@ -95,6 +101,9 @@ export function refundWire(r: Refund): RefundWire {
     decisionNote: r.decisionNote ?? null,
     processedAt: r.processedAt?.toISOString() ?? null,
     creditNoteId: r.creditNoteId ?? null,
+    debitNoteId: r.debitNoteId ?? null,
+    resolution: (r.resolution ?? null) as RefundWire["resolution"],
+    reissuedRefundId: r.reissuedRefundId ?? null,
   };
 }
 
@@ -115,10 +124,12 @@ export async function refundView(
           status: r.status as "pending_approval",
           requestedByUserId: r.requestedByUserId as never,
           requestedBy: r.requestedBy as "staff",
+          resolution: r.resolution ?? null,
         },
         viewerUserId,
       )
     : "sign in";
+  const dn = r.debitNoteId ? await em.findOne(DebitNoteRow, { id: r.debitNoteId as never }) : null;
   return {
     ...refundWire(r),
     creditNote: cn
@@ -134,6 +145,19 @@ export async function refundView(
           tax: money(cn.taxMinor, cn.currency),
           total: money(cn.totalMinor, cn.currency),
           issuerEntityId: cn.issuerEntityId ?? null,
+        }
+      : null,
+    debitNote: dn
+      ? {
+          id: dn.id,
+          number: dn.number,
+          creditNoteId: dn.creditNoteId,
+          issuedOn: dn.issuedOn,
+          reason: dn.reason,
+          net: money(dn.netMinor, dn.currency),
+          tax: money(dn.taxMinor, dn.currency),
+          total: money(dn.totalMinor, dn.currency),
+          qr: dn.qr ?? null,
         }
       : null,
     overThreshold: r.amountMinor > settings.refundApprovalThreshold.amountMinor,
@@ -229,7 +253,7 @@ export async function createRefund(
 export function refundEvent(
   tx: Pick<Tx, "tenantID" | "now">,
   r: Refund,
-  kind: "requested" | "processed" | "rejected" | "failed",
+  kind: "requested" | "processed" | "rejected" | "failed" | "resolved",
 ) {
   return {
     version: 1 as const,
@@ -258,12 +282,16 @@ export async function processRefund(
   const { em } = tx;
   const s = await loadSettings(em);
   const credited = await em.find(CreditNoteRow, { invoiceId: inv.id as never });
+  // A debit note (failed card refund) gives its credit note back.
+  const debited = await em.find(DebitNoteRow, { invoiceId: inv.id as never });
+  const sum = (xs: { netMinor: number; taxMinor: number }[], k: "netMinor" | "taxMinor") =>
+    xs.reduce((x, c) => x + c[k], 0);
   const split = creditNoteSplit({
     refundGross: r.amountMinor,
     invoiceNet: inv.subtotalMinor - inv.discountMinor,
     invoiceTax: inv.taxMinor,
-    alreadyCreditedNet: credited.reduce((x, c) => x + c.netMinor, 0),
-    alreadyCreditedTax: credited.reduce((x, c) => x + c.taxMinor, 0),
+    alreadyCreditedNet: sum(credited, "netMinor") - sum(debited, "netMinor"),
+    alreadyCreditedTax: sum(credited, "taxMinor") - sum(debited, "taxMinor"),
   });
   const cn = em.create(CreditNoteRow, {
     id: newPublicId("creditNote"),
@@ -376,6 +404,8 @@ export async function decideRefund(
   approve: boolean,
   note: string | null,
 ): Promise<void> {
+  if (refundAwaitsResolution(r as { status: "failed" }))
+    return resolveFailedRefund(tx, r, approve, note);
   const decider = actorUserId(tx.actor);
   if (!decider) throw APIError.failedPrecondition("a decision needs a user");
   const blocker = refundDecisionBlocker(
@@ -383,6 +413,7 @@ export async function decideRefund(
       status: r.status as "pending_approval",
       requestedByUserId: r.requestedByUserId as never,
       requestedBy: r.requestedBy as "staff",
+      resolution: r.resolution ?? null,
     },
     decider,
   );
@@ -501,7 +532,13 @@ export async function applyProviderRefund(
   return "applied";
 }
 
-/** Stripe could not return a processed card refund: reverse its posting, mark it `failed`. */
+/**
+ * Stripe could not return a processed card refund (S.77). In the webhook's one transaction:
+ * reverse the ledger posting, issue a debit note reversing the credit note (own number, same net /
+ * tax, Phase 1 QR for a KSA issuer), put the order back where it was before the refund and reopen
+ * a kit return, mark the refund `failed` and emit `failed` — the approvals inbox shows it to staff
+ * and the payer gets a `refund_failed` notice. Idempotent: a redelivery finds it failed already.
+ */
 async function failRefund(tx: Tx, r: Refund): Promise<"applied" | "ignored"> {
   if (r.status !== "processed" || r.destination !== "card") return "ignored";
   const { em } = tx;
@@ -523,17 +560,193 @@ async function failRefund(tx: Tx, r: Refund): Promise<"applied" | "ignored"> {
     key: `refund_failed:${r.id}`,
     at: tx.now,
   });
+  const dn = em.create(DebitNoteRow, {
+    id: newPublicId("debitNote"),
+    tenantId: tx.tenantID as never,
+    number: await nextNumber(em, "debit_note", "DN"),
+    invoiceId: inv.id as never,
+    refundId: r.id as never,
+    creditNoteId: cn.id as never,
+    issuedOn: tx.today,
+    reason: `Card refund failed · reverses ${cn.number}`,
+    netMinor: cn.netMinor,
+    taxMinor: cn.taxMinor,
+    totalMinor: cn.totalMinor,
+    currency: cn.currency,
+    issuerEntityId: (cn.issuerEntityId ?? null) as never,
+    qr: debitNoteQr(inv.zatca, tx.now, cn.totalMinor, cn.taxMinor),
+  });
   r.status = "failed";
+  r.debitNoteId = dn.id as never;
   await em.flush();
+  const reverted = await revertAfterFailedRefund(tx, r, inv, dn.number);
   await tx.audit({
     action: "refund.failed",
     scopePath: inv.scopePath,
     target: { type: "refund", id: r.id, label: cn.number, parent: { type: "invoice", id: inv.id } },
-    changes: [{ field: "status", before: "processed", after: "failed", class: "public" }],
+    changes: [
+      { field: "status", before: "processed", after: "failed", class: "public" },
+      { field: "debitNote", after: dn.number, class: "public" },
+      ...(reverted.order
+        ? [
+            {
+              field: "orderStatus",
+              before: reverted.order.from,
+              after: reverted.order.to,
+              class: "public" as const,
+            },
+          ]
+        : []),
+      ...(reverted.returnReopened
+        ? [
+            {
+              field: "returnStatus",
+              before: "refunded",
+              after: "received",
+              class: "public" as const,
+            },
+          ]
+        : []),
+    ],
     dedupeKey: `refund.failed:${r.id}`,
+  });
+  await tx.audit({
+    action: "debit_note.issued",
+    scopePath: inv.scopePath,
+    target: { type: "invoice", id: inv.id, label: dn.number, athleteId: inv.athleteId ?? null },
+    changes: [
+      { field: "net", after: dn.netMinor, class: "public" },
+      { field: "tax", after: dn.taxMinor, class: "public" },
+      { field: "creditNote", after: cn.number, class: "public" },
+    ],
+    dedupeKey: `debit_note.issued:${dn.id}`,
   });
   await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "failed") });
   return "applied";
+}
+
+/** ZATCA Phase 1 QR (tags 1–5) when the invoice was issued by a KSA entity; null otherwise. */
+function debitNoteQr(
+  zatca: Record<string, unknown> | null | undefined,
+  at: Date,
+  totalMinor: number,
+  taxMinor: number,
+): string | null {
+  const seller = (zatca as { seller?: { name?: string; vatNumber?: string | null } } | null)
+    ?.seller;
+  if (!seller?.name || !seller.vatNumber) return null;
+  return buildZatcaQr({
+    sellerName: seller.name,
+    vatNumber: seller.vatNumber,
+    timestamp: at.toISOString(),
+    total: zatcaAmount(totalMinor),
+    vatTotal: zatcaAmount(taxMinor),
+  });
+}
+
+/** Order back to its pre-refund status (or what the refunds still standing make it); return reopened. */
+async function revertAfterFailedRefund(tx: Tx, r: Refund, inv: Invoice, dnNumber: string) {
+  const { em } = tx;
+  const out: { order: { from: string; to: string } | null; returnReopened: boolean } = {
+    order: null,
+    returnReopened: false,
+  };
+  const o = r.orderId ? await em.findOne(OrderRow, { id: r.orderId as never }) : null;
+  if (o) {
+    const still = (
+      await em.find(RefundRow, { orderId: o.id as never, status: "processed" })
+    ).reduce((x, y) => x + y.amountMinor, 0);
+    const paid = (await invoicePayments(em, inv.id)).total;
+    const to = statusAfterRefundFailed(
+      {
+        status: o.status as OrderStatus,
+        history: o.history as never,
+        paidFromWallet: money(paid, o.currency),
+        paidByCard: money(0, o.currency),
+      },
+      still,
+    );
+    if (to !== o.status) {
+      out.order = { from: o.status, to };
+      // A reversal, not a forward transition: it is recorded in the history like any other change.
+      o.status = to;
+      o.history = [
+        ...o.history,
+        {
+          status: to,
+          at: tx.now.toISOString(),
+          byUserId: null,
+          note: `Refund failed · ${dnNumber}`,
+        },
+      ];
+      o.updatedAt = tx.now;
+    }
+  }
+  const ret = r.returnId ? await em.findOne(ReturnRow, { id: r.returnId as never }) : null;
+  if (ret && ret.status === "refunded" && ret.refundId === r.id) {
+    ret.status = "received";
+    ret.refundId = null;
+    ret.history = [
+      ...ret.history,
+      {
+        status: "received",
+        at: tx.now.toISOString(),
+        byUserId: null,
+        note: `Card refund failed · ${dnNumber} — refund it again`,
+      },
+    ];
+    out.returnReopened = true;
+  }
+  await em.flush();
+  return out;
+}
+
+/**
+ * Staff resolve a failed card refund (from the approvals inbox or the refunds page): `approve`
+ * credits the same amount to the family's wallet as a new refund (processed now, its own credit
+ * note); otherwise it is closed as settled outside the app. Once only.
+ */
+async function resolveFailedRefund(
+  tx: Tx,
+  r: Refund,
+  approve: boolean,
+  note: string | null,
+): Promise<void> {
+  const decider = actorUserId(tx.actor);
+  if (!decider) throw APIError.failedPrecondition("a decision needs a user");
+  if (!approve && !note?.trim())
+    throw APIError.invalidArgument("Say how the failed refund was settled");
+  const { o, inv } = await targetOf(tx.em, r.orderId ?? null, r.invoiceId ?? null);
+  r.resolution = approve ? "reissued_to_wallet" : "closed";
+  r.decisionNote = note;
+  if (approve) {
+    const s = await loadSettings(tx.em);
+    const again = await createRefund(tx, s, {
+      orderId: o?.id ?? null,
+      invoiceId: o ? null : (inv?.id ?? null),
+      amountMinor: r.amountMinor,
+      destination: "wallet",
+      reason: r.reason,
+      note: `Card refund failed — credited to the wallet instead`,
+      requestedBy: "staff",
+      preApproved: true,
+    });
+    r.reissuedRefundId = again.id as never;
+  }
+  await tx.em.flush();
+  await tx.audit({
+    action: "refund.resolved",
+    scopePath: inv?.scopePath ?? o!.scopePath,
+    target: { type: "refund", id: r.id, label: o?.number ?? inv?.number ?? null },
+    changes: [
+      { field: "resolution", after: r.resolution, class: "public" },
+      ...(r.reissuedRefundId
+        ? [{ field: "reissuedRefundId", after: r.reissuedRefundId, class: "internal" as const }]
+        : []),
+    ],
+    reason: note,
+  });
+  await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "resolved") });
 }
 
 export type { CreditNoteWire };

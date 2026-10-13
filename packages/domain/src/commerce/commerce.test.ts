@@ -39,6 +39,7 @@ import {
   postTransaction,
   prorate,
   refundDecisionBlocker,
+  refundAwaitsResolution,
   refundEntries,
   refundNeedsApproval,
   refundableMinor,
@@ -50,6 +51,7 @@ import {
   splitEvenly,
   splitGross,
   statusAfterRefund,
+  statusAfterRefundFailed,
   toBase64,
   transitionOrder,
   trialBalance,
@@ -282,6 +284,31 @@ describe("order machine", () => {
     const paid = order({ status: "paid", paidByCard: { amountMinor: 10_500, currency: "AED" } });
     expect(statusAfterRefund(paid, 500)).toBe("partially_refunded");
     expect(statusAfterRefund(paid, 10_500)).toBe("refunded");
+  });
+
+  it("goes back to its pre-refund status when a refund fails (S.77)", () => {
+    const h = (status: string) => ({ status, at: "x", byUserId: null, note: null }) as never;
+    const o = order({
+      status: "refunded",
+      paidByCard: { amountMinor: 10_500, currency: "AED" },
+      history: [
+        h("pending_payment"),
+        h("paid"),
+        h("fulfilled"),
+        h("partially_refunded"),
+        h("refunded"),
+      ],
+    });
+    expect(statusAfterRefundFailed(o, 0)).toBe("fulfilled");
+    expect(statusAfterRefundFailed(o, 500)).toBe("partially_refunded");
+    expect(refundAwaitsResolution({ status: "failed", resolution: null })).toBe(true);
+    expect(refundAwaitsResolution({ status: "failed", resolution: "closed" })).toBe(false);
+    expect(
+      refundDecisionBlocker(
+        { status: "failed", requestedBy: "staff", requestedByUserId: "usr_a" as never },
+        "usr_a",
+      ),
+    ).toBeNull();
   });
 
   it("shows off-path statuses on the timeline", () => {

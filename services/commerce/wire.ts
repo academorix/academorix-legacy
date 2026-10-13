@@ -141,10 +141,30 @@ export interface RefundWire {
   decisionNote: string | null;
   processedAt: string | null;
   creditNoteId: string | null;
+  /** A failed card refund's debit note (reverses its credit note). */
+  debitNoteId: string | null;
+  /** How staff settled a failed card refund; null while it waits (or for any other refund). */
+  resolution: "reissued_to_wallet" | "closed" | null;
+  /** `reissued_to_wallet`: the wallet refund made instead. */
+  reissuedRefundId: string | null;
+}
+
+export interface DebitNoteWire {
+  id: string;
+  number: string;
+  creditNoteId: string;
+  issuedOn: string;
+  reason: string;
+  net: Money;
+  tax: Money;
+  total: Money;
+  /** ZATCA Phase 1 QR (base64 TLV) for a KSA issuer; null elsewhere. */
+  qr: string | null;
 }
 
 export interface RefundViewWire extends RefundWire {
   creditNote: CreditNoteWire | null;
+  debitNote: DebitNoteWire | null;
   overThreshold: boolean;
   can: { decide: boolean; blocker: string | null };
 }

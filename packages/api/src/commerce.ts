@@ -181,9 +181,28 @@ export interface RefundView extends Refund {
   requestedByName: string;
   decidedByName: string | null;
   creditNote: CreditNote | null;
+  /** A failed card refund's debit note — reverses `creditNote` for the tax record. */
+  debitNote: DebitNoteView | null;
+  /** How staff settled a failed card refund; null while it waits (or for any other refund). */
+  resolution: "reissued_to_wallet" | "closed" | null;
+  /** `reissued_to_wallet`: the wallet refund made instead. */
+  reissuedRefundId: string | null;
   /** True when the amount is over the approval threshold. */
   overThreshold: boolean;
   can: { decide: boolean; blocker: string | null };
+}
+
+export interface DebitNoteView {
+  id: string;
+  number: string;
+  creditNoteId: string;
+  issuedOn: string;
+  reason: string;
+  net: Money;
+  tax: Money;
+  total: Money;
+  /** ZATCA Phase 1 QR (base64 TLV) for a KSA issuer; null elsewhere. */
+  qr: string | null;
 }
 
 export interface ReturnView extends ReturnRequest {

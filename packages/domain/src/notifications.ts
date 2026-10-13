@@ -171,6 +171,8 @@ export interface NotificationPayloads {
     // commerce (agent-commerce) — additive
     refund_requested: { refundId: string; orderId?: string; amountMinor: number; currency: string };
     refund_decided: { refundId: string; approved: boolean; amountMinor: number; currency: string };
+    /** The card refund couldn't be returned to the card; the academy follows up. No card details. */
+    refund_failed: { refundId: string; orderId?: string; amountMinor: number; currency: string };
     wallet_credit_added: {
       grantId: string;
       amountMinor: number;
@@ -759,6 +761,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   }),
   "payments.refund_requested": () => ({ mobile: "/orders", console: "/refunds" }),
   "payments.refund_decided": () => ({ mobile: "/wallet", console: "/refunds" }),
+  "payments.refund_failed": (d) => ({
+    mobile: d.orderId ? `/orders/${s(d.orderId)}` : "/wallet",
+    console: "/refunds",
+  }),
   "payments.wallet_credit_added": () => ({ mobile: "/wallet", console: "/wallets" }),
   "payments.order_updated": (d) => ({
     mobile: `/orders/${s(d.orderId)}`,

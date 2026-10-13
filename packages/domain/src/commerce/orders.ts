@@ -178,6 +178,22 @@ export function statusAfterRefund(
   return refundedMinor >= amountPaid(o) ? "refunded" : "partially_refunded";
 }
 
+/**
+ * Status an order returns to when a processed refund fails (S.77): while other refunds still
+ * stand it stays (partially_)refunded by what they total; otherwise it goes back to the status it
+ * had before its first refund.
+ */
+export function statusAfterRefundFailed(
+  o: Pick<Order, "status" | "history" | "paidFromWallet" | "paidByCard" | "paidAtDesk">,
+  stillRefundedMinor: number,
+): OrderStatus {
+  if (stillRefundedMinor > 0) return statusAfterRefund(o, stillRefundedMinor);
+  const before = [...o.history]
+    .reverse()
+    .find((h) => h.status !== "partially_refunded" && h.status !== "refunded");
+  return before?.status ?? o.status;
+}
+
 /** The timeline a customer sees: the happy path with reached / current / upcoming steps. */
 export interface OrderTimelineStep {
   status: OrderStatus;

@@ -277,6 +277,7 @@ export async function applyInvoiceChanged(em: Em, m: InvoiceChangedV1) {
 
 /** Upsert the refund's latest state (keyed on the refund id — redelivery-safe). */
 export async function applyRefundChanged(em: Em, m: RefundChangedV1) {
+  if (m.kind === "resolved") return; // the refund stays failed; a wallet reissue is its own refund
   const row = await em.findOne(RptRefundRow, { refundId: m.refundId as never });
   // At-least-once, unordered: a late `requested` never undoes a processed / failed refund.
   if (m.kind === "requested" && row && row.status !== "requested") return;

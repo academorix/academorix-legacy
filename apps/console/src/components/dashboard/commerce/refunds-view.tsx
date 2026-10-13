@@ -38,11 +38,28 @@ import { IssueRefundFlow } from "./refund-flow";
  * as a tooltip. `/commerce/refunds/new` is the issue-refund drawer (order picker → review).
  */
 
-const STATUSES: readonly RefundStatus[] = ["pending_approval", "processed", "rejected"];
+const STATUSES: readonly RefundStatus[] = ["pending_approval", "processed", "rejected", "failed"];
+
+/** Waiting for a decision: a request to approve, or a failed card refund to settle (S.77). */
+const awaitsDecision = (r: RefundView) =>
+  r.status === "pending_approval" || (r.status === "failed" && !r.resolution);
 
 function DecisionCell({ r }: { r: RefundView }) {
   const t = useT();
-  if (r.status !== "pending_approval")
+  if (r.status === "failed" && r.resolution)
+    return (
+      <span className="type-small text-muted">
+        {t(`console.commerce.refunds.resolution.${r.resolution}`)}
+      </span>
+    );
+  if (r.status === "failed" && r.can.decide)
+    return (
+      <Chip color="danger" size="sm" variant="soft">
+        <TriangleExclamation aria-hidden className="size-3" />
+        <Chip.Label>{t("console.commerce.refunds.failedWaiting")}</Chip.Label>
+      </Chip>
+    );
+  if (!awaitsDecision(r))
     return <span className="type-small text-muted">{r.decidedByName ?? "—"}</span>;
   if (r.can.decide)
     return (
@@ -175,6 +192,18 @@ function useRefundColumns() {
               })}
             >
               {r.creditNote.number}
+              {r.debitNote ? (
+                <span
+                  className="ms-1 text-danger"
+                  title={t("console.commerce.refunds.debitNoteTitle", {
+                    number: r.debitNote.number,
+                    net: r.debitNote.net.amountMinor,
+                    tax: r.debitNote.tax.amountMinor,
+                  })}
+                >
+                  · {r.debitNote.number}
+                </span>
+              ) : null}
             </span>
           ) : (
             <span className="text-muted">—</span>
@@ -216,8 +245,7 @@ export function RefundsView() {
       "approved",
     );
 
-  const pending = (rows: readonly RefundView[]) =>
-    rows.filter((r) => r.status === "pending_approval");
+  const pending = (rows: readonly RefundView[]) => rows.filter(awaitsDecision);
 
   const bulkActions: BulkAction<RefundView>[] = approve.can
     ? [
@@ -269,9 +297,11 @@ export function RefundsView() {
             confirm: (r: RefundView) => ({
               title: t("console.commerce.refunds.approveOne.title"),
               body:
-                r.destination === "wallet"
-                  ? t("console.commerce.refunds.approveOne.bodyWallet", { payer: r.payer.name })
-                  : t("console.commerce.refunds.approveOne.bodyCard", { payer: r.payer.name }),
+                r.status === "failed"
+                  ? t("console.commerce.refunds.approveOne.bodyFailed", { payer: r.payer.name })
+                  : r.destination === "wallet"
+                    ? t("console.commerce.refunds.approveOne.bodyWallet", { payer: r.payer.name })
+                    : t("console.commerce.refunds.approveOne.bodyCard", { payer: r.payer.name }),
               confirmLabel: t("console.commerce.refunds.approve"),
               tone: "default" as const,
             }),
@@ -376,7 +406,8 @@ export function RefundsView() {
             })),
             value: status,
             onChange: setStatus,
-            match: (r, v) => v === ALL || r.status === v,
+            match: (r, v) =>
+              v === ALL || (v === "pending_approval" ? awaitsDecision(r) : r.status === v),
           },
         ]}
         getRowId={(r) => r.id}

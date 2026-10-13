@@ -90,11 +90,25 @@ export function refundNeedsApproval(
   return requestedBy === "family" || amountMinor > thresholdMinor;
 }
 
-/** Why this user can't decide this refund, or null. */
+/**
+ * How staff settled a failed card refund: credited the family's wallet instead, or closed it
+ * (settled outside the app). Null while it waits in the approvals inbox.
+ */
+export type RefundFailureResolution = "reissued_to_wallet" | "closed";
+
+/** A failed card refund still waiting for staff to resolve it. */
+export const refundAwaitsResolution = (
+  r: Pick<Refund, "status"> & { resolution?: string | null },
+): boolean => r.status === "failed" && !r.resolution;
+
+/** Why this user can't decide this refund, or null. A failed refund is decided by resolving it. */
 export function refundDecisionBlocker(
-  r: Pick<Refund, "status" | "requestedByUserId" | "requestedBy">,
+  r: Pick<Refund, "status" | "requestedByUserId" | "requestedBy"> & {
+    resolution?: string | null;
+  },
   deciderUserId: string,
 ): string | null {
+  if (refundAwaitsResolution(r)) return null;
   if (r.status !== "pending_approval") return "This refund has already been decided";
   if (r.requestedBy === "staff" && r.requestedByUserId === deciderUserId)
     return "Someone else must approve a refund you requested";

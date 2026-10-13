@@ -16,3 +16,4 @@ export {
   type ResourceOptions,
   type ResourceQuery,
 } from "./use-resource";
+export { visibleRowActions } from "./row-actions-visibility";

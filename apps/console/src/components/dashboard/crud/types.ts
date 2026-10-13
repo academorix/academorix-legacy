@@ -67,6 +67,8 @@ export interface RowAction<T> {
   onAction: (row: T) => void | Promise<unknown>;
   /** Ask first (destructive actions). */
   confirm?: (row: T) => ConfirmSpec;
+  /** Hide the action for rows where this returns false (e.g. a refund on an unpaid invoice). Absent = always shown. */
+  isAvailable?: (row: T) => boolean;
 }
 
 /** A bulk action on the selection. An action without a handler is not shown. */

@@ -33,6 +33,7 @@ import { BulkActionBar } from "./bulk-action-bar";
 import { ConfirmDialog } from "./confirm-dialog";
 import { downloadCsv, toCsv, withDisplayIdColumn } from "./csv";
 import type { BulkAction, ConfirmSpec, ResourceColumn, ResourceFilter, RowAction } from "./types";
+import { visibleRowActions } from "./row-actions-visibility";
 import type { Resource } from "./use-resource";
 import {
   DEFAULT_PAGE_SIZE,
@@ -762,9 +763,11 @@ function RowMenu<T>({
   onRun: (spec: ConfirmSpec | undefined, run: () => unknown) => void;
 }) {
   const t = useT();
+  const shown = visibleRowActions(actions, row);
+  if (shown.length === 0) return null;
   // Dangerous actions sit in their own section, below a divider, never next to "Edit".
-  const safe = actions.filter((a) => a.tone !== "danger");
-  const danger = actions.filter((a) => a.tone === "danger");
+  const safe = shown.filter((a) => a.tone !== "danger");
+  const danger = shown.filter((a) => a.tone === "danger");
   const item = (a: RowAction<T>) => (
     <Dropdown.Item
       key={a.id}
@@ -790,7 +793,7 @@ function RowMenu<T>({
         <Dropdown.Menu
           aria-label={t("console.table.actionsFor", { title })}
           onAction={(key) => {
-            const a = actions.find((x) => x.id === key);
+            const a = shown.find((x) => x.id === key);
             if (a) onRun(a.confirm?.(row), () => a.onAction(row));
           }}
         >
@@ -881,7 +884,7 @@ function CardRow<T>({
       )}
       <div className="flex shrink-0 flex-col items-end gap-2">
         {status ? render(status) : null}
-        {actions.length ? (
+        {visibleRowActions(actions, row).length ? (
           <RowMenu actions={actions} row={row} title={title} onRun={onRun} />
         ) : null}
       </div>

@@ -17,7 +17,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { localizeFieldErrors, submitForm } from "@/lib/forms/submit";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 
-import type { AiWaitlistSection, FormsCopy } from "@/lib/marketing/content";
+import type { FormsCopy } from "@/lib/marketing/content";
 
 import { Display } from "../display";
 import { FormAlert, Honeypot } from "../honeypot";
@@ -36,12 +36,9 @@ type Errors = Partial<Record<keyof Values, string>>;
 
 const EMPTY: Values = { name: "", email: "", role: null, assistants: [], consent: false };
 
-/**
- * What differs between the sign-up forms built on this one: the AI waitlist (`/ai`, choices =
- * assistants) and the mobile beta (`/download`, choices = platforms, posted as `platforms`).
- */
+/** The choice sign-up form: the mobile beta (`/download`, choices = platforms, posted as `platforms`). */
 export interface ChoiceFormSpec {
-  kind: "waitlist" | "beta";
+  kind: "beta";
   roles: readonly { id: string; label: string }[];
   choices: readonly { id: string; label: string }[];
   roleLabel: string;
@@ -56,7 +53,7 @@ export interface ChoiceFormSpec {
 }
 
 /** The body field the endpoint expects for the choices (the form state calls it `assistants`). */
-const CHOICES_FIELD = { waitlist: "assistants", beta: "platforms" } as const;
+const CHOICES_FIELD = { beta: "platforms" } as const;
 
 function messages({ common }: FormsCopy, spec: ChoiceFormSpec): Required<Errors> {
   return {
@@ -79,28 +76,6 @@ function validate(v: Values, m: Required<Errors>): Errors {
 }
 
 const fieldCls = "flex flex-col gap-1.5";
-
-/** "Join the waitlist" (`/ai`): the AI section's options and `forms.waitlist` copy. */
-export function WaitlistForm({ section, copy }: { section: AiWaitlistSection; copy: FormsCopy }) {
-  const { waitlist } = copy;
-  return (
-    <ChoiceForm
-      copy={copy}
-      spec={{
-        kind: "waitlist",
-        roles: section.roles,
-        choices: section.assistants,
-        roleLabel: waitlist.role,
-        choicesLabel: waitlist.assistants,
-        consentLabel: section.consentLabel,
-        submitLabel: section.submitLabel,
-        successTitle: waitlist.successTitle,
-        successBody: waitlist.successBody,
-        errors: { ...waitlist.errors, choices: waitlist.errors.assistants },
-      }}
-    />
-  );
-}
 
 /** "Join the beta" (`/download`): TestFlight / Google Play testing, `forms.beta` copy. */
 export function BetaForm({ copy }: { copy: FormsCopy }) {

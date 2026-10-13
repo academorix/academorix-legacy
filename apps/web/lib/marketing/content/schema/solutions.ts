@@ -92,7 +92,7 @@ export interface JobsSection extends SectionBase {
     mockup: SolutionMockupKey;
     /** Accessible description of the mockup (it is an illustration). */
     mockupLabel: string;
-    /** Optional badge, e.g. "Coming soon". */
+    /** Optional badge, e.g. "New". */
     badge?: string;
   }[];
 }
@@ -112,10 +112,10 @@ export interface ProcurementSection extends SectionBase {
   checklist?: { heading: string; items: string[] };
 }
 
-/** Organisation pages: integrations, honestly marked live or planned. */
+/** Organisation pages: the integrations that work today. */
 export interface SolutionIntegrationsSection extends SectionBase {
   _type: "solutionIntegrations";
-  items: { name: string; body: string; icon: IconKey; status: "live" | "planned" }[];
+  items: { name: string; body: string; icon: IconKey; status: "live" }[];
   note?: string;
 }
 

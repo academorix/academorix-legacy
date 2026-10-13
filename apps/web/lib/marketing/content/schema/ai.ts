@@ -1,7 +1,8 @@
 /**
- * Academorix Engine (AI) sections. Everything here is marketed as "Coming soon": no AI is live,
- * and every surface says so. Plain serialisable data only — the engine illustration is coded
- * (inline SVG) and picks which part to light from `illustrationStep`.
+ * Academorix AI sections: the `/ai` page (engine and outputs) and the home-page teaser. Every
+ * output and spec describes what `services/assistant` and `services/ai` ship. Plain serialisable
+ * data only: the engine illustration is coded (inline SVG) and picks which part to light from
+ * `illustrationStep`.
  */
 import type { IconKey } from "./icons";
 import type { Cta, LinkRef, SectionBase } from "./core";
@@ -34,7 +35,7 @@ export interface AiEngineOutput {
   title: string;
   body: string;
   icon: IconKey;
-  /** e.g. "Coming soon". */
+  /** Who the output is for, e.g. "Coaches". */
   badge: string;
 }
 
@@ -46,7 +47,7 @@ export interface AiEngineOutput {
 export interface AiEngineSection extends SectionBase {
   _type: "aiEngine";
   title: string;
-  /** The small spec badge in the hero, e.g. "Academorix Engine · Coming soon". */
+  /** The small spec badge in the hero, e.g. "Academorix AI · On every plan". */
   specBadge: string;
   ctas: Cta[];
   /** In-page anchor of the engine block (the hero's "See how it works" target). */
@@ -78,25 +79,12 @@ export interface AiEngineSection extends SectionBase {
   note: string;
 }
 
-/** `aiWaitlist` — "Join the waitlist" form, posted to `/api/forms/waitlist`. */
-export interface AiWaitlistSection extends SectionBase {
-  _type: "aiWaitlist";
-  title: string;
-  body: string;
-  /** Points shown beside the form. */
-  points: string[];
-  roles: { id: string; label: string }[];
-  assistants: { id: string; label: string }[];
-  consentLabel: string;
-  submitLabel: string;
-}
-
 /** `aiTeaser` — compact home-page teaser that links to `/ai`. */
 export interface AiTeaserSection extends SectionBase {
   _type: "aiTeaser";
   /** Badge, e.g. "New". */
   badge: string;
-  /** Status word beside the badge, e.g. "Coming soon". */
+  /** Status word beside the badge, e.g. "On every plan". */
   status: string;
   title: string;
   /** One-line engine summary. */
@@ -105,4 +93,4 @@ export interface AiTeaserSection extends SectionBase {
   link: LinkRef;
 }
 
-export type AiSection = AiEngineSection | AiWaitlistSection | AiTeaserSection;
+export type AiSection = AiEngineSection | AiTeaserSection;

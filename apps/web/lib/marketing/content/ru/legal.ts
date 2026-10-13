@@ -674,8 +674,10 @@ export const STRINGS: Record<string, string> = {
   "In the console:": "В панели управления:",
   "better-auth.session_token (cookie; “__Secure-” is added to the name on secure connections): keeps you signed in. HttpOnly, so page scripts cannot read it. Lasts up to 30 days and is renewed while you use the console.":
     "better-auth.session_token (cookie; при защищённом соединении к имени добавляется «__Secure-»): сохраняет ваш вход в систему. HttpOnly, поэтому скрипты страницы не могут его прочитать. Действует до 30 дней и продлевается, пока вы пользуетесь панелью управления.",
-  "short-lived cookies set during two-factor or passkey sign-in, which are removed when the step completes [cookie names — to be confirmed].":
-    "кратковременные файлы cookie, устанавливаемые при двухфакторном входе или входе с ключом доступа (passkey), которые удаляются после завершения шага [имена файлов cookie — уточняются].",
+  "better-auth.two_factor and better-auth.better-auth-passkey (cookies; “__Secure-” is added to the name on secure connections): set during two-factor or passkey sign-in and removed when the step completes, or after at most 10 minutes. HttpOnly.":
+    "better-auth.two_factor и better-auth.better-auth-passkey (файлы cookie; при защищённом соединении к имени добавляется «__Secure-»): устанавливаются при двухфакторном входе или входе с ключом доступа (passkey) и удаляются после завершения шага или не позднее чем через 10 минут. HttpOnly.",
+  "better-auth.trust_device (cookie): set only if you choose to trust this device after a two-factor sign-in, so you are not asked for a code on it again. HttpOnly. Expires after 30 days.":
+    "better-auth.trust_device (файл cookie): устанавливается, только если после двухфакторного входа вы решили доверять этому устройству, чтобы на нём больше не запрашивался код. HttpOnly. Срок действия — 30 дней.",
   "academorix.console.consent (local storage): remembers your cookie choices.":
     "academorix.console.consent (local storage): запоминает ваш выбор в отношении файлов cookie.",
   "academorix.console.theme, academorix.console.locale and academorix.console.digits (local storage): your theme, language and number style.":

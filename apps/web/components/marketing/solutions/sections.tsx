@@ -248,11 +248,7 @@ function SolutionIntegrations({ section, site }: SectionProps<SolutionIntegratio
               <span className="flex size-10 items-center justify-center rounded-(--radius) bg-surface-secondary">
                 <Icon className="size-5" name={it.icon} />
               </span>
-              {it.status === "live" ? (
-                <Status kind="ok">{t.live}</Status>
-              ) : (
-                <Badge>{t.planned}</Badge>
-              )}
+              <Status kind="ok">{t.live}</Status>
             </div>
             <h3 className="type-h3">{it.name}</h3>
             <p className="text-sm text-muted">{it.body}</p>

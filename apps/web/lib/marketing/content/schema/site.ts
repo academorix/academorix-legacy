@@ -201,16 +201,6 @@ export interface DemoFormCopy {
   };
 }
 
-export interface WaitlistFormCopy {
-  role: string;
-  assistants: string;
-  /** `{name}`. */
-  successTitle: string;
-  /** `{email}`, `{picked}`. */
-  successBody: string;
-  errors: { role: string; assistants: string; consent: string };
-}
-
 export interface BetaFormCopy {
   role: string;
   roles: { id: string; label: string }[];
@@ -241,7 +231,6 @@ export interface DpaFormCopy {
 export interface FormsCopy {
   common: FormCommonCopy;
   demo: DemoFormCopy;
-  waitlist: WaitlistFormCopy;
   beta: BetaFormCopy;
   dpa: DpaFormCopy;
 }
@@ -249,7 +238,6 @@ export interface FormsCopy {
 /** Small labels shared components draw. Grouped by the area that uses them. */
 export interface UiLabels {
   common: {
-    comingSoon: string;
     example: string;
     demoData: string;
     estimate: string;

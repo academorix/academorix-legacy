@@ -1,19 +1,12 @@
 /**
- * `_type → component` map for the Academorix Engine (AI, coming soon). Server components; the
- * scroll-driven engine and the waitlist form are client islands beside this file.
+ * `_type → component` map for Academorix AI (`/ai` and the home teaser). Server components; the
+ * scroll-driven engine is a client island beside this file.
  */
 import { ArrowRight } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
-import type { ReactNode } from "react";
 
-import type {
-  AiEngineSection,
-  AiSection,
-  AiTeaserSection,
-  AiWaitlistSection,
-  SectionBase,
-} from "@/lib/marketing/content";
+import type { AiEngineSection, AiSection, AiTeaserSection } from "@/lib/marketing/content";
 import { LOCALE_META } from "@/lib/i18n/locale";
 
 import { Badge } from "../badge";
@@ -25,33 +18,6 @@ import { MarkedTitle, TONE, cardCls, textLinkCls } from "../sections/shell";
 import type { SectionProps, SectionRenderers } from "../sections/types";
 import { SportPattern } from "../sport-pattern";
 import { EngineSection } from "./engine-section";
-import { WaitlistForm } from "./waitlist-form";
-
-/** Section frame for sections that lay out their own header (two-column layouts). */
-function Frame({
-  section,
-  children,
-  className,
-}: {
-  section: SectionBase;
-  children: ReactNode;
-  className?: string;
-}) {
-  const id = section.anchor ?? section._key;
-  return (
-    <section
-      aria-labelledby={`${id}-heading`}
-      className={cn(
-        "scroll-mt-20 overflow-hidden px-4 py-16 sm:px-6 md:py-[72px] lg:px-10",
-        TONE[section.tone ?? "default"],
-        className,
-      )}
-      id={id}
-    >
-      <div className="mx-auto max-w-7xl">{children}</div>
-    </section>
-  );
-}
 
 /** The whole `/ai` body: hero, the eight-phase engine, and the "data out" cards. */
 function AiEngine({ section, site }: SectionProps<AiEngineSection>) {
@@ -174,35 +140,6 @@ function AiEngine({ section, site }: SectionProps<AiEngineSection>) {
   );
 }
 
-function AiWaitlist({ section, site }: SectionProps<AiWaitlistSection>) {
-  const id = section.anchor ?? section._key;
-  return (
-    <Frame section={section}>
-      <div className="grid items-start gap-10 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
-        <header className="flex flex-col gap-4 lg:sticky lg:top-24">
-          <div className="flex flex-wrap items-center gap-3">
-            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-            <Badge>{site.settings.labels.common.comingSoon}</Badge>
-          </div>
-          <Display id={`${id}-heading`}>
-            <MarkedTitle mark={section.titleMark} title={section.title} />
-          </Display>
-          <p className="type-body-lg text-muted">{section.body}</p>
-          <ul className="flex flex-col gap-2">
-            {section.points.map((p) => (
-              <li key={p} className="flex items-start gap-2 text-sm">
-                <Icon className="mt-0.5 size-4 shrink-0 text-mark" name="check" />
-                {p}
-              </li>
-            ))}
-          </ul>
-        </header>
-        <WaitlistForm copy={site.settings.forms} section={section} />
-      </div>
-    </Frame>
-  );
-}
-
 /** Compact home-page teaser: one card, four small assistant tiles, a link to `/ai`. */
 function AiTeaser({ section }: SectionProps<AiTeaserSection>) {
   const id = section.anchor ?? section._key;
@@ -256,6 +193,5 @@ function AiTeaser({ section }: SectionProps<AiTeaserSection>) {
 
 export const AI_SECTIONS: SectionRenderers<AiSection> = {
   aiEngine: AiEngine,
-  aiWaitlist: AiWaitlist,
   aiTeaser: AiTeaser,
 };

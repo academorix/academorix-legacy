@@ -12,7 +12,7 @@ const TONE: Record<BadgeTone, string> = {
   neutral: "bg-surface-secondary text-foreground",
 };
 
-/** Small uppercase badge: "New", "Coming soon", "Illustrative". Sentence case in content; the label style uppercases. */
+/** Small uppercase badge: "New", "Live", "Illustrative". Sentence case in content; the label style uppercases. */
 export function Badge({
   children,
   tone = "soon",

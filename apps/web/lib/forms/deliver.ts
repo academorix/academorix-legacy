@@ -22,7 +22,6 @@ export type DeliveryResult = "sent" | "skipped" | "unconfigured" | "failed";
 
 const SUBJECT: Record<FormKind, string> = {
   demo: "Demo request",
-  waitlist: "AI waitlist sign-up",
   dpa: "DPA request",
   beta: "Mobile beta sign-up",
 };

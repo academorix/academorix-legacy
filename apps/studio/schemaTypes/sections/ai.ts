@@ -1,4 +1,4 @@
-/** Academorix Engine sections — mirrors `content/schema/ai.ts`. Everything is "Coming soon". */
+/** Academorix AI sections — mirrors `content/schema/ai.ts`. */
 import { defineField, type FieldDefinition } from "sanity";
 
 import {
@@ -71,7 +71,7 @@ export const aiEngine = defineSection(
   [
     str("specBadge", {
       required: true,
-      description: 'Small badge in the hero, e.g. "Academorix Engine · Coming soon".',
+      description: 'Small badge in the hero, e.g. "Academorix AI · On every plan".',
     }),
     ctaList("ctas", { required: true, max: 2 }),
     str("engineAnchor", {
@@ -142,20 +142,6 @@ export const aiEngine = defineSection(
   },
 );
 
-export const aiWaitlist = defineSection(
-  "aiWaitlist",
-  "AI waitlist",
-  [
-    text("body", { required: true }),
-    strList("points", { required: true }),
-    idLabel("roles", "waitlistRole"),
-    idLabel("assistants", "waitlistAssistant"),
-    str("consentLabel", { required: true }),
-    str("submitLabel", { required: true }),
-  ],
-  { requireTitle: true, description: "Posted to /api/forms/waitlist and emailed to the team." },
-);
-
 export const aiTeaser = defineSection(
   "aiTeaser",
   "AI teaser",
@@ -178,4 +164,4 @@ export const aiTeaser = defineSection(
   { requireTitle: true },
 );
 
-export const AI_SECTIONS = [aiEngine, aiWaitlist, aiTeaser];
+export const AI_SECTIONS = [aiEngine, aiTeaser];

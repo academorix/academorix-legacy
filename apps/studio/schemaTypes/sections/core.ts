@@ -26,7 +26,7 @@ export const hero = defineSection(
     text("body", { required: true }),
     ctaList("ctas"),
     strList("bullets"),
-    str("badge", { description: 'Shown above the headline, e.g. "Coming soon".' }),
+    str("badge", { description: 'Shown above the headline, e.g. "New".' }),
     pictogramField(),
     str("pattern", { list: PATTERNS }),
     str("visual", { list: HERO_VISUALS, description: "Which illustrative mockup to show." }),
@@ -182,13 +182,6 @@ export const linkGrid = defineSection("linkGrid", "Link grid", [
   columns,
 ]);
 
-export const comingSoon = defineSection(
-  "comingSoon",
-  "Coming soon",
-  [text("body", { required: true }), typedList("links", "linkRef")],
-  { requireTitle: true },
-);
-
 export const table = defineSection("table", "Table", [
   str("caption", { required: true }),
   strList("columns", { required: true }),
@@ -294,7 +287,6 @@ export const CORE_SECTIONS = [
   cta,
   prose,
   linkGrid,
-  comingSoon,
   table,
   stats,
   comparison,

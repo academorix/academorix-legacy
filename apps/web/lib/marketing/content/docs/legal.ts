@@ -126,6 +126,8 @@ const SUB_PROCESSORS = [
   "Expo — delivery of push notifications to the mobile apps.",
   "Footbar — optional wearables integration, only when a guardian consents.",
   "Better Stack — our status page (status.academorix.com).",
+  "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on. Processed in the EU.",
+  "Anthropic — Academorix AI, only when an academy chooses it as its AI provider.",
 ];
 
 const SUB_PROCESSORS_NOTE =
@@ -274,16 +276,16 @@ const TERMS = legal({
     },
     {
       anchor: "ai",
-      heading: "AI features (when available)",
+      heading: "AI features",
       body: [
-        "Some features that use artificial intelligence are coming soon. When we make one available, we will describe it before you can switch it on, and these principles will apply:",
+        "Some features use artificial intelligence (Academorix AI). These principles apply to every one of them:",
         [
           "AI features are optional and stay off until an Academy administrator turns them on;",
           "we do not allow third-party AI providers to train their models on Customer Data, and we do not train general-purpose models on it;",
           "medical and safeguarding records are excluded from AI features;",
           "AI output is a suggestion: a person reviews and approves anything that is sent to families, changes a record or affects an athlete;",
           "an AI feature acts with the permissions of the person using it, never more;",
-          "any AI provider we use will be listed as a sub-processor before the feature launches.",
+          "every AI provider we use is listed as a sub-processor.",
         ],
         "AI output can be wrong. You are responsible for reviewing it before you rely on it.",
       ],
@@ -612,7 +614,7 @@ const PRIVACY = legal({
       heading: "Automated decisions and AI",
       body: [
         "We do not make decisions with legal or similarly significant effects about anyone solely by automated processing.",
-        "AI features are coming soon. When they are available, they will be optional, a person will approve their output before it is used, medical and safeguarding records will be excluded, and no third-party AI provider will be allowed to train its models on academy data.",
+        "AI features are optional and stay off until the academy turns them on. A person approves their output before it is used, medical and safeguarding records are excluded, and no third-party AI provider may train its models on academy data.",
       ],
     },
     {
@@ -883,7 +885,8 @@ const COOKIES = legal({
         "In the console:",
         [
           "better-auth.session_token (cookie; “__Secure-” is added to the name on secure connections): keeps you signed in. HttpOnly, so page scripts cannot read it. Lasts up to 30 days and is renewed while you use the console.",
-          "short-lived cookies set during two-factor or passkey sign-in, which are removed when the step completes [cookie names — to be confirmed].",
+          "better-auth.two_factor and better-auth.better-auth-passkey (cookies; “__Secure-” is added to the name on secure connections): set during two-factor or passkey sign-in and removed when the step completes, or after at most 10 minutes. HttpOnly.",
+          "better-auth.trust_device (cookie): set only if you choose to trust this device after a two-factor sign-in, so you are not asked for a code on it again. HttpOnly. Expires after 30 days.",
           "academorix.console.consent (local storage): remembers your cookie choices.",
           "academorix.console.theme, academorix.console.locale and academorix.console.digits (local storage): your theme, language and number style.",
           "academorix.console.lastActive and academorix.scope.<workspace> (local storage): the last academy workspace and branch or team you opened.",

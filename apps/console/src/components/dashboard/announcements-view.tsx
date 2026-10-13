@@ -22,7 +22,7 @@ export function AnnouncementsView() {
         />
         <Button
           isDisabled={canSend.data?.can === false}
-          onPress={() => navigate("/announcements/new")}
+          onPress={() => navigate("/communication/announcements/new")}
         >
           {t("console.ops.notifications.announce.title")}
         </Button>

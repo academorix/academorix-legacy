@@ -118,7 +118,7 @@ test.describe("audit log (owner)", () => {
       .click();
     await expect(toast(page, /saved/i)).toBeVisible();
 
-    await go("/wallets/adjust");
+    await go("/commerce/wallets/adjust");
     const flow = page.getByRole("dialog", { name: "Adjust wallet" });
     await choose(page, flow.getByRole("button", { name: /Payer\*/ }), /^Khalid Al Mansoori/);
     await flow.getByRole("button", { name: "Continue" }).click();

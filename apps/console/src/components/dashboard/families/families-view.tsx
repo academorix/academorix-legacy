@@ -581,10 +581,10 @@ export function HouseholdRoute() {
                   className="text-sm font-medium text-link"
                   to={
                     payers(h).length
-                      ? `/finance?payer=${payers(h)
+                      ? `/finance/invoices?payer=${payers(h)
                           .map((p) => encodeURIComponent(p.userId))
                           .join(",")}`
-                      : "/finance"
+                      : "/finance/invoices"
                   }
                 >
                   {t("console.athletes.families.allInvoices")}
@@ -633,7 +633,7 @@ export function HouseholdRoute() {
 
             <DrawerSection title={t("console.athletes.families.messages")}>
               <p className="type-small text-muted">{t("console.athletes.families.messagesHint")}</p>
-              <Link className="text-sm font-medium text-link" to="/messages">
+              <Link className="text-sm font-medium text-link" to="/communication/messages">
                 {t("console.athletes.families.openMessages")}
               </Link>
             </DrawerSection>

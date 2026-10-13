@@ -99,10 +99,13 @@ const ROUTE_PROMPTS: readonly [prefix: readonly string[], keys: readonly P[]][] 
       "console.assistant.prompt.personalBests",
     ],
   ],
-  [["/messages"], ["console.assistant.prompt.unread", "console.assistant.prompt.saturdayReminder"]],
+  [
+    ["/communication/messages"],
+    ["console.assistant.prompt.unread", "console.assistant.prompt.saturdayReminder"],
+  ],
   [["/studio"], ["console.assistant.prompt.warmUp", "console.assistant.prompt.passingSession"]],
   [
-    ["/finance", "/orders"],
+    ["/finance", "/commerce/orders"],
     ["console.assistant.prompt.collections", "console.assistant.prompt.overdue30"],
   ],
 ];

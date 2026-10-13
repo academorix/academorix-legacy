@@ -10,7 +10,7 @@ const pages = [
   "/people/athletes",
   "/people/guardians",
   "/schedule/calendar",
-  "/finance",
+  "/finance/invoices",
   "/enrollment/leads",
   "/front-desk",
   "/settings/general",

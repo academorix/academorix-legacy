@@ -426,11 +426,11 @@ export function MembershipsView() {
               .split(SLOT_SPLIT)
               .map((part, i) =>
                 part === FINANCE_SLOT ? (
-                  <Link key={i} className="text-link" to="/finance">
+                  <Link key={i} className="text-link" to="/finance/invoices">
                     {t("console.finance.memberships.descriptionFinance")}
                   </Link>
                 ) : part === SETTINGS_SLOT ? (
-                  <Link key={i} className="text-link" to="/settings/memberships">
+                  <Link key={i} className="text-link" to="/finance/memberships/plans">
                     {t("console.finance.memberships.descriptionSettings")}
                   </Link>
                 ) : (
@@ -689,7 +689,7 @@ export function MembershipRoute() {
             </DrawerSection>
             <DrawerSection
               action={
-                <Link className="text-sm font-medium text-link" to="/finance">
+                <Link className="text-sm font-medium text-link" to="/finance/invoices">
                   {t("console.finance.memberships.drawer.allInvoices")}
                 </Link>
               }

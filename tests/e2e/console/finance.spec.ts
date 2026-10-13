@@ -8,7 +8,7 @@ test.describe("commerce (owner)", () => {
   });
 
   test("refund: issue one over the threshold, then approve a queued request", async ({ page }) => {
-    await openConsole(page, "/refunds");
+    await openConsole(page, "/commerce/refunds");
     const grid = page.getByRole("grid", { name: "Refunds" });
     await expect(grid.getByRole("row")).toHaveCount(3); // header + 2 waiting
 
@@ -49,7 +49,7 @@ test.describe("commerce (owner)", () => {
   });
 
   test("wallet: credit a family with a reason", async ({ page }) => {
-    await openConsole(page, "/wallets");
+    await openConsole(page, "/commerce/wallets");
     await page.getByRole("button", { name: "Adjust wallet" }).click();
     const flow = page.getByRole("dialog", { name: "Adjust wallet" });
     await choose(page, flow.getByRole("button", { name: /Payer\*/ }), /^Khalid Al Mansoori/);
@@ -81,7 +81,7 @@ test.describe("commerce (owner)", () => {
 
   test.describe("invoices", () => {
     test("issue a one-off invoice, record a bank transfer, void another", async ({ page }) => {
-      await openConsole(page, "/finance");
+      await openConsole(page, "/finance/invoices");
       const grid = page.getByRole("grid", { name: "Invoices" });
       await expect(grid.getByRole("row").nth(1)).toBeVisible();
 
@@ -128,7 +128,11 @@ test.describe("commerce (owner)", () => {
     });
 
     test("no placeholder text on the money screens", async ({ page }) => {
-      for (const path of ["/finance", "/orders?tab=payments", "/finance/memberships"]) {
+      for (const path of [
+        "/finance/invoices",
+        "/commerce/orders?tab=payments",
+        "/finance/memberships",
+      ]) {
         await openConsole(page, path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await expect(page.getByText(/Available in M\d/)).toHaveCount(0);

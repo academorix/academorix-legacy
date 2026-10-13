@@ -31,8 +31,8 @@ import {
 /*
  * /orders — every order across the academy (memberships, packs, camps, events, kit).
  * Bulk: mark fulfilled / complete / cancel (the server checks each transition and
- * reports per-order failures). `/orders/new` is the stepped create (RouteFocusSheet),
- * `/orders/:id` the detail drawer — both child routes rendered over this page.
+ * reports per-order failures). `/commerce/orders/new` is the stepped create (RouteFocusSheet),
+ * `/commerce/orders/:id` the detail drawer — both child routes rendered over this page.
  */
 
 function useOrderColumns() {
@@ -280,13 +280,13 @@ export function OrdersView() {
           />
           <MetricKpi
             detail={t("console.commerce.orders.kpi.refundsDetail")}
-            href="/refunds"
+            href="/commerce/refunds"
             label={t("console.commerce.orders.kpi.refunds")}
             value={stats.refunds}
           />
           <MetricKpi
             detail={t("console.commerce.orders.kpi.returnsDetail")}
-            href="/returns"
+            href="/commerce/returns"
             label={t("console.commerce.orders.kpi.returns")}
             value={stats.returns}
           />

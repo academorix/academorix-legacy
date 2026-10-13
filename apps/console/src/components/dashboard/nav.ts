@@ -582,7 +582,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "safety-settings",
         label: "Ratios & pickup", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/settings/safeguarding`,
+        href: `${D}/health/pickup`,
         pictogram: "attendance",
         module: "M11",
         status: "live",
@@ -632,9 +632,18 @@ export const NAV: readonly NavEntry[] = [
     pictogram: "payment",
     items: [
       {
+        id: "finance-overview",
+        label: "Finance overview", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/finance/overview`,
+        pictogram: "report",
+        module: "M11",
+        status: "live",
+        keywords: ["p&l", "profit", "loss", "ledger", "branch"],
+      },
+      {
         id: "invoices",
         label: "Invoices", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/finance`,
+        href: `${D}/finance/invoices`,
         pictogram: "invoice",
         module: "M6",
         status: "live",
@@ -643,7 +652,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "payments",
         label: "Payments", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/orders?tab=payments`,
+        href: `${D}/finance/payments`,
         pictogram: "payment",
         module: "M6",
         status: "live",
@@ -661,7 +670,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "plans",
         label: "Membership plans", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/settings/memberships`,
+        href: `${D}/finance/memberships/plans`,
         pictogram: "invoice",
         module: "M7",
         status: "live",
@@ -685,15 +694,6 @@ export const NAV: readonly NavEntry[] = [
         status: "live",
         keywords: ["pay rates", "bonuses", "payslip", "wps", "salary", "commission"],
       },
-      {
-        id: "finance-overview",
-        label: "Finance overview", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/finance/overview`,
-        pictogram: "report",
-        module: "M11",
-        status: "live",
-        keywords: ["p&l", "profit", "loss", "ledger", "branch"],
-      },
     ],
   },
   {
@@ -705,7 +705,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "orders",
         label: "Orders", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/orders`,
+        href: `${D}/commerce/orders`,
         pictogram: "invoice",
         module: "M6",
         status: "live",
@@ -714,7 +714,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "commerce-refunds",
         label: "Refunds", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/refunds`,
+        href: `${D}/commerce/refunds`,
         pictogram: "payment",
         module: "M6",
         status: "live",
@@ -723,7 +723,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "returns",
         label: "Returns", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/returns`,
+        href: `${D}/commerce/returns`,
         pictogram: "invoice",
         module: "M6",
         status: "live",
@@ -732,7 +732,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "disputes",
         label: "Disputes", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/disputes`,
+        href: `${D}/commerce/disputes`,
         pictogram: "payment",
         module: "M6",
         status: "live",
@@ -741,7 +741,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "cases",
         label: "Resolution cases", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/cases`,
+        href: `${D}/commerce/cases`,
         pictogram: "message",
         module: "M6",
         status: "live",
@@ -750,7 +750,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "wallets",
         label: "Wallets", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/wallets`,
+        href: `${D}/commerce/wallets`,
         pictogram: "payment",
         module: "M6",
         status: "live",
@@ -759,7 +759,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "discounts",
         label: "Discounts & promo codes", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/discounts`,
+        href: `${D}/commerce/discounts`,
         pictogram: "invoice",
         module: "M7",
         status: "live",
@@ -767,8 +767,8 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "payment-plans",
-        label: "Payment plans", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/payment-plans`,
+        label: "Instalment plans", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/commerce/payment-plans`,
         pictogram: "schedule",
         module: "M7",
         status: "live",
@@ -830,7 +830,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "announcements",
         label: "Announcements", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/announcements`,
+        href: `${D}/communication/announcements`,
         pictogram: "message",
         module: "M10",
         status: "live",
@@ -839,7 +839,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "messages",
         label: "Messages", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/messages`,
+        href: `${D}/communication/messages`,
         pictogram: "message",
         module: "M10",
         status: "live",
@@ -857,7 +857,7 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "delivery-log",
         label: "Delivery log", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/notifications/log`,
+        href: `${D}/communication/notifications/log`,
         pictogram: "message",
         module: "M10",
         status: "live",

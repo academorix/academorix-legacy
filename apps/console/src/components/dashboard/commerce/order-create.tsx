@@ -636,7 +636,7 @@ export function OrderCreateRoute() {
               : undefined,
           },
         );
-        return { to: `/orders/${o.id}` };
+        return { to: `/commerce/orders/${o.id}` };
       }}
     />
   );

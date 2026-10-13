@@ -224,7 +224,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
       open(
         "message",
         tr("console.palette.athlete.message"),
-        `/messages?compose=1&to=${encodeURIComponent(
+        `/communication/messages?compose=1&to=${encodeURIComponent(
           fullName(
             (athlete.guardians.find((g) => g.isPrimary) ?? athlete.guardians[0])?.user ?? {
               firstName: "",
@@ -920,7 +920,7 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
         action={
           <Link
             className="text-sm font-medium text-link underline-offset-4 hover:underline"
-            to="/finance"
+            to="/finance/invoices"
           >
             {t("console.athletes.families.allInvoices")}
           </Link>

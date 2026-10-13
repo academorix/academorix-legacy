@@ -181,7 +181,7 @@ export function InvoiceCreateRoute() {
         notify.success(t("console.commerce.invoices.toast.issued", { number: row.number }), {
           description: `${row.athleteName} · ${money(row.total)}`,
         });
-        return { to: "/finance" };
+        return { to: "/finance/invoices" };
       }}
     />
   );

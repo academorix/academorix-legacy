@@ -56,7 +56,7 @@ export function NotificationSettingsPage() {
       description={
         <>
           {t("console.ops.notifications.settings.description")}{" "}
-          <Link className="text-link" to="/notifications/log">
+          <Link className="text-link" to="/communication/notifications/log">
             {t("console.ops.notifications.deliveryLog")}
           </Link>
         </>

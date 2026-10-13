@@ -102,7 +102,7 @@ function GuardianFinance({ guardian: g }: { guardian: GuardianView }) {
         action={
           <Link
             className="text-sm font-medium text-link underline-offset-4 hover:underline"
-            to={`/finance?payer=${encodeURIComponent(g.userId)}`}
+            to={`/finance/invoices?payer=${encodeURIComponent(g.userId)}`}
           >
             {t("console.athletes.families.allInvoices")}
           </Link>

@@ -140,7 +140,11 @@ function Inbox({ onClose }: { onClose: () => void }) {
       bodyClassName="px-0 py-0"
       footerStart={
         <div className="flex items-center gap-4">
-          <Link className="text-sm font-medium text-link" to="/notifications/log" onClick={onClose}>
+          <Link
+            className="text-sm font-medium text-link"
+            to="/communication/notifications/log"
+            onClick={onClose}
+          >
             {t("console.ops.notifications.deliveryLog")}
           </Link>
           <Link

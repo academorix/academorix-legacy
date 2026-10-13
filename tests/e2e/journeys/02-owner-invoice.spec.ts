@@ -35,7 +35,7 @@ test("issue an invoice → record a cash payment → it shows in Finance and on 
     const collectedBefore = flat(await collected.innerText());
 
     await test.step("issue: New invoice → review → issued", async () => {
-      await openConsole(page, "/finance");
+      await openConsole(page, "/finance/invoices");
       await page.getByRole("button", { name: "New invoice" }).click();
       const flow = page.getByRole("dialog", { name: "New invoice" });
       await pick(
@@ -58,7 +58,7 @@ test("issue an invoice → record a cash payment → it shows in Finance and on 
     expect(asString(dig(issued, "status"))).not.toBe("paid");
 
     await test.step("record a cash payment", async () => {
-      await openConsole(page, "/finance");
+      await openConsole(page, "/finance/invoices");
       const row = page
         .getByRole("grid", { name: "Invoices" })
         .getByRole("row")
@@ -74,7 +74,7 @@ test("issue an invoice → record a cash payment → it shows in Finance and on 
     });
 
     await test.step("Finance shows it paid", async () => {
-      await openConsole(page, "/finance");
+      await openConsole(page, "/finance/invoices");
       const row = page
         .getByRole("grid", { name: "Invoices" })
         .getByRole("row")

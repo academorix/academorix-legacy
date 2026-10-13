@@ -64,7 +64,7 @@ test.describe("messaging (owner → parent)", () => {
     const subject = `E2E kit reminder ${randomUUID().slice(0, 8)}`;
     const body = "Please bring a water bottle on Saturday.";
 
-    await openConsole(page, "/messages");
+    await openConsole(page, "/communication/messages");
     await expect(page.getByRole("heading", { name: "Messages", level: 1 })).toBeVisible();
     await page.getByRole("button", { name: "New message" }).click();
     const compose = page.getByRole("dialog", { name: "New message" });

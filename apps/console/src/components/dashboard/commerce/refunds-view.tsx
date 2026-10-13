@@ -35,7 +35,7 @@ import { IssueRefundFlow } from "./refund-flow";
  * /refunds — the approval queue first (pending, oldest first), then every refund.
  * Four-eyes: the server refuses a requester approving their own refund and every
  * decline needs a note; each row carries the server's `can.decide` + `blocker`, shown
- * as a tooltip. `/refunds/new` is the issue-refund drawer (order picker → review).
+ * as a tooltip. `/commerce/refunds/new` is the issue-refund drawer (order picker → review).
  */
 
 const STATUSES: readonly RefundStatus[] = ["pending_approval", "processed", "rejected"];
@@ -288,7 +288,7 @@ export function RefundsView() {
       id: "order",
       label: t("console.commerce.refunds.openOrder"),
       onAction: (r) => {
-        if (r.orderId) void navigate(`/orders/${r.orderId}`);
+        if (r.orderId) void navigate(`/commerce/orders/${r.orderId}`);
       },
     },
   ];

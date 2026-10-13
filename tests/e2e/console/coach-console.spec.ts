@@ -14,14 +14,14 @@ const ALLOWED: readonly [string, RegExp][] = [
   ["/people/athletes", /Athletes/],
   ["/development/performance", /Performance/],
   ["/studio", /Studio|Boards/],
-  ["/messages", /Messages/],
+  ["/communication/messages", /Messages/],
   ["/me", /My profile/],
 ];
 
 const GATED = [
-  "/finance",
+  "/finance/invoices",
   "/finance/payroll",
-  "/orders",
+  "/commerce/orders",
   "/settings/billing",
   "/settings/general",
   "/health/safeguarding",

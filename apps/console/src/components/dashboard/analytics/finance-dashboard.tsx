@@ -71,7 +71,7 @@ export function FinanceDashboard() {
             comparison={t("console.analytics.vsLastMonthToDate")}
             currency={s.currency}
             goodWhen="neither"
-            href="/finance"
+            href="/finance/invoices"
             kind="money"
             label={t("console.analytics.finance.invoiced")}
             previous={s.invoiced.previous}
@@ -89,7 +89,7 @@ export function FinanceDashboard() {
           />
           <MetricKpi
             comparison={t("console.analytics.vsPrev30d")}
-            href="/finance"
+            href="/finance/invoices"
             kind="percent"
             label={t("console.analytics.finance.onTime")}
             previous={s.onTimeRate.previous}
@@ -99,7 +99,7 @@ export function FinanceDashboard() {
             comparison={t("console.analytics.vsPrev30d")}
             detail={f.value(s.refunds.amountMinor.value, "money", s.currency)}
             goodWhen="down"
-            href="/refunds"
+            href="/commerce/refunds"
             label={t("console.analytics.finance.refunds")}
             previous={s.refunds.count.previous}
             value={s.refunds.count.value}

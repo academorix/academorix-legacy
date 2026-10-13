@@ -269,7 +269,7 @@ export function IssueRefundFlow({
               ? t("console.commerce.refunds.flow.toast.creditNote", { number: r.creditNote.number })
               : undefined,
           });
-        return mode?.kind === "stacked" ? undefined : { to: "/refunds" };
+        return mode?.kind === "stacked" ? undefined : { to: "/commerce/refunds" };
       }}
     />
   );

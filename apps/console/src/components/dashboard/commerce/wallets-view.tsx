@@ -603,7 +603,7 @@ export function WalletAdjustRoute() {
             description: `${row.payer.name}: ${amount > 0 ? "+" : ""}${money(row.amount)}`,
           },
         );
-        return { to: "/wallets?tab=activity" };
+        return { to: "/commerce/wallets?tab=activity" };
       }}
     />
   );

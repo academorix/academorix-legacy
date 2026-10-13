@@ -180,7 +180,7 @@ export function BookingsView() {
       label: t("console.commerce.refunds.openOrder"),
       onAction: (b) =>
         void (b.orderId
-          ? navigate(`/orders/${b.orderId}`)
+          ? navigate(`/commerce/orders/${b.orderId}`)
           : notify.info(t("console.facilities.bookings.noOrder"))),
     },
   ];

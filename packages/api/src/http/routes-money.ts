@@ -328,17 +328,19 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "POST /commerce/admin/orders/transition",
     impl: (c) => (i) => wire(c.enc.commerce.transitionOrders(w(i))),
   },
+  // Desk payments go through the caller's open till (X.71): refused without one; the till keeps
+  // the receipt. The order is read back so "Take payment" keeps its OrderView contract.
   recordDeskPayment: {
-    service: "commerce",
-    endpoint: "POST /commerce/admin/orders/:id/desk-payment",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.commerce.recordDeskPayment(i.orderId, {
-          idempotencyKey: i.idempotencyKey,
-          method: i.method,
-          reference: i.reference,
-        }),
-      ),
+    service: "frontdesk",
+    endpoint: "POST /front-desk/till/orders/:orderId/payment",
+    impl: (c) => async (i) => {
+      await c.enc.frontdesk.takeTillPayment(i.orderId, {
+        idempotencyKey: i.idempotencyKey,
+        method: i.method,
+        reference: i.reference,
+      });
+      return wire(c.enc.commerce.adminOrder(i.orderId));
+    },
   },
 
   // --- console: refunds & returns -----------------------------------------------------------------

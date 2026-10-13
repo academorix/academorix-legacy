@@ -13,6 +13,9 @@ import type {
   Money,
   PickupRelationship,
   SessionPhase,
+  TillMovementKind,
+  TillPaymentMethod,
+  TillStatus,
   VisitorDraft,
   VisitorEntry,
   VisitorFlag,
@@ -197,6 +200,83 @@ export interface DecideApprovalResult {
   failed: readonly { id: string; message: string }[];
 }
 
+// --- till (X.71) ------------------------------------------------------------------------------
+
+export interface TillTotals {
+  float: Money;
+  cashIn: Money;
+  cashOut: Money;
+  cashTaken: Money;
+  cardTaken: Money;
+  payments: number;
+  /** float + cash in − cash out + cash payments (card never touches the drawer). */
+  expectedCash: Money;
+}
+
+export interface TillMovement {
+  id: string;
+  sessionId: string;
+  kind: TillMovementKind;
+  method: TillPaymentMethod | null;
+  amount: Money;
+  note: string | null;
+  orderId: string | null;
+  orderNumber: string | null;
+  invoiceNumber: string | null;
+  payerName: string | null;
+  reference: string | null;
+  /** R-000042 on a payment; null on cash in / out. */
+  receiptNumber: string | null;
+  at: Iso;
+  byName: string;
+}
+
+export interface TillSession {
+  id: string;
+  cashierUserId: Id<"user">;
+  cashierName: string;
+  status: TillStatus;
+  currency: string;
+  openedAt: Iso;
+  closedAt: Iso | null;
+  totals: TillTotals;
+  counted: Money | null;
+  /** counted − expected; negative = short. */
+  variance: Money | null;
+  varianceReason: string | null;
+  reviewedByName: string | null;
+  reviewedAt: Iso | null;
+  reviewNote: string | null;
+  movements: readonly TillMovement[];
+  mine: boolean;
+  can: { review: boolean };
+}
+
+export interface TillState {
+  /** The caller's open till, or their last one while it waits for a variance review. */
+  session: TillSession | null;
+  reviewThreshold: Money;
+  /** Other cashiers' tills waiting for the caller's review (finance). */
+  awaitingReview: number;
+  can: { run: boolean; review: boolean };
+}
+
+/** End of day / Z-report: the day's tills, totals, and every till still open or in review. */
+export interface TillDay {
+  date: IsoDate;
+  sessions: readonly TillSession[];
+  totals: TillTotals;
+  counted: Money;
+  variance: Money;
+  openTills: number;
+  awaitingReview: number;
+}
+
+export interface TillReceipt extends TillMovement {
+  receiptNumber: string;
+  academyName: string;
+}
+
 export interface FrontDeskApi {
   // reception
   receptionBoard(query?: { date?: IsoDate }): Promise<ReceptionBoard>;
@@ -217,6 +297,24 @@ export interface FrontDeskApi {
   dayPasses(query?: { date?: IsoDate }): Promise<readonly DayPassView[]>;
   sellDayPass(input: SellDayPassInput): Promise<DayPassSale>;
   redeemDayPass(input: Idempotent & { passId: string }): Promise<DayPassView>;
+
+  // till (cashier sessions, X.71)
+  tillState(): Promise<TillState>;
+  openTill(input: Idempotent & { floatMinor: number }): Promise<TillSession>;
+  recordTillMovement(
+    input: Idempotent & { kind: "cash_in" | "cash_out"; amountMinor: number; note: string },
+  ): Promise<TillSession>;
+  /** Settles an order's amount due on the caller's open till; returns the receipt. */
+  takeTillPayment(
+    input: Idempotent & { orderId: string; method: TillPaymentMethod; reference: string },
+  ): Promise<TillMovement>;
+  closeTill(
+    input: Idempotent & { countedMinor: number; reason?: string | null },
+  ): Promise<TillSession>;
+  /** Four-eyes sign-off of a variance over the threshold (finance, never the cashier). */
+  reviewTill(input: Idempotent & { sessionId: string; note: string }): Promise<TillSession>;
+  tillDay(query?: { date?: IsoDate }): Promise<TillDay>;
+  tillReceipt(query: { movementId: string }): Promise<TillReceipt>;
 
   // approvals
   approvals(query?: { kind?: ApprovalKind }): Promise<ApprovalInbox>;

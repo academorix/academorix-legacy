@@ -419,4 +419,64 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.frontdesk.redeemDayPass(i.passId, { idempotencyKey: i.idempotencyKey })),
   },
+  tillState: {
+    service: "frontdesk",
+    endpoint: "GET /front-desk/till",
+    impl: (c) => () => wire(c.enc.frontdesk.tillState()),
+  },
+  openTill: {
+    service: "frontdesk",
+    endpoint: "POST /front-desk/till/open",
+    impl: (c) => (i) => wire(c.enc.frontdesk.openTill({ ...i })),
+  },
+  recordTillMovement: {
+    service: "frontdesk",
+    endpoint: "POST /front-desk/till/movements",
+    impl: (c) => (i) => wire(c.enc.frontdesk.recordTillMovement({ ...i })),
+  },
+  takeTillPayment: {
+    service: "frontdesk",
+    endpoint: "POST /front-desk/till/orders/:orderId/payment",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.frontdesk.takeTillPayment(i.orderId, {
+          idempotencyKey: i.idempotencyKey,
+          method: i.method,
+          reference: i.reference,
+        }),
+      ),
+  },
+  closeTill: {
+    service: "frontdesk",
+    endpoint: "POST /front-desk/till/close",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.frontdesk.closeTill({
+          idempotencyKey: i.idempotencyKey,
+          countedMinor: i.countedMinor,
+          reason: i.reason ?? null,
+        }),
+      ),
+  },
+  reviewTill: {
+    service: "frontdesk",
+    endpoint: "PUT /front-desk/till/:sessionId/review",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.frontdesk.reviewTill(i.sessionId, {
+          idempotencyKey: i.idempotencyKey,
+          note: i.note,
+        }),
+      ),
+  },
+  tillDay: {
+    service: "frontdesk",
+    endpoint: "GET /front-desk/till/day",
+    impl: (c) => (q) => wire(c.enc.frontdesk.tillDay({ ...q })),
+  },
+  tillReceipt: {
+    service: "frontdesk",
+    endpoint: "GET /front-desk/till/receipts/:movementId",
+    impl: (c) => (q) => wire(c.enc.frontdesk.tillReceipt(q.movementId)),
+  },
 };

@@ -596,7 +596,8 @@ export interface CommerceApi {
   /**
    * Reception settles an invoiced order in person: the whole amount due, by cash or card
    * terminal, with the terminal / receipt reference. Posts cash-drawer or terminal-clearing
-   * against the payer's receivable; audited. Needs `payments.record_desk`.
+   * against the payer's receivable; audited. Needs `payments.record_desk` and the caller's open
+   * till (front desk X.71) — refused without one; the till issues the receipt.
    */
   recordDeskPayment(
     input: Idempotent & { orderId: OrderId; method: DeskPaymentMethod; reference: string },

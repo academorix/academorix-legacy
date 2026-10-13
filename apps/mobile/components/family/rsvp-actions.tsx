@@ -2,14 +2,13 @@ import type { Id, Rsvp, RsvpStatus, ScheduledEvent } from "@academorix/domain";
 import { canTransitionRsvp } from "@academorix/domain";
 import { Button } from "heroui-native";
 import { Check } from "lucide-react-native";
-import { useState } from "react";
 import { Alert, Platform, View } from "react-native";
+import { router } from "expo-router";
 
 import { Pill } from "@/components/ui/pill";
 import { Icon } from "@/components/ui/icon";
 import { useI18n } from "@/lib/i18n";
 
-import { ReasonSheet } from "./reason-sheet";
 import { useRsvpAction } from "./use-rsvp-action";
 
 type RsvpRow = Pick<Rsvp, "athleteId" | "status"> & {
@@ -43,7 +42,6 @@ export function RsvpActions({
 }) {
   const { t } = useI18n();
   const { respond, isPending, pendingVars, waitingFor } = useRsvpAction();
-  const [reasonOpen, setReasonOpen] = useState(false);
   const busy = isPending && pendingVars?.athleteId === rsvp.athleteId;
   const waiting = waitingFor(eventId, rsvp.athleteId);
   const name = rsvp.athlete.firstName;
@@ -83,7 +81,12 @@ export function RsvpActions({
         ],
         "plain-text",
       );
-    } else setReasonOpen(true);
+    } else {
+      router.push({
+        pathname: "/rsvp-reason",
+        params: { eventId, athleteId: rsvp.athleteId, self: self ? "1" : "0" },
+      });
+    }
   };
 
   const from = rsvp.status;
@@ -136,16 +139,6 @@ export function RsvpActions({
           ) : null}
         </>
       )}
-      {Platform.OS !== "ios" ? (
-        <ReasonSheet
-          isOpen={reasonOpen}
-          onOpenChange={setReasonOpen}
-          title={cantTitle}
-          description={t("mobile.family.rsvp.letCoachesKnow")}
-          confirmLabel={t("mobile.family.rsvp.cancelRsvp")}
-          onSubmit={(r) => send("cancelled", r)}
-        />
-      ) : null}
     </View>
   );
 }

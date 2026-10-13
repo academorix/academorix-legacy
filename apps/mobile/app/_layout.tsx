@@ -184,6 +184,26 @@ function RootStack() {
             }}
           />
           <Stack.Screen
+            name="player-card/award-special"
+            options={{
+              title: t("mobile.ui.award.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.55, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="rsvp-reason"
+            options={{
+              title: t("mobile.family.rsvp.cancelRsvp"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.55, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
             name="documents/new"
             options={{
               title: t("mobile.header.addDocument"),

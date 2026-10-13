@@ -38,6 +38,18 @@ export async function staffLoginUserIds(em: EntityManager): Promise<Set<string>>
   );
 }
 
+/** Staff logins counted against the plan, for tenancy's plan usage (internal; tenant from AuthData). */
+export const staffLoginUsage = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/iam/staff-login-usage" },
+  async (): Promise<{ staffLogins: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => ({
+        staffLogins: (await staffLoginUserIds(em)).size,
+      }));
+    }),
+);
+
 /**
  * Refuse (upgrade prompt) when giving `role` to `userId` would add a staff login past the
  * academy's plan. A user who already signs in to the console never counts twice.

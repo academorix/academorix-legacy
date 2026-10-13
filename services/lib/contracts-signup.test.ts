@@ -1,13 +1,16 @@
 import type {
+  AcademyBillingView,
   AcademyPlanView,
   CreatedAcademy,
   RegisterAccountResult,
   SignupOutboxEntry,
+  SubscribeAcademyPlanResult,
   WorkspaceSlugAvailability,
 } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
 import type { RegisterAccountResponse, SignupOutboxResponse } from "../identity/signup";
+import type { AcademyBillingWire, SubscribeResponse } from "../tenancy/billing";
 import type { AcademyPlanWire } from "../tenancy/plans";
 import type { CreatedAcademyWire, SlugAvailabilityWire } from "../tenancy/signup";
 
@@ -37,6 +40,8 @@ describe("sign-up wire types cover the client contract", () => {
       fits<Fits<WorkspaceSlugAvailability, SlugAvailabilityWire>>(true),
       fits<Fits<CreatedAcademy, CreatedAcademyWire>>(true),
       fits<Fits<AcademyPlanView, AcademyPlanWire>>(true),
-    ]).toHaveLength(5);
+      fits<Fits<AcademyBillingView, AcademyBillingWire>>(true),
+      fits<Fits<SubscribeAcademyPlanResult, SubscribeResponse>>(true),
+    ]).toHaveLength(7);
   });
 });

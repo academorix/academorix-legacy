@@ -10,6 +10,7 @@ import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import {
   applyAction,
+  arrivalStepsOf,
   applyDraft,
   assertSafeAnswers,
   asAnswers,
@@ -33,7 +34,7 @@ import { sampleState, type SampleStateWire } from "./sample";
  *   PUT  /onboarding/runs/:runId/steps/:stepId/complete record the step's answers, advance
  *   PUT  /onboarding/runs/:runId/steps/:stepId/skip     mark skipped, advance
  *   PUT  /onboarding/runs/:runId/finish-later           keep in progress, stop auto-opening
- *   GET  /onboarding/summary                            both journeys + sample state, for gates
+ *   GET  /onboarding/summary                            the journeys + sample state, for gates
  *
  * A step's settings are written by their owners (tenancy, notifications, iam …) through the
  * owners' APIs before `complete` is called, each with the key `stepWriteKey(run, step, record)`,
@@ -200,7 +201,36 @@ export interface OnboardingSummaryWire {
   personal: JourneySummaryWire;
   /** Null unless the caller may set the academy up (`settings.tenant.edit`). */
   academy: JourneySummaryWire | null;
+  /**
+   * Spec 057 §6.3, the app's per-persona first run. `steps` are the ones the caller's roles call
+   * for; `done` / `total` count those only. Auto-opens for a member who has never seen it.
+   */
+  arrival: ArrivalSummaryWire;
   sample: SampleStateWire;
+}
+
+export interface ArrivalSummaryWire extends JourneySummaryWire {
+  steps: string[];
+}
+
+export async function arrivalSummary(
+  a: AuthData & { tenantID: string },
+): Promise<ArrivalSummaryWire> {
+  const steps = arrivalStepsOf(a);
+  const row = await withTenant(await getOrm(), a, (em) => findRun(em, a, "arrival"));
+  const s = row ? toState(row) : null;
+  const finished = s ? [...s.completed, ...s.skipped] : [];
+  return {
+    journey: "arrival",
+    runId: row?.id ?? null,
+    status: s?.status ?? "not_started",
+    nextStep: s ? s.currentStep : (steps[0] ?? null),
+    autoOpen: !s || shouldAutoOpen(s),
+    done: steps.filter((x) => finished.includes(x)).length,
+    total: steps.length,
+    securityReminder: false,
+    steps,
+  };
 }
 
 export async function journeySummary(
@@ -238,12 +268,13 @@ export async function journeySummary(
 export async function summaryFor(
   a: AuthData & { tenantID: string },
 ): Promise<OnboardingSummaryWire> {
-  const [personal, academy, sample] = await Promise.all([
+  const [personal, academy, arrival, sample] = await Promise.all([
     journeySummary(a, "personal"),
     can(a, "settings.tenant.edit", null) ? journeySummary(a, "academy") : Promise.resolve(null),
+    arrivalSummary(a),
     sampleState(a),
   ]);
-  return { personal, academy, sample };
+  return { personal, academy, arrival, sample };
 }
 
 export const onboardingSummary = api(

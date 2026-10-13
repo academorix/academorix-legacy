@@ -18,6 +18,9 @@ deliberately absent: tenancy, IAM and audit are ours.
 | `resendVerification` | POST   | `/signup/resend`                    | none     | a new verification link; same answer for every address; shares the sign-up limits                                                                                                                                                    |
 | `signupOutbox`       | GET    | `/dev/signup-outbox`                | none     | **local / test only** (`devSignInAllowed`): the last link emailed to an address (no Resend locally); `not_found` elsewhere                                                                                                           |
 | `accountStatus`      | POST   | `/internal/identity/account-status` | internal | the caller's verified flag + person (created on first use) for tenancy's `createAcademy`                                                                                                                                             |
+| `mySecurity`         | GET    | `/identity/me/security`             | yes      | spec 044 (L.37): the caller's passkeys, two-step (TOTP), backup codes left, and the active academy's requirement (`none` / `recommended` / `required` + `graceEndsAt`, `enrolmentDue`) from settings `security.factor.requireFor` / `.graceDays`; stamps `memberships.factor_grace_started_at` the first time the policy covers the member, clears it when it stops |
+| `nativePasskeyOptions` | POST | `/identity/me/passkeys/native/options` | yes (bearer session token) | the app's passkey creation options (Better Auth `generatePasskeyRegistrationOptions` run server-side); the challenge cookie comes back as an opaque `challenge` (docs/adr/0005) |
+| `nativePasskeyVerify` | POST  | `/identity/me/passkeys/native/verify` | yes (bearer session token) | stores the platform-created passkey; the WebAuthn origin must be one of `envConfig().passkeyNativeOrigins` (iOS `https://<rp id>`, Android `android:apk-key-hash:…` once `ANDROID_SIGNING_CERT_SHA256` is set), else `failed_precondition`; `Idempotency-Key` |
 | `passwordPolicy`     | POST   | `/identity/password/policy`        | none     | spec 044: the effective password rule (`minLength`, `maxLength`, `breachCheck`) — the platform's, or a reset token's account's strictest academy rule; sensitive                                                                                                  |
 | `breachRecheck`      | POST   | `/internal/identity/breach-recheck` | internal | hourly cron `identity-breach-recheck` (`jobs.ts`): re-asks the range API for passwords accepted while it was down; emails `password_breached`                                                                                                 |
 | `devSignIn`          | POST   | `/dev/sign-in`                      | none     | **local only** (`devSignInAllowed`: local cloud + development / test): a session for a seeded email, for `smoke:http`; `not_found` elsewhere                                                                                         |
@@ -49,6 +52,19 @@ password never consumes a reset token); sign-up checks it before the existing-ac
 enumeration). Academies may only make it stricter — `security.*` keys in `settings.ts`
 (settings framework 049); a member of several academies gets the strictest minimum and the
 shortest session lifetime (`security-settings.ts`; the authHandler expires an older session).
+
+**Second-factor policy, enforced** (BL 3.1 — `factor-enforcement.ts`): an owner or admin picks
+roles and a grace period on Settings → Security (`security.factor.requireFor`, `.graceDays`;
+settings writes are audited). During the grace period the apps show a banner (`mySecurity`).
+After it, a covered member without a passkey or two-step keeps the session but the authHandler
+empties their academy grants (`AuthData.factorEnrolmentDue`) until they enrol — identity's own
+account and enrolment endpoints, sign-out and switch-tenant keep working, and the console sends
+every page to Sign-in & security. API keys and Impersonation Sessions are not gated.
+
+**Rate limits** (L.6): every public endpoint uses `lib/rate-limit.ts` (hashed keys, fixed windows,
+429 + `Retry-After` via the `retryAfterHeader` middleware). `/auth/*` adds per-address limits on
+the email routes (`AUTH_EMAIL_LIMITS` in `auth-rate-limit.ts`) to Better Auth's per-network one,
+whose `X-Retry-After` is mirrored as `Retry-After`.
 
 **switch-tenant and the mobile app:** the JWT carries `sid` (the session it was minted from), so
 `POST /identity/switch-tenant` works with the app's JWT; it only moves a live session of the

@@ -54,6 +54,10 @@ const StaffFileEntry = named(
   () => import("@/components/dashboard/staff/staff-file-forms"),
   "StaffFileEntryRoute",
 );
+const StaffEdit = named(
+  () => import("@/components/dashboard/staff/staff-edit-flow"),
+  "StaffEditRoute",
+);
 const StaffCredential = named(
   () => import("@/components/dashboard/safety/credentials-view"),
   "StaffCredentialRoute",
@@ -62,6 +66,10 @@ const Teams = named(() => import("@/components/dashboard/teams-view"), "TeamsVie
 const TeamCreate = named(
   () => import("@/components/dashboard/teams/team-create-flow"),
   "TeamCreateRoute",
+);
+const TeamEdit = named(
+  () => import("@/components/dashboard/teams/team-create-flow"),
+  "TeamEditRoute",
 );
 // Console pages that left "planned" (regions, rosters, trials, private sessions, registers,
 // memberships) — one chunk per page.
@@ -222,6 +230,7 @@ const ResetPassword = named(() => import("@/routes/reset-password"), "default");
 const authStatus = () => import("@/routes/auth-status");
 const SessionExpired = named(authStatus, "SessionExpiredPage");
 const SignedOut = named(authStatus, "SignedOutPage");
+const InviteAccept = named(authStatus, "InviteAcceptPage");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
@@ -455,6 +464,8 @@ export const routes: RouteObject[] = [
         element: fullPage("mobile.safety.stage.ended", <SessionExpired />),
       },
       { path: "signed-out", element: fullPage("mobile.me.signedOut", <SignedOut />) },
+      // A staff invite link (public landing; accepting needs the session).
+      { path: "invite/accept", element: fullPage("auth.invite.docTitle", <InviteAccept />) },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
       {
         element: <OnboardingGate />,
@@ -592,6 +603,7 @@ export const routes: RouteObject[] = [
                 path: ":id",
                 element: <StaffProfile />,
                 children: [
+                  { path: "edit", element: <StaffEdit /> },
                   { path: "certifications/new", element: <StaffCredential /> },
                   { path: ":section/:entryId", element: <StaffFileEntry /> },
                 ],
@@ -659,6 +671,7 @@ export const routes: RouteObject[] = [
                 path: ":id",
                 element: <StaffProfile coaches />,
                 children: [
+                  { path: "edit", element: <StaffEdit coaches /> },
                   { path: "certifications/new", element: <StaffCredential /> },
                   { path: ":section/:entryId", element: <StaffFileEntry /> },
                 ],
@@ -674,7 +687,10 @@ export const routes: RouteObject[] = [
           {
             path: "teams",
             element: page("scope.team.other", <Teams />),
-            children: [{ path: "new", element: <TeamCreate /> }],
+            children: [
+              { path: "new", element: <TeamCreate /> },
+              { path: ":teamId/edit", element: <TeamEdit /> },
+            ],
           },
           {
             path: "teams/rosters",

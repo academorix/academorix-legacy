@@ -1,7 +1,9 @@
 import { useTrack } from "@academorix/analytics/native";
-import { isApiError, type Answers } from "@academorix/api";
+import type { Answers } from "@academorix/api";
 import {
   useJourney,
+  useMySecurity,
+  useOnboardingSummary,
   useUpdateNotificationPreferences,
   type UseJourney,
 } from "@academorix/api/react";
@@ -14,37 +16,43 @@ import {
   onboardingNotificationDefaults,
   stepWriteKey,
   type ColourPresetId,
+  type ArrivalStepId,
   type NotificationCategory,
   type PersonalStepId,
   type StepId,
 } from "@academorix/domain";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
-import { Button, ListGroup, Switch, useToast } from "heroui-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { Button, ListGroup, Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";
-import { Check, Fingerprint, KeyRound, Lock, ShieldCheck } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from "react-native";
-import Animated, {
-  FadeIn,
-  FadeOut,
-  SlideInRight,
-  SlideInLeft,
-  useReducedMotion,
-} from "react-native-reanimated";
+import { Fingerprint, KeyRound, Lock } from "lucide-react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, findNodeHandle, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { storedAppearance, type Appearance } from "@/lib/appearance";
 import { useAppTheme } from "@/lib/theme-runtime";
 import { PushPrimer } from "@/components/notifications/push-primer";
 import { Illustration } from "@/components/brand/illustration";
+import { ArrivalStep } from "@/components/onboarding/arrival-steps";
+import {
+  bool,
+  leave,
+  OptionRow,
+  Progress,
+  StepShell,
+  str,
+  Transition,
+  type Nav,
+  type StepCtx,
+} from "@/components/onboarding/journey-frame";
+import { PermissionPrimer } from "@/components/onboarding/permission-primer";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Title } from "@/components/ui/typography";
-import { biometricName, setBiometricPref, useBiometrics } from "@/lib/biometrics";
+import { useBiometrics } from "@/lib/biometrics";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
-import { biometricGate } from "@/lib/identity";
 import { deviceJourneyCache, journeyScope } from "@/lib/onboarding";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useSession } from "@/lib/session";
@@ -57,6 +65,9 @@ import { useSession } from "@/lib/session";
  * Every answer is cached on the device at once and synced to the server (useJourney); Skip and
  * Finish later are on every step; the step title takes accessibility focus on each transition;
  * transitions are 240 ms and off under reduced motion.
+ *
+ * `?journey=arrival` runs the arrival journey (spec 057 §6.3) in the same frame: the steps the
+ * server's summary lists for this member, from `components/onboarding/arrival-steps.tsx`.
  */
 
 type Persona = "coach" | "family" | "athlete" | "staff";
@@ -68,53 +79,59 @@ const STEPS: readonly PersonalStepId[] = [
   "security",
 ];
 
-// INTEGRATION(044): factor status / requirement and the enrolment screens (passkey, TOTP with
-// backup codes). Until 044 lands the cards say "coming soon" and "later" records the reminder.
-const SECURITY_ENROLMENT_READY = false;
+// Spec 044's enrolment screens; the step reads the factor status from `useMySecurity()`.
 const SECURITY_ROUTES = {
   passkey: "/security/passkeys",
   twoFactor: "/security/two-factor",
 } as const;
-const securityStatus = {
-  requirement: "recommended" as "recommended" | "required",
-  graceEndsAt: null as string | null,
-};
 
 // Mode and colour preset go through 043's theme runtime (`useAppTheme().setAppearance`: device
-// store + `PATCH /identity/me/appearance`). INTEGRATION(049): user-scope settings keys
-// (`appearance.locale`, `appearance.digits`, `appearance.mode`, `appearance.preset`).
-
-const str = (a: Answers | null, k: string): string | null =>
-  a && typeof a[k] === "string" ? (a[k] as string) : null;
-const bool = (a: Answers | null, k: string): boolean | null =>
-  a && typeof a[k] === "boolean" ? (a[k] as boolean) : null;
+// store + `PATCH /identity/me/appearance`). Language and digits are set on the device here and
+// saved to the member's settings (`appearance.locale` / `.digits`) by `PreferencesSync`.
 
 export default function OnboardingScreen() {
+  const { journey: param } = useLocalSearchParams<{ journey?: string }>();
+  const journey: "personal" | "arrival" = param === "arrival" ? "arrival" : "personal";
   const { me, persona } = useSession();
   const track = useTrack();
   const scope = journeyScope(me?.activeTenantId, me?.user.id);
-  const j = useJourney("personal", { surface: "mobile", cache: deviceJourneyCache, scope });
+  const j = useJourney(journey, { surface: "mobile", cache: deviceJourneyCache, scope });
+  const summary = useOnboardingSummary(journey === "arrival");
   const [view, setView] = useState<{ step: StepId | "celebrate"; dir: 1 | -1 } | null>(null);
   const who = (persona ?? "staff") as Persona;
+  // Arrival: only the steps the server says apply to this member (the rest are pre-skipped).
+  const arrivalSteps = summary.data?.arrival?.steps;
+  const steps = useMemo<readonly StepId[]>(
+    () => (journey === "personal" ? STEPS : (arrivalSteps ?? ["profile"])),
+    [journey, arrivalSteps],
+  );
+  const waiting = !j.run || (journey === "arrival" && summary.isLoading);
 
   useEffect(() => {
-    if (view || !j.run) return;
+    if (view || waiting || !j.run) return;
+    const done = new Set<StepId>([...j.run.completed, ...j.run.skipped]);
+    const at = j.run.currentStep;
     setView({
-      step: j.run.status === "complete" ? "celebrate" : (j.run.currentStep ?? STEPS[0]!),
+      step:
+        j.run.status === "complete"
+          ? "celebrate"
+          : at && steps.includes(at)
+            ? at
+            : (steps.find((s) => !done.has(s)) ?? steps[0]!),
       dir: 1,
     });
-  }, [j.run, view]);
+  }, [j.run, view, waiting, steps]);
 
   useEffect(() => {
     if (!view || view.step === "celebrate") return;
     track("onboarding_step", {
-      journey: "personal",
+      journey,
       step_id: view.step,
       outcome: "shown",
       surface: "mobile",
       persona: who,
     });
-  }, [view, track, who]);
+  }, [view, track, who, journey]);
 
   if (!view || !j.run) {
     return (
@@ -124,18 +141,17 @@ export default function OnboardingScreen() {
     );
   }
   const run = j.run;
-  const index =
-    view.step === "celebrate" ? STEPS.length : STEPS.indexOf(view.step as PersonalStepId);
+  const index = view.step === "celebrate" ? steps.length : steps.indexOf(view.step);
 
   function advance(from: StepId) {
     const done = new Set<StepId>([...run.completed, ...run.skipped, from]);
     const next =
-      STEPS.slice(STEPS.indexOf(from as PersonalStepId) + 1).find((s) => !done.has(s)) ??
-      STEPS.find((s) => !done.has(s));
+      steps.slice(steps.indexOf(from) + 1).find((s) => !done.has(s)) ??
+      steps.find((s) => !done.has(s));
     if (next) return setView({ step: next, dir: 1 });
     track("onboarding_completed", {
-      journey: "personal",
-      steps_skipped: run.skipped.filter((s) => s !== from).length,
+      journey,
+      steps_skipped: run.skipped.filter((s) => s !== from && steps.includes(s)).length,
       duration_bucket: "unknown",
     });
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -143,14 +159,14 @@ export default function OnboardingScreen() {
   }
   const outcome = (s: StepId, o: "completed" | "skipped") =>
     track("onboarding_step", {
-      journey: "personal",
+      journey,
       step_id: s,
       outcome: o,
       surface: "mobile",
       persona: who,
     });
 
-  const ctx = (id: PersonalStepId): StepCtx => ({
+  const ctx = (id: StepId): StepCtx => ({
     answers: j.answersFor(id),
     setAnswers: (a) => j.setAnswer(id, a),
     complete: async (a) => {
@@ -158,16 +174,16 @@ export default function OnboardingScreen() {
       outcome(id, "completed");
       advance(id);
     },
-    writeKey: (record) => stepWriteKey(run.runId ?? "local-personal", id, record),
+    writeKey: (record) => stepWriteKey(run.runId ?? `local-${journey}`, id, record),
   });
 
   const nav: Nav = {
     index,
-    total: STEPS.length,
+    total: steps.length,
     offline: j.offline,
-    back: index > 0 ? () => setView({ step: STEPS[index - 1]!, dir: -1 }) : null,
+    back: index > 0 ? () => setView({ step: steps[index - 1]!, dir: -1 }) : null,
     skip: async () => {
-      const s = view.step as PersonalStepId;
+      const s = view.step as StepId;
       await j.skip(s);
       outcome(s, "skipped");
       advance(s);
@@ -176,250 +192,38 @@ export default function OnboardingScreen() {
       await j.finishLater();
       leave();
     },
+    ...(journey === "arrival" ? { testID: "arrival" } : {}),
   };
 
+  const step = view.step;
   const body =
-    view.step === "celebrate" ? (
-      <Celebration j={j} />
-    ) : view.step === "language" ? (
+    step === "celebrate" ? (
+      <Celebration j={j} journey={journey} />
+    ) : journey === "arrival" ? (
+      <ArrivalStep step={step as ArrivalStepId} ctx={ctx(step)} nav={nav} />
+    ) : step === "language" ? (
       <LanguageStep ctx={ctx("language")} nav={nav} />
-    ) : view.step === "appearance" ? (
+    ) : step === "appearance" ? (
       <AppearanceStep ctx={ctx("appearance")} nav={nav} />
-    ) : view.step === "notifications" ? (
+    ) : step === "notifications" ? (
       <NotificationsStep ctx={ctx("notifications")} nav={nav} />
-    ) : view.step === "preferences" ? (
+    ) : step === "preferences" ? (
       <PreferencesStep ctx={ctx("preferences")} nav={nav} />
     ) : (
       <SecurityStep ctx={ctx("security")} nav={nav} />
     );
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-      {view.step !== "celebrate" ? <Progress nav={nav} /> : null}
-      <Transition key={String(view.step)} dir={view.dir}>
+    <SafeAreaView
+      className="flex-1 bg-background"
+      edges={["top", "bottom"]}
+      testID={journey === "arrival" ? "arrival.screen" : undefined}
+    >
+      {step !== "celebrate" ? <Progress nav={nav} /> : null}
+      <Transition key={String(step)} dir={view.dir}>
         {body}
       </Transition>
     </SafeAreaView>
-  );
-}
-
-function leave() {
-  if (router.canGoBack()) router.back();
-  else router.replace("/");
-}
-
-// --- frame ------------------------------------------------------------------------------------
-
-interface Nav {
-  index: number;
-  total: number;
-  offline: boolean;
-  back: (() => void) | null;
-  skip: () => Promise<void>;
-  finishLater: () => Promise<void>;
-}
-interface StepCtx {
-  answers: Answers | null;
-  setAnswers: (a: Answers) => void;
-  complete: (a: Answers) => Promise<void>;
-  writeKey: (record: string) => string;
-}
-
-function Transition({ dir, children }: { dir: 1 | -1; children: ReactNode }) {
-  const reduce = useReducedMotion();
-  const entering = reduce ? undefined : (dir === 1 ? SlideInRight : SlideInLeft).duration(240);
-  return (
-    <Animated.View
-      entering={entering ?? FadeIn.duration(0)}
-      exiting={reduce ? undefined : FadeOut.duration(120)}
-      style={{ flex: 1 }}
-    >
-      {children}
-    </Animated.View>
-  );
-}
-
-function Progress({ nav }: { nav: Nav }) {
-  const { t } = useI18n();
-  return (
-    <View className="gap-2 px-5 pb-2 pt-3">
-      <View className="flex-row items-center justify-between">
-        <Text
-          className="font-body text-xs text-muted"
-          accessibilityLabel={t("mobile.onb.stepOf", { step: nav.index + 1, total: nav.total })}
-        >
-          {t("mobile.onb.stepOf", { step: nav.index + 1, total: nav.total })}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.onb.finishLater")}
-          hitSlop={12}
-          onPress={() => void nav.finishLater()}
-        >
-          <Text className="font-body-semibold text-sm text-accent">
-            {t("mobile.onb.finishLater")}
-          </Text>
-        </Pressable>
-      </View>
-      <View
-        className="flex-row gap-1.5"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        {Array.from({ length: nav.total }, (_, i) => (
-          <View
-            key={i}
-            className={`h-1 flex-1 rounded-full ${i <= nav.index ? "bg-accent" : "bg-surface-secondary"}`}
-          />
-        ))}
-      </View>
-      {nav.offline ? (
-        <Text className="font-body text-xs text-warning" accessibilityLiveRegion="polite">
-          {t("mobile.onb.offline")}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-/** One step: illustration, a title that takes accessibility focus, the body, the actions. */
-function StepShell({
-  nav,
-  title,
-  subtitle,
-  children,
-  onContinue,
-  continueLabel,
-  canContinue = true,
-  skippable = true,
-}: {
-  nav: Nav;
-  title: string;
-  subtitle?: string;
-  children?: ReactNode;
-  onContinue: () => Promise<void>;
-  continueLabel?: string;
-  canContinue?: boolean;
-  skippable?: boolean;
-}) {
-  const { t } = useI18n();
-  const { toast } = useToast();
-  const titleRef = useRef<View>(null);
-  const [busy, setBusy] = useState<"continue" | "skip" | null>(null);
-
-  useEffect(() => {
-    const node = titleRef.current ? findNodeHandle(titleRef.current) : null;
-    if (node) AccessibilityInfo.setAccessibilityFocus(node);
-  }, []);
-
-  async function run(kind: "continue" | "skip", fn: () => Promise<void>) {
-    setBusy(kind);
-    try {
-      await fn();
-      if (kind === "continue") void Haptics.selectionAsync();
-    } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({ variant: "danger", label: isApiError(e) ? e.message : t("mobile.onb.error") });
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  return (
-    <View className="flex-1">
-      <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-6 pt-4">
-        <View className="items-center">
-          <Illustration name="empty-week" width={200} />
-        </View>
-        <View className="gap-2">
-          <View ref={titleRef} accessible accessibilityRole="header">
-            <Title>{title}</Title>
-          </View>
-          {subtitle ? <Text className="font-body text-base text-muted">{subtitle}</Text> : null}
-        </View>
-        {children}
-      </ScrollView>
-      <View className="gap-2 border-t border-separator px-5 pb-2 pt-3">
-        <Button
-          size="lg"
-          isDisabled={!canContinue || Boolean(busy)}
-          onPress={() => void run("continue", onContinue)}
-        >
-          {busy === "continue" ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {continueLabel ?? t("mobile.onb.continue")}
-          </Button.Label>
-        </Button>
-        <View className="flex-row gap-2">
-          {nav.back ? (
-            <Button
-              className="flex-1"
-              variant="ghost"
-              isDisabled={Boolean(busy)}
-              onPress={nav.back}
-            >
-              <Button.Label className="font-body-semibold">{t("mobile.onb.back")}</Button.Label>
-            </Button>
-          ) : null}
-          {skippable ? (
-            <Button
-              className="flex-1"
-              variant="ghost"
-              isDisabled={Boolean(busy)}
-              onPress={() => void run("skip", nav.skip)}
-            >
-              <Button.Label className="font-body-semibold">{t("mobile.onb.skip")}</Button.Label>
-            </Button>
-          ) : null}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-/** A selectable row (radio semantics) inside a ListGroup. */
-function OptionRow({
-  title,
-  description,
-  selected,
-  onPress,
-  leading,
-  disabled,
-  suffix,
-}: {
-  title: string;
-  description?: string;
-  selected: boolean;
-  onPress?: () => void;
-  leading?: ReactNode;
-  disabled?: boolean;
-  suffix?: ReactNode;
-}) {
-  return (
-    <ListGroup.Item
-      accessibilityRole="radio"
-      accessibilityState={{ selected, disabled: Boolean(disabled) }}
-      accessibilityLabel={description ? `${title}. ${description}` : title}
-      disabled={disabled}
-      onPress={() => {
-        if (disabled) return;
-        void Haptics.selectionAsync();
-        onPress?.();
-      }}
-    >
-      {leading ? <ListGroup.ItemPrefix>{leading}</ListGroup.ItemPrefix> : null}
-      <ListGroup.ItemContent>
-        <ListGroup.ItemTitle className={`font-body-semibold ${disabled ? "text-muted" : ""}`}>
-          {title}
-        </ListGroup.ItemTitle>
-        {description ? (
-          <ListGroup.ItemDescription className="font-body">{description}</ListGroup.ItemDescription>
-        ) : null}
-      </ListGroup.ItemContent>
-      <ListGroup.ItemSuffix>
-        {suffix ?? (selected ? <Icon as={Check} size={20} color="accent" /> : null)}
-      </ListGroup.ItemSuffix>
-    </ListGroup.Item>
   );
 }
 
@@ -683,54 +487,63 @@ function PreferencesStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
 }
 
 function SecurityStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { prefs, kind } = useBiometrics();
-  const method = biometricName(kind);
   const canUseBiometrics = kind !== null && kind !== "none";
-  const required = securityStatus.requirement === "required";
+  const status = useMySecurity().data;
+  const required = status?.requirement === "required";
+  const enrolled = (status?.passkeys ?? 0) > 0 || status?.totp === true;
+  const graceEnds = status?.graceEndsAt
+    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(status.graceEndsAt))
+    : null;
   const cards = [
-    { id: "passkey" as const, icon: Fingerprint, to: SECURITY_ROUTES.passkey },
-    { id: "twoFactor" as const, icon: KeyRound, to: SECURITY_ROUTES.twoFactor },
+    {
+      id: "passkey" as const,
+      icon: Fingerprint,
+      to: SECURITY_ROUTES.passkey,
+      done: (status?.passkeys ?? 0) > 0,
+    },
+    {
+      id: "twoFactor" as const,
+      icon: KeyRound,
+      to: SECURITY_ROUTES.twoFactor,
+      done: status?.totp === true,
+    },
   ];
-
-  async function toggleUnlock(on: boolean) {
-    if (on) {
-      const r = await biometricGate.authenticate({
-        reason: "sensitive",
-        prompt: t("mobile.onb.security.biometricPrompt", { method }),
-      });
-      if (!r.ok) return;
-    }
-    void Haptics.selectionAsync();
-    await setBiometricPref("unlock", on);
-    ctx.setAnswers({ biometric: on });
-  }
 
   return (
     <StepShell
       nav={nav}
       skippable={false}
       title={t("mobile.onb.security.title")}
-      subtitle={t("mobile.onb.security.subtitle")}
-      continueLabel={t("mobile.onb.security.later")}
-      onContinue={() => ctx.complete({ later: true, required, biometric: Boolean(prefs?.unlock) })}
+      subtitle={
+        required && graceEnds
+          ? t("auth.security.requiredBy", { date: graceEnds })
+          : t("mobile.onb.security.subtitle")
+      }
+      continueLabel={enrolled ? t("mobile.onb.continue") : t("mobile.onb.security.later")}
+      onContinue={() =>
+        ctx.complete({ later: !enrolled, required, biometric: Boolean(prefs?.unlock) })
+      }
     >
-      <View className="flex-row">
-        <Pill
-          label={
-            required ? t("mobile.onb.security.required") : t("mobile.onb.security.recommended")
-          }
-          tone={required ? "warning" : "neutral"}
-        />
-      </View>
+      {status && status.requirement !== "none" ? (
+        <View className="flex-row">
+          <Pill
+            label={
+              required ? t("mobile.onb.security.required") : t("mobile.onb.security.recommended")
+            }
+            tone={required ? "warning" : "neutral"}
+          />
+        </View>
+      ) : null}
       <ListGroup className="rounded-md">
         {cards.map((c) => (
           <ListGroup.Item
             key={c.id}
             accessibilityRole="button"
             accessibilityLabel={`${t(`mobile.onb.security.${c.id}`)}. ${t(`mobile.onb.security.${c.id}Benefit`)}`}
-            disabled={!SECURITY_ENROLMENT_READY}
-            onPress={() => SECURITY_ENROLMENT_READY && router.push(c.to as never)}
+            accessibilityState={{ checked: c.done }}
+            onPress={() => router.push(c.to as never)}
           >
             <ListGroup.ItemPrefix>
               <Icon as={c.icon} size={22} color="accent" />
@@ -743,41 +556,29 @@ function SecurityStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
                 {t(`mobile.onb.security.${c.id}Benefit`)}
               </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              {SECURITY_ENROLMENT_READY ? null : (
-                <Pill label={t("mobile.onb.soon")} tone="neutral" />
-              )}
-            </ListGroup.ItemSuffix>
+            {c.done ? (
+              <ListGroup.ItemSuffix>
+                <Pill label={t("auth.security.on")} tone="success" />
+              </ListGroup.ItemSuffix>
+            ) : (
+              <ListGroup.ItemSuffix />
+            )}
           </ListGroup.Item>
         ))}
-        <ListGroup.Item accessible={false}>
-          <ListGroup.ItemPrefix>
-            <Icon as={ShieldCheck} size={22} color="accent" />
-          </ListGroup.ItemPrefix>
-          <ListGroup.ItemContent>
-            <ListGroup.ItemTitle className="font-body-semibold">
-              {t("mobile.onb.security.biometric", { method })}
-            </ListGroup.ItemTitle>
-            <ListGroup.ItemDescription className="font-body">
-              {t("mobile.onb.security.biometricBenefit")}
-            </ListGroup.ItemDescription>
-          </ListGroup.ItemContent>
-          <ListGroup.ItemSuffix>
-            <Switch
-              isDisabled={!canUseBiometrics || !prefs}
-              isSelected={Boolean(prefs?.unlock)}
-              onSelectedChange={(on) => void toggleUnlock(on)}
-              accessibilityLabel={t("mobile.onb.security.biometric", { method })}
-            />
-          </ListGroup.ItemSuffix>
-        </ListGroup.Item>
       </ListGroup>
+      {/* Biometric unlock through the one permission primer (spec 057 V.34): asked after "Turn on". */}
+      {canUseBiometrics ? (
+        <PermissionPrimer
+          kind="biometrics"
+          onResult={(r) => ctx.setAnswers({ biometric: r === "granted" })}
+        />
+      ) : null}
       <Text className="px-1 font-body text-xs text-muted">{t("mobile.onb.security.reminder")}</Text>
     </StepShell>
   );
 }
 
-function Celebration({ j }: { j: UseJourney }) {
+function Celebration({ j, journey }: { j: UseJourney; journey: "personal" | "arrival" }) {
   const { t } = useI18n();
   const { me } = useSession();
   const titleRef = useRef<View>(null);
@@ -785,7 +586,8 @@ function Celebration({ j }: { j: UseJourney }) {
     const node = titleRef.current ? findNodeHandle(titleRef.current) : null;
     if (node) AccessibilityInfo.setAccessibilityFocus(node);
   }, []);
-  const later = j.run?.answers.security?.later === true;
+  const later = journey === "personal" && j.run?.answers.security?.later === true;
+  const arrival = journey === "arrival";
   return (
     <View className="flex-1">
       <ScrollView
@@ -796,11 +598,13 @@ function Celebration({ j }: { j: UseJourney }) {
         <View className="items-center gap-2">
           <View ref={titleRef} accessible accessibilityRole="header">
             <Title className="text-center">
-              {t("mobile.onb.celebrate.title", { name: me?.user.firstName ?? "" })}
+              {t(arrival ? "mobile.arrival.done.title" : "mobile.onb.celebrate.title", {
+                name: me?.user.firstName ?? "",
+              })}
             </Title>
           </View>
           <Text className="text-center font-body text-base text-muted">
-            {t("mobile.onb.celebrate.body")}
+            {t(arrival ? "mobile.arrival.done.body" : "mobile.onb.celebrate.body")}
           </Text>
           {later ? (
             <Text className="text-center font-body text-sm text-warning">
@@ -810,7 +614,7 @@ function Celebration({ j }: { j: UseJourney }) {
         </View>
       </ScrollView>
       <View className="px-5 pb-2 pt-3">
-        <Button size="lg" onPress={leave}>
+        <Button size="lg" onPress={leave} testID={arrival ? "arrival.done" : undefined}>
           <Button.Label className="font-body-semibold">
             {t("mobile.onb.celebrate.done")}
           </Button.Label>

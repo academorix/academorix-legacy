@@ -30,6 +30,7 @@ export function TenantList({ describe, onSwitched, onError }: TenantListProps) {
         return (
           <Pressable
             key={m.tenant.id}
+            testID={current ? "tenantList.current" : `tenantList.${m.tenant.id}`}
             accessibilityRole="button"
             accessibilityLabel={`${m.tenant.name}${current ? ", current academy" : ""}`}
             accessibilityHint={current ? undefined : "Switches the app to this academy"}

@@ -1,13 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { mobileChatAllowed, mobileChatFlag } from "./support-chat";
+import { clientFlags, FLAG_CATALOGUE } from "@academorix/api";
+
+import { mobileChatAllowed } from "./support-chat";
 
 describe("mobileChatAllowed (criterion 6.10)", () => {
-  it("is off in the first release: the flag stub answers false", () => {
-    expect(mobileChatFlag()).toBe(false);
-    expect(
-      mobileChatAllowed({ flagOn: mobileChatFlag(), guardianConsent: true, persona: "family" }),
-    ).toBe(false);
+  it("reads the platform flag support.chat.mobile: off by default everywhere", () => {
+    const def = FLAG_CATALOGUE["support.chat.mobile"];
+    expect(def.default).toEqual({ development: false, staging: false, production: false });
+    expect(def.tenantOverridable).toBe(false);
+    const flagOn = clientFlags("production", undefined)["support.chat.mobile"];
+    expect(mobileChatAllowed({ flagOn, guardianConsent: true, persona: "family" })).toBe(false);
+  });
+
+  it("an operator's override in the Member Config turns it on", () => {
+    const flagOn = clientFlags("production", {
+      source: "store",
+      values: { "support.chat.mobile": true },
+    })["support.chat.mobile"];
+    expect(mobileChatAllowed({ flagOn, guardianConsent: true, persona: "family" })).toBe(true);
   });
 
   it("allows a guardian (family persona) only with the flag on and consent recorded", () => {

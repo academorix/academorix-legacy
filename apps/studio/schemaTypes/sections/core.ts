@@ -62,6 +62,17 @@ export const demoBooking = defineSection(
   },
 );
 
+export const appBeta = defineSection(
+  "appBeta",
+  "App beta (download)",
+  [text("body", { required: true }), strList("points", { required: true })],
+  {
+    requireTitle: true,
+    description:
+      "Store buttons (listings from the site config) beside the coded beta sign-up form (posted to /api/forms/beta). Form copy: Site settings → Forms → Mobile beta.",
+  },
+);
+
 export const facts = defineSection("facts", "Facts strip", [
   objList("items", "fact", [str("value", { required: true }), str("label", { required: true })], {
     required: true,
@@ -275,6 +286,7 @@ export const CORE_SECTIONS = [
   hero,
   anchorNav,
   demoBooking,
+  appBeta,
   facts,
   featureGrid,
   audienceGrid,

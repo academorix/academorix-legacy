@@ -172,6 +172,26 @@ export const AutomationEnrolmentRow = defineEntity({
   },
 });
 
+export const ConversionRow = defineEntity({
+  name: "ConversionRow",
+  tableName: "campaign_conversions",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("marketingConversion"),
+    ...tenantColumns(),
+    campaignId: publicIdRef("campaign"),
+    sendId: publicIdRef("marketingSend"),
+    channel: p.text(),
+    userId: publicIdRef("user"),
+    kind: p.text(),
+    sourceId: p.text(),
+    amountMinor: p.integer().nullable(),
+    currency: p.text().nullable(),
+    occurredAt: ts(),
+    createdAt: ts(),
+  },
+});
+
 export const KnownTenantRow = defineEntity({
   name: "KnownTenantRow",
   tableName: "known_tenants",
@@ -179,6 +199,23 @@ export const KnownTenantRow = defineEntity({
     tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     rootPath: p.text().nullable(),
     firstSeenAt: ts(),
+  },
+});
+
+/** Website form fallback (website-leads.ts). Global by design: no tenant, no RLS. */
+export const WebsiteLeadRow = defineEntity({
+  name: "WebsiteLeadRow",
+  tableName: "website_leads",
+  properties: {
+    id: p.uuid().primary(),
+    kind: p.text(),
+    ref: p.text().unique(),
+    replyTo: p.text(),
+    fields: p.json<{ name: string; value: string }[]>(),
+    attempts: p.integer().default(0),
+    lastError: p.text().nullable(),
+    nextAttemptAt: ts().defaultRaw("now()"),
+    createdAt: ts().defaultRaw("now()"),
   },
 });
 
@@ -191,5 +228,7 @@ export const ENTITIES = [
   SendRow,
   AutomationRow,
   AutomationEnrolmentRow,
+  ConversionRow,
   KnownTenantRow,
+  WebsiteLeadRow,
 ];

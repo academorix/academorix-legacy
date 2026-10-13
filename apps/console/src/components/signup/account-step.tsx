@@ -6,13 +6,13 @@ import { Button, Card, FieldError, Input, Label, TextField } from "@heroui/react
 import { useState, type FormEvent } from "react";
 import { Link as RouterLink } from "react-router";
 
+import { authErrors } from "@/components/auth/field-errors";
 import { PolicyChecklist } from "@/components/auth/policy-checklist";
 import { PasswordField } from "@/components/password-field";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { landingUrl } from "@/lib/landing";
-import { isNetworkFailure } from "@/lib/network-error";
 
 import { signupCallbackURL, type PendingSignup } from "./pending";
 
@@ -90,20 +90,21 @@ export function AccountStep({
       );
       setPassword("");
     } catch (err) {
-      if (isApiError(err, "invalid_argument") && err.details.length) {
-        const byField: Partial<Record<Field, string>> = {};
-        for (const d of err.details)
-          if (["firstName", "lastName", "email", "password"].includes(d.field))
-            byField[d.field as Field] = d.message;
-        setServerField(byField);
+      // Server codes → the field they are about, in the person's language (field-errors.ts).
+      const mapped = authErrors(err, "signUp");
+      const byField: Partial<Record<Field, string>> = {};
+      for (const f of ["firstName", "lastName", "email", "password"] as const) {
+        const key = mapped.fields[f];
+        if (key) byField[f] = t.dynamic(key, key);
       }
+      setServerField(byField);
       setServerError(
-        isApiError(err, "resource_exhausted")
-          ? t("console.signup.error.rateLimited")
-          : isNetworkFailure(err)
-            ? t("auth.error.network")
-            : isApiError(err)
-              ? err.message
+        Object.keys(byField).length
+          ? null
+          : isApiError(err, "resource_exhausted")
+            ? t("console.signup.error.rateLimited")
+            : mapped.form && mapped.form !== "auth.signIn.error.generic"
+              ? t.dynamic(mapped.form, mapped.form)
               : t("console.signup.error.generic"),
       );
     }

@@ -53,12 +53,8 @@ export const MODULE_FLAGS = {
   // --- people -----------------------------------------------------------------------
   athletes: { label: "Athletes", pilot: true },
   families: { label: "Families & guardians", pilot: true },
-  staff: {
-    label: "Staff",
-    pilot: false,
-    note: "adminStaff has no backend endpoint yet (needs a staff list + invite API).",
-  },
-  coaches: { label: "Coaches", pilot: false, note: "same source as staff." },
+  staff: { label: "Staff", pilot: true },
+  coaches: { label: "Coaches", pilot: true, note: "same source as staff." },
   globalIds: {
     label: "Global ID links",
     pilot: false,
@@ -96,7 +92,7 @@ export const MODULE_FLAGS = {
   raiseConcern: {
     label: "Raise a concern",
     pilot: false,
-    note: "safeguarding cases stay on the fixture in the pilot: a concern raised now would land in a queue no one can open.",
+    note: "on together with `safeguarding`: a concern raised while the case queue is off would land where no one can open it.",
   },
   credentials: {
     label: "Staff credentials",
@@ -275,6 +271,19 @@ export const CAPABILITY_FLAGS = {
     default: { development: false, staging: false, production: false },
     tenantOverridable: true,
     userOverridable: true,
+  },
+  /**
+   * Support chat in the mobile app (spec 046, criterion 6.10): a platform switch, off
+   * everywhere. With it on, the Messenger may load for Guardians only, after the Guardian's
+   * consent is recorded (`apps/mobile/lib/support-chat.ts`). Operators flip it globally.
+   */
+  "support.chat.mobile": {
+    label: "Support chat in the app",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
   },
   /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in

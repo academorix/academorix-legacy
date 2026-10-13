@@ -3,8 +3,10 @@ import { useTrack } from "@academorix/analytics/react";
 import { themingKeys, useApi, useDemoAccounts } from "@academorix/api/react";
 import {
   isIdentityError,
+  passkeyErrorName,
   routeLookup,
   validateTenantSwitch,
+  type SignInMethod,
   type SocialProvider,
 } from "@academorix/identity";
 import { readTenantTheme } from "@academorix/theming";
@@ -15,7 +17,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
+import { authErrors } from "@/components/auth/field-errors";
+import { GOOGLE_CLIENT_ID, useGoogleOneTap } from "@/components/auth/google-one-tap";
 import { OtpField } from "@/components/auth/otp-field";
+import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
 import { PasswordField } from "@/components/password-field";
 import { useAuthAcademy } from "@/lib/auth-branding";
@@ -55,6 +60,7 @@ type Step =
   | ({ kind: "method" } & Chosen)
   | ({ kind: "magic-sent"; sentAt: number } & Chosen)
   | ({ kind: "two-factor"; factor: "totp" | "backup_code" } & Chosen)
+  | { kind: "passkey-offer" }
   | { kind: "find" };
 
 type StepScreen = "email" | "workspace" | "method" | "magic_sent" | "two_factor" | "backup_code";
@@ -68,6 +74,28 @@ type StepMethod =
   | "none";
 
 const RESEND_AFTER_S = 30;
+/** "No thanks" on the one-time passkey offer is remembered on this browser for good. */
+const OFFER_DISMISSED_KEY = "academorix.console.passkeyOffer.dismissed";
+
+const offerDismissed = () => {
+  try {
+    return window.localStorage.getItem(OFFER_DISMISSED_KEY) === "1";
+  } catch {
+    return true; // storage blocked: never nag
+  }
+};
+
+/** After a password sign-in: offer a passkey if this browser can make one and none exists. */
+async function passkeyOfferDue(): Promise<boolean> {
+  if (offerDismissed() || typeof window.PublicKeyCredential === "undefined") return false;
+  try {
+    const available =
+      (await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.()) ?? false;
+    return available && (await identity.listPasskeys()).length === 0;
+  } catch {
+    return false;
+  }
+}
 
 export default function SignInPage() {
   const api = useApi();
@@ -107,6 +135,8 @@ export default function SignInPage() {
   const [appOnly, setAppOnly] = useState<string | null>(null);
   /** Social providers the server has configured (from the lookup). */
   const [providers, setProviders] = useState<readonly SocialProvider[]>([]);
+  /** Methods the server offers for the looked-up address (the same answer for any address). */
+  const [methods, setMethods] = useState<readonly SignInMethod[]>([]);
   const emailRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
 
@@ -143,6 +173,7 @@ export default function SignInPage() {
       const result = await lookupWorkspaces(address);
       const workspaces = result.workspaces;
       setProviders(result.socialProviders.filter((p) => p === "google" || p === "apple"));
+      setMethods(result.methods);
       const route = routeLookup(result, { surface: "console", hint });
       step$("email", "none", "success");
       if (route.next === "app_only" && route.firstName) setAppOnly(route.firstName);
@@ -156,14 +187,17 @@ export default function SignInPage() {
       else setStep({ kind: "workspace", email: address, workspaces });
     } catch (e) {
       step$("email", "none", "failure");
-      setError(t(isNetworkFailure(e) ? "auth.error.network" : "auth.signIn.error.generic"));
+      // Shown on the email field (field-errors.ts): network, rate limit, an invalid address.
+      const m = authErrors(e, "signIn");
+      const key = m.fields.email ?? m.form ?? "auth.signIn.error.generic";
+      setError(t.dynamic(key, key));
     } finally {
       setBusy(null);
     }
   }
 
   /** The session exists: check membership of the chosen academy, then go to `next`. */
-  async function enter(target: Chosen) {
+  async function enter(target: Chosen, viaPassword = false) {
     let me: Awaited<ReturnType<typeof api.me>>;
     try {
       me = await api.me();
@@ -203,11 +237,15 @@ export default function SignInPage() {
     } catch {
       /* <ThemeSync> applies it once the console loads */
     }
+    if (viaPassword && (await passkeyOfferDue())) {
+      setStep({ kind: "passkey-offer" });
+      return;
+    }
     void navigate(next, { replace: true });
   }
 
   /** Every method ends here: create the session (or ask for the second factor). */
-  async function complete(method: ConsoleSignIn["method"], target: Chosen) {
+  async function complete(method: "password" | "passkey", target: Chosen) {
     setBusy(method);
     setError(null);
     const input: ConsoleSignIn =
@@ -236,14 +274,14 @@ export default function SignInPage() {
       return;
     }
     step$("method", method, "success");
-    await enter(target);
+    await enter(target, method === "password");
   }
 
-  async function verifyCode(target: Chosen, factor: "totp" | "backup_code") {
-    if (!code.trim()) return setError(t("auth.twoFactor.empty"));
+  async function verifyCode(target: Chosen, factor: "totp" | "backup_code", value = code) {
+    if (!value.trim()) return setError(t("auth.twoFactor.empty"));
     setBusy("two-factor");
     setError(null);
-    const r = await completeTwoFactor({ factor, code, trustDevice: trust });
+    const r = await completeTwoFactor({ factor, code: value, trustDevice: trust });
     setBusy(null);
     const screen = factor === "totp" ? "two_factor" : "backup_code";
     if (!r.ok) {
@@ -262,7 +300,7 @@ export default function SignInPage() {
       return;
     }
     step$(screen, factor, "success");
-    await enter(target);
+    await enter(target, true);
   }
 
   async function sendMagicLink(target: Chosen) {
@@ -304,6 +342,46 @@ export default function SignInPage() {
     }
   }
 
+  /** Google One Tap and the passkey autofill complete a sign-in without the email step. */
+  const anonymous: Chosen = { email: "", workspace: null, workspaces: [] };
+  const identifying = step.kind === "identify" && status !== "ready";
+  useGoogleOneTap(identifying && Boolean(GOOGLE_CLIENT_ID), (idToken) => {
+    void (async () => {
+      setBusy("google");
+      const r = await signIn({ email: "", method: "google_token", idToken });
+      setBusy(null);
+      if (r.ok) await enter(anonymous);
+      else if (r.reason === "two_factor")
+        setStep({ kind: "two-factor", factor: "totp", ...anonymous });
+      else if (r.reason === "no_console") setError(t("auth.signIn.useMobile", { name: r.name }));
+      else setError(t("auth.signIn.error.social"));
+    })();
+  });
+
+  // WebAuthn conditional UI: the email field offers the browser's passkeys; picking one signs in.
+  useEffect(() => {
+    if (!identifying) return;
+    let live = true;
+    void (async () => {
+      try {
+        if (!(await window.PublicKeyCredential?.isConditionalMediationAvailable?.())) return;
+      } catch {
+        return;
+      }
+      if (!live) return;
+      const r = await signIn({ email: "", method: "passkey", autoFill: true });
+      if (!live) return;
+      if (r.ok) await enter(anonymous);
+      else if (r.reason === "two_factor")
+        setStep({ kind: "two-factor", factor: "totp", ...anonymous });
+      // Any other end (dismissed, superseded by the button, no passkey) is quiet by design.
+    })();
+    return () => {
+      live = false;
+    };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- one ceremony per visit to the email step
+  }, [identifying]);
+
   const back = (to: Step) => (
     <Button
       size="sm"
@@ -327,6 +405,9 @@ export default function SignInPage() {
       {children}
     </AuthFrame>
   );
+
+  if (step.kind === "passkey-offer")
+    return frame(<PasskeyOffer onDone={() => void navigate(next, { replace: true })} />);
 
   if (step.kind === "find")
     return frame(
@@ -405,6 +486,7 @@ export default function SignInPage() {
               setCode(v);
               setError(null);
             }}
+            onComplete={(v) => void verifyCode(chosen, step.factor, v)}
           />
           <Checkbox isSelected={trust} onChange={setTrust}>
             <Checkbox.Content>
@@ -518,29 +600,41 @@ export default function SignInPage() {
               <span className="h-px flex-1 bg-separator" />
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              <Button
-                isPending={busy === "passkey"}
-                variant="secondary"
-                onPress={() => void complete("passkey", chosen)}
-              >
-                <Fingerprint aria-hidden className="size-4" />
-                {t("auth.signIn.passkey")}
-              </Button>
-              <Button
-                isPending={busy === "magic"}
-                variant="secondary"
-                onPress={() => void sendMagicLink(chosen)}
-              >
-                <Envelope aria-hidden className="size-4" />
-                {t("auth.signIn.magicLink")}
-              </Button>
+              {methods.includes("passkey") ? (
+                <Button
+                  fullWidth
+                  isPending={busy === "passkey"}
+                  variant="secondary"
+                  onPress={() => void complete("passkey", chosen)}
+                >
+                  <Fingerprint aria-hidden className="size-4" />
+                  {t("auth.signIn.passkey")}
+                </Button>
+              ) : null}
+              {methods.includes("magic_link") ? (
+                <Button
+                  fullWidth
+                  isPending={busy === "magic"}
+                  variant="secondary"
+                  onPress={() => void sendMagicLink(chosen)}
+                >
+                  <Envelope aria-hidden className="size-4" />
+                  {t("auth.signIn.magicLink")}
+                </Button>
+              ) : null}
               {providers.map((p) => (
                 <Button
+                  fullWidth
                   key={p}
                   isPending={busy === p}
                   variant="secondary"
                   onPress={() => void signInSocial(p)}
                 >
+                  {p === "google" ? (
+                    <GoogleMark className="size-4" />
+                  ) : (
+                    <AppleMark className="size-4" />
+                  )}
                   {t(p === "google" ? "auth.signIn.google" : "auth.signIn.apple")}
                 </Button>
               ))}
@@ -581,7 +675,7 @@ export default function SignInPage() {
             <Label>{t("auth.signIn.email")}</Label>
             <Input
               ref={emailRef}
-              autoComplete="username email"
+              autoComplete="username webauthn"
               dir="ltr"
               placeholder="you@academy.com" /* i18n-ignore: example address */
             />
@@ -591,6 +685,16 @@ export default function SignInPage() {
             {t("auth.signIn.continue")}
           </Button>
         </form>
+        <Button
+          fullWidth
+          className="mt-3"
+          isPending={busy === "passkey"}
+          variant="secondary"
+          onPress={() => void complete("passkey", anonymous)}
+        >
+          <Fingerprint aria-hidden className="size-4" />
+          {t("auth.signIn.passkey")}
+        </Button>
         <p className="mt-4 text-center">
           <Link className="text-sm" onPress={() => setStep({ kind: "find" })}>
             {t("auth.signIn.findAcademy")}
@@ -665,6 +769,71 @@ export default function SignInPage() {
   );
 }
 
+const MAIL_APPS = [
+  { id: "gmail", href: "https://mail.google.com/mail/u/0/#inbox", label: "auth.signIn.openGmail" },
+  {
+    id: "outlook",
+    href: "https://outlook.live.com/mail/0/inbox",
+    label: "auth.signIn.openOutlook",
+  },
+] as const;
+
+/** The one-time offer after a password sign-in: create a passkey, or never ask again here. */
+function PasskeyOffer({ onDone }: { onDone: () => void }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function create() {
+    setBusy(true);
+    setError(null);
+    try {
+      await identity.registerPasskey();
+      onDone();
+    } catch (e) {
+      setError(t(`auth.passkey.error.${passkeyErrorName(e)}`));
+      setBusy(false);
+    }
+  }
+  return (
+    <Card className="space-y-4 p-5" data-testid="passkey-offer">
+      <span className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent-soft-foreground">
+        <Fingerprint aria-hidden className="size-5" />
+      </span>
+      <div className="space-y-1">
+        <h2 className="type-h3">{t("auth.passkeyOffer.title")}</h2>
+        <p className="type-small text-muted">{t("auth.passkeyOffer.body")}</p>
+      </div>
+      {error ? (
+        <p className="text-sm text-danger" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <Button fullWidth isPending={busy} onPress={() => void create()}>
+        {t("auth.passkeyOffer.create")}
+      </Button>
+      <div className="grid grid-cols-2 gap-2">
+        <Button isDisabled={busy} variant="secondary" onPress={onDone}>
+          {t("auth.passkeyOffer.later")}
+        </Button>
+        <Button
+          isDisabled={busy}
+          variant="ghost"
+          onPress={() => {
+            try {
+              window.localStorage.setItem(OFFER_DISMISSED_KEY, "1");
+            } catch {
+              /* storage blocked: the offer is not shown anyway */
+            }
+            onDone();
+          }}
+        >
+          {t("auth.passkeyOffer.never")}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
 /** "Check your email" with a resend that unlocks after 30 seconds (spec 044, 4.4). */
 function MagicSent({
   email,
@@ -690,6 +859,19 @@ function MagicSent({
         <span>{t("auth.signIn.magicSent", { email })}</span>
       </p>
       <p className="type-small text-muted">{t("auth.signIn.magicSentHint")}</p>
+      <div className="grid grid-cols-2 gap-2">
+        {MAIL_APPS.map((m) => (
+          <Link
+            key={m.id}
+            className="justify-center rounded-md border border-separator px-3 py-2 text-sm no-underline"
+            href={m.href}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {t(m.label)}
+          </Link>
+        ))}
+      </div>
       <Button fullWidth isDisabled={left > 0} size="sm" variant="secondary" onPress={onResend}>
         {left > 0
           ? t("auth.signIn.magicResendIn", { seconds: left })

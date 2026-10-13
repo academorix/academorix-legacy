@@ -1,11 +1,17 @@
 # onboarding
 
-Spec 045 (`.agents/specs/045-onboarding/`) defines two journeys:
+Spec 045 (`.agents/specs/045-onboarding/`) defines two journeys, and spec 057 §6.3 a third:
 
 - the **personal journey**, which every member runs on first sign-in;
-- the **academy journey**, which the founder runs after sign-up.
+- the **academy journey**, which the founder runs after sign-up;
+- the **arrival journey** (mobile only), which every member runs after the personal one: profile,
+  then the persona steps their grants call for (`arrivalStepsFor`: children for a guardian,
+  athlete, roster for a coach, frontDesk for front desk / `reception.checkin`). The steps that
+  don't apply are recorded as skipped when the run is created; the summary's `arrival.steps`
+  lists the applicable ones and `arrival.autoOpen` is true until a run exists and is put off or
+  done.
 
-Both can be resumed on any device. The service also handles "start with sample data".
+All can be resumed on any device. The service also handles "start with sample data".
 
 The journeys are coded in `@academorix/domain` (`onboarding.ts`). The clients run them through `useJourney` in `@academorix/api/react`:
 
@@ -18,7 +24,7 @@ The journeys are coded in `@academorix/domain` (`onboarding.ts`). The clients ru
 | Endpoint                                                | Contract method          | Who                                    |
 | ------------------------------------------------------- | ------------------------ | -------------------------------------- |
 | `GET /onboarding/summary`                               | `onboardingSummary`      | any member (academy part: settings.tenant.edit) |
-| `POST /onboarding/runs`                                 | `startOnboardingRun`     | personal: any member; academy: settings.tenant.edit |
+| `POST /onboarding/runs`                                 | `startOnboardingRun`     | personal / arrival: any member; academy: settings.tenant.edit |
 | `GET /onboarding/runs/:runId`                           | `onboardingRun`          | the run's user / settings.tenant.edit  |
 | `PATCH /onboarding/runs/:runId/draft`                   | `saveOnboardingDraft`    | 〃                                     |
 | `PUT /onboarding/runs/:runId/steps/:stepId/complete`    | `completeOnboardingStep` | 〃                                     |
@@ -39,7 +45,7 @@ The journeys are coded in `@academorix/domain` (`onboarding.ts`). The clients ru
   - Accounts that never get a run (seeded demo accounts, for example) are not interrupted. They can start from Settings.
 - **Drafts are newest-wins by `updatedAt`.** Times ahead of the server clock by more than a minute are clamped.
 - **"Finish later"** keeps the run `in_progress` and sets `deferredAt`, so it stops auto-opening. The next step the member finishes clears it.
-- **The sample engine is a stub** (`sample-engine.ts`, INTEGRATION(seed)). It follows `docs/staging.md` → "Plan: per-tenant sample data". Until the engine lands, loads are recorded with zero rows and `engineStub: true`.
+- **Sample data** is created and removed by tenancy (`tenancy/sample.ts`): a sample branch, squads, season, plan, adult athletes, sessions and a register, every id in `tenancy.sample_records`; removal deletes every row referencing those ids in every service (`services/lib/seed/sample-data.ts`).
 
 ```bash
 encore test onboarding/runs.test.ts onboarding/isolation.test.ts onboarding/migrations.test.ts

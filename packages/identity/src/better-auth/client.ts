@@ -37,7 +37,23 @@ export interface BetterAuthIdentityOptions {
   fetch?: typeof fetch;
   /** Bearer mode: where the token lives. Omit for cookie sessions (web). */
   bearer?: TokenStore;
+  /**
+   * Native apps: the platform passkey API (creation options JSON → registration response JSON).
+   * With it, `registerPasskey` runs through identity's `/identity/me/passkeys/native/*` (the
+   * app's ceremony reports its own origin and has no cookie); without it, the browser's.
+   */
+  nativePasskey?: NativePasskeyCeremony;
+  /**
+   * Native apps: the platform passkey assertion (request options JSON → authentication response
+   * JSON). With it, `signInPasskey` runs through identity's `/identity/passkeys/native/sign-in/*`.
+   */
+  nativePasskeyGet?: NativePasskeyCeremony;
 }
+
+/** The platform ceremony: PublicKeyCredentialCreationOptionsJSON in, RegistrationResponseJSON out. */
+export type NativePasskeyCeremony = (
+  options: Record<string, unknown>,
+) => Promise<Record<string, unknown>>;
 
 /** The slice of the Better Auth client this adapter uses — keeps us honest about the surface. */
 type Result<T> = Promise<{
@@ -55,6 +71,7 @@ export interface BetterAuthClientLike {
       callbackURL: string;
       errorCallbackURL?: string;
       disableRedirect?: boolean;
+      idToken?: { token: string; nonce?: string; accessToken?: string };
     }): Result<Loose>;
     magicLink(input: { email: string; callbackURL: string }): Result<Loose>;
   };
@@ -86,7 +103,10 @@ function mapError(e: { status?: number; code?: string; message?: string }): Iden
   else if (
     code.includes("INVALID_EMAIL_OR_PASSWORD") ||
     code.includes("INVALID_PASSWORD") ||
-    code.includes("USER_NOT_FOUND")
+    code.includes("USER_NOT_FOUND") ||
+    // A social sign-in for an account that doesn't exist (implicit sign-up is off).
+    code.includes("SIGNUP_DISABLED") ||
+    code.includes("SIGN_UP_DISABLED")
   )
     c = "invalid_credentials";
   else if (
@@ -97,6 +117,7 @@ function mapError(e: { status?: number; code?: string; message?: string }): Iden
     c = "invalid_code";
   else if (code.includes("EXPIRED") || code.includes("INVALID_TOKEN")) c = "link_expired";
   else if (code.includes("CANCEL") || code.includes("NOT_ALLOWED")) c = "cancelled";
+  else if (code === "FAILED_PRECONDITION") c = "method_unavailable";
   else if (e.status === 401) c = "unauthenticated";
   else if (e.status === 404) c = "not_a_member";
   return new IdentityError(c, e.message, e.code);
@@ -198,12 +219,37 @@ export function fromBetterAuthClient(
     signInPassword: async ({ email, password }) =>
       outcome(await unwrap(ba.signIn.email({ email: normalizeEmail(email), password }))),
 
-    signInPasskey: async () => outcome(await unwrap(ba.signIn.passkey())),
+    async signInPasskey(input) {
+      if (!opts.nativePasskeyGet)
+        return outcome(
+          await unwrap(ba.signIn.passkey(input?.autoFill ? { autoFill: true } : undefined)),
+        );
+      // Discoverable credentials: no email is sent, so nothing says whether an account exists.
+      const start = await api<{ options: Record<string, unknown>; challenge: string }>(
+        "/identity/passkeys/native/sign-in/options",
+        {},
+      );
+      const response = await opts.nativePasskeyGet(start.options);
+      const r = await api<{ token: string }>("/identity/passkeys/native/sign-in/verify", {
+        challenge: start.challenge,
+        response,
+      });
+      return outcome({ token: r.token });
+    },
 
-    signInSocial: async ({ provider, callbackURL, errorCallbackURL }) =>
+    signInSocial: async ({ provider, callbackURL, errorCallbackURL, idToken }) =>
       outcome(
         await unwrap(
-          ba.signIn.social({ provider, callbackURL, errorCallbackURL, disableRedirect: true }),
+          ba.signIn.social({
+            provider,
+            callbackURL,
+            errorCallbackURL,
+            disableRedirect: true,
+            // Native sign-in (Apple / Google SDKs): the server verifies the ID token directly.
+            ...(idToken
+              ? { idToken: typeof idToken === "string" ? { token: idToken } : idToken }
+              : {}),
+          }),
         ),
       ),
 
@@ -236,8 +282,7 @@ export function fromBetterAuthClient(
     session: currentSession,
 
     async switchTenant(tenantId) {
-      const key = `idem_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
-      await api("/identity/switch-tenant", { tenantId }, { "idempotency-key": key });
+      await api("/identity/switch-tenant", { tenantId }, { "idempotency-key": idempotencyKey() });
       const s = await currentSession();
       if (!s) throw new IdentityError("unauthenticated");
       return s;
@@ -263,6 +308,19 @@ export function fromBetterAuthClient(
     },
 
     async registerPasskey(input) {
+      if (opts.nativePasskey) {
+        const start = await api<{ options: Record<string, unknown>; challenge: string }>(
+          "/identity/me/passkeys/native/options",
+          {},
+        );
+        const response = await opts.nativePasskey(start.options);
+        const pk = await api<Loose>(
+          "/identity/me/passkeys/native/verify",
+          { challenge: start.challenge, response, ...(input?.name ? { name: input.name } : {}) },
+          { "idempotency-key": idempotencyKey() },
+        );
+        return toPasskey(pk);
+      }
       const pk = await unwrap(
         ba.passkey.addPasskey(input?.name ? { name: input.name } : undefined),
       );
@@ -306,6 +364,9 @@ export function fromBetterAuthClient(
   };
   return client;
 }
+
+const idempotencyKey = () =>
+  `idem_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 
 function toPasskey(r: Loose): PasskeySummary {
   const dt = r["deviceType"];

@@ -17,6 +17,10 @@ import { useSession } from "@/lib/session";
 const ITEM: Record<ChecklistItemId, { label: AcademorixMessageKey; href: Href }> = {
   verifyEmail: { label: "mobile.checklist.verifyEmail", href: "/verify-email" },
   setup: { label: "mobile.checklist.setup", href: "/onboarding" },
+  arrival: {
+    label: "mobile.arrival.checklist",
+    href: { pathname: "/onboarding", params: { journey: "arrival" } },
+  },
   notifications: { label: "mobile.checklist.notifications", href: "/notifications/push" },
   invite: { label: "mobile.checklist.invite", href: "/share-academy" },
 };
@@ -44,6 +48,7 @@ export function FirstRunChecklist() {
   const items = checklistItems({
     emailVerified: me.user.emailVerified,
     setupComplete: summary.data ? summary.data.personal.status === "complete" : undefined,
+    arrivalComplete: summary.data?.arrival ? summary.data.arrival.status === "complete" : undefined,
     notificationsOn:
       granted === undefined || !prefs.data ? undefined : granted || prefs.data.pushDevices > 0,
     canInvite: !!me.consoleRole,

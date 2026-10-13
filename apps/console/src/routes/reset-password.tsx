@@ -6,6 +6,7 @@ import { Button, Card } from "@heroui/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router";
 
+import { authErrors } from "@/components/auth/field-errors";
 import { PolicyChecklist, usePasswordPolicy } from "@/components/auth/policy-checklist";
 import { PasswordField } from "@/components/password-field";
 import { SignupShell } from "@/components/signup/signup-shell";
@@ -80,17 +81,14 @@ export default function ResetPasswordPage() {
           setView("done");
         },
         onError: (err) => {
-          if (isApiError(err, "invalid_argument")) {
-            const message = err.message.toLowerCase();
-            if (message.includes("invalid or has expired")) return setView("invalid");
-            if (message.includes("data breach"))
-              return setErrors({ password: t("auth.password.breached") });
-            if (message.includes("too common"))
-              return setErrors({ password: t("auth.password.common") });
-            if (message.includes("characters")) return setErrors({ password: lengthError });
-            if (message.includes("stronger"))
-              return setErrors({ password: t("console.passwordReset.error.weak") });
-          }
+          // Server codes → the password field, in the person's language (field-errors.ts).
+          const mapped = authErrors(err, "reset");
+          if (mapped.expired) return setView("invalid");
+          const key = mapped.fields.password;
+          if (key)
+            return setErrors({
+              password: key === "auth.field.password.length" ? lengthError : t.dynamic(key, key),
+            });
           setFormError(
             isApiError(err, "resource_exhausted")
               ? t("console.passwordReset.error.rateLimited")

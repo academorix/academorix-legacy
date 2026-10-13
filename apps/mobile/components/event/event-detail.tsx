@@ -15,7 +15,7 @@ import {
   Swords,
   type LucideIcon,
 } from "lucide-react-native";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Linking, Platform, Pressable, Text, View } from "react-native";
 
 import { CoachPanel } from "@/components/event/coach-panel";
@@ -29,6 +29,7 @@ import { Card, Section } from "@/components/ui/section";
 import { BigNum, Title } from "@/components/ui/typography";
 import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { SportIcon } from "@/components/coach/sport-icon";
+import { PermissionPrimerModal, primerStatus } from "@/components/onboarding/permission-primer";
 import { addEventToCalendar } from "@/lib/calendar";
 import { longDate, time, timeRange } from "@/lib/format";
 import { localizedSport } from "@/lib/domain-labels";
@@ -260,6 +261,26 @@ function Details({ detail }: { detail: EventDetail }) {
   const { event } = detail;
   const cfg = localizedSport(t, event.sportKey);
   const { toast } = useToast();
+  const [primer, setPrimer] = useState(false);
+
+  const addToCalendar = () =>
+    void addEventToCalendar({
+      title: event.title,
+      startsAt: event.startsAt,
+      endsAt: event.endsAt,
+      location: event.venue,
+      notes: event.notes ?? undefined,
+    }).then((r) =>
+      r.ok
+        ? toast.show({ variant: "success", label: t("mobile.event.detail.addedToCalendar") })
+        : toast.show({
+            variant: r.reason === "denied" ? "default" : "danger",
+            label:
+              r.reason === "denied"
+                ? t("mobile.event.detail.calendarDenied")
+                : t("mobile.event.detail.calendarFailed"),
+          }),
+    );
 
   const rows: {
     key: string;
@@ -308,23 +329,10 @@ function Details({ detail }: { detail: EventDetail }) {
       label: t("mobile.event.detail.calendar"),
       value: t("mobile.event.detail.addToCalendar"),
       a11y: t("mobile.event.detail.addToCalendarA11y"),
+      // First use: the calendar primer before the OS prompt (spec 057 V.34).
       onPress: () =>
-        void addEventToCalendar({
-          title: event.title,
-          startsAt: event.startsAt,
-          endsAt: event.endsAt,
-          location: event.venue,
-          notes: event.notes ?? undefined,
-        }).then((r) =>
-          r.ok
-            ? toast.show({ variant: "success", label: t("mobile.event.detail.addedToCalendar") })
-            : toast.show({
-                variant: r.reason === "denied" ? "default" : "danger",
-                label:
-                  r.reason === "denied"
-                    ? t("mobile.event.detail.calendarDenied")
-                    : t("mobile.event.detail.calendarFailed"),
-              }),
+        void primerStatus("calendar").then((p) =>
+          p === "undetermined" || p === "denied" ? setPrimer(true) : addToCalendar(),
         ),
     });
   if (event.opponent) {
@@ -341,6 +349,12 @@ function Details({ detail }: { detail: EventDetail }) {
 
   return (
     <View className="gap-4">
+      <PermissionPrimerModal
+        kind="calendar"
+        visible={primer}
+        onClose={() => setPrimer(false)}
+        onGranted={addToCalendar}
+      />
       <Card className="py-1">
         {rows.map((r, i) => (
           <Row

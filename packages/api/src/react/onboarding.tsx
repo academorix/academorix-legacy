@@ -1,5 +1,6 @@
 import {
   JOURNEY_STEPS,
+  JOURNEYS,
   newRun,
   pickDraft,
   reduceRun,
@@ -51,12 +52,9 @@ export interface JourneyCache {
 export const journeyCacheKey = (journey: JourneyId, scope: string) =>
   `academorix.onboarding.${journey}.${scope}`;
 
-/** Sign-out: forget both journeys' device copies (the server runs stay). */
+/** Sign-out: forget every journey's device copy (the server runs stay). */
 export async function clearJourneyCaches(cache: JourneyCache, scope: string): Promise<void> {
-  await Promise.all([
-    cache.remove(journeyCacheKey("personal", scope)),
-    cache.remove(journeyCacheKey("academy", scope)),
-  ]);
+  await Promise.all(JOURNEYS.map((j) => cache.remove(journeyCacheKey(j, scope))));
 }
 
 type PendingOp =
@@ -449,6 +447,28 @@ export const useConnectStatus = (enabled = true) => {
   return useQuery({
     queryKey: ["admin", "connect-status"],
     queryFn: () => api.connectStatus(),
+    enabled,
+    retry: false,
+  });
+};
+
+/** Recent payouts of the academy's connected account (Settings › Payments). */
+export const useConnectPayouts = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["admin", "connect-payouts"],
+    queryFn: () => api.connectPayouts(),
+    enabled,
+    retry: false,
+  });
+};
+
+/** The Academorix Pay merchant wallet (ledger-derived balance per currency). */
+export const useConnectBalance = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["admin", "connect-balance"],
+    queryFn: () => api.connectBalance(),
     enabled,
     retry: false,
   });

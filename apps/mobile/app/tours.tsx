@@ -13,6 +13,24 @@ export default function Tours() {
   const { replayable } = useStories();
   return (
     <Screen contentClassName="gap-4">
+      <ListGroup className="rounded-md">
+        <ListGroup.Item
+          testID="tours.welcome"
+          accessibilityRole="button"
+          accessibilityLabel={`${t("mobile.tours.welcome")}. ${t("mobile.tours.welcomeBody")}`}
+          onPress={() => router.push({ pathname: "/welcome", params: { replay: "1" } })}
+        >
+          <ListGroup.ItemContent>
+            <ListGroup.ItemTitle className="font-body-semibold">
+              {t("mobile.tours.welcome")}
+            </ListGroup.ItemTitle>
+            <ListGroup.ItemDescription className="font-body">
+              {t("mobile.tours.welcomeBody")}
+            </ListGroup.ItemDescription>
+          </ListGroup.ItemContent>
+          <ListGroup.ItemSuffix />
+        </ListGroup.Item>
+      </ListGroup>
       {replayable.length ? (
         <ListGroup className="rounded-md">
           {replayable.map((s) => {

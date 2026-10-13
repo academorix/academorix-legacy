@@ -154,12 +154,4 @@ describe("CRM lead messages", () => {
   it("emails each lead with an address (skipped without ResendApiKey), never one without", async () => {
     expect(await onLeadMessage(msg())).toEqual({ sent: 0, skipped: 2, failed: 0 });
   });
-
-  it("leaves WhatsApp to the unavailable-channel stub", async () => {
-    expect(await onLeadMessage(msg({ channel: "whatsapp" }))).toEqual({
-      sent: 0,
-      skipped: 2,
-      failed: 0,
-    });
-  });
 });

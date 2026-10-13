@@ -1,13 +1,13 @@
 import type { JourneySummary } from "@academorix/api";
 import { useOnboardingSummary } from "@academorix/api/react";
 import { ArrowRight, ShieldCheck } from "@gravity-ui/icons";
-import { Card, Chip } from "@heroui/react";
+import { Card } from "@heroui/react";
 import { clsx } from "clsx";
 import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 
-import { SECURITY_ENROLMENT_READY, SECURITY_ROUTES } from "./integrations";
+import { SECURITY_ROUTES } from "./integrations";
 
 /*
  * Resume entries (spec 045 criterion 2.7, 3.6): a journey left with "Finish later" (or never
@@ -118,15 +118,9 @@ export function OnboardingResumeCard({
                 {t("console.onb.resume.securityHint")}
               </span>
             </span>
-            {SECURITY_ENROLMENT_READY ? (
-              <Link className="type-small font-medium text-link" to={SECURITY_ROUTES.passkey}>
-                {t("console.onb.security.setUp")}
-              </Link>
-            ) : (
-              <Chip size="sm" variant="soft">
-                {t("console.onb.security.soon")}
-              </Chip>
-            )}
+            <Link className="type-small font-medium text-link" to={SECURITY_ROUTES.passkey}>
+              {t("console.onb.security.setUp")}
+            </Link>
           </li>
         ) : null}
       </ul>

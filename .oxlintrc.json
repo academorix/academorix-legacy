@@ -91,6 +91,34 @@
     {
       "files": ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "**/tests/**"],
       "rules": { "typescript/no-explicit-any": "off", "no-console": "off" }
+    },
+    {
+      // Encore bundles a service by its import graph, so test helpers stay out of the
+      // production build as long as only tests (and other test helpers) import them.
+      "files": ["services/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/test-world", "**/testing", "**/test-fixtures", "**/test-recordings"],
+                "message": "Test helpers are imported only by *.test.ts files and other test helpers."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "services/**/*.test.ts",
+        "services/**/test-world.ts",
+        "services/**/testing.ts",
+        "services/**/test-fixtures.ts",
+        "services/**/test-recordings.ts"
+      ],
+      "rules": { "no-restricted-imports": "off" }
     }
   ],
   "ignorePatterns": [

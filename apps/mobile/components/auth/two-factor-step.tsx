@@ -35,6 +35,7 @@ export function TwoFactorStep({ onBack }: { onBack: () => void }) {
       await verifyTwoFactor({ factor, code });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setError(
         isIdentityError(e, "rate_limited")
           ? t("auth.twoFactor.rateLimited")
@@ -76,6 +77,7 @@ export function TwoFactorStep({ onBack }: { onBack: () => void }) {
           {t(totp ? "auth.twoFactor.code" : "auth.twoFactor.backupCode")}
         </Label>
         <Input
+          testID="twoFactor.code"
           autoFocus
           autoCapitalize="none"
           autoComplete={totp ? "sms-otp" : "off"}
@@ -95,7 +97,12 @@ export function TwoFactorStep({ onBack }: { onBack: () => void }) {
         />
         {error ? <FieldError>{error}</FieldError> : null}
       </TextField>
-      <Button isDisabled={pending} size="lg" onPress={() => void submit()}>
+      <Button
+        testID="twoFactor.verify"
+        isDisabled={pending}
+        size="lg"
+        onPress={() => void submit()}
+      >
         {pending ? (
           <ButtonSpinner />
         ) : (
@@ -103,6 +110,7 @@ export function TwoFactorStep({ onBack }: { onBack: () => void }) {
         )}
       </Button>
       <Pressable
+        testID="twoFactor.switch"
         accessibilityRole="button"
         className="min-h-11 items-center justify-center"
         hitSlop={8}

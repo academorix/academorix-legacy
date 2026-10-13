@@ -30,6 +30,7 @@
 | Stripe event ids                                 | `stripe_events`                               | none                       | ids + type only; no payload stored                           |
 | Stripe Customer ref per payer (`cus_…`)          | `stripe_customers`                            | internal                   | ids only; created by `createCardSetup`                       |
 | Connect account ref + flags (`acct_…`)           | `connect_accounts`                            | internal                   | ids, capability flags, requirement keys — no bank / KYC data |
+| Destination account + application fee of a charge | `payment_intents.destination_ref`, `application_fee_minor` | internal          | `acct_…` id and an amount; payouts are ledger rows (`po_…` in the memo) |
 | Invoice payer note, void reason                  | `invoices.notes`, `invoices.void_reason`      | internal / may contain PII | staff-entered free text                                      |
 | ZATCA EGS private key + CSID secret              | `zatca_credentials`                           | secret (sealed AES-256-GCM) | `ZatcaCredentialKey`; never leaves the service unsealed      |
 | Signed / cleared invoice XML (seller + payer-free lines) | `zatca_submissions`                    | internal                   | the tax document ZATCA receives; no payer name on B2C        |

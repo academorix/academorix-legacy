@@ -20,6 +20,7 @@ import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -574,7 +575,8 @@ export function WalletAdjustRoute() {
   const wallets = useAdminWallets();
   const adjust = useAdjustWallet();
   const [params] = useSearchParams();
-  const fallbackCurrency = wallets.data?.[0]?.balance.currency ?? "AED";
+  const academy = useAcademyDefaults();
+  const fallbackCurrency = wallets.data?.[0]?.balance.currency ?? academy.currency;
   return (
     <CreateFlow
       data={

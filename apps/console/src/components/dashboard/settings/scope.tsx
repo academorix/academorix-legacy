@@ -1,5 +1,6 @@
 import type { AdminStructure, StructureBranch } from "@academorix/api";
-import type { Id, Region } from "@academorix/domain";
+import { isWithin, type Id, type Region, type ScopeNode } from "@academorix/domain";
+import { useCan, useTenancyContext } from "@academorix/tenancy";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
 import { useStructure } from "../refine";
@@ -27,6 +28,8 @@ export interface SettingsScope {
 
 interface ScopeState {
   structure: AdminStructure | undefined;
+  /** False only while the structure read model is still loading. */
+  ready: boolean;
   scopes: readonly SettingsScope[];
   scope: SettingsScope | null;
   setScope(id: string): void;
@@ -70,10 +73,60 @@ export function scopesOf(s: AdminStructure): SettingsScope[] {
   ]);
 }
 
+/**
+ * The scopes from the tenancy snapshot (the caller's granted organizations and branches), for
+ * someone without `structure.view` — front desk, coaches, medical staff. No region or branch
+ * detail: those come from the structure read model only.
+ */
+export function scopesFromNodes(
+  nodes: readonly ScopeNode[],
+  grantedPaths: readonly string[],
+): SettingsScope[] {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const orgOf = (n: ScopeNode): ScopeNode | undefined => {
+    for (let p = n.parentId ? byId.get(n.parentId) : undefined; p;)
+      if (p.type === "organization") return p;
+      else p = p.parentId ? byId.get(p.parentId) : undefined;
+    return undefined;
+  };
+  return nodes.flatMap((n): SettingsScope[] => {
+    if (n.type !== "organization" && n.type !== "branch") return [];
+    if (n.status === "archived" || !grantedPaths.some((g) => isWithin(n.path, g))) return [];
+    const org = n.type === "organization" ? n : orgOf(n);
+    return [
+      {
+        id: n.id,
+        kind: n.type,
+        name: n.name,
+        path: n.path,
+        organizationId: org?.id ?? n.id,
+        organizationName: org?.name ?? n.name,
+        ancestors: n.type === "branch" && org ? [org.id] : [],
+        branch: null,
+        region: null,
+      },
+    ];
+  });
+}
+
 export function SettingsScopeProvider({ children }: { children: ReactNode }) {
-  const structure = useStructure().data;
+  // Only ask for the structure read model when the server would answer it (rule 5).
+  const canReadStructure = useCan("structure.view", null);
+  const { model } = useTenancyContext();
+  const q = useStructure(canReadStructure);
+  const structure = q.data;
+  // Settled: loaded, failed (pages render without it), or not the caller's to read.
+  const ready = !!model && (!canReadStructure || structure !== undefined || q.isError);
   const [id, setId] = useState<string | null>(read);
-  const scopes = useMemo(() => (structure ? scopesOf(structure) : []), [structure]);
+  const scopes = useMemo(
+    () =>
+      structure
+        ? scopesOf(structure)
+        : canReadStructure || !model
+          ? []
+          : scopesFromNodes(model.scopes, model.grantedPaths),
+    [structure, canReadStructure, model],
+  );
   const scope = scopes.find((s) => s.id === id) ?? scopes[0] ?? null;
   const setScope = useCallback((next: string) => {
     setId(next);
@@ -84,8 +137,8 @@ export function SettingsScopeProvider({ children }: { children: ReactNode }) {
     }
   }, []);
   const value = useMemo(
-    () => ({ structure, scopes, scope, setScope }),
-    [structure, scopes, scope, setScope],
+    () => ({ structure, ready, scopes, scope, setScope }),
+    [structure, ready, scopes, scope, setScope],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

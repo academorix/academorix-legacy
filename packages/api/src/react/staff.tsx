@@ -49,6 +49,22 @@ export const useSetStaffPhoto = () => {
   });
 };
 
+export const useUpdateStaff = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: WithKey<Omit<Parameters<StaffApi["updateStaff"]>[0], "idempotencyKey">>,
+    ): ReturnType<StaffApi["updateStaff"]> =>
+      api.updateStaff({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin"] }),
+        qc.invalidateQueries({ queryKey: ["team"] }),
+      ]),
+  });
+};
+
 export const useCreateStaffInvite = () => {
   const api = useApi();
   const qc = useQueryClient();
@@ -81,5 +97,19 @@ export const useRevokeStaffInvite = () => {
         idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
       }),
     onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+  });
+};
+
+/** The signed-in invitee accepts (`/invite/accept?token=…`); `me` is refreshed so the academy shows. */
+export const useAcceptStaffInvite = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WithKey<{ token: string }>): ReturnType<StaffApi["acceptStaffInvite"]> =>
+      api.acceptStaffInvite({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSuccess: () => qc.invalidateQueries(),
   });
 };

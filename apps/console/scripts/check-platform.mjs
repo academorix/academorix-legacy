@@ -48,6 +48,8 @@ const allowed = {
     "src/components/dashboard/settings/branding-page.tsx",
     "src/components/dashboard/settings/branding-preview.tsx",
     "src/components/onboarding/academy-journey.tsx",
+    // Third-party brand marks (Google's "G"): the provider's own colours, never themed.
+    "src/components/auth/social-icons.tsx",
   ],
   fetch: ["src/lib/"],
 };

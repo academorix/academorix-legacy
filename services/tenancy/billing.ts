@@ -1,0 +1,548 @@
+import {
+  ACADEMY_PLANS,
+  ACADEMY_PLAN_CURRENCY,
+  academyPlanPeriodPriceMinor,
+  isBillingInterval,
+  isPlanUpgrade,
+  isSelfServePlan,
+  parseId,
+  planStatusForSubscription,
+  type AcademyPlanId,
+  type BillingInterval,
+} from "@academorix/domain";
+import { fromPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header } from "encore.dev/api";
+import log from "encore.dev/log";
+
+import { auditRecorded } from "../audit/events";
+import type { AuditInput } from "../lib/audit";
+import type { AuthData } from "../lib/auth-data";
+import { can, requirePermission, tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { verifyStripeSignature } from "../lib/stripe-signature";
+import { systemAuditMessage } from "../lib/system-audit";
+import { recordAudit } from "./audit-publish";
+import {
+  billingProvider,
+  billingWebhookSecret,
+  subscriptionOf,
+  type BillingProvider,
+  type ProviderSubscription,
+} from "./billing-provider";
+import { idempotencyStore } from "./cache";
+import { TenantPlanRow } from "./entities";
+import { getOrm } from "./orm";
+import { planView, type AcademyPlanWire } from "./plans";
+import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row";
+
+/*
+ * Academorix subscription billing (L.39, BL 2.3) — how an academy pays Academorix, on the
+ * platform's Stripe account (Stripe Billing). Tenant from AuthData only; `settings.billing.manage`
+ * for every change and for invoices.
+ *
+ *   GET  /tenancy/billing             subscription, invoices, whether billing is configured
+ *   POST /tenancy/billing/subscribe   choose / change plan + interval: the first time a hosted
+ *                                     Checkout page (the remaining 15-day trial carries over as
+ *                                     Stripe's trial); after that the subscription moves to the
+ *                                     new price — upgrades invoiced now, downgrades credited
+ *   POST /tenancy/billing/portal      Stripe's hosted portal: card update, invoices, cancel
+ *   POST /webhooks/stripe/billing     PUBLIC, signature-verified: customer.subscription.*,
+ *                                     invoice.paid, invoice.payment_failed
+ *
+ * Dunning → tenant status (`planStatusForSubscription`): active / trialing → active; past_due
+ * stays active while Stripe retries (the console warns, `billingStatus`); unpaid / canceled →
+ * read_only until a plan is paid again. Subscribe and portal stay open while read-only: they are
+ * the way out.
+ */
+
+const LIVE = new Set(["active", "trialing", "past_due"]);
+const DAY_MS = 86_400_000;
+const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
+
+export interface SubscriptionWire {
+  plan: string | null;
+  interval: BillingInterval | null;
+  /** Stripe's status: trialing | active | past_due | unpaid | canceled | incomplete | … */
+  status: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  trialEnd: string | null;
+  /** The last renewal failed and Stripe is retrying (cleared once an invoice is paid). */
+  paymentFailed: boolean;
+}
+
+export interface BillingInvoiceWire {
+  id: string;
+  number: string | null;
+  status: string;
+  amountDue: { amountMinor: number; currency: string };
+  amountPaid: { amountMinor: number; currency: string };
+  createdAt: string;
+  /** Stripe-hosted invoice page / PDF (signed by Stripe, no login needed). */
+  hostedUrl: string | null;
+  pdfUrl: string | null;
+}
+
+export interface AcademyBillingWire {
+  /** Whether this environment can take subscription payments (false: Stripe isn't configured). */
+  configured: boolean;
+  canManage: boolean;
+  subscription: SubscriptionWire | null;
+  /** Newest first; only for `settings.billing.manage`. */
+  invoices: BillingInvoiceWire[];
+}
+
+function subscriptionWire(r: Row | null): SubscriptionWire | null {
+  if (!r?.subscription_ref) return null;
+  return {
+    plan: r.plan,
+    interval: r.billing_interval,
+    status: r.status,
+    currentPeriodEnd: iso(r.current_period_end),
+    cancelAtPeriodEnd: r.cancel_at_period_end,
+    trialEnd: iso(r.trial_end),
+    paymentFailed: !!r.last_payment_failed_at,
+  };
+}
+
+function provider(): BillingProvider {
+  const p = billingProvider();
+  if (!p)
+    throw APIError.failedPrecondition(
+      "Subscription billing is not configured for this environment",
+    );
+  return p;
+}
+
+/** Only our own app origins (https, or http on localhost) — never an open redirect. */
+function checkUrl(u: string, field: string): string {
+  let url: URL;
+  try {
+    url = new URL(u);
+  } catch {
+    throw APIError.invalidArgument(`${field} must be an absolute URL`);
+  }
+  const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+  if (url.protocol !== "https:" && !(local && url.protocol === "http:"))
+    throw APIError.invalidArgument(`${field} must be https`);
+  return url.toString();
+}
+
+const rootPath = (paths: readonly string[]) =>
+  [...paths].sort((x, y) => x.split(".").length - y.split(".").length)[0] ?? "root";
+
+/** `GET /tenancy/billing` — the academy's Academorix subscription and invoices. */
+export const academyBilling = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/billing" },
+  async (): Promise<AcademyBillingWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const canManage = can(a, "settings.billing.manage", null);
+      const p = billingProvider();
+      const row = await withTenant(await getOrm(), a, subscriptionRow);
+      let invoices: BillingInvoiceWire[] = [];
+      if (canManage && p && row) {
+        try {
+          invoices = (await p.listInvoices(row.customer_ref, 24)).map((i) => ({
+            id: i.id,
+            number: i.number,
+            status: i.status,
+            amountDue: { amountMinor: i.amountDueMinor, currency: i.currency },
+            amountPaid: { amountMinor: i.amountPaidMinor, currency: i.currency },
+            createdAt: i.createdAt,
+            hostedUrl: i.hostedUrl,
+            pdfUrl: i.pdfUrl,
+          }));
+        } catch (e) {
+          // Stripe unreachable: the subscription we know still shows.
+          log.warn("billing invoices unavailable", {
+            error: e instanceof Error ? e.message : "unknown",
+          });
+        }
+      }
+      return { configured: !!p, canManage, subscription: subscriptionWire(row), invoices };
+    }),
+);
+
+/**
+ * Store a subscription's state and apply it to the academy's plan status. Returns the plan
+ * status change (for the audit), or null when nothing changed.
+ */
+async function applySubscription(
+  em: EntityManager,
+  sub: ProviderSubscription,
+  meta: { plan: AcademyPlanId | null; interval: BillingInterval | null; eventAt: Date | null },
+): Promise<{ before: string | null; after: string } | null> {
+  await em.execute(
+    `UPDATE tenant_subscriptions
+        SET subscription_ref = ?, item_ref = COALESCE(?, item_ref), status = ?,
+            plan = COALESCE(?, plan), billing_interval = COALESCE(?, billing_interval),
+            current_period_end = ?, cancel_at_period_end = ?, trial_end = ?,
+            provider_event_at = COALESCE(?, provider_event_at), updated_at = now()
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+    [
+      sub.id,
+      sub.itemId,
+      sub.status,
+      meta.plan,
+      meta.interval,
+      iso(sub.currentPeriodEnd),
+      sub.cancelAtPeriodEnd,
+      iso(sub.trialEnd),
+      iso(meta.eventAt),
+    ],
+  );
+  const next = planStatusForSubscription(sub.status);
+  const row = await em.findOne(TenantPlanRow, {});
+  if (!row) return null;
+  const before = { plan: row.plan, status: row.status };
+  if (meta.plan && next === "active") row.plan = meta.plan;
+  if (next) row.status = next;
+  if (before.plan === row.plan && before.status === row.status) return null;
+  row.updatedAt = new Date();
+  await em.flush();
+  return { before: `${before.plan}/${before.status}`, after: `${row.plan}/${row.status}` };
+}
+
+interface SubscribeRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  plan: string;
+  interval: string;
+  /** Where Checkout returns after payment, and after the payer backs out (our console). */
+  successUrl: string;
+  cancelUrl: string;
+}
+
+export interface SubscribeResponse {
+  /** Open this (Stripe Checkout) to finish; null when the plan changed in place. */
+  checkoutUrl: string | null;
+  billing: AcademyBillingWire;
+  plan: AcademyPlanWire;
+}
+
+/** `POST /tenancy/billing/subscribe` — start the subscription, or move it to another plan. */
+export const subscribeAcademyPlan = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/billing/subscribe",
+    // READ_ONLY_EXEMPT (lib/read-only.ts) — paying is the way out of read-only.
+    tags: ["read-only-exempt"],
+  },
+  async (req: SubscribeRequest): Promise<SubscribeResponse> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.billing.manage", null);
+      if (!isSelfServePlan(req.plan))
+        throw APIError.invalidArgument(
+          "Choose Starter, Pro or Business (Enterprise is arranged with sales)",
+        );
+      if (!isBillingInterval(req.interval))
+        throw APIError.invalidArgument("interval is month or year");
+      const plan = req.plan;
+      const interval = req.interval;
+      const successUrl = checkUrl(req.successUrl, "successUrl");
+      const cancelUrl = checkUrl(req.cancelUrl, "cancelUrl");
+      const p = provider();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "subscribeAcademyPlan", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const priceRef = await p.price({
+            plan,
+            planName: ACADEMY_PLANS[plan].name,
+            interval,
+            amountMinor: academyPlanPeriodPriceMinor(plan, interval),
+            currency: ACADEMY_PLAN_CURRENCY,
+          });
+          const { row, trialEnd, academyName } = await withTenant(orm, a, async (em) => {
+            const r = await subscriptionRow(em);
+            const planRow = await em.findOne(TenantPlanRow, {});
+            const names = await em.execute<{ name: string }[]>(
+              `SELECT name FROM tenants WHERE id = ?`,
+              [fromPublicId("tenant", a.tenantID)],
+            );
+            // Stripe Checkout needs a trial end at least 48 hours out; a shorter rest is dropped.
+            const end = planRow?.status === "trialing" ? (planRow.trialEndsAt ?? null) : null;
+            return {
+              row: r,
+              trialEnd: end && end.getTime() - Date.now() > 2 * DAY_MS ? end : null,
+              academyName: names[0]?.name ?? "Academy",
+            };
+          });
+
+          let checkoutUrl: string | null = null;
+          let change: { before: string | null; after: string } | null = null;
+          if (row?.subscription_ref && row.item_ref && row.status && LIVE.has(row.status)) {
+            if (row.plan === plan && row.billing_interval === interval)
+              throw APIError.failedPrecondition("The academy is already on this plan");
+            const sub = await p.changePrice({
+              subscriptionRef: row.subscription_ref,
+              itemRef: row.item_ref,
+              priceRef,
+              plan,
+              interval,
+              upgrade:
+                !row.plan || !row.billing_interval
+                  ? true
+                  : isPlanUpgrade(
+                      { plan: row.plan, interval: row.billing_interval },
+                      { plan, interval },
+                    ),
+              idempotencyKey: `${a.tenantID}:change:${req.idempotencyKey}`,
+            });
+            change = await withTenant(orm, a, (em) =>
+              applySubscription(em, sub, { plan, interval, eventAt: null }),
+            );
+          } else {
+            const customerRef =
+              row?.customer_ref ??
+              (await p.createCustomer({ tenantId: a.tenantID, name: academyName }));
+            if (!row)
+              await withTenant(orm, a, (em) =>
+                em.execute(
+                  `INSERT INTO tenant_subscriptions (tenant_id, customer_ref)
+                   VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?)
+                   ON CONFLICT (tenant_id) DO NOTHING`,
+                  [customerRef],
+                ),
+              );
+            const out = await p.checkout({
+              customerRef,
+              priceRef,
+              tenantId: a.tenantID,
+              plan,
+              interval,
+              trialEnd,
+              successUrl,
+              cancelUrl,
+              idempotencyKey: `${a.tenantID}:checkout:${req.idempotencyKey}`,
+            });
+            checkoutUrl = out.url;
+            // The fake provider (local / test) finishes checkout at once; Stripe reports it by webhook.
+            if (out.subscription)
+              change = await withTenant(orm, a, (em) =>
+                applySubscription(em, out.subscription!, { plan, interval, eventAt: null }),
+              );
+          }
+          if (change)
+            await recordAudit(a, a.tenantID, {
+              action: "plan.changed",
+              scopePath: rootPath(a.grantedPaths),
+              target: { type: "settings", id: `${a.tenantID}:plan`, label: "Plan" },
+              changes: [
+                { field: "plan", before: change.before, after: change.after, class: "public" },
+              ],
+              reason: `Subscription · ${plan} / ${interval}`,
+              idempotencyKey: req.idempotencyKey,
+            });
+          return billingAndPlan(a, checkoutUrl);
+        },
+      );
+    }),
+);
+
+async function billingAndPlan(a: AuthData, checkoutUrl: string | null): Promise<SubscribeResponse> {
+  const orm = await getOrm();
+  const { row, plan } = await withTenant(orm, a, async (em) => ({
+    row: await subscriptionRow(em),
+    plan: await planView(em),
+  }));
+  return {
+    checkoutUrl,
+    billing: {
+      configured: true,
+      canManage: true,
+      subscription: subscriptionWire(row),
+      invoices: [],
+    },
+    plan,
+  };
+}
+
+/** `POST /tenancy/billing/portal` — a one-time link to Stripe's hosted billing portal. */
+export const billingPortal = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/billing/portal",
+    // READ_ONLY_EXEMPT (lib/read-only.ts) — updating the card is how a lapsed academy pays.
+    tags: ["read-only-exempt"],
+  },
+  async (req: { returnUrl: string }): Promise<{ url: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.billing.manage", null);
+      const returnUrl = checkUrl(req.returnUrl, "returnUrl");
+      const p = provider();
+      const row = await withTenant(await getOrm(), a, subscriptionRow);
+      if (!row) throw APIError.failedPrecondition("Choose a plan first");
+      return { url: await p.portal({ customerRef: row.customer_ref, returnUrl }) };
+    }),
+);
+
+// --- webhook ------------------------------------------------------------------------------------
+
+interface BillingObject {
+  id: string;
+  object?: string;
+  customer?: string | null;
+  status?: string;
+  metadata?: Record<string, string>;
+  subscription?: string | null;
+  subscription_details?: { metadata?: Record<string, string> | null } | null;
+  parent?: { subscription_details?: { metadata?: Record<string, string> | null } | null } | null;
+  cancel_at_period_end?: boolean;
+  current_period_end?: number | null;
+  trial_end?: number | null;
+  items?: { data?: { id: string; current_period_end?: number | null }[] };
+}
+
+export type BillingWebhookOutcome =
+  | { status: 400 | 503; error: string }
+  | { status: 200; outcome: "applied" | "ignored" | "stale" | "unknown_tenant" };
+
+/** Our tenant id from the verified object's own metadata (set by us at checkout). */
+function tenantOf(o: BillingObject): string | null {
+  const t =
+    o.metadata?.tenant_id ??
+    o.subscription_details?.metadata?.tenant_id ??
+    o.parent?.subscription_details?.metadata?.tenant_id;
+  if (!t) return null;
+  try {
+    parseId("tenant", t);
+    return t;
+  } catch {
+    return null;
+  }
+}
+
+/** Verify and apply one billing webhook delivery. Exported for tests (fake signer). */
+export async function handleBillingWebhook(
+  rawBody: string,
+  signature: string | null | undefined,
+  secretValue: string | undefined,
+  now: Date = new Date(),
+): Promise<BillingWebhookOutcome> {
+  if (!secretValue) return { status: 503, error: "webhook not configured" };
+  const bad = verifyStripeSignature(rawBody, signature, secretValue, now);
+  if (bad) return { status: 400, error: bad };
+  let event: { id?: string; type?: string; created?: number; data?: { object?: BillingObject } };
+  try {
+    event = JSON.parse(rawBody);
+  } catch {
+    return { status: 400, error: "invalid json" };
+  }
+  const obj = event.data?.object;
+  if (!event.id || !event.type || !obj?.id) return { status: 400, error: "not an event" };
+  const tenantId = tenantOf(obj);
+  if (!tenantId) return { status: 200, outcome: "unknown_tenant" };
+
+  const isSub = event.type.startsWith("customer.subscription.");
+  const isInvoice = event.type === "invoice.paid" || event.type === "invoice.payment_failed";
+  if (!isSub && !isInvoice) return { status: 200, outcome: "ignored" };
+  const eventAt = event.created ? new Date(event.created * 1000) : now;
+
+  const res = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const row = await subscriptionRow(em);
+    // The customer must be this academy's own (metadata alone never moves another academy).
+    if (!row || !obj.customer || row.customer_ref !== obj.customer) return "ignored" as const;
+    if (isInvoice) {
+      await em.execute(
+        `UPDATE tenant_subscriptions SET last_payment_failed_at = ?, updated_at = now()
+          WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+        [event.type === "invoice.payment_failed" ? now.toISOString() : null],
+      );
+      return { outcome: "applied" as const, change: null };
+    }
+    if (obj.object !== "subscription" || !obj.id.startsWith("sub_")) return "ignored" as const;
+    if (
+      row.subscription_ref &&
+      row.subscription_ref !== obj.id &&
+      row.status &&
+      LIVE.has(row.status)
+    )
+      return "ignored" as const; // an old subscription's event while a newer one is live
+    if (row.provider_event_at && eventAt < new Date(row.provider_event_at)) return "stale" as const;
+    const sub = subscriptionOf({ ...obj, status: obj.status ?? "incomplete" });
+    const plan = obj.metadata?.plan;
+    const interval = obj.metadata?.interval;
+    const change = await applySubscription(em, sub, {
+      plan: isSelfServePlan(plan) ? plan : null,
+      interval: isBillingInterval(interval) ? interval : null,
+      eventAt,
+    });
+    const root = await em.execute<{ path: string }[]>(
+      `SELECT path::text AS path FROM scopes WHERE nlevel(path) = 1 LIMIT 1`,
+    );
+    return {
+      outcome: "applied" as const,
+      change,
+      root: root[0]?.path ?? "root",
+      status: sub.status,
+    };
+  });
+  if (typeof res === "string") return { status: 200, outcome: res };
+  if (res.change && "root" in res) {
+    const input: AuditInput = {
+      action: "plan.changed",
+      scopePath: res.root!,
+      target: { type: "settings", id: `${tenantId}:plan`, label: "Plan" },
+      changes: [
+        { field: "plan", before: res.change.before, after: res.change.after, class: "public" },
+      ],
+      reason: `Subscription ${res.status}`,
+      dedupeKey: `plan.changed:${event.id}`,
+    };
+    await auditRecorded.publish(systemAuditMessage(tenantId, "Stripe billing", input));
+  }
+  return { status: 200, outcome: res.outcome };
+}
+
+async function readBody(req: import("node:http").IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const c of req) {
+    const b = typeof c === "string" ? Buffer.from(c) : (c as Buffer);
+    size += b.length;
+    if (size > 1_000_000) throw new Error("payload too large");
+    chunks.push(b);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/**
+ * `POST /webhooks/stripe/billing` — PUBLIC by necessity (Stripe calls it, no session); the body
+ * is untrusted until its Stripe-Signature verifies against `StripeBillingWebhookSecret`.
+ * Applying an event twice stores the same state, and an older event never overwrites a newer one.
+ */
+export const stripeBillingWebhook = api.raw(
+  { expose: true, auth: false, method: "POST", path: "/webhooks/stripe/billing" },
+  async (req, resp) => {
+    let result: BillingWebhookOutcome;
+    try {
+      const sig = req.headers["stripe-signature"];
+      result = await handleBillingWebhook(
+        await readBody(req),
+        Array.isArray(sig) ? sig[0] : sig,
+        billingWebhookSecret(),
+      );
+    } catch (e) {
+      log.error("stripe billing webhook failed", {
+        error: e instanceof Error ? e.message : "unknown",
+      });
+      resp.statusCode = 500;
+      resp.setHeader("content-type", "application/json");
+      resp.end(JSON.stringify({ error: "temporarily unavailable" }));
+      return;
+    }
+    resp.statusCode = result.status;
+    resp.setHeader("content-type", "application/json");
+    resp.end(JSON.stringify(result));
+  },
+);

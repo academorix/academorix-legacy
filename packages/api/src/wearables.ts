@@ -206,7 +206,7 @@ export interface FootbarIntegrationOverview {
     resetsAt: Iso;
     alertAt: number;
   };
-  /** Placeholder until the Stage-4 webhook endpoint exists. */
+  /** Footbar webhook health (`services/wearables/integration.ts`). */
   webhook: {
     status: "not_configured" | "healthy" | "failing";
     lastDeliveryAt: Iso | null;

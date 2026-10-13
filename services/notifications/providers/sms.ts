@@ -97,6 +97,8 @@ let testFetch: FetchLike | null = null;
 
 /** Tests only: route provider HTTP calls to a fake. `null` restores the default. */
 export function setProviderFetchForTests(f: FetchLike | null) {
+  if (appMeta().environment.type !== "test")
+    throw new Error("setProviderFetchForTests is for tests only");
   testFetch = f;
 }
 

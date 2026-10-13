@@ -21,7 +21,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { useConsent, useTrack } from "@academorix/analytics/react";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
-import type { AssistantKind } from "@academorix/api";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { TenantLabels, useI18n, useLabel, useT } from "@/lib/i18n";
@@ -46,6 +45,7 @@ import { HelpButton } from "@/components/help/help-panel";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 
 import { PlanBanner } from "./plan/plan-banner";
+import { FactorBanner, FactorGate } from "./security/factor-gate";
 import { SampleBanner } from "@/components/onboarding/sample-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
@@ -327,8 +327,6 @@ const roleLabel = (role: string) => {
   return key ? ACADEMORIX_ROLES[key].label : role;
 };
 
-const ASSISTANT_KINDS: readonly AssistantKind[] = ["coach", "academy", "athlete", "parent"];
-
 /** ✨ — opens the Academorix Assistant (every width; ⌘J / Ctrl+J). */
 function AssistantButton({ wide }: { wide: boolean }) {
   const { open, isOpen } = useAssistant();
@@ -581,8 +579,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const openAssistant = assistant.open;
   useEffect(() => {
     if (wanted === null) return;
-    const kind = ASSISTANT_KINDS.find((k) => k === wanted);
-    openAssistant(kind ? { assistant: kind } : {});
+    openAssistant();
     setParams(
       (p) => {
         const n = new URLSearchParams(p);
@@ -749,11 +746,12 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               className={`flex flex-col ${layout.chrome === "canvas" && !inSettings ? "h-full min-h-0" : "min-h-full"}`}
             >
               <PlanBanner />
+              <FactorBanner />
               <SampleBanner />
               <AcademyNotice />
               {inSettings ? (
                 // The settings shell brings its own secondary sidebar and centred column.
-                children
+                <FactorGate>{children}</FactorGate>
               ) : (
                 <div
                   className={
@@ -765,7 +763,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                   }
                   data-shell-chrome={layout.chrome}
                 >
-                  {children}
+                  <FactorGate>{children}</FactorGate>
                 </div>
               )}
             </div>

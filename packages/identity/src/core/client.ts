@@ -21,13 +21,22 @@ export interface IdentityClient {
   lookup(email: string): Promise<LookupResult>;
 
   signInPassword(input: { email: string; password: string }): Promise<SignInOutcome>;
-  /** WebAuthn; `email` is optional (discoverable credentials / autofill). */
-  signInPasskey(input?: { email?: string }): Promise<SignInOutcome>;
-  /** Starts OAuth; web returns `redirect`, native completes in the auth session. */
+  /**
+   * WebAuthn; `email` is optional (discoverable credentials). `autoFill` is the browser's
+   * conditional UI: the request stays pending until the person picks a passkey from the email
+   * field's autofill list.
+   */
+  signInPasskey(input?: { email?: string; autoFill?: boolean }): Promise<SignInOutcome>;
+  /**
+   * Starts OAuth; web returns `redirect`. Native passes the provider SDK's `idToken` (and the raw
+   * `nonce` it hashed for Apple), which the server verifies — no browser round trip.
+   */
   signInSocial(input: {
     provider: SocialProvider;
     callbackURL: string;
     errorCallbackURL?: string;
+    /** A bare token (web One Tap) or the native SDK token with its raw nonce (Apple). */
+    idToken?: string | { token: string; nonce?: string; accessToken?: string };
   }): Promise<SignInOutcome>;
   /** Emails a single-use link (15 minutes). Resolves the same whether or not the email exists. */
   requestMagicLink(input: { email: string; callbackURL: string }): Promise<void>;

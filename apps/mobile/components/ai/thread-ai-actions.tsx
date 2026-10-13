@@ -9,9 +9,9 @@ import { useI18n } from "@/lib/i18n";
 import { useAssistant } from "./assistant";
 
 /**
- * Academorix AI in a conversation (coming soon): "Summarise thread" and English ↔ Arabic
- * translation. Each opens the assistant sheet on that topic; nothing is summarised or
- * translated here. Only the thread's id and subject reach the assistant.
+ * Academorix AI in a conversation: "Summarise thread" and "Translate into my language". Each
+ * opens the assistant sheet, which drafts it from the thread (members only — the server
+ * refuses anyone reading it as oversight). Only the thread's id and subject leave the screen.
  */
 export function ThreadAiActions({ threadId, subject }: { threadId: string; subject: string }) {
   const { t } = useI18n();
@@ -37,11 +37,11 @@ export function ThreadAiActions({ threadId, subject }: { threadId: string; subje
       <View className="flex-row items-center gap-2 px-1">
         <Icon as={Sparkles} size={14} color="muted" />
         <Text className="font-body text-xs text-muted">{t("mobile.ai.name")}</Text>
-        <Pill label={t("common.comingSoon")} icon={null} />
+        <Pill label={t("mobile.ai.pill")} icon={null} />
       </View>
       <View className="flex-row gap-2">
         {action(t("mobile.ai.thread.summarise"), Sparkles, "family.thread-summary")}
-        {action(t("mobile.ai.thread.translate"), Languages, "family.translate")}
+        {action(t("mobile.ai.thread.translateMine"), Languages, "family.translate")}
       </View>
     </View>
   );

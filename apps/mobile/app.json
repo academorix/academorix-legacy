@@ -35,6 +35,11 @@
               "scheme": "https",
               "host": "academorix.com",
               "pathPrefix": "/ar/s/"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "path": "/auth/magic"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
@@ -63,6 +68,7 @@
       "expo-secure-store",
       "expo-image",
       "expo-web-browser",
+      "expo-apple-authentication",
       "expo-font",
       [
         "expo-splash-screen",

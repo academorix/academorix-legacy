@@ -12,6 +12,7 @@ import { SummariseChip, useAssistantContext } from "../assistant";
 import { errorText } from "../commerce/kit";
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { formatShortDate, formatTimeRange } from "../format";
+import { useHolds } from "@/lib/access";
 import { ErrorNote, RowsSkeleton } from "../ui";
 
 /*
@@ -77,6 +78,8 @@ function Register({ session }: { session: EventSummary }) {
   const sheet = useAttendance(session.event.id);
   const team = useTeam(session.team.id);
   const save = useSaveAttendance();
+  // Conditions allowed: a coach takes his own teams' registers (the server checks the team).
+  const canTake = useHolds()("attendance.take");
   const layer = useOverlayLayer();
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>({});
   /** The marks as last loaded or saved — unsaved edits are a difference from these. */
@@ -142,19 +145,27 @@ function Register({ session }: { session: EventSummary }) {
   return (
     <ResourceDrawer
       meta={<SummariseChip prompt={t("console.ops.schedule.attendance.summarise")} />}
-      primary={{
-        label: t("console.ops.schedule.attendance.submit"),
-        onPress: () => write(true),
-        isPending: save.isPending,
-        isDisabled: submitted || !roster.length || done < roster.length,
-      }}
-      secondary={[
-        {
-          label: t("console.ops.schedule.attendance.saveDraft"),
-          onPress: () => write(false),
-          isDisabled: submitted || save.isPending,
-        },
-      ]}
+      primary={
+        canTake
+          ? {
+              label: t("console.ops.schedule.attendance.submit"),
+              onPress: () => write(true),
+              isPending: save.isPending,
+              isDisabled: submitted || !roster.length || done < roster.length,
+            }
+          : undefined
+      }
+      secondary={
+        canTake
+          ? [
+              {
+                label: t("console.ops.schedule.attendance.saveDraft"),
+                onPress: () => write(false),
+                isDisabled: submitted || save.isPending,
+              },
+            ]
+          : undefined
+      }
       subtitle={`${formatShortDate(session.event.startsAt)} · ${formatTimeRange(session.event.startsAt, session.event.endsAt)} · ${t("console.ops.schedule.attendance.marked", { done, total: roster.length })}`}
       title={t("console.ops.schedule.attendance.title", { team: session.team.name })}
     >
@@ -168,7 +179,7 @@ function Register({ session }: { session: EventSummary }) {
             <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
               {t("console.ops.schedule.attendance.locked")}
             </p>
-          ) : (
+          ) : canTake ? (
             <Button
               className="min-h-11 sm:min-h-9"
               size="sm"
@@ -182,7 +193,7 @@ function Register({ session }: { session: EventSummary }) {
             >
               {t("console.ops.schedule.attendance.markRest")}
             </Button>
-          )}
+          ) : null}
           <ul
             className="divide-y divide-separator"
             aria-label={t("console.ops.schedule.attendance.athletes")}
@@ -212,9 +223,9 @@ function Register({ session }: { session: EventSummary }) {
                             on
                               ? "border-(--mark) bg-surface-secondary"
                               : "border-separator text-muted hover:bg-surface-secondary",
-                            submitted && "opacity-60",
+                            (submitted || !canTake) && "opacity-60",
                           )}
-                          disabled={submitted}
+                          disabled={submitted || !canTake}
                           title={t(s.label)}
                           type="button"
                           onClick={() => setMarks((m) => ({ ...m, [r.athlete.id]: s.id }))}

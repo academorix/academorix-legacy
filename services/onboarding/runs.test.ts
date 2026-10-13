@@ -21,7 +21,7 @@ async function academy(tag: string) {
     businessType: "academy",
     brandColor: "#123456",
     reportingCurrency: "AED",
-    sports: [],
+    sports: [{ sportKey: "football", enabled: true }],
     flags: {},
     scopeConfig: { enabled: ["academy", "team"] },
   });
@@ -39,7 +39,7 @@ beforeAll(async () => {
   A = await academy("onb");
 });
 
-const start = (who: AuthData, journey: "personal" | "academy") =>
+const start = (who: AuthData, journey: "personal" | "academy" | "arrival") =>
   onboarding.startOnboardingRun({ idempotencyKey: idem(), journey }, { authData: who });
 
 describe("personal journey", () => {
@@ -176,6 +176,63 @@ describe("academy journey", () => {
   });
 });
 
+describe("arrival journey (spec 057 §6.3)", () => {
+  it("auto-opens before the first run; only the caller's persona steps count", async () => {
+    const me = A.as("coach");
+    const before = await onboarding.onboardingSummary({ authData: me });
+    expect(before.arrival).toMatchObject({
+      runId: null,
+      autoOpen: true,
+      steps: ["profile", "roster"],
+      nextStep: "profile",
+      done: 0,
+      total: 2,
+    });
+
+    const run = await start(me, "arrival");
+    expect((await start(me, "arrival")).id).toBe(run.id);
+    expect(run).toMatchObject({
+      status: "not_started",
+      currentStep: "profile",
+      skipped: ["children", "athlete", "frontDesk"],
+    });
+    let next = await onboarding.completeOnboardingStep(
+      { idempotencyKey: idem(), runId: run.id, stepId: "profile", answers: {} },
+      { authData: me },
+    );
+    expect(next).toMatchObject({ status: "in_progress", currentStep: "roster" });
+    expect((await onboarding.onboardingSummary({ authData: me })).arrival).toMatchObject({
+      done: 1,
+      total: 2,
+      autoOpen: true,
+    });
+    next = await onboarding.skipOnboardingStep(
+      { idempotencyKey: idem(), runId: run.id, stepId: "roster" },
+      { authData: me },
+    );
+    expect(next).toMatchObject({ status: "complete", autoOpen: false });
+    expect((await onboarding.onboardingSummary({ authData: me })).arrival).toMatchObject({
+      status: "complete",
+      autoOpen: false,
+      done: 2,
+      total: 2,
+    });
+  });
+
+  it("is per member: a guardian gets children, another member can't read the run", async () => {
+    const guardian = A.as("parent_guardian");
+    const run = await start(guardian, "arrival");
+    expect(run.currentStep).toBe("profile");
+    expect((await onboarding.onboardingSummary({ authData: guardian })).arrival.steps).toEqual([
+      "profile",
+      "children",
+    ]);
+    await expect(
+      onboarding.onboardingRun({ runId: run.id }, { authData: A.as("owner") }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+});
+
 describe("sample data", () => {
   it("loads once, reports state to every member, removes in one click", async () => {
     const owner = A.as("owner");
@@ -213,7 +270,7 @@ describe("sample data", () => {
     await expect(
       onboarding.removeOnboardingSample({ idempotencyKey: idem() }, { authData: owner }),
     ).rejects.toMatchObject({ code: "not_found" });
-  });
+  }, 180_000); // the real sample engine seeds and removes across services
 });
 
 describe("internal summary (spec 042)", () => {

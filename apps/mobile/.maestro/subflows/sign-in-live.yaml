@@ -1,6 +1,6 @@
 # Sign in through the real Better Auth backend as one of the dev seed's accounts.
 # The sign-in screen lists the accounts from the backend's local-only GET /dev/demo-accounts;
-# tapping one fills the email, so no address is hard-coded here.
+# tapping one fills the email and moves to the password step, so no address is hard-coded here.
 #
 # env:
 #   NAME           the account's display name, e.g. "Sara Al Mansoori" (as the list shows it)
@@ -14,10 +14,4 @@ appId: app.academorix.mobile
     direction: DOWN
     timeout: 30000
 - tapOn: "Use ${NAME}.*"
-- scrollUntilVisible:
-    element: "Password"
-    direction: UP
-- tapOn: "Password"
-- inputText: ${DEMO_PASSWORD}
-- hideKeyboard
-- tapOn: "Continue"
+- runFlow: password-step.yaml

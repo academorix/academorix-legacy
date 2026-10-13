@@ -429,6 +429,7 @@ export * from "./person-links";
 // --- development (performance tests, pathways, scouting, awards) + competition ----------
 export * from "./development";
 export * from "./goals";
+export * from "./assistant";
 export * from "./marketing";
 
 // --- share links (public, expiring snapshots of a card / award / goal) ------------------
@@ -458,6 +459,7 @@ export * from "./settings-fw";
 export * from "./academy-admin";
 export * from "./tours-device";
 export * from "./theming";
+export * from "./security";
 export * from "./onboarding";
 
 // Identity (account deletion)

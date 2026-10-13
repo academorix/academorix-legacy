@@ -4,7 +4,7 @@ import { calendar_sync } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../lib/testing";
-import { disconnectCore, handleCalendarCallback } from "./api";
+import { disconnectCore, handleCalendarCallback, onStaffChanged } from "./api";
 import { setCalendarFetchForTests } from "./config";
 import { accessToken, ReconnectRequired, runSync, type BusyFeed, type BusySink } from "./core";
 import { BusyItemRow, CalendarConnectionRow, PushedEventRow } from "./entities";
@@ -67,10 +67,24 @@ beforeAll(async () => {
     name: "Carl Coach",
   });
   staffId = newPublicId("staff");
-  await calendar_sync.syncStaffLinks(
-    { userId: coach.userID, staffIds: [staffId] },
-    { authData: coach },
-  );
+  await onStaffChanged({
+    version: 1,
+    dedupeKey: idem(),
+    tenantId,
+    kind: "saved",
+    revision: 1,
+    staff: {
+      staffId,
+      userId: coach.userID,
+      name: "Carl Coach",
+      title: "Coach",
+      email: null,
+      office: false,
+      teamIds: [],
+      status: "active",
+    },
+    occurredAt: new Date().toISOString(),
+  });
 });
 afterAll(() => setCalendarFetchForTests(null));
 

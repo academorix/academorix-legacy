@@ -1,0 +1,58 @@
+# Front desk first run (spec 057 §6.3, V.39) - Hessa (front desk): profile -> frontDesk (branch pick
+# when she has more than one, the camera primer - "Not now", so no OS dialog - and the kiosk
+# explainer), then done. Needs Hessa to have a mobile persona in the seed.
+# SCAFFOLD - written, not yet run (release CI).
+appId: app.academorix.mobile
+name: front desk first run - profile, then the camera primer and kiosk explainer
+tags: [journey, first-run, front-desk]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Hessa Al Suwaidi
+      EMAIL: '${typeof EMAIL_HESSA !== "undefined" ? EMAIL_HESSA : ""}'
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: "arrival.screen|first-run.checklist"
+    timeout: 30000
+    label: "neither the arrival journey nor the home checklist showed after sign-in"
+# If a shared subflow put the arrival journey off ("Finish later"), reopen it from the checklist.
+- runFlow:
+    when:
+      notVisible:
+        id: "arrival.screen"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "first-run.item.arrival"
+          direction: DOWN
+          timeout: 20000
+      - tapOn:
+          id: "first-run.item.arrival"
+- extendedWaitUntil:
+    visible:
+      id: "arrival.step.profile"
+    timeout: 20000
+- tapOn:
+    id: "arrival.continue"
+- extendedWaitUntil:
+    visible:
+      id: "arrival.step.frontDesk"
+    timeout: 20000
+- assertVisible:
+    id: "primer.camera.allow"
+- tapOn:
+    id: "primer.camera.later"
+- assertVisible: "Open the front desk"
+- tapOn:
+    id: "arrival.continue"
+- extendedWaitUntil:
+    visible:
+      id: "arrival.done"
+    timeout: 20000
+- tapOn:
+    id: "arrival.done"
+- extendedWaitUntil:
+    visible: "Home|Today"
+    timeout: 30000

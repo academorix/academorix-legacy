@@ -157,6 +157,8 @@ export const seedDemoCardPayment = api(
             currency: inv.currency,
             status: "succeeded",
             paymentMethodId: null,
+            destinationRef: null,
+            applicationFeeMinor: 0,
             createdAt: tx.now,
             updatedAt: tx.now,
           });

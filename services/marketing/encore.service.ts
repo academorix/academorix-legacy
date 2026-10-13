@@ -1,5 +1,6 @@
 import { Service } from "encore.dev/service";
 
+import { retryAfterHeader } from "../lib/rate-limit";
 import { readOnlyGuard } from "../lib/read-only";
 
 /**
@@ -9,4 +10,4 @@ import { readOnlyGuard } from "../lib/read-only";
  * and reports, and the academy's marketing settings. Delivery is notifications' pipeline
  * (category `marketing`, one idempotency key per recipient × channel).
  */
-export default new Service("marketing", { middlewares: [readOnlyGuard] });
+export default new Service("marketing", { middlewares: [retryAfterHeader, readOnlyGuard] });

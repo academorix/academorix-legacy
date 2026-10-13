@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
-import type { ServerResponse } from "node:http";
+import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
 import { api, APIError, type Header } from "encore.dev/api";
 import log from "encore.dev/log";
@@ -11,7 +11,8 @@ import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
 import { pkcePair, randomToken, sha256Hex } from "../lib/token-crypto";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { refusedRaw, type RateLimitRule } from "../lib/rate-limit";
+import { idempotencyStore, publicLimits } from "./cache";
 import {
   CALENDAR_RETURNS,
   calendarReturnUrl,
@@ -286,8 +287,16 @@ export async function handleCalendarCallback(
   }
 }
 
+/** OAuth callbacks per network (L.6): a person needs one or two; a state guesser is stopped. */
+export const CALLBACK_RULE: RateLimitRule = {
+  bucket: "calendar-callback-ip",
+  max: 30,
+  windowMs: 10 * 60_000,
+};
+
 function callbackEndpoint(p: Provider) {
-  return async (req: { url?: string }, resp: ServerResponse) => {
+  return async (req: { url?: string; headers: IncomingHttpHeaders }, resp: ServerResponse) => {
+    if (await refusedRaw(publicLimits, CALLBACK_RULE, req.headers, resp)) return;
     const url = new URL(req.url ?? "/", "http://callback.local");
     let r: CalendarCallbackOutcome;
     try {
@@ -474,36 +483,10 @@ export async function disconnectCore(
   return wire(done);
 }
 
-// --- the staff read model (fed by the staff owner) -------------------------------------------------------
-
-/** Internal: replace which staff records a user is (people / HR own the mapping). */
-export const syncStaffLinks = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/calendar-sync/staff-links" },
-  async (req: { userId: string; staffIds: string[] }): Promise<{ links: number }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      fromPublicId("user", req.userId);
-      for (const s of req.staffIds) fromPublicId("staff", s);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        await em.nativeDelete(StaffLinkRow, { userId: req.userId as never });
-        const now = new Date();
-        for (const staffId of new Set(req.staffIds))
-          em.create(StaffLinkRow, {
-            userId: req.userId as never,
-            staffId: staffId as never,
-            tenantId: a.tenantID as never,
-            updatedAt: now,
-          });
-        await em.flush();
-        return { links: new Set(req.staffIds).size };
-      });
-    }),
-);
+// --- the staff read model (fed by `tenancy.staff-changed`) -------------------------------------------------------
 
 /**
- * `tenancy.staff-changed` → the user ↔ staff link (replaces callers of `syncStaffLinks`, kept
- * for tests / the dev seed). A staff record belongs to one login; `left` drops its link.
+ * `tenancy.staff-changed` → the user ↔ staff link. A staff record belongs to one login; `left` drops its link.
  */
 export async function onStaffChanged(msg: StaffChangedV1): Promise<void> {
   if (msg.version !== 1) return;

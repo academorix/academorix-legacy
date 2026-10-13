@@ -21,7 +21,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { rememberAcademies } from "./auth-branding";
+import { pendingInvite } from "./invite-flow";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
 import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
 
@@ -60,7 +60,14 @@ export type SignInResult =
  */
 export type ConsoleSignIn =
   | { email: string; method: "password"; password: string }
-  | { email: string; method: Exclude<SignInMethod, "password" | "social" | "magic_link"> };
+  /** Google One Tap: the ID token Google issued to this page (the server verifies it). */
+  | { email: string; method: "google_token"; idToken: string }
+  | {
+      email: string;
+      method: Exclude<SignInMethod, "password" | "social" | "magic_link">;
+      /** The email field's passkey autofill (conditional UI): no email, no error banner. */
+      autoFill?: boolean;
+    };
 
 /** How the last session of this tab ended: it expired / was revoked, or the person signed out. */
 export type SessionEnd = "expired" | "signed_out" | null;
@@ -121,7 +128,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
 
   // /sign-up runs with a session that has no academy (no console role) yet: don't load `me`
   // there, and don't sign that session out — the page drives it until the academy exists.
-  const onSignup = useLocation().pathname === "/sign-up";
+  // The staff invite page too: a brand-new invitee has no academy until they accept.
+  const path = useLocation().pathname;
+  const onSignup = path === "/sign-up" || path === "/invite/accept";
   const meQuery = useMe(signedIn === true && !onSignup);
 
   /**
@@ -170,14 +179,14 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         return { ok: false, reason: "error", message: "Sign-in failed. Try again." };
       const who = await api.me();
       try {
-        refuseOnConsole(Boolean(who.consoleRole));
+        // An invitee accepting a staff invite has no academy yet: keep the session for the
+        // invite page (lib/invite-flow.ts), which accepts and enters the academy.
+        if (!pendingInvite()) refuseOnConsole(Boolean(who.consoleRole));
       } catch {
         await identity.signOut();
         await api.signOut();
         return { ok: false, reason: "no_console", name: who.user.firstName };
       }
-      // Academy Context for this browser's next visit to a workspace URL (public fields only).
-      rememberAcademies(who.memberships);
       setEnded(null);
       await qc.cancelQueries().catch(() => undefined);
       qc.clear();
@@ -298,8 +307,14 @@ function start(input: ConsoleSignIn): Promise<SignInOutcome> {
   switch (input.method) {
     case "password":
       return identity.signInPassword({ email: input.email, password: input.password });
+    case "google_token":
+      return identity.signInSocial({
+        provider: "google",
+        callbackURL: window.location.origin,
+        idToken: input.idToken,
+      });
     case "passkey":
-      return identity.signInPasskey({ email: input.email });
+      return identity.signInPasskey({ email: input.email, autoFill: input.autoFill });
   }
 }
 
@@ -309,9 +324,15 @@ export function useConsoleSession(): ConsoleSession {
   return s;
 }
 
+/** The one query string a post-sign-in destination may carry: the invite link's token. */
+const INVITE_NEXT = /^\/invite\/accept\?token=[\w.~-]+$/;
+
 /** Only same-app dashboard paths are accepted as a post-sign-in destination. */
 export function safeNext(next: string | null | undefined): string {
-  return next && /^(\/[\w-]+)*\/?$/.test(next) && !next.startsWith("//") && next !== "/sign-in"
+  return next &&
+    (/^(\/[\w-]+)*\/?$/.test(next) || INVITE_NEXT.test(next)) &&
+    !next.startsWith("//") &&
+    next !== "/sign-in"
     ? next
     : "/";
 }

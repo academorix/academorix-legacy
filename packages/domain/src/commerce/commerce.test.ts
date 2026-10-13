@@ -301,6 +301,7 @@ describe("refunds", () => {
       { status: "processed" as const, amount: { amountMinor: 4_000, currency: "AED" } },
       { status: "pending_approval" as const, amount: { amountMinor: 3_000, currency: "AED" } },
       { status: "rejected" as const, amount: { amountMinor: 9_000, currency: "AED" } },
+      { status: "failed" as const, amount: { amountMinor: 2_000, currency: "AED" } },
     ];
     const left = refundableMinor(10_000, refunds);
     expect(left).toBe(3_000);
@@ -703,5 +704,34 @@ describe("ZATCA", () => {
         lines: [],
       }),
     ).toThrow(/reference/);
+  });
+});
+
+describe("Academorix Pay ledger (D6)", () => {
+  it("the application fee is 1% rounded half up, never above the payment", async () => {
+    const { academorixPayFee } = await import("./ledger");
+    expect(academorixPayFee(10_000)).toBe(100);
+    expect(academorixPayFee(150)).toBe(2); // 1.5 → 2
+    expect(academorixPayFee(149)).toBe(1);
+    expect(academorixPayFee(0)).toBe(0);
+    expect(academorixPayFee(1, 20_000)).toBe(1);
+  });
+
+  it("fee and payout transactions balance and move only the Stripe balance (cash)", async () => {
+    const { assertBalanced, payoutEntries, platformFeeEntries } = await import("./ledger");
+    for (const e of [
+      platformFeeEntries(100, "AED"),
+      payoutEntries(9_900, "AED"),
+      payoutEntries(9_900, "AED", true),
+    ])
+      expect(() => assertBalanced(e)).not.toThrow();
+    expect(platformFeeEntries(100, "AED")).toContainEqual({
+      account: "cash",
+      amountMinor: -100,
+      currency: "AED",
+    });
+    const cash = (es: { account: string; amountMinor: number }[]) =>
+      es.filter((e) => e.account === "cash").reduce((s, e) => s + e.amountMinor, 0);
+    expect(cash([...payoutEntries(500, "AED"), ...payoutEntries(500, "AED", true)])).toBe(0);
   });
 });

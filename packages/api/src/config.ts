@@ -8,6 +8,7 @@ import {
   type FlagValues,
   type ModuleKey,
 } from "./flags";
+import type { TenantThemeInputWire, UserAppearanceWire } from "./theming";
 
 /*
  * Remote configuration (spec 042) — the two payloads every client reads before it renders.
@@ -109,7 +110,18 @@ export type OnboardingState = "not_started" | "in_progress" | "complete";
 export interface MemberConfig {
   generatedAt: string;
   /** null when the session has not entered an academy (user-level parts only). */
-  academy: (ConfigSection & { id: string; branding: AcademyBranding | null }) | null;
+  academy:
+    | (ConfigSection & {
+        id: string;
+        branding: AcademyBranding | null;
+        /** The full academy theme input (spec 043); null = the Academorix baseline. */
+        theme: TenantThemeInputWire | null;
+        /** The academy's IANA zone (its first region's, else its country's); null = unknown. */
+        timezone: string | null;
+        /** The academy's reporting currency (ISO 4217); null = unknown. */
+        currency: string | null;
+      })
+    | null;
   modules: ConfigSection & {
     /** Module keys allowed by the plan AND switched on by the flags. */
     enabled: string[];
@@ -142,8 +154,8 @@ export interface MemberConfig {
     personal: { status: OnboardingState; nextStep: string | null } | null;
     academy: { status: OnboardingState; nextStep: string | null } | null;
   };
-  /** The user's appearance preferences (spec 043); null until that ships. */
-  appearance: null;
+  /** The member's Appearance Preference (spec 043); null until they first save one. */
+  appearance: UserAppearanceWire | null;
 }
 
 export interface BootstrapInput {

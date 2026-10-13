@@ -107,7 +107,7 @@ export const ID_PREFIX = {
   thread: "thr",
   /** Messaging (M10): one message in a thread. */
   message: "msg",
-  /** Documents: an uploaded file slot (local object URL until object storage exists). */
+  /** Documents: an uploaded file slot (`services/files`, private bucket). */
   file: "fil",
   /** Documents: a waiver / consent form template in the template library. */
   documentTemplate: "dtp",
@@ -197,6 +197,8 @@ export const ID_PREFIX = {
   privateBooking: "pvb",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */
   assistantRequest: "air",
+  /** AI engine (services/ai): one metered model call (usage + audit; never its text). */
+  aiCall: "aic",
   /** Onboarding (045): one member's (or one academy's) progress through a journey. */
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */
@@ -258,6 +260,8 @@ export const ID_PREFIX = {
   apiKey: "apk",
   /** Tenancy: a custom domain an academy points at its site / console. */
   customDomain: "cdo",
+  /** Marketing: a signup or payment attributed to a campaign send. */
+  marketingConversion: "mcv",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

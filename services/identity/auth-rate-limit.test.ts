@@ -1,11 +1,19 @@
-import type { IncomingHttpHeaders } from "node:http";
+import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
 import type { IntKeyspace } from "encore.dev/storage/cache";
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { hit, type RateLimitKey } from "../lib/rate-limit";
-import { authRateLimitStorage, CLIENT_IP_HEADER, stampClientIp } from "./auth-rate-limit";
+import { hit, RATE_LIMITED, type RateLimitKey } from "../lib/rate-limit";
+import {
+  AUTH_EMAIL_LIMITS,
+  authRateLimitStorage,
+  CLIENT_IP_HEADER,
+  emailRateLimitPlugin,
+  emailRuleFor,
+  mirrorRetryAfter,
+  stampClientIp,
+} from "./auth-rate-limit";
 import { signupAttempts } from "./cache";
 import { LOOKUP_LIMITS } from "./api";
 import { PASSWORD_POLICY_LIMIT } from "./password-policy";
@@ -92,5 +100,73 @@ describe("identity public limits", () => {
     expect(r.workspaces).toEqual([]);
     // No client secret is set under test: no social provider is offered.
     expect(r.socialProviders).toEqual([]);
+  });
+});
+
+describe("Better Auth per-address limits (L.6)", () => {
+  const post = (path: string, body: unknown) =>
+    new Request(`http://api.local/auth${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const run = (plugin: ReturnType<typeof emailRateLimitPlugin>, req: Request) =>
+    plugin.onRequest!(req, {} as never);
+
+  it("maps each email route to its rule; other routes are not counted per address", () => {
+    expect(emailRuleFor("/auth/sign-in/email")?.bucket).toBe("auth-signin-email");
+    expect(emailRuleFor("/auth/sign-in/magic-link")?.bucket).toBe("auth-magic-email");
+    expect(emailRuleFor("/auth/request-password-reset")?.bucket).toBe("auth-reset-email");
+    expect(emailRuleFor("/auth/two-factor/verify-totp")).toBeNull();
+    expect(emailRuleFor("/auth/get-session")).toBeNull();
+  });
+
+  it("refuses one address past its allowance with 429 + Retry-After, known or not", async () => {
+    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+    const email = `stuffing-${Date.now()}@example.test`;
+    const rule = AUTH_EMAIL_LIMITS["/sign-in/email"]!;
+    for (let i = 0; i < rule.max; i++)
+      expect(await run(plugin, post("/sign-in/email", { email, password: "x" }))).toBeUndefined();
+    // case and spacing don't open a new bucket
+    const refused = await run(plugin, post("/sign-in/email", { email: ` ${email.toUpperCase()} ` }));
+    const res = (refused as { response: Response }).response;
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(await res.json()).toEqual({
+      code: "resource_exhausted",
+      message: RATE_LIMITED,
+      details: null,
+    });
+    // another address is unaffected
+    expect(
+      await run(plugin, post("/sign-in/email", { email: `other-${email}`, password: "x" })),
+    ).toBeUndefined();
+  });
+
+  it("is off when disabled (local dev) and ignores GETs and bodies without an email", async () => {
+    const off = emailRateLimitPlugin(memoryCounter(), false);
+    const on = emailRateLimitPlugin(memoryCounter(), true);
+    for (let i = 0; i < 20; i++)
+      expect(await run(off, post("/sign-in/magic-link", { email: "a@example.test" }))).toBeUndefined();
+    expect(await run(on, new Request("http://api.local/auth/sign-in/email"))).toBeUndefined();
+    expect(await run(on, post("/sign-in/email", { token: "x" }))).toBeUndefined();
+  });
+
+  it("mirrors Better Auth's X-Retry-After as Retry-After", () => {
+    const set: Record<string, unknown> = {};
+    const resp = {
+      setHeader(name: string, value: unknown) {
+        set[name] = value;
+        return resp;
+      },
+    };
+    mirrorRetryAfter(resp as never);
+    (resp as unknown as ServerResponse).setHeader("X-Retry-After", "12");
+    (resp as unknown as ServerResponse).setHeader("content-type", "application/json");
+    expect(set).toEqual({
+      "Retry-After": "12",
+      "X-Retry-After": "12",
+      "content-type": "application/json",
+    });
   });
 });

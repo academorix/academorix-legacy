@@ -16,7 +16,7 @@ import type { AuthData } from "../lib/auth-data";
 import { can } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
-import { hitIp } from "../lib/rate-limit";
+import { hitIp, retryAfterOf } from "../lib/rate-limit";
 import { sha256Hex } from "../lib/token-crypto";
 import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
@@ -348,8 +348,9 @@ export const unsubscribe = api.raw(
     resp.setHeader("cache-control", "no-store");
     try {
       await hitIp(sendLimits, UNSUBSCRIBE_LIMIT);
-    } catch {
+    } catch (e) {
       resp.statusCode = 429;
+      resp.setHeader("Retry-After", String(retryAfterOf(e) ?? 60));
       resp.setHeader("content-type", "text/html; charset=utf-8");
       resp.end(page("Try again later", "Too many requests from this network.", null));
       return;
@@ -462,7 +463,10 @@ export const _deliveries = new Subscription(deliveryUpdated, "marketing-delivery
   },
 });
 
-/** Inbound STOP / إيقاف → an SMS opt-out (`keyword`) within the minute (6.3, 6.4). */
+/**
+ * Inbound STOP / إيقاف → an SMS opt-out (`keyword`) within the minute (6.3, 6.4); a Resend spam
+ * complaint on a marketing email → an email opt-out (evidence `complaint`).
+ */
 export const _keywords = new Subscription(inboundKeyword, "marketing-inbound-keyword", {
   handler: async (msg) => {
     const orm = await getOrm();
@@ -470,7 +474,7 @@ export const _keywords = new Subscription(inboundKeyword, "marketing-inbound-key
       const recs = await appendConsent(em, msg.tenantId, null, [
         {
           userId: msg.recipientUserId,
-          channel: "sms",
+          channel: msg.channel,
           value: "opt_out",
           source: "keyword",
           textVersion: null,
@@ -481,9 +485,9 @@ export const _keywords = new Subscription(inboundKeyword, "marketing-inbound-key
         `UPDATE sends SET unsubscribed_at = COALESCE(unsubscribed_at, now()), updated_at = now()
           WHERE tenant_id = ?::uuid
             AND id = (SELECT id FROM sends
-                       WHERE tenant_id = ?::uuid AND user_id = ? AND channel = 'sms' AND sent_at IS NOT NULL
+                       WHERE tenant_id = ?::uuid AND user_id = ? AND channel = ? AND sent_at IS NOT NULL
                        ORDER BY sent_at DESC LIMIT 1)`,
-        [tid(em), tid(em), fromPublicId("user", msg.recipientUserId)],
+        [tid(em), tid(em), fromPublicId("user", msg.recipientUserId), msg.channel],
       );
       return { id: recs[0]!.id, root: await rootPathOf(em) };
     });
@@ -491,7 +495,11 @@ export const _keywords = new Subscription(inboundKeyword, "marketing-inbound-key
       msg.tenantId,
       {
         action: "marketing_consent.recorded",
-        target: { type: "marketing_consent", id: out.id, label: "SMS opt-out keyword" },
+        target: {
+          type: "marketing_consent",
+          id: out.id,
+          label: msg.channel === "email" ? "Email spam complaint" : "SMS opt-out keyword",
+        },
         changes: [
           { field: "value", after: "opt_out", class: "public" },
           { field: "source", after: "keyword", class: "public" },

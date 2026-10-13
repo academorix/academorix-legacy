@@ -9,8 +9,8 @@ import { workspaceHost } from "@/lib/workspace-host";
 
 import type { SettingsScope } from "./scope";
 import { ApiKeysRows } from "./api-keys-card";
-import { BillingRequest, SubscriptionRows } from "./billing-cards";
-import { StripeConnectRows } from "./connect-card";
+import { BillingRequest, InvoiceRows, SubscriptionRows } from "./billing-cards";
+import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
 import { CustomDomainsBody } from "./domains-card";
 import { DataExportBody, RetentionRows } from "./privacy-cards";
 
@@ -25,7 +25,8 @@ import { DataExportBody, RetentionRows } from "./privacy-cards";
 type F = FormField<FormValues>;
 
 export interface SpecContext {
-  structure: AdminStructure;
+  /** Null for a caller without `structure.view` (front desk, coach, medical). */
+  structure: AdminStructure | null;
   /** The active academy's workspace slug (from the session), when known. */
   slug: string | null;
   scope: SettingsScope | null;
@@ -133,9 +134,9 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
       title: t("console.settings.specs.profile.title"),
       description: t("console.settings.specs.profile.description"),
       defaults: ({ structure }) => ({
-        name: structure.tenant.name,
-        businessType: structure.tenant.businessType,
-        reportingCurrency: structure.tenant.reportingCurrency,
+        name: structure?.tenant.name ?? null,
+        businessType: structure?.tenant.businessType ?? null,
+        reportingCurrency: structure?.tenant.reportingCurrency ?? null,
       }),
       cards: [
         {
@@ -185,6 +186,12 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           title: t("console.settings.billing.subscriptionTitle"),
           flush: true,
           render: () => <SubscriptionRows />,
+        },
+        {
+          id: "invoices",
+          title: t("console.settings.billing.invoicesTitle"),
+          flush: true,
+          render: () => <InvoiceRows />,
         },
         {
           id: "requests",
@@ -336,6 +343,19 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           helper: t("console.settings.specs.payments.stripeHelper"),
           flush: true,
           render: () => <StripeConnectRows />,
+        },
+        {
+          id: "wallet",
+          title: t("console.settings.connect.walletTitle"),
+          helper: t("console.settings.connect.walletHelper"),
+          flush: true,
+          render: () => <MerchantWalletRows />,
+        },
+        {
+          id: "payouts",
+          title: t("console.settings.connect.payoutsTitle"),
+          flush: true,
+          render: () => <PayoutRows />,
         },
         {
           id: "methods",
@@ -555,7 +575,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           id: "venues",
           title: t("console.settings.specs.locations.venuesTitle"),
           rows: ({ structure, scope }) =>
-            structure.organizations
+            (structure?.organizations ?? [])
               .flatMap((o) => o.branches)
               .filter((b) =>
                 !scope
@@ -640,7 +660,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               value: () =>
                 [
                   ...new Set(
-                    structure.organizations.flatMap((o) =>
+                    (structure?.organizations ?? []).flatMap((o) =>
                       o.branches.flatMap((b) => b.branch.sports),
                     ),
                   ),

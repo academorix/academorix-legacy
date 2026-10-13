@@ -1,4 +1,11 @@
-import type { JourneyId, RunStatus, SampleSize, SampleStatus, StepId } from "@academorix/domain";
+import type {
+  ArrivalStepId,
+  JourneyId,
+  RunStatus,
+  SampleSize,
+  SampleStatus,
+  StepId,
+} from "@academorix/domain";
 
 /*
  * Onboarding (spec 045, `services/onboarding`): the personal journey (every member) and the
@@ -57,14 +64,17 @@ export interface SampleDataState {
   loadedAt: string | null;
   removedAt: string | null;
   error: string | null;
-  /** The sample engine is still the INTEGRATION(seed) stub: no rows are created yet. */
-  engineStub: boolean;
 }
 
 export interface OnboardingSummary {
   personal: JourneySummary;
   /** Null unless the caller may set the academy up. */
   academy: JourneySummary | null;
+  /**
+   * The app's per-persona first run (spec 057 §6.3): `steps` are the ones the caller's roles call
+   * for, and `done` / `total` count those only. Auto-opens for a member who has never seen it.
+   */
+  arrival: JourneySummary & { steps: readonly ArrivalStepId[] };
   sample: SampleDataState;
 }
 

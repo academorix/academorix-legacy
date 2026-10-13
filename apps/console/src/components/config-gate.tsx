@@ -8,6 +8,7 @@ import {
 } from "@academorix/api";
 import { useBootstrapConfig, useConfigForeground, useMyConfig } from "@academorix/api/react";
 import { Button } from "@heroui/react";
+import { setAcademyZone } from "@/components/dashboard/datetime";
 import { notify } from "@/components/platform/notify";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "react-router";
@@ -50,6 +51,7 @@ const AUTH_PATHS = new Set([
   "/reset-password",
   "/session-expired",
   "/signed-out",
+  "/invite/accept",
 ]);
 
 const subscribeOnline = (onChange: () => void) => {
@@ -73,7 +75,7 @@ const subscribeVisibility = (onChange: (foreground: boolean) => void) => {
 };
 
 /** The invite token on `/invite/accept?token=…` — a branding hint only. */
-function inviteHint(): string | null {
+export function inviteHint(): string | null {
   if (typeof window === "undefined" || window.location.pathname !== "/invite/accept") return null;
   return new URLSearchParams(window.location.search).get("token");
 }
@@ -186,6 +188,8 @@ export function MemberConfigSync({ tenantId }: { tenantId: string | null }) {
   useEffect(() => {
     if (!q.data) return;
     setLiveMember(q.data);
+    // "Academy time" in every formatter is the academy's own zone (S.32).
+    setAcademyZone(q.data.academy?.timezone ?? null);
     if (q.isFetchedAfterMount && q.status === "success") storeMember(q.data);
   }, [q.data, q.isFetchedAfterMount, q.status]);
   return null;

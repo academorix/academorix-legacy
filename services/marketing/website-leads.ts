@@ -1,0 +1,196 @@
+import { createHash } from "node:crypto";
+
+import { renderEmail } from "@academorix/emails";
+import { api } from "encore.dev/api";
+import { CronJob } from "encore.dev/cron";
+import log from "encore.dev/log";
+import type { IsEmail, MaxLen, MinLen } from "encore.dev/validate";
+import { notifications } from "~encore/clients";
+
+import { clientIp, hit, skipIp } from "../lib/rate-limit";
+import { sendLimits } from "./cache";
+import { getOrm } from "./orm";
+
+/*
+ * Website form fallback (TASKLIST S.52 lane): the landing emails its demo / waitlist / DPA /
+ * beta forms to the team through Resend; when that fails or is not configured, it hands the
+ * submission here so nothing is lost. The row is kept until the team inbox has it: one attempt
+ * right away, then the cron retries with backoff. A row is deleted as soon as it is emailed, and
+ * anything still here after 30 days is purged (it holds a visitor's name and email).
+ *
+ * `website_leads` is global by design (a website visitor has no tenant): no RLS, written only by
+ * the public endpoint below, read only by the retry job. Logs never carry what the visitor typed.
+ */
+
+/** The team inbox (same default as the landing's `LEADS_TO`). */
+const TEAM_INBOX = "hello@academorix.com";
+const MAX_ATTEMPTS = 12;
+const RETENTION_DAYS = 30;
+
+type LeadKind = "demo" | "waitlist" | "dpa" | "beta";
+
+const SUBJECT: Record<LeadKind, string> = {
+  demo: "Demo request",
+  waitlist: "AI waitlist sign-up",
+  dpa: "DPA request",
+  beta: "Mobile beta sign-up",
+};
+
+/** Per caller IP, and for everyone together (the landing Worker forwards the visitor's IP). */
+const IP_LIMIT = { bucket: "website-lead-ip", max: 10, windowMs: 600_000 };
+const ALL_LIMIT = { bucket: "website-lead-all", max: 300, windowMs: 3_600_000 };
+/** Per submitted email (L.6): one inbox can't be flooded from many networks. */
+export const EMAIL_LIMIT = { bucket: "website-lead-email", max: 5, windowMs: 3_600_000 };
+
+export interface WebsiteLeadField {
+  name: string & MinLen<1> & MaxLen<40>;
+  value: string & MaxLen<2000>;
+}
+
+export interface WebsiteLeadRequest {
+  kind: LeadKind;
+  /** The landing's reference for this submission; a repeated POST with it is a no-op. */
+  ref: string & MinLen<8> & MaxLen<64>;
+  email: string & IsEmail & MaxLen<254>;
+  fields: WebsiteLeadField[] & MaxLen<20>;
+  /** Honeypot: humans never fill it. A filled one is accepted and dropped. */
+  website?: string;
+}
+
+export interface WebsiteLeadResponse {
+  ok: true;
+  /** Whether the team inbox already has it (otherwise it is queued for retry). */
+  delivered: boolean;
+}
+
+interface LeadRow {
+  id: string;
+  kind: LeadKind;
+  ref: string;
+  reply_to: string;
+  fields: WebsiteLeadField[];
+  attempts: number;
+}
+
+const conn = async () => (await getOrm()).em.fork().getConnection();
+
+function body(kind: LeadKind, fields: WebsiteLeadField[]): string {
+  const rows = fields.map((f) => `${f.name}: ${f.value}`).join("\n");
+  return `${SUBJECT[kind]} from the website.\n\n${rows}\n\nConsent to contact: yes`;
+}
+
+/** One send attempt. Deletes the row on success; otherwise schedules the next try. */
+export async function attempt(row: LeadRow): Promise<boolean> {
+  const db = await conn();
+  const subject = `${SUBJECT[row.kind]} · ${row.ref.slice(0, 8)}`;
+  let status = "failed";
+  try {
+    const email = await renderEmail("announcement", {
+      academy: { name: "Academorix" },
+      title: subject,
+      body: body(row.kind, row.fields),
+      author: "academorix.com",
+      url: "https://academorix.com",
+      preferencesUrl: "https://academorix.com",
+    });
+    status = (
+      await notifications.sendTransactionalEmail({
+        to: TEAM_INBOX,
+        subject,
+        html: email.html,
+        text: email.text,
+        replyTo: row.reply_to,
+        idempotencyKey: createHash("sha256").update(`website-lead:${row.id}`).digest("hex"),
+      })
+    ).status;
+  } catch (e) {
+    log.warn("website lead: send threw", { error: e instanceof Error ? e.name : "error" });
+  }
+  if (status === "sent") {
+    await db.execute(`DELETE FROM website_leads WHERE id = ?::uuid`, [row.id]);
+    log.info("website lead emailed", { kind: row.kind, ref: row.ref.slice(0, 8) });
+    return true;
+  }
+  const attempts = row.attempts + 1;
+  // 5 min, 10, 20 … capped at 6 h.
+  const delayMin = Math.min(5 * 2 ** (attempts - 1), 360);
+  await db.execute(
+    `UPDATE website_leads SET attempts = ?, last_error = ?,
+       next_attempt_at = now() + (? * interval '1 minute') WHERE id = ?::uuid`,
+    [attempts, status, delayMin, row.id],
+  );
+  const level = attempts >= MAX_ATTEMPTS ? "error" : "warn";
+  log[level]("website lead not emailed yet", {
+    kind: row.kind,
+    ref: row.ref.slice(0, 8),
+    attempts,
+    status,
+  });
+  return false;
+}
+
+/**
+ * `POST /public/marketing/website-leads` — PUBLIC (no sign-in by design): the landing's fallback
+ * when its own email delivery fails. Validated at the boundary, rate-limited per IP and overall,
+ * honeypot-guarded, idempotent on `ref`.
+ */
+export const submitWebsiteLead = api(
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/public/marketing/website-leads",
+    sensitive: true,
+  },
+  async (req: WebsiteLeadRequest): Promise<WebsiteLeadResponse> => {
+    const ip = clientIp();
+    if (!skipIp(ip)) await hit(sendLimits, IP_LIMIT, ip);
+    await hit(sendLimits, ALL_LIMIT, "all");
+    if ((req.website ?? "") !== "") return { ok: true, delivered: false };
+    await hit(sendLimits, EMAIL_LIMIT, req.email.trim().toLowerCase());
+
+    const db = await conn();
+    const rows = await db.execute<LeadRow[]>(
+      `INSERT INTO website_leads (id, kind, ref, reply_to, fields)
+       VALUES (gen_random_uuid(), ?, ?, ?, ?::jsonb)
+       ON CONFLICT (ref) DO NOTHING
+       RETURNING id::text AS id, kind, ref, reply_to, fields, attempts`,
+      [req.kind, req.ref, req.email.trim(), JSON.stringify(req.fields)],
+    );
+    const row = rows[0];
+    // Already received (a retried POST): the first call owns delivery.
+    if (!row) return { ok: true, delivered: false };
+    return { ok: true, delivered: await attempt(row) };
+  },
+);
+
+/** Retry due leads, then purge what is past retention. Internal (cron). */
+export const retryWebsiteLeads = api(
+  { expose: false, method: "POST", path: "/internal/marketing/website-leads/retry" },
+  async (): Promise<{ sent: number; pending: number; purged: number }> => {
+    const db = await conn();
+    const due = await db.execute<LeadRow[]>(
+      `SELECT id::text AS id, kind, ref, reply_to, fields, attempts FROM website_leads
+        WHERE next_attempt_at <= now() AND attempts < ?
+        ORDER BY next_attempt_at LIMIT 25`,
+      [MAX_ATTEMPTS],
+    );
+    let sent = 0;
+    for (const row of due) if (await attempt(row)) sent++;
+    const purged = await db.execute<{ id: string }[]>(
+      `DELETE FROM website_leads WHERE created_at < now() - (? * interval '1 day') RETURNING id`,
+      [RETENTION_DAYS],
+    );
+    if (purged.length) log.warn("website leads purged unsent", { count: purged.length });
+    const [count] = await db.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM website_leads`,
+    );
+    return { sent, pending: count?.n ?? 0, purged: purged.length };
+  },
+);
+
+export const _retryWebsiteLeads = new CronJob("marketing-website-leads-retry", {
+  title: "Email website form submissions the landing could not deliver (retry + 30-day purge)",
+  every: "5m",
+  endpoint: retryWebsiteLeads,
+});

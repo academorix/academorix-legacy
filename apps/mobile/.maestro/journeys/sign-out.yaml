@@ -16,6 +16,7 @@ tags: [journey, session]
 - launchApp:
     clearState: false
 - extendedWaitUntil:
-    visible: "Password"
+    visible:
+      id: "signIn.email"
     timeout: 30000
 - assertNotVisible: "Home"

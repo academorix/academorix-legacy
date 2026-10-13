@@ -2,6 +2,7 @@ import { z } from "zod";
 import { describe, expect, it } from "vitest";
 
 import {
+  betaSchema,
   branchForm,
   DEMO_EMPTY,
   demoSchema,
@@ -174,6 +175,16 @@ describe("money", () => {
 });
 
 describe("landing schemas (shared with the route handlers)", () => {
+  it("beta: platforms are ios / android only, at least one", () => {
+    const base = { name: "Reem", email: "reem@example.com", role: "parent", consent: true };
+    expect(betaSchema.safeParse({ ...base, platforms: ["ios", "android"] }).success).toBe(true);
+    const none = zodIssuesToFieldErrors(
+      betaSchema.safeParse({ ...base, platforms: [] }).error!.issues,
+    );
+    expect(none).toEqual({ platforms: "Choose iPhone, Android or both." });
+    expect(betaSchema.safeParse({ ...base, platforms: ["windows"] }).success).toBe(false);
+  });
+
   it("waitlist: the landing's messages, trimmed output", () => {
     expect(waitlistSchema.safeParse(WAITLIST_EMPTY).success).toBe(false);
     const e = zodIssuesToFieldErrors(waitlistSchema.safeParse(WAITLIST_EMPTY).error!.issues);

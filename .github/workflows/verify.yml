@@ -305,7 +305,7 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           echo "device_id=$udid" >> "$GITHUB_OUTPUT"
       - name: Build and install the mobile dev client
-        run: pnpm --filter @academorix/mobile exec expo run:ios --no-install --no-bundler --configuration Debug --device "$DEVICE_ID"
+        run: pnpm --filter @academorix/mobile exec expo run:ios --no-install --no-bundler --configuration Debug
         env:
           DEVICE_ID: ${{ steps.sim.outputs.device_id }}
       # The flows connect the dev client to Metro on :8082 (.maestro/subflows/launch.yaml).

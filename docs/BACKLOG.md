@@ -79,7 +79,7 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 2.23 | Test gaps: person-registry migrations test; presence + studio-sync isolation/migration tests; wiring tests (9/26) | P1 | GLM |
 | 2.24 | Re-measure backend TS errors (docs say 400–520; likely stale) and lint/format debt | P1 | Claude |
 | 2.25 | Cash payment: console says receipt no. optional, API rejects empty | P1 | Claude |
-| 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `structure/test-e2e.sh:132`, `settings/operator.ts:4`, `packages/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | GLM |
+| 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `settings/operator.ts:4`, `packages/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | GLM |
 
 ## 3. Console
 
@@ -141,7 +141,7 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 |---|---|---|---|
 | 6.1 | Production region: decide Encore Cloud vs AWS me-central-1 (data residency N2) | P1 | You |
 | 6.2 | GitHub environments `production`/`mobile-production` with reviewers; Turbo remote cache | P2 | You |
-| 6.3 | Tools scripts point at deleted docs (`verify-deployment.sh`, `validate-production-env.sh`) | P2 | GLM |
+| 6.3 | ~~Tools scripts point at deleted docs (`verify-deployment.sh`, `validate-production-env.sh`)~~ — done: both unused scripts deleted (repo cleanup, 2026-10-13) | P2 | done |
 | 6.4 | CI gates: `pnpm audit`, secrets doctor, licence check, Lighthouse/axe as failing gates (now `|| true`), i18n check | P2 | Claude |
 | 6.5 | Load/perf tests (API p95) | P2 | Claude |
 | 6.6 | Confirm WebSockets through Cloudflare; CDN caching for `/config/bootstrap` | P2 | Claude |
@@ -207,6 +207,6 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 10.2 | STATUS.md, LAUNCH-PLAN.md, root README.md stale (dates, coverage numbers, "no commits") — rewrite or point here | P2 | Claude |
 | 10.3 | PENDING-TASKS stale items (#4 SetupIntent built, #6 SMS built, #54 eas.json, #56 SECRETS-NEEDED exists) | P2 | GLM |
 | 10.4 | Copy worktree `tasks.md` for specs 042–049 into `.agents/specs/`; tick 046/048 to match commits | P2 | GLM |
-| 10.5 | Delete or reconcile stray agent reports (console COMPLETION_SUMMARY vs PRODUCTION_READINESS, mobile FINAL_REPORT vs COMPLETION_STATUS, HTTP_COVERAGE_REPORT, services ENTITY_FIX_*) | P3 | You (decide) |
+| 10.5 | ~~Delete or reconcile stray agent reports (console COMPLETION_SUMMARY vs PRODUCTION_READINESS, mobile FINAL_REPORT vs COMPLETION_STATUS, HTTP_COVERAGE_REPORT, services ENTITY_FIX_*)~~ — done: deleted (repo cleanup, 2026-10-13) | P3 | done |
 | 10.6 | `services/scheduling` and `apps/pitch` have no README | P3 | GLM |
 | 10.7 | `.agents/specs/001–041` are Stackra/Vellum/Figentra specs — confirm they belong in this repo | P3 | You |

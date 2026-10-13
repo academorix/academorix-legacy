@@ -25,7 +25,7 @@ Format: **what** — why it is still open (evidence) — source doc. Docs that s
 17. Rate limits: every `expose: true` + `auth: false` endpoint is inventoried and limited (shared `services/lib/rate-limit.ts` on the Encore cache; webhooks / OAuth callbacks are signature- or state-verified, `/dev/*` is a 404 outside development; Better Auth `/auth/*` now counts in the cache per client address). Open: the landing forms (`apps/web/app/api/forms/*`) send email themselves and still use a per-isolate in-memory limit — add a Workers `ratelimits` binding (none in `wrangler.jsonc` yet); and `X-Forwarded-For`'s first hop is client-supplied, so confirm what the production edge (Cloudflare / Encore gateway) puts there — LP §3 (BE-2).
 18. Backups/PITR configuration and one tested restore — no config or doc in repo; Encore Cloud database settings to check — LP §5; ST §8E.
 19. Run the repo-wide `pnpm lint` / `pnpm verify` and clear the open lint errors (ST says 34, older reports say 25–70) — numbers stale, re-measure — ST §7 Platform; old LINT_ISSUES.md (deleted).
-20. Stray report files outside `docs/` (`services/ENTITY_FIX_*.md`, `services/TEST_COVERAGE_REPORT.md`, `apps/console/COMPLETION_SUMMARY.md`, `apps/mobile/FINAL_REPORT.md`, `apps/mobile/COMPLETION_STATUS.md`) are the same kind of stale agent reports — decide whether to delete them too.
+20. ~~Stray report files outside `docs/` (`services/ENTITY_FIX_*.md`, `services/TEST_COVERAGE_REPORT.md`, `apps/mobile/FINAL_REPORT.md`, `apps/mobile/COMPLETION_STATUS.md`)~~ — done 2026-10-13: deleted with the other stray agent reports and the unused `services/**/test-e2e.sh` scripts.
 
 ## Console
 
@@ -73,7 +73,7 @@ Format: **what** — why it is still open (evidence) — source doc. Docs that s
 53. Host naming settled 2026-10-03 (see `docs/staging.md` Domains). Open: `.app` workspace hosts (`<slug>.academorix.app`, `cal.`, `releases.`) vs `.com` — ST §8G.
 54. `apps/mobile/eas.json` has `preview` and `production` profiles only; docs previously referred to a `staging` profile — settled in `docs/staging.md`; keep consistent.
 55. CI: GitHub Actions written (`.github/workflows`), remote is `github.com/academorix/academorix`; Infisical OIDC identity, GitHub environments `production`/`mobile-production`, Turbo remote cache still to wire — `ci/README.md` "One-time setup". `ci/README.md` still says the host is undecided.
-56. `tools/scripts/secrets/doctor.mjs` reads the deleted `SECRETS-NEEDED.txt` and crashes; `tools/scripts/verify-deployment.sh` and `validate-production-env.sh` still check for deleted docs (`DEPLOYMENT.md`, `SECRETS.md`, `LAUNCH-CHECKLIST.md`) — fix the scripts (code, not docs).
+56. ~~`tools/scripts/secrets/doctor.mjs` reads the deleted `SECRETS-NEEDED.txt` and crashes; `tools/scripts/verify-deployment.sh` and `validate-production-env.sh` still check for deleted docs~~ — done 2026-10-13: the doctor now lists the `secret("…")` names declared in `services/` (names only); the two unused scripts are deleted.
 57. Monitoring: Encore tracing, Better Stack uptime and status page (`status.academorix.com`), alerts, on-call, SLOs, incident runbook and a real rollback runbook (the old ones used non-existent Encore commands and were deleted) — LP §4 A7, §5; ST §8G.
 58. Error tracking for apps (no Sentry or equivalent wired) — ST §8G.
 59. Production smoke: `smoke:http --record`, contract tests, staging e2e against the real backend for register→pay, RSVP→attendance, pickup, refund, transfer, payroll, booking, announcement — ST §8F; LP §6.

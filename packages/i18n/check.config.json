@@ -293,7 +293,6 @@
     "apps/console/src/components/dashboard/crud/resource-form.tsx",
     "apps/console/src/components/dashboard/crud/resource-table.tsx",
     "apps/console/src/components/dashboard/crud/row-actions.tsx",
-    "apps/console/src/components/dashboard/crud/save-view-dialog.tsx",
     "apps/console/src/components/dashboard/crud/table-memory.ts",
     "apps/console/src/components/dashboard/crud/types.ts",
     "apps/console/src/components/dashboard/crud/use-media-query.ts",

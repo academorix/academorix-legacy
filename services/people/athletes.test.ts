@@ -24,11 +24,16 @@ beforeAll(async () => {
   W = await buildTestWorld("ath");
 });
 
-const create = (
+// Staff-typed guardians claim their invite (spec 052) so their links are active, as in use.
+const create = async (
   over: Record<string, unknown> = {},
   as = W.frontDesk,
   teamId: string | null = W.teams.u10.id,
-) => people.createAthlete(draft(teamId, over) as never, { authData: as });
+) => {
+  const r = await people.createAthlete(draft(teamId, over) as never, { authData: as });
+  for (const g of r.guardians) await W.claim(g.userId);
+  return r;
+};
 
 describe("athlete reads (console)", () => {
   it("rows carry sport, branch, eligibility, document alerts and guardians", async () => {
@@ -808,6 +813,13 @@ describe("guardian guards", () => {
       ["Mariam", 1, true],
       ["Mona", 2, false],
     ]);
+    // A staff-typed address gets in once its invite is claimed (spec 052).
+    expect(
+      (await people.family({ authData: W.guardianAuth(g.userId) })).children.map(
+        (c) => c.athlete.id,
+      ),
+    ).toEqual([]);
+    await W.claim(g.userId);
     const f = await people.family({ authData: W.guardianAuth(g.userId) });
     expect(f.children.map((c) => c.athlete.id)).toEqual([r.athlete.id]);
     // The family never sees custody notes.

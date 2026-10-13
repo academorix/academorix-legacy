@@ -28,6 +28,7 @@ describe("people isolation", () => {
     documentId = r.documents[0]!.id;
     enrollmentId = r.enrollment!.id;
     guardianUserId = r.guardians[0]!.userId;
+    await A.claim(guardianUserId); // spec 052: the link is active once the invite is claimed
     const l = await people.createLead(
       {
         idempotencyKey: idem(),

@@ -1,0 +1,4 @@
+# Findings confirmed not to be secrets (gitleaks fingerprint: commit:file:rule:line). One line each,
+# with why; a real credential is rotated, never listed here.
+# A share-card token recorded by `smoke:http --record` against the local Encore dev app and its fake seed.
+a8f711c5db2d49932e8df055c5f69e4cc206305e:packages/api/src/http/__recorded__/owner-shares.json:generic-api-key:610

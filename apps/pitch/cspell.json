@@ -1,0 +1,32 @@
+{
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
+  "version": "0.2",
+  "language": "en,en-GB",
+  "ignorePaths": ["public/ar/**", "public/ru/**", "public/assets/**/arabic/**"],
+  "words": [
+    "Academorix",
+    "Figentra",
+    "stackra",
+    "heroui",
+    "Tajawal",
+    "wordmark",
+    "keyline",
+    "bento",
+    "picto",
+    "pairhex",
+    "dont",
+    "fonted",
+    "Padel",
+    "ZATCA",
+    "DPIA",
+    "Русский",
+    "العربية",
+    "Aziz",
+    "Haddad",
+    "Mansoori",
+    "Noor",
+    "Rahman",
+    "Zain",
+    "akouta"
+  ]
+}

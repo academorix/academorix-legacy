@@ -25,8 +25,14 @@ capabilities:
 runtime: { language: typescript, versions: { node: "24" }, package_manager: pnpm }
 
 checks:
-  standard: [format, lint, typecheck, test, build, size, wrangler-config] # size = ci/scripts/console-bundle-budget.mjs
+  standard: [format, lint, typecheck, test, build, size, wrangler-config]
   config:
+    # size-limit (brotli) over the build; numbers mirror ci/scripts/console-bundle-budget.mjs (gzip),
+    # which still owns the initial-load budget. Raise a number only in a reviewed change that says why.
+    size:
+      entries:
+        "dist/assets/*.{js,css}": "3455 kB" # total tripwire
+        "dist/assets/index-*.js": "691 kB" # largest chunk (the index chunk)
     # cap-a11y-strict runs the `a11y` and `a11y-rtl` Playwright projects of tests/e2e (tests/e2e/a11y/).
     a11y: { package: "@academorix/e2e", routes: ["/sign-in", "/sign-up", "/forgot-password"] }
 

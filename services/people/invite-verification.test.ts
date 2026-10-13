@@ -101,7 +101,8 @@ describe("guardian invite needs a verified email", () => {
       },
       { authData: W.owner },
     );
-    expect(await membershipRows(k.userId)).toEqual(["pending"]);
+    // Spec 052: an unclaimed (`pending_claim`) link does not even ask for a membership.
+    expect(await membershipRows(k.userId)).toEqual([]);
     await people.removeGuardianLink(
       { idempotencyKey: idem(), athleteId: r.athlete.id, userId: k.userId },
       { authData: W.owner },
@@ -128,6 +129,9 @@ describe("guardian invite needs a verified email", () => {
       tenantId: W.tenantId,
       occurredAt: new Date().toISOString(),
     });
+    // Verified but unclaimed: still nothing (spec 052) — accepting the invite lets them in.
+    expect(await tenantsOf()).toEqual([]);
+    await W.claim(guardianUserId);
     expect(await tenantsOf()).toEqual([W.tenantId]);
     // Positive control: the spy does see publishes, so the empty assertions above mean something.
     expect(publishedFor(guardianUserId)).not.toEqual([]);

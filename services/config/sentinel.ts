@@ -47,6 +47,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "WhatsAppAccessToken",
   "WhatsAppAppSecret",
   "WhatsAppWebhookVerifyToken",
+  "ZatcaCredentialKey",
 ];
 
 const SECRET_SHAPE = /^(sk|rk|whsec)_/;

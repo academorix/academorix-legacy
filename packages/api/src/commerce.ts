@@ -182,6 +182,7 @@ export interface RefundView extends Refund {
   decidedByName: string | null;
   creditNote: CreditNote | null;
   /** A failed card refund's debit note — reverses `creditNote` for the tax record. */
+  debitNoteId: string | null;
   debitNote: DebitNoteView | null;
   /** How staff settled a failed card refund; null while it waits (or for any other refund). */
   resolution: "reissued_to_wallet" | "closed" | null;

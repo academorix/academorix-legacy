@@ -6,3 +6,4 @@
 [tools]
 node = "24"
 pnpm = "10.12.4"
+lychee = "0.24.2" # apps/pitch `links` (lychee --offline); aqua:lycheeverse/lychee

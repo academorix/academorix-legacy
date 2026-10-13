@@ -28,6 +28,7 @@ beforeAll(async () => {
 async function family() {
   const r = await people.createAthlete(draft(W.teams.swim.id) as never, { authData: W.frontDesk });
   const userId = r.guardians[0]!.userId;
+  await W.claim(userId); // spec 052: a claimed family, so its next child's link is active at once
   return { userId, auth: W.guardianAuth(userId, "Mona Nasser"), athleteId: r.athlete.id };
 }
 

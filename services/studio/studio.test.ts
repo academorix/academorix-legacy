@@ -453,6 +453,7 @@ describe("my role (athletes and guardians)", () => {
     const r = await people.createAthlete(draft(teamId) as never, { authData: P.owner });
     athleteId = r.athlete.id;
     guardianId = r.guardians[0]!.userId;
+    await P.claim(guardianId); // spec 052: the guardian's link is active once claimed
     await scheduling.syncTeam(
       {
         teamId,

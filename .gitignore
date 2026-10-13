@@ -75,3 +75,7 @@ secrets.json
 
 # figentra collect output (derived, platform-owned)
 infrastructure/.generated/
+
+# Platform gate outputs (figentra ci verify: licenses, sbom), written into each member
+licenses.json
+sbom.cdx.json

@@ -28,7 +28,7 @@ import type { TenantThemeInputWire, UserAppearanceWire } from "./theming";
  * authorised by the API (Requirement 7.4).
  *
  * The wire types are declared once, here, and the Encore service compiles against them
- * (`services/config` imports this module), so the server and every client share one shape.
+ * (`services/platform/config` imports this module), so the server and every client share one shape.
  */
 
 export type ConfigPlatform = "ios" | "android" | "web";

@@ -2,7 +2,7 @@ import type { ProductScreen } from "@/lib/marketing/content";
 
 /**
  * Real product screenshots for the menu previews, in `public/product/`: the console's demo
- * academy (captured at 1440×900, 2×) and the mobile app (`apps/mobile/screenshots`), cropped
+ * academy (captured at 1440×900, 2×) and the mobile app (simulator captures), cropped
  * to the key area and saved as WebP. No mock UI. Re-capture when the screens change.
  */
 export const PRODUCT_SCREENS: Record<

@@ -16,7 +16,7 @@ import {
 } from "./_foundation";
 
 /*
- * settings (services/settings, spec 049): the Effective Set of a scope chain, writes at the
+ * settings (services/platform/settings, spec 049): the Effective Set of a scope chain, writes at the
  * tenant / node / user scope with locks, "stricter only" clamps and optimistic versions, the
  * change history, and the scope switcher.
  *

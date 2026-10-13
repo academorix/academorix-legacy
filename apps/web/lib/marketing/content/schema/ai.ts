@@ -1,6 +1,6 @@
 /**
  * Academorix AI sections: the `/ai` page (engine and outputs) and the home-page teaser. Every
- * output and spec describes what `services/assistant` and `services/ai` ship. Plain serialisable
+ * output and spec describes what `services/insights/assistant` and `services/platform/ai` ship. Plain serialisable
  * data only: the engine illustration is coded (inline SVG) and picks which part to light from
  * `illustrationStep`.
  */

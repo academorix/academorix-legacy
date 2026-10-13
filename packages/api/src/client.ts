@@ -861,6 +861,8 @@ export interface GuardianView extends GuardianLink {
   user: GuardianUser;
   /** Pays this athlete's live membership (D5). */
   isPayer: boolean;
+  /** pending_claim | pending_confirmation | active | suspended (spec 052). */
+  linkStatus: string;
 }
 
 export type ConsentSummary = Record<ConsentKind, EffectiveConsent & { byName: string | null }>;

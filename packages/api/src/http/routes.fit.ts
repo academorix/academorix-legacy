@@ -168,7 +168,7 @@ export const ROUTE_FITS = {
   verifyDocument: fits<Fits<Out<"verifyDocument">, Wire<"people", "verifyDocument">>>(true),
   wallet: fits<Fits<Out<"wallet">, Wire<"commerce", "wallet">>>(true),
   withdrawOffer: fits<Fits<Out<"withdrawOffer">, Wire<"people", "withdrawOffer">>>(true),
-  // goals (services/development)
+  // goals (services/coaching/development)
   athleteGoals: fits<Fits<Out<"athleteGoals">, Wire<"development", "athleteGoals">>>(true),
   goal: fits<Fits<Out<"goal">, Wire<"development", "goal">>>(true),
   goalOptions: fits<Fits<Out<"goalOptions">, Wire<"development", "goalOptions">>>(true),
@@ -314,7 +314,7 @@ export const ROUTE_SERVES = {
   switchTenant: fits<Serves<Wire<"identity", "switchTenant">, Out<"switchTenant">>>(true),
   requestAccountDeletion:
     fits<Serves<Wire<"identity", "requestDeletion">, Out<"requestAccountDeletion">>>(true),
-  // goals (services/development)
+  // goals (services/coaching/development)
   athleteGoals: fits<Serves<Wire<"development", "athleteGoals">, Out<"athleteGoals">>>(true),
   goal: fits<Serves<Wire<"development", "goal">, Out<"goal">>>(true),
   goalOptions: fits<Serves<Wire<"development", "goalOptions">, Out<"goalOptions">>>(true),

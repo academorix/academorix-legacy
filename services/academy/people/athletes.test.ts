@@ -1,0 +1,1119 @@
+import { toIsoDate } from "@academorix/domain";
+import { beforeAll, describe, expect, it } from "vitest";
+import { people } from "~encore/clients";
+
+import { buildTestWorld, draft, idem, letters, type TestWorld } from "./testing";
+
+/*
+ * Port of the retired fixture adapter's athletes tests to the Encore service: reads (console +
+ * mobile), authorization per role, lifecycle, transfers, guardian guards, the create flow,
+ * eligibility preview, idempotency, bulk + CSV import. Relationship-based access (guardian,
+ * coach, self) is resolved from people's own rows; staff access from iam grants.
+ */
+
+const code = (p: Promise<unknown>) =>
+  p.then(
+    () => "ok",
+    (e: { code?: string }) => e.code ?? `unknown: ${String(e)}`,
+  );
+const day = (n: number) => toIsoDate(new Date(Date.now() + n * 86_400_000));
+const TODAY = day(0);
+
+let W: TestWorld;
+beforeAll(async () => {
+  W = await buildTestWorld("ath");
+});
+
+// Staff-typed guardians claim their invite (spec 052) so their links are active, as in use.
+const create = async (
+  over: Record<string, unknown> = {},
+  as = W.frontDesk,
+  teamId: string | null = W.teams.u10.id,
+) => {
+  const r = await people.createAthlete(draft(teamId, over) as never, { authData: as });
+  for (const g of r.guardians) await W.claim(g.userId);
+  return r;
+};
+
+describe("athlete reads (console)", () => {
+  it("rows carry sport, branch, eligibility, document alerts and guardians", async () => {
+    const r = await create({
+      documents: [
+        { type: "passport", number: "A1234 1937", issuedOn: "2024-01-10", expiresOn: day(18) },
+        { type: "medical_form", issuedOn: day(-30), expiresOn: day(300) },
+      ],
+    });
+    const page = await people.listAthletes({ q: r.athlete.lastName }, { authData: W.owner });
+    const row = page.items.find((x) => x.athlete.id === r.athlete.id)!;
+    expect(row.sports).toEqual(["football"]);
+    expect(row.branches).toEqual([{ scopeId: W.branch.id, name: "Downtown" }]);
+    expect(row.documentAlerts).toEqual({ expiring: 1, expired: 0, missing: 0 });
+    // Documents expiring + medical clearance not recorded yet → action needed.
+    expect(row.eligibility).toBe("action_needed");
+    expect(row.guardians.map((g) => [g.name, g.isPrimary])).toEqual([["Mona Nasser", true]]);
+    expect(row.athlete.medicalNotes).toBeNull();
+  });
+
+  it("filters by status, sport, branch, eligibility and document alerts; pages with a cursor", async () => {
+    const swim = await create({}, W.frontDesk, W.teams.swim.id);
+    const marina = await create({}, W.frontDesk, W.teams.u10b.id);
+    const expired = await create({
+      documents: [{ type: "passport", issuedOn: "2019-01-10", expiresOn: day(-3) }],
+    });
+    const all = await people.listAthletes({}, { authData: W.owner });
+    const bySport = await people.listAthletes({ sportKey: "swimming" }, { authData: W.owner });
+    expect(bySport.items.map((x) => x.athlete.id)).toEqual([swim.athlete.id]);
+    const byBranch = await people.listAthletes(
+      { branchScopeId: W.branch2.id },
+      { authData: W.owner },
+    );
+    expect(byBranch.items.map((x) => x.athlete.id)).toEqual([marina.athlete.id]);
+    const exp = await people.listAthletes({ documentAlert: "expired" }, { authData: W.owner });
+    expect(exp.items.map((x) => x.athlete.id)).toContain(expired.athlete.id);
+    const inel = await people.listAthletes({ eligibility: "ineligible" }, { authData: W.owner });
+    expect(inel.items.map((x) => x.athlete.id)).toContain(expired.athlete.id);
+    expect(inel.items.length).toBeLessThan(all.items.length);
+
+    const p1 = await people.listAthletes({ limit: 2 }, { authData: W.owner });
+    expect(p1.items).toHaveLength(2);
+    expect(p1.total).toBe(all.total);
+    let seen = p1.items.length;
+    let cursor = p1.nextCursor;
+    while (cursor) {
+      const p = await people.listAthletes({ limit: 2, cursor }, { authData: W.owner });
+      seen += p.items.length;
+      cursor = p.nextCursor;
+    }
+    expect(seen).toBe(all.total);
+    expect(await code(people.listAthletes({ limit: 500 }, { authData: W.owner }))).toBe(
+      "invalid_argument",
+    );
+    expect(await code(people.listAthletes({ cursor: "nope" }, { authData: W.owner }))).toBe(
+      "invalid_argument",
+    );
+  });
+
+  // Ported from the retired fixture adapter's client tests ("filters athletes by name, team and membership").
+  it("filters by name, team and membership status", async () => {
+    const swim = await create({}, W.frontDesk, W.teams.swim.id);
+    const named = await people.listAthletes(
+      { q: swim.athlete.lastName.toLowerCase() },
+      { authData: W.owner },
+    );
+    expect(named.items.map((x) => x.athlete.id)).toEqual([swim.athlete.id]);
+    const byTeam = await people.listAthletes({ teamId: W.teams.swim.id }, { authData: W.owner });
+    expect(byTeam.items.map((x) => x.athlete.id)).toContain(swim.athlete.id);
+    expect(byTeam.items.every((x) => x.teams.some((t) => t.id === W.teams.swim.id))).toBe(true);
+    // A new athlete has no membership yet, so a membership filter leaves them out.
+    expect(named.items[0]!.membershipStatus).toBeNull();
+    const pastDue = await people.listAthletes({ membership: "past_due" }, { authData: W.owner });
+    expect(pastDue.items.every((x) => x.membershipStatus === "past_due")).toBe(true);
+    expect(pastDue.items.map((x) => x.athlete.id)).not.toContain(swim.athlete.id);
+  });
+
+  it("returns the full profile: guardians, masked documents, enrollments, timeline, eligibility", async () => {
+    const r = await create();
+    const d = await people.getAthlete({ id: r.athlete.id }, { authData: W.owner });
+    expect(d.guardians.map((g) => [g.user.firstName, g.order, g.isPrimary])).toEqual([
+      ["Mona", 1, true],
+    ]);
+    const passport = d.documents.find((x) => x.type === "passport")!;
+    expect(passport.numberMasked).toBe("•••• 0123");
+    expect(passport).not.toHaveProperty("number");
+    expect(d.enrollments.map((e) => [e.team.name, e.endReason, e.branchName])).toEqual([
+      ["U10 Boys", null, "Downtown"],
+    ]);
+    expect(d.timeline.map((t) => t.kind)).toEqual(["joined"]);
+    // age pass · documents fail (no medical form) · medical clearance unknown (warn)
+    expect(d.eligibility.placements[0]!.result.checks.map((x) => x.state)).toEqual([
+      "pass",
+      "fail",
+      "warn",
+    ]);
+    expect(d.can).toMatchObject({
+      edit: true,
+      changeStatus: true,
+      decideTransfers: true,
+      overrideAge: true,
+    });
+    expect(d.statusActions.map((s) => s.action)).toEqual(["suspend", "archive"]);
+    expect(await code(people.getAthlete({ id: "ath_nope" }, { authData: W.owner }))).toBe(
+      "invalid_argument",
+    );
+  });
+});
+
+describe("athlete reads (mobile)", () => {
+  it("coaches see documents and eligibility read-only; others' athletes are not found", async () => {
+    const mine = await create();
+    const p = await people.athleteProfile({ id: mine.athlete.id }, { authData: W.coach });
+    expect(p.viewer).toBe("coach");
+    expect(p.can).toEqual({ editConsents: false, editPreferences: false, addDocument: false });
+    expect(p.documents.every((d) => !d.canEdit)).toBe(true);
+    expect(
+      p.documents.every((d) => d.numberMasked === null || d.numberMasked.startsWith("••••")),
+    ).toBe(true);
+    expect(
+      (await people.athleteTimeline({ id: mine.athlete.id }, { authData: W.coach })).entries.map(
+        (t) => t.kind,
+      ),
+    ).toEqual(["joined"]);
+    const other = await create({}, W.frontDesk, W.teams.swim.id);
+    expect(await code(people.athleteProfile({ id: other.athlete.id }, { authData: W.coach }))).toBe(
+      "not_found",
+    );
+  });
+
+  it("guardians edit consents and preferences and add documents; consents resolve to the latest decision", async () => {
+    const r = await create();
+    const mona = r.guardians[0]!.userId;
+    const second = await people.upsertGuardianLink(
+      {
+        idempotencyKey: idem(),
+        athleteId: r.athlete.id,
+        guardian: {
+          firstName: "Khalid",
+          lastName: "Nasser",
+          email: `khalid.${idem()}@example.com`,
+        },
+        relationship: "father",
+        consents: { transport: false },
+      },
+      { authData: W.frontDesk },
+    );
+    const khalid = second.userId;
+    const asMona = W.guardianAuth(mona, "Mona Nasser");
+    const p = await people.athleteProfile({ id: r.athlete.id }, { authData: asMona });
+    expect(p.viewer).toBe("guardian");
+    expect(p.can).toEqual({ editConsents: true, editPreferences: true, addDocument: true });
+    // Khalid's decision (recorded by staff) is the latest on transport.
+    expect(p.consents.transport).toMatchObject({
+      granted: false,
+      by: W.frontDesk.userID,
+      byName: "Hessa Desk",
+    });
+    await people.setConsents(
+      { idempotencyKey: idem(), athleteId: r.athlete.id, consents: { transport: true } },
+      { authData: asMona },
+    );
+    const after = await people.athleteProfile({ id: r.athlete.id }, { authData: asMona });
+    expect(after.consents.transport).toMatchObject({
+      granted: true,
+      by: mona,
+      byName: "Mona Nasser",
+    });
+    // Someone else's decision on your own child: denied.
+    expect(
+      await code(
+        people.setConsents(
+          {
+            idempotencyKey: idem(),
+            athleteId: r.athlete.id,
+            consents: { photo: false },
+            guardianUserId: khalid,
+          },
+          { authData: asMona },
+        ),
+      ),
+    ).toBe("permission_denied");
+  });
+
+  it("the family overview lists every guardian across all children, you first", async () => {
+    const a = await create();
+    const mona = a.guardians[0]!.userId;
+    const b = await create(
+      { guardians: [{ userId: mona, relationship: "mother" }] },
+      W.frontDesk,
+      W.teams.swim.id,
+    );
+    const f = await people.family({ authData: W.guardianAuth(mona) });
+    expect(f.children.map((c) => c.athlete.id).sort()).toEqual([a.athlete.id, b.athlete.id].sort());
+    expect(f.guardians.map((g) => [g.user.firstName, g.isYou, g.children.length])).toEqual([
+      ["Mona", true, 2],
+    ]);
+  });
+});
+
+describe("authorization per role", () => {
+  it("owner and front desk create; coach, guardian and athlete can't", async () => {
+    expect(await code(create({}, W.owner))).toBe("ok");
+    expect(await code(create({}, W.frontDesk))).toBe("ok");
+    const r = await create();
+    const guardian = W.guardianAuth(r.guardians[0]!.userId);
+    for (const who of [W.coach, guardian]) {
+      expect(await code(create({}, who))).toBe("permission_denied");
+      // The coach console opens the athletes on the coach's own teams (U10 here); a guardian
+      // has no console at all (coach-scope.test.ts covers the other teams: not_found).
+      expect(await code(people.getAthlete({ id: r.athlete.id }, { authData: who }))).toBe(
+        who === W.coach ? "ok" : "permission_denied",
+      );
+      expect(
+        await code(
+          people.enrollAthlete(
+            { idempotencyKey: idem(), athleteId: r.athlete.id, teamId: W.teams.swim.id },
+            { authData: who },
+          ),
+        ),
+      ).toBe("permission_denied");
+    }
+  });
+
+  it("status changes and transfer approval need owner / admin / branch manager", async () => {
+    const r = await create();
+    expect(
+      await code(
+        people.setAthleteStatus(
+          { idempotencyKey: idem(), id: r.athlete.id, action: "suspend", reason: "x" },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("permission_denied");
+    const t = await people.requestTransfer(
+      {
+        idempotencyKey: idem(),
+        enrollmentId: r.enrollment!.id,
+        toTeamId: W.teams.u10b.id,
+        effectiveOn: TODAY,
+        reason: "Closer to home",
+      },
+      { authData: W.frontDesk },
+    );
+    expect(t).toMatchObject({
+      status: "requested",
+      canDecide: false,
+      requestedByName: "Hessa Desk",
+    });
+    expect(
+      await code(
+        people.decideTransfer(
+          { idempotencyKey: idem(), transferId: t.id, decision: "approve" },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("permission_denied");
+    expect(
+      await code(
+        people.verifyDocument(
+          { idempotencyKey: idem(), documentId: r.documents[0]!.id },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("ok");
+  });
+
+  it("guardians act only on their own children and their own records", async () => {
+    const mine = await create();
+    const other = await create();
+    const g = W.guardianAuth(mine.guardians[0]!.userId, "Mona Nasser");
+    // Another family's child: not found (no existence leak).
+    expect(
+      await code(
+        people.setConsents(
+          { idempotencyKey: idem(), athleteId: other.athlete.id, consents: { photo: true } },
+          { authData: g },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        people.addDocument(
+          { idempotencyKey: idem(), athleteId: other.athlete.id, type: "birth_certificate" },
+          { authData: g },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(await code(people.athleteTimeline({ id: other.athlete.id }, { authData: g }))).toBe(
+      "not_found",
+    );
+    // No status or transfer powers.
+    expect(
+      await code(
+        people.setAthleteStatus(
+          { idempotencyKey: idem(), id: mine.athlete.id, action: "suspend", reason: "x" },
+          { authData: g },
+        ),
+      ),
+    ).toBe("permission_denied");
+    expect(
+      await code(
+        people.requestTransfer(
+          {
+            idempotencyKey: idem(),
+            enrollmentId: mine.enrollment!.id,
+            toTeamId: W.teams.u10b.id,
+            effectiveOn: TODAY,
+            reason: "x",
+          },
+          { authData: g },
+        ),
+      ),
+    ).toBe("permission_denied");
+    // Add a record, edit it while unverified, then it locks once the front desk verifies it.
+    const doc = await people.addDocument(
+      {
+        idempotencyKey: idem(),
+        athleteId: mine.athlete.id,
+        type: "birth_certificate",
+        number: "BC 12345",
+      },
+      { authData: g },
+    );
+    expect(doc).toMatchObject({
+      verifiedAt: null,
+      canEdit: true,
+      uploadedByName: "Mona Nasser",
+      numberMasked: "•••• 2345",
+    });
+    expect(
+      await code(
+        people.updateDocument(
+          { idempotencyKey: idem(), documentId: doc.id, number: "BC 12346" },
+          { authData: g },
+        ),
+      ),
+    ).toBe("ok");
+    expect(
+      await code(
+        people.verifyDocument({ idempotencyKey: idem(), documentId: doc.id }, { authData: g }),
+      ),
+    ).toBe("permission_denied");
+    await people.verifyDocument(
+      { idempotencyKey: idem(), documentId: doc.id },
+      { authData: W.frontDesk },
+    );
+    expect(
+      await code(
+        people.updateDocument(
+          { idempotencyKey: idem(), documentId: doc.id, number: "BC 99999" },
+          { authData: g },
+        ),
+      ),
+    ).toBe("permission_denied");
+  });
+
+  it("staff return a document for a new copy; editing puts it back in the queue", async () => {
+    const r = await create();
+    const d = r.documents[0]!;
+    expect(
+      await code(
+        people.rejectDocument(
+          { idempotencyKey: idem(), documentId: d.id, reason: " " },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const rej = await people.rejectDocument(
+      { idempotencyKey: idem(), documentId: d.id, reason: "Blurry scan" },
+      { authData: W.frontDesk },
+    );
+    expect(rej.rejection).toMatchObject({ reason: "Blurry scan", rejectedBy: W.frontDesk.userID });
+    const edited = await people.updateDocument(
+      { idempotencyKey: idem(), documentId: d.id, expiresOn: day(900) },
+      { authData: W.frontDesk },
+    );
+    expect(edited.rejection).toBeNull();
+    expect(edited.verifiedAt).toBeNull();
+  });
+
+  it("staff archive a document (out of eligibility, kept in the record) and delete it", async () => {
+    const r = await create();
+    const d = r.documents[0]!;
+    const g = W.guardianAuth(r.guardians[0]!.userId);
+    // Archiving is staff only.
+    expect(
+      await code(
+        people.archiveDocument(
+          { idempotencyKey: idem(), documentId: d.id, archived: true },
+          { authData: g },
+        ),
+      ),
+    ).toBe("permission_denied");
+    const arch = await people.archiveDocument(
+      { idempotencyKey: idem(), documentId: d.id, archived: true },
+      { authData: W.frontDesk },
+    );
+    expect(arch.archivedAt).not.toBeNull();
+    const kept = await people.getAthlete({ id: r.athlete.id }, { authData: W.owner });
+    expect(kept.documents.find((x) => x.id === d.id)?.archivedAt).not.toBeNull();
+    const back = await people.archiveDocument(
+      { idempotencyKey: idem(), documentId: d.id, archived: false },
+      { authData: W.frontDesk },
+    );
+    expect(back.archivedAt).toBeNull();
+    // Delete: gone for good; a stranger can't.
+    expect(
+      await code(
+        people.deleteDocument({ idempotencyKey: idem(), documentId: d.id }, { authData: W.coach }),
+      ),
+    ).not.toBe("ok");
+    await people.deleteDocument(
+      { idempotencyKey: idem(), documentId: d.id },
+      { authData: W.frontDesk },
+    );
+    const after = await people.getAthlete({ id: r.athlete.id }, { authData: W.owner });
+    expect(after.documents.some((x) => x.id === d.id)).toBe(false);
+  });
+
+  it("coaches can read but not change consents; preferences are validated", async () => {
+    const r = await create();
+    expect(
+      await code(
+        people.setConsents(
+          { idempotencyKey: idem(), athleteId: r.athlete.id, consents: { photo: false } },
+          { authData: W.coach },
+        ),
+      ),
+    ).toBe("permission_denied");
+    const g = W.guardianAuth(r.guardians[0]!.userId);
+    expect(
+      await code(
+        people.setGuardianPreferences(
+          {
+            idempotencyKey: idem(),
+            athleteId: r.athlete.id,
+            communication: { channels: ["sms"], language: "ar" },
+          },
+          { authData: g },
+        ),
+      ),
+    ).toBe("ok");
+    expect(
+      await code(
+        people.setGuardianPreferences(
+          {
+            idempotencyKey: idem(),
+            athleteId: r.athlete.id,
+            communication: { channels: [], language: "ar" },
+          },
+          { authData: g },
+        ),
+      ),
+    ).toBe("invalid_argument");
+  });
+});
+
+describe("lifecycle transitions", () => {
+  it("suspend → reactivate, with reasons and history", async () => {
+    const r = await create();
+    const id = r.athlete.id;
+    const set = (action: string, reason?: string) =>
+      people.setAthleteStatus(
+        { idempotencyKey: idem(), id, action, reason },
+        { authData: W.owner },
+      );
+    expect(await code(set("suspend"))).toBe("failed_precondition");
+    expect(await code(set("reactivate"))).toBe("failed_precondition");
+    await set("suspend", "Kit misuse");
+    expect(
+      (await people.getAthlete({ id }, { authData: W.owner })).statusActions.map((s) => s.action),
+    ).toEqual(["reactivate", "archive"]);
+    expect((await set("reactivate")).status).toBe("active");
+    const d = await people.getAthlete({ id }, { authData: W.owner });
+    expect(d.lastStatusChange).toMatchObject({ action: "reactivate", byName: "Reem Owner" });
+    expect(
+      d.timeline
+        .filter((t) => t.kind === "status")
+        .map((t) => t.title)
+        .sort(),
+    ).toEqual(["Reactivated", "Suspended"]);
+  });
+
+  it("archive ends active enrollments and hides the athlete; blocked by an open transfer", async () => {
+    const r = await create();
+    await people.setAthleteStatus(
+      { idempotencyKey: idem(), id: r.athlete.id, action: "archive", reason: "Moved abroad" },
+      { authData: W.owner },
+    );
+    const d = await people.getAthlete({ id: r.athlete.id }, { authData: W.owner });
+    expect(d.enrollments.every((e) => e.endedOn !== null)).toBe(true);
+    expect(d.enrollments[0]!.endReason).toBe("archived");
+    expect(
+      (await people.listAthletes({}, { authData: W.owner })).items.some(
+        (x) => x.athlete.id === r.athlete.id,
+      ),
+    ).toBe(false);
+    expect(
+      (await people.listAthletes({ status: "archived" }, { authData: W.owner })).items.map(
+        (x) => x.athlete.id,
+      ),
+    ).toContain(r.athlete.id);
+    expect(
+      await code(
+        people.enrollAthlete(
+          { idempotencyKey: idem(), athleteId: r.athlete.id, teamId: W.teams.swim.id },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+
+    const z = await create();
+    await people.requestTransfer(
+      {
+        idempotencyKey: idem(),
+        enrollmentId: z.enrollment!.id,
+        toTeamId: W.teams.u10b.id,
+        effectiveOn: day(10),
+        reason: "Move",
+      },
+      { authData: W.owner },
+    );
+    expect(
+      await code(
+        people.setAthleteStatus(
+          { idempotencyKey: idem(), id: z.athlete.id, action: "archive", reason: "x" },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    const zd = await people.getAthlete({ id: z.athlete.id }, { authData: W.owner });
+    expect(zd.statusActions.find((s) => s.action === "archive")!.blockedReason).toMatch(
+      /open transfer/,
+    );
+  });
+});
+
+describe("transfers", () => {
+  it("request → approve → complete closes the old enrollment and opens the new one", async () => {
+    const r = await create({ enrollment: { teamId: W.teams.u10.id, jerseyNumber: 7 } });
+    const enrollmentId = r.enrollment!.id;
+    const u12 = await W.addTeam({ name: `U10 Reds ${letters(4)}`, capacity: 20 });
+    const preview = await people.transferPreview(
+      { enrollmentId, toTeamId: u12.id, effectiveOn: TODAY },
+      { authData: W.frontDesk },
+    );
+    expect(preview).toMatchObject({
+      kind: "team",
+      blockedReason: null,
+      canRequest: true,
+      carryOver: { attributes: true },
+    });
+    const t = await people.requestTransfer(
+      {
+        idempotencyKey: idem(),
+        enrollmentId,
+        toTeamId: u12.id,
+        effectiveOn: TODAY,
+        reason: "Coach recommendation",
+      },
+      { authData: W.frontDesk },
+    );
+    expect(
+      await code(
+        people.requestTransfer(
+          {
+            idempotencyKey: idem(),
+            enrollmentId,
+            toTeamId: u12.id,
+            effectiveOn: TODAY,
+            reason: "Again",
+          },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(
+      await code(
+        people.completeTransfer(
+          { idempotencyKey: idem(), transferId: t.id },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("permission_denied");
+    expect(
+      await code(
+        people.endEnrollment(
+          { idempotencyKey: idem(), enrollmentId, reason: "left" },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(
+      await code(
+        people.completeTransfer(
+          { idempotencyKey: idem(), transferId: t.id },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    const open = await people.listTransfers({ status: "open" }, { authData: W.frontDesk });
+    expect(open.transfers.map((x) => x.id)).toContain(t.id);
+    const approved = await people.decideTransfer(
+      { idempotencyKey: idem(), transferId: t.id, decision: "approve" },
+      { authData: W.owner },
+    );
+    expect(approved).toMatchObject({
+      status: "approved",
+      canComplete: true,
+      decidedByName: "Reem Owner",
+    });
+    const done = await people.completeTransfer(
+      { idempotencyKey: idem(), transferId: t.id },
+      { authData: W.owner },
+    );
+    expect(done.status).toBe("completed");
+    const d = await people.getAthlete({ id: r.athlete.id }, { authData: W.owner });
+    const old = d.enrollments.find((e) => e.id === enrollmentId)!;
+    expect(old).toMatchObject({ endedOn: TODAY, endReason: "transfer", transferId: t.id });
+    const opened = d.enrollments.find((e) => e.id === done.toEnrollmentId)!;
+    expect(opened).toMatchObject({
+      teamId: u12.id,
+      endedOn: null,
+      startedOn: TODAY,
+      transferId: t.id,
+      squadRole: "player",
+      jerseyNumber: null,
+    });
+    expect(d.timeline[0]).toMatchObject({ kind: "transferred" });
+    expect(
+      await code(
+        people.completeTransfer(
+          { idempotencyKey: idem(), transferId: t.id },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+  });
+
+  it("future-dated transfers wait; rejects need a note; branch moves leave skill data behind; other sports refused", async () => {
+    const z = await create();
+    const t = await people.requestTransfer(
+      {
+        idempotencyKey: idem(),
+        enrollmentId: z.enrollment!.id,
+        toTeamId: W.teams.u10b.id,
+        effectiveOn: day(14),
+        reason: "Moving",
+      },
+      { authData: W.owner },
+    );
+    await people.decideTransfer(
+      { idempotencyKey: idem(), transferId: t.id, decision: "approve" },
+      { authData: W.owner },
+    );
+    expect(
+      await code(
+        people.completeTransfer(
+          { idempotencyKey: idem(), transferId: t.id },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    const zv = (await people.listTransfers({ athleteId: z.athlete.id }, { authData: W.owner }))
+      .transfers[0]!;
+    expect(zv).toMatchObject({
+      kind: "branch",
+      carryOver: { attributes: false },
+      completeBlockedReason: expect.stringMatching(/Takes effect/),
+    });
+
+    const y = await create();
+    const t2 = await people.requestTransfer(
+      {
+        idempotencyKey: idem(),
+        enrollmentId: y.enrollment!.id,
+        toTeamId: W.teams.u10b.id,
+        effectiveOn: TODAY,
+        reason: "x",
+      },
+      { authData: W.owner },
+    );
+    expect(
+      await code(
+        people.decideTransfer(
+          { idempotencyKey: idem(), transferId: t2.id, decision: "reject" },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const rej = await people.decideTransfer(
+      { idempotencyKey: idem(), transferId: t2.id, decision: "reject", note: "Not ready yet" },
+      { authData: W.owner },
+    );
+    expect(rej).toMatchObject({ status: "rejected", decisionNote: "Not ready yet" });
+    expect(
+      await code(
+        people.decideTransfer(
+          { idempotencyKey: idem(), transferId: t2.id, decision: "approve" },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(
+      await code(
+        people.requestTransfer(
+          {
+            idempotencyKey: idem(),
+            enrollmentId: y.enrollment!.id,
+            toTeamId: W.teams.swim.id,
+            effectiveOn: TODAY,
+            reason: "x",
+          },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+  });
+});
+
+describe("guardian guards", () => {
+  it("won't remove the last guardian of a minor or the membership payer", async () => {
+    const r = await create({ membership: { planId: "pln_" + "0".repeat(26), payer: 0 } });
+    const mona = r.guardians[0]!.userId;
+    expect(r.guardians[0]!.isPayer).toBe(true);
+    const k = await people.upsertGuardianLink(
+      {
+        idempotencyKey: idem(),
+        athleteId: r.athlete.id,
+        guardian: { firstName: "Khalid", lastName: "Nasser", email: `k.${idem()}@example.com` },
+        relationship: "father",
+      },
+      { authData: W.owner },
+    );
+    const remove = (userId: string) =>
+      people.removeGuardianLink(
+        { idempotencyKey: idem(), athleteId: r.athlete.id, userId },
+        { authData: W.owner },
+      );
+    expect(await code(remove(mona))).toBe("failed_precondition"); // the payer
+    expect(await code(remove(k.userId))).toBe("ok");
+    const solo = await create();
+    expect(
+      await code(
+        people.removeGuardianLink(
+          { idempotencyKey: idem(), athleteId: solo.athlete.id, userId: solo.guardians[0]!.userId },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("failed_precondition"); // last guardian of a minor
+    expect(
+      (await people.getAthlete({ id: r.athlete.id }, { authData: W.owner })).guardians.map(
+        (g) => g.userId,
+      ),
+    ).toEqual([mona]);
+  });
+
+  it("links a new guardian by email, makes them primary and renumbers", async () => {
+    const r = await create();
+    const email = `mariam.${idem()}@example.com`;
+    const g = await people.upsertGuardianLink(
+      {
+        idempotencyKey: idem(),
+        athleteId: r.athlete.id,
+        guardian: { firstName: "Mariam", lastName: "Nasser", email },
+        relationship: "guardian",
+        isPrimary: true,
+        canPickUp: false,
+        custodyNote: "Grandmother — emergencies only",
+      },
+      { authData: W.owner },
+    );
+    expect(g).toMatchObject({ isPrimary: true, order: 1, canPickUp: false });
+    const d = await people.getAthlete({ id: r.athlete.id }, { authData: W.owner });
+    expect(d.guardians.map((x) => [x.user.firstName, x.order, x.isPrimary])).toEqual([
+      ["Mariam", 1, true],
+      ["Mona", 2, false],
+    ]);
+    // A staff-typed address gets in once its invite is claimed (spec 052).
+    expect(
+      (await people.family({ authData: W.guardianAuth(g.userId) })).children.map(
+        (c) => c.athlete.id,
+      ),
+    ).toEqual([]);
+    await W.claim(g.userId);
+    const f = await people.family({ authData: W.guardianAuth(g.userId) });
+    expect(f.children.map((c) => c.athlete.id)).toEqual([r.athlete.id]);
+    // The family never sees custody notes.
+    const p = await people.athleteProfile(
+      { id: r.athlete.id },
+      { authData: W.guardianAuth(g.userId) },
+    );
+    expect(p.guardians.every((x) => x.custodyNote === null)).toBe(true);
+  });
+});
+
+describe("create flow", () => {
+  it("creates athlete + guardians + consents + documents + enrollment atomically and asks for the membership", async () => {
+    const r = await create({
+      enrollment: { teamId: W.teams.u10.id, jerseyNumber: 44 },
+      membership: { planId: "pln_" + "1".repeat(26), payer: 0 },
+    });
+    expect(r.athlete).toMatchObject({ firstName: "Tariq", status: "active" });
+    expect(r.guardians[0]).toMatchObject({
+      isPrimary: true,
+      order: 1,
+      consents: { photo: true, medical: true, transport: false },
+      isPayer: true,
+    });
+    expect(r.guardians[0]!.communication).toEqual({
+      channels: ["whatsapp", "email"],
+      language: "ar",
+    });
+    expect(r.documents[0]).toMatchObject({
+      type: "passport",
+      numberMasked: "•••• 0123",
+      verifiedAt: null,
+    });
+    expect(r.enrollment).toMatchObject({
+      teamId: W.teams.u10.id,
+      jerseyNumber: 44,
+      startedOn: TODAY,
+    });
+    // Commerce creates the membership + first invoice from `athlete-registered`.
+    expect(r).toMatchObject({ membership: null, invoice: null, membershipRequested: true });
+    const f = await people.family({ authData: W.guardianAuth(r.guardians[0]!.userId) });
+    expect(f.children[0]).toMatchObject({ isPayer: true, athlete: { firstName: "Tariq" } });
+  });
+
+  it("validates with field details, and refuses duplicates and full or wrong-age teams before writing", async () => {
+    const before = (await people.listAthletes({ status: "all" }, { authData: W.owner })).total;
+    const e = await create({
+      guardians: [{ firstName: "M", lastName: "N", email: "nope", relationship: "mother" }],
+    }).catch((x: { code: string; details: { fields: { field: string }[] } }) => x);
+    expect((e as { code: string }).code).toBe("invalid_argument");
+    expect(
+      (e as { details: { fields: { field: string }[] } }).details.fields.map((d) => d.field),
+    ).toEqual(["guardians.0.email"]);
+    const first = await create();
+    const { firstName, lastName, dateOfBirth, gender } = first.athlete;
+    expect(await code(create({ athlete: { firstName, lastName, dateOfBirth, gender } }))).toBe(
+      "failed_precondition",
+    );
+    expect(await code(create({ enrollment: { teamId: W.teams.u10.id, jerseyNumber: 44 } }))).toBe(
+      "failed_precondition",
+    );
+    const full = await W.addTeam({ name: `Full ${letters(4)}`, capacity: 0 });
+    expect(await code(create({ enrollment: { teamId: full.id } }))).toBe("failed_precondition");
+    const tooOld = {
+      athlete: {
+        firstName: "Big",
+        lastName: `Kid${letters(4)}`,
+        dateOfBirth: "2014-01-01",
+        gender: "male",
+      },
+    };
+    expect(await code(create(tooOld))).toBe("failed_precondition");
+    expect((await people.listAthletes({ status: "all" }, { authData: W.owner })).total).toBe(
+      before + 1,
+    );
+    // Owner may enroll outside the age group (playing up); front desk may not.
+    expect(await code(create({ ...tooOld, ageOverride: true }, W.owner))).toBe("ok");
+    expect(
+      await code(
+        create({
+          athlete: {
+            firstName: "Old",
+            lastName: `Er${letters(4)}`,
+            dateOfBirth: "2014-02-02",
+            gender: "male",
+          },
+          ageOverride: true,
+        }),
+      ),
+    ).toBe("permission_denied");
+  });
+
+  it("previews eligibility for the enrollment step", async () => {
+    const ok = await people.eligibilityPreview(
+      {
+        teamId: W.teams.u10.id,
+        dateOfBirth: "2017-03-02",
+        documents: [{ type: "passport", expiresOn: "2030-01-01" }],
+      },
+      { authData: W.owner },
+    );
+    expect(ok.team).toMatchObject({ name: "U10 Boys", seasonName: "2026/27", capacity: 200 });
+    expect(ok.ageGroupForDob).toBe("U10");
+    expect(ok.result.checks.map((x) => x.state)).toEqual(["pass", "fail", "warn"]);
+    expect(ok.enrollmentBlockedReason).toBeNull();
+    const old = await people.eligibilityPreview(
+      { teamId: W.teams.u10.id, dateOfBirth: "2014-01-01" },
+      { authData: W.owner },
+    );
+    expect(old.enrollmentBlockedReason).toMatch(/outside U10/);
+    expect(old.canOverrideAge).toBe(true);
+    const r = await create();
+    const existing = await people.eligibilityPreview(
+      { teamId: W.teams.u10.id, athleteId: r.athlete.id },
+      { authData: W.owner },
+    );
+    expect(existing.enrollmentBlockedReason).toMatch(/already on U10 Boys/);
+    expect(
+      await code(people.eligibilityPreview({ teamId: W.teams.u10.id }, { authData: W.owner })),
+    ).toBe("invalid_argument");
+    expect(
+      (
+        await people.eligibilityPreview(
+          { teamId: W.teams.u10.id, dateOfBirth: "2014-01-01" },
+          { authData: W.frontDesk },
+        )
+      ).canOverrideAge,
+    ).toBe(false);
+  });
+
+  it("replays an idempotent create instead of creating twice", async () => {
+    const body = draft(W.teams.swim.id);
+    const a = await people.createAthlete(body as never, { authData: W.owner });
+    const b = await people.createAthlete(body as never, { authData: W.owner });
+    expect(b.athlete.id).toBe(a.athlete.id);
+    expect(
+      await code(
+        people.createAthlete({ ...body, idempotencyKey: idem() } as never, { authData: W.owner }),
+      ),
+    ).toBe("failed_precondition");
+  });
+});
+
+describe("bulk + import", () => {
+  it("dry-runs without writing, then commits the valid rows", async () => {
+    const sfx = letters(5);
+    const dup = await create();
+    const csv = [
+      "first_name,last_name,date_of_birth,gender,guardian_first_name,guardian_email,team,jersey",
+      `Rami,Farouk${sfx},2017-06-01,male,Dina,dina.${sfx}@example.com,U10 Boys,40`,
+      `Old,Timer${sfx},2012-01-01,male,Jad,jad.${sfx}@example.com,U10 Boys,`,
+      `${dup.athlete.firstName},${dup.athlete.lastName},${dup.athlete.dateOfBirth},male,Sara,sara.${sfx}@example.com,,`,
+      `Lara,Costa${sfx},2015-05-05,female,Ruba,ruba.${sfx}@example.com,U12 Girls,`,
+    ].join("\n");
+    const before = (await people.listAthletes({ status: "all" }, { authData: W.owner })).total;
+    const dry = await people.importAthletes(
+      { idempotencyKey: idem(), csv, dryRun: true },
+      { authData: W.frontDesk },
+    );
+    expect(dry.created).toEqual([]);
+    expect(dry.report).toMatchObject({ total: 4, valid: 2, invalid: 2 });
+    expect(dry.report.rows[1]!.errors[0]!.message).toMatch(/U10 Boys: .*outside U10/);
+    expect(dry.report.rows[1]!.errors[0]!.message).toMatch(
+      /accepts births from 2016-09-02 to 2018-09-01/,
+    );
+    expect(dry.report.rows[1]!.errors[0]).toMatchObject({
+      code: "import.ageRange",
+      params: { team: "U10 Boys", from: "2016-09-02", to: "2018-09-01" },
+    });
+    expect(dry.report.rows[2]!.errors[0]!.message).toMatch(/already registered/);
+    expect((await people.listAthletes({ status: "all" }, { authData: W.owner })).total).toBe(
+      before,
+    );
+    const done = await people.importAthletes(
+      { idempotencyKey: idem(), csv, dryRun: false },
+      { authData: W.frontDesk },
+    );
+    expect(done.created).toHaveLength(2);
+    const rami = (await people.listAthletes({ q: `Farouk${sfx}` }, { authData: W.owner }))
+      .items[0]!;
+    expect(rami.teams.map((t) => t.name)).toEqual(["U10 Boys"]);
+    expect(rami.guardians[0]).toMatchObject({ email: `dina.${sfx}@example.com`, isPrimary: true });
+    expect(
+      await code(
+        people.importAthletes(
+          { idempotencyKey: idem(), csv: "name\nx", dryRun: false },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(
+      await code(
+        people.importAthletes({ idempotencyKey: idem(), csv, dryRun: true }, { authData: W.coach }),
+      ),
+    ).toBe("permission_denied");
+  });
+
+  it("bulk-updates with per-athlete results", async () => {
+    const a = await create();
+    const b = await create();
+    const s = await create();
+    await people.setAthleteStatus(
+      { idempotencyKey: idem(), id: s.athlete.id, action: "suspend", reason: "x" },
+      { authData: W.owner },
+    );
+    const r = await people.bulkUpdateAthletes(
+      {
+        idempotencyKey: idem(),
+        athleteIds: [a.athlete.id, s.athlete.id, b.athlete.id],
+        action: { kind: "status", action: "suspend", reason: "Unpaid registration" },
+      },
+      { authData: W.owner },
+    );
+    expect(r.updated).toEqual([a.athlete.id, b.athlete.id]);
+    expect(r.failed).toEqual([
+      { athleteId: s.athlete.id, reason: expect.stringMatching(/can't be suspended/) },
+    ]);
+    const swimmer = await create({}, W.frontDesk, W.teams.swim.id);
+    const gone = await create({}, W.owner, null);
+    await people.setAthleteStatus(
+      { idempotencyKey: idem(), id: gone.athlete.id, action: "archive", reason: "Left" },
+      { authData: W.owner },
+    );
+    const e = await people.bulkUpdateAthletes(
+      {
+        idempotencyKey: idem(),
+        athleteIds: [a.athlete.id, swimmer.athlete.id, gone.athlete.id],
+        action: { kind: "enroll", teamId: W.teams.swim.id },
+      },
+      { authData: W.owner },
+    );
+    expect(e.updated).toEqual([a.athlete.id]); // multi-sport: football + swimming
+    expect(e.failed.map((f) => f.athleteId)).toEqual([swimmer.athlete.id, gone.athlete.id]);
+    expect(e.failed[1]!.reason).toMatch(/archived/);
+    expect(e.failed[0]!.reason).toMatch(/already on/);
+    expect(
+      await code(
+        people.bulkUpdateAthletes(
+          {
+            idempotencyKey: idem(),
+            athleteIds: [a.athlete.id],
+            action: { kind: "status", action: "suspend", reason: "x" },
+          },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("permission_denied");
+  });
+});
+
+// From the retired fixture adapter's athletes tests: open transfers on rows and the profile, and the queue.
+describe("open transfers on reads", () => {
+  it("rows and the profile carry the open transfer; the queue lists only open ones", async () => {
+    const r = await create();
+    const t = await people.requestTransfer(
+      {
+        idempotencyKey: idem(),
+        enrollmentId: r.enrollment!.id,
+        toTeamId: W.teams.u10b.id,
+        effectiveOn: day(10),
+        reason: "Closer to home",
+      },
+      { authData: W.frontDesk },
+    );
+    const row = (
+      await people.listAthletes({ q: r.athlete.lastName }, { authData: W.owner })
+    ).items.find((x) => x.athlete.id === r.athlete.id)!;
+    expect(row.openTransfer).toMatchObject({
+      id: t.id,
+      status: "requested",
+      toTeamName: "U10 Marina",
+    });
+    const desk = await people.getAthlete({ id: r.athlete.id }, { authData: W.frontDesk });
+    expect(desk.transfers[0]).toMatchObject({
+      id: t.id,
+      kind: "branch",
+      status: "requested",
+      canDecide: false,
+      canComplete: false,
+    });
+    const owner = await people.getAthlete({ id: r.athlete.id }, { authData: W.owner });
+    expect(owner.transfers[0]!.canDecide).toBe(true);
+
+    await people.decideTransfer(
+      { idempotencyKey: idem(), transferId: t.id, decision: "reject", note: "Squad is full" },
+      { authData: W.owner },
+    );
+    const open = await people.listTransfers({ status: "open" }, { authData: W.frontDesk });
+    expect(open.transfers.map((x) => x.id)).not.toContain(t.id);
+    const all = await people.listTransfers({}, { authData: W.frontDesk });
+    expect(all.transfers.find((x) => x.id === t.id)?.status).toBe("rejected");
+    const after = (
+      await people.listAthletes({ q: r.athlete.lastName }, { authData: W.owner })
+    ).items.find((x) => x.athlete.id === r.athlete.id)!;
+    expect(after.openTransfer).toBeNull();
+  });
+});

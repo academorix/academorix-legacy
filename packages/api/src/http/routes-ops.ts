@@ -25,7 +25,7 @@ type Writable<T> = T extends string | number | boolean | null | undefined
       : T;
 
 export const OPS_ROUTES: HttpRoutes = {
-  // --- notifications (services/notifications) ---------------------------------------------------
+  // --- notifications (services/platform/notifications) ---------------------------------------------------
   notifications: {
     service: "notifications",
     endpoint: "GET /notifications",
@@ -142,7 +142,7 @@ export const OPS_ROUTES: HttpRoutes = {
     impl: (c) => async () => wire((await c.enc.notifications.announcements()).items),
   },
 
-  // --- safety core (services/safety): pickup, incidents, ratios, policies, consents, emergency ---
+  // --- safety core (services/care/safety): pickup, incidents, ratios, policies, consents, emergency ---
   familySafety: {
     service: "safety",
     endpoint: "GET /safety/family",
@@ -380,7 +380,7 @@ export const OPS_ROUTES: HttpRoutes = {
       wire(c.enc.safety.closeEmergencyBroadcast(i.id, { idempotencyKey: i.idempotencyKey })),
   },
 
-  // --- medical (services/medical, its own database): status counts + clearance status only ------
+  // --- medical (services/care/medical, its own database): status counts + clearance status only ------
   medicalRoster: {
     service: "medical",
     endpoint: "GET /medical/roster",
@@ -392,7 +392,7 @@ export const OPS_ROUTES: HttpRoutes = {
     impl: (c) => async (teamId) => wire((await c.enc.medical.teamMedicalStatus(teamId)).athletes),
   },
 
-  // --- documents (services/documents) + files (services/files, private bucket) ------------------
+  // --- documents (services/care/documents) + files (services/platform/files, private bucket) ------------------
   documentQueue: {
     service: "documents",
     endpoint: "GET /documents/queue",

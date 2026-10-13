@@ -3,7 +3,7 @@
  * Onboarding branding step: PATCH /tenancy/theme refuses a primary that `validateTenantTheme`
  * flags, so the step offers only colours it accepts and blocks Continue on one it refuses.
  */
-import "../../../packages/theming/scripts/ts-resolve.mjs";
+import "../../../tools/scripts/ts-resolve.mjs";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";

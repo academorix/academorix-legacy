@@ -1,5 +1,5 @@
 /**
- * Support access + help (spec 046) — services/support. Grants (create, list, revoke, activity),
+ * Support access + help (spec 046) — services/platform/support. Grants (create, list, revoke, activity),
  * the session marker for the Impersonation Banner, the Operator Console (academies, open grants,
  * enter / exit), route help, contact-support tickets and the Intercom identity for staff.
  */

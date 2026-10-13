@@ -18,6 +18,22 @@ import { canonicalPath, LEGACY_ROUTE_PATHS } from "../src/lib/legacy-routes.ts";
 
 /** legacy URL → canonical URL. Every legacy prefix is here, bare and with a sub-path / query. */
 const EXPECTED = [
+  ["/settings/safeguarding", "/health/pickup"],
+  ["/finance/new", "/finance/invoices/new"],
+  ["/settings/memberships", "/finance/memberships/plans"],
+  ["/orders", "/commerce/orders"],
+  ["/refunds", "/commerce/refunds"],
+  ["/returns", "/commerce/returns"],
+  ["/disputes", "/commerce/disputes"],
+  ["/cases", "/commerce/cases"],
+  ["/wallets", "/commerce/wallets"],
+  ["/discounts", "/commerce/discounts"],
+  ["/payment-plans", "/commerce/payment-plans"],
+  ["/announcements", "/communication/announcements"],
+  ["/messages", "/communication/messages"],
+  ["/notifications/log", "/communication/notifications/log"],
+  ["/finance", "/finance/overview"],
+  ["/finance?payer=per_1", "/finance/invoices?payer=per_1"],
   ["/structure", "/academy/organizations"],
   ["/structure/branches/new", "/academy/organizations/branches/new"],
   ["/structure/branches/scp_1/edit", "/academy/organizations/branches/scp_1/edit"],

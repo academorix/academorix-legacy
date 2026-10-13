@@ -1,7 +1,7 @@
 import type { ShareLink, ShareSnapshot } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import type { ShareLinkWire, ShareSnapshotWire } from "../development/wire";
+import type { ShareLinkWire, ShareSnapshotWire } from "../coaching/development/wire";
 
 /*
  * Contract drift check for development's share links (type level, like contracts.test.ts):

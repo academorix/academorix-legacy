@@ -18,7 +18,7 @@ import type {
 import type { ExpenseCategory } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import type * as F from "../finance/wire";
+import type * as F from "../money/finance/wire";
 
 /*
  * Contract drift check for finance (type level, like contracts.test.ts): every `FinanceApi`

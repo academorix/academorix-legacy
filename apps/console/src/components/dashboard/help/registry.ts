@@ -84,6 +84,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   fixtures: ["/competition/fixtures", ["competitions", "standings", "matches"]],
   standings: ["/competition/standings", ["competitions", "fixtures", "teams"]],
   invoices: ["/finance/invoices", ["orders", "payment-plans", "commerce-refunds"]],
+  payments: ["/finance/payments", ["invoices", "commerce-refunds", "payment-plans"]],
   memberships: ["/finance/memberships", ["plans", "invoices", "athletes"]],
   plans: ["/finance/memberships/plans", ["memberships", "discounts", "invoices"]],
   expenses: ["/finance/expenses", ["payroll", "finance-overview", "reports"]],

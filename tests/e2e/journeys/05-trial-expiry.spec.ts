@@ -11,7 +11,7 @@ import { openConsole } from "../support/live/ui";
  *   • plan page + choosing a plan during the trial — runs against any local backend.
  *   • expiry → read-only → refused writes → choose a plan → writes work — moves the new
  *     academy's trial into the past through the local-only `POST /dev/expire-trial`
- *     (services/tenancy/plans.ts; tenant from AuthData, refused outside a local backend).
+ *     (services/platform/tenancy/plans.ts; tenant from AuthData, refused outside a local backend).
  */
 
 test.use({ persona: null });

@@ -160,7 +160,7 @@ const STRIPE_PUBLISHABLE_KEY = {
  * WhatsApp Business Account and its number are approved; "" keeps WhatsApp "not configured".
  */
 const WHATSAPP_PHONE_NUMBER_ID = { staging: "", production: "" } as const;
-/** The utility template (submit it in WhatsApp Manager; text in services/notifications/README.md). */
+/** The utility template (submit it in WhatsApp Manager; text in services/platform/notifications/README.md). */
 const WHATSAPP_TEMPLATE = { name: "academy_update", languages: ["en", "ar"] } as const;
 
 /** Residency decision pending: the registry stays off everywhere (tests enable it themselves). */

@@ -1,0 +1,473 @@
+import {
+  DEFAULT_AUTONOMY_POLICY,
+  DEFAULT_PICKUP_POLICY,
+  DEFAULT_RATIO_RULES,
+  ageOn,
+  isWithin,
+  type AutonomyPolicy,
+  type NotificationIntent,
+  type PickupPolicy,
+  type RatioRule,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { appMeta } from "encore.dev";
+import { APIError } from "encore.dev/api";
+import { secret } from "encore.dev/config";
+import { warn } from "encore.dev/log";
+import { createHmac } from "node:crypto";
+import { notifications, scheduling } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { can } from "../../lib/authz";
+import { allowedOn } from "../../lib/relations";
+import { recordAudit } from "./audit-publish";
+import {
+  AccessRow,
+  AthleteRow,
+  AthleteTeamRow,
+  AuthorisationRow,
+  DirectoryRow,
+  DslRow,
+  GuardianRow,
+  SettingsRow,
+  StaffRow,
+  type Athlete,
+} from "./entities";
+import { safetyAlert, type SafetyAlertV1 } from "./events";
+
+/*
+ * Shared helpers for safety's handlers: the read model, relationship checks, sessions (from
+ * scheduling), notifications (through notifications' internal emitIntents), the access log,
+ * code hashing and the tenant registry the crons walk.
+ */
+
+export type Em = EntityManager;
+export type Caller = AuthData & { tenantID: string };
+
+export const nowIso = () => new Date().toISOString();
+export const today = () => nowIso().slice(0, 10);
+export const MIN = 60_000;
+export const DAY = 86_400_000;
+
+// --- pickup code hashing ----------------------------------------------------------------------
+
+/**
+ * Keyed hash of a pickup code. A 6-digit code has only a million values, so an unkeyed hash
+ * would be reversible from a database copy; the key (`PickupCodePepper`, set by a human per
+ * environment) keeps it one-way. Local runs and tests use a fixed development key.
+ */
+const pepper = secret("PickupCodePepper");
+
+function pepperValue(): string {
+  let v = "";
+  try {
+    v = pepper();
+  } catch {
+    v = "";
+  }
+  if (v) return v;
+  const env = appMeta().environment;
+  if (env.cloud === "local" || env.type === "test") return "academorix-local-pickup-pepper";
+  throw new Error("PickupCodePepper is not set for this environment");
+}
+
+export function hashCode(tenantId: string, code: string): string {
+  return createHmac("sha256", pepperValue()).update(`${tenantId}:${code}`).digest("hex");
+}
+
+// --- tenants ----------------------------------------------------------------------------------
+
+export async function rememberTenant(em: Em, tenantId: string): Promise<void> {
+  await em.execute(
+    "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
+    [fromPublicId("tenant", tenantId)],
+  );
+}
+
+// --- settings ---------------------------------------------------------------------------------
+
+export interface Settings {
+  ratioRules: RatioRule[];
+  pickupPolicy: PickupPolicy;
+  autonomy: AutonomyPolicy[];
+  region: string;
+}
+
+export async function loadSettings(em: Em, tenantId: string): Promise<Settings> {
+  const s = await em.findOne(SettingsRow, { tenantId: tenantId as never });
+  return s
+    ? {
+        ratioRules: s.ratioRules,
+        pickupPolicy: s.pickupPolicy,
+        autonomy: s.autonomy,
+        region: s.region,
+      }
+    : {
+        ratioRules: [...DEFAULT_RATIO_RULES],
+        pickupPolicy: { ...DEFAULT_PICKUP_POLICY },
+        autonomy: [DEFAULT_AUTONOMY_POLICY],
+        region: "default",
+      };
+}
+
+export async function saveSettings(em: Em, tenantId: string, next: Settings): Promise<void> {
+  const s = await em.findOne(SettingsRow, { tenantId: tenantId as never });
+  if (s) {
+    s.ratioRules = next.ratioRules;
+    s.pickupPolicy = next.pickupPolicy;
+    s.autonomy = next.autonomy;
+    s.region = next.region;
+    s.version += 1;
+    s.updatedAt = new Date();
+  } else
+    em.create(SettingsRow, {
+      tenantId: tenantId as never,
+      ratioRules: next.ratioRules,
+      pickupPolicy: next.pickupPolicy,
+      autonomy: next.autonomy,
+      region: next.region,
+      version: 1,
+      updatedAt: new Date(),
+    });
+}
+
+export function regionPolicy(s: Settings): AutonomyPolicy {
+  return (
+    s.autonomy.find((p) => p.region === s.region) ??
+    s.autonomy.find((p) => p.region === "default") ??
+    DEFAULT_AUTONOMY_POLICY
+  );
+}
+
+// --- read model -------------------------------------------------------------------------------
+
+export const fullName = (x: Pick<Athlete, "firstName" | "lastName">) =>
+  `${x.firstName} ${x.lastName}`;
+export const ageOf = (x: Pick<Athlete, "dateOfBirth">) => ageOn(x.dateOfBirth, new Date());
+
+export async function athleteOr404(em: Em, id: string): Promise<Athlete> {
+  fromPublicId("athlete", id);
+  const x = await em.findOne(AthleteRow, { id: id as never });
+  if (!x) throw APIError.notFound("athlete not found");
+  return x;
+}
+
+export async function athletesById(em: Em, ids: readonly string[]): Promise<Map<string, Athlete>> {
+  const uniq = [...new Set(ids)];
+  if (uniq.length === 0) return new Map();
+  const rows = await em.find(AthleteRow, { id: { $in: uniq as never[] } });
+  return new Map(rows.map((r) => [r.id as string, r]));
+}
+
+export async function guardiansOf(
+  em: Em,
+  athleteIds: readonly string[],
+): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (athleteIds.length === 0) return out;
+  const rows = await em.find(
+    GuardianRow,
+    { athleteId: { $in: [...new Set(athleteIds)] as never[] } },
+    { orderBy: { isPrimary: "desc", updatedAt: "asc" } },
+  );
+  for (const r of rows) out.set(r.athleteId, [...(out.get(r.athleteId) ?? []), r.userId]);
+  return out;
+}
+
+export async function childIdsOf(em: Em, userId: string): Promise<Set<string>> {
+  const rows = await em.find(GuardianRow, { userId: userId as never });
+  return new Set(rows.map((r) => r.athleteId as string));
+}
+
+export async function selfAthleteOf(em: Em, userId: string): Promise<string | null> {
+  const x = await em.findOne(AthleteRow, { athleteUserId: userId as never });
+  return x ? x.id : null;
+}
+
+export async function isGuardianOf(em: Em, userId: string, athleteId: string): Promise<boolean> {
+  return !!(await em.findOne(GuardianRow, {
+    athleteId: athleteId as never,
+    userId: userId as never,
+  }));
+}
+
+/** A guardian of the athlete, else not_found (another family's child is indistinguishable from none). */
+export async function requireGuardian(em: Em, a: Caller, athleteId: string): Promise<Athlete> {
+  fromPublicId("athlete", athleteId);
+  if (!(await isGuardianOf(em, a.userID, athleteId))) throw APIError.notFound("athlete not found");
+  return athleteOr404(em, athleteId);
+}
+
+export async function teamsOf(em: Em, athleteId: string) {
+  return em.find(AthleteTeamRow, { athleteId: athleteId as never });
+}
+
+/** The caller coaches one of the athlete's teams (own-teams: their grant covers the team node). */
+export async function coachesAthlete(em: Em, a: AuthData, athleteId: string): Promise<boolean> {
+  for (const t of await teamsOf(em, athleteId))
+    if (coachesTeam(a, t.teamId, t.teamPath)) return true;
+  return false;
+}
+
+export function coachesTeam(a: AuthData, teamId: string, teamPath: string): boolean {
+  return allowedOn(a, "attendance.take", {
+    type: "team",
+    id: teamId,
+    scopePath: teamPath,
+    ownerIds: [teamId],
+  });
+}
+
+/** Console staff (the console role opens it) whose grants cover the athlete's home node. */
+export function consoleCovers(a: AuthData, scopePath: string | null): boolean {
+  if (!can(a, "console.access", null)) return false;
+  return scopePath === null || a.grantedPaths.some((g) => isWithin(scopePath, g));
+}
+
+export function isConsole(a: AuthData): boolean {
+  return can(a, "console.access", null);
+}
+
+export function rolesOf(a: AuthData): string[] {
+  return [...new Set(a.grants.map((g) => g.role).filter((r): r is string => !!r))];
+}
+
+export const primaryRole = (a: AuthData) => rolesOf(a)[0] ?? "viewer";
+
+export async function staffOfUser(em: Em, userId: string) {
+  return em.findOne(StaffRow, { userId: userId as never });
+}
+
+/** Names for user ids: the directory, then the DSL rota, then a neutral fallback. */
+export async function userNames(em: Em, ids: readonly string[]): Promise<Map<string, string>> {
+  const uniq = [...new Set(ids.filter(Boolean))];
+  const out = new Map<string, string>();
+  if (uniq.length === 0) return out;
+  for (const r of await em.find(DirectoryRow, { userId: { $in: uniq as never[] } }))
+    out.set(r.userId, r.name);
+  for (const r of await em.find(DslRow, { userId: { $in: uniq as never[] } }))
+    if (!out.has(r.userId)) out.set(r.userId, r.name);
+  for (const r of await em.find(StaffRow, { userId: { $in: uniq as never[] } }))
+    if (r.userId && !out.has(r.userId)) out.set(r.userId, r.name);
+  return out;
+}
+
+/** Remember the caller's display name (so others see it on logs, cases and roll-calls). */
+export async function rememberCaller(em: Em, a: Caller, kind: "staff" | "guardian" | "athlete") {
+  const cur = await em.findOne(DirectoryRow, {
+    tenantId: a.tenantID as never,
+    userId: a.userID as never,
+  });
+  if (cur) {
+    if (cur.name !== a.displayName) cur.name = a.displayName;
+    cur.updatedAt = new Date();
+  } else
+    em.create(DirectoryRow, {
+      tenantId: a.tenantID as never,
+      userId: a.userID as never,
+      name: a.displayName,
+      kind,
+      office: false,
+      updatedAt: new Date(),
+    });
+  await renameGuardianPickupRows(em, a.userID, a.displayName);
+}
+
+/**
+ * A guardian's own rows on their children's pickup lists carry their name. The row is created
+ * when the guardian link arrives (people's event has no name), as "Guardian" when the directory
+ * doesn't know the person yet; once the name is known (a directory sync, or the guardian's own
+ * call) every such row is renamed.
+ */
+export async function renameGuardianPickupRows(em: Em, userId: string, name: string) {
+  if (!name.trim()) return;
+  const rows = await em.find(AuthorisationRow, {
+    guardianUserId: userId as never,
+    isGuardian: true,
+  });
+  for (const r of rows) if (r.name !== name) r.name = name;
+}
+
+/** The DSL rota: users holding `safeguarding.cases.read` register themselves when they call. */
+export async function dslRota(em: Em): Promise<{ userId: string; name: string }[]> {
+  const rows = await em.find(DslRow, {}, { orderBy: { name: "asc" } });
+  return rows.map((r) => ({ userId: r.userId as string, name: r.name }));
+}
+
+export function holdsDsl(a: AuthData): boolean {
+  return can(a, "safeguarding.cases.read", null);
+}
+
+export async function enrolInRota(em: Em, a: Caller): Promise<void> {
+  if (!holdsDsl(a)) return;
+  const cur = await em.findOne(DslRow, {
+    tenantId: a.tenantID as never,
+    userId: a.userID as never,
+  });
+  if (cur) {
+    cur.name = a.displayName;
+    cur.updatedAt = new Date();
+  } else
+    em.create(DslRow, {
+      tenantId: a.tenantID as never,
+      userId: a.userID as never,
+      name: a.displayName,
+      updatedAt: new Date(),
+    });
+}
+
+// --- sessions (scheduling owns them) ------------------------------------------------------------
+
+export type Session = Awaited<ReturnType<typeof scheduling.sessionInfo>>;
+
+export async function sessionOr404(eventId: string): Promise<Session> {
+  fromPublicId("event", eventId);
+  try {
+    return await scheduling.sessionInfo({ eventId });
+  } catch (e) {
+    if ((e as { code?: string }).code === "not_found") throw APIError.notFound("session not found");
+    throw e;
+  }
+}
+
+export async function sessionsBetween(from: Date, to: Date): Promise<Session[]> {
+  const r = await scheduling.sessionsBetween({ from: from.toISOString(), to: to.toISOString() });
+  return r.sessions;
+}
+
+export function sessionRef(s: Session) {
+  return {
+    id: s.event.id,
+    title: s.event.title,
+    teamName: s.team.name,
+    startsAt: s.event.startsAt,
+    endsAt: s.event.endsAt,
+    venue: s.event.venue ?? "",
+  };
+}
+
+export function localTime(iso: string, timeZone: string | null | undefined): string {
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: timeZone || "UTC",
+    }).format(new Date(iso));
+  } catch {
+    return iso.slice(11, 16);
+  }
+}
+
+// --- notifications + events ----------------------------------------------------------------------
+
+/** Hand intents to notifications (best effort: a delivery outage never undoes a safety write). */
+export async function notify(intents: readonly NotificationIntent[]): Promise<void> {
+  if (intents.length === 0) return;
+  try {
+    await notifications.emitIntents({
+      intents: intents.map((i) => ({
+        category: i.category,
+        kind: i.kind,
+        dedupeKey: i.dedupeKey,
+        recipientUserId: i.recipientUserId,
+        athleteId: i.athleteId ?? null,
+        title: i.title,
+        body: i.body,
+        createdAt: i.createdAt,
+        data: i.data as unknown as Record<string, string | number | boolean | null>,
+      })),
+    });
+  } catch (e) {
+    warn("safety: notification hand-off failed", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+}
+
+export async function publishAlert(
+  tenantId: string,
+  input: Omit<SafetyAlertV1, "version" | "tenantId" | "occurredAt" | "dedupeKey"> & {
+    dedupeKey?: string;
+  },
+): Promise<void> {
+  await safetyAlert.publish({
+    version: 1,
+    tenantId,
+    occurredAt: nowIso(),
+    ...input,
+    dedupeKey: input.dedupeKey ?? `${input.kind}:${input.refId}`,
+  });
+}
+
+// --- access log ----------------------------------------------------------------------------------
+
+export type AccessResource =
+  | "profile"
+  | "medical_card"
+  | "photos"
+  | "documents"
+  | "incident"
+  | "safeguarding_case";
+
+const TARGET_BY_RESOURCE: Record<AccessResource, string> = {
+  profile: "athlete",
+  medical_card: "medical_card",
+  photos: "pickup_person",
+  documents: "document",
+  incident: "incident",
+  safeguarding_case: "safeguarding_case",
+};
+
+/**
+ * A staff read of a child's sensitive record: one access-log line per viewer / resource per
+ * 10 minutes (screen refreshes aren't new accesses) and `record.viewed` on the audit chain.
+ */
+export async function recordAccess(
+  em: Em,
+  actor: { userId: string; name: string; role: string },
+  tenantId: string,
+  athlete: Pick<Athlete, "id" | "firstName" | "scopePath">,
+  resource: AccessResource,
+  reason: string,
+  eventId: string | null,
+  audit: AuthData | null,
+): Promise<void> {
+  const recent = await em.findOne(AccessRow, {
+    actorUserId: actor.userId as never,
+    athleteId: athlete.id as never,
+    resource,
+    at: { $gt: new Date(Date.now() - 10 * MIN) },
+  });
+  if (recent) return;
+  em.create(AccessRow, {
+    id: newPublicId("accessLogEntry") as never,
+    tenantId: tenantId as never,
+    athleteId: athlete.id as never,
+    actorUserId: actor.userId as never,
+    actorName: actor.name,
+    actorRole: actor.role,
+    resource,
+    action: "view",
+    at: new Date(),
+    reason,
+    eventId: (eventId ?? null) as never,
+  });
+  if (audit)
+    await recordAudit(audit, tenantId, {
+      action: "record.viewed",
+      scopePath: athlete.scopePath,
+      target: {
+        type: TARGET_BY_RESOURCE[resource],
+        id: athlete.id,
+        // No child name on a safeguarding read: the audit log is wider than the DSL rota.
+        label: resource === "safeguarding_case" ? null : athlete.firstName,
+        athleteId: athlete.id,
+        eventId,
+      },
+      reason,
+    });
+}
+
+export const iso = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : null);

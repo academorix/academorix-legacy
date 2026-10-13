@@ -1,0 +1,21 @@
+// Resolve extensionless relative imports to `.ts` / `/index.ts` so Node's own TypeScript
+// support (`--experimental-transform-types`) can run package sources directly — used by repo
+// scripts and node:test files (`--import <path>` or a bare `import`), never by the apps (they bundle).
+import { existsSync, statSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { fileURLToPath } from "node:url";
+
+registerHooks({
+  resolve(specifier, context, next) {
+    if ((specifier.startsWith(".") || specifier.startsWith("/")) && context.parentURL) {
+      const base = new URL(specifier, context.parentURL);
+      const path = fileURLToPath(base);
+      if (!existsSync(path) || statSync(path).isDirectory()) {
+        for (const cand of [`${path}.ts`, `${path}.tsx`, `${path}/index.ts`]) {
+          if (existsSync(cand)) return next(new URL(`file://${cand}`).href, context);
+        }
+      }
+    }
+    return next(specifier, context);
+  },
+});

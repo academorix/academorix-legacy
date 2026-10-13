@@ -1,0 +1,380 @@
+import {
+  HEARTBEAT_MS,
+  StateCoalescer,
+  WindowLimiter,
+  colourFor,
+  isContentFree,
+  parseRoom,
+  truncateParticipants,
+  type ParticipantWire,
+  type PresenceClientMessage,
+  type PresenceState,
+  type RoomId,
+  type RoomType,
+} from "@academorix/collaboration";
+import { error, warn } from "encore.dev/log";
+import type { StringSetKeyspace, StructKeyspace } from "encore.dev/storage/cache";
+
+import type { RoomRelay } from "../../lib/realtime/relay";
+import type { ParticipantKey, ParticipantValue } from "./cache";
+
+/*
+ * The presence hub of one instance: its connections, the Rooms they joined, and the rules of
+ * spec 047 Phase 1. Transport-free (the stream handler feeds it frames; tests drive it with
+ * fake connections and two hubs sharing the real cache to stand in for two instances).
+ *
+ *   join       admit (owner's read check, tenant from AuthData) → participant + member in the
+ *              cache → publish `joined` → snapshot at the join's seq (first 5 + total over 50)
+ *   heartbeat  refresh the TTLs of every Room of the connection
+ *   state      coalesced to ≤ 10/s, then the latest once per second; > 100/s → rate_limited
+ *   leave      remove + publish `left` (only the instance whose SREM removed it publishes)
+ *   sweep      every 10 s: members without a live participant key are removed → `left` (1.5)
+ */
+
+export interface Conn {
+  id: string;
+  tenantId: string;
+  userId: string;
+  name: string;
+  send(m: PresenceOutFrame): void;
+}
+
+/** The flat outbound frame (what the endpoint declares). */
+export interface PresenceOutFrame {
+  t: string;
+  room?: string;
+  seq?: number;
+  participants?: ParticipantValue[];
+  participant?: ParticipantValue;
+  truncated?: boolean;
+  total?: number;
+  version?: number;
+  by?: string;
+  mode?: string;
+  code?: string;
+  userId?: string;
+}
+
+/** What travels through the relay (seq is added on delivery). */
+export type RoomEvent =
+  | { t: "joined" | "left" | "state"; room: RoomId; participant: ParticipantWire }
+  | { t: "record_changed"; room: RoomId; version: number; by: string };
+
+export interface HubDeps {
+  relay: RoomRelay<RoomEvent>;
+  participants: StructKeyspace<ParticipantKey, ParticipantValue>;
+  members: StringSetKeyspace<{ tenant: string; room: string }>;
+  /** Read permission on the record, evaluated as the connection's Member. */
+  admit(type: RoomType, id: string): Promise<boolean>;
+  now?(): number;
+}
+
+interface JoinedRoom {
+  /** Events at or below this seq are already reflected in the snapshot. */
+  joinedSeq: number;
+  /** Events that arrived while the snapshot was being built. */
+  pending: PresenceOutFrame[] | null;
+  state: PresenceState;
+  coalescer: StateCoalescer<PresenceState>;
+  flushTimer: ReturnType<typeof setTimeout> | null;
+}
+
+interface ConnState {
+  conn: Conn;
+  rooms: Map<RoomId, JoinedRoom>;
+  frames: WindowLimiter;
+  degradedSent: boolean;
+}
+
+export const roomKey = (tenant: string, room: RoomId) => `${tenant}/${room}`;
+
+const splitKey = (key: string): { tenant: string; room: RoomId } => {
+  const i = key.indexOf("/");
+  return { tenant: key.slice(0, i), room: key.slice(i + 1) as RoomId };
+};
+
+export class PresenceHub {
+  private conns = new Map<string, ConnState>();
+  private byRoom = new Map<string, Set<string>>();
+  /** Last known identity per (room key, user): `left` after a TTL expiry still names them. */
+  private known = new Map<string, Map<string, ParticipantWire>>();
+  private sweeper: ReturnType<typeof setInterval> | null = null;
+  private readonly now: () => number;
+
+  constructor(private readonly d: HubDeps) {
+    this.now = d.now ?? Date.now;
+  }
+
+  open(conn: Conn): void {
+    this.conns.set(conn.id, {
+      conn,
+      rooms: new Map(),
+      frames: new WindowLimiter(50),
+      degradedSent: false,
+    });
+    conn.send({ t: "hello", userId: conn.userId });
+    if (!this.sweeper) {
+      this.sweeper = setInterval(() => void this.sweep(), HEARTBEAT_MS);
+      (this.sweeper as { unref?: () => void }).unref?.();
+    }
+  }
+
+  async handle(connId: string, m: PresenceClientMessage): Promise<void> {
+    const c = this.conns.get(connId);
+    if (!c || !c.frames.take(this.now())) return;
+    switch (m.t) {
+      case "join":
+        return this.join(c, m.room);
+      case "leave":
+        return this.leave(c, m.room);
+      case "state":
+        return this.state(c, m.room, m.state);
+      case "heartbeat":
+        return this.heartbeat(c);
+    }
+  }
+
+  async close(connId: string): Promise<void> {
+    const c = this.conns.get(connId);
+    if (!c) return;
+    for (const room of c.rooms.keys()) await this.leave(c, room);
+    this.conns.delete(connId);
+    if (!this.conns.size && this.sweeper) {
+      clearInterval(this.sweeper);
+      this.sweeper = null;
+    }
+  }
+
+  /** Forward an owner's `record-changed` into the Room (2.6). */
+  async recordChanged(tenantId: string, room: RoomId, version: number, by: string): Promise<void> {
+    await this.d.relay.publish(roomKey(tenantId, room), {
+      t: "record_changed",
+      room,
+      version,
+      by,
+    });
+  }
+
+  /** The relay's delivery callback: send to this instance's connections in the Room. */
+  deliver = (key: string, seq: number, ev: RoomEvent): void => {
+    if (ev.t !== "record_changed") this.remember(key, ev.participant, ev.t === "left");
+    const frame: PresenceOutFrame = { ...ev, seq };
+    if (!isContentFree(frame)) {
+      error("presence event with record content dropped", { t: ev.t });
+      return;
+    }
+    for (const id of this.byRoom.get(key) ?? []) {
+      const r = this.conns.get(id)?.rooms.get(ev.room);
+      if (!r || seq <= r.joinedSeq) continue;
+      if (r.pending) r.pending.push(frame);
+      else this.conns.get(id)!.conn.send(frame);
+    }
+  };
+
+  /** Remove members whose heartbeat lapsed (any instance may run it; SREM decides who reports). */
+  async sweep(): Promise<void> {
+    for (const key of this.d.relay.watched()) {
+      const { tenant, room } = splitKey(key);
+      try {
+        const ids = await this.d.members.items({ tenant, room });
+        if (!ids.length) continue;
+        const alive = await this.d.participants.multiGet(
+          ...ids.map((user) => ({ tenant, room, user })),
+        );
+        for (let i = 0; i < ids.length; i++) {
+          if (alive[i]) continue;
+          const user = ids[i]!;
+          if ((await this.d.members.remove({ tenant, room }, user)) !== 1) continue;
+          await this.publish(key, {
+            t: "left",
+            room,
+            participant: this.known.get(key)?.get(user) ?? {
+              userId: user,
+              name: "",
+              avatarRef: null,
+              colour: colourFor(user),
+              state: "viewing",
+            },
+          });
+        }
+      } catch (e) {
+        warn("presence sweep failed", { error: String(e) });
+      }
+    }
+  }
+
+  // --- internals ---------------------------------------------------------------------------
+
+  private participant(c: ConnState, state: PresenceState): ParticipantWire {
+    return {
+      userId: c.conn.userId,
+      name: c.conn.name,
+      avatarRef: null,
+      colour: colourFor(c.conn.userId),
+      state,
+    };
+  }
+
+  private remember(key: string, p: ParticipantWire, gone: boolean): void {
+    let m = this.known.get(key);
+    if (!m) this.known.set(key, (m = new Map()));
+    if (gone) m.delete(p.userId);
+    else m.set(p.userId, p);
+  }
+
+  private async publish(key: string, ev: RoomEvent): Promise<number> {
+    const r = await this.d.relay.publish(key, ev);
+    if (!r.fannedOut) this.markDegraded(key);
+    return r.seq;
+  }
+
+  private markDegraded(key: string): void {
+    for (const id of this.byRoom.get(key) ?? []) {
+      const c = this.conns.get(id);
+      if (c && !c.degradedSent) {
+        c.degradedSent = true;
+        c.conn.send({ t: "degraded", mode: "partial" });
+      }
+    }
+  }
+
+  private async join(c: ConnState, room: RoomId): Promise<void> {
+    if (c.rooms.has(room)) return;
+    const parsed = parseRoom(room);
+    let admitted = false;
+    try {
+      admitted = !!parsed && (await this.d.admit(parsed.type, parsed.id));
+    } catch {
+      admitted = false;
+    }
+    // Another tenant's record, an unknown one and one without read permission look the same.
+    if (!admitted) return c.conn.send({ t: "error", room, code: "not_found" });
+    if (!this.conns.has(c.conn.id) || c.rooms.has(room)) return;
+
+    const tenant = c.conn.tenantId;
+    const key = roomKey(tenant, room);
+    const me = this.participant(c, "viewing");
+    const joined: JoinedRoom = {
+      joinedSeq: Number.POSITIVE_INFINITY,
+      pending: [],
+      state: "viewing",
+      coalescer: new StateCoalescer(),
+      flushTimer: null,
+    };
+    let seq: number;
+    try {
+      await this.d.participants.set({ tenant, room, user: me.userId }, me);
+      await this.d.members.add({ tenant, room }, me.userId);
+      if (!this.d.relay.watched().includes(key))
+        this.d.relay.watch(key, (await this.d.relay.current(key)) + 1);
+      c.rooms.set(room, joined);
+      let set = this.byRoom.get(key);
+      if (!set) this.byRoom.set(key, (set = new Set()));
+      set.add(c.conn.id);
+      seq = await this.publish(key, { t: "joined", room, participant: me });
+      joined.joinedSeq = seq;
+    } catch (e) {
+      warn("presence join failed (cache)", { error: String(e) });
+      this.drop(c, room);
+      return c.conn.send({ t: "error", room, code: "unavailable" });
+    }
+
+    const snap = await this.snapshot(tenant, room).catch(() => [me]);
+    const t = truncateParticipants(snap);
+    c.conn.send({ t: "snapshot", room, seq, ...t });
+    const pending = joined.pending ?? [];
+    joined.pending = null;
+    for (const f of pending) c.conn.send(f);
+  }
+
+  private async snapshot(tenant: string, room: RoomId): Promise<ParticipantWire[]> {
+    const ids = await this.d.members.items({ tenant, room });
+    const vals = ids.length
+      ? await this.d.participants.multiGet(...ids.map((user) => ({ tenant, room, user })))
+      : [];
+    return vals
+      .filter((v): v is ParticipantValue => !!v)
+      .sort((a, b) => a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId));
+  }
+
+  private drop(c: ConnState, room: RoomId): void {
+    const r = c.rooms.get(room);
+    if (r?.flushTimer) clearTimeout(r.flushTimer);
+    c.rooms.delete(room);
+    const key = roomKey(c.conn.tenantId, room);
+    const set = this.byRoom.get(key);
+    set?.delete(c.conn.id);
+    if (set && !set.size) {
+      this.byRoom.delete(key);
+      this.known.delete(key);
+      this.d.relay.unwatch(key);
+    }
+  }
+
+  private async leave(c: ConnState, room: RoomId): Promise<void> {
+    if (!c.rooms.has(room)) return;
+    const tenant = c.conn.tenantId;
+    const key = roomKey(tenant, room);
+    const me = this.participant(c, c.rooms.get(room)!.state);
+    // The same user in another tab on this instance keeps the Participant alive.
+    const twin = [...(this.byRoom.get(key) ?? [])].some(
+      (id) => id !== c.conn.id && this.conns.get(id)?.conn.userId === me.userId,
+    );
+    try {
+      if (!twin) {
+        await this.d.participants.delete({ tenant, room, user: me.userId });
+        if ((await this.d.members.remove({ tenant, room }, me.userId)) === 1)
+          await this.publish(key, { t: "left", room, participant: me });
+      }
+    } catch (e) {
+      warn("presence leave failed (cache); the TTL will expire it", { error: String(e) });
+    }
+    this.drop(c, room);
+  }
+
+  private async heartbeat(c: ConnState): Promise<void> {
+    const tenant = c.conn.tenantId;
+    for (const [room, r] of c.rooms) {
+      try {
+        await this.d.participants.set(
+          { tenant, room, user: c.conn.userId },
+          this.participant(c, r.state),
+        );
+        await this.d.members.add({ tenant, room }, c.conn.userId);
+      } catch {
+        // cache down: the participant will lapse; the client sees it on reconnect
+      }
+    }
+  }
+
+  private async state(c: ConnState, room: RoomId, state: PresenceState): Promise<void> {
+    const r = c.rooms.get(room);
+    if (!r) return;
+    const d = r.coalescer.offer(state, this.now());
+    if (d.action === "reject") return c.conn.send({ t: "error", room, code: "rate_limited" });
+    if (d.action === "send") return this.applyState(c, room, d.state);
+    if (!r.flushTimer)
+      r.flushTimer = setTimeout(
+        () => {
+          r.flushTimer = null;
+          const s = r.coalescer.flush(this.now());
+          if (s && c.rooms.get(room) === r) void this.applyState(c, room, s);
+        },
+        Math.max(0, d.flushAt - this.now()),
+      );
+  }
+
+  private async applyState(c: ConnState, room: RoomId, state: PresenceState): Promise<void> {
+    const r = c.rooms.get(room);
+    if (!r) return;
+    r.state = state;
+    const me = this.participant(c, state);
+    const tenant = c.conn.tenantId;
+    try {
+      await this.d.participants.set({ tenant, room, user: me.userId }, me);
+      await this.publish(roomKey(tenant, room), { t: "state", room, participant: me });
+    } catch (e) {
+      warn("presence state failed (cache)", { error: String(e) });
+    }
+  }
+}

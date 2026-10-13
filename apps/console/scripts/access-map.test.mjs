@@ -65,7 +65,8 @@ before(async () => {
     });
   };
   for (const i of NAV_ITEMS) add("nav", i.id, i.href);
-  for (const i of SETTINGS_ITEMS) add("settings", i.id, `/settings/${i.id}`);
+  // The settings menu gates each item by its target (`settingsHref`): moved items point elsewhere.
+  for (const i of SETTINGS_ITEMS) add("settings", i.id, i.href ?? `/settings/${i.id}`);
   const navPaths = new Set(rows.map((r) => r.path));
   for (const p of routes) if (!navPaths.has(p)) add("route", p.slice(1), p);
 });
@@ -96,7 +97,13 @@ test("the access map matches the reviewed persona table", () => {
 test("front desk sees no Payments or Invoicing settings, and no finance pages", () => {
   const fd = PERSONAS.findIndex(([, r]) => r === "front_desk");
   const open = (path) => rows.find((r) => r.path === path)?.open[fd];
-  for (const p of ["/settings/payments", "/settings/invoicing", "/settings/languages", "/finance"])
+  for (const p of [
+    "/settings/payments",
+    "/settings/invoicing",
+    "/settings/languages",
+    "/finance/invoices",
+    "/finance/payments",
+  ])
     assert.equal(open(p), false, p);
   for (const p of ["/front-desk", "/people/athletes", "/settings/general"])
     assert.equal(open(p), true, p);
@@ -110,113 +117,114 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 });
 
 /* ACCESS TABLE
-| kind     | item                    | path                        | owner | admin | front desk | coach | medical | finance |
-| -------- | ----------------------- | --------------------------- | ----- | ----- | ---------- | ----- | ------- | ------- |
-| nav      | overview                | /                           | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | structure               | /academy/organizations      | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | regions                 | /academy/regions            | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | seasons                 | /academy/seasons            | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | sports                  | /settings/sports            | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | facilities              | /academy/facilities         | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
-| nav      | athletes                | /people/athletes            | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | families                | /people/guardians           | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
-| nav      | staff                   | /people/staff               | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | coaches                 | /people/coaches             | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | global-ids              | /people/global-id           | ✓     | ✓     | ✓          | ·     | ·       | ·       |
-| nav      | documents               | /people/documents           | ✓     | ✓     | ✓          | ·     | ·       | ·       |
-| nav      | teams                   | /teams                      | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | rosters                 | /teams/rosters              | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | trials                  | /teams/trials               | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | registrations           | /enrollment/registrations   | ✓     | ✓     | ✓          | ·     | ·       | ·       |
-| nav      | waitlist                | /enrollment/waitlist        | ✓     | ✓     | ✓          | ·     | ·       | ·       |
-| nav      | offers                  | /enrollment/offers          | ✓     | ✓     | ✓          | ·     | ·       | ·       |
-| nav      | leads                   | /enrollment/leads           | ✓     | ✓     | ✓          | ·     | ·       | ·       |
-| nav      | calendar                | /schedule/calendar          | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | training                | /schedule/training          | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | matches                 | /schedule/matches           | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | private-sessions        | /schedule/private-sessions  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | bookings                | /schedule/facility-bookings | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
-| nav      | registers               | /attendance/registers       | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | check-in                | /health/credentials         | ✓     | ✓     | ✓          | ·     | ·       | ·       |
-| nav      | attendance-analytics    | /attendance/analytics       | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
-| nav      | studio                  | /studio                     | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | performance             | /development/performance    | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | team-load               | /development/team-load      | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | footbar-suggestions     | /development/suggestions    | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | pathways                | /development/pathways       | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | goals                   | /development/goals          | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | drills                  | /studio/drills              | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | awards                  | /development/awards         | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | medical                 | /health/medical             | ✓     | ✓     | ·          | ·     | ✓       | ·       |
-| nav      | injuries                | /health/incidents           | ✓     | ✓     | ·          | ·     | ✓       | ·       |
-| nav      | incidents               | /health/safeguarding        | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | consents                | /health/consents            | ✓     | ✓     | ✓          | ·     | ·       | ·       |
-| nav      | access-log              | /health/access-log          | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | emergency               | /health/emergency           | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | safety-settings         | /settings/safeguarding      | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | competitions            | /competition                | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | fixtures                | /competition/fixtures       | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | standings               | /competition/standings      | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | invoices                | /finance                    | ✓     | ✓     | ·          | ·     | ·       | ✓       |
-| nav      | payments                | /orders                     | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
-| nav      | memberships             | /finance/memberships        | ✓     | ✓     | ·          | ·     | ·       | ✓       |
-| nav      | plans                   | /settings/memberships       | ✓     | ✓     | ·          | ·     | ·       | ✓       |
-| nav      | expenses                | /finance/expenses           | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
-| nav      | payroll                 | /finance/payroll            | ✓     | ✓     | ·          | ·     | ·       | ✓       |
-| nav      | finance-overview        | /finance/overview           | ✓     | ✓     | ·          | ·     | ·       | ✓       |
-| nav      | commerce-refunds        | /refunds                    | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
-| nav      | returns                 | /returns                    | ✓     | ✓     | ✓          | ·     | ·       | ·       |
-| nav      | disputes                | /disputes                   | ✓     | ✓     | ·          | ·     | ·       | ✓       |
-| nav      | cases                   | /cases                      | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
-| nav      | wallets                 | /wallets                    | ✓     | ✓     | ·          | ·     | ·       | ✓       |
-| nav      | discounts               | /discounts                  | ✓     | ✓     | ·          | ·     | ·       | ✓       |
-| nav      | payment-plans           | /payment-plans              | ✓     | ✓     | ·          | ·     | ·       | ✓       |
-| nav      | reception               | /front-desk                 | ✓     | ✓     | ✓          | ·     | ·       | ·       |
-| nav      | visitors                | /front-desk/visitors        | ✓     | ✓     | ✓          | ·     | ·       | ·       |
-| nav      | approvals               | /front-desk/approvals       | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
-| nav      | announcements           | /announcements              | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | messages                | /messages                   | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | templates               | /settings/notifications     | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | delivery-log            | /notifications/log          | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | marketing-campaigns     | /marketing/campaigns        | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | marketing-automations   | /marketing/automations      | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | marketing-audiences     | /marketing/audiences        | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | marketing-templates     | /marketing/templates        | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | marketing-reports       | /marketing/reports          | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | marketing-settings      | /marketing/settings         | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| nav      | reports                 | /reports                    | ✓     | ✓     | ·          | ·     | ·       | ✓       |
-| nav      | settings                | /settings                   | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
-| settings | organization            | /settings/organization      | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | profile                 | /settings/profile           | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | branding                | /settings/branding          | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | users                   | /settings/users             | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | structure               | /settings/structure         | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | plan                    | /settings/plan              | ✓     | ·     | ·          | ·     | ·       | ·       |
-| settings | billing                 | /settings/billing           | ✓     | ·     | ·          | ·     | ·       | ·       |
-| settings | domains                 | /settings/domains           | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | security                | /settings/security          | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
-| settings | audit                   | /settings/audit             | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | privacy                 | /settings/privacy           | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | integrations            | /settings/integrations      | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | appearance              | /settings/appearance        | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
-| settings | general                 | /settings/general           | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
-| settings | sports                  | /settings/sports            | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | seasons                 | /settings/seasons           | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | payments                | /settings/payments          | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | invoicing               | /settings/invoicing         | ✓     | ✓     | ·          | ·     | ·       | ✓       |
-| settings | memberships             | /settings/memberships       | ✓     | ✓     | ·          | ·     | ·       | ✓       |
-| settings | notifications           | /settings/notifications     | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | safeguarding            | /settings/safeguarding      | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | documents               | /settings/documents         | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | locations               | /settings/locations         | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | calendar                | /settings/calendar          | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
-| settings | languages               | /settings/languages         | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | website                 | /settings/website           | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| settings | policies                | /settings/policies          | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| route    | onboarding/personal     | /onboarding/personal        | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
-| route    | onboarding/academy      | /onboarding/academy         | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
-| route    | marketing               | /marketing                  | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| route    | marketing/campaigns/new | /marketing/campaigns/new    | ✓     | ✓     | ·          | ·     | ·       | ·       |
-| route    | me                      | /me                         | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| route    | me/security             | /me/security                | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| kind     | item                    | path                             | owner | admin | front desk | coach | medical | finance |
+| -------- | ----------------------- | -------------------------------- | ----- | ----- | ---------- | ----- | ------- | ------- |
+| nav      | overview                | /                                | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | structure               | /academy/organizations           | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | regions                 | /academy/regions                 | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | seasons                 | /academy/seasons                 | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | sports                  | /settings/sports                 | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | facilities              | /academy/facilities              | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
+| nav      | athletes                | /people/athletes                 | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | families                | /people/guardians                | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
+| nav      | staff                   | /people/staff                    | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | coaches                 | /people/coaches                  | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | global-ids              | /people/global-id                | ✓     | ✓     | ✓          | ·     | ·       | ·       |
+| nav      | documents               | /people/documents                | ✓     | ✓     | ✓          | ·     | ·       | ·       |
+| nav      | teams                   | /teams                           | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | rosters                 | /teams/rosters                   | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | trials                  | /teams/trials                    | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | registrations           | /enrollment/registrations        | ✓     | ✓     | ✓          | ·     | ·       | ·       |
+| nav      | waitlist                | /enrollment/waitlist             | ✓     | ✓     | ✓          | ·     | ·       | ·       |
+| nav      | offers                  | /enrollment/offers               | ✓     | ✓     | ✓          | ·     | ·       | ·       |
+| nav      | leads                   | /enrollment/leads                | ✓     | ✓     | ✓          | ·     | ·       | ·       |
+| nav      | calendar                | /schedule/calendar               | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | training                | /schedule/training               | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | matches                 | /schedule/matches                | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | private-sessions        | /schedule/private-sessions       | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | bookings                | /schedule/facility-bookings      | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
+| nav      | registers               | /attendance/registers            | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | check-in                | /front-desk                      | ✓     | ✓     | ✓          | ·     | ·       | ·       |
+| nav      | attendance-analytics    | /attendance/analytics            | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
+| nav      | studio                  | /studio                          | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | performance             | /development/performance         | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | team-load               | /development/team-load           | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | footbar-suggestions     | /development/suggestions         | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | pathways                | /development/pathways            | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | goals                   | /development/goals               | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | drills                  | /studio/drills                   | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | awards                  | /development/awards              | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | medical                 | /health/medical                  | ✓     | ✓     | ·          | ·     | ✓       | ·       |
+| nav      | injuries                | /health/incidents                | ✓     | ✓     | ·          | ·     | ✓       | ·       |
+| nav      | incidents               | /health/safeguarding             | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | background-checks       | /health/credentials              | ✓     | ✓     | ✓          | ·     | ·       | ·       |
+| nav      | consents                | /health/consents                 | ✓     | ✓     | ✓          | ·     | ·       | ·       |
+| nav      | access-log              | /health/access-log               | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | emergency               | /health/emergency                | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | safety-settings         | /health/pickup                   | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | competitions            | /competition                     | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | fixtures                | /competition/fixtures            | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | standings               | /competition/standings           | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | finance-overview        | /finance/overview                | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | invoices                | /finance/invoices                | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | payments                | /finance/payments                | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | memberships             | /finance/memberships             | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | plans                   | /finance/memberships/plans       | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | expenses                | /finance/expenses                | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
+| nav      | payroll                 | /finance/payroll                 | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | orders                  | /commerce/orders                 | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
+| nav      | commerce-refunds        | /commerce/refunds                | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
+| nav      | returns                 | /commerce/returns                | ✓     | ✓     | ✓          | ·     | ·       | ·       |
+| nav      | disputes                | /commerce/disputes               | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | cases                   | /commerce/cases                  | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
+| nav      | wallets                 | /commerce/wallets                | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | discounts               | /commerce/discounts              | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | payment-plans           | /commerce/payment-plans          | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | visitors                | /front-desk/visitors             | ✓     | ✓     | ✓          | ·     | ·       | ·       |
+| nav      | approvals               | /front-desk/approvals            | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
+| nav      | announcements           | /communication/announcements     | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | messages                | /communication/messages          | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | templates               | /settings/notifications          | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | delivery-log            | /communication/notifications/log | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | marketing-campaigns     | /marketing/campaigns             | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | marketing-automations   | /marketing/automations           | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | marketing-audiences     | /marketing/audiences             | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | marketing-templates     | /marketing/templates             | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | marketing-reports       | /marketing/reports               | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | marketing-settings      | /marketing/settings              | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | reports                 | /reports                         | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | settings                | /settings                        | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
+| settings | organization            | /settings/organization           | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | profile                 | /settings/profile                | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | branding                | /settings/branding               | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | users                   | /settings/users                  | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | structure               | /settings/structure              | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | plan                    | /settings/plan                   | ✓     | ·     | ·          | ·     | ·       | ·       |
+| settings | billing                 | /settings/billing                | ✓     | ·     | ·          | ·     | ·       | ·       |
+| settings | domains                 | /settings/domains                | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | security                | /settings/security               | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
+| settings | audit                   | /settings/audit                  | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | privacy                 | /settings/privacy                | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | integrations            | /settings/integrations           | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | appearance              | /settings/appearance             | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
+| settings | general                 | /settings/general                | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
+| settings | sports                  | /settings/sports                 | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | seasons                 | /settings/seasons                | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | payments                | /settings/payments               | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | invoicing               | /settings/invoicing              | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| settings | memberships             | /finance/memberships/plans       | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| settings | notifications           | /settings/notifications          | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | safeguarding            | /health/pickup                   | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | documents               | /settings/documents              | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | locations               | /settings/locations              | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | calendar                | /settings/calendar               | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
+| settings | languages               | /settings/languages              | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | website                 | /settings/website                | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | policies                | /settings/policies               | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| route    | onboarding/personal     | /onboarding/personal             | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
+| route    | onboarding/academy      | /onboarding/academy              | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
+| route    | marketing               | /marketing                       | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| route    | marketing/campaigns/new | /marketing/campaigns/new         | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| route    | me                      | /me                              | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| route    | me/security             | /me/security                     | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 ACCESS TABLE */

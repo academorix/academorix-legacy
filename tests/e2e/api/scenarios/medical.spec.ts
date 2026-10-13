@@ -118,7 +118,7 @@ async function refused(
 }
 
 /*
- * Medical scenarios (services/medical, own database; special category data).
+ * Medical scenarios (services/care/medical, own database; special category data).
  *   medical.profile.read / edit / clearance.manage   medical staff only (noor): restricted keys,
  *                                                     "*" never reaches them, so owner/admin see no profile
  *   medical.status.read                              owner admin branchManager medical + coaches on own teams

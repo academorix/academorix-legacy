@@ -184,7 +184,7 @@ export function moduleFlags(
 /*
  * Every flag a client reads, in code: its type, its default per environment, whether a Platform
  * Operator may override it per tenant / per user, and (for entitlements) which plans include it.
- * The server (`services/config`) imports this same object, refuses an override for a key that is
+ * The server (`services/platform/config`) imports this same object, refuses an override for a key that is
  * not here, and layers stored overrides over these defaults with `layerFlags`:
  *
  *   catalogue default (env) → global override → tenant override → user override

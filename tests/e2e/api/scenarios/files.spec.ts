@@ -114,10 +114,10 @@ async function refused(
 }
 
 /*
- * Files scenarios (services/files): signed-URL uploads (PDF / images, <= 10 MB), a scan state
+ * Files scenarios (services/platform/files): signed-URL uploads (PDF / images, <= 10 MB), a scan state
  * machine (pending -> scanning -> clean), and download rules: the uploader, readers the owning
  * service granted, or `documents.manage` staff for purpose "document". Locally the scan is the
- * deterministic EICAR check (services/files/scan.ts) run through a Pub/Sub subscription, so a fresh
+ * deterministic EICAR check (services/platform/files/scan.ts) run through a Pub/Sub subscription, so a fresh
  * file is "scanning" for a moment and a download then answers 412 until it is clean.
  * Bytes go straight to the signed URL (not through the API client).
  */

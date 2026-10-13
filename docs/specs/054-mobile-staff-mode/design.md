@@ -42,10 +42,10 @@ Terms are defined in requirements.md § Glossary.
 
 | # | Question | Decision | Why |
 | --- | --- | --- | --- |
-| D1 | How does a staff member get a mobile persona? | `services/identity/me.ts` appends `"staff"` to `personas` when `a.grants` holds a role in `STAFF_MODE_ROLE_KEYS` (new, `packages/iam/src/academorix/roles.ts`: owner, admin, branch_manager, front_desk, finance, medical) for the active tenant. It is never written to `memberships.personas`. `isConsoleOnly` stays "no personas", so `dsl` and `viewer`-only accounts are still refused. | Derived from grants, so revoking a role removes the view on the next `me`. No migration and no stale flag. The membership column stays what it is today: family, athlete and coach relationships. |
+| D1 | How does a staff member get a mobile persona? | `services/platform/identity/me.ts` appends `"staff"` to `personas` when `a.grants` holds a role in `STAFF_MODE_ROLE_KEYS` (new, `packages/iam/src/academorix/roles.ts`: owner, admin, branch_manager, front_desk, finance, medical) for the active tenant. It is never written to `memberships.personas`. `isConsoleOnly` stays "no personas", so `dsl` and `viewer`-only accounts are still refused. | Derived from grants, so revoking a role removes the view on the next `me`. No migration and no stale flag. The membership column stays what it is today: family, athlete and coach relationships. |
 | D2 | One `staff` persona or one per role? | **One** persona, `staff`. The layout inside it comes from the **Workspace Profile**, the set of `manager` / `desk` / `back_office` derived from `me.grants[].role` by `workspaceProfiles(me)` in `apps/mobile/lib/staff.ts`. A person with several profiles gets the union of tabs. | The persona switcher stays short (a coach-parent-manager sees three entries, not five). The profile is presentation; actions are server-checked (D4). |
 | D3 | Tabs per profile | `Today` (all) · `Desk` (desk) · `Inbox` (all) · `Athletes` (manager, desk; back_office only with `medical.clearance.manage`) · `Me` (all). Managers reach check-in and take payment from Today quick actions, which open the same Desk screens. | The owner's list per role, without giving managers a door screen they rarely need as a tab. |
-| D4 | Who decides an action is allowed? | The server, through the flags it already returns: reception board `canCheckIn` and `can.takePayment`, approval `can.decide` / `can.blocker`, expense `canApprove` / `canApproveLarge` / blocker (`services/finance/present.ts:190`), medical `canManageClearances` (`services/medical/api.ts:493`). `useCan(permission)` only hides **entry points**. | AGENTS.md rule 5. |
+| D4 | Who decides an action is allowed? | The server, through the flags it already returns: reception board `canCheckIn` and `can.takePayment`, approval `can.decide` / `can.blocker`, expense `canApprove` / `canApproveLarge` / blocker (`services/money/finance/present.ts:190`), medical `canManageClearances` (`services/care/medical/api.ts:493`). `useCan(permission)` only hides **entry points**. | AGENTS.md rule 5. |
 | D5 | Today's counts | Wave 1 composes existing reads: `useFrontDeskToday` (sessions, expected, checked in, picked up, payments due), `useOwnerSnapshot` (arrears, attendance, each with an `href`), `useApprovals` (count), `useAdminIncidents` (open count), `useNotificationCounts`. Wave 3 replaces them with one counts-only read `GET /front-desk/attention` (B1) if p95 of the composed screen is over 800 ms on staging. | Ships on endpoints that exist. The aggregate is a measured optimisation, not a guess. |
 | D6 | Inbox shape | One screen, three segments: **Needs action** (approvals + submitted expenses, oldest first, SLA badge from `ApprovalKindInfo.slaHours`), **Alerts** (notifications of categories `safeguarding`, `staff`, `account` + `useMyEmergencyAlerts`), **Messages** (existing `app/messages`, module `messages`). Approve and reject are swipe actions plus buttons on the detail sheet. | One badge to watch. Messages reuse the shared routes. |
 | D7 | Athlete lookup | `useAdminAthletePage({ q, cursor, limit: 20 })` → `GET /people/athletes?q=` (cursor, `athletes.view`), result rows → a staff athlete sheet: name, photo, teams, today's session state, guardians (call / message), status chips, `medical.status` words. Everything else → "Open in console" (`athlete`). | The endpoint exists and is paged. Spec 051 2.4's global search can replace it later without a screen change. |
@@ -55,7 +55,7 @@ Terms are defined in requirements.md § Glossary.
 | D11 | Check-in Pass (scan to check in) | Wave 3, behind OD-8. The family / athlete app shows a QR containing a signed, 10-minute token from `POST /front-desk/passes/check-in` (B3). The desk posts the token to `POST /front-desk/check-in/scan` (B3), which resolves the athlete, finds the sessions they're rostered on within ±60 min and either checks in (one) or returns the choice (several). The QR carries no athlete id and no name. | A printed athlete id would let anyone check a child in. A signed, short-lived token can't be forged or replayed after the day. |
 | D12 | Console handoff | `apps/mobile/lib/console-url.ts` gains `consoleLink(target: ConsoleTarget)`, `ConsoleTarget` = `{ kind: "athlete" \| "invoice" \| "order" \| "expense" \| "incident" \| "registration" \| "approval" \| "event" \| "medical" \| "family" \| "refund" \| "transfer"; id }` mapped in `CONSOLE_PATHS` (below), plus `?workspace=<slug>` from the active tenant's membership. `apps/mobile/scripts/check-console-paths.mjs` resolves every pattern against `apps/console/src/app/router.tsx`. The console gets `useWorkspaceHintSwitch()` in the signed-in shell (B7). The mobile app opens the link in the system browser by default (OD-4). | One map, checked in CI, so a console route move (spec 051 D1) can't break the phone silently. |
 | D13 | Shared desk iPad | When OD-7 says yes: Settings → "This is a shared desk device" (staff persona only) shortens the biometric relock to the OD-7 idle time, hides Me → personal screens behind a re-auth, and makes sign-out the default end-of-shift action. It is stored on the device only. | Front desks share one iPad. The lock has to protect pickup photos and guardian phone numbers between shifts. |
-| D14 | Payments | Desk payment records money taken outside the app: `cash` or `card_terminal` with a terminal reference (`services/commerce/api-admin.ts:484`). No card is entered in the app. Card-present on the phone (Tap to Pay on iPhone / Stripe Terminal) is OD-6, a later spec. | Keeps App Store review simple (3.1.3(e)) and keeps PCI scope out of the app. |
+| D14 | Payments | Desk payment records money taken outside the app: `cash` or `card_terminal` with a terminal reference (`services/money/commerce/api-admin.ts:484`). No card is entered in the app. Card-present on the phone (Tap to Pay on iPhone / Stripe Terminal) is OD-6, a later spec. | Keeps App Store review simple (3.1.3(e)) and keeps PCI scope out of the app. |
 
 ## Scope rule
 
@@ -139,7 +139,7 @@ packages/domain/src/notifications.ts         category "staff" + kinds (B5)
 packages/iam/src/academorix/roles.ts         STAFF_MODE_ROLE_KEYS
 packages/identity/src/core/policy.ts         (unchanged rule; tests for staff)
 packages/analytics/src/core/events.ts        staff events, persona enum += staff
-services/identity/me.ts                      staffPersona(grants) (D1)
+services/platform/identity/me.ts                      staffPersona(grants) (D1)
 apps/mobile/lib/persona.ts                   PERSONAS.staff → /staff
 apps/mobile/lib/staff.ts                     workspaceProfiles(me), staffTabs(profiles, can, modules)
 apps/mobile/lib/console-url.ts               ConsoleTarget, CONSOLE_PATHS, consoleLink()
@@ -256,7 +256,7 @@ the check fails and the task adds one (console-builder) or points to the list wi
 ### Push (Requirement 10)
 
 - B5 adds `staff: { approval_requested: { approvalId, kind }, expense_submitted: { expenseId }, registration_submitted: { registrationId }, clearance_due: { athleteId, clearanceId }, incident_reported_staff: { incidentId } }`.
-  Payload ids are opaque public ids. Templates in `services/notifications/templates.ts` use
+  Payload ids are opaque public ids. Templates in `services/platform/notifications/templates.ts` use
   kind-only copy ("A refund is waiting for your decision", "An incident was reported at
   <branch label>").
 - Recipients are resolved by the emitting service from grants with the permission in the record's
@@ -382,7 +382,7 @@ SQLite queue is on the device only.
   sign-out with a pending queue warns.
 - **Device checklist** (human): physical iPad at a desk with Wi-Fi toggled, camera scan in
   real light, a push on a locked phone showing no child name, the shared-device relock.
-- **Seed**: add front-desk, finance and medical demo staff to `services/tenancy/dev-seed-world.ts`
+- **Seed**: add front-desk, finance and medical demo staff to `services/platform/tenancy/dev-seed-world.ts`
   and `docs/DEMO-ACCOUNTS.md` (no passwords in the file).
 
 ## Open Questions

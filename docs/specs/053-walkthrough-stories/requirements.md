@@ -67,15 +67,15 @@ three languages, and an accessibility gate.
   "open Settings" path once iOS has answered `denied`. The primer is not offered at a moment
   of value after onboarding.
 - **Settings framework (spec 049).** Definitions files use `defineSettings(module, {...})`,
-  for example `services/identity/settings.ts`, which owns `appearance.locale` (user scope)
+  for example `services/platform/identity/settings.ts`, which owns `appearance.locale` (user scope)
   and, per spec 051 D4, the console preference keys. User values are written with
   `PUT /settings/values { scope: "user", key, value, expectedVersion }` and read with
   `GET /settings/effective/:key?scope=user`, both with an ETag. Clients use
   `useEffectiveSettings` and `useSaveSetting` in `@academorix/api/react`. The `json` type is
-  supported (`services/marketing/settings.ts`). User values are global per person unless
+  supported (`services/comms/marketing/settings.ts`). User values are global per person unless
   `perTenantUser: true`. Every write appends a history row and one `setting.changed` audit
   event.
-- **Onboarding (spec 045).** `services/onboarding` runs the personal and academy journeys and
+- **Onboarding (spec 045).** `services/platform/onboarding` runs the personal and academy journeys and
   auto-opens a run before the home screen. A tour must never stack on top of it.
 - **Analytics.** The catalogue is `packages/analytics/src/core/events.ts`
   (`defineEvents`, `p.enum`, `p.label`, `p.number`, `p.boolean`, `p.path`). `PII_KEY_PATTERN`
@@ -86,7 +86,7 @@ three languages, and an accessibility gate.
 
 **Repository topology:** `packages/domain` (content model, factory, pure selection),
 `packages/analytics` (catalogue), `packages/api` (hooks), `packages/i18n` (en/ar/ru copy),
-`services/identity` (settings definitions), `apps/console` (definitions, dialog, title
+`services/platform/identity` (settings definitions), `apps/console` (definitions, dialog, title
 button, help-panel provider, preferences), `apps/mobile` (definitions, player route, tab
 triggers, settings row, primer), `tests/e2e/console`, `apps/mobile/.maestro`.
 
@@ -123,8 +123,8 @@ module), the owner (copy review, decisions O1–O8), translators (ar, ru).
 | `packages/iam/src/academorix/{console-areas,roles}.ts` | `canOpenConsolePath`, role keys |
 | `apps/mobile/app/{coach,family,athlete}/_layout.tsx` and tab screens | real tab sets and their content |
 | `apps/mobile/lib/push.ts`, `app/notifications/push.tsx`, `components/notifications/push-primer-card.tsx`, `app/onboarding.tsx` | existing primer |
-| `services/identity/settings.ts`, `services/settings/README.md`, `packages/settings/src/define.ts` | user-scope keys, `json` type, writes, audit |
-| `services/onboarding/README.md` | journeys that auto-open first |
+| `services/platform/identity/settings.ts`, `services/platform/settings/README.md`, `packages/settings/src/define.ts` | user-scope keys, `json` type, writes, audit |
+| `services/platform/onboarding/README.md` | journeys that auto-open first |
 | `packages/analytics/src/core/{events,catalog}.ts` | catalogue rules, PII key pattern |
 | `docs/specs/050-mobile-e2e`, `docs/specs/051-console-canonical-ux-ia` | format, session isolation, D3/D4/D12 |
 
@@ -168,7 +168,7 @@ tenant-authored stories, and coach-marks or spotlight tours over live UI.
 | CTA | A slide's optional call to action: a real route (`{ kind: "route", href }`) or a registered app action (`{ kind: "action", id }`). |
 | Story Player | The console Story Dialog or the mobile Story Screen. |
 | Seen Record | Per person and per Story: the highest version seen, the outcome (`completed` · `skipped`) and the time. |
-| Tours Key | The user-scope settings key `tours.seen` (json) that holds Seen Records. Defined in `services/identity/settings.ts`. |
+| Tours Key | The user-scope settings key `tours.seen` (json) that holds Seen Records. Defined in `services/platform/identity/settings.ts`. |
 | Autoplay | Whether due Stories open by themselves. User-scope key `tours.autoplay` (boolean, default `true`). |
 | Due | A Story is Due for a viewer when its Surface is reached, its module is enabled, the viewer is in its audience, Autoplay is on, and no Seen Record has a version ≥ the Story's version. |
 | Push Primer | The value-first screen shown before the operating system's notification permission prompt. |
@@ -272,7 +272,7 @@ live, so that we don't run another service for a list of ids.
 
 #### Acceptance Criteria
 
-1. THE Tours Key and the Autoplay key SHALL be declared in `services/identity/settings.ts`, beside `appearance.locale`, and regenerated with `pnpm --filter @academorix/backend settings:gen`. No new Encore service, table or migration is added.
+1. THE Tours Key and the Autoplay key SHALL be declared in `services/platform/identity/settings.ts`, beside `appearance.locale`, and regenerated with `pnpm --filter @academorix/backend settings:gen`. No new Encore service, table or migration is added.
 2. THE `@academorix/api/react` package SHALL expose `useTours()` (merged Seen Records plus Autoplay), `useMarkStorySeen()` (merge, write and retry, with idempotency) and `useResetTours()` (clear all or one Story). Screens use only these.
 3. THE Tours Key value SHALL hold only Story ids, versions, outcomes and timestamps. No free text, no personal data, no tenant or record ids.
 

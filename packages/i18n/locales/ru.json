@@ -14031,5 +14031,17 @@
   "mobile.biometrics.otherWay": "Войти другим способом",
   "mobile.biometrics.turnOnPrompt": "Включить: {method}",
   "mobile.security.grace.setUp": "Настроить сейчас",
-  "mobile.security.required.switchAcademy": "Сменить академию"
+  "mobile.security.required.switchAcademy": "Сменить академию",
+  "help.page.payments.title": "Платежи",
+  "help.page.payments.overview.1": "В разделе «Платежи» собраны деньги, полученные по счетам: оплаты картой, которые проводятся автоматически, и банковские переводы или наличные, которые вы вносите вручную.",
+  "help.page.payments.overview.2": "Каждый платёж привязан к своему счёту, поэтому остатки и квитанции всегда верны.",
+  "help.page.payments.howTo.s1": "Ищите по плательщику, спортсмену или счёту.",
+  "help.page.payments.howTo.s2": "Внесите банковский перевод или оплату наличными по открытому счёту.",
+  "help.page.payments.howTo.s3": "Откройте счёт платежа, чтобы увидеть остаток или оформить возврат.",
+  "help.page.payments.faq.f1.q": "Оплаты картой появляются здесь сами?",
+  "help.page.payments.faq.f1.a": "Да. Проведённая оплата картой добавляется и сопоставляется со счётом автоматически.",
+  "help.page.payments.faq.f2.q": "Как отменить платёж, внесённый по ошибке?",
+  "help.page.payments.faq.f2.a": "Оформите возврат из счёта; исходный платёж остаётся в истории.",
+  "help.related.payments.label": "Платежи",
+  "help.related.payments.desc": "Деньги, полученные по счетам."
 }

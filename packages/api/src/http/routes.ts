@@ -140,8 +140,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "frontdesk",
   // Calendar sync: state, prefs, connect (OAuth redirect) / disconnect (calendar-sync).
   "calendar-sync",
-  // Assistant capabilities + saved prompts (services/assistant) over the AI engine's settings
-  // (services/ai, docs/adr/0007-ai-engine.md).
+  // Assistant capabilities + saved prompts (services/insights/assistant) over the AI engine's settings
+  // (services/platform/ai, docs/adr/0007-ai-engine.md).
   "assistant",
   "ai",
   // Onboarding (045): journey runs, drafts, summary, sample data.
@@ -166,7 +166,7 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
-  // --- tenancy (services/tenancy) + identity.switchTenant --------------------------------
+  // --- tenancy (services/platform/tenancy) + identity.switchTenant --------------------------------
   tenancy: {
     service: "tenancy",
     endpoint: "GET /tenancy/context",
@@ -313,7 +313,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /tenancy/billing/portal",
     impl: (c) => (input) => wire(c.enc.tenancy.billingPortal({ returnUrl: input.returnUrl })),
   },
-  // --- access grants (services/iam/api.ts) — Settings → Users & access ------------------
+  // --- access grants (services/platform/iam/api.ts) — Settings → Users & access ------------------
   accessGrants: {
     service: "iam",
     endpoint: "GET /iam/grants",
@@ -349,7 +349,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PUT /iam/grants/:id/revoke",
     impl: (c) => (id) => wire(c.enc.iam.revokeGrant(id)),
   },
-  // --- theming (spec 043: services/tenancy/theme.ts, services/identity/appearance.ts) -----
+  // --- theming (spec 043: services/platform/tenancy/theme.ts, services/platform/identity/appearance.ts) -----
   tenantTheme: {
     service: "tenancy",
     endpoint: "GET /tenancy/theme",
@@ -381,7 +381,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /identity/me/security",
     impl: (c) => () => wire(c.enc.identity.mySecurity()),
   },
-  // --- account + business entities (services/tenancy/account.ts) ------------------------
+  // --- account + business entities (services/platform/tenancy/account.ts) ------------------------
   account: {
     service: "tenancy",
     endpoint: "GET /account",
@@ -448,7 +448,7 @@ export const HTTP_ROUTES: HttpRoutes = {
       ),
   },
 
-  // --- audit (services/audit) -------------------------------------------------------------
+  // --- audit (services/platform/audit) -------------------------------------------------------------
   auditLog: {
     service: "audit",
     endpoint: "GET /audit/log",
@@ -1107,7 +1107,7 @@ export const HTTP_ROUTES: HttpRoutes = {
       ),
   },
 
-  // --- goals (services/development) — goals' reads and writes are all mapped --------------
+  // --- goals (services/coaching/development) — goals' reads and writes are all mapped --------------
   athleteGoals: {
     service: "development",
     endpoint: "GET /development/athletes/:athleteId/goals",
@@ -1174,7 +1174,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     impl: (c) => (i) => wire(c.enc.development.saveGoalSettings(w(i))),
   },
 
-  // --- share links (services/development) — their own switch, "shares": a card / award
+  // --- share links (services/coaching/development) — their own switch, "shares": a card / award
   // share names a record the fixture still serves (awards, the card), so they go over http
   // with those reads, not with goals. `publicShare` needs no session (the landing reads it).
   createShareLink: {

@@ -160,6 +160,12 @@ export const STRINGS: Record<string, string> = {
     "ذكاء اصطناعي صُمّم لمن يدرّبون الأطفال. انضم لتسمع أولاً.",
   "Six weeks out, one calendar and a plan families can read.":
     "قبل ستة أسابيع، تقويم واحد، وخطة تفهمها العائلات.",
+
+  // AI navigation entries
+  "See what it does": "شاهد ما يفعله",
+  "Academorix AI is live": "Academorix AI متاح الآن",
+  "Briefs, summaries and suggestions in the console and apps, on every plan.":
+    "موجزات وملخّصات واقتراحات في لوحة التحكم والتطبيقات، على كل خطة.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

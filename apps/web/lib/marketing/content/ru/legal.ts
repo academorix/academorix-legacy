@@ -162,6 +162,9 @@ export const STRINGS: Record<string, string> = {
   "You are responsible for the lawfulness and accuracy of Customer Data, for the privacy notices you give families and staff, and for obtaining the consents you need.":
     "Вы несёте ответственность за законность и точность Данных Клиента, за уведомления о конфиденциальности, которые вы предоставляете семьям и сотрудникам, и за получение необходимых вам согласий.",
   "9. AI features (when available)": "9. Функции ИИ (когда будут доступны)",
+  "9. AI features": "9. Функции ИИ",
+  "Some features use artificial intelligence (Academorix AI). These principles apply to every one of them:":
+    "Некоторые функции используют искусственный интеллект (Academorix AI). Эти принципы применяются ко всем ним:",
   "Some features that use artificial intelligence are coming soon. When we make one available, we will describe it before you can switch it on, and these principles will apply:":
     "Некоторые функции на основе искусственного интеллекта скоро появятся. Когда мы сделаем такую функцию доступной, мы опишем её до того, как вы сможете её включить, и будут действовать следующие принципы:",
   "AI features are optional and stay off until an Academy administrator turns them on;":
@@ -174,6 +177,8 @@ export const STRINGS: Record<string, string> = {
     "результат работы ИИ — это предложение: человек проверяет и утверждает всё, что отправляется семьям, изменяет запись или затрагивает спортсмена;",
   "an AI feature acts with the permissions of the person using it, never more;":
     "функция ИИ действует с правами использующего её человека и никогда не превышает их;",
+  "every AI provider we use is listed as a sub-processor.":
+    "каждый поставщик ИИ, которого мы используем, указан как субобработчик.",
   "any AI provider we use will be listed as a sub-processor before the feature launches.":
     "любой используемый нами поставщик ИИ будет указан в качестве субобработчика до запуска функции.",
   "AI output can be wrong. You are responsible for reviewing it before you rely on it.":
@@ -412,6 +417,10 @@ export const STRINGS: Record<string, string> = {
     "Footbar — необязательная интеграция с носимыми устройствами, только с согласия родителя.",
   "Better Stack — our status page (status.academorix.com).":
     "Better Stack — наша страница статуса (status.academorix.com).",
+  "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on. Processed in the EU.":
+    "Amazon Web Services (Amazon Bedrock) — Academorix AI, только когда академия включает его. Обработка в ЕС.",
+  "Anthropic — Academorix AI, only when an academy chooses it as its AI provider.":
+    "Anthropic — Academorix AI, только когда академия выбирает его в качестве поставщика ИИ.",
   "This list will be confirmed before general availability. The current list, including where each provider processes data, is published in our Trust Center.":
     "Этот список будет подтверждён до общего запуска. Актуальный список, включая место обработки данных каждым поставщиком, опубликован в нашем Центре доверия.",
   "If Academorix later lets a family link a child's record between two academies, it will share only the fields the guardian approves, and never medical or safeguarding records.":
@@ -486,6 +495,8 @@ export const STRINGS: Record<string, string> = {
     "Мы не принимаем решений, влекущих юридические или аналогичные по значимости последствия для кого-либо, исключительно на основе автоматизированной обработки.",
   "AI features are coming soon. When they are available, they will be optional, a person will approve their output before it is used, medical and safeguarding records will be excluded, and no third-party AI provider will be allowed to train its models on academy data.":
     "Функции ИИ скоро появятся. Когда они станут доступны, их использование будет необязательным, результат их работы будет утверждать человек до применения, медицинские записи и записи о защите детей будут исключены, а сторонним поставщикам ИИ не будет разрешено обучать свои модели на данных академий.",
+  "AI features are optional and stay off until the academy turns them on. A person approves their output before it is used, medical and safeguarding records are excluded, and no third-party AI provider may train its models on academy data.":
+    "Функции ИИ необязательны и остаются выключенными, пока академия их не включит. Человек утверждает результат их работы до применения, медицинские записи и записи о защите детей исключены, и сторонние поставщики ИИ не могут обучать свои модели на данных академии.",
   "17. Contact": "17. Контакты",
   "Send privacy questions and requests to legal@academorix.com. We have not appointed a data protection officer; this address reaches the team responsible for data protection.":
     "Вопросы и запросы, касающиеся конфиденциальности, направляйте на legal@academorix.com. Мы не назначали ответственного за защиту данных (DPO); этот адрес ведёт к команде, отвечающей за защиту данных.",

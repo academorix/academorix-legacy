@@ -950,7 +950,7 @@ const COOKIES = legal({
 
 /* -------------------------------------------------------- delete account */
 
-/** Facts from `services/identity/account-deletion.ts` and `account-erase-job.ts`; retention from PRIVACY. */
+/** Facts from `services/platform/identity/account-deletion.ts` and `account-erase-job.ts`; retention from PRIVACY. */
 const DELETE_ACCOUNT = legal({
   slug: "delete-account",
   title: "Delete your account",

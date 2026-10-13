@@ -14031,5 +14031,17 @@
   "mobile.biometrics.otherWay": "Sign in another way",
   "mobile.biometrics.turnOnPrompt": "Turn on {method}",
   "mobile.security.grace.setUp": "Set up now",
-  "mobile.security.required.switchAcademy": "Switch academy"
+  "mobile.security.required.switchAcademy": "Switch academy",
+  "help.page.payments.title": "Payments",
+  "help.page.payments.overview.1": "Payments lists the money received against invoices: card payments that settle on their own and the bank transfers or cash you record.",
+  "help.page.payments.overview.2": "Each payment links to its invoice, so balances and receipts stay right.",
+  "help.page.payments.howTo.s1": "Search by payer, athlete or invoice.",
+  "help.page.payments.howTo.s2": "Record a bank transfer or cash payment against an open invoice.",
+  "help.page.payments.howTo.s3": "Open a payment's invoice to see the balance or issue a refund.",
+  "help.page.payments.faq.f1.q": "Do card payments appear here on their own?",
+  "help.page.payments.faq.f1.a": "Yes. A settled card payment is added and matched to its invoice automatically.",
+  "help.page.payments.faq.f2.q": "How do I undo a payment recorded by mistake?",
+  "help.page.payments.faq.f2.a": "Refund it from the invoice; the original payment stays on record.",
+  "help.related.payments.label": "Payments",
+  "help.related.payments.desc": "Money received against invoices."
 }

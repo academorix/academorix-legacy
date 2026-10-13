@@ -118,12 +118,12 @@ does not exist.
 
 - [ ] 4. Seed the demo world for the journeys
   - [ ] 4.1 Replace the "Guardian" fallback with real names: every guardian and pickup person in the world definition gets a first and last name; the fallback throws in tests instead of inventing a name.
-    - Owner: Claude · Files: `services/tenancy/dev-seed-world.ts` (line ~266), `services/lib/seed/demo-world.ts`
+    - Owner: Claude · Files: `services/platform/tenancy/dev-seed-world.ts` (line ~266), `services/lib/seed/demo-world.ts`
     - Acceptance: `SELECT count(*) FROM … WHERE first_name = 'Guardian'` → 0 after `seed:dev`; Sara's pickup list shows names.
     - Verify: `encore test ./lib/seed/...`; J2 asserts a named pickup person.
       _Requirements: 13.1_
   - [ ] 4.2 Session titles from the sport and team ("U12 Swim — technique", "U10 Football — passing"), never "Today's session".
-    - Owner: Claude · Files: `services/tenancy/dev-seed-world.ts` (line ~399), `services/lib/seed/demo-world.ts`
+    - Owner: Claude · Files: `services/platform/tenancy/dev-seed-world.ts` (line ~399), `services/lib/seed/demo-world.ts`
     - Acceptance: no event title equals "Today's session"; Lina's today session has a sport title.
     - Verify: `encore test`; J3 screenshot.
       _Requirements: 13.2_
@@ -342,8 +342,8 @@ does not exist.
     - Acceptance: J5 shows none of Sara's children after Zain signs in; no request with Sara's token after sign-out (network log).
     - Verify: unit test with a mounted observer; J5.
       _Requirements: 12.1, 12.4_
-  - [ ] 14.2 Unregister the push device on sign-out: call a `DELETE /notifications/push-devices/:token` (add it to `services/notifications` if missing, owner-scoped, idempotent) before `identity.signOut()`; tolerate offline by queuing.
-    - Owner: Claude · Files: `apps/mobile/lib/session.tsx`, `apps/mobile/lib/push.ts`, `packages/api/src/notifications.ts`, `services/notifications/api.ts` (+ test)
+  - [ ] 14.2 Unregister the push device on sign-out: call a `DELETE /notifications/push-devices/:token` (add it to `services/platform/notifications` if missing, owner-scoped, idempotent) before `identity.signOut()`; tolerate offline by queuing.
+    - Owner: Claude · Files: `apps/mobile/lib/session.tsx`, `apps/mobile/lib/push.ts`, `packages/api/src/notifications.ts`, `services/platform/notifications/api.ts` (+ test)
     - Acceptance: after sign-out, a push to the previous user does not reach the device (`push_devices` row gone).
     - Verify: `encore test ./notifications/...`; contract spec asserts the device list is empty.
       _Requirements: 12.2, 15.2_
@@ -365,7 +365,7 @@ does not exist.
     - Verify: n/a
       _Requirements: 16.2, 16.3_
   - [ ] 15.2 Identity endpoint `POST /identity/account/delete` (auth, re-auth within 5 min, idempotent): schedules deletion, revokes every session, publishes `account.deletion_requested` for owners to react; refusals as `failed_precondition` with a stable reason.
-    - Owner: Claude · Files: `services/identity/*`, `packages/api/src/identity*.ts`, tests
+    - Owner: Claude · Files: `services/platform/identity/*`, `packages/api/src/identity*.ts`, tests
     - Acceptance: `encore test` covers success, re-auth required, sole payer refusal, owner refusal.
     - Verify: `encore test ./identity/...`
       _Requirements: 16.2, 16.3_

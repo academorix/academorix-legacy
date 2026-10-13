@@ -116,7 +116,7 @@ async function refused(
 }
 
 /*
- * Documents + e-signatures (services/documents). Rules from AGENTS.md and packages/domain/documents:
+ * Documents + e-signatures (services/care/documents). Rules from AGENTS.md and packages/domain/documents:
  *   templates      documents.templates.manage (owner admin branchManager); saving changed text makes
  *                  a new version, an unchanged save does not; archived templates cannot be sent
  *   send           documents.signatures.send (owner admin branchManager frontDesk); one open request

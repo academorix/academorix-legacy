@@ -4,3 +4,6 @@ encore.gen.go
 encore.gen.cue
 /.encore
 /encore.gen
+
+# Local secret overrides (`encore` reads them; values never committed)
+.secrets.local.cue

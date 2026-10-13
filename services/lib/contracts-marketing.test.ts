@@ -30,8 +30,8 @@ import type {
   ReportWire,
   SettingsViewWire,
   TemplateViewWire,
-} from "../marketing/wire";
-import type { SmsProviderViewWire } from "../notifications/sms-api";
+} from "../comms/marketing/wire";
+import type { SmsProviderViewWire } from "../platform/notifications/sms-api";
 
 /*
  * Contract drift check for marketing (spec 048, type level, like contracts.test.ts): every

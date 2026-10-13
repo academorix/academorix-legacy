@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+
+import { rlsState, schemaDrift } from "../../lib/schema-checks";
+import { getOrm } from "./orm";
+
+describe("structure migrations", () => {
+  it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
+    const s = await rlsState(await getOrm());
+    for (const t of [
+      "structure_regions",
+      "structure_organizations",
+      "structure_branches",
+      "structure_seasons",
+      "structure_registration_windows",
+      "structure_age_rules",
+      "structure_team_profiles",
+    ])
+      expect(s.get(t)).toMatchObject({
+        enabled: true,
+        forced: true,
+        has_policy: true,
+        has_tenant_id: true,
+      });
+  });
+
+  it("global-by-design tables are exactly the known list", async () => {
+    const s = await rlsState(await getOrm());
+    const global = [...s.values()]
+      .filter((t) => !t.enabled)
+      .map((t) => t.table)
+      .sort();
+    // Structure has no global tables (all are tenant-owned)
+    expect(global).toEqual([]);
+  });
+
+  it("entities and migrations agree", async () => {
+    expect(await schemaDrift(await getOrm())).toBe("");
+  });
+});

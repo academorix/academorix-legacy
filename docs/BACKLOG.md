@@ -44,10 +44,10 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 1.8 | Rate limits on landing forms, public registration, every `expose: true` public endpoint | P0 | Claude | LP:70, PT:25 |
 | 1.9 | Legal decision A8 recorded; terms/privacy/cookies/DPA reviewed by a UAE lawyer (or pilot on "Pending legal review" drafts + signed pilot agreement) | P0 | You + 3rd | LP:105, PT:95 |
 | 1.10 | Pilot agreement template (incl. founding-offer clause, expiry, 10-academy cap, logo/quote consent) | P0 | You + 3rd (Claude drafts) | PT:97, sales |
-| 1.11 | Virus scanning: every upload is marked clean today (`services/files/api.ts:265`) — pick a provider or block uploads | P0 | You (decide) + Claude | PT:18 |
+| 1.11 | Virus scanning: every upload is marked clean today (`services/platform/files/api.ts:265`) — pick a provider or block uploads | P0 | You (decide) + Claude | PT:18 |
 | 1.12 | Operator console 2FA is not enforced (`operatorFactorSatisfied` always true) | P0 | Claude | code sweep |
 | 1.13 | Production secrets: provider values (Stripe, Google, Microsoft, Apple, Footbar, Expo, Resend prod, Better Auth dash) — today 10 are empty/"off" | P0/P1 | You | S5 |
-| 1.14 | `SECRETS-NEEDED.txt` misses 9 declared secrets → doctor drift; fix the list | P1 | Claude | code sweep |
+| 1.14 | ~~`SECRETS-NEEDED.txt` misses 9 declared secrets → doctor drift~~ — done 2026-10-13: the doctor lists the declared `secret("…")` names itself (no list file) | P1 | done | code sweep |
 | 1.15 | Resend: DMARC record; domain verified for prod | P1 | You | EMAILS:129 |
 
 ## 2. Backend
@@ -73,13 +73,13 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 2.17 | Calendar OAuth live (Google/Microsoft ids + secrets + scope verification); commit migration 3 | P2 | You + Claude |
 | 2.18 | Footbar live (tier, client id, fixtures from first real response) | P3 | You + Claude |
 | 2.19 | ZATCA Phase 2 + UAE e-invoicing (needs Saudi VAT number) | P3 | You + Claude |
-| 2.20 | Analytics Phase 2 endpoints on `services/reports` (blocks AI M2–M5) | P2 | Claude |
+| 2.20 | Analytics Phase 2 endpoints on `services/insights/reports` (blocks AI M2–M5) | P2 | Claude |
 | 2.21 | Wallet passes service (Apple/Google) | P3 | Claude + You (Pass Type ID) |
-| 2.22 | AI engine (`services/ai`, M0–M6, ~22 engineer-weeks) | P3 | Claude |
+| 2.22 | AI engine (`services/platform/ai`, M0–M6, ~22 engineer-weeks) | P3 | Claude |
 | 2.23 | Test gaps: person-registry migrations test; presence + studio-sync isolation/migration tests; wiring tests (9/26) | P1 | GLM |
 | 2.24 | Re-measure backend TS errors (docs say 400–520; likely stale) and lint/format debt | P1 | Claude |
 | 2.25 | Cash payment: console says receipt no. optional, API rejects empty | P1 | Claude |
-| 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `structure/test-e2e.sh:132`, `settings/operator.ts:4`, `packages/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | GLM |
+| 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `settings/operator.ts:4`, `packages/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | GLM |
 
 ## 3. Console
 
@@ -97,8 +97,32 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 3.10 | Full click-through QA at desktop + 375 px | P1 | Claude |
 | 3.11 | `adminHouseholds` API (Families page is N+1) | P2 | Claude |
 | 3.12 | Set `VITE_POSTHOG_KEY` | P2 | You |
-| 3.13 | Tauri desktop app: signing, notarization, auto-update | P3 | You + Claude |
+| 3.13 | Tauri desktop app — expanded into §3D below | P2 | — |
 | 3.14 | Workspace hosts: decide `.app` vs `.com`; wildcard DNS | P2 | You |
+
+### 3D. Desktop app (Tauri 2) — full-fledged
+
+Today (2026-10-13): `apps/console/src-tauri` is a bare shell — one window loading the console build,
+`core:default` permissions only. `Cargo.toml` declares window-state, deep-link, updater and single-instance
+plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no signing, no release channel.
+
+| # | Task | P | Owner |
+|---|---|---|---|
+| 3D.1 | **Decisions:** target OSes (macOS universal, Windows x64/arm64, Linux AppImage/deb?); direct download vs Mac App Store / Microsoft Store; one app for all academies (workspace switch) vs per-tenant builds; staging + prod channels | P2 | You |
+| 3D.2 | Spec + ADR: what the desktop app adds over the web console (offline tolerance, front-desk kiosk, printing, notifications, scanners), what stays web-only; `figentra.yaml` member (`cap-desktop` — policy already allows a custom pipeline for it) | P2 | Claude |
+| 3D.3 | Wire the declared plugins in `lib.rs`: single-instance (focus the running window), window-state, deep-link (`academorix://` + console https links open in-app), updater; add `log` / `tauri-plugin-log` deps properly; least-privilege capabilities per window | P2 | Claude / GLM |
+| 3D.4 | Auth in the webview: Better Auth session cookie vs bearer token in the OS keychain (`tauri-plugin-stronghold` or keyring); sign-in via system browser + deep-link return for OAuth / SSO / passkeys (WebAuthn support differs per webview: WKWebView, WebView2, WebKitGTK) | P2 | Claude |
+| 3D.5 | CSP and API origins per build (staging / prod) from the build env, not hard-coded; workspace hosts (3.14) | P2 | Claude |
+| 3D.6 | Native shell: app menu + keyboard shortcuts (command palette, new athlete, search), tray / dock badge with pending approvals, native notifications (`tauri-plugin-notification`) for approvals, check-ins, messages | P2 | Claude / GLM |
+| 3D.7 | Front-desk kiosk mode: fullscreen check-in station window, HID barcode / QR scanner input, auto-lock to a PIN, multi-window (front desk + schedule) | P2 | Claude |
+| 3D.8 | Files and printing: native save dialogs for CSV / PDF exports (`tauri-plugin-dialog`, `-fs` scoped), print receipts, invoices, badges, pickup slips | P2 | GLM |
+| 3D.9 | Offline / connectivity: "can't reach Academorix" banner, retry, read-only cached shell; no PII cached on disk beyond what the web console caches (medical / safeguarding never) | P2 | Claude |
+| 3D.10 | Errors + analytics: Sentry for the Rust side and the webview (no PII, like mobile ADR-0008); PostHog `platform: desktop` after consent | P3 | Claude |
+| 3D.11 | Signing: Apple Developer ID certificate + notarization (`notarytool`), Windows code-signing (EV / Azure Trusted Signing), Linux GPG; updater signing key pair — private key and passwords in Infisical `/ci` (prod), set by a human | P2 | You (certs, keys) + Claude |
+| 3D.12 | Release pipeline: GitHub Actions matrix (macos-latest universal, windows-latest, ubuntu) via `tauri-action`, artifacts + `latest.json` updater manifest on a release host (R2/S3 is not allowed — use GitHub Releases or Encore object storage), staging/prod channels, version tied to the console release | P2 | Claude |
+| 3D.13 | Distribution: `/download` page on the landing (exists — add desktop links + checksums), store listings if 3D.1 says so | P3 | Claude + You |
+| 3D.14 | Tests: `tauri-driver` / WebdriverIO smoke (launch, sign in, deep link, update check) on each OS in CI; a11y + RTL in each webview | P2 | Claude / GLM |
+| 3D.15 | Docs: `apps/console/src-tauri/README.md` (dev, build, sign, release, rollback), PII table row for anything stored on the device | P3 | GLM |
 
 ## 4. Mobile & EAS
 
@@ -141,7 +165,7 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 |---|---|---|---|
 | 6.1 | Production region: decide Encore Cloud vs AWS me-central-1 (data residency N2) | P1 | You |
 | 6.2 | GitHub environments `production`/`mobile-production` with reviewers; Turbo remote cache | P2 | You |
-| 6.3 | Tools scripts point at deleted docs (`verify-deployment.sh`, `validate-production-env.sh`) | P2 | GLM |
+| 6.3 | ~~Tools scripts point at deleted docs (`verify-deployment.sh`, `validate-production-env.sh`)~~ — done: both unused scripts deleted (repo cleanup, 2026-10-13) | P2 | done |
 | 6.4 | CI gates: `pnpm audit`, secrets doctor, licence check, Lighthouse/axe as failing gates (now `|| true`), i18n check | P2 | Claude |
 | 6.5 | Load/perf tests (API p95) | P2 | Claude |
 | 6.6 | Confirm WebSockets through Cloudflare; CDN caching for `/config/bootstrap` | P2 | Claude |
@@ -164,7 +188,7 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 ## 8. Owner decisions (blocking work)
 
 1. Brand override depth (043 Q1) — **blocking**
-2. Settings owner service (049 Q1) — **blocking** (de facto: `services/settings` exists; confirm)
+2. Settings owner service (049 Q1) — **blocking** (de facto: `services/platform/settings` exists; confirm)
 3. Max session lifetime (044 Q1; 30 days assumed)
 4. Protected 2FA roles + grace (044 Q4; 14 days assumed)
 5. Personal onboarding steps per role (045 Q1)
@@ -207,6 +231,6 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 10.2 | STATUS.md, LAUNCH-PLAN.md, root README.md stale (dates, coverage numbers, "no commits") — rewrite or point here | P2 | Claude |
 | 10.3 | PENDING-TASKS stale items (#4 SetupIntent built, #6 SMS built, #54 eas.json, #56 SECRETS-NEEDED exists) | P2 | GLM |
 | 10.4 | Copy worktree `tasks.md` for specs 042–049 into `.agents/specs/`; tick 046/048 to match commits | P2 | GLM |
-| 10.5 | Delete or reconcile stray agent reports (console COMPLETION_SUMMARY vs PRODUCTION_READINESS, mobile FINAL_REPORT vs COMPLETION_STATUS, HTTP_COVERAGE_REPORT, services ENTITY_FIX_*) | P3 | You (decide) |
-| 10.6 | `services/scheduling` and `apps/pitch` have no README | P3 | GLM |
+| 10.5 | ~~Delete or reconcile stray agent reports (console COMPLETION_SUMMARY vs PRODUCTION_READINESS, mobile FINAL_REPORT vs COMPLETION_STATUS, HTTP_COVERAGE_REPORT, services ENTITY_FIX_*)~~ — done: deleted (repo cleanup, 2026-10-13) | P3 | done |
+| 10.6 | `services/academy/scheduling` and `apps/pitch` have no README | P3 | GLM |
 | 10.7 | `.agents/specs/001–041` are Stackra/Vellum/Figentra specs — confirm they belong in this repo | P3 | You |

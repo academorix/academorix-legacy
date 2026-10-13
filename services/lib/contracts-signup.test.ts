@@ -9,10 +9,10 @@ import type {
 } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import type { RegisterAccountResponse, SignupOutboxResponse } from "../identity/signup";
-import type { AcademyBillingWire, SubscribeResponse } from "../tenancy/billing";
-import type { AcademyPlanWire } from "../tenancy/plans";
-import type { CreatedAcademyWire, SlugAvailabilityWire } from "../tenancy/signup";
+import type { RegisterAccountResponse, SignupOutboxResponse } from "../platform/identity/signup";
+import type { AcademyBillingWire, SubscribeResponse } from "../platform/tenancy/billing";
+import type { AcademyPlanWire } from "../platform/tenancy/plans";
+import type { CreatedAcademyWire, SlugAvailabilityWire } from "../platform/tenancy/signup";
 
 /*
  * Contract drift check for self-serve sign-up (type level, like contracts.test.ts): every

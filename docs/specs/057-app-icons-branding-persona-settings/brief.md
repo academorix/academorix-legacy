@@ -4,9 +4,9 @@ Status: **draft for owner review**. Target: **v1.1** (after the 1.0 release). Ta
 (V.1 …). Library decision: `docs/adr/0002-alternate-app-icons.md`.
 
 The brief is based on the code on `main` as of 2026-10-11. It builds on spec 042 (Member
-Config, `services/config`), 043 (theming, `services/tenancy/theme.ts`, `@academorix/theming`),
-044 (auth frame), 045 (onboarding journeys, `services/onboarding`), 049 (settings framework,
-`services/settings`), 053 (walkthrough stories), 054 (mobile staff mode) and 056 (UX standard).
+Config, `services/platform/config`), 043 (theming, `services/platform/tenancy/theme.ts`, `@academorix/theming`),
+044 (auth frame), 045 (onboarding journeys, `services/platform/onboarding`), 049 (settings framework,
+`services/platform/settings`), 053 (walkthrough stories), 054 (mobile staff mode) and 056 (UX standard).
 Spec 056's rule holds here as well: reuse → configure → compose; one primitive per interaction;
 no placeholder controls.
 
@@ -118,7 +118,7 @@ Library SDK 57 compatibility is unproven until V.2.
 
 ### 4.1 What exists
 
-- **Source:** `services/tenancy/theme.ts`, `GET/PATCH /tenancy/theme`. It stores the Tenant
+- **Source:** `services/platform/tenancy/theme.ts`, `GET/PATCH /tenancy/theme`. It stores the Tenant
   Theme Input: logo pair, primary, accent, radius, font, `defaultMode`, `allowUserMode`.
   `themeWire()` already serves "summaries for email". The comments carry two seams:
   `INTEGRATION(042)` (gate on the `branding` entitlement) and `INTEGRATION(049)` (becomes key
@@ -151,7 +151,7 @@ Library SDK 57 compatibility is unproven until V.2.
 
 ### 4.2 One branding read: `brandingFor(tenantId)`
 
-There is one internal function in `services/tenancy`, exposed as an internal endpoint and used
+There is one internal function in `services/platform/tenancy`, exposed as an internal endpoint and used
 through `~encore/clients`. It returns:
 
 ```ts
@@ -282,7 +282,7 @@ scope, which is always available.
   - 043's `appearance.mode`, `appearance.preset` and `appearance.textSize` are named in a
     comment but **not declared**.
 - **Owner-service settings (not 049 keys):**
-  - Notification preferences (`services/notifications`): per category × channel, instant or
+  - Notification preferences (`services/platform/notifications`): per category × channel, instant or
     digest, quiet hours, `digestAt`, per-child for guardians. Screen:
     `app/notifications/preferences.tsx`.
   - Consents (`app/consent.tsx`, people consents).

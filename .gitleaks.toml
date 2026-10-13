@@ -1,0 +1,39 @@
+# Figentra file contract:
+# Purpose: gitleaks config for the platform gate's secret-scan (docker gitleaks v8.30.1, full git history).
+#          Extends the gitleaks default rules; allowlists only values that are provably not secrets.
+# Scope: repository root.
+# Owner: platform@academorix (CODEOWNERS)
+# Secrets: forbidden. A real finding is rotated by its owner, never allowlisted here.
+
+title = "academorix"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public identifiers: Stripe publishable keys, Google OAuth client ids, never-printed test sentinels"
+regexes = [
+  '''^pk_(test|live)_[0-9A-Za-z]+$''',
+  '''^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$''',
+  '''^sentinel-[0-9A-Za-z-]*-never-printed$''',
+]
+
+[[allowlists]]
+description = "Fixed fake values in tests, scripts and docs (each one read and confirmed fake)"
+regexes = [
+  '''^(idem-1234abcd|req_abc123xyz789|fixture-delta-1|tenant-[ab]-token|limited-permissions-token|invalid-token|test-verification-abc123)$''',
+  # a sport discipline key (packages/domain), not a credential
+  '''^swim_[0-9]+_[a-z]+$''',
+]
+
+[[allowlists]]
+description = "Idempotency keys are request ids, not credentials"
+regexTarget = "match"
+regexes = ['''(?i)idempotency-key["']?\s*[:=]\s*["']?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}''']
+
+[[allowlists]]
+# The share-card token `smoke:http` recorded against the local dev app's fake seed. A fingerprint
+# names one commit, so it stopped matching on CI's merge commit; this names the file and the rule.
+description = "recorded smoke:http fixture (fake seed)"
+targetRules = ["generic-api-key"]
+paths = ['(^|/)packages/api/src/http/__recorded__/owner-shares\.json$']

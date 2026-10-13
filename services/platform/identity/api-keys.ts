@@ -1,0 +1,205 @@
+import { randomBytes } from "node:crypto";
+
+import { fromPublicId, toPublicId, uuidv7, withTenant } from "@academorix/db";
+import { api, APIError, type Header } from "encore.dev/api";
+
+import type { AuthData } from "../../lib/auth-data";
+import { requirePermission, tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { API_KEY_PREFIX, hashOf, type ApiKeyAccess } from "./api-key-lookup";
+import { recordAudit } from "./audit-publish";
+import { getOrm } from "./orm";
+
+/*
+ * Academy API keys (Settings → Integrations & API, BL 3.1, S.13).
+ *
+ *   GET  /identity/api-keys                 the academy's keys (never a secret)
+ *   POST /identity/api-keys                 create one; the secret is in this answer only
+ *   PUT  /identity/api-keys/:keyId/revoke   stop a key at once (a second call is a no-op)
+ *
+ * A key is `amx_` + 32 random bytes (base64url). Only its SHA-256 is stored, with a short prefix
+ * to recognise it in the list. Presented as `Authorization: Bearer amx_…`, the authHandler
+ * resolves it to its creator inside its academy (their grants, while their membership is still
+ * active) with method `api_key`; a `read` key has every write refused (lib/read-only.ts). A key
+ * cannot reach identity's own account endpoints (sessions, switching, keys) — see
+ * encore.service.ts. Managing keys needs `settings.tenant.edit` on the academy; every create and
+ * revoke is audited.
+ */
+
+const MAX_ACTIVE_KEYS = 20;
+
+export interface ApiKeyView {
+  /** apk_… */
+  id: string;
+  name: string;
+  /** The first characters of the key, to recognise it ("amx_k3J9xQ"). */
+  prefix: string;
+  access: ApiKeyAccess;
+  createdAt: string;
+  createdByName: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}
+
+export interface ApiKeyList {
+  keys: ApiKeyView[];
+  canManage: boolean;
+}
+
+interface Row {
+  id: string;
+  name: string;
+  prefix: string;
+  access: ApiKeyAccess;
+  created_at: Date;
+  created_by_name: string | null;
+  last_used_at: Date | null;
+  revoked_at: Date | null;
+}
+
+const view = (r: Row): ApiKeyView => ({
+  id: toPublicId("apiKey", r.id),
+  name: r.name,
+  prefix: r.prefix,
+  access: r.access,
+  createdAt: new Date(r.created_at).toISOString(),
+  createdByName: r.created_by_name ?? "",
+  lastUsedAt: r.last_used_at ? new Date(r.last_used_at).toISOString() : null,
+  revokedAt: r.revoked_at ? new Date(r.revoked_at).toISOString() : null,
+});
+
+const SELECT = `SELECT k.id, k.name, k.prefix, k.access, k.created_at, u.name AS created_by_name,
+    k.last_used_at, k.revoked_at
+  FROM api_keys k LEFT JOIN "user" u ON u.id = k.created_by`;
+
+const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? null;
+
+function manager(): AuthData & { tenantID: string } {
+  const a = tenantCaller();
+  requirePermission(a, "settings.tenant.edit", rootOf(a));
+  return a;
+}
+
+function mayManage(a: AuthData): boolean {
+  try {
+    requirePermission(a, "settings.tenant.edit", rootOf(a));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** `GET /identity/api-keys` — the academy's keys, newest first (revoked ones included). */
+export const listApiKeys = api(
+  { expose: true, auth: true, method: "GET", path: "/identity/api-keys" },
+  async (): Promise<ApiKeyList> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const canManage = mayManage(a);
+      if (!canManage) return { keys: [], canManage };
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.execute<Row[]>(`${SELECT} ORDER BY k.revoked_at IS NOT NULL, k.created_at DESC`),
+      );
+      return { keys: rows.map(view), canManage };
+    }),
+);
+
+export interface CreateApiKeyRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  name: string;
+  access: ApiKeyAccess;
+}
+
+/**
+ * `POST /identity/api-keys` — the only answer that carries the secret. A replayed
+ * Idempotency-Key never shows it again (`already_exists`): the secret is not kept anywhere.
+ */
+export const createApiKey = api(
+  { expose: true, auth: true, method: "POST", path: "/identity/api-keys", sensitive: true },
+  async (req: CreateApiKeyRequest): Promise<{ key: ApiKeyView; secret: string }> =>
+    guard(async () => {
+      const a = manager();
+      const name = req.name?.trim() ?? "";
+      if (!name || name.length > 60)
+        throw APIError.invalidArgument("Give the key a name (60 characters at most)");
+      if (req.access !== "read" && req.access !== "write")
+        throw APIError.invalidArgument("access is read or write");
+      if (!req.idempotencyKey) throw APIError.invalidArgument("Idempotency-Key is required");
+      const secret = `${API_KEY_PREFIX}${randomBytes(32).toString("base64url")}`;
+      const id = uuidv7();
+      const row = await withTenant(await getOrm(), a, async (em) => {
+        const [dupe] = await em.execute<{ id: string }[]>(
+          `SELECT id FROM api_keys WHERE idempotency_key = ?`,
+          [req.idempotencyKey],
+        );
+        if (dupe)
+          throw APIError.alreadyExists(
+            "This key was already created and its secret shown once. Create a new key if it was lost.",
+          );
+        const [count] = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM api_keys WHERE revoked_at IS NULL`,
+        );
+        if ((count?.n ?? 0) >= MAX_ACTIVE_KEYS)
+          throw APIError.failedPrecondition(
+            `An academy can have ${MAX_ACTIVE_KEYS} active keys. Revoke one you no longer use.`,
+          );
+        await em.execute(
+          `INSERT INTO api_keys (id, tenant_id, created_by, name, prefix, key_hash, access,
+             idempotency_key)
+           VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?)`,
+          [
+            id,
+            fromPublicId("user", a.userID),
+            name,
+            secret.slice(0, API_KEY_PREFIX.length + 6),
+            hashOf(secret),
+            req.access,
+            req.idempotencyKey,
+          ],
+        );
+        const [r] = await em.execute<Row[]>(`${SELECT} WHERE k.id = ?`, [id]);
+        return r!;
+      });
+      await recordAudit(a, a.tenantID, {
+        action: "api_key.created",
+        scopePath: rootOf(a) ?? "root",
+        target: { type: "api_key", id: toPublicId("apiKey", id), label: name },
+        changes: [{ field: "access", after: req.access, class: "public" }],
+        idempotencyKey: req.idempotencyKey,
+      });
+      return { key: view(row), secret };
+    }),
+);
+
+/** `PUT /identity/api-keys/:keyId/revoke` — the key stops working on its next request. */
+export const revokeApiKey = api(
+  { expose: true, auth: true, method: "PUT", path: "/identity/api-keys/:keyId/revoke" },
+  async (req: { keyId: string; idempotencyKey: Header<"Idempotency-Key"> }): Promise<ApiKeyView> =>
+    guard(async () => {
+      const a = manager();
+      let uuid: string;
+      try {
+        uuid = fromPublicId("apiKey", req.keyId);
+      } catch {
+        throw APIError.notFound("API key not found");
+      }
+      const { row, changed } = await withTenant(await getOrm(), a, async (em) => {
+        const updated = await em.execute<{ id: string }[]>(
+          `UPDATE api_keys SET revoked_at = now(), revoked_by = ?
+            WHERE id = ? AND revoked_at IS NULL RETURNING id`,
+          [fromPublicId("user", a.userID), uuid],
+        );
+        const [r] = await em.execute<Row[]>(`${SELECT} WHERE k.id = ?`, [uuid]);
+        return { row: r, changed: updated.length > 0 };
+      });
+      if (!row) throw APIError.notFound("API key not found");
+      if (changed)
+        await recordAudit(a, a.tenantID, {
+          action: "api_key.revoked",
+          scopePath: rootOf(a) ?? "root",
+          target: { type: "api_key", id: req.keyId, label: row.name },
+          idempotencyKey: req.idempotencyKey,
+        });
+      return view(row);
+    }),
+);

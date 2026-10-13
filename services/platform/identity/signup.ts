@@ -1,0 +1,386 @@
+import { createHash, randomBytes } from "node:crypto";
+
+import { normalizeEmail } from "@academorix/identity";
+import { fromPublicId, newPublicId } from "@academorix/db";
+import { appMeta } from "encore.dev";
+import { api, APIError, type Query } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+
+import { caller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { clientIp, hit, type RateLimitRule } from "../../lib/rate-limit";
+import { getAuth, isTrustedCallbackURL } from "./better-auth";
+import { signupAttempts } from "./cache";
+import { db } from "./db";
+import { devSignInAllowed } from "./dev-sign-in";
+import { PersonRow } from "./entities";
+import { passwordMessage, passwordRefusal } from "./password-policy";
+import { devOutboxEntry, rememberLocale, sendAuthEmail } from "./mailer";
+import { getOrm } from "./orm";
+
+/*
+ * Self-serve sign-up — the account half (tenancy's `POST /signup/academy` is the academy half).
+ *
+ *   POST /signup/account     public. Better Auth account + verification email, or (no
+ *                            password) a magic link that creates the account already verified.
+ *                            The SAME answer for every address: an address that already has an
+ *                            account gets an "account exists" email (or a fresh verification
+ *                            link if it never verified) — never an error that says so.
+ *   POST /signup/resend      public. A new verification link, same answer for every address.
+ *   POST /signup/status      public. `{ claim }` → `{ verified }`: has the address the claim was
+ *                            issued for been verified (on any device)? The tab that signed up
+ *                            polls it so it can continue by itself when the link is opened on a
+ *                            phone. Unknown / expired / malformed claim → `{ verified: false }`.
+ *   GET  /dev/signup-outbox  LOCAL / TEST ONLY (not_found elsewhere): the last link emailed to
+ *                            an address, so a developer can open it without an email provider.
+ *
+ * Rate limits (cache, hashed keys): 20 / hour per IP and 5 / hour per email, shared by both
+ * public endpoints. Better Auth's own limiter stays on outside local. The status poll has its own
+ * counters (`SIGNUP_STATUS_LIMITS`): it runs every 4 s for up to 30 minutes.
+ *
+ * Sign-up claims (`signup_claims`, migration 4): `registerAccount` returns a random opaque claim
+ * (256 bits, base64url) and stores only its SHA-256, bound to the new account (password sign-up,
+ * or an unverified address signing up again) or to the address (magic link: the account is created
+ * when the link is opened). It expires after 30 minutes and only ever answers one bit — it is NOT
+ * exchanged for a session: the password tab signs in with the password it still holds, a
+ * magic-link tab is told to continue on the other device or ask for a sign-in link. A claim for
+ * an address that already had a VERIFIED account is stored unbound, so it never answers true —
+ * the response can't tell the two apart (no enumeration).
+ */
+
+export const SIGNUP_LIMITS = {
+  ip: { bucket: "signup-ip", max: 20, windowMs: 3_600_000 },
+  email: { bucket: "signup-email", max: 5, windowMs: 3_600_000 },
+} as const satisfies Record<string, RateLimitRule>;
+
+/** Count one sign-up attempt for this IP and this address (exported for tests). */
+export async function limitSignup(
+  ip: string | null,
+  email: string,
+  now = Date.now(),
+): Promise<void> {
+  if (ip) await hit(signupAttempts, SIGNUP_LIMITS.ip, ip, now);
+  await hit(signupAttempts, SIGNUP_LIMITS.email, email, now);
+}
+
+/** The caller's address for the IP limit; null in `encore test`, where calls carry none. */
+function signupIp(): string | null {
+  const ip = clientIp();
+  return ip === "unknown" && appMeta().environment.type === "test" ? null : ip;
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** A refused password, on the `password` field (the console shows it under the input). */
+function refusedPassword(message: string) {
+  return APIError.invalidArgument(message).withDetails({
+    fields: [{ field: "password", message }],
+  });
+}
+
+function checkEmail(raw: string): string {
+  const email = normalizeEmail(raw ?? "");
+  if (!EMAIL.test(email) || email.length > 254)
+    throw APIError.invalidArgument("enter a valid email address").withDetails({
+      fields: [{ field: "email", message: "Enter a valid email address" }],
+    });
+  return email;
+}
+
+function checkCallback(url: string): string {
+  if (!isTrustedCallbackURL(url)) throw APIError.invalidArgument("callbackURL is not allowed");
+  return url;
+}
+
+interface RegisterAccountRequest {
+  email: string;
+  /** null → passwordless (magic link). */
+  password: string | null;
+  firstName: string;
+  lastName: string;
+  locale: string;
+  callbackURL: string;
+}
+
+export interface RegisterAccountResponse {
+  status: "verification_sent";
+  email: string;
+  method: "password" | "magic_link";
+  /**
+   * Opaque sign-up claim for `POST /signup/status`. Keep it in the signing-up tab only (memory /
+   * sessionStorage) — never in a URL, a log or analytics.
+   */
+  claim: string;
+}
+
+/** A claim answers for 30 minutes (the console stops polling then too). */
+export const SIGNUP_CLAIM_TTL_MS = 30 * 60_000;
+
+export const SIGNUP_STATUS_LIMITS = {
+  // A poll every 4 s for 30 min is 450 calls, plus focus re-checks; an office NAT may carry a few.
+  ip: { bucket: "signup-status-ip", max: 1_200, windowMs: 3_600_000 },
+  claim: { bucket: "signup-status-claim", max: 600, windowMs: 3_600_000 },
+} as const satisfies Record<string, RateLimitRule>;
+
+/** Count one status check for this IP and this claim (exported for tests). */
+export async function limitSignupStatus(
+  ip: string | null,
+  claim: string,
+  now = Date.now(),
+): Promise<void> {
+  if (ip) await hit(signupAttempts, SIGNUP_STATUS_LIMITS.ip, ip, now);
+  await hit(signupAttempts, SIGNUP_STATUS_LIMITS.claim, claim, now);
+}
+
+const claimHash = (claim: string) => createHash("sha256").update(claim).digest("hex");
+const CLAIM_SHAPE = /^[A-Za-z0-9_-]{22,128}$/;
+
+/** What a claim is bound to: the account, the address (magic link), or nothing (dead). */
+type ClaimBinding = { userId: string } | { email: string } | null;
+
+/** Issue a claim; only its hash is stored. Also sweeps claims that expired a day ago. */
+async function issueClaim(binding: ClaimBinding): Promise<string> {
+  const claim = randomBytes(32).toString("base64url");
+  const expires = new Date(Date.now() + SIGNUP_CLAIM_TTL_MS);
+  const userId = binding && "userId" in binding ? binding.userId : null;
+  const email = binding && "email" in binding ? binding.email : null;
+  await db.exec`
+    INSERT INTO signup_claims (claim_hash, user_id, email, expires_at)
+    VALUES (${claimHash(claim)}, ${userId}, ${email}, ${expires})`;
+  await db.exec`DELETE FROM signup_claims WHERE expires_at < now() - interval '1 day'`;
+  return claim;
+}
+
+const errorCode = (e: unknown): string => {
+  const x = e as { body?: { code?: string }; code?: string; message?: string };
+  return String(x?.body?.code ?? x?.code ?? x?.message ?? "");
+};
+
+/** An existing account: remind it (or re-send the verification link if it never verified). */
+async function remindExisting(email: string, callbackURL: string): Promise<void> {
+  const row = await db.queryRow<{ emailVerified: boolean }>`
+    SELECT "emailVerified" FROM "user" WHERE email = ${email}`;
+  if (row && !row.emailVerified) {
+    await getAuth().api.sendVerificationEmail({ body: { email, callbackURL } });
+    return;
+  }
+  const signIn = new URL("/sign-in", callbackURL).toString();
+  await sendAuthEmail({ to: email, kind: "account_exists", url: signIn });
+}
+
+export const registerAccount = api(
+  // Public on purpose: this is how a visitor gets an account. Rate-limited; no enumeration.
+  { expose: true, auth: false, method: "POST", path: "/signup/account", sensitive: true },
+  async (req: RegisterAccountRequest): Promise<RegisterAccountResponse> =>
+    guard(async () => {
+      const email = checkEmail(req.email);
+      const firstName = (req.firstName ?? "").trim();
+      const lastName = (req.lastName ?? "").trim();
+      if (!firstName || !lastName || firstName.length > 60 || lastName.length > 60)
+        throw APIError.invalidArgument("enter your first and last name");
+      if (req.password !== null && typeof req.password !== "string")
+        throw APIError.invalidArgument("choose a password or a sign-in link");
+      const callbackURL = checkCallback(req.callbackURL);
+      await limitSignup(signupIp(), email);
+      // The password rule (Platform Minimum + breach check) runs BEFORE the existing-account
+      // branch below: refusing a password only for new addresses would tell an attacker which
+      // addresses already have an account. Better Auth's hook repeats it on account creation.
+      if (req.password !== null) {
+        const refusal = await passwordRefusal(req.password, { userUuid: null, email });
+        if (refusal) throw refusedPassword(refusal.message);
+      }
+      rememberLocale(email, req.locale === "ar" ? "ar" : req.locale === "ru" ? "ru" : "en");
+      const name = `${firstName} ${lastName}`;
+      const method = req.password === null ? "magic_link" : "password";
+      // An address that already has an account gets the reminder (or a fresh verification link).
+      // Checked here because Better Auth answers a duplicate sign-up with a silent success (no
+      // USER_ALREADY_EXISTS, no email) — the visitor would wait for a link that never comes.
+      const existing = await db.queryRow<{
+        id: string;
+        emailVerified: boolean;
+      }>`SELECT id, "emailVerified" FROM "user" WHERE email = ${email}`;
+      if (existing) {
+        await remindExisting(email, callbackURL);
+        // An unverified address signing up again may follow its new link; a verified one never
+        // answers true (the claim is unbound) — the same response either way.
+        const claim = await issueClaim(existing.emailVerified ? null : { userId: existing.id });
+        return { status: "verification_sent", email, method, claim };
+      }
+      let binding: ClaimBinding = null;
+      try {
+        if (req.password === null) {
+          await getAuth().api.signInMagicLink({
+            body: { email, name, callbackURL },
+            headers: new Headers(),
+          });
+          binding = { email };
+        } else {
+          await getAuth().api.signUpEmail({
+            body: { email, name, password: req.password, callbackURL },
+          });
+          const created = await db.queryRow<{ id: string; emailVerified: boolean }>`
+            SELECT id, "emailVerified" FROM "user" WHERE email = ${email}`;
+          binding = created && !created.emailVerified ? { userId: created.id } : null;
+        }
+      } catch (e) {
+        const code = errorCode(e);
+        if (code.includes("USER_ALREADY_EXISTS") || code.toLowerCase().includes("already exists"))
+          await remindExisting(email, callbackURL);
+        else if (code.includes("PASSWORD"))
+          throw refusedPassword(passwordMessage(e) ?? "Choose a stronger password");
+        else {
+          warn("sign-up failed", { code, emailDomain: email.split("@")[1] ?? "" });
+          throw APIError.unavailable("sign-up is unavailable; try again");
+        }
+      }
+      return { status: "verification_sent", email, method, claim: await issueClaim(binding) };
+    }),
+);
+
+interface SignupStatusRequest {
+  claim: string;
+}
+
+export interface SignupStatusResponse {
+  verified: boolean;
+}
+
+/** Has the claim's address been verified? false for anything unknown, expired or malformed. */
+async function claimVerified(claim: string): Promise<boolean> {
+  if (typeof claim !== "string" || !CLAIM_SHAPE.test(claim)) return false;
+  const hash = claimHash(claim);
+  const row = await db.queryRow<{ user_id: string | null; email: string | null; created_at: Date }>`
+    SELECT user_id, email, created_at FROM signup_claims
+    WHERE claim_hash = ${hash} AND expires_at > now()`;
+  if (!row) return false;
+  let verified = false;
+  if (row.user_id) {
+    const u = await db.queryRow<{ emailVerified: boolean }>`
+      SELECT "emailVerified" FROM "user" WHERE id = ${row.user_id}`;
+    verified = u?.emailVerified ?? false;
+  } else if (row.email) {
+    // Magic link: the link creates the account (already verified) — only one created after the
+    // claim counts (a minute's slack for clock skew between Better Auth and Postgres).
+    const u = await db.queryRow<{ ok: boolean }>`
+      SELECT true AS ok FROM "user"
+      WHERE email = ${row.email} AND "emailVerified"
+        AND "createdAt" >= ${row.created_at}::timestamptz - interval '1 minute'`;
+    verified = u?.ok ?? false;
+  }
+  if (verified)
+    await db.exec`
+      UPDATE signup_claims SET used_at = now() WHERE claim_hash = ${hash} AND used_at IS NULL`;
+  return verified;
+}
+
+export const signupStatus = api(
+  // Public on purpose: the signing-up tab has no session yet. Answers one bit for a claim only
+  // that tab holds; rate-limited; the same shape for every input.
+  { expose: true, auth: false, method: "POST", path: "/signup/status", sensitive: true },
+  async (req: SignupStatusRequest): Promise<SignupStatusResponse> =>
+    guard(async () => {
+      const claim = typeof req.claim === "string" ? req.claim : "";
+      await limitSignupStatus(signupIp(), claim.slice(0, 128));
+      return { verified: await claimVerified(claim) };
+    }),
+);
+
+interface ResendRequest {
+  email: string;
+  callbackURL: string;
+}
+
+export const resendVerification = api(
+  // Public on purpose (the verify step's "send again"). Same answer for every address.
+  { expose: true, auth: false, method: "POST", path: "/signup/resend" },
+  async (req: ResendRequest): Promise<{ status: "verification_sent" }> =>
+    guard(async () => {
+      const email = checkEmail(req.email);
+      const callbackURL = checkCallback(req.callbackURL);
+      await limitSignup(signupIp(), email);
+      const row = await db.queryRow<{ emailVerified: boolean }>`
+        SELECT "emailVerified" FROM "user" WHERE email = ${email}`;
+      if (row && !row.emailVerified)
+        await getAuth().api.sendVerificationEmail({ body: { email, callbackURL } });
+      return { status: "verification_sent" };
+    }),
+);
+
+interface SignupOutboxRequest {
+  email: Query<"email">;
+}
+
+export interface SignupOutboxResponse {
+  entry: { kind: "verify_email" | "magic_link"; url: string } | null;
+}
+
+export const signupOutbox = api(
+  // Public but LOCAL ONLY: a 404 anywhere but Encore's local cloud (development / test).
+  { expose: true, auth: false, method: "GET", path: "/dev/signup-outbox", sensitive: true },
+  async (req: SignupOutboxRequest): Promise<SignupOutboxResponse> => {
+    if (!devSignInAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    const e = devOutboxEntry(normalizeEmail(req.email ?? ""));
+    return {
+      entry:
+        e && (e.kind === "verify_email" || e.kind === "magic_link")
+          ? { kind: e.kind, url: e.url }
+          : null,
+    };
+  },
+);
+
+export interface AccountStatus {
+  userId: string;
+  email: string;
+  emailVerified: boolean;
+  name: string;
+  personId: string;
+}
+
+/**
+ * Internal: the caller's account as tenancy's `createAcademy` needs it — verified or not — and
+ * their cross-academy person, created from the account name on first use (a self-served
+ * account has none until it founds an academy). The user comes from AuthData only.
+ */
+export const accountStatus = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/identity/account-status" },
+  async (): Promise<AccountStatus> =>
+    guard(async () => {
+      const a = caller();
+      const uuid = fromPublicId("user", a.userID);
+      const u = await db.queryRow<{
+        email: string;
+        emailVerified: boolean;
+        name: string;
+        personId: string | null;
+      }>`SELECT email, "emailVerified", name, "personId" FROM "user" WHERE id = ${uuid}`;
+      if (!u) throw APIError.notFound("account not found");
+      let personId = u.personId;
+      if (!personId) {
+        const [given, ...rest] = u.name.trim().split(/\s+/);
+        const orm = await getOrm();
+        const p = await orm.em.fork().transactional(async (em) => {
+          const row = em.create(PersonRow, {
+            id: newPublicId("person"),
+            givenName: given || u.name,
+            familyName: rest.join(" "),
+            createdAt: new Date(),
+          });
+          await em.flush();
+          return row;
+        });
+        // Only the first writer wins; a concurrent call reads the winner back.
+        await db.exec`UPDATE "user" SET "personId" = ${p.id} WHERE id = ${uuid} AND "personId" IS NULL`;
+        const again = await db.queryRow<{ personId: string }>`
+          SELECT "personId" FROM "user" WHERE id = ${uuid}`;
+        personId = again!.personId;
+      }
+      return {
+        userId: a.userID,
+        email: u.email,
+        emailVerified: u.emailVerified,
+        name: u.name,
+        personId,
+      };
+    }),
+);

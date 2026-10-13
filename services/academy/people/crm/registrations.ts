@@ -1,0 +1,763 @@
+import {
+  checkJoinWaitlist,
+  checkRegistrationDecision,
+  registrationStatusAfter,
+  sport,
+  validateRegistrationRequest,
+  type RegistrationChannel,
+  type RegistrationDecision,
+  type RegistrationRequestDraft,
+  type RegistrationStatus,
+  type SportKey,
+  type WaitlistEntry,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { identity, tenancy } from "~encore/clients";
+
+import { can, requirePermission, tenantCaller } from "../../../lib/authz";
+import { guard } from "../../../lib/errors";
+import { idempotent } from "../../../lib/idempotency";
+import { loadViewer, type Caller } from "../access";
+import { recordAudit, recordSystemAudit } from "../audit-publish";
+import { idempotencyStore } from "../cache";
+import {
+  actorOf,
+  duplicateOf,
+  homeScope,
+  resolveGuardian,
+  saveGuardian,
+  tenantRoot,
+  type ResolvedGuardian,
+  type ScopeRef,
+} from "../core";
+import {
+  AthleteRow,
+  GuardianRow,
+  LeadRow,
+  OfferRow,
+  RegistrationRow,
+  TeamRefRow,
+  WaitlistEntryRow,
+  type RegistrationEntity,
+  type TeamRef,
+} from "../entities";
+import { getOrm } from "../orm";
+import { limitPublic } from "../rate-limit";
+import type {
+  RegistrationDetailWire,
+  RegistrationOptionsWire,
+  RegistrationViewWire,
+} from "../wire";
+import { placeFor } from "./placing";
+import {
+  advanceLead,
+  closeOffer,
+  Effects,
+  logActivity,
+  markSweepDue,
+  placementOption,
+  placesOf,
+  priorityFor,
+  registrationViews,
+  sweepOffers,
+} from "./shared";
+
+/*
+ * Registration requests: the family app (signed in), the academy's public link (no sign-in),
+ * or the front desk. Staff review (`registrations.review`): accept into a team — the child is
+ * placed through the create flow and commerce issues the first invoice — waitlist on a full
+ * team, or decline with a reason. Families withdraw their own requests.
+ */
+
+const OPEN: RegistrationStatus[] = ["submitted", "in_review", "waitlisted"];
+
+async function registrationOr404(em: EntityManager, id: string) {
+  fromPublicId("registration", id);
+  const r = await em.findOne(RegistrationRow, { id: id as never });
+  if (!r) throw APIError.notFound("registration not found");
+  return r;
+}
+
+// --- options ----------------------------------------------------------------------------------
+
+async function options(em: EntityManager, academyName: string): Promise<RegistrationOptionsWire> {
+  const teams = await em.find(
+    TeamRefRow,
+    { status: "active", seasonStatus: "active" },
+    { filters: { scope: false }, orderBy: { name: "asc" } },
+  );
+  const by = new Map<string, TeamRef[]>();
+  for (const t of teams) by.set(t.sportKey, [...(by.get(t.sportKey) ?? []), t]);
+  const programmes = [];
+  for (const [key, list] of by) {
+    const w = list.find((t) => t.registrationWindow)?.registrationWindow ?? null;
+    const rows = [];
+    for (const t of list)
+      rows.push({
+        id: t.id as string,
+        name: t.name,
+        ageGroup: t.ageGroup,
+        branchName: t.branchName,
+        full: (await placesOf(em, t)).free === 0,
+      });
+    programmes.push({
+      sportKey: key,
+      label: sport(key as SportKey).name,
+      window: w ? { id: w.id, name: w.name, closesAt: w.closesAt } : null,
+      teams: rows,
+    });
+  }
+  return { academyName, programmes };
+}
+
+async function academyName(tenantId: string): Promise<string> {
+  const { tenants } = await tenancy.tenantSummaries({ ids: [tenantId] });
+  const t = tenants[0];
+  if (!t || t.status === "suspended") throw APIError.notFound("academy not found");
+  return t.name;
+}
+
+/** What the family app can ask for (programmes, teams, whether they're full). */
+export const registrationOptions = api(
+  { expose: true, auth: true, method: "GET", path: "/people/registration-options" },
+  async (): Promise<RegistrationOptionsWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const name = await academyName(a.tenantID);
+      const orm = await getOrm();
+      return withTenant(orm, a, (em) => options(em, name));
+    }),
+);
+
+/** The same for the academy's public registration link. Public: no sign-in by design. */
+export const publicRegistrationOptions = api(
+  {
+    expose: true,
+    auth: false,
+    method: "GET",
+    path: "/people/public/:tenantId/registration-options",
+  },
+  async ({ tenantId }: { tenantId: string }): Promise<RegistrationOptionsWire> =>
+    guard(async () => {
+      fromPublicId("tenant", tenantId);
+      await limitPublic(tenantId, "options");
+      const name = await academyName(tenantId);
+      const orm = await getOrm();
+      return withTenant(orm, { tenantID: tenantId }, (em) => options(em, name));
+    }),
+);
+
+// --- submit -----------------------------------------------------------------------------------
+
+export interface SubmitRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  child: {
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    gender: string;
+    medicalNotes?: string | null;
+  };
+  athleteId?: string | null;
+  guardian: { firstName: string; lastName: string; email: string; phone: string | null };
+  sportKey: string;
+  preferredTeamId?: string | null;
+  windowId?: string | null;
+  marketingConsent: boolean;
+  acceptTerms?: boolean;
+  message?: string | null;
+}
+
+export async function submit(
+  em: EntityManager,
+  tenantId: string,
+  req: SubmitRequest,
+  channel: RegistrationChannel,
+  a: Caller | null,
+  scope: ScopeRef,
+): Promise<RegistrationEntity> {
+  const errors = validateRegistrationRequest(
+    req as unknown as RegistrationRequestDraft,
+    new Date().toISOString().slice(0, 10),
+    channel,
+  );
+  if (errors.length)
+    throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
+  let child = {
+    firstName: req.child.firstName.trim(),
+    lastName: req.child.lastName.trim(),
+    dateOfBirth: req.child.dateOfBirth,
+    gender: req.child.gender,
+    medicalNotes: req.child.medicalNotes?.trim() || null,
+  };
+  if (req.athleteId) {
+    const v = a ? await loadViewer(em, a) : null;
+    if (!v || !v.childIds.has(req.athleteId)) throw APIError.notFound("athlete not found");
+    const x = await em.findOne(
+      AthleteRow,
+      { id: req.athleteId as never },
+      { filters: { scope: false } },
+    );
+    if (!x) throw APIError.notFound("athlete not found");
+    child = {
+      firstName: x.firstName,
+      lastName: x.lastName,
+      dateOfBirth: x.dateOfBirth,
+      gender: x.gender,
+      medicalNotes: null,
+    };
+  }
+  if (req.preferredTeamId) {
+    fromPublicId("team", req.preferredTeamId);
+    const t = await em.findOne(
+      TeamRefRow,
+      { id: req.preferredTeamId as never },
+      { filters: { scope: false } },
+    );
+    if (!t) throw APIError.notFound("team not found");
+    if (t.sportKey !== req.sportKey)
+      throw APIError.invalidArgument("that team isn't in the chosen programme").withDetails({
+        fields: [{ field: "preferredTeamId", message: "Pick a team in this programme" }],
+      });
+  }
+  const k = (s: string) => s.trim().toLowerCase();
+  const open = await em.find(
+    RegistrationRow,
+    { status: { $in: OPEN }, sportKey: req.sportKey },
+    { filters: { scope: false } },
+  );
+  if (
+    open.some(
+      (r) =>
+        k(r.child.firstName) === k(child.firstName) &&
+        k(r.child.lastName) === k(child.lastName) &&
+        r.child.dateOfBirth === child.dateOfBirth,
+    )
+  )
+    throw APIError.failedPrecondition(
+      `a request for ${child.firstName} is already with the academy`,
+    );
+  const email = req.guardian.email.trim().toLowerCase();
+  const leads = await em.find(
+    LeadRow,
+    { stage: { $nin: ["won", "lost"] } },
+    { filters: { scope: false } },
+  );
+  const lead = leads.find((l) => l.contact.email === email);
+  const now = new Date();
+  const own = a ? await em.findOne(GuardianRow, { userId: a.userID as never }) : null;
+  const r = em.create(RegistrationRow, {
+    id: newPublicId("registration"),
+    tenantId: tenantId as never,
+    scopeId: scope.scopeId as never,
+    scopePath: scope.path,
+    channel,
+    status: "submitted",
+    submittedAt: now,
+    child,
+    athleteId: (req.athleteId ?? null) as never,
+    guardian: {
+      userId: a?.userID ?? null,
+      firstName: (own?.firstName ?? req.guardian.firstName).trim(),
+      lastName: (own?.lastName ?? req.guardian.lastName).trim(),
+      email: own?.email ?? email,
+      phone: req.guardian.phone?.trim() || own?.phone || null,
+    },
+    sportKey: req.sportKey,
+    preferredTeamId: (req.preferredTeamId ?? null) as never,
+    windowId: req.windowId ?? null,
+    marketingConsent: req.marketingConsent,
+    message: req.message?.trim() || null,
+    leadId: (lead?.id ?? null) as never,
+    decidedAt: null,
+    decidedByUserId: null,
+    declineReason: null,
+    result: null,
+  });
+  if (lead) {
+    lead.registrationId = r.id as never;
+    logActivity(
+      em,
+      tenantId,
+      lead.id,
+      "system",
+      `Registration request received (${channel === "public_link" ? "public link" : "family app"})`,
+      a ? actorOf(a) : null,
+    );
+    if (req.marketingConsent !== lead.consent.marketing)
+      lead.consent = {
+        marketing: req.marketingConsent,
+        recordedAt: now.toISOString(),
+        via: channel === "public_link" ? "web_form" : "family_app",
+      };
+    lead.updatedAt = now;
+  }
+  await em.flush();
+  return r;
+}
+
+export async function scopeForRequest(
+  tenantId: string,
+  preferredTeamId: string | null | undefined,
+  a: Caller | null,
+): Promise<ScopeRef> {
+  if (preferredTeamId) {
+    fromPublicId("team", preferredTeamId);
+    const orm = await getOrm();
+    const t = await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.findOne(TeamRefRow, { id: preferredTeamId as never }, { filters: { scope: false } }),
+    );
+    if (t) return { scopeId: t.scopeId, path: t.scopePath };
+  }
+  const root = await tenantRoot(tenantId);
+  if (root) return root;
+  if (a) return homeScope(a);
+  throw APIError.failedPrecondition("this academy isn't taking online registrations yet");
+}
+
+export const submittedAudit = (r: RegistrationEntity) => ({
+  action: "registration.submitted",
+  scopePath: r.scopePath,
+  target: {
+    type: "registration",
+    id: r.id,
+    label: `${r.child.firstName} ${r.child.lastName}`,
+    athleteId: (r.athleteId as string | null) ?? null,
+  },
+  changes: [
+    { field: "channel", after: r.channel, class: "public" },
+    { field: "sportKey", after: r.sportKey, class: "public" },
+    { field: "child", after: r.child, class: "pii" },
+  ],
+});
+
+/** The family app: the signed-in guardian asks for a place (`registrations.submit`). */
+export const submitRegistration = api(
+  { expose: true, auth: true, method: "POST", path: "/people/registrations" },
+  async (req: SubmitRequest): Promise<RegistrationViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "registrations.submit", null);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "submitRegistration", key: req.idempotencyKey },
+        async () => {
+          const scope = await scopeForRequest(a.tenantID, req.preferredTeamId, a);
+          const orm = await getOrm();
+          const { r, view } = await withTenant(orm, a, async (em) => {
+            const r = await submit(em, a.tenantID, req, "family_app", a, scope);
+            return { r, view: (await registrationViews(em, [r], a))[0]! };
+          });
+          await recordAudit(a, a.tenantID, {
+            ...submittedAudit(r),
+            idempotencyKey: req.idempotencyKey,
+          });
+          return view;
+        },
+      );
+    }),
+);
+
+/**
+ * The academy's public link. Public: no sign-in by design — the guardian's account is made
+ * when the child is waitlisted or placed. Idempotency-Key dedupes double submits.
+ */
+export const submitPublicRegistration = api(
+  { expose: true, auth: false, method: "POST", path: "/people/public/:tenantId/registrations" },
+  async (req: SubmitRequest & { tenantId: string }): Promise<{ id: string }> =>
+    guard(async () => {
+      fromPublicId("tenant", req.tenantId);
+      await limitPublic(req.tenantId, "submit", { email: req.guardian?.email });
+      await academyName(req.tenantId);
+      return idempotent(
+        idempotencyStore,
+        { tenant: req.tenantId, op: "submitPublicRegistration", key: req.idempotencyKey },
+        async () => {
+          const scope = await scopeForRequest(req.tenantId, req.preferredTeamId, null);
+          const orm = await getOrm();
+          const r = await withTenant(orm, { tenantID: req.tenantId }, (em) =>
+            submit(em, req.tenantId, { ...req, athleteId: null }, "public_link", null, scope),
+          );
+          await recordSystemAudit(req.tenantId, "Public registration link", {
+            ...submittedAudit(r),
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { id: r.id };
+        },
+      );
+    }),
+);
+
+// --- review -----------------------------------------------------------------------------------
+
+interface RegistrationQueryRequest {
+  /** a status, or `open` (submitted + in review + waitlisted) */
+  status?: Query<"status">;
+  channel?: Query<"channel">;
+  sportKey?: Query<"sportKey">;
+}
+
+/** `adminRegistrations` — newest first. `registrations.review`. */
+export const listRegistrations = api(
+  { expose: true, auth: true, method: "GET", path: "/people/registrations" },
+  async (req: RegistrationQueryRequest): Promise<{ registrations: RegistrationViewWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "registrations.review", null);
+      const orm = await getOrm();
+      return withScope(orm, a, async (em) => {
+        const where: Record<string, unknown> = {};
+        if (req.status === "open") where.status = { $in: OPEN };
+        else if (req.status) where.status = req.status;
+        if (req.channel) where.channel = req.channel;
+        if (req.sportKey) where.sportKey = req.sportKey;
+        const rows = await em.find(RegistrationRow, where, {
+          orderBy: { submittedAt: "desc" },
+          limit: 500,
+        });
+        return { registrations: await registrationViews(em, rows, a) };
+      });
+    }),
+);
+
+/** `adminRegistration` — the request, the teams it could go to (best fit first), the lead, duplicates. */
+export const getRegistration = api(
+  { expose: true, auth: true, method: "GET", path: "/people/registrations/:id" },
+  async ({ id }: { id: string }): Promise<RegistrationDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "registrations.review", null);
+      const orm = await getOrm();
+      return withScope(orm, a, async (em) => {
+        const r = await registrationOr404(em, id);
+        const teams = await em.find(
+          TeamRefRow,
+          {
+            sportKey: r.sportKey,
+            status: "active",
+            seasonStatus: { $nin: ["closed", "archived"] },
+          },
+          { filters: { scope: false } },
+        );
+        const placements = [];
+        for (const t of teams) placements.push(await placementOption(em, t, r.child.dateOfBirth));
+        placements.sort(
+          (x, y) =>
+            Number(y.teamId === r.preferredTeamId) - Number(x.teamId === r.preferredTeamId) ||
+            Number(y.eligible) - Number(x.eligible) ||
+            y.free - x.free ||
+            x.teamName.localeCompare(y.teamName),
+        );
+        const lead = r.leadId
+          ? await em.findOne(LeadRow, { id: r.leadId as never }, { filters: { scope: false } })
+          : null;
+        const dup = r.athleteId ? null : await duplicateOf(em, r.child);
+        return {
+          registration: (await registrationViews(em, [r], a))[0]!,
+          placements,
+          lead: lead ? { id: lead.id, stage: lead.stage, source: lead.source } : null,
+          duplicateOf: dup ? { id: dup.id, name: `${dup.firstName} ${dup.lastName}` } : null,
+        };
+      });
+    }),
+);
+
+interface DecideRegistrationRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+  /** start_review | accept | waitlist | decline | withdraw */
+  decision: string;
+  teamId?: string;
+  planId?: string;
+  reason?: string;
+  ageOverride?: boolean;
+}
+
+/** The requesting guardian as a resolved guardian (an account is made when they have none). */
+async function guardianOf(tenantId: string, r: RegistrationEntity): Promise<ResolvedGuardian> {
+  if (r.guardian.userId)
+    return {
+      userId: r.guardian.userId,
+      firstName: r.guardian.firstName,
+      lastName: r.guardian.lastName,
+      email: r.guardian.email,
+      phone: r.guardian.phone,
+      isNew: false,
+    };
+  return resolveGuardian(tenantId, {
+    firstName: r.guardian.firstName,
+    lastName: r.guardian.lastName,
+    email: r.guardian.email,
+    phone: r.guardian.phone,
+  });
+}
+
+/**
+ * `decideRegistration` — accept into a team (the child is placed; commerce issues the first
+ * invoice), waitlist on a full team, decline with a reason, start review; the family withdraws.
+ */
+export const decideRegistration = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/registrations/:id/decision" },
+  async (req: DecideRegistrationRequest): Promise<RegistrationViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const decisions = ["start_review", "accept", "waitlist", "decline", "withdraw"];
+      if (!decisions.includes(req.decision)) throw APIError.invalidArgument("unknown decision");
+      const decision = req.decision as RegistrationDecision;
+      if (req.teamId) fromPublicId("team", req.teamId);
+      if (req.planId) fromPublicId("plan", req.planId);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "decideRegistration", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const pre = await withTenant(orm, a, (em) => registrationOr404(em, req.id));
+          if (decision === "withdraw") {
+            if (pre.guardian.userId !== a.userID && !can(a, "registrations.review", pre.scopePath))
+              throw APIError.permissionDenied(
+                "only the family or a reviewer can withdraw this request",
+              );
+          } else if (!can(a, "registrations.review", pre.scopePath))
+            throw APIError.permissionDenied("your role can't review registrations");
+          const guardian =
+            decision === "accept" || decision === "waitlist"
+              ? await guardianOf(a.tenantID, pre)
+              : null;
+          const fx = new Effects(a.tenantID, a);
+          const by = actorOf(a);
+          const { r, before, view } = await withTenant(orm, a, async (em) => {
+            const r = await registrationOr404(em, req.id);
+            const before = r.status;
+            if (req.teamId)
+              await sweepOffers(em, fx, a.tenantID, req.teamId, new Date(), { autoOffer: false });
+            const team = req.teamId
+              ? await em.findOne(
+                  TeamRefRow,
+                  { id: req.teamId as never },
+                  { filters: { scope: false } },
+                )
+              : null;
+            if (req.teamId && !team) throw APIError.notFound("team not found");
+            const free = team ? (await placesOf(em, team)).free : 0;
+            const why = checkRegistrationDecision(
+              { status: r.status as RegistrationStatus },
+              decision,
+              {
+                teamId: req.teamId ?? null,
+                reason: req.reason ?? null,
+                teamFull: team ? free === 0 : undefined,
+              },
+            );
+            if (why) throw APIError.failedPrecondition(why);
+            if (team && team.sportKey !== r.sportKey)
+              throw APIError.failedPrecondition(`${team.name} isn't in the requested programme`);
+            const now = new Date();
+            if (decision === "accept" && team && guardian) {
+              const placed = await placeFor(
+                em,
+                a,
+                fx,
+                {
+                  team,
+                  athleteId: (r.athleteId as string | null) ?? null,
+                  child: r.child,
+                  guardian,
+                  planId: req.planId ?? null,
+                  ageOverride: req.ageOverride,
+                  source: "registration",
+                  sourceId: r.id,
+                },
+                by,
+              );
+              const entryId = r.result?.waitlistEntryId ?? null;
+              r.status = "accepted";
+              r.athleteId = placed.athleteId as never;
+              r.guardian = { ...r.guardian, userId: guardian.userId };
+              r.result = {
+                athleteId: placed.athleteId,
+                teamId: team.id,
+                enrollmentId: placed.enrollment.id,
+                invoiceId: null,
+                waitlistEntryId: entryId,
+              };
+              if (entryId) {
+                const e = await em.findOne(
+                  WaitlistEntryRow,
+                  { id: entryId as never },
+                  { filters: { scope: false } },
+                );
+                if (e && (e.status === "waiting" || e.status === "offered")) {
+                  const o = e.offerId
+                    ? await em.findOne(
+                        OfferRow,
+                        { id: e.offerId as never },
+                        { filters: { scope: false } },
+                      )
+                    : null;
+                  if (o && o.status === "sent")
+                    await closeOffer(
+                      em,
+                      o,
+                      "withdrawn",
+                      by,
+                      "Placed directly from the registration",
+                      now,
+                    );
+                  e.status = "placed";
+                  e.athleteId = placed.athleteId as never;
+                  e.updatedAt = now;
+                }
+              }
+              await advanceLead(
+                em,
+                (r.leadId as string | null) ?? null,
+                "won",
+                by,
+                `Registered on ${team.name}`,
+              );
+            } else if (decision === "waitlist" && team && guardian) {
+              await saveGuardian(em, a.tenantID, guardian);
+              r.guardian = { ...r.guardian, userId: guardian.userId };
+              const queue = await em.find(
+                WaitlistEntryRow,
+                { teamId: team.id as never },
+                { filters: { scope: false } },
+              );
+              const onTeam = r.athleteId
+                ? (
+                    await em.execute<{ n: number }[]>(
+                      "SELECT count(*)::int AS n FROM enrollments WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND athlete_id = ? AND team_id = ? AND ended_on IS NULL",
+                      [fromPublicId("athlete", r.athleteId), fromPublicId("team", team.id)],
+                    )
+                  )[0]!.n > 0
+                : false;
+              const clash = checkJoinWaitlist(
+                queue.map((e) => ({
+                  teamId: e.teamId as never,
+                  status: e.status as WaitlistEntry["status"],
+                  child: e.child as WaitlistEntry["child"],
+                  athleteId: (e.athleteId ?? null) as never,
+                })),
+                {
+                  teamId: team.id,
+                  child: r.child,
+                  athleteId: (r.athleteId as string | null) ?? null,
+                },
+                onTeam,
+              );
+              if (clash) throw APIError.failedPrecondition(clash);
+              const e = em.create(WaitlistEntryRow, {
+                id: newPublicId("waitlistEntry"),
+                tenantId: a.tenantID as never,
+                scopeId: team.scopeId as never,
+                scopePath: team.scopePath,
+                teamId: team.id as never,
+                windowId: team.registrationWindow?.id ?? r.windowId ?? null,
+                registrationId: r.id as never,
+                athleteId: (r.athleteId ?? null) as never,
+                child: {
+                  firstName: r.child.firstName,
+                  lastName: r.child.lastName,
+                  dateOfBirth: r.child.dateOfBirth,
+                  gender: r.child.gender,
+                },
+                guardianUserId: guardian.userId as never,
+                guardianName: `${guardian.firstName} ${guardian.lastName}`,
+                priority: await priorityFor(
+                  em,
+                  guardian.userId,
+                  (r.athleteId as string | null) ?? null,
+                ),
+                status: "waiting",
+                joinedAt: now,
+                offerId: null,
+                note: null,
+                updatedAt: now,
+              });
+              r.status = "waitlisted";
+              r.result = {
+                athleteId: (r.athleteId as string | null) ?? null,
+                teamId: team.id,
+                enrollmentId: null,
+                invoiceId: null,
+                waitlistEntryId: e.id,
+              };
+              await markSweepDue(em, a.tenantID, new Date(now.getTime() + 60 * 60_000));
+              fx.audit({
+                action: "waitlist_entry.saved",
+                scopePath: team.scopePath,
+                target: {
+                  type: "waitlist_entry",
+                  id: e.id,
+                  label: `${r.child.firstName} · ${team.name}`,
+                  parent: { type: "registration", id: r.id },
+                },
+                changes: [{ field: "status", after: "waiting", class: "public" }],
+              });
+              fx.add(async () => {
+                await identity
+                  .addMembership({
+                    userId: guardian.userId,
+                    tenantId: a.tenantID,
+                    personas: ["family"],
+                  })
+                  .catch(() => undefined);
+              });
+            } else {
+              r.status = registrationStatusAfter(decision);
+              if (decision === "decline") r.declineReason = req.reason!.trim();
+              if (decision === "withdraw" && r.result?.waitlistEntryId) {
+                const e = await em.findOne(
+                  WaitlistEntryRow,
+                  { id: r.result.waitlistEntryId as never },
+                  { filters: { scope: false } },
+                );
+                if (e && (e.status === "waiting" || e.status === "offered")) {
+                  const o = e.offerId
+                    ? await em.findOne(
+                        OfferRow,
+                        { id: e.offerId as never },
+                        { filters: { scope: false } },
+                      )
+                    : null;
+                  if (o && o.status === "sent")
+                    await closeOffer(em, o, "withdrawn", by, "Request withdrawn", now);
+                  e.status = "removed";
+                  e.updatedAt = now;
+                  await markSweepDue(em, a.tenantID, now);
+                }
+              }
+            }
+            if (decision !== "start_review") {
+              r.decidedAt = now;
+              r.decidedByUserId = a.userID as never;
+            }
+            await em.flush();
+            return { r, before, view: (await registrationViews(em, [r], a))[0]! };
+          });
+          await fx.run();
+          await recordAudit(a, a.tenantID, {
+            action: "registration.decided",
+            scopePath: r.scopePath,
+            target: {
+              type: "registration",
+              id: r.id,
+              label: `${r.child.firstName} ${r.child.lastName}`,
+              athleteId: (r.athleteId as string | null) ?? null,
+            },
+            changes: [
+              { field: "status", before, after: r.status, class: "public" },
+              ...(r.result?.teamId
+                ? [{ field: "teamId", after: r.result.teamId, class: "public" }]
+                : []),
+            ],
+            reason: r.declineReason ?? null,
+            idempotencyKey: req.idempotencyKey,
+          });
+          return view;
+        },
+      );
+    }),
+);

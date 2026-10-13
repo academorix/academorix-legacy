@@ -172,6 +172,112 @@ export const STRINGS: Record<string, string> = {
   Families: "العائلات",
   "A weekly digest, EN or AR": "ملخّص أسبوعي، بالعربية أو الإنجليزية",
   "Explore Academorix AI": "استكشف ذكاء Academorix",
+
+  // Live AI page content
+  "Academorix AI: assistants for sports academies": "Academorix AI: مساعدات للأكاديميات الرياضية",
+  "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts, sources shown, people decide.":
+    "ذكاء اصطناعي في لوحة التحكم وتطبيقات Academorix يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل، المصادر ظاهرة، والقرار للبشر.",
+  "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft that shows the record it came from, and a person decides what happens next.":
+    "يقرأ Academorix AI ما تسجّله أكاديميتك أصلاً ويحوّله إلى موجزات وملخّصات واقتراحات. كل إجابة مسوّدة قابلة للتعديل تظهر السجل الذي جاءت منه، وشخص يقرر ما يحدث لاحقاً.",
+  "Academorix AI · On every plan": "Academorix AI · على كل خطة",
+  "Follow one request through the engine: what it may read, what is removed before anything leaves Academorix, and the checks that run before a draft reaches a person.":
+    "تابع طلباً واحداً عبر المحرّك: ما يحق له قراءته، وما يُزال قبل أن يغادر Academorix، والفحوص التي تجري قبل أن تصل مسوّدة إلى شخص.",
+  "Diagram of the Academorix AI engine: a stack of layers, from the records it reads at the top to the checked draft at the bottom. The layer for the current phase is highlighted.":
+    "مخطط لمحرّك Academorix AI: طبقات متراصّة، من السجلات التي يقرؤها في الأعلى إلى المسوّدة المُراجَعة في الأسفل. الطبقة الخاصة بالمرحلة الحالية مُبرَزة.",
+  "Collect the records": "جمع السجلات",
+  "The engine has no data of its own. Every answer starts from what coaches and staff have already entered in Academorix, and only from a short, fixed list of facts for each kind of request.":
+    "ليس للمحرّك بيانات خاصة به. كل إجابة تبدأ مما أدخله المدرّبون والطاقم في Academorix أصلاً، وفقط من قائمة حقائق قصيرة وثابتة لكل نوع من الطلبات.",
+  "Only data your academy already holds: sessions, attendance, assessments and messages":
+    "فقط البيانات الموجودة لدى أكاديميتك: الحصص، والحضور، والتقييمات، والرسائل",
+  "A fixed list of facts for each kind of request": "قائمة حقائق ثابتة لكل نوع من الطلبات",
+  "Children are named by first name only": "الأطفال يُسمّون بأسمائهم الأولى فقط",
+  "Know who's asking": "معرفة من يسأل",
+  "Run with the asker's own permissions": "العمل بصلاحيات السائل",
+  "The same question means different things to a coach, an owner, a guardian and an athlete. The engine reads as the person asking, so it can only use records they could already open.":
+    "السؤال نفسه يعني أشياء مختلفة للمدرّب والمالك ووليّ الأمر والرياضي. يقرأ المحرّك بصفتك، لذا لا يستطيع استخدام إلا السجلات التي تستطيع فتحها أصلاً.",
+  "Only the academy, branches and teams they can see":
+    "فقط الأكاديمية والفروع والفرق التي يستطيع رؤيتها",
+  "The record on screen, shown as the answer's source": "السجل على الشاشة، يظهر كمصدر للإجابة",
+  "The sport's own attributes and scales": "سمات ومقاييس الرياضة نفسها",
+  "Remove personal details": "إزالة التفاصيل الشخصية",
+  "Strip what a model never needs": "إزالة ما لا يحتاجه النموذج أبداً",
+  "Before anything leaves Academorix, contact details and numbers that identify a person are replaced with placeholders. Only a count of what was removed is kept.":
+    "قبل أن يغادر أي شيء Academorix، تُستبدل تفاصيل الاتصال والأرقام التي تحدد هوية شخص بحوامل. ويُحتفظ فقط بعدد ما أُزيل.",
+  "Email addresses removed": "عناوين البريد الإلكتروني أُزيلت",
+  "Phone, card and ID numbers removed": "أرقام الهواتف والبطاقات والهويات أُزيلت",
+  "Bank account numbers (IBANs) removed": "أرقام الحسابات البنكية (IBANs) أُزيلت",
+  "Draft something useful, source attached": "صياغة شيء مفيد، مع المصدر",
+  "What comes out is a draft: a brief before a session, a summary for a family or a suggestion for a coach, labelled as AI-generated and open for editing before anyone uses it.":
+    "ما يخرج مسوّدة: موجز قبل الحصة، أو ملخّص لعائلة، أو اقتراح لمدرّب، موسومة كمنتج ذكاء اصطناعي ومفتوحة للتعديل قبل أن يستخدمها أحد.",
+  "Written in English, Arabic or Russian": "مكتوبة بالعربية أو الإنجليزية أو الروسية",
+  "The record it is about shown as its source": "السجل المعني يظهر كمصدر لها",
+  "Check it before anyone uses it": "التحقق منها قبل أن يستخدمها أحد",
+  "Suggestions are checked against your academy's own data before they reach a screen. Anything that does not fit is dropped, not guessed.":
+    "تُفحص الاقتراحات مقابل بيانات أكاديميتك قبل أن تصل إلى الشاشة. أي شيء لا يناسب يُلقى، ولا يُخمَّن.",
+  "Rating suggestions must name a real attribute of the sport and fit its scale":
+    "اقتراحات التقييم يجب أن تسمّي سمة حقيقية للرياضة وتناسب مقياسها",
+  "The engine never saves ratings: it pre-fills, and a coach decides":
+    "المحرّك لا يحفظ التقييمات أبداً: يملأ مسبقاً، والمدرّب يقرّر",
+  "It never ranks or compares children": "لا يرتّب الأطفال ولا يقارنهم أبداً",
+  "A person approves anything that is saved or sent": "شخص يعتمد كل ما يُحفظ أو يُرسل",
+  "Your academy's controls": "ضوابط أكاديميتك",
+  "Your academy decides when it runs": "أكاديميتك تقرر متى يعمل",
+  "Academorix AI stays off until an owner or admin turns it on, and they can set a monthly allowance. Limits per person and per academy keep usage predictable.":
+    "يبقى Academorix AI متوقفاً حتى يفعّله المالك أو المدير، ويمكنهم تحديد بدل شهري. الحدود لكل شخص ولكل أكاديمية تجعل الاستخدام متوقعاً.",
+  "Off until an owner or admin switches it on": "متوقف حتى يفعّله مالك أو مدير",
+  "An optional monthly allowance per academy": "بدل شهري اختياري لكل أكاديمية",
+  "Up to 20 requests a minute per person": "حتى 20 طلباً في الدقيقة لكل شخص",
+  "These hold in every phase and on every plan. An academy can switch AI off at any time, and everything else keeps working.":
+    "هذه تسري في كل مرحلة وعلى كل خطة. ويمكن للأكاديمية إيقاف الذكاء الاصطناعي في أي وقت، ويستمر كل شيء آخر في العمل.",
+  "Processed in the EU; AI providers listed as sub-processors":
+    "تُعالج في الاتحاد الأوروبي؛ مزوّدو الذكاء الاصطناعي مُدرَجون كمعالِجين فرعيين",
+  "Not used to train AI models": "لا تُستخدم لتدريب نماذج الذكاء الاصطناعي",
+  "Every use recorded in the audit log, with counts and never the text":
+    "كل استخدام يُسجَّل في سجل التدقيق، بعدد واستخدامات وليس بالنص أبداً",
+  "What owners, coaches and families ask us most about Academorix AI.":
+    "أكثر ما يسألنا عنه المالكون والمدرّبون والعائلات بشأن Academorix AI.",
+  "Is Academorix AI available now?": "هل Academorix AI متاح الآن؟",
+  "Yes. It is in the console and the apps today. An owner or admin turns it on in the academy's settings, and it stays off until they do.":
+    "نعم. موجود في لوحة التحكم والتطبيقات اليوم. المالك أو المدير يفعّله في إعدادات الأكاديمية، ويبقى متوقفاً حتى يفعلوه.",
+  "No. It never selects, rates or grades a child on its own. It drafts and suggests, shows its source, and a coach or owner decides.":
+    "لا. لا يختار طفلاً ولا يقيّمه ولا يصنّفه من تلقاء نفسه أبداً. يصوّت مسوّدات ويقترح، ويعرض مصادره، والمدرّب أو المالك يقرّر.",
+  "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and messages. It never reads safeguarding or medical records.":
+    "فقط ما تسجّله أكاديميتك أصلاً في Academorix، وفقط قائمة حقائق ثابتة لكل نوع من الطلبات: الحصص، والحضور، والتقييمات، والرسائل. ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
+  "Only the person who asked. The engine uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
+    "فقط الشخص الذي سأل. يستخدم المحرّك الصلاحيات نفسها المطبّقة في بقية Academorix، فموجز المدرّب يغطي فرقه هو.",
+  "No. Requests are processed in the EU, personal details are removed before they are sent, and nothing is used to train AI models.":
+    "لا. تُعالج الطلبات في الاتحاد الأوروبي، وتُزال التفاصيل الشخصية قبل إرسالها، ولا شيء يُستخدم لتدريب نماذج الذكاء الاصطناعي.",
+  "Which languages does it write in?": "ما اللغات التي يكتب بها؟",
+  "English, Arabic and Russian. Each person gets their drafts in the language they use Academorix in.":
+    "العربية والإنجليزية والروسية. كل شخص يحصل على مسوّداته باللغة التي يستخدم Academorix بها.",
+  "Yes. An owner or admin can turn it off at any time, and every other part of Academorix keeps working as before.":
+    "نعم. يستطيع المالك أو المدير إيقافه في أي وقت، وكل جزء آخر من Academorix يستمر في العمل كما كان.",
+  "Which plans include it?": "ما الخطط التي تشمله؟",
+  "Every plan: Starter, Pro, Business and Enterprise, and the free trial. An academy can set a monthly allowance to keep usage in check.":
+    "كل خطة: المبتدئة والاحترافية والأعمال والمؤسسات، والتجربة المجانية. ويمكن للأكاديمية تحديد بدل شهري للسيطرة على الاستخدام.",
+  "Seven kinds of output, each an editable draft that shows its source and that a person checks.":
+    "سبعة أنواع من المخرجات، كلٌّ منها مسوّدة قابلة للتعديل تظهر مصدرها ويراجعها شخص.",
+  "Before the day's sessions: what's on, where, which replies are still pending and one thing to plan for this week.":
+    "قبل حصص اليوم: ما الموجود، أين، أي الردود لا تزال معلّقة، وأمر واحد للتخطيط لهذا الأسبوع.",
+  "Player summary and session notes": "ملخّص اللاعب وملاحظات الحصة",
+  "An at-a-glance summary of a player, and session notes drafted from the register for the coach to finish.":
+    "ملخّص سريع لللاعب، وملاحظات حصة صيغت من سجلّ الحضور ليُكملها المدرّب.",
+  "Assessment suggestions": "اقتراحات التقييم",
+  "Updated ratings suggested from a coach's observation and checked against the sport's attributes. The coach applies them, or doesn't.":
+    "تقييمات محدّنة مقترحة من ملاحظة المدرّب ومُراجَعة مقابل سمات الرياضة. المدرّب يطبّقها أو لا.",
+  "Athlete progress and drills": "تقدّم الرياضي وتمرينات",
+  "An encouraging progress note for the athlete, and three simple drills aimed at what they're working on.":
+    "ملاحظة تقدّم تشجيعية للرياضي، وثلاث تمرينات بسيطة موجهة لما يعمل عليه.",
+  "One short summary per child: attendance so far and the week's sessions, in the family's language.":
+    "ملخّص قصير واحد لكل طفل: الحضور حتى الآن وحصص الأسبوع، بلغة العائلة.",
+  "Message summaries and translation": "ملخّصات الرسائل والترجمة",
+  "A long conversation summed up in a few lines, or its latest messages translated, keeping who said what.":
+    "محادثة طويلة ملخّصة في بضعة أسطر، أو آخر رسائلها مترجمة، مع الاحتفاظ بمن قال ماذا.",
+  "Ask the assistant": "اسأل المساعد",
+  "A question about the record on screen, answered from that record, or a pointer to where in the app to look.":
+    "سؤال عن السجل على الشاشة، مجاب من ذلك السجل، أو إشارة إلى أين تنظر في التطبيق.",
+  Everyone: "الجميع",
+  "Every output is a draft labelled as AI-generated.": "كل مخرج مسوّدة موسومة كمنتج ذكاء اصطناعي.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

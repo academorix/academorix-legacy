@@ -1,0 +1,252 @@
+import {
+  AUDIT_TARGET_LABELS,
+  decodeCursor,
+  encodeCursor,
+  isAuditAction,
+  redactEvent,
+  type AuditEvent,
+  type RevealGrant,
+} from "@academorix/audit";
+import { parseIsoDateTime } from "@academorix/domain";
+import { assertLtreePath, fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { raw } from "@mikro-orm/core";
+import type { EntityManager } from "@mikro-orm/postgresql";
+
+import { actorOf } from "../../lib/audit";
+import type { AuthData } from "../../lib/auth-data";
+import { can, requirePermission, scopeWithinGrants, tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { idempotencyStore } from "./cache";
+import { chainStatus, verifyTenantChain } from "./chain";
+import { AuditEventRow } from "./entities";
+import { auditRecorded } from "./events";
+import { getOrm } from "./orm";
+import type {
+  AuditChainStatusWire,
+  AuditEventViewWire,
+  AuditLogPageWire,
+  AuditRevealGrantWire,
+  RecordHistoryWire,
+} from "./wire";
+
+function revealGrant(a: AuthData): RevealGrant {
+  return { pii: can(a, "audit.reveal_pii", null), special: can(a, "audit.reveal_special", null) };
+}
+
+function view(e: AuditEvent, grant: RevealGrant): AuditEventViewWire {
+  return redactEvent(e, grant) as AuditEventViewWire;
+}
+
+interface AuditLogRequest {
+  actorUserId?: Query<"actorUserId">;
+  action?: Query<"action">;
+  module?: Query<"module">;
+  targetType?: Query<"targetType">;
+  targetId?: Query<"targetId">;
+  athleteId?: Query<"athleteId">;
+  from?: Query<"from">;
+  to?: Query<"to">;
+  scopePath?: Query<"scopePath">;
+  q?: Query<"q">;
+  cursor?: Query<"cursor">;
+  limit?: Query<number, "limit">;
+}
+
+/** The tenant's audit log, newest first, limited to the caller's granted scopes and redacted for them. */
+export const auditLog = api(
+  { expose: true, auth: true, method: "GET", path: "/audit/log" },
+  async (req: AuditLogRequest): Promise<AuditLogPageWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "audit.view", null);
+      if (req.action && !isAuditAction(req.action))
+        throw APIError.invalidArgument("unknown action");
+      let scopePath: string | null = null;
+      if (req.scopePath) {
+        scopePath = scopeWithinGrants(a, assertLtreePath(req.scopePath));
+        if (!scopePath) throw APIError.invalidArgument("scopePath is outside your access");
+      }
+      if (req.from) parseIsoDateTime(req.from, "from");
+      if (req.to) parseIsoDateTime(req.to, "to");
+      const limit = Math.max(1, Math.min(100, Math.trunc(req.limit ?? 50)));
+      const before = req.cursor ? decodeCursor(req.cursor) : null;
+      if (req.cursor && before === null) throw APIError.invalidArgument("invalid cursor");
+      const grant = revealGrant(a);
+      const orm = await getOrm();
+      return withScope(orm, a, async (em, scope) => {
+        const where: Record<string, unknown> = {};
+        if (req.actorUserId) where.actorUserId = req.actorUserId;
+        if (req.action) where.action = req.action;
+        if (req.module) where.module = req.module;
+        if (req.targetType) where.targetType = req.targetType;
+        if (req.targetId) where.targetId = req.targetId;
+        if (req.athleteId) where.athleteId = req.athleteId;
+        if (req.from || req.to)
+          where.occurredAt = {
+            ...(req.from ? { $gte: new Date(req.from) } : {}),
+            ...(req.to ? { $lt: new Date(req.to) } : {}),
+          };
+        if (before !== null) where.seq = { $lt: before };
+        const and: Record<string, unknown>[] = [];
+        if (scopePath) and.push({ [raw((al) => `${al}.scope_path <@ ?::ltree`, [scopePath])]: [] });
+        if (req.q?.trim()) {
+          const like = `%${req.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+          and.push({
+            [raw(
+              (al) =>
+                `(${al}.event->'actor'->>'name' ILIKE ? OR ${al}.event->'target'->>'label' ILIKE ? OR ${al}.action ILIKE ?)`,
+              [like, like, like],
+            )]: [],
+          });
+        }
+        if (and.length) where.$and = and;
+        const rows = await em.find(AuditEventRow, where, {
+          orderBy: { seq: "desc" },
+          limit: limit + 1,
+        });
+        const page = rows.slice(0, limit);
+        const pred = scope.sql("scope_path", 1);
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
+        const actors = await em.execute<{ userId: string; name: string }[]>(
+          `SELECT DISTINCT actor_user_id AS "userId", event->'actor'->>'name' AS name
+             FROM audit_events WHERE tenant_id = ?::uuid AND actor_user_id IS NOT NULL AND ${pred.sql.replace(/\$\d+/g, "?")}
+             ORDER BY name LIMIT 200`,
+          [tenantUuid, ...pred.params],
+        );
+        const scopes = await em.execute<{ path: string }[]>(
+          `SELECT DISTINCT scope_path::text AS path FROM audit_events
+             WHERE tenant_id = ?::uuid AND ${pred.sql.replace(/\$\d+/g, "?")} ORDER BY path LIMIT 200`,
+          [tenantUuid, ...pred.params],
+        );
+        return {
+          items: page.map((r) => view(r.event as AuditEvent, grant)),
+          nextCursor: rows.length > limit ? encodeCursor(page.at(-1)!.seq) : null,
+          chain: await chainStatus(em),
+          canReveal: grant,
+          actors,
+          scopes: scopes.map((s) => ({ path: s.path, label: s.path.split(".").at(-1) ?? s.path })),
+        };
+      });
+    }),
+);
+
+interface HistoryRequest {
+  targetType: string;
+  targetId: string;
+}
+
+/** Every event on one record; an athlete's also includes records that belong to them. */
+export const recordHistory = api(
+  { expose: true, auth: true, method: "GET", path: "/audit/history/:targetType/:targetId" },
+  async (req: HistoryRequest): Promise<RecordHistoryWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!can(a, "audit.view", null) && !can(a, "athletes.view", null))
+        throw APIError.permissionDenied("missing permission audit.view");
+      if (!Object.hasOwn(AUDIT_TARGET_LABELS, req.targetType))
+        throw APIError.invalidArgument("targetType must be a known record type such as athlete");
+      // Ids are uuids, prefixed public ids (ath_…) or a literal such as settings/"commerce".
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(req.targetId))
+        throw APIError.invalidArgument("targetId must be a record id such as ath_01…");
+      const grant = revealGrant(a);
+      const orm = await getOrm();
+      return withScope(orm, a, async (em) => {
+        const or: Record<string, unknown>[] = [
+          { targetType: req.targetType, targetId: req.targetId },
+          {
+            [raw(
+              (al) =>
+                `(${al}.event->'target'->'parent'->>'type' = ? AND ${al}.event->'target'->'parent'->>'id' = ?)`,
+              [req.targetType, req.targetId],
+            )]: [],
+          },
+        ];
+        if (req.targetType === "athlete") or.push({ athleteId: req.targetId });
+        const rows = await em.find(
+          AuditEventRow,
+          { $or: or },
+          { orderBy: { seq: "desc" }, limit: 500 },
+        );
+        return {
+          targetType: req.targetType,
+          targetId: req.targetId,
+          items: rows.map((r) => view(r.event as AuditEvent, grant)),
+          canReveal: grant,
+          chain: await chainStatus(em),
+        };
+      });
+    }),
+);
+
+interface RevealRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  eventId: string;
+  reason: string;
+}
+
+/** One event with the values the caller may reveal. The reveal is itself audited (`record.viewed`). */
+export const revealAuditEvent = api(
+  { expose: true, auth: true, method: "POST", path: "/audit/reveal" },
+  async (req: RevealRequest): Promise<AuditEventViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "audit.view", null);
+      const grant = revealGrant(a);
+      if (!grant.pii && !grant.special)
+        throw APIError.permissionDenied("missing permission audit.reveal_pii");
+      const reason = req.reason?.trim() ?? "";
+      if (reason.length < 3) throw APIError.invalidArgument("a reason is required");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "reveal", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const e = await withScope(orm, a, async (em: EntityManager) => {
+            const row = await em.findOne(AuditEventRow, { id: req.eventId as never });
+            if (!row) throw APIError.notFound("audit event not found");
+            return row.event as AuditEvent;
+          });
+          await auditRecorded.publish({
+            version: 1,
+            dedupeKey: `reveal:${req.idempotencyKey}`,
+            tenantId: a.tenantID,
+            scopePath: e.scopePath,
+            actor: actorOf(a),
+            action: "record.viewed",
+            target: {
+              type: e.target.type,
+              id: e.target.id,
+              label: e.target.label,
+              athleteId: e.target.athleteId ?? null,
+              eventId: null,
+              parent: null,
+            },
+            changes: [],
+            reason: `Audit reveal: ${reason}`,
+            requestId: newPublicId("event"),
+            idempotencyKey: req.idempotencyKey,
+            ipHash: null,
+            uaHash: null,
+            occurredAt: new Date().toISOString(),
+          });
+          return view(e, grant);
+        },
+      );
+    }),
+);
+
+/** Re-verify the whole chain now. */
+export const verifyAuditChain = api(
+  { expose: true, auth: true, method: "POST", path: "/audit/verify" },
+  async (): Promise<AuditChainStatusWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "audit.view", null);
+      const orm = await getOrm();
+      return withTenant(orm, a, (em) => verifyTenantChain(em));
+    }),
+);
+
+export type { AuditRevealGrantWire };

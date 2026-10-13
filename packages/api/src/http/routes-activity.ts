@@ -1,5 +1,5 @@
 /**
- * Record identity + Activity (spec 056 §14, §16) — services/activity: display ids, QR tokens,
+ * Record identity + Activity (spec 056 §14, §16) — services/platform/activity: display ids, QR tokens,
  * comments, reactions, mentionable people.
  */
 import type { AcademorixClient } from "../client";

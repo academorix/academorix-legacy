@@ -1,5 +1,5 @@
 /**
- * Support access and in-app help (spec 046) — the contract. Served by `services/support`.
+ * Support access and in-app help (spec 046) — the contract. Served by `services/platform/support`.
  *
  *   - Support Grants: a member lets Academorix support into their account (`account`), or an
  *     Academy Owner into the academy (`academy`), for 1, 4, 24 or 72 hours with a reason;

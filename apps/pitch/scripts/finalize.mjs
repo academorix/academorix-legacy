@@ -95,6 +95,8 @@ const COVER = {
 for (const [code, l] of present) {
   const file = join(pub, l.file);
   let html = readFileSync(file, "utf8");
+  // The brand kit writes every deck one level down; the English deck is served at the root.
+  if (!l.file.includes("/")) html = html.replaceAll('src="../assets/', 'src="assets/');
   html = html.replace(/<div class="cover-meta">[\s\S]*?<\/div>/, COVER[code]);
   html = html.replace(/\s*\(مسودة عربية\)/g, "").replace(/<p class="draft-flag">[^<]*<\/p>/g, "");
   if (/\[(Academy|Date|الأكاديمية|التاريخ)\]|draft-flag/.test(html.split("<main")[1] ?? ""))

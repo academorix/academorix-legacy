@@ -1,7 +1,11 @@
 import type { TrialBoard, TrialCandidateView, TrialSlotView } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import type { TrialBoardWire, TrialCandidateViewWire, TrialSlotViewWire } from "../people/wire";
+import type {
+  TrialBoardWire,
+  TrialCandidateViewWire,
+  TrialSlotViewWire,
+} from "../academy/people/wire";
 
 /*
  * Contract drift check for Teams › Trials (type level, like contracts.test.ts): every

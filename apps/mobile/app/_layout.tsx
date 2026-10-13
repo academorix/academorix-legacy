@@ -1,6 +1,6 @@
 import "../global.css";
 
-import { ApiProvider, ConfigEnvironment } from "@academorix/api/react";
+import { ApiProvider, ConfigEnvironment, RealtimeProvider } from "@academorix/api/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack, usePathname, useRouter } from "expo-router";
@@ -35,6 +35,7 @@ import { withErrorReporting } from "@/lib/error-reporting";
 import { applyStoredAppearance } from "@/lib/appearance";
 import { PreferencesSync } from "@/lib/preferences-sync";
 import { APP_ENV, CONFIG_ERROR } from "@/lib/config";
+import { backend } from "@/lib/live";
 import { hiddenModuleAt } from "@/lib/modules";
 import { queryClient } from "@/lib/query";
 import { useLiveModulesVersion } from "@/lib/remote-config";
@@ -705,32 +706,34 @@ function RootLayout() {
         <HeroUINativeProviderRaw config={heroConfig}>
           <QueryClientProvider client={queryClient}>
             <ApiProvider client={api}>
-              <ConfigEnvironment env={APP_ENV}>
-                <CardPaymentsProvider>
-                  <SessionProvider>
-                    <AppTenancy>
-                      <TenantLabels>
-                        <AppAnalytics>
-                          {/* Spec 043: the academy theme + the member's appearance. */}
-                          <SessionThemeRuntime>
-                            {/* Academorix AI: one assistant sheet for the whole app. */}
-                            <AssistantProvider>
-                              <ToastProvider
-                                defaultProps={{ placement: "top", isSwipeable: true }}
-                                maxVisibleToasts={2}
-                              >
-                                <MutationQueueProvider>
-                                  <RootStack />
-                                </MutationQueueProvider>
-                              </ToastProvider>
-                            </AssistantProvider>
-                          </SessionThemeRuntime>
-                        </AppAnalytics>
-                      </TenantLabels>
-                    </AppTenancy>
-                  </SessionProvider>
-                </CardPaymentsProvider>
-              </ConfigEnvironment>
+              <RealtimeProvider realtime={backend?.realtime ?? null}>
+                <ConfigEnvironment env={APP_ENV}>
+                  <CardPaymentsProvider>
+                    <SessionProvider>
+                      <AppTenancy>
+                        <TenantLabels>
+                          <AppAnalytics>
+                            {/* Spec 043: the academy theme + the member's appearance. */}
+                            <SessionThemeRuntime>
+                              {/* Academorix AI: one assistant sheet for the whole app. */}
+                              <AssistantProvider>
+                                <ToastProvider
+                                  defaultProps={{ placement: "top", isSwipeable: true }}
+                                  maxVisibleToasts={2}
+                                >
+                                  <MutationQueueProvider>
+                                    <RootStack />
+                                  </MutationQueueProvider>
+                                </ToastProvider>
+                              </AssistantProvider>
+                            </SessionThemeRuntime>
+                          </AppAnalytics>
+                        </TenantLabels>
+                      </AppTenancy>
+                    </SessionProvider>
+                  </CardPaymentsProvider>
+                </ConfigEnvironment>
+              </RealtimeProvider>
             </ApiProvider>
           </QueryClientProvider>
         </HeroUINativeProviderRaw>

@@ -1,4 +1,4 @@
-import { createHttpClient, resolveApiMode } from "@academorix/api/http";
+import { createHttpClient, createRealtime, resolveApiMode } from "@academorix/api/http";
 import { jwtBearerAuth, secureTokenStore } from "@academorix/identity/native";
 import { createNativeIdentityClient } from "@academorix/identity/native/live";
 import * as SecureStore from "expo-secure-store";
@@ -28,13 +28,23 @@ export const API_MODE = resolveApiMode(
 
 const session = secureTokenStore(SecureStore, "academorix.session");
 
+/*
+ * The bearer auth for the mobile app. `jwtBearerAuth` mints a short-lived JWT from the stored
+ * session token; the WebSocket sends it as `Authorization: Bearer <jwt>` (React Native's
+ * WebSocket accepts headers in the third argument).
+ */
+const auth = jwtBearerAuth({
+  authBaseURL: API_MODE.mode === "http" ? `${API_MODE.baseURL}/auth` : "",
+  session,
+});
+
 export const backend =
   API_MODE.mode === "http"
     ? {
         baseURL: API_MODE.baseURL,
         api: createHttpClient({
           baseURL: API_MODE.baseURL,
-          auth: jwtBearerAuth({ authBaseURL: `${API_MODE.baseURL}/auth`, session }),
+          auth,
           localDevelopment: API_MODE.localDevelopment,
           // Maintenance (spec 042): only the config calls go out until the platform is back.
           blocked: maintenanceBlock,
@@ -47,5 +57,7 @@ export const backend =
           nativePasskey: nativePasskeyCeremony,
           nativePasskeyGet: nativePasskeyAssertion,
         }),
+        /** Spec 047: presence Rooms for Studio documents (board, lineup, plan). */
+        realtime: createRealtime({ baseURL: API_MODE.baseURL, auth }),
       }
     : null;

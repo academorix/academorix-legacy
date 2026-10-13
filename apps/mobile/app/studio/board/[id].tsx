@@ -1,5 +1,10 @@
 import type { StudioBoardView } from "@academorix/api";
-import { useSaveStudioBoard, useStudioBoard, useStudioSquad } from "@academorix/api/react";
+import {
+  usePresenceRoom,
+  useSaveStudioBoard,
+  useStudioBoard,
+  useStudioSquad,
+} from "@academorix/api/react";
 import {
   canUndo,
   createHistory,
@@ -18,6 +23,7 @@ import { Text, useWindowDimensions, View } from "react-native";
 
 import { BoardView } from "@/components/studio/board-view";
 import { SequenceView, SwimSetView } from "@/components/studio/set-view";
+import { PresenceAvatars } from "@/components/presence/presence-avatars";
 import { useIsWide } from "@/components/ui/adaptive";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
@@ -41,6 +47,8 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
   const renderer =
     useLocalSearchParams<{ renderer?: string }>().renderer === "svg" ? "svg" : undefined;
   const { width, height } = useWindowDimensions();
+  // Spec 047: presence for Studio documents (board, lineup, plan).
+  const presence = usePresenceRoom(`board:${board.id}` as const);
   // Tablets (width ≥ 600): the field goes full-bleed with the tool rail beside it.
   const wide = useIsWide();
   const { toast } = useToast();
@@ -180,6 +188,7 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
   return (
     <Screen>
       <Stack.Screen options={{ title: board.title }} />
+      <PresenceAvatars view={presence} />
       {content.mode === "field" ? (
         wide ? (
           <View className="flex-row items-start gap-4">

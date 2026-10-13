@@ -7,7 +7,7 @@ import {
   type ProtectedRole,
 } from "@academorix/identity";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { iam, settings } from "~encore/clients";
 
 import { envConfig } from "../lib/env-config";
@@ -128,7 +128,7 @@ async function academyPolicy(): Promise<PolicyValues | null> {
     };
   } catch (e) {
     // Settings unavailable: report factors without a requirement rather than fail the page.
-    log.warn("me/security: settings unavailable", { error: String(e) });
+    warn("me/security: settings unavailable", { error: String(e) });
     return null;
   }
 }

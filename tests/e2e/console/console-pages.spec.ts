@@ -158,8 +158,14 @@ test.describe("console pages — owner", () => {
     await row.getByRole("button", { name: /^Actions for / }).click();
     await page.getByRole("menuitem", { name: "Pause" }).click();
     const dialog = page.getByRole("alertdialog", { name: /^Pause .* membership\?$/ });
-    await dialog.getByRole("textbox", { name: /Reason/ }).fill("E2E: injury break");
-    await dialog.getByRole("button", { name: "Pause membership" }).click();
+    const reasonInput = dialog.getByRole("textbox", { name: /Reason/ });
+    await reasonInput.waitFor({ state: "visible" });
+    await reasonInput.fill("E2E: injury break");
+    const pauseButton = dialog.getByRole("button", { name: "Pause membership" });
+    await pauseButton.waitFor({ state: "visible" });
+    // Wait for animations to complete
+    await page.waitForTimeout(500);
+    await pauseButton.click({ force: true });
     await expect(dialog).toBeHidden();
     await expect(grid.getByRole("row").filter({ hasText: name }).first()).toContainText("Paused");
   });

@@ -15,7 +15,7 @@ import {
   type TokenManager,
   type TokenStore,
 } from "@academorix/footbar";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { footbarClientSecret, footbarConfig, footbarFetch, tokenKeyring } from "./config";
 import { ConnectionRow } from "./entities";
@@ -231,7 +231,7 @@ export function budget() {
         ),
       );
       if (latched.length)
-        log.warn("footbar weekly request budget alert (platform ops)", {
+        warn("footbar weekly request budget alert (platform ops)", {
           used: s.used,
           cap: s.cap,
           level: s.level,

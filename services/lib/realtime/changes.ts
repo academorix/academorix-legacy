@@ -1,4 +1,4 @@
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import type { RecordChangedV1 } from "../../live/events";
 
@@ -31,7 +31,7 @@ export async function announce(publish: Promise<unknown>): Promise<void> {
   try {
     await publish;
   } catch (e) {
-    log.warn("record-changed publish failed; tables refresh on their next fetch", {
+    warn("record-changed publish failed; tables refresh on their next fetch", {
       error: String(e),
     });
   }

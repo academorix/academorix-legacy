@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import log from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 
 import { guard } from "../../lib/errors";
 import { TransferRow } from "../entities";
@@ -51,7 +51,7 @@ async function sweepTenant(
       await afterTransferCompleted(tenantId, null, t, res, null);
       completed++;
     } catch (e) {
-      log.warn("transfer auto-complete skipped", {
+      warn("transfer auto-complete skipped", {
         transferId: t0.id,
         reason: e instanceof Error ? e.message : String(e),
       });
@@ -106,7 +106,7 @@ export const sweep = api(
           out.expired += r.expired;
           out.completed += r.completed;
         } catch (e) {
-          log.error("people sweep failed for a tenant", {
+          error("people sweep failed for a tenant", {
             tenantId,
             reason: e instanceof Error ? e.message : String(e),
           });

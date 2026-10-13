@@ -18,6 +18,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { CronJob } from "encore.dev/cron";
 import { iam, identity, people, scheduling, tenancy } from "~encore/clients";
 
@@ -58,10 +59,8 @@ import { ANNOUNCEMENT_PERSONA_LABELS, NOTIFICATION_TEMPLATES } from "./templates
 type Caller = AuthData & { tenantID: string };
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 const me = (): Caller => tenantCaller();
-const read = async <T>(
-  a: Caller,
-  fn: (em: import("@mikro-orm/postgresql").EntityManager) => Promise<T>,
-) => withTenant(await getOrm(), a, fn);
+const read = async <T>(a: Caller, fn: (em: EntityManager) => Promise<T>) =>
+  withTenant(await getOrm(), a, fn);
 const rootOf = (a: Caller) => a.grantedPaths[0]?.split(".")[0] ?? "unknown";
 
 /** Display names of academy members (identity; names only, never stored here). */
@@ -134,7 +133,7 @@ export interface NotificationCountsWire {
 }
 
 async function counts(
-  em: import("@mikro-orm/postgresql").EntityManager,
+  em: EntityManager,
   userId: string,
   tenantUuid: string,
 ): Promise<NotificationCountsWire> {
@@ -332,7 +331,7 @@ export interface PreferencesViewWire {
   pushDevices: number;
 }
 
-async function preferencesView(em: import("@mikro-orm/postgresql").EntityManager, a: Caller) {
+async function preferencesView(em: EntityManager, a: Caller) {
   const preference = (await preferenceOf(em, a.userID)) as unknown as PreferenceWire;
   const devices = await em.count(PushDeviceRow, { userId: a.userID as never, revokedAt: null });
   return {
@@ -512,10 +511,7 @@ export interface AdminSettingsWire {
 }
 
 /** Deliveries per `category.kind` in the last 30 days (the template list's "sent" column). */
-async function sentByTemplate(
-  em: import("@mikro-orm/postgresql").EntityManager,
-  tenantUuid: string,
-): Promise<Map<string, number>> {
+async function sentByTemplate(em: EntityManager, tenantUuid: string): Promise<Map<string, number>> {
   const rows = await em.execute<{ key: string; n: string }[]>(
     `SELECT n.category || '.' || n.kind AS key, COUNT(*)::text AS n
        FROM deliveries d JOIN notifications n ON n.id = d.notification_id

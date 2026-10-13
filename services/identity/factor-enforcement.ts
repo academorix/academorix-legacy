@@ -1,7 +1,7 @@
 import { fromPublicId } from "@academorix/db";
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import { DEFAULT_GRACE_DAYS } from "@academorix/identity";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
 import { db } from "./db";
@@ -56,7 +56,7 @@ async function policyOf(tenantID: string): Promise<Policy | null> {
     };
   } catch (e) {
     // shortcut: a settings outage lets the request through un-gated, like the rate limits.
-    log.warn("factor enforcement: settings unavailable", { error: String(e) });
+    warn("factor enforcement: settings unavailable", { error: String(e) });
     return null;
   }
   if (policies.size > 10_000) policies.clear();

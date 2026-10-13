@@ -1,6 +1,6 @@
 import { toPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error } from "encore.dev/log";
 
 import { emailVerified } from "./events";
 import { getOrm } from "./orm";
@@ -33,7 +33,7 @@ export async function reconcilePendingMemberships(): Promise<{ republished: numb
       });
       republished++;
     } catch (err) {
-      log.error("email-verified reconcile publish failed", { tenantId, err: String(err) });
+      error("email-verified reconcile publish failed", { tenantId, err: String(err) });
     }
   }
   return { republished };

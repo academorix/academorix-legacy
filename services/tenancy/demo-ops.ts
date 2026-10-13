@@ -2,7 +2,7 @@ import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error, info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { CacheKeyExists } from "encore.dev/storage/cache";
 
@@ -150,7 +150,7 @@ async function enqueue(mode: DemoRunMode): Promise<DemoRunQueued> {
   };
   await demoSeedRuns.set({ runId }, record);
   await demoSeedRequested.publish({ version: 1, runId, mode, requestedAt: now });
-  log.info("demo-world run queued", { runId, mode });
+  info("demo-world run queued", { runId, mode });
   return { runId, mode, status: "queued", statusPath: statusPath(runId) };
 }
 
@@ -260,17 +260,23 @@ export const _demoSeedWorker = new Subscription(demoSeedRequested, "demo-seed-wo
           result,
         },
       );
-      log.info("demo-world run finished", {
+      info("demo-world run finished", {
         runId: msg.runId,
         tables: result.coverage.tables,
         withRows: result.coverage.withRows,
       });
     } catch (e) {
-      const error = (e instanceof Error ? e.message : String(e)).slice(0, 500);
-      log.error("demo-world run failed", { runId: msg.runId, error });
+      const errorMsg = (e instanceof Error ? e.message : String(e)).slice(0, 500);
+      error("demo-world run failed", { runId: msg.runId, error: errorMsg });
       await demoSeedRuns.set(
         { runId: msg.runId },
-        { ...base, status: "failed", startedAt, finishedAt: new Date().toISOString(), error },
+        {
+          ...base,
+          status: "failed",
+          startedAt,
+          finishedAt: new Date().toISOString(),
+          error: errorMsg,
+        },
       );
     } finally {
       const lock = await demoSeedLock.get(LOCK);

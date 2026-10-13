@@ -1,7 +1,7 @@
 import type { CommunicationChannel, ConsentKind, Relationship } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api, APIError, type Query } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
 import { tenantCaller } from "../lib/authz";
@@ -111,7 +111,7 @@ async function balancesOf(
       for (const b of r.balances)
         out.set(b.athleteId, { amountMinor: b.amountMinor, currency: b.currency });
     } catch (e) {
-      log.warn("households: commerce balances unavailable", { error: String(e) });
+      warn("households: commerce balances unavailable", { error: String(e) });
       return new Map();
     }
   }

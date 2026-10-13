@@ -3,7 +3,7 @@ import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { ACADEMORIX_SCOPE_PRESETS } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { iam, identity } from "~encore/clients";
 
 import { DEMO_ACCOUNTS, DEMO_DSL_USER_IDS } from "../lib/seed/demo-accounts";
@@ -150,7 +150,7 @@ export async function seedDemoTenancy(
     );
     if (existing && (opts.review ? !existing.isDemo : !isDemoTenantRow(existing))) {
       // A real academy holds the demo slug (staging sign-up): never seed into it.
-      log.warn("demo seed: slug taken by a tenant the seed did not create", {
+      warn("demo seed: slug taken by a tenant the seed did not create", {
         slug: seedTenant.slug,
       });
       continue;

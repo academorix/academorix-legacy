@@ -1,4 +1,4 @@
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { identity, people, tenancy } from "~encore/clients";
 
 import type { PayerRefWire } from "./wire";
@@ -41,17 +41,17 @@ export async function loadNames(
   const uIds = [...new Set(userIds.filter((x): x is string => !!x && !labels.has(x)))];
   let athletes = new Map<string, BillingAthlete>();
   let users = new Map<string, { name: string; email: string }>();
-  const warn = (e: unknown) => {
-    log.warn("commerce: billing names unavailable", {
+  const logWarn = (e: unknown) => {
+    warn("commerce: billing names unavailable", {
       error: e instanceof Error ? e.message : "unknown",
     });
     return null;
   };
   const [p, c] = await Promise.all([
     aIds.length || uIds.length
-      ? people.billingNames({ athleteIds: aIds, userIds: uIds }).catch(warn)
+      ? people.billingNames({ athleteIds: aIds, userIds: uIds }).catch(logWarn)
       : null,
-    uIds.length ? identity.contacts({ userIds: uIds }).catch(warn) : null,
+    uIds.length ? identity.contacts({ userIds: uIds }).catch(logWarn) : null,
   ]);
   if (p) {
     athletes = new Map(p.athletes.map((x) => [x.id, x]));
@@ -77,7 +77,7 @@ export async function scopeNames(): Promise<Map<string, string>> {
     const c = await tenancy.context();
     return new Map(c.scopes.map((x) => [x.id, x.name]));
   } catch (e) {
-    log.warn("commerce: scope names unavailable", {
+    warn("commerce: scope names unavailable", {
       error: e instanceof Error ? e.message : "unknown",
     });
     return new Map();

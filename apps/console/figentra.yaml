@@ -1,0 +1,65 @@
+# Figentra file contract:
+# Purpose: the academy console SPA (Vite + React Router + Refine) on Cloudflare Workers static assets; PWA; en/ar.
+# Scope: apps/console member manifest.
+# Owner: platform@academorix
+# Secrets: names only (see `secrets`)
+version: "2.1"
+name: academorix-console
+product: academorix
+brand: academorix
+owner: { team: platform@academorix }
+tier: core
+package: "@academorix/console"
+depends_on: [academorix-backend]
+kind: kind-web-app
+
+capabilities:
+  cap-observability: { sentry_project: academorix-console }
+  cap-pwa: { manifest: public/manifest.webmanifest, icons_dir: public }
+  cap-custom-domains:
+    hosts:
+      production: [console.academorix.com]
+      staging: [staging.console.academorix.com]
+  cap-a11y-strict: {} # `true` crashes `figentra plan` on platform f5e114c (open issue); {} takes the same defaults
+
+runtime: { language: typescript, versions: { node: "24" }, package_manager: pnpm }
+
+checks:
+  standard: [format, lint, typecheck, test, build, size] # size = ci/scripts/console-bundle-budget.mjs
+
+build:
+  strategy: build-wrangler
+  build_framework: vite
+  config: wrangler.jsonc
+  out_dir: dist
+
+deploy:
+  target: deploy-cloudflare-workers
+  cloudflare:
+    config: wrangler.jsonc
+    preview: { alias: "pr-{{pr}}" }
+  health: { http: / }
+  rollback: wrangler-rollback
+
+environments:
+  staging: { automatic: true, branch: main }
+  production: { automatic: false, branch: main, approval: two-person }
+
+secrets:
+  # HEROUI_AUTH_TOKEN / UNIWIND_AUTH_TOKEN: licensed installs during `pnpm install` (workspace-wide, declared once here).
+  store-infisical:
+    path: /ci
+    names: [CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, SENTRY_AUTH_TOKEN, HEROUI_AUTH_TOKEN, UNIWIND_AUTH_TOKEN]
+
+infra:
+  infra-dns:
+    - { host: console.academorix.com, env: production }
+    - { host: staging.console.academorix.com, env: staging }
+  infra-sentry: { platform: javascript-browser }
+  infra-monitors:
+    - { name: console-health, type: http, url: https://console.academorix.com/, envs: [production], period: 1m }
+
+operations:
+  slo: { availability: "99.9%" }
+  backup: { rpo: n/a, rto: 15m } # stateless: redeploy the previous version
+compliance: { pii: low }

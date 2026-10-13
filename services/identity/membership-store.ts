@@ -1,5 +1,5 @@
 import { fromPublicId } from "@academorix/db";
-import log from "encore.dev/log";
+import { error } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { MembershipRow, type Membership } from "./entities";
@@ -65,8 +65,8 @@ export async function activatePendingMemberships(userID: string): Promise<void> 
           tenantId,
           occurredAt: new Date().toISOString(),
         })
-        .catch((err) => log.error("email-verified publish failed", { tenantId, err: String(err) }));
+        .catch((err) => error("email-verified publish failed", { tenantId, err: String(err) }));
   } catch (err) {
-    log.error("activating pending memberships failed", { err: String(err) });
+    error("activating pending memberships failed", { err: String(err) });
   }
 }

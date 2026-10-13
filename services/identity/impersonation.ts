@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { fromPublicId, toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { support } from "~encore/clients";
 
 import type { ActingFor } from "../lib/auth-data";
@@ -49,7 +49,7 @@ export async function impersonationContextCached(id: string): Promise<Impersonat
   try {
     value = await support.impersonationContext({ impersonationId: id });
   } catch (e) {
-    log.warn("support access context unavailable; refusing the session", {
+    warn("support access context unavailable; refusing the session", {
       error: e instanceof Error ? e.message : String(e),
     });
     value = { active: false, memberUserId: null, tenantId: null, actingFor: null };
@@ -67,7 +67,7 @@ export async function isOperatorCached(userID: string): Promise<boolean> {
   try {
     value = (await support.isOperator({ userId: userID })).operator;
   } catch (e) {
-    log.warn("operator roster unavailable; treating the caller as a member", {
+    warn("operator roster unavailable; treating the caller as a member", {
       error: e instanceof Error ? e.message : String(e),
     });
   }

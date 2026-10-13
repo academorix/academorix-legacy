@@ -1,7 +1,7 @@
 import { toPublicId, withTenant } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { documents, notifications, people, safety, tenancy } from "~encore/clients";
 
 import { openDevSeedAllowed } from "../lib/seed/policy";
@@ -90,7 +90,7 @@ async function seedTenant(tenantId: string): Promise<boolean> {
       },
       owner,
     )
-    .catch((e) => log.warn("seed-ops: document skipped", { error: String(e) }));
+    .catch((e) => warn("seed-ops: document skipped", { error: String(e) }));
 
   const template = await documents.saveDocumentTemplate(
     {
@@ -115,7 +115,7 @@ async function seedTenant(tenantId: string): Promise<boolean> {
       },
       owner,
     )
-    .catch((e) => log.warn("seed-ops: signature request skipped", { error: String(e) }));
+    .catch((e) => warn("seed-ops: signature request skipped", { error: String(e) }));
 
   await safety
     .savePickupPerson(
@@ -132,7 +132,7 @@ async function seedTenant(tenantId: string): Promise<boolean> {
       },
       guardian,
     )
-    .catch((e) => log.warn("seed-ops: pickup person skipped", { error: String(e) }));
+    .catch((e) => warn("seed-ops: pickup person skipped", { error: String(e) }));
   return true;
 }
 
@@ -142,7 +142,7 @@ async function seedOpsFor(tenants: readonly string[]): Promise<{ seeded: number 
     try {
       if (await seedTenant(t)) seeded++;
     } catch (e) {
-      log.warn("seed-ops: academy skipped", {
+      warn("seed-ops: academy skipped", {
         error: e instanceof Error ? e.message : String(e),
       });
     }

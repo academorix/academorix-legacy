@@ -21,7 +21,7 @@ import { emailLocale, renderEmail, type EmailLocale, type RenderedEmail } from "
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
-import log from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import { identity, people, tenancy } from "~encore/clients";
 
 import { envConfig } from "../lib/env-config";
@@ -663,7 +663,7 @@ async function notifyProviderPaused(
       data: { channel: "sms", provider },
     } as NotificationIntent);
   } catch (e) {
-    log.warn("provider-paused notice failed", {
+    warn("provider-paused notice failed", {
       error: e instanceof Error ? e.message : "error",
     });
   }
@@ -697,7 +697,7 @@ export async function publishDelivery(
       occurredAt: at.toISOString(),
     });
   } catch (e) {
-    log.warn("delivery-updated publish failed", {
+    warn("delivery-updated publish failed", {
       error: e instanceof Error ? e.message : "error",
     });
   }
@@ -937,7 +937,7 @@ export async function forEachTenant(
     try {
       n += await fn(t);
     } catch (e) {
-      log.error(`${name} failed for a tenant`, {
+      error(`${name} failed for a tenant`, {
         tenant: t,
         error: e instanceof Error ? e.message : "unknown",
       });

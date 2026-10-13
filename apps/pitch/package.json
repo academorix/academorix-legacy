@@ -6,7 +6,14 @@
   "scripts": {
     "sync": "bash scripts/sync-from-brand-kit.sh && node scripts/finalize.mjs",
     "finalize": "node scripts/finalize.mjs",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "build": "node scripts/finalize.mjs",
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
+    "format": "oxfmt -c ../../.oxfmtrc.json .",
+    "lint": "oxlint -c ../../.oxlintrc.json scripts",
+    "typecheck": "node --check scripts/finalize.mjs",
+    "links": "lychee --offline --root-dir public public",
+    "spelling": "cspell --no-progress 'public/**/*.html'"
   },
   "devDependencies": {
     "wrangler": "^4.143.0"

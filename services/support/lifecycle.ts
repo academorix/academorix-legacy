@@ -1,4 +1,4 @@
-import log from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
@@ -33,7 +33,7 @@ export async function endSessionsOf(grantId: string, reason: string): Promise<nu
       await identity.endImpersonation({ impersonationIds: ids });
     } catch (e) {
       // Enforced anyway: the authHandler refuses ended sessions (criterion 2.5).
-      log.warn("support: identity sessions not deleted; refused on next request", {
+      warn("support: identity sessions not deleted; refused on next request", {
         error: e instanceof Error ? e.message : String(e),
       });
     }
@@ -66,7 +66,7 @@ export async function endGrant(
       if (by) await recordAudit(by, target.tenantId, input);
       else await recordSystemAudit(target.tenantId, "Support access expiry", input);
     } catch (e) {
-      log.error("support: grant end not audited", {
+      error("support: grant end not audited", {
         error: e instanceof Error ? e.message : String(e),
       });
     }

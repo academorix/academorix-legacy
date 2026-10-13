@@ -1,7 +1,7 @@
 import type { AcademyBranding } from "@academorix/api";
 import { tryFromPublicId } from "@academorix/db";
 import { APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 
 import { hit, type RateLimitKey, type RateLimitRule } from "../lib/rate-limit";
@@ -117,7 +117,7 @@ export async function resolveHint(
     const p = await owners.academyBySlug(hint.slug);
     return p ? toBranding(p) : null;
   } catch (e) {
-    log.warn("config: branding hint not resolved", {
+    warn("config: branding hint not resolved", {
       kind: hint.kind,
       error: e instanceof Error ? e.name : "unknown",
     });

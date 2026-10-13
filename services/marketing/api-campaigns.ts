@@ -24,7 +24,7 @@ import {
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import log from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
 
 import { can, requirePermission } from "../lib/authz";
@@ -188,7 +188,7 @@ async function kick(tenantId: string) {
   try {
     await dispatchTenant(tenantId);
   } catch (e) {
-    log.warn("marketing dispatch after schedule failed", {
+    warn("marketing dispatch after schedule failed", {
       error: e instanceof Error ? e.message : "error",
     });
   }
@@ -868,7 +868,7 @@ export const runDispatch = api(
       try {
         handed += await dispatchTenant(t);
       } catch (e) {
-        log.error("marketing dispatch failed for a tenant", {
+        error("marketing dispatch failed for a tenant", {
           tenant: t,
           error: e instanceof Error ? e.message : "unknown",
         });

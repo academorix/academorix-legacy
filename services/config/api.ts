@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { isVersion } from "@academorix/api";
 import { api } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { commerce, iam, identity, tenancy } from "~encore/clients";
 
@@ -67,7 +67,7 @@ function respond(
 function failure(e: unknown, what: string): Served {
   if (e instanceof SecretLeakError)
     return { status: 500, headers: {}, body: errorBody("internal", "internal error") };
-  log.error(`config: ${what} failed`, { error: e instanceof Error ? e.name : "unknown" });
+  error(`config: ${what} failed`, { error: e instanceof Error ? e.name : "unknown" });
   return { status: 500, headers: {}, body: errorBody("internal", "internal error") };
 }
 

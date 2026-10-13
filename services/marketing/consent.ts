@@ -9,7 +9,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { notifications } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
@@ -176,7 +176,7 @@ async function mirror(tenantId: string, em: EntityManager, recs: readonly Consen
       { authData: authAs({ tenantID: tenantId, name: "Marketing" }) },
     );
   } catch (e) {
-    log.warn("marketing consent mirror failed", {
+    warn("marketing consent mirror failed", {
       error: e instanceof Error ? e.message : "error",
     });
   }

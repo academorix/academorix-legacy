@@ -8,7 +8,7 @@ import {
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
@@ -308,7 +308,7 @@ export const verifySmsProviderConfig = api(
             } catch (e) {
               const code = e instanceof ProviderError ? e.code : "UNKNOWN";
               const pc = e instanceof ProviderError ? e.providerCode : "error";
-              log.warn("sms verification failed", { provider: cfg.provider, code: pc });
+              warn("sms verification failed", { provider: cfg.provider, code: pc });
               await setSmsStatus(em, cfg.status === "paused" ? "paused" : "unverified", pc);
               return {
                 status: cfg.status === "paused" ? ("paused" as const) : ("unverified" as const),

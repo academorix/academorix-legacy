@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { renderEmail } from "@academorix/emails";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import log from "encore.dev/log";
+import { error, warn, info } from "encore.dev/log";
 import type { IsEmail, MaxLen, MinLen } from "encore.dev/validate";
 import { notifications } from "~encore/clients";
 
@@ -104,11 +104,11 @@ export async function attempt(row: LeadRow): Promise<boolean> {
       })
     ).status;
   } catch (e) {
-    log.warn("website lead: send threw", { error: e instanceof Error ? e.name : "error" });
+    warn("website lead: send threw", { error: e instanceof Error ? e.name : "error" });
   }
   if (status === "sent") {
     await db.execute(`DELETE FROM website_leads WHERE id = ?::uuid`, [row.id]);
-    log.info("website lead emailed", { kind: row.kind, ref: row.ref.slice(0, 8) });
+    info("website lead emailed", { kind: row.kind, ref: row.ref.slice(0, 8) });
     return true;
   }
   const attempts = row.attempts + 1;
@@ -120,12 +120,21 @@ export async function attempt(row: LeadRow): Promise<boolean> {
     [attempts, status, delayMin, row.id],
   );
   const level = attempts >= MAX_ATTEMPTS ? "error" : "warn";
-  log[level]("website lead not emailed yet", {
-    kind: row.kind,
-    ref: row.ref.slice(0, 8),
-    attempts,
-    status,
-  });
+  if (level === "error") {
+    error("website lead not emailed yet", {
+      kind: row.kind,
+      ref: row.ref.slice(0, 8),
+      attempts,
+      status,
+    });
+  } else {
+    warn("website lead not emailed yet", {
+      kind: row.kind,
+      ref: row.ref.slice(0, 8),
+      attempts,
+      status,
+    });
+  }
   return false;
 }
 
@@ -181,7 +190,7 @@ export const retryWebsiteLeads = api(
       `DELETE FROM website_leads WHERE created_at < now() - (? * interval '1 day') RETURNING id`,
       [RETENTION_DAYS],
     );
-    if (purged.length) log.warn("website leads purged unsent", { count: purged.length });
+    if (purged.length) warn("website leads purged unsent", { count: purged.length });
     const [count] = await db.execute<{ n: number }[]>(
       `SELECT count(*)::int AS n FROM website_leads`,
     );

@@ -15,7 +15,7 @@ import {
   type TenantThemeInputWire,
   type UserAppearanceWire,
 } from "@academorix/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import type { AuthData } from "../lib/auth-data";
 import { envConfig } from "../lib/env-config";
@@ -141,7 +141,7 @@ const asPlanStatus = (s: string | null): PlanStatus | null =>
 function noteFailures(sections: Record<string, Settled<unknown>>): void {
   const failed = Object.entries(sections).filter(([, s]) => !s.ok);
   if (failed.length)
-    log.warn("config: member config served partially", {
+    warn("config: member config served partially", {
       sections: failed.map(([k, s]) => `${k}:${s.ok ? "ok" : s.reason}`).join(","),
     });
 }

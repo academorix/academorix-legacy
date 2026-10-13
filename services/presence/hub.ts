@@ -12,7 +12,7 @@ import {
   type RoomId,
   type RoomType,
 } from "@academorix/collaboration";
-import log from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import type { StringSetKeyspace, StructKeyspace } from "encore.dev/storage/cache";
 
 import type { RoomRelay } from "../lib/realtime/relay";
@@ -160,7 +160,7 @@ export class PresenceHub {
     if (ev.t !== "record_changed") this.remember(key, ev.participant, ev.t === "left");
     const frame: PresenceOutFrame = { ...ev, seq };
     if (!isContentFree(frame)) {
-      log.error("presence event with record content dropped", { t: ev.t });
+      error("presence event with record content dropped", { t: ev.t });
       return;
     }
     for (const id of this.byRoom.get(key) ?? []) {
@@ -198,7 +198,7 @@ export class PresenceHub {
           });
         }
       } catch (e) {
-        log.warn("presence sweep failed", { error: String(e) });
+        warn("presence sweep failed", { error: String(e) });
       }
     }
   }
@@ -274,7 +274,7 @@ export class PresenceHub {
       seq = await this.publish(key, { t: "joined", room, participant: me });
       joined.joinedSeq = seq;
     } catch (e) {
-      log.warn("presence join failed (cache)", { error: String(e) });
+      warn("presence join failed (cache)", { error: String(e) });
       this.drop(c, room);
       return c.conn.send({ t: "error", room, code: "unavailable" });
     }
@@ -327,7 +327,7 @@ export class PresenceHub {
           await this.publish(key, { t: "left", room, participant: me });
       }
     } catch (e) {
-      log.warn("presence leave failed (cache); the TTL will expire it", { error: String(e) });
+      warn("presence leave failed (cache); the TTL will expire it", { error: String(e) });
     }
     this.drop(c, room);
   }
@@ -374,7 +374,7 @@ export class PresenceHub {
       await this.d.participants.set({ tenant, room, user: me.userId }, me);
       await this.publish(roomKey(tenant, room), { t: "state", room, participant: me });
     } catch (e) {
-      log.warn("presence state failed (cache)", { error: String(e) });
+      warn("presence state failed (cache)", { error: String(e) });
     }
   }
 }

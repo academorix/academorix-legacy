@@ -1,7 +1,7 @@
 import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { scheduling } from "~encore/clients";
 
@@ -86,7 +86,7 @@ export const googleNotify = api.raw(
         resourceState: header(req.headers["x-goog-resource-state"]),
       });
     } catch (e) {
-      log.warn("google calendar notification failed", {
+      warn("google calendar notification failed", {
         error: e instanceof Error ? e.name : "unknown",
       });
     }
@@ -109,7 +109,7 @@ export const microsoftNotify = api.raw(
     try {
       await acceptMicrosoftNotification(await readBody(req));
     } catch (e) {
-      log.warn("graph notification failed", { error: e instanceof Error ? e.name : "unknown" });
+      warn("graph notification failed", { error: e instanceof Error ? e.name : "unknown" });
     }
     resp.statusCode = 202;
     resp.end();
@@ -307,7 +307,7 @@ export async function renewChannels(): Promise<{ renewed: number; failed: number
           em.execute("DELETE FROM calendar_channels WHERE channel_id = ?", [ch.channel_id]),
         );
       else
-        log.warn("calendar channel renewal failed", {
+        warn("calendar channel renewal failed", {
           connectionId,
           error: e instanceof Error ? e.name : "unknown",
         });

@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { facilities, tenancy } from "~encore/clients";
 
 import {
@@ -43,7 +43,7 @@ export async function onAthleteRegistered(msg: AthleteRegisteredV1): Promise<voi
     em.findOne(PlanRow, { id: msg.membership!.planId as never }),
   );
   if (!plan) {
-    log.warn("athlete-registered names a plan commerce doesn't have; no membership started", {
+    warn("athlete-registered names a plan commerce doesn't have; no membership started", {
       plan: msg.membership.planId,
     });
     return;

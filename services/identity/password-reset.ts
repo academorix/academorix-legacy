@@ -1,7 +1,7 @@
 import { normalizeEmail, PLATFORM_PASSWORD_MINIMUM } from "@academorix/identity";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { guard } from "../lib/errors";
 import { clientIp, hit, type RateLimitRule } from "../lib/rate-limit";
@@ -72,7 +72,7 @@ export const forgotPassword = api(
       } catch (e) {
         // Never surface a difference between addresses; log the code only.
         const x = e as { body?: { code?: string }; message?: string };
-        log.warn("password reset request failed", {
+        warn("password reset request failed", {
           code: String(x?.body?.code ?? x?.message ?? "unknown").slice(0, 80),
           emailDomain: email.split("@")[1] ?? "",
         });

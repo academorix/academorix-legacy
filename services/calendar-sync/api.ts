@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@
 import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../lib/authz";
@@ -271,7 +271,7 @@ export async function handleCalendarCallback(
       await runSync(tenantId, connectionId, sink);
       await openChannel(tenantId, connectionId);
     } catch (e) {
-      log.warn("calendar first sync / channel deferred", {
+      warn("calendar first sync / channel deferred", {
         connectionId,
         error: e instanceof Error ? e.name : "unknown",
       });
@@ -279,7 +279,7 @@ export async function handleCalendarCallback(
     return { status: 302, location: back(), outcome: "connected" };
   } catch (e) {
     await finish("failed");
-    log.warn("calendar connect failed", {
+    warn("calendar connect failed", {
       connectionId,
       error: e instanceof Error ? e.name : "unknown",
     });

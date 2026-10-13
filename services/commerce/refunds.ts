@@ -12,7 +12,7 @@ import {
 import { fromPublicId, newPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { applyTransition, money } from "./billing";
 import {
@@ -455,7 +455,7 @@ export async function applyProviderRefund(
   if (checkRefundAmount(re.amountMinor, left)) {
     // shortcut: Stripe refunded more than our ledger says is refundable — left for a human to
     // reconcile (logged, no posting) rather than guessed; add a reconciliation queue if it occurs.
-    log.warn("stripe refund exceeds refundable", { invoiceId: inv.id, refundRef: re.id });
+    warn("stripe refund exceeds refundable", { invoiceId: inv.id, refundRef: re.id });
     return "ignored";
   }
   const r = em.create(RefundRow, {

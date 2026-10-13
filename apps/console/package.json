@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "type": "module",
   "private": true,
-  "description": "Academorix academy console \u2014 Vite + React Router 7 + Refine SPA (web, PWA, Tauri shell later).",
+  "description": "Academorix academy console — Vite + React Router 7 + Refine SPA (web, PWA, Tauri shell later).",
   "scripts": {
     "dev": "vite --port 3200 --strictPort",
     "build": "vite build",
@@ -22,7 +22,8 @@
     "tauri:dev": "tauri dev",
     "tauri:build": "pnpm build:prod && tauri build",
     "tauri:build:staging": "pnpm build:staging && tauri build",
-    "check:platform": "node scripts/check-platform.mjs"
+    "check:platform": "node scripts/check-platform.mjs",
+    "size": "node ../../ci/scripts/console-bundle-budget.mjs"
   },
   "dependencies": {
     "@academorix/analytics": "workspace:^",

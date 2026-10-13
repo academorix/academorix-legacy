@@ -14,7 +14,7 @@ import {
 import { fromPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
 import { guard } from "../lib/errors";
@@ -78,7 +78,7 @@ async function myChildIds(): Promise<string[]> {
   try {
     return (await people.relationships()).childIds;
   } catch (e) {
-    log.warn("commerce: relationships unavailable", {
+    warn("commerce: relationships unavailable", {
       error: e instanceof Error ? e.message : "unknown",
     });
     return [];

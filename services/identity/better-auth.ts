@@ -4,7 +4,7 @@ import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 import { toPublicId, uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
 import { bearer, jwt, magicLink, twoFactor } from "better-auth/plugins";
-import log from "encore.dev/log";
+import { info } from "encore.dev/log";
 import pg from "pg";
 
 import { envConfig } from "../lib/env-config";
@@ -281,7 +281,7 @@ function create() {
         sendMagicLink: async ({ email, url, token }) => {
           // Delivered by notifications (Resend); never logged — the link is a credential. A
           // magic link for a new address also creates the account, already verified.
-          log.info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
+          info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
           await sendAuthEmail({
             to: email,
             kind: "magic_link",

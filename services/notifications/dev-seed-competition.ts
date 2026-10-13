@@ -1,6 +1,6 @@
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { competition, tenancy } from "~encore/clients";
 
 import { openDevSeedAllowed } from "../lib/seed/policy";
@@ -33,7 +33,7 @@ async function seedTenant(tenantId: string): Promise<boolean> {
     (t) => t.team.sportKey === "football" && t.team.status === "active",
   )?.team;
   if (!team) {
-    log.warn("seed-competition: no active football team", {
+    warn("seed-competition: no active football team", {
       teams: teams.map((t) => `${t.team.sportKey}/${t.team.status}`).join(","),
     });
     return false;
@@ -78,7 +78,7 @@ async function seedTenant(tenantId: string): Promise<boolean> {
         },
         owner,
       )
-      .catch((e) => log.warn("seed-competition: result skipped", { error: String(e) }));
+      .catch((e) => warn("seed-competition: result skipped", { error: String(e) }));
   return true;
 }
 
@@ -88,7 +88,7 @@ async function seedCompetitionFor(tenants: readonly string[]): Promise<{ seeded:
     try {
       if (await seedTenant(t)) seeded++;
     } catch (e) {
-      log.warn("seed-competition: academy skipped", {
+      warn("seed-competition: academy skipped", {
         error: e instanceof Error ? e.message : String(e),
       });
     }

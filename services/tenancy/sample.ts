@@ -1,6 +1,6 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { info } from "encore.dev/log";
 import { attendance, commerce, people, scheduling, tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../lib/authz";
@@ -283,7 +283,7 @@ export const seedSampleTenant = api(
           counts.registers = (counts.registers ?? 0) + 1;
         }
       }
-      log.info("tenancy: sample data loaded", { size: req.size, counts, today });
+      info("tenancy: sample data loaded", { size: req.size, counts, today });
       return { counts };
     }),
 );
@@ -316,7 +316,7 @@ export const removeSampleData = api(
       for (const c of (await purgeSampleRows("tenancy", orm, { ...req, check: true })).conflicts)
         conflicts.push(`tenancy.${c}`);
       if (conflicts.length) {
-        log.info("tenancy: sample removal refused", { conflicts: conflicts.slice(0, 50) });
+        info("tenancy: sample removal refused", { conflicts: conflicts.slice(0, 50) });
         throw APIError.failedPrecondition(
           "Records you added use the sample data (a team under the sample branch, an athlete on a sample team or plan). Move or delete them first, then remove the sample data.",
         ).withDetails({ conflicts: conflicts.length });
@@ -331,7 +331,7 @@ export const removeSampleData = api(
           fromPublicId("tenant", a.tenantID),
         ]),
       );
-      log.info("tenancy: sample data removed", { counts, rowsDeleted });
+      info("tenancy: sample data removed", { counts, rowsDeleted });
       return { counts, rowsDeleted };
     }),
 );

@@ -1,7 +1,7 @@
 import { fromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { info } from "encore.dev/log";
 import {
   activity,
   assistant,
@@ -239,7 +239,7 @@ export async function runReviewWorld(source: DemoPasswordSource): Promise<DemoRu
     reason: "App Store review academy (POST /ops/seed-demo, mode review)",
     dedupeKey: `review-academy:${tenant.tenantId}`,
   });
-  log.info("review academy loaded", {
+  info("review academy loaded", {
     tenant: tenant.tenantId,
     refreshed: existing !== null,
     users: seeded.users.length,

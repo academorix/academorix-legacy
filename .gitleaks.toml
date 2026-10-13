@@ -30,3 +30,10 @@ regexes = [
 description = "Idempotency keys are request ids, not credentials"
 regexTarget = "match"
 regexes = ['''(?i)idempotency-key["']?\s*[:=]\s*["']?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}''']
+
+[[allowlists]]
+# The share-card token `smoke:http` recorded against the local dev app's fake seed. A fingerprint
+# names one commit, so it stopped matching on CI's merge commit; this names the file and the rule.
+description = "recorded smoke:http fixture (fake seed)"
+targetRules = ["generic-api-key"]
+paths = ['(^|/)packages/api/src/http/__recorded__/owner-shares\.json$']

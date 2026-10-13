@@ -9,17 +9,9 @@
  * revoked (then it says so, with the same calls to action).
  *
  * Universal links: when the app is installed, iOS / Android open `/s/<token>` in the app
- * instead of here. That needs, on this origin (not deployed yet — the values are per build):
- *   /.well-known/apple-app-site-association
- *     { "applinks": { "details": [ { "appIDs": ["<TEAM_ID>.<ios.bundleIdentifier>"],
- *       "components": [ { "/": "/s/*" }, { "/": "/ar/s/*" } ] } ] } }
- *     served as application/json, no redirect, no extension.
- *   /.well-known/assetlinks.json
- *     [ { "relation": ["delegate_permission/common.handle_all_urls"],
- *         "target": { "namespace": "android_app", "package_name": "<android.package>",
- *                     "sha256_cert_fingerprints": ["<release signing cert SHA-256>"] } } ]
- * plus `applinks:academorix.com` in the app's associated domains and an `autoVerify` intent
- * filter for `/s` and `/ar/s` (apps/mobile app.json).
+ * instead of here, through `/.well-known/apple-app-site-association` and
+ * `/.well-known/assetlinks.json` (app/.well-known), `applinks:academorix.com` in the app's
+ * associated domains and its `autoVerify` intent filter (apps/mobile app.json).
  */
 import type { Metadata } from "next";
 import Link from "next/link";

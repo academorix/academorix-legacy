@@ -7,7 +7,6 @@ import type {
   AnchorNavSection,
   AppShowcaseSection,
   AudienceGridSection,
-  ComingSoonSection,
   ComparisonCell,
   ComparisonSection,
   CoreSection,
@@ -25,7 +24,7 @@ import type {
   TestimonialsSection,
 } from "@/lib/marketing/content";
 
-import { BetaForm } from "../ai/waitlist-form";
+import { BetaForm } from "../ai/beta-form";
 import { Badge } from "../badge";
 import { CtaLink } from "../cta-link";
 import { DemoForm } from "../demo-form";
@@ -434,29 +433,6 @@ function LinkGrid({ section }: SectionProps<LinkGridSection>) {
   );
 }
 
-function ComingSoon({ section, site }: SectionProps<ComingSoonSection>) {
-  return (
-    <SectionShell section={{ ...section, title: undefined }}>
-      <div className={cn(cardCls, "flex max-w-3xl flex-col gap-4 p-8")}>
-        <Badge className="self-start">{site.settings.labels.common.comingSoon}</Badge>
-        <h2 className="type-h1">{section.title}</h2>
-        <p className="type-body-lg text-muted">{section.body}</p>
-        {section.links?.length ? (
-          <ul className="flex flex-wrap gap-x-6 gap-y-2">
-            {section.links.map((l) => (
-              <li key={l.href}>
-                <Link className={textLinkCls} href={l.href}>
-                  {l.label} <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-    </SectionShell>
-  );
-}
-
 function Table({ section }: SectionProps<TableSection>) {
   return (
     <SectionShell section={section}>
@@ -799,7 +775,6 @@ export const CORE_SECTIONS: SectionRenderers<CoreSection> = {
   cta: CtaBand,
   prose: Prose,
   linkGrid: LinkGrid,
-  comingSoon: ComingSoon,
   table: Table,
   stats: Stats,
   comparison: Comparison,

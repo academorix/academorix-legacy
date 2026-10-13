@@ -78,7 +78,7 @@ export interface HeroSection extends SectionBase {
   body: string;
   ctas?: Cta[];
   bullets?: string[];
-  /** Badge shown above the headline, e.g. "Coming soon". */
+  /** Badge shown above the headline, e.g. "New". */
   badge?: string;
   pictogram?: PictogramName;
   pattern?: PatternKey;
@@ -163,13 +163,6 @@ export interface LinkGridSection extends SectionBase {
     pictogram?: PictogramName;
   }[];
   columns?: 2 | 3 | 4;
-}
-
-export interface ComingSoonSection extends SectionBase {
-  _type: "comingSoon";
-  title: string;
-  body: string;
-  links?: LinkRef[];
 }
 
 export interface TableSection extends SectionBase {
@@ -267,7 +260,6 @@ export type CoreSection =
   | CtaSection
   | ProseSection
   | LinkGridSection
-  | ComingSoonSection
   | TableSection
   | StatsSection
   | ComparisonSection

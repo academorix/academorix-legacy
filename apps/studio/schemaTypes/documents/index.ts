@@ -61,7 +61,6 @@ const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
       "cta",
       "prose",
       "linkGrid",
-      "comingSoon",
       "table",
       "stats",
       "comparison",
@@ -123,8 +122,8 @@ const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
   },
   {
     name: "ai",
-    title: "AI (coming soon)",
-    of: ["aiEngine", "aiWaitlist", "aiTeaser"],
+    title: "AI",
+    of: ["aiEngine", "aiTeaser"],
   },
   { name: "library", title: "Resource library", of: ["libraryList"] },
   {

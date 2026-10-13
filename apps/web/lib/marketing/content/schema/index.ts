@@ -82,7 +82,7 @@ export interface SolutionDoc extends DocBase<"solution"> {
 /** `/resources/[slug]` — hubs that are stubs until content exists. */
 export interface ResourceDoc extends DocBase<"resource"> {
   summary: string;
-  status: "live" | "comingSoon";
+  status: "live";
 }
 
 /** `/legal/[slug]` — terms, privacy, DPA, cookies. */

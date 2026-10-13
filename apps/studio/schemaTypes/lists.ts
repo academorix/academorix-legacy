@@ -72,7 +72,7 @@ export const ROADMAP_STATUSES = [
   { title: "Planned", value: "planned" },
   { title: "In preparation", value: "inPreparation" },
 ];
-export const INTEGRATION_STATUSES = ["live", "planned"];
+export const INTEGRATION_STATUSES = ["live"];
 export const CURRENCIES = ["AED", "SAR", "USD"];
 
 export const SOLUTION_MOCKUPS = [
@@ -139,10 +139,7 @@ export const SOLUTION_KINDS = [
   { title: "Role", value: "role" },
   { title: "Organisation", value: "organisation" },
 ];
-export const RESOURCE_STATUSES = [
-  { title: "Live", value: "live" },
-  { title: "Coming soon", value: "comingSoon" },
-];
+export const RESOURCE_STATUSES = [{ title: "Live", value: "live" }];
 
 /* ------------------------------------------------------------ resource library */
 

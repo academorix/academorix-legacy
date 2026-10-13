@@ -696,6 +696,12 @@ const TRUST: PageDoc = {
           vendor: "Intercom",
         },
         {
+          purpose: "Academorix AI (when an academy turns it on)",
+          data: "The facts a request needs, with contact details removed",
+          region: "EU",
+          vendor: "Amazon Web Services (Amazon Bedrock), Anthropic",
+        },
+        {
           purpose: "Status page",
           data: "Email address, if you subscribe to updates",
           region: "To be confirmed",

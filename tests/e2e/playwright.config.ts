@@ -74,6 +74,8 @@ const landingServer = {
     SANITY_DISABLED: "1",
     NEXT_TELEMETRY_DISABLED: "1",
     NEXT_PUBLIC_CONSOLE_URL: CONSOLE_URL,
+    // A made-up certificate fingerprint (public data in production), so assetlinks.json serves.
+    ANDROID_CERT_SHA256: Array.from({ length: 32 }, (_, i) => (i + 16).toString(16)).join(":"),
   },
 };
 

@@ -13,7 +13,7 @@ export interface OgCardInput {
   eyebrow: string;
   title: string;
   subtitle?: string;
-  /** A pill next to the eyebrow ("Planned", "Coming soon"). */
+  /** A pill next to the eyebrow ("New", "Live"). */
   badge?: string;
   /** The inline-end edge stripe: volt, or a sport's programme colour. */
   tint?: string;

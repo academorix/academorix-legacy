@@ -673,8 +673,10 @@ export const STRINGS: Record<string, string> = {
   "In the console:": "في لوحة التحكم:",
   "better-auth.session_token (cookie; “__Secure-” is added to the name on secure connections): keeps you signed in. HttpOnly, so page scripts cannot read it. Lasts up to 30 days and is renewed while you use the console.":
     "better-auth.session_token (ملف تعريف ارتباط؛ ويُضاف “__Secure-” إلى اسمه عند الاتصالات الآمنة): يُبقيك مسجّلاً الدخول. وهو من نوع HttpOnly، فلا يمكن لبرامج الصفحة النصية قراءته. تمتد صلاحيته حتى 30 يوماً، ويُجدَّد أثناء استخدامك لوحة التحكم.",
-  "short-lived cookies set during two-factor or passkey sign-in, which are removed when the step completes [cookie names — to be confirmed].":
-    "ملفات تعريف ارتباط قصيرة الأجل تُنشأ أثناء تسجيل الدخول بالمصادقة الثنائية أو بمفتاح المرور، وتُحذف عند اكتمال هذه الخطوة [أسماء ملفات تعريف الارتباط — سيُحدَّد لاحقاً].",
+  "better-auth.two_factor and better-auth.better-auth-passkey (cookies; “__Secure-” is added to the name on secure connections): set during two-factor or passkey sign-in and removed when the step completes, or after at most 10 minutes. HttpOnly.":
+    "better-auth.two_factor و better-auth.better-auth-passkey (ملفات تعريف ارتباط؛ تُضاف البادئة “__Secure-” إلى الاسم في الاتصالات الآمنة): تُنشأ أثناء تسجيل الدخول بالمصادقة الثنائية أو بمفتاح المرور، وتُحذف عند اكتمال هذه الخطوة أو بعد 10 دقائق كحد أقصى. من نوع HttpOnly.",
+  "better-auth.trust_device (cookie): set only if you choose to trust this device after a two-factor sign-in, so you are not asked for a code on it again. HttpOnly. Expires after 30 days.":
+    "better-auth.trust_device (ملف تعريف ارتباط): يُنشأ فقط إذا اخترت الوثوق بهذا الجهاز بعد تسجيل الدخول بالمصادقة الثنائية، حتى لا يُطلب منك رمز عليه مرة أخرى. من نوع HttpOnly. تنتهي صلاحيته بعد 30 يوماً.",
   "academorix.console.consent (local storage): remembers your cookie choices.":
     "academorix.console.consent (التخزين المحلي): يتذكّر اختياراتك بشأن ملفات تعريف الارتباط.",
   "academorix.console.theme, academorix.console.locale and academorix.console.digits (local storage): your theme, language and number style.":

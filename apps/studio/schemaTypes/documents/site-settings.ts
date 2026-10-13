@@ -294,13 +294,6 @@ export const siteSettings = defineType({
             strings(["phone", "academy", "role", "size", "sports", "consent"]),
           ),
         ]),
-        group("waitlist", "AI waitlist", [
-          ...strings(["role", "assistants", "successTitle", "successBody"], {
-            successTitle: "{name}",
-            successBody: "{email}, {picked}",
-          }),
-          group("errors", "Errors", strings(["role", "assistants", "consent"])),
-        ]),
         group("beta", "Mobile beta", [
           str("role", { required: true }),
           options("roles", "Roles", "Any ids; the form sends the chosen one."),
@@ -343,7 +336,6 @@ export const siteSettings = defineType({
           "Common",
           strings(
             [
-              "comingSoon",
               "example",
               "demoData",
               "estimate",

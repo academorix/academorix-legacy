@@ -180,7 +180,7 @@ export const pricingAddOns = defineSection("pricingAddOns", "Pricing add-ons", [
       str("name", { required: true }),
       text("body", { required: true }),
       typed("price", "priceTable", {
-        description: "Per unit. Empty = not priced (e.g. coming soon).",
+        description: "Per unit. Empty = not priced.",
       }),
       str("unit", { description: 'e.g. "per branch / month".' }),
       str("badge"),

@@ -297,9 +297,9 @@ export const NAVIGATION: NavigationDoc = {
         eyebrow: "Academorix AI",
         title: "Academorix Intelligence",
         body: "Explainable insights from the records you already keep. Humans decide.",
-        badge: "Coming soon",
+        badge: "New",
         href: "/ai",
-        cta: "See what's coming",
+        cta: "See what it does",
       },
     },
     {
@@ -335,7 +335,7 @@ export const NAVIGATION: NavigationDoc = {
         note: "Illustrative athlete, first name only.",
       },
     },
-    { key: "ai", title: "AI", href: "/ai", badge: "✦ Soon" },
+    { key: "ai", title: "AI", href: "/ai" },
     { key: "pricing", title: "Pricing", href: "/pricing" },
     {
       key: "resources",
@@ -349,11 +349,10 @@ export const NAVIGATION: NavigationDoc = {
         eyebrow: "What's new",
         items: [
           {
-            label: "Coming soon",
-            title: "The Academorix Engine waitlist is open",
-            body: "AI built for the people who coach kids. Join to hear first.",
+            label: "New",
+            title: "Academorix AI is live",
+            body: "Briefs, summaries and suggestions in the console and apps, on every plan.",
             href: "/ai",
-            badge: "✦ Soon",
           },
           {
             label: "From the blog",
@@ -385,7 +384,7 @@ export const NAVIGATION: NavigationDoc = {
       heading: "Product",
       items: [
         ...links(MODULES.slice(0, 5)),
-        { title: "AI", href: "/ai", badge: "✦ Soon" },
+        { title: "AI", href: "/ai" },
         { title: "Pricing", href: "/pricing" },
       ],
     },

@@ -174,17 +174,6 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
         consent: "We need your permission to contact you about the demo.",
       },
     },
-    waitlist: {
-      role: "Your role",
-      assistants: "Which would you use first?",
-      successTitle: "You're on the list, {name}",
-      successBody: "We'll email {email} when previews open. You picked: {picked}.",
-      errors: {
-        role: "Choose your role.",
-        assistants: "Choose at least one assistant.",
-        consent: "We need your permission to email you about the waitlist.",
-      },
-    },
     beta: {
       role: "You are",
       roles: [
@@ -226,7 +215,6 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
   },
   labels: {
     common: {
-      comingSoon: "Coming soon",
       example: "Example",
       demoData: "Demo data",
       estimate: "Estimate",

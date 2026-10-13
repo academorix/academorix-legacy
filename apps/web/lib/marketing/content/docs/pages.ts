@@ -425,7 +425,6 @@ const RESOURCES_HUB: PageDoc = {
           body: r.summary,
           href: `/resources/${r.slug}`,
           icon: RESOURCE_ICONS[r.slug],
-          badge: r.status === "comingSoon" ? "Coming soon" : undefined,
         })),
         {
           title: "System status",

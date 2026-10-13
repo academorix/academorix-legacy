@@ -6,7 +6,8 @@
  * and never rewrites history: an edit only reaches occurrences that start
  * after `now` (attendance already taken stays with the session it was taken in).
  */
-import { RRule, Weekday, type Options } from "rrule";
+import * as rruleNs from "rrule";
+import type { Options } from "rrule";
 
 import type { Id, Iso, IsoDate } from "../ids";
 import type { EventKind } from "../schedule";
@@ -23,6 +24,15 @@ import {
   zonedWallToUtc,
   type LocalDateTime,
 } from "./timezone";
+
+// `rrule` ships a UMD main (CommonJS-compatible) and an ESM module. Bundlers (Vite, Rollup, esbuild)
+// pick the named exports from the ESM build. Node's ESM loader (Encore backend, Node test runner)
+// sees the default export from the CommonJS build. We unwrap both cases.
+const rrule: typeof rruleNs =
+  "RRule" in rruleNs && rruleNs.RRule
+    ? rruleNs
+    : (rruleNs as unknown as { default: typeof rruleNs }).default;
+const { RRule, Weekday } = rrule;
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
@@ -245,7 +255,7 @@ export function shortRecurrenceLabel(rrule: string | null | undefined): string |
 
 // --- expansion ---------------------------------------------------------------------
 
-function ruleFor(series: Pick<SessionSeries, "rrule" | "startLocal">): RRule {
+function ruleFor(series: Pick<SessionSeries, "rrule" | "startLocal">): InstanceType<typeof RRule> {
   return new RRule({
     ...parseRule(series.rrule),
     dtstart: wallToFloating(parseLocal(series.startLocal)),
@@ -266,7 +276,7 @@ export interface ExpandOptions {
 function keysBetween(series: SessionSeries, fromLocal: Date, toLocal: Date): LocalDateTime[] {
   return ruleFor(series)
     .between(fromLocal, toLocal, true)
-    .map((d) => formatLocal(floatingToWall(d)));
+    .map((d: Date) => formatLocal(floatingToWall(d)));
 }
 
 /**
@@ -562,7 +572,7 @@ export function applySeriesEdit(
   let remaining: number | undefined;
   if (o.count) {
     const all = ruleFor(series).all();
-    const idx = all.findIndex((d) => formatLocal(floatingToWall(d)) === effectiveKey);
+    const idx = all.findIndex((d: Date) => formatLocal(floatingToWall(d)) === effectiveKey);
     remaining = Math.max(1, o.count - idx);
   }
   const head = endSeriesBefore(series, effectiveKey);
@@ -591,7 +601,7 @@ export function endSeriesBefore(series: SessionSeries, key: LocalDateTime): Sess
   const o = parseRule(series.rrule);
   if (o.count) {
     const all = ruleFor(series).all();
-    const idx = all.findIndex((d) => formatLocal(floatingToWall(d)) === key);
+    const idx = all.findIndex((d: Date) => formatLocal(floatingToWall(d)) === key);
     if (idx <= 0) return null;
     o.count = idx;
   } else {

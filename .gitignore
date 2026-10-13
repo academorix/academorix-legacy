@@ -69,3 +69,6 @@ secrets.json
 
 # Screenshot directories
 .screens/
+
+# Agent briefs
+.agents/briefs/

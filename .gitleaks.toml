@@ -30,7 +30,3 @@ regexes = [
 description = "Idempotency keys are request ids, not credentials"
 regexTarget = "match"
 regexes = ['''(?i)idempotency-key["']?\s*[:=]\s*["']?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}''']
-
-[[allowlists]]
-description = "HTTP exchanges recorded by smoke:http against the local Encore dev app and its fake seed"
-paths = ['''^packages/api/src/http/__recorded__/''']

@@ -4,10 +4,12 @@ import { useRespondRsvp } from "@academorix/api/react";
 import type { Id, RsvpStatus } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { useToast } from "heroui-native";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
+import { useQueue } from "@/lib/queue-runtime";
+import { useIsOnline } from "@/lib/connectivity";
 
 const DONE: Partial<Record<RsvpStatus, AcademorixMessageKey>> = {
   confirmed: "mobile.labels.rsvp.toast.isGoing",
@@ -25,6 +27,8 @@ export function useRsvpAction() {
   const { toast } = useToast();
   const track = useTrack();
   const { t } = useI18n();
+  const { enqueue, pending } = useQueue();
+  const isOnline = useIsOnline();
 
   const respond = useCallback(
     async (input: {
@@ -38,6 +42,30 @@ export function useRsvpAction() {
       /** training / match / … — analytics only. */
       eventKind?: string;
     }) => {
+      // Offline path: enqueue instead of calling the mutation
+      if (!isOnline) {
+        await enqueue({
+          kind: "rsvp.respond",
+          eventId: input.eventId,
+          athleteId: input.athleteId,
+          status: input.status,
+          note: input.note ?? null,
+        });
+        track("rsvp_answered", {
+          event_id: input.eventId,
+          response: input.status === "confirmed" ? "going" : "not_going",
+          event_kind: input.eventKind ?? "unknown",
+          persona: input.self ? "athlete" : "family",
+        });
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        toast.show({
+          variant: "success",
+          label: t("mobile.sync.rsvpSavedOffline"),
+        });
+        return true;
+      }
+
+      // Online path: unchanged
       try {
         await m.mutateAsync({
           eventId: input.eventId,
@@ -80,8 +108,23 @@ export function useRsvpAction() {
         return false;
       }
     },
-    [m, toast, track, t],
+    [m, toast, track, t, enqueue, isOnline],
   );
 
-  return { respond, isPending: m.isPending, pendingVars: m.variables };
+  /**
+   * True when there's a pending `rsvp.respond` queued for this event and athlete.
+   */
+  const waitingFor = useCallback(
+    (eventId: Id<"event">, athleteId: Id<"athlete">): boolean => {
+      return pending.some(
+        (e) =>
+          e.payload.kind === "rsvp.respond" &&
+          e.payload.eventId === eventId &&
+          e.payload.athleteId === athleteId,
+      );
+    },
+    [pending],
+  );
+
+  return { respond, isPending: m.isPending, pendingVars: m.variables, waitingFor };
 }

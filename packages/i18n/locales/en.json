@@ -3056,6 +3056,7 @@
   "mobile.sync.offline.body": "Changes are saved on this phone and sent when you're back online.",
   "mobile.sync.waiting": "{count, plural, one {# waiting to send} other {# waiting to send}}",
   "mobile.sync.savedOffline": "Saved on this phone",
+  "mobile.sync.rsvpSavedOffline": "Answer saved on this phone. It will be sent when you're back online.",
   "mobile.sync.submitOffline": "Go online to submit the register.",
   "mobile.sync.conflicts.title": "Needs review",
   "mobile.sync.conflicts.empty": "Nothing needs review.",

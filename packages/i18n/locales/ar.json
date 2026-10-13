@@ -3056,6 +3056,7 @@
   "mobile.sync.offline.body": "يتم حفظ التغييرات على هذا الهاتف وإرسالها عند عودتك للاتصال.",
   "mobile.sync.waiting": "{count, plural, one {# في انتظار الإرسال} other {# في انتظار الإرسال}}",
   "mobile.sync.savedOffline": "تم الحفظ على هذا الهاتف",
+  "mobile.sync.rsvpSavedOffline": "تم حفظ الرد على هذا الهاتف. سيُرسل عند عودتك للاتصال.",
   "mobile.sync.submitOffline": "اتصل بالإنترنت لإرسال السجل.",
   "mobile.sync.conflicts.title": "يحتاج إلى مراجعة",
   "mobile.sync.conflicts.empty": "لا شيء يحتاج إلى مراجعة.",

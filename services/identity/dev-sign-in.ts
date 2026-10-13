@@ -2,7 +2,7 @@ import { normalizeEmail } from "@academorix/identity";
 import { toPublicId } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { info } from "encore.dev/log";
 
 import { getAuth } from "./better-auth";
 import { DEMO_ACCOUNTS } from "../lib/seed/demo-accounts";
@@ -50,7 +50,7 @@ export const devSignIn = api(
     const ctx = await getAuth().$context;
     const session = await ctx.internalAdapter.createSession(user.id);
     if (!session) throw APIError.internal("could not create a session");
-    log.info("dev session minted", { emailDomain: email.split("@")[1] ?? "" });
+    info("dev session minted", { emailDomain: email.split("@")[1] ?? "" });
     return { token: session.token, userId: toPublicId("user", user.id) };
   },
 );

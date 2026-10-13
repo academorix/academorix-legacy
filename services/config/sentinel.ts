@@ -1,4 +1,4 @@
-import log from "encore.dev/log";
+import { error } from "encore.dev/log";
 
 /*
  * Secret Sentinel (Requirement 7.2, Property 6): the last check before a config payload is
@@ -85,6 +85,6 @@ export function findSecret(value: unknown, path = "$"): string | null {
 export function assertNoSecret(payload: unknown): void {
   const path = findSecret(payload);
   if (!path) return;
-  log.error("config sentinel tripped: payload refused", { field: path });
+  error("config sentinel tripped: payload refused", { field: path });
   throw new SecretLeakError(path);
 }

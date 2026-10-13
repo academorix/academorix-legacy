@@ -15,6 +15,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { guard } from "../lib/errors";
 import { applyPayment, invoiceWire, money, PAYABLE } from "./billing";
@@ -27,6 +28,7 @@ import {
   PaymentMethodRow,
   ReturnRow,
   type Invoice,
+  type Membership,
   type PaymentMethodE,
 } from "./entities";
 import { allocate, grantsRemaining, walletBalance } from "./ledger";
@@ -97,7 +99,7 @@ export function methodWire(m: PaymentMethodE): SavedPaymentMethodWire {
   };
 }
 
-async function myMethods(em: import("@mikro-orm/postgresql").EntityManager, userId: string) {
+async function myMethods(em: EntityManager, userId: string) {
   return em.find(
     PaymentMethodRow,
     { userId: userId as never, removedAt: null },
@@ -301,11 +303,7 @@ export const removePaymentMethod = api(
 
 // --- invoices, orders, payment -----------------------------------------------------------------
 
-async function myInvoice(
-  em: import("@mikro-orm/postgresql").EntityManager,
-  userId: string,
-  invoiceId: string,
-): Promise<Invoice> {
+async function myInvoice(em: EntityManager, userId: string, invoiceId: string): Promise<Invoice> {
   fromPublicId("invoice", invoiceId);
   const inv = await em.findOne(InvoiceRow, {
     id: invoiceId as never,
@@ -375,7 +373,7 @@ interface QuoteRequest {
 }
 
 async function payableInvoice(
-  em: import("@mikro-orm/postgresql").EntityManager,
+  em: EntityManager,
   userId: string,
   q: { invoiceId?: string; orderId?: string },
 ) {
@@ -843,7 +841,7 @@ export const myMemberships = api(
     }),
 );
 
-export function membershipWire(m: import("./entities").Membership): MembershipContractWire {
+export function membershipWire(m: Membership): MembershipContractWire {
   return {
     id: m.id,
     athleteId: m.athleteId,

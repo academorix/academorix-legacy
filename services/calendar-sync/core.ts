@@ -1,6 +1,6 @@
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { Topic } from "encore.dev/pubsub";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { scheduling } from "~encore/clients";
 
 import { authAs } from "../lib/synthetic-auth";
@@ -308,7 +308,7 @@ export async function closeChannel(
   try {
     await stopWatch(provider, token, ch);
   } catch (e) {
-    log.warn("calendar channel stop failed", {
+    warn("calendar channel stop failed", {
       connectionId,
       error: e instanceof Error ? e.name : "unknown",
     });

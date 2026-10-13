@@ -1,7 +1,7 @@
 import { isSampleSize, type SampleSize, type SampleStatus } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../lib/authz";
@@ -122,25 +122,25 @@ export const loadOnboardingSample = api(
           });
 
           let counts: Record<string, number> = {};
-          let error: string | null = null;
+          let errorMsg: string | null = null;
           try {
             counts = (await tenancy.seedSampleTenant({ size: req.size })).counts;
           } catch (e) {
-            error = e instanceof Error ? e.message.slice(0, 300) : "sample load failed";
-            log.error("onboarding: sample load failed; removing what it created", { error });
+            errorMsg = e instanceof Error ? e.message.slice(0, 300) : "sample load failed";
+            error("onboarding: sample load failed; removing what it created", { error: errorMsg });
             try {
               await tenancy.removeSampleData();
             } catch (cleanup) {
-              log.error("onboarding: sample cleanup failed", {
+              error("onboarding: sample cleanup failed", {
                 error: cleanup instanceof Error ? cleanup.message : String(cleanup),
               });
             }
           }
           const done = await withTenant(orm, a, async (em) => {
             const row = await em.findOneOrFail(SampleLoadRow, { id: load.id });
-            row.status = error ? "failed" : "loaded";
+            row.status = errorMsg ? "failed" : "loaded";
             row.counts = counts;
-            row.error = error;
+            row.error = errorMsg;
             await em.flush();
             return row;
           });

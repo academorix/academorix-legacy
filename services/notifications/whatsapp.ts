@@ -1,7 +1,7 @@
 import { isStopKeyword, stopConfirmation } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 
 import { safeEqual, sha256Hex } from "../lib/token-crypto";
 import { academyOf, knownTenants, publishDelivery } from "./core";
@@ -103,7 +103,7 @@ async function applyInbound(
         creds,
       );
     } catch {
-      log.warn("whatsapp opt-out confirmation not sent");
+      warn("whatsapp opt-out confirmation not sent");
     }
   }
 }
@@ -115,7 +115,7 @@ export async function handleWhatsAppWebhook(
 ): Promise<WebhookResult> {
   const creds = whatsappCredentials();
   if (!creds) {
-    log.error("whatsapp webhook refused: WhatsApp is not configured in this environment");
+    error("whatsapp webhook refused: WhatsApp is not configured in this environment");
     return json(503, { error: "not configured" });
   }
   if (!whatsappCloud.verifyWebhook(req, creds.appSecret))
@@ -160,7 +160,7 @@ export const whatsappWebhook = api.raw(
         rawBody: await readBody(req),
       });
     } catch (e) {
-      log.error("whatsapp webhook failed", { error: e instanceof Error ? e.message : "unknown" });
+      error("whatsapp webhook failed", { error: e instanceof Error ? e.message : "unknown" });
       result = json(500, { error: "temporarily unavailable" });
     }
     resp.statusCode = result.status;

@@ -1,7 +1,7 @@
 import { normalizeEmail } from "@academorix/identity";
 import { newPublicId, toPublicId, uuidv7 } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { appMeta } from "encore.dev";
 
@@ -127,7 +127,7 @@ export const ensureDemoAccount = api(
         passwordSet = true;
       } else if (req.useDemoPasswordSecret) {
         // Names only — never the value.
-        log.warn(
+        warn(
           "DemoAccountPassword is not set (or under 12 characters): demo account left passwordless",
           {
             emailDomain: email.split("@")[1] ?? "",

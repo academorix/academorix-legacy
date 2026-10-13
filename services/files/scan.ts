@@ -3,7 +3,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { CronJob } from "encore.dev/cron";
-import log from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
 
@@ -142,7 +142,7 @@ export function guardDutyProvider(
       // A verdict, or ACCESS_DENIED / FAILED: drop the copy (the next sweep submits it again).
       await store.remove(t, key);
       const verdict = tagVerdict(status);
-      if (!verdict) log.error("files: GuardDuty could not scan an upload", { status });
+      if (!verdict) error("files: GuardDuty could not scan an upload", { status });
       return verdict;
     },
   };
@@ -211,9 +211,7 @@ async function settle(
     if (verdict !== "clean")
       await careFiles
         .remove(f.objectKey)
-        .catch((e) =>
-          log.warn("files: quarantine remove failed", { fileId: f.id, error: String(e) }),
-        );
+        .catch((e) => warn("files: quarantine remove failed", { fileId: f.id, error: String(e) }));
     await recordSystemAudit(tenantId, "Virus scan", {
       action: verdict === "clean" ? "file.scanned" : "file.quarantined",
       scopePath: "",
@@ -254,7 +252,7 @@ export async function applyVerdict(
       row.status = verdict;
       row.scannedAt = new Date();
       if (verdict !== "clean")
-        log.warn("files: upload quarantined", { fileId, purpose: row.purpose, verdict, source });
+        warn("files: upload quarantined", { fileId, purpose: row.purpose, verdict, source });
     }
     return row;
   });
@@ -272,7 +270,7 @@ async function auditViewers(tenantId: string): Promise<string[]> {
     );
     return holders.map((h) => h.userId);
   } catch (e) {
-    log.error("files: quarantine recipients unavailable", {
+    error("files: quarantine recipients unavailable", {
       error: e instanceof Error ? e.message : "unknown",
     });
     return [];
@@ -296,7 +294,7 @@ export async function onFileUploaded(
     verdict = await provider.scan(f.objectKey);
   } catch (e) {
     // Stays queued, never a silent clean: the sweeper retries and alerts when overdue.
-    log.error("files: virus scan could not start", {
+    error("files: virus scan could not start", {
       fileId: f.id,
       error: e instanceof Error ? e.message : "unknown",
     });
@@ -355,7 +353,7 @@ export async function sweepScans(
     if (Date.now() - started > SWEEP_BUDGET_MS) break;
     const tenantId = toPublicId("tenant", r.tenant_id);
     const fileId = toPublicId("file", r.file_id);
-    let error = "";
+    let scanError = "";
     try {
       // Check the file first: a decided file (side effects failed after the verdict) or a removed
       // one is settled without asking the provider, whose copy / object may already be gone.
@@ -372,17 +370,17 @@ export async function sweepScans(
         continue;
       }
     } catch (e) {
-      error = e instanceof Error ? e.message : "unknown";
+      scanError = e instanceof Error ? e.message : "unknown";
     }
     const age = now.getTime() - new Date(r.queued_at).getTime();
     const alert = age >= OVERDUE_MINUTES * 60_000 && !r.alerted_at;
     if (alert) {
       overdue++;
-      log.error("files: virus-scan verdict overdue — the file stays undownloadable", {
+      error("files: virus-scan verdict overdue — the file stays undownloadable", {
         fileId,
         minutes: Math.round(age / 60_000),
         provider: provider.name,
-        error,
+        error: scanError,
         check:
           "ScanAwsAccessKeyId / ScanAwsSecretAccessKey are set, GuardDuty Malware Protection for S3 protects the scan-staging bucket with object tagging on, and the IAM user may s3:PutObject / s3:GetObjectTagging / s3:DeleteObject on it",
       });

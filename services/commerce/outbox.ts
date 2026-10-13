@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { CronJob } from "encore.dev/cron";
 import { api } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { auditRecorded, type AuditRecordedV1 } from "../audit/events";
 import {
@@ -83,7 +83,7 @@ export async function flushSoon(tenantId: string): Promise<void> {
   try {
     await flushOutbox(tenantId);
   } catch (e) {
-    log.warn("outbox flush deferred to the relay cron", { error: String(e) });
+    warn("outbox flush deferred to the relay cron", { error: String(e) });
   }
 }
 

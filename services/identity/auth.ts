@@ -3,7 +3,7 @@ import { resolvePermissions } from "@academorix/iam";
 import { isLtreePath, toPublicId, tryFromPublicId } from "@academorix/db";
 import { APIError, Gateway, type Header } from "encore.dev/api";
 import { authHandler } from "encore.dev/auth";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { iam, tenancy } from "~encore/clients";
 
 import type { ActingFor, AuthData, AuthMethod, SecondFactor } from "../lib/auth-data";
@@ -225,7 +225,7 @@ export async function resolveAuth(p: AuthParams): Promise<AuthData> {
   try {
     id = await identify(p);
   } catch (e) {
-    log.warn("credential check failed", { error: e instanceof Error ? e.message : String(e) });
+    warn("credential check failed", { error: e instanceof Error ? e.message : String(e) });
     id = null;
   }
   if (!id) throw APIError.unauthenticated("invalid or missing credentials");

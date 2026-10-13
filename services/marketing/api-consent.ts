@@ -7,7 +7,7 @@ import {
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { people } from "~encore/clients";
 
@@ -376,7 +376,7 @@ export const unsubscribe = api.raw(
     try {
       result = await unsubscribeByToken(token);
     } catch (e) {
-      log.error("unsubscribe failed", { error: e instanceof Error ? e.message : "unknown" });
+      error("unsubscribe failed", { error: e instanceof Error ? e.message : "unknown" });
       resp.statusCode = 500;
       resp.setHeader("content-type", "text/html; charset=utf-8");
       resp.end(page("Something went wrong", "Please try the link again in a minute.", null));

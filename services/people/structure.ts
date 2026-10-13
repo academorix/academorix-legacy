@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
-import log from "encore.dev/log";
+import { info } from "encore.dev/log";
 
 import {
   ageRuleChanged,
@@ -53,7 +53,7 @@ export async function onTeamChanged(msg: TeamChangedV1): Promise<void> {
   if (msg.version !== 1) return;
   const sync = teamSyncOf(msg.team);
   if (!sync) {
-    log.info("team-changed without a season; people waits for one", { team: msg.team.teamId });
+    info("team-changed without a season; people waits for one", { team: msg.team.teamId });
     return;
   }
   await retryOnConflict(() => applyTeamRef(msg.tenantId, sync, msg.revision));

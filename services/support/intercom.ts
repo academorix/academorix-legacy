@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 
 import { api, type Query } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { consoleRoleOf } from "../lib/audit";
@@ -85,7 +85,7 @@ export const intercomIdentity = api(
       const [summaries, plan] = await Promise.all([
         tenancy.tenantSummaries({ ids: [a.tenantID] }),
         tenancy.planLimits().catch((e: unknown) => {
-          log.warn("support: plan unavailable for intercom", {
+          warn("support: plan unavailable for intercom", {
             error: e instanceof Error ? e.message : String(e),
           });
           return { plan: null, status: null };

@@ -1,5 +1,5 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
-import log from "encore.dev/log";
+import { info } from "encore.dev/log";
 import {
   attendance,
   commerce,
@@ -755,6 +755,6 @@ export async function seedDemoWorld(opts: {
   }
 
   if (out.skipped.length)
-    log.info("dev seed: demo world items skipped", { skipped: out.skipped.slice(0, 20) });
+    info("dev seed: demo world items skipped", { skipped: out.skipped.slice(0, 20) });
   return out;
 }

@@ -1,7 +1,7 @@
 import { ID_PREFIX } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { tenantOwnedTables, type DemoDataOptions } from "./tenant-data";
 
@@ -216,7 +216,7 @@ export async function purgeSampleRows(
             await em.execute("ROLLBACK TO SAVEPOINT sample_purge");
             if (sqlState(e) !== "23503") {
               failed.add(t);
-              log.warn("sample purge: table skipped", {
+              warn("sample purge: table skipped", {
                 service,
                 table: t,
                 sqlState: sqlState(e) ?? null,

@@ -7,7 +7,7 @@ import {
   toStoredTokens,
 } from "@academorix/footbar";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import type { AuthData } from "../lib/auth-data";
 import { tenantCaller } from "../lib/authz";
@@ -377,7 +377,7 @@ export async function handleFootbarCallback(
     return { status: 302, location: back(state), outcome: "connected" };
   } catch (e) {
     await finish("failed");
-    log.warn("footbar connect failed", {
+    warn("footbar connect failed", {
       connectionId,
       error: e instanceof FootbarOAuthError ? e.error : e instanceof Error ? e.name : "unknown",
     });
@@ -399,7 +399,7 @@ async function importRecent(tenantId: string, conn: Connection, events: EventSou
       em.nativeUpdate(ConnectionRow, { id: conn.id as never }, { lastSyncAt: new Date() }),
     );
   } catch (e) {
-    log.warn("footbar initial import skipped", {
+    warn("footbar initial import skipped", {
       connectionId: conn.id,
       error: e instanceof Error ? e.name : "unknown",
     });

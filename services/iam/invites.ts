@@ -4,7 +4,8 @@ import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } fr
 import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity, notifications, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
@@ -113,7 +114,7 @@ function consoleUrl(): string {
     : "https://staging.console.academorix.com";
 }
 
-async function pendingCount(em: import("@mikro-orm/postgresql").EntityManager, tenantUuid: string) {
+async function pendingCount(em: EntityManager, tenantUuid: string) {
   const rows = await em.execute<{ n: number }[]>(
     `SELECT count(*)::int AS n FROM staff_invites WHERE tenant_id = ?::uuid AND status = 'pending' AND expires_at > now()`,
     [tenantUuid],
@@ -122,10 +123,7 @@ async function pendingCount(em: import("@mikro-orm/postgresql").EntityManager, t
 }
 
 /** Room for one more staff login: existing logins + open invites against the plan. */
-async function assertInviteRoom(
-  em: import("@mikro-orm/postgresql").EntityManager,
-  tenantUuid: string,
-) {
+async function assertInviteRoom(em: EntityManager, tenantUuid: string) {
   const { plan, status } = await tenancy.planLimits();
   if (!plan) return;
   const used = (await staffLoginUserIds(em)).size + (await pendingCount(em, tenantUuid));
@@ -251,7 +249,7 @@ export const createStaffInvite = api(
             })
             .catch(() => ({ status: "failed" as const }));
           if (r.status !== "sent")
-            log.warn("staff invite email not sent", { status: r.status, invite: row.id });
+            warn("staff invite email not sent", { status: r.status, invite: row.id });
           await recordAudit(a, a.tenantID, {
             action: "staff_invite.created",
             scopePath: root.path,
@@ -483,7 +481,7 @@ export const acceptStaffInvite = api(
               },
               { authData: withRole },
             )
-            .catch((e) => log.warn("staff record not created", { error: String(e) }));
+            .catch((e) => warn("staff record not created", { error: String(e) }));
           return { tenantId, role: inv.role, active: joined.active };
         },
       );

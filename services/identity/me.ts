@@ -1,7 +1,7 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import { fromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { people, tenancy } from "~encore/clients";
 
 import { caller } from "../lib/authz";
@@ -140,14 +140,14 @@ export const me = api(
             .relationships()
             .then((r) => r.athleteId)
             .catch((e: unknown) => {
-              log.warn("me: people.relationships unavailable", { error: String(e) });
+              warn("me: people.relationships unavailable", { error: String(e) });
               return null;
             }),
           tenancy
             .myStaff()
             .then((r) => r.staffId)
             .catch((e: unknown) => {
-              log.warn("me: tenancy.myStaff unavailable", { error: String(e) });
+              warn("me: tenancy.myStaff unavailable", { error: String(e) });
               return null;
             }),
         ]);

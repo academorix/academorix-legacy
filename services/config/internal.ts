@@ -9,7 +9,7 @@ import {
 } from "@academorix/api";
 import { fromPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { tenancy } from "~encore/clients";
 
@@ -185,7 +185,7 @@ async function announce(
     }
   } catch (e) {
     // The override and its history row are committed; the history is the durable record.
-    log.error("config: override change not announced", {
+    error("config: override change not announced", {
       key: r.key,
       layer: r.layer,
       error: e instanceof Error ? e.name : "unknown",
@@ -242,7 +242,7 @@ export const setReleasePolicy = api(
             updateUrl: req.updateUrl,
           };
           await writeReleasePolicy({ ...policy, actorUuid: fromPublicId("user", a.userID) });
-          log.info("config: release policy changed", { ...policy, by: a.userID });
+          info("config: release policy changed", { ...policy, by: a.userID });
           return policy;
         },
       );
@@ -274,7 +274,7 @@ export const setPlatformStatus = api(
             until: req.until ? new Date(req.until).toISOString() : null,
           };
           await writePlatformStatus({ ...status, actorUuid: fromPublicId("user", a.userID) });
-          log.info("config: platform status changed", { state: status.state, by: a.userID });
+          info("config: platform status changed", { state: status.state, by: a.userID });
           return status;
         },
       );

@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { parseWebhook, type FootbarClient } from "@academorix/footbar";
 import { api } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error, warn, info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { safeEqual } from "../lib/token-crypto";
@@ -41,7 +41,7 @@ export async function acceptFootbarWebhook(
     return { status: 404, outcome: "not_found" };
   const parsed = parseWebhook(body);
   if (!parsed.ok) {
-    log.info("footbar webhook ignored", { reason: parsed.reason.slice(0, 200) });
+    info("footbar webhook ignored", { reason: parsed.reason.slice(0, 200) });
     return { status: 200, outcome: "ignored" };
   }
   const e = parsed.event;
@@ -93,7 +93,7 @@ export const footbarWebhook = api.raw(
       const token = decodeURIComponent(url.pathname.split("/").pop() ?? "");
       r = await acceptFootbarWebhook(token, footbarWebhookToken(), await readBody(req));
     } catch (e) {
-      log.error("footbar webhook intake failed", {
+      error("footbar webhook intake failed", {
         error: e instanceof Error ? e.name : "unknown",
       });
       r = { status: 200, outcome: "ignored" };
@@ -146,7 +146,7 @@ export async function processFootbarWebhook(
       continue;
     }
     if (!(await budget().canSpend(1))) {
-      log.warn("footbar weekly budget exhausted; webhook re-fetch deferred", { connectionId });
+      warn("footbar weekly budget exhausted; webhook re-fetch deferred", { connectionId });
       outcome = "deferred_budget";
       continue;
     }

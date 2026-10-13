@@ -1,6 +1,7 @@
 import { fromPublicId, newPublicId, toPublicId, withGlobal } from "@academorix/db";
+import type { IncomingMessage } from "node:http";
 import { api } from "encore.dev/api";
-import log from "encore.dev/log";
+import { error } from "encore.dev/log";
 
 import { payoutEntries, platformFeeEntries } from "@academorix/domain";
 
@@ -401,7 +402,7 @@ function providerRefund(o: StripeObject, paymentIntentRef: string | null): Provi
   };
 }
 
-async function readBody(req: import("node:http").IncomingMessage): Promise<string> {
+async function readBody(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const c of req) {
@@ -423,7 +424,7 @@ export const stripeWebhook = api.raw(
       const sig = req.headers["stripe-signature"];
       result = await handleStripeWebhook(raw, Array.isArray(sig) ? sig[0] : sig, webhookSecret());
     } catch (e) {
-      log.error("stripe webhook failed", { error: e instanceof Error ? e.message : "unknown" });
+      error("stripe webhook failed", { error: e instanceof Error ? e.message : "unknown" });
       result = { status: 503, error: "temporarily unavailable" };
     }
     resp.statusCode =
@@ -453,7 +454,7 @@ export const stripeConnectWebhook = api.raw(
         connectWebhookSecret(),
       );
     } catch (e) {
-      log.error("stripe connect webhook failed", {
+      error("stripe connect webhook failed", {
         error: e instanceof Error ? e.message : "unknown",
       });
       result = { status: 503, error: "temporarily unavailable" };

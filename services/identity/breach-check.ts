@@ -3,7 +3,7 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 import { uuidv7 } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
@@ -120,7 +120,7 @@ export async function checkBreached(
     const suffixes = await lookupRange(prefix, opts.deadlineMs ?? BREACH_DEADLINE_MS);
     return suffixes.has(suffix) ? "breached" : "clean";
   } catch (e) {
-    log.warn("breach check skipped", {
+    warn("breach check skipped", {
       breach_check: "skipped",
       reason: e instanceof Error ? e.message.slice(0, 60) : "unknown",
     });
@@ -142,7 +142,7 @@ async function queueRecheck(email: string, prefix: string, suffix: string): Prom
         SELECT 1 FROM breach_rechecks
         WHERE email = ${email}::text AND suffix_hash = ${hash}::text AND status = 'pending')`;
   } catch (e) {
-    log.warn("breach re-check not queued", { error: e instanceof Error ? e.message : String(e) });
+    warn("breach re-check not queued", { error: e instanceof Error ? e.message : String(e) });
   }
 }
 

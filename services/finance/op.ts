@@ -4,7 +4,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
 import { auditRecorded, type AuditRecordedV1 } from "../audit/events";
@@ -183,7 +183,7 @@ export async function deliver(a: Caller): Promise<{ published: number; posted: n
           [msg, tenantUuidForPostings, p.key],
         ),
       );
-      log.warn("ledger posting deferred", { key: p.key, error: msg });
+      warn("ledger posting deferred", { key: p.key, error: msg });
     }
   }
   return { published, posted };
@@ -193,7 +193,7 @@ async function deliverSoon(a: Caller) {
   try {
     await deliver(a);
   } catch (e) {
-    log.warn("finance delivery deferred to the cron", {
+    warn("finance delivery deferred to the cron", {
       error: e instanceof Error ? e.message : "unknown",
     });
   }

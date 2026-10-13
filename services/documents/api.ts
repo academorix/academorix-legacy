@@ -17,7 +17,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import log from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { createHash } from "node:crypto";
 import { files, notifications, people, safety } from "~encore/clients";
@@ -95,7 +95,7 @@ async function notify(intents: readonly NotificationIntent[], as?: AuthData) {
       as ? { authData: as } : undefined,
     );
   } catch (e) {
-    log.warn("documents: notification hand-off failed", {
+    warn("documents: notification hand-off failed", {
       error: e instanceof Error ? e.message : String(e),
     });
   }
@@ -598,7 +598,7 @@ export const expiryRemindersDaily = api(
         out.tenants++;
         out.sent += res.sent;
       } catch (e) {
-        log.error("document reminders failed for a tenant", {
+        error("document reminders failed for a tenant", {
           tenant: tenantId,
           error: e instanceof Error ? e.message : "unknown",
         });

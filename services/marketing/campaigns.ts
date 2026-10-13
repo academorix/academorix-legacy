@@ -17,7 +17,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
@@ -559,7 +559,7 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
       ).results;
     } catch (e) {
       // Nothing marked: the next run retries; notifications' dedupe keys absorb a replay.
-      log.warn("marketing hand-off failed", { error: e instanceof Error ? e.message : "error" });
+      warn("marketing hand-off failed", { error: e instanceof Error ? e.message : "error" });
       return 0;
     }
     const byKey = new Map(results.map((r) => [r.dedupeKey, r]));

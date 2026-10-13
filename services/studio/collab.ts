@@ -16,7 +16,7 @@ import type { BoardContent } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
@@ -233,7 +233,7 @@ export const saveStudioBoardDocument = api(
         } catch (e) {
           // Keep the merged state (no edit is lost) but leave the readable projection as it
           // was; the next persist after the editors fix the board re-projects it.
-          log.warn("live board did not project to valid content", {
+          warn("live board did not project to valid content", {
             board: b.id,
             error: String(e),
           });

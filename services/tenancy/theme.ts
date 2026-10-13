@@ -14,7 +14,7 @@ import {
 } from "@academorix/theming";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { config, files } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../lib/authz";
@@ -122,7 +122,7 @@ export const tenantTheme = api(
         t: await tenantById(em, a.tenantID),
         entitled: mayEdit
           ? await brandingEntitled(em).catch((e: unknown) => {
-              log.warn("tenancy: branding entitlement unreadable", {
+              warn("tenancy: branding entitlement unreadable", {
                 error: e instanceof Error ? e.message : String(e),
               });
               return false;

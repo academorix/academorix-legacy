@@ -14,7 +14,7 @@ import {
   type DocErrorCode,
   type PeerWire,
 } from "@academorix/collaboration";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import type { RoomRelay } from "../lib/realtime/relay";
 
@@ -287,7 +287,7 @@ export class BoardHub {
         for (const { conn } of d.conns.values()) conn.send({ t: "degraded", mode: "partial" });
     } catch (e) {
       // Cache down: this instance's connections still get it directly.
-      log.warn("studio-sync relay unavailable", { error: String(e) });
+      warn("studio-sync relay unavailable", { error: String(e) });
       this.deliver(d.key, 0, ev);
     }
   }
@@ -306,7 +306,7 @@ export class BoardHub {
       await this.store.save(d.boardId, toBase64(state));
     } catch (e) {
       d.dirty = true;
-      log.warn("live board persist failed; will retry", { board: d.boardId, error: String(e) });
+      warn("live board persist failed; will retry", { board: d.boardId, error: String(e) });
     }
   }
 }

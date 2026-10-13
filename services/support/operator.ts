@@ -1,6 +1,6 @@
 import { newPublicId, withGlobal } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
-import log from "encore.dev/log";
+import { info } from "encore.dev/log";
 import { identity, tenancy } from "~encore/clients";
 
 import { caller } from "../lib/authz";
@@ -42,7 +42,7 @@ export const operatorTenants = api(
       const a = caller();
       requireOperatorFlag(a);
       const { tenants } = await tenancy.operatorDirectory({ limit: 500 });
-      log.info("support: operator listed academies", {
+      info("support: operator listed academies", {
         operator: a.userID,
         // Customer academies only: demo academies (the App Store review academy) are not counted.
         count: tenants.filter((t) => !t.isDemo).length,

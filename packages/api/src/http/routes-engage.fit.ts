@@ -92,6 +92,15 @@ export const ENGAGE_ROUTE_SERVES = {
   dayPassVenues:
     fits<Serves<Wire<"frontdesk", "dayPassVenues">["venues"], Out<"dayPassVenues">>>(true),
   dayPasses: fits<Serves<Wire<"frontdesk", "dayPasses">["passes"], Out<"dayPasses">>>(true),
+  tillState: fits<Serves<Wire<"frontdesk", "tillState">, Out<"tillState">>>(true),
+  openTill: fits<Serves<Wire<"frontdesk", "openTill">, Out<"openTill">>>(true),
+  recordTillMovement:
+    fits<Serves<Wire<"frontdesk", "recordTillMovement">, Out<"recordTillMovement">>>(true),
+  takeTillPayment: fits<Serves<Wire<"frontdesk", "takeTillPayment">, Out<"takeTillPayment">>>(true),
+  closeTill: fits<Serves<Wire<"frontdesk", "closeTill">, Out<"closeTill">>>(true),
+  reviewTill: fits<Serves<Wire<"frontdesk", "reviewTill">, Out<"reviewTill">>>(true),
+  tillDay: fits<Serves<Wire<"frontdesk", "tillDay">, Out<"tillDay">>>(true),
+  tillReceipt: fits<Serves<Wire<"frontdesk", "tillReceipt">, Out<"tillReceipt">>>(true),
   athletePerformance:
     fits<Serves<Wire<"development", "athletePerformance">, Out<"athletePerformance">>>(true),
 };

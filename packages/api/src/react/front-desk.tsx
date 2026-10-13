@@ -18,6 +18,9 @@ export const frontDeskKeys = {
   venues: (date?: IsoDate) => ["frontDesk", "venues", date ?? "today"] as const,
   passes: (date?: IsoDate) => ["frontDesk", "passes", date ?? "today"] as const,
   approvals: (kind?: ApprovalKind) => ["frontDesk", "approvals", kind ?? "all"] as const,
+  till: ["frontDesk", "till"] as const,
+  tillDay: (date?: IsoDate) => ["frontDesk", "tillDay", date ?? "today"] as const,
+  receipt: (id: string) => ["frontDesk", "receipt", id] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -103,6 +106,30 @@ export const useApprovals = (kind?: ApprovalKind) => {
   });
 };
 
+/** The caller's till (open, or waiting for a variance review). */
+export const useTillState = (enabled = true) => {
+  const api = useApi();
+  return useQuery({ queryKey: frontDeskKeys.till, queryFn: () => api.tillState(), enabled });
+};
+/** End of day / Z-report for `date` (default today). */
+export const useTillDay = (date?: IsoDate, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: frontDeskKeys.tillDay(date),
+    queryFn: () => api.tillDay(date ? { date } : undefined),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+};
+export const useTillReceipt = (movementId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: frontDeskKeys.receipt(movementId ?? ""),
+    queryFn: () => api.tillReceipt({ movementId: movementId! }),
+    enabled: !!movementId,
+  });
+};
+
 // --- writes -----------------------------------------------------------------------------------
 export const useDeskCheckIn = () => useDeskWrite("deskCheckIn", ["safety", "coachToday", "event"]);
 export const useDeskVerifyPickup = () => useDeskWrite("deskVerifyPickup", ["safety"]);
@@ -111,6 +138,13 @@ export const useCheckOutVisitor = () => useDeskWrite("checkOutVisitor");
 export const useAssignVisitorEscort = () => useDeskWrite("assignVisitorEscort");
 export const useSellDayPass = () => useDeskWrite("sellDayPass", ["admin", "commerce", "invoices"]);
 export const useRedeemDayPass = () => useDeskWrite("redeemDayPass");
+export const useOpenTill = () => useDeskWrite("openTill");
+export const useRecordTillMovement = () => useDeskWrite("recordTillMovement");
+/** Settles an order on the caller's open till — commerce's order + invoice reads change too. */
+export const useTakeTillPayment = () =>
+  useDeskWrite("takeTillPayment", ["admin", "commerce", "invoices", "invoice", "finance"]);
+export const useCloseTill = () => useDeskWrite("closeTill");
+export const useReviewTill = () => useDeskWrite("reviewTill");
 /** Decisions land in the owning modules: refresh their reads too. */
 export const useDecideApprovals = () =>
   useDeskWrite("decideApprovals", ["admin", "athlete", "commerce", "family", "team", "myTeams"]);

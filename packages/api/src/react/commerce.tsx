@@ -74,6 +74,8 @@ const MONEY_ROOTS = [
   "admin",
   "notifications",
   "finance",
+  // A desk payment lands on the cashier's till (X.71).
+  "frontDesk",
 ] as const;
 
 /** A commerce write: adds an idempotency key (reuse it when retrying), refreshes money reads. */

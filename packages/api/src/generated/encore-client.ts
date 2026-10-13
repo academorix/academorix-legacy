@@ -2729,7 +2729,6 @@ export namespace commerce {
             this.payerUpdateMembership = this.payerUpdateMembership.bind(this)
             this.paymentQuote = this.paymentQuote.bind(this)
             this.quoteOrder = this.quoteOrder.bind(this)
-            this.recordDeskPayment = this.recordDeskPayment.bind(this)
             this.recordInvoicePayment = this.recordInvoicePayment.bind(this)
             this.remindInvoices = this.remindInvoices.bind(this)
             this.removePaymentMethod = this.removePaymentMethod.bind(this)
@@ -3900,31 +3899,6 @@ export namespace commerce {
         message: string
     }[]
 }
-        }
-
-        /**
-         * `POST /commerce/admin/orders/:id/desk-payment` — reception settles the whole amount due in
-         * person (cash drawer or card terminal): Dr cash_desk / terminal_clearing, Cr receivable.
-         */
-        public async recordDeskPayment(id: string, params: {
-    idempotencyKey: string
-    method: "cash" | "card_terminal"
-    reference: string
-}): Promise<OrderViewOutWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                method:    params.method,
-                reference: params.reference,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/orders/${encodeURIComponent(id)}/desk-payment`, JSON.stringify(body), {headers})
-            return await resp.json() as OrderViewOutWire
         }
 
         /**
@@ -9583,17 +9557,25 @@ export namespace frontdesk {
             this.assignVisitorEscort = this.assignVisitorEscort.bind(this)
             this.checkInVisitor = this.checkInVisitor.bind(this)
             this.checkOutVisitor = this.checkOutVisitor.bind(this)
+            this.closeTill = this.closeTill.bind(this)
             this.dayPassVenues = this.dayPassVenues.bind(this)
             this.dayPasses = this.dayPasses.bind(this)
             this.decideApprovals = this.decideApprovals.bind(this)
             this.deskCheckIn = this.deskCheckIn.bind(this)
             this.deskVerifyPickup = this.deskVerifyPickup.bind(this)
             this.frontDeskToday = this.frontDeskToday.bind(this)
+            this.openTill = this.openTill.bind(this)
             this.raiseApprovalRequest = this.raiseApprovalRequest.bind(this)
             this.receptionBoard = this.receptionBoard.bind(this)
+            this.recordTillMovement = this.recordTillMovement.bind(this)
             this.redeemDayPass = this.redeemDayPass.bind(this)
+            this.reviewTill = this.reviewTill.bind(this)
             this.saveDayPassVenue = this.saveDayPassVenue.bind(this)
             this.sellDayPass = this.sellDayPass.bind(this)
+            this.takeTillPayment = this.takeTillPayment.bind(this)
+            this.tillDay = this.tillDay.bind(this)
+            this.tillReceipt = this.tillReceipt.bind(this)
+            this.tillState = this.tillState.bind(this)
             this.visitorLog = this.visitorLog.bind(this)
             this.walkInLookupEndpoint = this.walkInLookupEndpoint.bind(this)
         }
@@ -9676,6 +9658,31 @@ export namespace frontdesk {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/front-desk/visitors/${encodeURIComponent(visitorId)}/check-out`, undefined, {headers})
             return await resp.json() as front_desk.VisitorViewWire
+        }
+
+        /**
+         * Close the caller's till with the counted drawer. Exact or within the threshold → closed;
+         * over it → waits for a second person's review. Any variance needs a reason.
+         */
+        public async closeTill(params: {
+    idempotencyKey: string
+    countedMinor: number
+    reason?: string | null
+}): Promise<front_desk.TillSessionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                countedMinor: params.countedMinor,
+                reason:       params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/till/close`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.TillSessionWire
         }
 
         /**
@@ -9811,6 +9818,28 @@ export namespace frontdesk {
         }
 
         /**
+         * Open a till with the float counted into the drawer. One live till per cashier.
+         */
+        public async openTill(params: {
+    idempotencyKey: string
+    floatMinor: number
+}): Promise<front_desk.TillSessionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                floatMinor: params.floatMinor,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/till/open`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.TillSessionWire
+        }
+
+        /**
          * Raise a playing-up, discount or leave request. Any console role may ask; the inbox shows it
          * to whoever decides it, and approving applies it in the owning module.
          */
@@ -9860,6 +9889,32 @@ export namespace frontdesk {
         }
 
         /**
+         * Cash put into (change from the safe) or taken out of (to the safe, petty cash) the drawer.
+         */
+        public async recordTillMovement(params: {
+    idempotencyKey: string
+    kind: string
+    amountMinor: number
+    note: string
+}): Promise<front_desk.TillSessionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                amountMinor: params.amountMinor,
+                kind:        params.kind,
+                note:        params.note,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/till/movements`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.TillSessionWire
+        }
+
+        /**
          * Scan a pass in (once, on its day).
          */
         public async redeemDayPass(passId: string, params: {
@@ -9873,6 +9928,28 @@ export namespace frontdesk {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/front-desk/day-passes/${encodeURIComponent(passId)}/redeem`, undefined, {headers})
             return await resp.json() as front_desk.DayPassViewWire
+        }
+
+        /**
+         * Four-eyes: a second person (finance, never the cashier) signs off a variance → closed.
+         */
+        public async reviewTill(sessionId: string, params: {
+    idempotencyKey: string
+    note: string
+}): Promise<front_desk.TillSessionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note: params.note,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/front-desk/till/${encodeURIComponent(sessionId)}/review`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.TillSessionWire
         }
 
         /**
@@ -9939,6 +10016,67 @@ export namespace frontdesk {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/day-passes`, JSON.stringify(body), {headers})
             return await resp.json() as front_desk.DayPassSaleWire
+        }
+
+        /**
+         * Take a desk payment on the caller's open till: commerce settles the order's whole amount due
+         * (cash drawer or card terminal → ledger, invoice + order paid, audited), then the till records
+         * it with the next receipt number (returned). Refused without an open till.
+         */
+        public async takeTillPayment(orderId: string, params: {
+    idempotencyKey: string
+    method: string
+    reference: string
+}): Promise<front_desk.TillMovementWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                method:    params.method,
+                reference: params.reference,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/till/orders/${encodeURIComponent(orderId)}/payment`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.TillMovementWire
+        }
+
+        /**
+         * The day at the desk (end of day / Z-report): every till opened that day with its movements,
+         * plus the day's totals and the tills still waiting for a review (any day).
+         */
+        public async tillDay(params: {
+    date?: string
+}): Promise<front_desk.TillDayWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                date: params.date,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/till/day`, undefined, {query})
+            return await resp.json() as front_desk.TillDayWire
+        }
+
+        /**
+         * One receipt (a desk payment), for print.
+         */
+        public async tillReceipt(movementId: string): Promise<front_desk.TillReceiptWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/till/receipts/${encodeURIComponent(movementId)}`)
+            return await resp.json() as front_desk.TillReceiptWire
+        }
+
+        /**
+         * The caller's till (open or waiting for review) and what they may do.
+         */
+        public async tillState(): Promise<front_desk.TillStateWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/till`)
+            return await resp.json() as front_desk.TillStateWire
         }
 
         /**
@@ -25251,6 +25389,93 @@ export namespace front_desk {
         counts: ArrivalCountsWire
         arrivals: ArrivalRowWire[]
         canCheckIn: boolean
+    }
+
+    export interface TillDayWire {
+        date: string
+        sessions: TillSessionWire[]
+        totals: TillTotalsWire
+        counted: MoneyWire
+        variance: MoneyWire
+        openTills: number
+        awaitingReview: number
+    }
+
+    export interface TillMovementWire {
+        id: string
+        sessionId: string
+        kind: string
+        method: string | null
+        amount: MoneyWire
+        note: string | null
+        orderId: string | null
+        orderNumber: string | null
+        invoiceNumber: string | null
+        payerName: string | null
+        reference: string | null
+        receiptNumber: string | null
+        at: string
+        byName: string
+    }
+
+    export interface TillReceiptWire {
+        receiptNumber: string
+        academyName: string
+        id: string
+        sessionId: string
+        kind: string
+        method: string | null
+        amount: MoneyWire
+        note: string | null
+        orderId: string | null
+        orderNumber: string | null
+        invoiceNumber: string | null
+        payerName: string | null
+        reference: string | null
+        at: string
+        byName: string
+    }
+
+    export interface TillSessionWire {
+        id: string
+        cashierUserId: string
+        cashierName: string
+        status: string
+        currency: string
+        openedAt: string
+        closedAt: string | null
+        totals: TillTotalsWire
+        counted: MoneyWire | null
+        variance: MoneyWire | null
+        varianceReason: string | null
+        reviewedByName: string | null
+        reviewedAt: string | null
+        reviewNote: string | null
+        movements: TillMovementWire[]
+        mine: boolean
+        can: {
+            review: boolean
+        }
+    }
+
+    export interface TillStateWire {
+        session: TillSessionWire | null
+        reviewThreshold: MoneyWire
+        awaitingReview: number
+        can: {
+            run: boolean
+            review: boolean
+        }
+    }
+
+    export interface TillTotalsWire {
+        float: MoneyWire
+        cashIn: MoneyWire
+        cashOut: MoneyWire
+        cashTaken: MoneyWire
+        cardTaken: MoneyWire
+        payments: number
+        expectedCash: MoneyWire
     }
 
     /**

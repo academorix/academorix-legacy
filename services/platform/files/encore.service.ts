@@ -1,0 +1,15 @@
+import { Service } from "encore.dev/service";
+
+import { impersonationGuard } from "../../lib/impersonation";
+import { readOnlyGuard } from "../../lib/read-only";
+import { supportRecorder } from "./support-recorder";
+
+/**
+ * files — uploads and downloads for the care services through a private Encore object-storage
+ * bucket: signed upload URLs after a type / size check, a completion step that verifies the
+ * object, a virus scan (`scan.ts`: local EICAR check, GuardDuty Malware Protection for S3 in the cloud; infected or unscannable files are quarantined) and signed download URLs for the uploader
+ * and the readers the owning service granted. Nothing is ever public.
+ */
+export default new Service("files", {
+  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+});

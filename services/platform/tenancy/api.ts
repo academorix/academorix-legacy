@@ -1,0 +1,183 @@
+import { fromPublicId, withTenant } from "@academorix/db";
+import { api, APIError, type Header } from "encore.dev/api";
+import { identity } from "~encore/clients";
+
+import { recordAudit } from "./audit-publish";
+import { requirePermission, tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { idempotencyStore } from "./cache";
+import { getOrm } from "./orm";
+import { assertBranchRoom, liveBranchCount, planOf } from "./plans";
+import { assertPlanRoom } from "../../lib/plan-limits";
+import { activateNode, buildSnapshot, nodeWire, planLevels, publishScope, saveNode } from "./tree";
+import type {
+  ScopeLevelsResultWire,
+  ScopeNodeWire,
+  TenancySnapshotWire,
+  TenantScopeConfigWire,
+} from "../../lib/contracts/tenancy";
+
+async function snapshotForCaller(): Promise<TenancySnapshotWire> {
+  const a = tenantCaller();
+  const { memberships } = await identity.myMemberships();
+  const orm = await getOrm();
+  return withTenant(orm, a, (em) => buildSnapshot(em, a, memberships));
+}
+
+/** `GET /tenancy/context` — the active tenant's structure for TenantProvider. */
+export const context = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/context" },
+  async (): Promise<TenancySnapshotWire> => guard(snapshotForCaller),
+);
+
+interface SaveScopeNodeRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** Set to rename or move an existing node. */
+  id?: string;
+  type: string;
+  parentId: string | null;
+  name: string;
+}
+
+/**
+ * Create, rename or move a scope node (owners / admins: `structure.edit` on the parent — or on
+ * the node itself for a rename). A new node is created `provisioning`, then activated.
+ */
+export const saveScopeNode = api(
+  { expose: true, auth: true, method: "POST", path: "/tenancy/scopes" },
+  async (req: SaveScopeNodeRequest): Promise<ScopeNodeWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveScopeNode", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const result = await withTenant(orm, a, async (em) => {
+            // Authorise against the tree as it is now.
+            const tenantUuid = fromPublicId("tenant", a.tenantID);
+            const [target] = await em.execute<{ path: string }[]>(
+              "SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND id = ?",
+              [tenantUuid, req.id ? idOf(req.id) : req.parentId ? idOf(req.parentId) : null],
+            );
+            if ((req.id || req.parentId) && !target) throw APIError.notFound("scope not found");
+            requirePermission(a, "structure.edit", target?.path ?? null);
+            if (req.id && req.parentId) {
+              const [dest] = await em.execute<{ path: string }[]>(
+                "SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND id = ?",
+                [tenantUuid, idOf(req.parentId)],
+              );
+              if (!dest) throw APIError.notFound("parent scope not found");
+              requirePermission(a, "structure.edit", dest.path);
+            }
+            // The academy's plan caps its branches (Free: 1) — checked in the same transaction.
+            if (!req.id && req.type === "branch") await assertBranchRoom(em);
+            return saveNode(em, a.tenantID, {
+              id: req.id,
+              type: req.type,
+              parentId: req.parentId,
+              name: req.name,
+            });
+          });
+          let node = result.node;
+          if (result.created) {
+            await publishScope(a.tenantID, node, "created");
+            // No product extension rows exist yet for a bare node, so activation follows at once.
+            // A failure between the two steps is picked up by the reconcile sweeper.
+            node = (await withTenant(orm, a, (em) => activateNode(em, node.id))) ?? node;
+            await publishScope(a.tenantID, node, "activated");
+          }
+          if (result.moved) await publishScope(a.tenantID, node, "moved", result.moved.from);
+          if (result.renamed && !result.created) await publishScope(a.tenantID, node, "renamed");
+          await recordAudit(a, a.tenantID, {
+            action: "scope.saved",
+            scopePath: node.path,
+            target: { type: "scope", id: node.id, label: node.name },
+            changes: [
+              ...(result.created ? [{ field: "name", after: node.name, class: "public" }] : []),
+              ...(result.moved
+                ? [
+                    {
+                      field: "path",
+                      before: result.moved.from,
+                      after: result.moved.to,
+                      class: "public",
+                    },
+                  ]
+                : []),
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return nodeWire(node);
+        },
+      );
+    }),
+);
+
+interface SetScopeLevelsRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  config: TenantScopeConfigWire;
+  dryRun: boolean;
+}
+
+/** Change the levels the tenant uses. `dryRun` returns the preview; a commit applies it in one step. */
+export const setScopeLevels = api(
+  { expose: true, auth: true, method: "POST", path: "/tenancy/scope-levels" },
+  async (req: SetScopeLevelsRequest): Promise<ScopeLevelsResultWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", rootOf(a.grantedPaths));
+      const run = async (): Promise<ScopeLevelsResultWire> => {
+        const orm = await getOrm();
+        const applied = await withTenant(orm, a, async (em) => {
+          const plan = await planLevels(em, a.tenantID, req.config);
+          if (req.dryRun) return { preview: plan.preview, changes: null };
+          const before = await liveBranchCount(em);
+          const changes = await plan.apply();
+          // A level change that adds branches past the plan rolls back with the upgrade prompt.
+          const added = (await liveBranchCount(em)) - before;
+          if (added > 0) {
+            const s = await planOf(em);
+            assertPlanRoom(s?.plan ?? null, "branches", before, added, s?.status);
+          }
+          return { preview: plan.preview, changes };
+        });
+        if (applied.changes) {
+          for (const c of applied.changes.created) await publishScope(a.tenantID, c, "created");
+          for (const m of applied.changes.moves)
+            await publishScope(a.tenantID, m.node, "moved", m.from);
+          for (const r of applied.changes.archived) await publishScope(a.tenantID, r, "archived");
+          await recordAudit(a, a.tenantID, {
+            action: "settings.updated",
+            scopePath: rootOf(a.grantedPaths) ?? "root",
+            target: { type: "settings", id: `${a.tenantID}:scope-levels`, label: "Scope levels" },
+            changes: [{ field: "enabled", after: req.config.enabled, class: "public" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+        }
+        return {
+          preview: applied.preview,
+          applied: !!applied.changes,
+          snapshot: await snapshotForCaller(),
+        };
+      };
+      return req.dryRun
+        ? run()
+        : idempotent(
+            idempotencyStore,
+            { tenant: a.tenantID, op: "setScopeLevels", key: req.idempotencyKey },
+            run,
+          );
+    }),
+);
+
+/** Raw SQL needs the row uuid; a wrong-kind id fails here as invalid_argument. */
+function idOf(publicId: string): string {
+  return fromPublicId("scope", publicId);
+}
+
+/** The shortest granted path (the academy root for an owner). */
+function rootOf(paths: readonly string[]): string | null {
+  return [...paths].sort((x, y) => x.split(".").length - y.split(".").length)[0] ?? null;
+}

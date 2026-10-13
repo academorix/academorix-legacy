@@ -1,0 +1,429 @@
+import { ACADEMORIX_ROLES, fromDomainRole, isTeamScopedConsoleRole } from "@academorix/iam";
+import { newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { ACADEMORIX_SCOPE_PRESETS } from "@academorix/domain";
+import { appMeta } from "encore.dev";
+import { api, APIError } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+import { iam, identity } from "~encore/clients";
+
+import { DEMO_ACCOUNTS, DEMO_DSL_USER_IDS } from "../../lib/seed/demo-accounts";
+import { buildDemoWorld, type DemoWorld } from "../../lib/seed/demo-world";
+import {
+  openDevSeedAllowed,
+  reviewSeedAllowed,
+  seedAllowed,
+  type SeedKind,
+} from "../../lib/seed/policy";
+import { authAs, grant } from "../../lib/synthetic-auth";
+import { ScopeRow, TenantRow } from "./entities";
+import { provisionTenant } from "./internal";
+import { getOrm } from "./orm";
+import { seedDemoWorld, type DemoWorldResult } from "./dev-seed-world";
+import { publishScope } from "./tree";
+
+/*
+ * Seed data, gated by the seed policy (services/lib/seed/policy.ts) against Encore's environment:
+ *
+ * `seedDemoTenancy` — loads the demo world's tenancy part (services/lib/seed/demo-world.ts:
+ * Elite Sports Academy + Ace Tennis Club, their scope trees, the demo accounts, memberships and
+ * grants, then Elite's records) through the services' own code paths. Run by:
+ *   - `POST /dev/seed` — open, for local tooling; local and the Encore development environment
+ *     only (`openDevSeedAllowed`), not_found anywhere else — staging included;
+ *   - the demo-world run (tenancy/demo-run.ts), behind the key-protected `POST /ops/seed-demo`
+ *     in staging (owner decision 2026-10-04).
+ *
+ * `seedTestAcademy` — private (not exposed): one empty, clearly labelled academy for testing in
+ * staging, created only when an operator calls it explicitly (Encore's API explorer). Never
+ * in production.
+ *
+ * Demo passwords are never stored in the repo. The sign-in accounts (DEMO_ACCOUNTS) get an
+ * email + password credential from identity.ensureDemoAccount: locally the password passed in
+ * the request (the seed script reads ACADEMORIX_DEMO_PASSWORD from your shell) or none (sign in
+ * with a magic link / `POST /dev/sign-in`); in staging identity's own `DemoAccountPassword`
+ * secret, so the value never leaves identity. Other demo-world people (generated guardians at
+ * example.com) are passwordless.
+ *
+ * Every tenant the seed creates carries the flag `demoWorld: true` — with its slug, the marker
+ * `POST /ops/reset-demo` uses to find what it may wipe.
+ */
+
+/** The flag that marks a tenant the demo seed created (tenants.flags.demoWorld). */
+export const DEMO_WORLD_FLAG = "demoWorld";
+
+/**
+ * Whether a tenant row is one the demo seed created: it carries the demo flag. Local
+ * databases (a local run) seeded before the flag existed are recognised by slug alone.
+ */
+export function isDemoTenantRow(row: { flags: Record<string, boolean> | null }): boolean {
+  return row.flags?.[DEMO_WORLD_FLAG] === true || openDevSeedAllowed(appMeta().environment);
+}
+
+/** Refuses (as not_found) a seed this environment must never load. */
+function assertSeedAllowed(kind: SeedKind): void {
+  if (!seedAllowed(appMeta().environment, kind)) throw APIError.notFound("not found");
+}
+
+interface SeedRequest {
+  demoPassword?: string;
+}
+
+export interface SeedResult {
+  tenants: { slug: string; tenantId: string; created: boolean; nodes: number }[];
+  users: { email: string; userId: string }[];
+  grants: number;
+  /** Sign-in accounts that got an email + password credential on this run. */
+  passwordAccounts: number;
+  /** The demo world loaded through the services (first run of Elite only). */
+  world: DemoWorldResult | null;
+}
+
+export const seed = api(
+  // Public on purpose: the local seed script calls it. Outside local / development it is a 404
+  // (staging seeds only through the key-protected POST /ops/seed-demo).
+  { expose: true, auth: false, method: "POST", path: "/dev/seed", sensitive: true },
+  async (req: SeedRequest): Promise<SeedResult> => {
+    if (!openDevSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    if (req.demoPassword !== undefined && req.demoPassword.length < 12)
+      throw APIError.invalidArgument("demoPassword must be at least 12 characters");
+    return seedDemoTenancy({ password: req.demoPassword ?? null, useDemoPasswordSecret: false });
+  },
+);
+
+/** Where the sign-in accounts' password comes from (see the header). */
+export interface DemoPasswordSource {
+  password: string | null;
+  useDemoPasswordSecret: boolean;
+}
+
+export interface SeedDemoTenancyOptions {
+  /** The world to load; the demo world by default. */
+  world?: DemoWorld;
+  /**
+   * The App Store review academy (services/lib/seed/review-world.ts, tenancy/review-run.ts):
+   * admitted in production too, its tenant flagged `is_demo`, and it never seeds into an academy
+   * that isn't flagged.
+   */
+  review?: boolean;
+}
+
+/** The demo world's tenancy part: users, tenants, trees, memberships, grants, Elite's records. */
+export async function seedDemoTenancy(
+  source: DemoPasswordSource,
+  opts: SeedDemoTenancyOptions = {},
+): Promise<SeedResult> {
+  if (opts.review) {
+    if (!reviewSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+  } else assertSeedAllowed("demo");
+  const world = opts.world ?? buildDemoWorld();
+  const signInEmails = new Set(
+    (opts.world ? world.demoAccounts : DEMO_ACCOUNTS).map((a) => a.email.toLowerCase()),
+  );
+  const orm = await getOrm();
+  const out: SeedResult = { tenants: [], users: [], grants: 0, passwordAccounts: 0, world: null };
+  const emails = new Map<string, string>();
+
+  // 1. Users (one per demo-world user; demo accounts carry the sign-in emails).
+  const userIds = new Map<string, string>();
+  for (const u of world.users) {
+    const demo = world.demoAccounts.find((d) => d.name === `${u.firstName} ${u.lastName}`);
+    const email = (demo?.email ?? u.email).toLowerCase();
+    const identityFields = {
+      email,
+      name: `${u.firstName} ${u.lastName}`,
+      givenName: u.firstName,
+      familyName: u.lastName,
+    };
+    const r = signInEmails.has(email)
+      ? await identity.ensureDemoAccount({ ...identityFields, ...source })
+      : await identity.createUser({ ...identityFields, password: null });
+    if ("passwordSet" in r && r.passwordSet) out.passwordAccounts++;
+    userIds.set(u.id, r.userId);
+    emails.set(u.id, email);
+    out.users.push({ email, userId: r.userId });
+  }
+  for (const seedTenant of world.tenancy.tenants) {
+    const tree = world.tenancy.trees.get(seedTenant.id) ?? [];
+    const root = tree.find((n) => n.parentId === null);
+    if (!root) continue;
+    const existing = await withGlobal(orm, (em) =>
+      em.findOne(TenantRow, { slug: seedTenant.slug }),
+    );
+    if (existing && (opts.review ? !existing.isDemo : !isDemoTenantRow(existing))) {
+      // A real academy holds the demo slug (staging sign-up): never seed into it.
+      warn("demo seed: slug taken by a tenant the seed did not create", {
+        slug: seedTenant.slug,
+      });
+      continue;
+    }
+    let tenantId: string;
+    let created = false;
+    const scopeIds = new Map<string, string>();
+    if (existing) {
+      tenantId = existing.id;
+      const nodes = await withTenant(orm, { tenantID: tenantId }, (em) => em.find(ScopeRow, {}));
+      for (const n of nodes) {
+        const f = tree.find((x) => x.path === n.path);
+        if (f) scopeIds.set(f.id, n.id);
+      }
+    } else {
+      created = true;
+      const cfg = world.tenancy.scopeConfigs.get(seedTenant.id);
+      const t = await provisionTenant({
+        accountId: null,
+        accountName:
+          world.tenancy.accounts.find((a) => a.id === seedTenant.accountId)?.name ?? "Demo account",
+        slug: seedTenant.slug,
+        name: seedTenant.name,
+        businessType: seedTenant.businessType,
+        brandColor: seedTenant.brandColor,
+        reportingCurrency: seedTenant.reportingCurrency,
+        sports: seedTenant.sports.map((s) => ({ sportKey: s.sportKey, enabled: s.enabled })),
+        flags: { ...world.tenancy.flags.get(seedTenant.id) },
+        isDemo: opts.review === true,
+        scopeConfig: {
+          enabled: [...(cfg?.enabled ?? [])],
+          labels: cfg?.labels ? { ...cfg.labels } : undefined,
+        },
+        rootLabel: root.path,
+      });
+      tenantId = t.tenantId;
+      scopeIds.set(root.id, t.rootScopeId);
+      // The demo world's paths are kept as-is, so seeded grants and the apps' paths agree.
+      const ordered = tree
+        .filter((n) => n.parentId !== null)
+        .sort((a, b) => a.path.split(".").length - b.path.split(".").length);
+      const createdNodes = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+        const now = new Date();
+        const rows = [];
+        for (const n of ordered) {
+          const parentId = n.parentId === null ? undefined : scopeIds.get(n.parentId);
+          if (!parentId) continue;
+          const row = em.create(ScopeRow, {
+            id: newPublicId("scope"),
+            tenantId,
+            type: n.type,
+            name: n.name,
+            path: n.path,
+            parentId,
+            status: n.status === "archived" ? "archived" : "active",
+            createdAt: now,
+            updatedAt: now,
+          });
+          scopeIds.set(n.id, row.id);
+          rows.push(row);
+          await em.flush();
+        }
+        return rows;
+      });
+      for (const n of createdNodes) await publishScope(tenantId, n, "created");
+    }
+    out.tenants.push({ slug: seedTenant.slug, tenantId, created, nodes: scopeIds.size });
+    if (!created) continue;
+
+    // 2. Memberships + grants.
+    // The seed is a bootstrap actor: it holds every role at the root so iam's delegation
+    // guard (you can only give a restricted permission you hold) lets it recreate the demo
+    // grants, restricted roles included (medical, dsl). The production guard is unchanged;
+    // no real caller is ever built this way.
+    const seeder = authAs({
+      tenantID: tenantId,
+      grants: Object.keys(ACADEMORIX_ROLES).map((r) => grant(r, root.path)),
+      name: "Dev seed",
+    });
+    const give = async (userId: string, role: string, path: string) => {
+      const r = fromDomainRole(role);
+      const node = tree.find((x) => x.path === path);
+      const scopeId = node ? scopeIds.get(node.id) : undefined;
+      if (!r || !scopeId) return;
+      await iam.createGrant(
+        {
+          idempotencyKey: `seed-${tenantId}-${userId}-${r}-${scopeId}`.slice(0, 128),
+          subjectUserId: userId,
+          role: r,
+          scopeId,
+        },
+        { authData: seeder },
+      );
+      out.grants++;
+    };
+    if (seedTenant.id === world.tenant.id) {
+      for (const u of world.users) {
+        const userId = userIds.get(u.id);
+        if (!userId) continue;
+        const personas = world.personas.get(u.id) ?? [];
+        const consoleRole = world.consoleRoles.get(u.id) ?? null;
+        const staff = world.staff.find((s) => s.userId === u.id);
+        if (!personas.length && !consoleRole && !staff) continue;
+        await identity.addMembership({
+          userId,
+          tenantId,
+          personas: [...personas],
+          requireVerified: false,
+        });
+        // A coach's console access is their team grants (below) — never a tenant-wide grant,
+        // which would put every team inside their `own-teams` reach.
+        if (consoleRole && !isTeamScopedConsoleRole(consoleRole)) {
+          const at = world.consoleScopes.get(u.id);
+          const path = (at ? tree.find((n) => n.id === at)?.path : undefined) ?? root.path;
+          await give(userId, consoleRole, path);
+        }
+        if (personas.includes("family")) await give(userId, "parent_guardian", root.path);
+        // The demo DSL rota: a separate, restricted `dsl` grant (owner never implies it).
+        if (DEMO_DSL_USER_IDS.includes(u.id)) await give(userId, "dsl", root.path);
+        if (staff)
+          for (const a of world.assignments.filter(
+            (x) => x.staffId === staff.id && x.endedOn === null,
+          )) {
+            const team = world.teams.find((t) => t.id === a.teamId);
+            if (team)
+              await give(userId, a.role === "head_coach" ? "head_coach" : "coach", team.scopePath);
+          }
+      }
+      // 3. The demo world (teams, staff, athletes + guardians, memberships, sessions…)
+      //    through the owners' endpoints, so every read model is built by the real events.
+      out.world = await seedDemoWorld({ world, tenantId, seeder, scopeIds, userIds, emails });
+    } else {
+      for (const m of world.tenancy.memberships.filter((x) => x.tenantId === seedTenant.id)) {
+        const userId = userIds.get(m.userId);
+        if (!userId) continue;
+        await identity.addMembership({
+          userId,
+          tenantId,
+          personas: [...m.personas],
+          requireVerified: false,
+        });
+        for (const g of m.grants) await give(userId, g.role, g.scopePath);
+      }
+    }
+  }
+  return out;
+}
+
+// --- staging: one labelled test academy ----------------------------------------------------------
+
+/** The one test academy staging may hold. The name says what it is wherever it shows up. */
+export const TEST_ACADEMY = {
+  slug: "staging-test-academy",
+  name: "TEST ACADEMY (staging only, not a real academy)",
+  /** The root node's ltree label. */
+  root: "staging_test_academy",
+  branch: { name: "Test branch", label: "test_branch" },
+  team: { name: "Test team U12", label: "test_team_u12" },
+} as const;
+
+interface SeedTestAcademyRequest {
+  /** Who owns the test academy (an operator's own address); created passwordless if new. */
+  ownerEmail: string;
+  ownerName: string;
+}
+
+interface SeedTestAcademyResult {
+  tenantId: string;
+  slug: string;
+  created: boolean;
+  ownerUserId: string;
+}
+
+export const seedTestAcademy = api(
+  // Private: never reachable from outside; an operator runs it on purpose (Encore's API
+  // explorer) in staging. Local / development allow it too so it can be tested.
+  { expose: false, method: "POST", path: "/internal/tenancy/seed-test-academy" },
+  async (req: SeedTestAcademyRequest): Promise<SeedTestAcademyResult> => {
+    assertSeedAllowed("test-academy");
+    const ownerRole = fromDomainRole("owner");
+    if (!ownerRole) throw APIError.internal("no owner role");
+    const ownerName = req.ownerName.trim();
+    if (!ownerName || !req.ownerEmail.includes("@"))
+      throw APIError.invalidArgument("ownerEmail and ownerName are required");
+    const orm = await getOrm();
+    const [given = ownerName, ...rest] = ownerName.split(/\s+/);
+    const owner = await identity.createUser({
+      email: req.ownerEmail,
+      name: ownerName,
+      password: null,
+      givenName: given,
+      familyName: rest.join(" "),
+    });
+
+    const existing = await withGlobal(orm, (em) =>
+      em.findOne(TenantRow, { slug: TEST_ACADEMY.slug }),
+    );
+    if (existing)
+      return {
+        tenantId: existing.id,
+        slug: TEST_ACADEMY.slug,
+        created: false,
+        ownerUserId: owner.userId,
+      };
+
+    const t = await provisionTenant({
+      accountId: null,
+      accountName: TEST_ACADEMY.name,
+      slug: TEST_ACADEMY.slug,
+      name: TEST_ACADEMY.name,
+      businessType: "multi_sport",
+      brandColor: "#6B7280",
+      reportingCurrency: "AED",
+      sports: [{ sportKey: "football", enabled: true }],
+      flags: {},
+      scopeConfig: { enabled: [...ACADEMORIX_SCOPE_PRESETS.branches.enabled] },
+      rootLabel: TEST_ACADEMY.root,
+    });
+    const nodes = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
+      const now = new Date();
+      const branch = em.create(ScopeRow, {
+        id: newPublicId("scope"),
+        tenantId: t.tenantId,
+        type: "branch",
+        name: TEST_ACADEMY.branch.name,
+        path: `${t.rootPath}.${TEST_ACADEMY.branch.label}`,
+        parentId: t.rootScopeId,
+        status: "active",
+        createdAt: now,
+        updatedAt: now,
+      });
+      await em.flush();
+      const team = em.create(ScopeRow, {
+        id: newPublicId("scope"),
+        tenantId: t.tenantId,
+        type: "team",
+        name: TEST_ACADEMY.team.name,
+        path: `${branch.path}.${TEST_ACADEMY.team.label}`,
+        parentId: branch.id,
+        status: "active",
+        createdAt: now,
+        updatedAt: now,
+      });
+      await em.flush();
+      return [branch, team];
+    });
+    for (const n of nodes) await publishScope(t.tenantId, n, "created");
+
+    await identity.addMembership({
+      userId: owner.userId,
+      tenantId: t.tenantId,
+      personas: [],
+      requireVerified: false,
+    });
+    const seeder = authAs({
+      tenantID: t.tenantId,
+      grants: [grant("owner", t.rootPath)],
+      name: "Test academy seed",
+    });
+    await iam.createGrant(
+      {
+        idempotencyKey: `seed-${t.tenantId}-${owner.userId}-owner`,
+        subjectUserId: owner.userId,
+        role: ownerRole,
+        scopeId: t.rootScopeId,
+      },
+      { authData: seeder },
+    );
+    return {
+      tenantId: t.tenantId,
+      slug: TEST_ACADEMY.slug,
+      created: true,
+      ownerUserId: owner.userId,
+    };
+  },
+);

@@ -2,7 +2,7 @@ import type { BootstrapConfig, BootstrapInput, MemberConfig } from "../config";
 import type { HttpRoutes, RouteContext } from "./routes";
 
 /*
- * Remote config (spec 042) over `services/config`. Both endpoints are `api.raw` (exact 304s), so
+ * Remote config (spec 042) over `services/platform/config`. Both endpoints are `api.raw` (exact 304s), so
  * the generated client hands back a `Response`: this file keeps the last ETag + payload per
  * request and re-validates with `If-None-Match`; a 304 (which the generated client raises as an
  * error with `status: 304`) resolves to the payload already held. The ETag is a hash of the

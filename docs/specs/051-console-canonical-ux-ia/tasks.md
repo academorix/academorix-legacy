@@ -9,7 +9,7 @@ i18n infrastructure or CI, and every review. **GLM** (opencode, `amazon-bedrock/
 mechanical, pattern-following edits from a brief under `docs/briefs/051/`. **Human**: decisions,
 secrets, device and visual sign-off.
 
-**Done so far (2026-10-08, uncommitted):** 1.1–1.15. **Running:** `delegate-loop.mjs docs/briefs/051/loop-phase1-2.json` (waves: e2e-platform → notify ×6 → tables ×7, with verify, auto-fix and review after each wave; summary in `.agents/briefs/logs/loop-loop-phase1-2.md`). Delegated: 1.8 and 1.11 (GLM, both passed review). Verified: console typecheck, lint, 17 node tests, format, `vite build`; backend typecheck; `settings:gen:check`; `services/identity/settings.test.ts` (8). **Not run yet:** Playwright e2e, which needs `encore run` + `/dev/seed` with the demo password (human step).
+**Done so far (2026-10-08, uncommitted):** 1.1–1.15. **Running:** `delegate-loop.mjs docs/briefs/051/loop-phase1-2.json` (waves: e2e-platform → notify ×6 → tables ×7, with verify, auto-fix and review after each wave; summary in `.agents/briefs/logs/loop-loop-phase1-2.md`). Delegated: 1.8 and 1.11 (GLM, both passed review). Verified: console typecheck, lint, 17 node tests, format, `vite build`; backend typecheck; `settings:gen:check`; `services/platform/identity/settings.test.ts` (8). **Not run yet:** Playwright e2e, which needs `encore run` + `/dev/seed` with the demo password (human step).
 
 **Gate per task.** `pnpm --filter @academorix/console typecheck` · `lint` · `test`, plus the
 task's own Verify line. **Gate per phase.** `pnpm verify` green, `tests/e2e/console` green against
@@ -27,7 +27,7 @@ fixtures, and the [checklist](checklist.md) passed for every changed screen.
 
 ## Phase 1 — Foundation (design.md D4–D15)
 
-- [x] 1.1 Preference keys: `appearance.density`, `appearance.sidebar`, `locale.dateFormat`, `locale.timeFormat`, `locale.timezone` in `services/identity/settings.ts`; `pnpm settings:gen`; en/ar/ru labels; tests in `services/identity` (defaults, user scope, timezone validation; the keys are user-only, so there's no tenant lock). — Claude
+- [x] 1.1 Preference keys: `appearance.density`, `appearance.sidebar`, `locale.dateFormat`, `locale.timeFormat`, `locale.timezone` in `services/platform/identity/settings.ts`; `pnpm settings:gen`; en/ar/ru labels; tests in `services/platform/identity` (defaults, user scope, timezone validation; the keys are user-only, so there's no tenant lock). — Claude
   - Verify: `pnpm settings:gen:check` · `pnpm --filter @academorix/backend test -- identity`
 - [x] 1.2 `platform/preferences.tsx`: `PreferencesProvider` + `usePreferences()` (read, write, localStorage cache, `data-density` on `<html>`), mounted in `app/providers.tsx`; `formatDate` / `formatTime` honour the preference. — Claude
 - [x] 1.3 `platform/preferences-dialog.tsx`: appearance (reuses `AppearanceDialog` content), density, sidebar, language, digits, date, time, timezone; opened from the account menu and ⌘K. — Claude

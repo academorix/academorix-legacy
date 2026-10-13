@@ -1,7 +1,7 @@
 import type { HttpRoutes } from "./routes";
 
 /*
- * Uploads (services/files) — spread into `HTTP_ROUTES`. The PUT of the bytes to the signed URL is
+ * Uploads (services/platform/files) — spread into `HTTP_ROUTES`. The PUT of the bytes to the signed URL is
  * not an Encore call: `uploadFileVia` (../files.ts) does it with XMLHttpRequest for progress.
  * The wire `StoredFileWire` widens `purpose` / `status` / ids to string; the service only ever
  * writes the closed values, so the cast is honest (the files service owns both lists).

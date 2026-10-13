@@ -28,7 +28,7 @@ import type {
   CompetitionRowWire,
   EnterResultOutcomeWire,
   FixtureDetailWire,
-} from "../competition/wire";
+} from "../academy/competition/wire";
 import type {
   AthletePerformanceWire,
   AwardShareWire,
@@ -40,7 +40,7 @@ import type {
   ScoutingOverviewWire,
   TeamTestBoardWire,
   TestBatteryViewWire,
-} from "../development/wire";
+} from "../coaching/development/wire";
 import type {
   AttendanceAnalyticsWire,
   OwnerSnapshotWire,
@@ -49,7 +49,7 @@ import type {
   ReportRunWire,
   ReportScheduleViewWire,
   SavedReportViewWire,
-} from "../reports/wire";
+} from "../insights/reports/wire";
 
 /*
  * Contract drift check for the growth services (development, competition, reports) — the

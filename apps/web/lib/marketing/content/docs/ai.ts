@@ -1,8 +1,8 @@
 /**
  * `/ai` — Academorix AI. One page: hero, the sticky scroll-driven engine (eight phases, data in →
  * data out) and the "data out" cards. Every output card is one capability the apps ship today
- * (`services/assistant/capabilities.ts`); every phase spec is something the engine
- * (`services/ai`) enforces.
+ * (`services/insights/assistant/capabilities.ts`); every phase spec is something the engine
+ * (`services/platform/ai`) enforces.
  */
 import { START_TRIAL_HREF } from "../../site";
 import type { AiTeaserSection, PageDoc } from "../schema";

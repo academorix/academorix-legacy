@@ -7,18 +7,18 @@ Input: the owner's SOW **"Billing & Subscription Management", version 1.0, 11 Oc
 (proposed implementation baseline). Acceptance criteria AC-01 … AC-15 below are the SOW's §14,
 quoted by number. Example prices in the SOW are illustrative and stay configurable per academy.
 
-The brief is based on the code on `main` as of 2026-10-11 (`services/commerce`,
-`services/scheduling`, `services/attendance`, `services/front-desk`, `packages/domain/src/commerce`,
+The brief is based on the code on `main` as of 2026-10-11 (`services/money/commerce`,
+`services/academy/scheduling`, `services/academy/attendance`, `services/academy/front-desk`, `packages/domain/src/commerce`,
 the mobile family payments screens and the console Finance / Settings › Memberships pages). It
 builds on ADR 0006 (Academorix Pay), spec 056 decisions D6 (payment methods, Academorix Pay) and
-D7 (promotions engine), and keeps every money rule in `AGENTS.md` and `services/commerce/AGENTS.md`:
+D7 (promotions engine), and keeps every money rule in `AGENTS.md` and `services/money/commerce/AGENTS.md`:
 integer minor units with an explicit currency, balances derived from the ledger, never a mutable
 balance column, every write through `writeOp`, every money movement through `post()`.
 
 **Not in scope.** Academorix billing academies for their plan (Stripe Billing in
-`services/tenancy/billing*.ts`, PR #48, ADR 0006 §3). Per the module-boundary rule the three
+`services/platform/tenancy/billing*.ts`, PR #48, ADR 0006 §3). Per the module-boundary rule the three
 billing things stay apart: academy → family billing (this spec; `academorix/revenue`, which is
-`services/commerce` in this repo), Academorix → academy billing (`platform/billing`, tenancy), and
+`services/money/commerce` in this repo), Academorix → academy billing (`platform/billing`, tenancy), and
 the rail + ledger both use (`platform/payments`; today the Stripe and ledger parts of commerce).
 
 ---
@@ -41,12 +41,12 @@ owners of bookings and attendance.
 
 ## 2. Placement decision
 
-**Decision.** No new "pricing service". Two sub-domains inside `services/commerce`:
+**Decision.** No new "pricing service". Two sub-domains inside `services/money/commerce`:
 
 | Sub-domain | Folder | Owns |
 | --- | --- | --- |
-| **pricing** | `services/commerce/pricing/` | the versioned price book: plan, pack and pay-as-you-go (PAYG) offers; price versions with effective dates; credit-cost rules; booking-policy versions (cancellation, no-show, funding order, extras, reservation expiry) |
-| **entitlements** | `services/commerce/entitlements/` | the entitlement ledger (sessions, not money): grants (allowance per cycle, credit lots), reservations, consumption, release, forfeit, expiry, reversal, adjustments; booking fundings (the quoted terms locked on each booking); extra sessions and parent authorizations |
+| **pricing** | `services/money/commerce/pricing/` | the versioned price book: plan, pack and pay-as-you-go (PAYG) offers; price versions with effective dates; credit-cost rules; booking-policy versions (cancellation, no-show, funding order, extras, reservation expiry) |
+| **entitlements** | `services/money/commerce/entitlements/` | the entitlement ledger (sessions, not money): grants (allowance per cycle, credit lots), reservations, consumption, release, forfeit, expiry, reversal, adjustments; booking fundings (the quoted terms locked on each booking); extra sessions and parent authorizations |
 
 Pure rules live in `@academorix/domain` (`packages/domain/src/commerce/price-book.ts`,
 `entitlements.ts`, `booking-policy.ts`), as every other commerce rule does.

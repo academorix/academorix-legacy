@@ -28,7 +28,7 @@ import { useI18n } from "@/lib/i18n";
 
 /*
  * <FileDropzone> — the one upload field of the console (README.md next to this file).
- * Built on the HeroUI Pro DropZone; every byte goes through `useFileUpload` (services/files:
+ * Built on the HeroUI Pro DropZone; every byte goes through `useFileUpload` (services/platform/files:
  * signed PUT to the private bucket, then the virus scan). The form only ever holds FileRefs.
  */
 

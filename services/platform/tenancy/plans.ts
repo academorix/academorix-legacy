@@ -1,0 +1,409 @@
+import {
+  ACADEMY_PLANS,
+  TRIAL_DAYS,
+  TRIAL_PLAN,
+  TRIAL_REMINDER_DAYS,
+  effectivePlanStatus,
+  isAcademyPlanId,
+  isAcademyPlanStatus,
+  isSelfServePlan,
+  parseId,
+  trialDay,
+  trialDaysLeft,
+  trialEndsAt,
+  type AcademyPlanId,
+  type AcademyPlanStatus,
+} from "@academorix/domain";
+import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "@academorix/db";
+import { appMeta } from "encore.dev";
+import { api, APIError, type Header } from "encore.dev/api";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { iam, people } from "~encore/clients";
+
+import { requirePermission, tenantCaller } from "../../lib/authz";
+import { localDevOnly } from "../../lib/dev-only";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { assertPlanRoom } from "../../lib/plan-limits";
+import { authAs } from "../../lib/synthetic-auth";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
+import { trialReminder } from "./events";
+import { subscriptionRow } from "./subscription-row";
+import { billingProvider } from "./billing-provider";
+import { getOrm } from "./orm";
+
+/*
+ * The academy's Academorix plan (`tenant_plans`, RLS ENABLE + FORCE). Tenant from AuthData only.
+ *
+ * Owner decision 2026-10-03: sign-up starts a 15-day trial on Pro (`status = trialing`); the
+ * trial's limits are Pro's. When the trial ends without a chosen plan the academy is
+ * `read_only`: every read works, every write is refused centrally (lib/read-only.ts, fed by
+ * `planState` through the authHandler) until `POST /tenancy/plan/choose` makes it `active`.
+ * Nothing is deleted. The hourly `tenancy-trial-sweep` writes `read_only` back and emits the
+ * day-10 / day-14 reminders (`tenancy.trial-reminder` → notifications, email + in-app).
+ *
+ *   GET  /tenancy/plan                    the plan, status, trial end, days left, limits, usage
+ *   POST /tenancy/plan/choose             choose Starter / Pro / Business (settings.billing.manage);
+ *                                         works while read-only — it is the way out
+ *   POST /internal/tenancy/plan-limits    the caller's plan + status (people / iam limits)
+ *   POST /internal/tenancy/plan-state     whether a tenant is read-only (the authHandler)
+ *   POST /internal/tenancy/plan           set a plan (sales; tests)
+ *   POST /internal/tenancy/trial-sweep    the cron body
+ */
+
+const DAY_MS = 86_400_000;
+
+export interface PlanState {
+  plan: AcademyPlanId;
+  /** The status that applies now (a passed trial is read_only even before the sweep). */
+  status: AcademyPlanStatus;
+  trialEndsAt: Date | null;
+}
+
+/** The plan of the tenant `em` is bound to; null = no plan record (sales-provisioned: no limits). */
+export async function planOf(em: EntityManager, now = new Date()): Promise<PlanState | null> {
+  const row = await em.findOne(TenantPlanRow, {});
+  if (!row || !isAcademyPlanId(row.plan)) return null;
+  const stored = isAcademyPlanStatus(row.status) ? row.status : "active";
+  return {
+    plan: row.plan,
+    status: effectivePlanStatus(stored, row.trialEndsAt ?? null, now),
+    trialEndsAt: row.trialEndsAt ?? null,
+  };
+}
+
+export async function liveBranchCount(em: EntityManager): Promise<number> {
+  return em.count(ScopeRow, { type: "branch", status: { $ne: "archived" } });
+}
+
+/**
+ * Athletes (people) and staff logins (iam) counted against the plan, for the tenant `em` is bound
+ * to — asked as that tenant (server-built AuthData). A count whose owner is down is null.
+ */
+export async function planUsageCounts(
+  em: EntityManager,
+): Promise<{ athletes: number | null; staffLogins: number | null }> {
+  const p = em.getFilterParams<TenantFilterArgs>(TENANT_FILTER) as TenantFilterArgs | undefined;
+  if (!p?.tenantId) return { athletes: null, staffLogins: null };
+  const authData = authAs({ tenantID: p.tenantId, name: "Plan usage" });
+  const [athletes, logins] = await Promise.allSettled([
+    people.athleteUsage({ authData }),
+    iam.staffLoginUsage({ authData }),
+  ]);
+  return {
+    athletes: athletes.status === "fulfilled" ? athletes.value.athletes : null,
+    staffLogins: logins.status === "fulfilled" ? logins.value.staffLogins : null,
+  };
+}
+
+/** Refuse (upgrade prompt) when `adding` more branches would pass the plan. */
+export async function assertBranchRoom(em: EntityManager, adding = 1): Promise<void> {
+  const s = await planOf(em);
+  assertPlanRoom(s?.plan ?? null, "branches", await liveBranchCount(em), adding, s?.status);
+}
+
+/** The trial record a new academy starts with. */
+export function newTrial(now: Date) {
+  return {
+    plan: TRIAL_PLAN,
+    status: "trialing" as const,
+    trialEndsAt: trialEndsAt(now),
+    trialReminderDay: null,
+  };
+}
+
+export interface AcademyPlanWire {
+  plan: string | null;
+  name: string;
+  /** trialing | active | read_only; null with no plan record (sales-provisioned). */
+  status: string | null;
+  /** ISO time the trial ends (also kept after it ended); null when there was no trial. */
+  trialEndsAt: string | null;
+  /** Whole days left in a running trial; null when not trialing. */
+  daysLeft: number | null;
+  limits: {
+    athletes: number | null;
+    athletesHardCap: boolean;
+    branches: number | null;
+    staffLogins: number | null;
+  } | null;
+  usage: { branches: number; athletes: number | null; staffLogins: number | null };
+  /**
+   * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried,
+   * the console warns); null before the academy subscribed.
+   */
+  billingStatus: string | null;
+}
+
+export async function planView(em: EntityManager, now = new Date()): Promise<AcademyPlanWire> {
+  const s = await planOf(em, now);
+  const def = s ? ACADEMY_PLANS[s.plan] : null;
+  const trialing = s?.status === "trialing";
+  return {
+    plan: s?.plan ?? null,
+    name: def?.name ?? "Custom",
+    status: s?.status ?? null,
+    trialEndsAt: s?.trialEndsAt?.toISOString() ?? null,
+    daysLeft: trialing && s.trialEndsAt ? trialDaysLeft(s.trialEndsAt, now) : null,
+    limits: def ? { ...def.limits, athletesHardCap: trialing || def.limits.athletesHardCap } : null,
+    usage: { branches: await liveBranchCount(em), ...(await planUsageCounts(em)) },
+    billingStatus: (await subscriptionRow(em))?.status ?? null,
+  };
+}
+
+/** `GET /tenancy/plan` — the active academy's plan, trial state, limits and branches used. */
+export const academyPlan = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/plan" },
+  async (): Promise<AcademyPlanWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, (em) => planView(em));
+    }),
+);
+
+interface ChoosePlanRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  plan: string;
+}
+
+/**
+ * `POST /tenancy/plan/choose` — the owner (or whoever holds `settings.billing.manage`) picks
+ * Starter, Pro or Business. The academy becomes `active` at once (lifting read-only); Enterprise
+ * is arranged with sales. Exempt from the read-only guard: it is how an expired trial resumes.
+ */
+export const choosePlan = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/plan/choose",
+    // READ_ONLY_EXEMPT (lib/read-only.ts) — Encore needs the literal here.
+    tags: ["read-only-exempt"],
+  },
+  async (req: ChoosePlanRequest): Promise<AcademyPlanWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.billing.manage", null);
+      if (!isAcademyPlanId(req.plan)) throw APIError.invalidArgument("unknown plan");
+      if (!isSelfServePlan(req.plan))
+        throw APIError.failedPrecondition("Enterprise is arranged with our sales team");
+      // Where Stripe billing is live, a plan is paid for: POST /tenancy/billing/subscribe.
+      if (billingProvider()?.name === "stripe")
+        throw APIError.failedPrecondition("Choose and pay for a plan in Settings → Billing");
+      const plan = req.plan;
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "choosePlan", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const { before, view } = await withTenant(orm, a, async (em) => {
+            const now = new Date();
+            const row = await em.findOne(TenantPlanRow, {});
+            const prev = row ? { plan: row.plan, status: row.status } : null;
+            if (row) {
+              row.plan = plan;
+              row.status = "active";
+              row.updatedAt = now;
+            } else
+              em.create(TenantPlanRow, {
+                tenantId: parseId("tenant", a.tenantID),
+                plan,
+                source: "self_serve",
+                status: "active",
+                trialEndsAt: null,
+                trialReminderDay: null,
+                startedAt: now,
+                updatedAt: now,
+              });
+            await em.flush();
+            return { before: prev, view: await planView(em, now) };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "plan.changed",
+            scopePath: rootPath(a.grantedPaths),
+            target: { type: "settings", id: `${a.tenantID}:plan`, label: "Plan" },
+            changes: [
+              { field: "plan", before: before?.plan ?? null, after: plan, class: "public" },
+              { field: "status", before: before?.status ?? null, after: "active", class: "public" },
+            ],
+            reason: before?.status === "active" ? "Plan changed" : "Plan chosen after the trial",
+            idempotencyKey: req.idempotencyKey,
+          });
+          return view;
+        },
+      );
+    }),
+);
+
+/** Internal: the caller's academy plan and its status (people / iam enforce its limits). */
+export const planLimits = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/plan-limits" },
+  async (): Promise<{ plan: string | null; status: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const s = await withTenant(await getOrm(), a, (em) => planOf(em));
+      return { plan: s?.plan ?? null, status: s?.status ?? null };
+    }),
+);
+
+/**
+ * Internal, called by the authHandler for every request that enters a tenant: whether the
+ * academy is read-only now. `tenantId` is the membership-checked tenant of the session, never
+ * client input. A tenant without a plan record (sales-provisioned) is never read-only.
+ */
+export const planState = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/plan-state" },
+  async (req: { tenantId: string }): Promise<{ readOnly: boolean }> =>
+    guard(async () => {
+      const s = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) => planOf(em));
+      return { readOnly: s?.status === "read_only" };
+    }),
+);
+
+/**
+ * Internal: set the caller's academy plan (sales, tests). `status: "trialing"` starts a fresh
+ * 15-day trial; anything else makes the plan active. Nothing is removed on a downgrade — the
+ * limits only stop new additions.
+ */
+export const setAcademyPlan = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/plan" },
+  async (req: {
+    plan: string;
+    source?: string;
+    status?: "trialing" | "active";
+  }): Promise<{ plan: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!isAcademyPlanId(req.plan)) throw APIError.invalidArgument("unknown plan");
+      const plan = req.plan;
+      await withTenant(await getOrm(), a, async (em) => {
+        const now = new Date();
+        const trial = req.status === "trialing" ? newTrial(now) : null;
+        const fields = {
+          plan: trial?.plan ?? plan,
+          status: trial?.status ?? "active",
+          trialEndsAt: trial?.trialEndsAt ?? null,
+          trialReminderDay: null,
+          updatedAt: now,
+        };
+        const row = await em.findOne(TenantPlanRow, {});
+        if (row) em.assign(row, fields);
+        else
+          em.create(TenantPlanRow, {
+            tenantId: parseId("tenant", a.tenantID),
+            source: req.source ?? "sales",
+            startedAt: now,
+            ...fields,
+          });
+        await em.flush();
+      });
+      return { plan: req.status === "trialing" ? TRIAL_PLAN : plan };
+    }),
+);
+
+/**
+ * `POST /dev/expire-trial` — LOCAL ONLY (the `/dev/sign-in` guard, lib/dev-only.ts; `not_found`
+ * anywhere but Encore's local cloud). Ends the caller's trial now — tenant from the session,
+ * never from input — so the read-only path can be exercised end to end (e2e journey 05). The
+ * row keeps its plan; status becomes `read_only`; nothing else changes. Exempt from the
+ * read-only guard so it can be repeated.
+ */
+export const devExpireTrial = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/dev/expire-trial",
+    // READ_ONLY_EXEMPT (lib/read-only.ts) — Encore needs the literal here.
+    tags: ["read-only-exempt"],
+  },
+  async (): Promise<AcademyPlanWire> =>
+    guard(async () => {
+      if (!localDevOnly(appMeta().environment)) throw APIError.notFound("not found");
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const row = await em.findOne(TenantPlanRow, {});
+        if (!row) throw APIError.failedPrecondition("this academy has no plan record");
+        const now = new Date();
+        row.status = "read_only";
+        row.trialEndsAt = new Date(
+          Math.min(row.trialEndsAt?.getTime() ?? now.getTime(), now.getTime()),
+        );
+        row.updatedAt = now;
+        await em.flush();
+        return planView(em, now);
+      });
+    }),
+);
+
+/** The reminder due for a trial at `now`, if any (the latest reminder day reached, not yet sent). */
+export function dueReminder(trialEnd: Date, lastSent: number | null, now: Date): number | null {
+  if (now.getTime() >= trialEnd.getTime()) return null;
+  const day = trialDay(new Date(trialEnd.getTime() - TRIAL_DAYS * DAY_MS), now);
+  const due = TRIAL_REMINDER_DAYS.filter((d) => d <= day && d > (lastSent ?? 0));
+  return due.length ? Math.max(...due) : null;
+}
+
+/**
+ * The hourly sweep: every trialing academy gets its day-10 / day-14 reminder once (a skipped
+ * day-10 is superseded by day 14, never sent late), and a trial past its end is written back
+ * as `read_only`. Reminders go to the academy's `settings.billing.manage` holders. The App
+ * Store review academy (`is_demo`) is left out.
+ */
+export const trialSweep = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/trial-sweep" },
+  async (): Promise<{ reminded: number; expired: number }> =>
+    guard(async () => {
+      const orm = await getOrm();
+      const now = new Date();
+      const tenantIds = await withGlobal(orm, async (em) =>
+        (await em.find(TenantRow, { isDemo: false }, { fields: ["id"] })).map(
+          (t) => t.id as string,
+        ),
+      );
+      let reminded = 0;
+      let expired = 0;
+      for (const tenantId of tenantIds) {
+        const due = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+          const row = await em.findOne(TenantPlanRow, { status: "trialing" });
+          if (!row?.trialEndsAt) return null;
+          if (now.getTime() >= row.trialEndsAt.getTime()) {
+            row.status = "read_only";
+            row.updatedAt = now;
+            await em.flush();
+            expired += 1;
+            return null;
+          }
+          const day = dueReminder(row.trialEndsAt, row.trialReminderDay ?? null, now);
+          if (day === null) return null;
+          row.trialReminderDay = day;
+          row.updatedAt = now;
+          await em.flush();
+          return { day, trialEndsAt: row.trialEndsAt };
+        });
+        if (!due) continue;
+        const { holders } = await iam.permissionHolders(
+          { permission: "settings.billing.manage" },
+          { authData: authAs({ tenantID: tenantId, name: "Trial reminders" }) },
+        );
+        await trialReminder.publish({
+          version: 1,
+          tenantId,
+          day: due.day,
+          daysLeft: trialDaysLeft(due.trialEndsAt, now),
+          trialEndsAt: due.trialEndsAt.toISOString(),
+          recipientUserIds: holders.map((h) => h.userId),
+          occurredAt: now.toISOString(),
+        });
+        reminded += 1;
+      }
+      return { reminded, expired };
+    }),
+);
+
+/** The shortest granted path (the academy root for an owner). */
+function rootPath(paths: readonly string[]): string {
+  return [...paths].sort((x, y) => x.split(".").length - y.split(".").length)[0] ?? "root";
+}

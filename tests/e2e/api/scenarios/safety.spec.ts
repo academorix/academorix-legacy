@@ -10,7 +10,7 @@ import type { PersonaKey } from "../support/personas";
  * Safety scenarios: consents, pickup (people, codes, gate), incidents + return-to-play, emergency
  * broadcasts, safeguarding cases, credentials, settings, session stages. Each test is
  * self-contained (no serial chain) and discovers its own data from the seed through the API.
- * Rules come from services/safety (api files + AGENTS.md) and packages/iam roles:
+ * Rules come from services/care/safety (api files + AGENTS.md) and packages/iam roles:
  *   console.access   owner admin branchManager frontDesk finance coach medical
  *   safety.manage    owner admin branchManager
  *   DSL rota         owner (reem) and branchManager (huda) only: "*" never reaches the restricted

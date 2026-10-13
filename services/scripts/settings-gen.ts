@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { buildRegistry } from "@academorix/settings";
 import { emitSettingsModule, i18nKeysOf } from "@academorix/settings/codegen";
 
-import { DEFINITION_FILES } from "../settings/definitions";
+import { DEFINITION_FILES } from "../platform/settings/definitions";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");

@@ -26,7 +26,7 @@ export * from "./preferences-model";
 
 /*
  * A person's console preferences (spec 051, design.md D4, D13, D14). Stored as settings
- * user-scope keys (services/identity/settings.ts) so they follow the person across devices,
+ * user-scope keys (services/platform/identity/settings.ts) so they follow the person across devices,
  * and cached in localStorage so the first paint never waits on the network.
  *
  * `PreferencesProvider` (app-wide) holds the values and applies the side effects: density on

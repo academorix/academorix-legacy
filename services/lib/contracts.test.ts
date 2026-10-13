@@ -37,7 +37,11 @@ import type {
 import type { LookupResult } from "@academorix/identity";
 import { describe, expect, it } from "vitest";
 
-import type { AuditChainStatusWire, AuditLogPageWire, RecordHistoryWire } from "../audit/wire";
+import type {
+  AuditChainStatusWire,
+  AuditLogPageWire,
+  RecordHistoryWire,
+} from "../platform/audit/wire";
 import type {
   ApprovalInboxWire,
   DayPassSaleWire,
@@ -48,7 +52,7 @@ import type {
   VisitorLogWire,
   VisitorViewWire,
   WalkInMatchWire,
-} from "../front-desk/wire";
+} from "../academy/front-desk/wire";
 import type {
   MyRoleCardWire,
   MyRoleViewWire,
@@ -62,7 +66,7 @@ import type {
   StudioPlanViewWire,
   StudioSquadWire,
   StudioTeamWire,
-} from "../studio/wire";
+} from "../coaching/studio/wire";
 import type {
   AccountWire,
   BusinessEntityWire,
@@ -175,7 +179,7 @@ import type {
   WaitlistRunResult,
 } from "@academorix/api";
 
-import type * as P from "../people/wire";
+import type * as P from "../academy/people/wire";
 
 describe("people wire types cover the client contract", () => {
   it("compiles", () => {
@@ -237,10 +241,10 @@ import type {
   VerifyPickupResult,
 } from "@academorix/api";
 
-import type * as CareDocs from "../documents/api";
-import type * as CareMed from "../medical/wire";
-import type * as CareMsg from "../messaging/api";
-import type * as CareSafety from "../safety/wire";
+import type * as CareDocs from "../care/documents/api";
+import type * as CareMed from "../care/medical/wire";
+import type * as CareMsg from "../comms/messaging/api";
+import type * as CareSafety from "../care/safety/wire";
 
 describe("care wire types cover the client contract", () => {
   it("compiles", () => {

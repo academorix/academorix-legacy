@@ -1,0 +1,103 @@
+# marketing (`services/comms/marketing`)
+
+Marketing (spec 048, Phase 1 + SMS by owner decision 2026-10-04): campaigns and single sends,
+saved audiences, templates with allow-listed personalisation, the append-only consent ledger
+and unsubscribe, results and reports, and the academy's marketing settings. Promotional
+messages only — operational notifications and announcements stay in `services/platform/notifications`
+and the console's Communication group.
+
+Delivery is notifications' pipeline: each recipient × channel becomes one intent in category
+`marketing` with `dedupeKey = mkt:<sendId>` (`deliverMarketing`). Notifications applies the
+recipient's quiet hours, routes SMS through the academy's provider (Unifonic or Twilio, the SMS
+port in `notifications/providers/`) and refuses a marketing intent without an opt-in in its own
+read model (`syncMarketingConsent`) — the second consent layer.
+
+## Rules
+
+- Recipients are guardians and athletes aged 18+ (people's `marketingRecipients`); a minor —
+  including a minor's own login — is never returned, whatever the filters (3.2).
+- A pair is sent only with an effective opt-in for that person, channel and academy, and no CRM
+  opt-out (`marketingBlocker`, 6.1, 6.9). The ledger is append-only (trigger), latest record
+  wins, an opt-out wins a tie, `import_declared` never counts as an opt-in.
+- Quiet hours (default 21:00–08:00 academy time, never shorter than 21:00–07:00) move a send to
+  the end of the window; the frequency cap (default 3 per channel per 7 days, 1–7) skips the pair
+  with reason `frequency_cap` (6.5).
+- Above the approval threshold (default 200 reachable recipients) a campaign waits in
+  `awaiting_approval` until a member with `marketing.approve` other than the requester approves.
+- Every message carries its unsubscribe: an email link (+ `List-Unsubscribe` one-click), the
+  STOP line in SMS, the preference line / deep link in in-app and push (6.2).
+- Personalisation fields: `first_name`, `academy_name`, `team_name` only (3.4). No child's name.
+
+## Automations
+
+An automation is a saved audience + a wait (0–90 days) + a message. The dispatcher looks at
+each active automation's audience at most every 5 minutes: the first look records who is already
+there (`automation_enrolments.state = existing`, never messaged); anyone seen later is enrolled
+`waiting` and, once due, gets one send per channel through the same `sends` pipeline
+(`campaign_id` = the automation, `occurrence = 'automation'`), so consent, the CRM blocker, quiet
+hours and the frequency cap apply, and a person is messaged at most once per automation; someone
+held back by the frequency cap on every channel is enrolled `skipped`, not `sent`. Pausing enrols
+nobody and hands nothing over: queued sends and people still waiting go out after it is switched
+back on (late, by design — the message was already promised), and people who joined while it was
+paused are enrolled then. Archiving skips queued sends and is final. Changing the wait re-times
+everyone still waiting (`due_at = enrolled_at + new wait`). Changing the audience looks at the new
+one afresh.
+
+## Endpoints
+
+| Endpoint                   | Method | Path                                         | Permission                    |
+| -------------------------- | ------ | -------------------------------------------- | ----------------------------- |
+| `marketingOverview`        | GET    | `/marketing/overview`                        | `marketing.view`              |
+| `campaigns`                | GET    | `/marketing/campaigns`                       | `marketing.view`              |
+| `campaign`                 | GET    | `/marketing/campaigns/:campaignId`           | `marketing.view`              |
+| `createCampaign`           | POST   | `/marketing/campaigns`                       | `marketing.manage`            |
+| `updateCampaign`           | PATCH  | `/marketing/campaigns/:campaignId`           | `marketing.manage`            |
+| `scheduleCampaign`         | PUT    | `/marketing/campaigns/:campaignId/schedule`  | `marketing.manage`            |
+| `approveCampaign`          | PUT    | `/marketing/campaigns/:campaignId/approve`   | `marketing.approve` (≠ requester) |
+| `cancelCampaign`           | PUT    | `/marketing/campaigns/:campaignId/cancel`    | `marketing.manage`            |
+| `testSendCampaign`         | POST   | `/marketing/campaigns/:campaignId/test-send` | `marketing.manage` (to self)  |
+| `campaignResults`          | GET    | `/marketing/campaigns/:campaignId/results`   | `marketing.view`              |
+| `audiences` / `createAudience` / `updateAudience` | GET / POST / PATCH | `/marketing/audiences[/:audienceId]` | view / manage |
+| `audienceOptions`          | GET    | `/marketing/audience-options`                | `marketing.view`              |
+| `previewMarketingAudience` | POST   | `/marketing/audiences/preview`               | `marketing.view`              |
+| `marketingTemplates` / `createMarketingTemplate` / `updateMarketingTemplate` | GET / POST / PATCH | `/marketing/templates[/:templateId]` | view / manage |
+| `automations` / `createAutomation` / `updateAutomation` | GET / POST / PATCH | `/marketing/automations[/:automationId]` | view / manage |
+| `setAutomationStatus`      | PUT    | `/marketing/automations/:automationId/status` | `marketing.manage` (active · paused · archived) |
+| `marketingReport` / `marketingReportCsv` | GET | `/marketing/reports`, `/marketing/reports/export` | `marketing.view` |
+| `marketingSettings` / `updateMarketingSettings` | GET / PATCH | `/marketing/settings` | view / `settings.tenant.edit` |
+| `personMarketingConsent`   | GET    | `/marketing/consent/:userId`                 | `marketing.view` or `registrations.review` |
+| `recordMarketingConsent`   | POST   | `/marketing/consent`                         | `marketing.manage` or `registrations.review` |
+| `myMarketingConsent` / `setMyMarketingConsent` | GET / PUT | `/me/marketing-consent` | the caller (opt-in: recipients only) |
+| `unsubscribe`              | GET / POST | `/marketing/unsubscribe/:token`          | **public** — random token, hashed; GET only confirms |
+| `runDispatch` (cron `marketing-dispatch`, 1 min) | POST | `/internal/marketing/dispatch/run` | internal |
+| `submitWebsiteLead`        | POST   | `/public/marketing/website-leads`            | **public** — the landing's fallback when its form email fails: validated, 10 / 10 min per IP + 300 / h overall, honeypot, idempotent on `ref`; emailed to the team inbox via notifications |
+| `retryWebsiteLeads` (cron `marketing-website-leads-retry`, 5 min) | POST | `/internal/marketing/website-leads/retry` | internal — backoff 5 min → 6 h, 12 tries; row deleted once sent, purged after 30 days |
+
+Writes carry `Idempotency-Key` (24 h replay, `cache.ts`). Schedules are limited to 30 per academy
+per hour and test sends to 20 per member per hour; the dispatcher hands at most 300 pairs per
+academy per run.
+
+## Events
+
+- publishes `marketing-consent-changed` v1, `campaign-state-changed` v1 (`events.ts`), audit
+  events for every campaign step, consent change and settings change (`audit-publish.ts`);
+- subscribes to notifications' `delivery-updated` (results) and `inbound-keyword` (SMS STOP →
+  opt-out, source `keyword`);
+- subscribes to people's `athlete-registered` (signup: the guardians) and commerce's
+  `invoice-changed` kind `paid` (payment: the payer) → `campaign_conversions` (`conversions.ts`):
+  the latest `sent` / `delivered` send to that person in the last `CONVERSION_WINDOW_DAYS` (14)
+  gets the conversion (last touch), once per source event. Results count them per channel.
+
+## Integration stubs (parallel build)
+
+- `INTEGRATION(049)` — `settings.ts`: `defineSettings` stand-in and the `marketing.*` keys stored
+  in `marketing_settings` until the settings service owns them (`readSettings` /
+  `writeSettings` → `settingOf` / `PUT /settings/values`).
+- BYO SMS credentials: `notifications/sms-config.ts` `writeSecret` / `readSecret` /
+  `secretStatus` over `provider_credentials` → `settings.writeSecret` / `readSecret`.
+
+## Not in Phase 1
+
+WhatsApp, credits / top-ups and metering (Phase 2 — SMS already records provider, account model
+and units per send), A/B tests, referrals (Phase 4), CSV
+import with double opt-in (6.8), open / click tracking (provider events not wired yet).

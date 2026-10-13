@@ -5,7 +5,7 @@ templates, photos) goes through **`<FileDropzone>`**, which is built on the Hero
 `DropZone` and the **`useFileUpload`** hook of `@academorix/api/react`. Do not build another
 uploader, and never `fetch` a bucket URL from a screen.
 
-## Flow (services/files)
+## Flow (services/platform/files)
 
 `requestUpload` (`POST /files/uploads`, Idempotency-Key, purpose, name, mime, size, SHA-256)
 → signed PUT straight to the private bucket (XMLHttpRequest, so there is progress and abort)

@@ -7,10 +7,9 @@
  * Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
-import { register } from "node:module";
 import { test } from "node:test";
 
-register("./ts-resolve.mjs", import.meta.url);
+import "../../../tools/scripts/ts-resolve.mjs";
 
 const C = "../lib/marketing/content";
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);

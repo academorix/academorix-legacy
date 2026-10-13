@@ -1,7 +1,7 @@
 import type { SearchHit } from "../search";
 import type { HttpRoutes } from "./routes";
 
-/* Command-center entity search (services/people/search.ts) — spread into `HTTP_ROUTES`. */
+/* Command-center entity search (services/academy/people/search.ts) — spread into `HTTP_ROUTES`. */
 
 export const SEARCH_ROUTES: HttpRoutes = {
   search: {

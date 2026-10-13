@@ -132,7 +132,9 @@ function schemaOf(type, depth = 0, stack = []) {
   if (flags & ts.TypeFlags.Object || type.isIntersection()) {
     if (stack.includes(type) || depth >= MAX_DEPTH)
       return { type: "object", ref: name ?? "anon", truncated: true };
-    const props = checker.getPropertiesOfType(type);
+    // Well-known symbol members (`__@iterator@1762`) aren't wire fields, and their numeric suffix
+    // differs between machines, which made the committed inventory "stale" in CI.
+    const props = checker.getPropertiesOfType(type).filter((p) => !p.escapedName.startsWith("__@"));
     const out = { type: "object", properties: {} };
     const required = [];
     for (const p of props) {

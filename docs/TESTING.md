@@ -116,7 +116,7 @@ ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/e2e e2e:platform   # buil
 `platform.spec.ts` (shell, preferences, ⌘K, shortcuts, table page size), `platform-a11y.spec.ts` (axe on ten
 top-level routes × light/dark × LTR/RTL; fails on any critical violation, `A11Y_FAIL_ON_VIOLATION=1` also on serious)
 and `platform-rail.spec.ts` (rail row names + hover tooltips, EN and AR). Local-only auth origins `:4200` / `:4201`
-are trusted by the dev backend (`services/identity/better-auth.ts`, `services/encore.app`) so the preview build can
+are trusted by the dev backend (`services/platform/identity/better-auth.ts`, `services/encore.app`) so the preview build can
 sign in. `E2E_CONSOLE_DEV=1` serves `vite dev` on :4201 instead (slow under load). Known gap pinned with
 `test.fail()`: a keyboard-focused rail item shows no tooltip.
 
@@ -148,8 +148,8 @@ Local-only endpoints the suites use. Each is guarded by `localDevOnly()` (`servi
 
 | Hook | Used by |
 | --- | --- |
-| `POST /dev/expire-trial` (`services/tenancy/plans.ts`): ends the caller's academy trial now (status `read_only`) | `journeys/05-trial-expiry` — expiry → read-only → choose plan → writes work |
-| `POST /dev/support/roster` (`services/support/operator.ts`): puts the caller on the operator roster (no TOTP enrolled) | `api/scenarios/support.spec.ts` — operator step-up gate |
+| `POST /dev/expire-trial` (`services/platform/tenancy/plans.ts`): ends the caller's academy trial now (status `read_only`) | `journeys/05-trial-expiry` — expiry → read-only → choose plan → writes work |
+| `POST /dev/support/roster` (`services/platform/support/operator.ts`): puts the caller on the operator roster (no TOTP enrolled) | `api/scenarios/support.spec.ts` — operator step-up gate |
 
 ## Seed gaps (found while writing the suite)
 

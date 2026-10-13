@@ -9,7 +9,7 @@ import { expect, test } from "../support/fixtures";
  * audit: read-only, tamper-evident log. `audit.view` is owner/admin; reveal needs the restricted
  * `audit.reveal_pii` / `audit.reveal_special` (the DSL rota - the demo owner and branch manager
  * hold a dsl grant), needs a reason, and is itself audited as `record.viewed`. Nothing updates
- * an event: corrections are new events (services/audit/AGENTS.md).
+ * an event: corrections are new events (services/platform/audit/AGENTS.md).
  */
 const SERVICE = "audit";
 const DENIED = [401, 403, 404];

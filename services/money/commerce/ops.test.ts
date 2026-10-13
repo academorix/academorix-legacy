@@ -1,0 +1,281 @@
+import { randomBytes } from "node:crypto";
+import { beforeAll, describe, expect, it } from "vitest";
+import { commerce } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { signStripePayload } from "./stripe";
+import { makeWorld, type World } from "./test-world";
+import { handleStripeWebhook } from "./webhook";
+
+/*
+ * Disputes, resolution cases and payment plans (the contract's `DisputeView` / `CaseView` /
+ * `PaymentPlanView`): the endpoints answer the enriched views (payer, numbers, deadline, SLA,
+ * next statuses) the http adapter hands straight to the screens. Zero secrets: the webhook secret
+ * is generated per run and the card provider is the fake.
+ */
+
+const SECRET = `whsec_test_${randomBytes(16).toString("hex")}`;
+
+async function webhook(type: string, object: Record<string, unknown>) {
+  const body = JSON.stringify({
+    id: `evt_${randomBytes(8).toString("hex")}`,
+    object: "event",
+    type,
+    created: Math.floor(Date.now() / 1000),
+    livemode: false,
+    data: { object },
+  });
+  return handleStripeWebhook(body, signStripePayload(body, SECRET), SECRET);
+}
+
+let W: World;
+let kit: string;
+
+beforeAll(async () => {
+  W = await makeWorld("cmo");
+  kit = (
+    await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: "Away kit",
+        description: "Shirt + shorts",
+        priceMinor: 20_000,
+        currency: "AED",
+        returnWindowDays: 30,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: W.owner },
+    )
+  ).id;
+});
+
+const order = () =>
+  commerce.createOrderEndpoint(
+    {
+      idempotencyKey: idem(),
+      payerUserId: W.family.userID,
+      scopeId: W.dubai.id,
+      lines: [{ productId: kit, quantity: 1 }],
+      submit: true,
+    },
+    { authData: W.owner },
+  );
+
+describe("disputes", () => {
+  it("opens from the webhook, takes evidence, submits, and answers enriched views", async () => {
+    const o = await order();
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: W.family },
+    );
+    const ref = `dp_test_${randomBytes(6).toString("hex")}`;
+    expect(
+      await webhook("charge.dispute.created", {
+        id: ref,
+        object: "dispute",
+        amount: 21_000,
+        currency: "aed",
+        reason: "fraudulent",
+        payment_intent: paid.paymentIntent!.providerRef,
+      }),
+    ).toEqual({ status: 200, outcome: "applied" });
+
+    const { disputes } = await commerce.adminDisputes({ authData: W.finance });
+    const d = disputes.find((x) => x.providerRef === ref)!;
+    expect(d.status).toBe("needs_response");
+    expect(d.orderNumber).toBe(o.number);
+    expect(d.payer.userId).toBe(W.family.userID);
+    expect(d.deadline.urgency).toBe("ok");
+    expect(d.recommendedEvidence).toEqual([
+      "receipt",
+      "customer_communication",
+      "attendance_record",
+    ]);
+    expect(d.submitBlocker).toBe("Add at least one piece of evidence");
+
+    // Submitting without evidence is refused with the blocker's wording.
+    await expect(
+      commerce.submitDisputeEvidence({ idempotencyKey: idem(), id: d.id }, { authData: W.finance }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+
+    const key = idem();
+    const withEvidence = await commerce.addDisputeEvidence(
+      { idempotencyKey: key, id: d.id, kind: "receipt", name: "receipt.pdf" },
+      { authData: W.finance },
+    );
+    expect(withEvidence.evidence).toHaveLength(1);
+    expect(withEvidence.submitBlocker).toBeNull();
+    // Same key → same answer, no second piece of evidence.
+    const again = await commerce.addDisputeEvidence(
+      { idempotencyKey: key, id: d.id, kind: "receipt", name: "receipt.pdf" },
+      { authData: W.finance },
+    );
+    expect(again.evidence).toHaveLength(1);
+
+    const sent = await commerce.submitDisputeEvidence(
+      { idempotencyKey: idem(), id: d.id },
+      { authData: W.finance },
+    );
+    expect(sent.status).toBe("under_review");
+    expect(sent.deadline.urgency).toBe("closed");
+
+    // A second dispute can be conceded in bulk; one that is already under review cannot.
+    const res = await commerce.acceptDisputes(
+      { idempotencyKey: idem(), disputeIds: [d.id] },
+      { authData: W.finance },
+    );
+    expect(res.ok).toEqual([]);
+    expect(res.failed).toHaveLength(1);
+  });
+
+  it("is staff-only", async () => {
+    await expect(commerce.adminDisputes({ authData: W.family })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+  });
+});
+
+describe("resolution cases", () => {
+  it("a family opens one, replies; staff update with an internal note; the family never sees it", async () => {
+    const opened = await commerce.openCase(
+      {
+        idempotencyKey: idem(),
+        category: "billing",
+        subject: "Charged twice",
+        description: "I was charged twice for the away kit last week.",
+      },
+      { authData: W.family },
+    );
+    expect(opened.number).toMatch(/^CASE-/);
+    expect(opened.priority).toBe("high");
+    expect(opened.payer.userId).toBe(W.family.userID);
+    expect(opened.nextStatuses).toEqual([]); // a family gets no staff transitions
+    expect(opened.sla.state).toBe("on_track");
+
+    const updated = await commerce.updateCase(
+      {
+        idempotencyKey: idem(),
+        id: opened.id,
+        status: "awaiting_family",
+        assigneeUserId: W.admin.userID,
+        note: { body: "Check the ledger for a duplicate", internal: true },
+      },
+      { authData: W.finance },
+    );
+    expect(updated.status).toBe("awaiting_family");
+    expect(updated.assigneeUserId).toBe(W.admin.userID);
+    expect(updated.nextStatuses).toEqual(["in_progress", "resolved"]);
+    expect(updated.notes[0]!.internal).toBe(true);
+
+    const mine = (await commerce.myCases({ authData: W.family })).cases.find(
+      (c) => c.id === opened.id,
+    )!;
+    expect(mine.notes).toEqual([]); // internal note stripped
+    expect(mine.nextStatuses).toEqual([]);
+
+    const replied = await commerce.replyToCase(
+      { idempotencyKey: idem(), id: opened.id, body: "Here is the second receipt." },
+      { authData: W.family },
+    );
+    expect(replied.status).toBe("in_progress");
+    expect(replied.notes.map((n) => n.byName).every((n) => n.length > 0)).toBe(true);
+
+    // Resolving needs an outcome.
+    await expect(
+      commerce.updateCase(
+        { idempotencyKey: idem(), id: opened.id, status: "resolved" },
+        { authData: W.finance },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+
+    const staffList = await commerce.adminCases({ status: "in_progress" }, { authData: W.finance });
+    expect(staffList.cases.map((c) => c.id)).toContain(opened.id);
+  });
+
+  it("staff open one for a payer; another family cannot read it", async () => {
+    const made = await commerce.createCase(
+      {
+        idempotencyKey: idem(),
+        payerUserId: W.family.userID,
+        category: "facilities",
+        subject: "Locker room",
+        description: "The locker room was left unclean after the session.",
+      },
+      { authData: W.finance },
+    );
+    expect(made.priority).toBe("normal");
+    expect(made.nextStatuses).toEqual(["in_progress", "awaiting_family", "resolved"]);
+    const theirs = await commerce.myCases({ authData: W.family2 });
+    expect(theirs.cases.map((c) => c.id)).not.toContain(made.id);
+  });
+
+  it("reads one case: the payer without internal notes, staff whole, anyone else not_found", async () => {
+    const made = await commerce.createCase(
+      {
+        idempotencyKey: idem(),
+        payerUserId: W.family.userID,
+        category: "billing",
+        subject: "Refund timing",
+        description: "When will the refund for the cancelled camp arrive?",
+      },
+      { authData: W.finance },
+    );
+    await commerce.updateCase(
+      {
+        idempotencyKey: idem(),
+        id: made.id,
+        note: { body: "Ledger shows pending", internal: true },
+      },
+      { authData: W.finance },
+    );
+    const asPayer = await commerce.resolutionCase({ id: made.id }, { authData: W.family });
+    expect(asPayer.id).toBe(made.id);
+    expect(asPayer.notes).toEqual([]);
+    expect(asPayer.nextStatuses).toEqual([]);
+    const asStaff = await commerce.resolutionCase({ id: made.id }, { authData: W.finance });
+    expect(asStaff.notes.map((n) => n.internal)).toEqual([true]);
+    expect(asStaff.nextStatuses.length).toBeGreaterThan(0);
+    await expect(
+      commerce.resolutionCase({ id: made.id }, { authData: W.family2 }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+});
+
+describe("payment plans", () => {
+  it("answers the enriched plan (payer, invoice number, paid, next due) and cancels in bulk", async () => {
+    const o = await order();
+    const plan = await commerce.createPaymentPlan(
+      {
+        idempotencyKey: idem(),
+        invoiceId: o.invoiceId!,
+        count: 2,
+        firstDueOn: "2099-01-01",
+        interval: "monthly",
+        autopay: false,
+      },
+      { authData: W.finance },
+    );
+    expect(plan.invoiceNumber).toBe(o.invoice!.number);
+    expect(plan.payer.userId).toBe(W.family.userID);
+    expect(plan.paidMinor).toBe(0);
+    expect(plan.nextDue).toEqual({ dueOn: "2099-01-01", amount: plan.instalments[0]!.amount });
+
+    const listed = (await commerce.adminPaymentPlans({ authData: W.finance })).plans.find(
+      (p) => p.id === plan.id,
+    )!;
+    expect(listed.payer.userId).toBe(W.family.userID);
+
+    const res = await commerce.cancelPaymentPlans(
+      { idempotencyKey: idem(), planIds: [plan.id] },
+      { authData: W.finance },
+    );
+    expect(res.ok).toEqual([plan.id]);
+    const after = (await commerce.adminPaymentPlans({ authData: W.finance })).plans.find(
+      (p) => p.id === plan.id,
+    )!;
+    expect(after.status).toBe("cancelled");
+  });
+});

@@ -9,7 +9,7 @@ Input: the SOW "Billing & Subscription Management", v1.0, 11 October 2026. Every
 
 The task that closes each gap is in the last column (`tasks.md`).
 
-Paths are relative to the repo root. `c/` = `services/commerce/`, `d/` =
+Paths are relative to the repo root. `c/` = `services/money/commerce/`, `d/` =
 `packages/domain/src/commerce/`.
 
 ## Summary
@@ -60,9 +60,9 @@ Paths are relative to the repo root. `c/` = `services/commerce/`, `d/` =
 
 | Id | Requirement | State | Evidence / what is missing | Task |
 | --- | --- | --- | --- | --- |
-| R-05 | Academy configures currency, tax, payment methods, billing period, time zone, calendar, programmes, capacities, cancel / no-show policies | **partial** | **Exists:** currency + VAT by business entity (`tenancy.invoicingEntity`, `d/tax.ts`); payment methods (`c/payment-config.ts`, D6); branch time zone + season calendar (`services/scheduling` `calendar_settings`); team capacity (`teams.capacity`). **Missing:** session capacity, cancellation / no-show policies | E.8, E.11 |
+| R-05 | Academy configures currency, tax, payment methods, billing period, time zone, calendar, programmes, capacities, cancel / no-show policies | **partial** | **Exists:** currency + VAT by business entity (`tenancy.invoicingEntity`, `d/tax.ts`); payment methods (`c/payment-config.ts`, D6); branch time zone + season calendar (`services/academy/scheduling` `calendar_settings`); team capacity (`teams.capacity`). **Missing:** session capacity, cancellation / no-show policies | E.8, E.11 |
 | R-06 | Plans / packs have effective dates and versioned prices; history keeps the quoted terms | **partial** | Memberships snapshot `planName` / `priceMinor`, and invoices snapshot `lines` (`c/entities.ts`). **Missing:** versions, effective dates; `upsertPlan` / `upsertProduct` edit in place (`c/api-admin.ts`) | E.3, E.7 |
-| R-07 | A session can cost 1+ credits; eligibility by age, team, programme, location, coach | **missing** | Session facts exist (`events.kind`, `teamId`, `resourceIds`, `coachStaffIds` in `services/scheduling/entities.ts`); there are no rules over them | E.3 |
+| R-07 | A session can cost 1+ credits; eligibility by age, team, programme, location, coach | **missing** | Session facts exist (`events.kind`, `teamId`, `resourceIds`, `coachStaffIds` in `services/academy/scheduling/entities.ts`); there are no rules over them | E.3 |
 | R-08 | Deterministic funding order, shown before confirmation | **missing** | — | E.4, E.10, E.24 |
 | R-09 | Overrides only by permissioned staff, with reason + audit | **partial** | Money: `adjustWallet` needs `wallet.adjust` + reason, audited (`c/api-admin.ts`). **Missing** for units | E.19, E.20 |
 
@@ -72,18 +72,18 @@ Paths are relative to the repo root. `c/` = `services/commerce/`, `d/` =
 | --- | --- | --- | --- | --- |
 | R-10 | Fixed monthly allowance and weekly-frequency modes (13 is fixed, not inferred) | **missing** | `membership_plans` has `cadence`, `priceMinor`, `teamId` only (`c/migrations/1_commerce.up.sql`) | E.3, E.9 |
 | R-11 | Create / publish / archive / version plans with price, sessions, allowed days, start / renewal, grace | **partial** | `upsertPlan` + `active` flag; Settings › Memberships (`apps/console/src/components/dashboard/commerce/settings-memberships.tsx`); renewals by `billMemberships` (`c/internal.ts`); grace is the global dunning policy (`d/pricing.ts` `DEFAULT_DUNNING_POLICY`). **Missing:** sessions, allowed days, versions, a per-plan grace | E.7, E.26 |
-| R-12 | Track booked, reserved, attended, consumed, remaining, extra separately | **missing** | Attendance marks exist (`services/attendance/entities.ts` `MarkRow`); nothing counts against an allowance | E.4, E.6 |
+| R-12 | Track booked, reserved, attended, consumed, remaining, extra separately | **missing** | Attendance marks exist (`services/academy/attendance/entities.ts` `MarkRow`); nothing counts against an allowance | E.4, E.6 |
 | R-13 | At check-in, reconcile attendance to the allowance; excess = extra event, not an automatic charge | **missing** | — | E.14, E.16 |
 | R-14 | Extra-session policies: preauthorized auto-bill, review / waive, strict limit | **missing** | — | E.5, E.16 |
 | R-15 | Proration mid-cycle, renewals, upgrades, downgrades, freezes, cancellations, carryover (when enabled) | **partial** | Money: `prorate` + `prorateFirstPeriod` (`d/pricing.ts`, `c/settings.ts`); renewals (`billMemberships`); plan change from next period (`pendingPlanId`, `c/api-billing.ts`); freeze (`FreezePolicy`, `freezeMembership`); pause / cancel at period end (`d/memberships.ts`). **Missing:** immediate upgrade, carryover, all of it applied to allowances | E.9, E.37, E.38 |
-| R-16 | Attendance corrections reverse and reapply consumption safely | **missing** | `services/attendance/api.ts`: "a confirmed register is never edited" | E.13, E.14 |
+| R-16 | Attendance corrections reverse and reapply consumption safely | **missing** | `services/academy/attendance/api.ts`: "a confirmed register is never edited" | E.13, E.14 |
 
 ### §5 Model B — prepaid credits
 
 | Id | Requirement | State | Evidence / what is missing | Task |
 | --- | --- | --- | --- | --- |
 | R-17 | Credits only after verified payment, or an approved offline payment | **partial** | `session_pack` products (`c/api-admin.ts` `upsertProduct`, `d/orders.ts`); verified webhook (`c/webhook.ts`, `stripe_events`); offline `recordInvoicePayment`. **Missing:** a grant on paid | E.9 |
-| R-18 | On booking, validate balance + capacity atomically, reserve, confirm | **missing** | Lock patterns exist for other things (`pg_advisory_xact_lock` in `services/front-desk/passes.ts`, `services/scheduling/private-sessions.ts`, `c/op.ts`); no session booking | E.10, E.11 |
+| R-18 | On booking, validate balance + capacity atomically, reserve, confirm | **missing** | Lock patterns exist for other things (`pg_advisory_xact_lock` in `services/academy/front-desk/passes.ts`, `services/academy/scheduling/private-sessions.ts`, `c/op.ts`); no session booking | E.10, E.11 |
 | R-19 | Consume at attendance; release on eligible cancel; forfeit by late-cancel / no-show policy | **missing** | — | E.14, E.15 |
 | R-20 | Wallet shows available, reserved, consumed, expired credits + full history | **partial** | Money wallet: lots with expiry + history (`apps/mobile/app/wallet.tsx`, `c/wallet.ts` `walletView`). **Missing:** units, per child | E.23 |
 | R-21 | Multiple lots, expiry, earliest-expiring first, approved adjustments / refunds | **partial** | Money: `credit_grants` + `credit_allocations` FIFO by expiry, `expireCredit` cron (`c/wallet.ts`, `c/ledger.ts` `grantsRemaining`); pack refunds through the refund flow (`c/refunds.ts`). **Missing:** the same for units | E.6, E.10, E.18, E.19 |
@@ -95,7 +95,7 @@ Paths are relative to the repo root. `c/` = `services/commerce/`, `d/` =
 | --- | --- | --- | --- | --- |
 | R-23 | Price by session type, programme, venue or coach; tax; discounts | **partial** | Private coach hourly rate (`private_coach_profiles`), facility hire orders; discounts / promo / VAT (`c/orders.ts` `priceDraft`, `d/pricing.ts`). **Missing:** a rate table by selector | E.3, E.7 |
 | R-24 | Online at booking, approved pay-on-arrival, or post-attendance invoice | **partial** | Online pay (`payWithSplit`, Stripe), desk payment (`recordDeskPayment`), one-off invoices (`issueOneOffInvoice`); tied to sessions only for private sessions (`placeExternalOrder`, `c/external-orders.ts`) | E.22 |
-| R-25 | Guest / tourist enrollment with player + guardian consent | **partial** | Trial pipeline (leads, trials) and consents in people (`services/people/placements.ts`, `services/people/guardians.ts` `setConsents`); day passes for visitors (`services/front-desk/passes.ts`). **Missing:** a guest athlete that can book and pay | E.21 |
+| R-25 | Guest / tourist enrollment with player + guardian consent | **partial** | Trial pipeline (leads, trials) and consents in people (`services/academy/people/placements.ts`, `services/academy/people/guardians.ts` `setConsents`); day passes for visitors (`services/academy/front-desk/passes.ts`). **Missing:** a guest athlete that can book and pay | E.21 |
 | R-26 | Confirmations / receipts show payment status; unpaid blocked or permitted by policy | **partial** | Invoice status + receipts; private bookings show payment status to staff. **Missing:** the policy and booking confirmations | E.8, E.24, E.29 |
 
 ### §7 Parent mobile experience
@@ -107,7 +107,7 @@ Paths are relative to the repo root. `c/` = `services/commerce/`, `d/` =
 | R-29 | Calendar shows sessions, capacity, eligibility, credit cost, price | **partial** | Family schedule with RSVP (`apps/mobile/app/family/(schedule)/schedule.tsx`). **Missing:** capacity, cost, eligibility | E.24 |
 | R-30 | Booking flow shows funding source, credits / amount reserved, cancellation deadline, confirmation | **missing** | — | E.24 |
 | R-31 | Wallet: remaining allowance, lots, upcoming bookings, history, invoices, refunds | **partial** | Invoices (`apps/mobile/app/invoices`), money wallet, refund requests. **Missing:** allowance, lots, bookings | E.23 |
-| R-32 | Reminders: renewal, low balance, expiry, failed payment, extra approval, booking changes | **partial** | Dunning reminders + final notice (`c/internal.ts`), payment failed (`c/webhook.ts`), session changed / cancelled (`services/notifications/subscriptions.ts`). **Missing:** low units, expiry of lots, renewal allowance, extra approval, booking confirmed | E.29 |
+| R-32 | Reminders: renewal, low balance, expiry, failed payment, extra approval, booking changes | **partial** | Dunning reminders + final notice (`c/internal.ts`), payment failed (`c/webhook.ts`), session changed / cancelled (`services/platform/notifications/subscriptions.ts`). **Missing:** low units, expiry of lots, renewal allowance, extra approval, booking confirmed | E.29 |
 
 ### §8 Academy administration
 
@@ -115,7 +115,7 @@ Paths are relative to the repo root. `c/` = `services/commerce/`, `d/` =
 | --- | --- | --- | --- | --- |
 | R-33 | Manage plans, bundles, PAYG rates, promotions, taxes, policy versions | **partial** | Plans, products, discounts (`apps/console/src/components/dashboard/commerce/discounts-view.tsx`), tax / ZATCA settings. **Missing:** rates, versions, policies | E.26 |
 | R-34 | Per-player attendance vs entitlement, exceptions, extras, pending authorizations | **missing** | — | E.27 |
-| R-35 | Approve / waive / adjust / invoice extras with reason + staff identity | **missing** | The approvals inbox pattern exists (`services/front-desk/approvals.ts`) | E.28 |
+| R-35 | Approve / waive / adjust / invoice extras with reason + staff identity | **missing** | The approvals inbox pattern exists (`services/academy/front-desk/approvals.ts`) | E.28 |
 | R-36 | Issue invoices, record offline payments, refund, reconcile | **exists** | `issueOneOffInvoice`, `voidInvoices`, `recordInvoicePayment`, refunds with four-eyes (`c/refunds.ts`), Connect balance + payouts (`c/api-connect.ts`) | — |
 | R-37 | Staff permissions for pricing, adjustments, waivers, refunds, exports | **partial** | `COMMERCE_PERMISSIONS` (`d/pricing.ts`). **Missing:** `pricing.manage`, `entitlements.*`, `extras.decide`, `attendance.correct` | E.20 |
 | R-38 | Dashboard: active subs, sales, collections, unpaid, credit liability, redeemed credits, revenue by programme | **partial** | Finance overview / dashboard (`apps/console/src/components/dashboard/finance-ops/overview-view.tsx`, `analytics/finance-dashboard.tsx`). **Missing:** liability, redeemed credits, revenue by programme | E.30, E.41 |
@@ -125,11 +125,11 @@ Paths are relative to the repo root. `c/` = `services/commerce/`, `d/` =
 | Id | Requirement | State | Evidence / what is missing | Task |
 | --- | --- | --- | --- | --- |
 | R-39 | Subscription booking: check eligibility, optionally reserve, never mark consumed | **missing** | — | E.10, E.11 |
-| R-40 | Confirmed attendance: consume, else the authorized PAYG / extra charge | **missing** | `attendance-submitted` is register-level with additive marks and no per-mark event id (`services/attendance/events.ts`) | E.13, E.14, E.16 |
+| R-40 | Confirmed attendance: consume, else the authorized PAYG / extra charge | **missing** | `attendance-submitted` is register-level with additive marks and no per-mark event id (`services/academy/attendance/events.ts`) | E.13, E.14, E.16 |
 | R-41 | Cancellation in policy: release; refund if the payment rules permit | **partial** | Refund flow exists (`c/refunds.ts`). **Missing:** the release | E.15 |
 | R-42 | Late cancel / no-show: the disclosed policy, never a silent double charge | **missing** | — | E.5, E.15 |
 | R-43 | Payment webhook: verify signature, idempotency, update payment **and entitlement** exactly once | **partial** | Payment part exists: `verifyStripeSignature`, `stripe_events` + `writeOp` key `stripe:<evt>` (`c/webhook.ts`). **Missing:** the entitlement update | E.9 |
-| R-44 | Offline attendance sync: dedupe, reconcile exceptions after reconnect | **partial** | Durable idempotency per write (`services/attendance/entities.ts` `IdempotencyRow`). **Missing:** conflict detection and the queue | E.13, E.31 |
+| R-44 | Offline attendance sync: dedupe, reconcile exceptions after reconnect | **partial** | Durable idempotency per write (`services/academy/attendance/entities.ts` `IdempotencyRow`). **Missing:** conflict detection and the queue | E.13, E.31 |
 
 ### §10 Finance, ledger and data
 
@@ -153,7 +153,7 @@ Paths are relative to the repo root. `c/` = `services/commerce/`, `d/` =
 | R-55 | Player absence: no automatic refund unless policy gives make-up / credit | **partial** | No automatic refunds today; make-up credit is manual (money). **Missing:** the policy rule | E.15, E.36 |
 | R-56 | Extra attendance: require authorization, flag or block | **missing** | — | E.16 |
 | R-57 | Family: separate child wallets; optional family invoice / discount | **partial** | Sibling rule (`siblingDiscountBps`), payer-level money wallet. **Missing:** per-child units, a family invoice | E.23, E.34 |
-| R-58 | Freeze / injury pause: pause or extend entitlements | **partial** | `FreezePolicy`, `freezeMembership`, `extendForFreeze` (money / period); medical clearances exist (`services/medical`). **Missing:** units | E.37 |
+| R-58 | Freeze / injury pause: pause or extend entitlements | **partial** | `FreezePolicy`, `freezeMembership`, `extendForFreeze` (money / period); medical clearances exist (`services/care/medical`). **Missing:** units | E.37 |
 | R-59 | Failed payment: retry, notify, grace / suspension | **exists** | Dunning schedule + autopay retries + final notice + suspension, each once (`c/internal.ts`, `dunning_steps`, `d/pricing.ts`) | E.40 ties units in |
 | R-60 | Free trial: a complimentary session without consuming paid entitlement | **partial** | Trial sessions pipeline in people (`syncTrialSession`). **Missing:** a `trial` grant | E.9 |
 | R-61 | Credits expire, with parent notification | **partial** | Money credit expiry → breakage, audited, no notification (`c/wallet.ts` `expireCredit`). **Missing:** units + notification | E.18, E.29 |

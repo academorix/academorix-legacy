@@ -14,7 +14,7 @@ import type {
  * whether numbers are hidden for this athlete's age, and which portrait (if any) consent
  * allows.
  *
- * Served by services/development (`/development/player-card/settings`,
+ * Served by services/coaching/development (`/development/player-card/settings`,
  * `/development/athletes/:athleteId/card-{extras,specials,photo}`).
  */
 

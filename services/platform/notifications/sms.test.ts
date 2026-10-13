@@ -1,0 +1,508 @@
+import { newPublicId, withTenant } from "@academorix/db";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { marketing, notifications, people } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
+import { sendDigests } from "./core";
+import { DeliveryRow, NotificationRow } from "./entities";
+import { getOrm } from "./orm";
+import { setProviderFetchForTests, type WebhookRequest } from "./providers/sms";
+import { twilio, twilioSignature } from "./providers/twilio";
+import { unifonic, unifonicSignature } from "./providers/unifonic";
+import { handleSmsWebhook } from "./webhooks";
+
+/*
+ * The SMS port (spec 048): adapters, the academy's provider config with write-only encrypted
+ * credentials (Property 7), verification, delivery through the port with the second consent
+ * layer (Property 1), signed webhooks (Property 9: 401 unless signed), inbound STOP → opt-out
+ * (Property 3), and an authentication failure pausing the channel (7.7). Every provider call
+ * goes to a fake fetch — no network, no secrets.
+ */
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+const until = async <T>(fn: () => Promise<T>, ok: (v: T) => boolean, tries = 50): Promise<T> => {
+  let v = await fn();
+  for (let i = 0; i < tries && !ok(v); i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    v = await fn();
+  }
+  return v;
+};
+
+interface Call {
+  url: string;
+  method: string;
+  body: string;
+}
+let calls: Call[] = [];
+let answer: (c: Call) => Response = () => new Response("{}", { status: 200 });
+function fake() {
+  calls = [];
+  setProviderFetchForTests(async (url, init) => {
+    const c = { url, method: String(init.method ?? "GET"), body: String(init.body ?? "") };
+    calls.push(c);
+    return answer(c);
+  });
+}
+afterEach(() => setProviderFetchForTests(null));
+
+// Unique across tests (fake() resets `calls`): a message SID never repeats in the suite.
+let sid = 0;
+const twilioOk = (c: Call) =>
+  c.method === "GET"
+    ? new Response(JSON.stringify({ sid: "AC123" }), { status: 200 })
+    : new Response(JSON.stringify({ sid: `SM${++sid}abc`, num_segments: "2" }), {
+        status: 201,
+      });
+
+const TOKEN = "tok-test-value-9f8e7d";
+const SENDER = `MG${"a".repeat(32)}`;
+const WEBHOOK_URL = "https://api.example.test/notifications/webhooks/sms/twilio/x";
+/** 12:00 in Dubai — outside the recipients' quiet hours whenever the suite runs. */
+const NOON = (() => {
+  const d = new Date();
+  d.setUTCHours(8, 0, 0, 0);
+  return d.toISOString();
+})();
+
+let W: TestWorld;
+let guardian: string;
+let guardian2: string;
+
+beforeAll(async () => {
+  W = await buildTestWorld("sms");
+  guardian = (await people.createAthlete(draft(W.teams.u10.id) as never, { authData: W.frontDesk }))
+    .guardians[0]!.userId;
+  guardian2 = (
+    await people.createAthlete(draft(W.teams.u10b.id) as never, { authData: W.frontDesk })
+  ).guardians[0]!.userId;
+  // Spec 052: staff-typed guardians claim their invite, so their links are active.
+  await W.claim(guardian);
+  await W.claim(guardian2);
+});
+
+describe("adapters", () => {
+  it("twilio: signature over URL + sorted params; status and inbound parsing", () => {
+    const body = new URLSearchParams({
+      MessageSid: "SM1",
+      MessageStatus: "delivered",
+      To: "+97150",
+    }).toString();
+    const sig = twilioSignature(TOKEN, WEBHOOK_URL, new URLSearchParams(body));
+    const req: WebhookRequest = {
+      url: WEBHOOK_URL,
+      headers: { "x-twilio-signature": sig },
+      rawBody: body,
+    };
+    expect(twilio.verifyWebhook(req, { accountSid: "AC1", authToken: TOKEN })).toBe(true);
+    expect(twilio.verifyWebhook(req, { accountSid: "AC1", authToken: "other" })).toBe(false);
+    expect(
+      twilio.verifyWebhook({ ...req, headers: {} }, { accountSid: "AC1", authToken: TOKEN }),
+    ).toBe(false);
+    expect(twilio.parseWebhook(req)).toEqual({
+      kind: "status",
+      providerMessageId: "SM1",
+      status: "delivered",
+      units: null,
+    });
+    const inbound = new URLSearchParams({
+      MessageSid: "SM2",
+      SmsStatus: "received",
+      From: "+971501112222",
+      Body: "STOP",
+    }).toString();
+    expect(twilio.parseWebhook({ ...req, rawBody: inbound })).toEqual({
+      kind: "inbound",
+      from: "+971501112222",
+      text: "STOP",
+    });
+    expect(twilio.validateSender(SENDER)).toBe(true);
+    expect(twilio.validateSender("not a valid sender id")).toBe(false);
+    expect(twilio.repliesToKeyword("stop")).toBe(true);
+    expect(twilio.repliesToKeyword("إيقاف")).toBe(false);
+  });
+
+  it("unifonic: bearer or HMAC; JSON or form bodies", () => {
+    const raw = JSON.stringify({ messageId: "77", status: "Delivered" });
+    const creds = { appSid: "app", webhookSecret: "whsec" };
+    expect(
+      unifonic.verifyWebhook(
+        { url: "", headers: { authorization: "Bearer whsec" }, rawBody: raw },
+        creds,
+      ),
+    ).toBe(true);
+    expect(
+      unifonic.verifyWebhook(
+        {
+          url: "",
+          headers: { "x-unifonic-signature": unifonicSignature("whsec", raw) },
+          rawBody: raw,
+        },
+        creds,
+      ),
+    ).toBe(true);
+    expect(unifonic.verifyWebhook({ url: "", headers: {}, rawBody: raw }, creds)).toBe(false);
+    expect(unifonic.parseWebhook({ url: "", headers: {}, rawBody: raw })).toMatchObject({
+      kind: "status",
+      status: "delivered",
+    });
+    expect(
+      unifonic.parseWebhook({
+        url: "",
+        headers: {},
+        rawBody: "from=971501112222&body=%D8%A5%D9%8A%D9%82%D8%A7%D9%81",
+      }),
+    ).toEqual({
+      kind: "inbound",
+      from: "+971501112222",
+      text: "إيقاف",
+    });
+  });
+
+  it("maps a provider authentication failure to AUTH", async () => {
+    fake();
+    answer = () => new Response(JSON.stringify({ code: 20003 }), { status: 401 });
+    expect(
+      await twilio
+        .send(
+          {
+            to: "+971501112222",
+            from: SENDER,
+            body: "x",
+            idempotencyKey: "k",
+            statusCallbackUrl: null,
+          },
+          { accountSid: "AC1", authToken: "bad" },
+        )
+        .catch((e: { code: string }) => e.code),
+    ).toBe("AUTH");
+  });
+});
+
+describe("provider config and credentials (Property 7; 7.1–7.4)", () => {
+  it("only the academy admin changes it", async () => {
+    expect(
+      await code(
+        notifications.updateSmsProviderConfig(
+          {
+            idempotencyKey: idem(),
+            version: 0,
+            provider: "twilio",
+            accountModel: "byo",
+            sender: SENDER,
+          },
+          { authData: W.coach },
+        ),
+      ),
+    ).toBe("permission_denied");
+  });
+
+  it("stores BYO credentials encrypted and never returns them", async () => {
+    const v0 = await notifications.smsProviderConfig({ authData: W.owner });
+    expect(v0.status).toBe("unconfigured");
+    const v1 = await notifications.updateSmsProviderConfig(
+      {
+        idempotencyKey: idem(),
+        version: v0.version,
+        provider: "twilio",
+        accountModel: "byo",
+        sender: SENDER,
+      },
+      { authData: W.owner },
+    );
+    expect(v1.status).toBe("unverified");
+    const v2 = await notifications.setSmsProviderCredentials(
+      {
+        idempotencyKey: idem(),
+        provider: "twilio",
+        values: { accountSid: "AC123", authToken: TOKEN },
+      },
+      { authData: W.owner },
+    );
+    expect(v2.credentials.set).toBe(true);
+    expect(v2.credentials.setAt).toBeTruthy();
+    expect(JSON.stringify(v2)).not.toContain(TOKEN);
+    expect(JSON.stringify(v2)).not.toContain("AC123");
+    const stored = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute<{ ciphertext: string }[]>(`SELECT ciphertext FROM provider_credentials`),
+    );
+    expect(stored).toHaveLength(1);
+    expect(stored[0]!.ciphertext).not.toContain(TOKEN);
+    expect(Buffer.from(stored[0]!.ciphertext, "base64").toString("utf8")).not.toContain(TOKEN);
+  });
+
+  it("verifies with a provider call and a test SMS to the admin's own number", async () => {
+    fake();
+    answer = twilioOk;
+    const r = await notifications.verifySmsProviderConfig(
+      { idempotencyKey: idem(), testNumber: "+971 55 000 1111" },
+      { authData: W.owner },
+    );
+    expect(r.status).toBe("verified");
+    expect(calls[0]!.method).toBe("GET");
+    expect(new URLSearchParams(calls[1]!.body).get("To")).toBe("+971550001111");
+    expect(new URLSearchParams(calls[1]!.body).get("MessagingServiceSid")).toBe(SENDER);
+    expect((await notifications.smsProviderConfig({ authData: W.owner })).status).toBe("verified");
+  });
+});
+
+describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
+  let providerRef = "";
+
+  it("sends to the recipient's number only with an opt-in; records provider facts", async () => {
+    fake();
+    answer = twilioOk;
+    await notifications.syncMarketingConsent(
+      {
+        records: [
+          { userId: guardian, channel: "sms", value: "opt_in", at: new Date().toISOString() },
+        ],
+      },
+      { authData: W.owner },
+    );
+    const out = await notifications.deliverMarketing(
+      {
+        intents: [
+          {
+            dedupeKey: `t:${idem()}`,
+            recipientUserId: guardian,
+            channel: "sms",
+            title: "Open day",
+            body: "Open day Saturday\nReply STOP to opt out",
+            sendAt: NOON,
+            data: { campaignId: "mca_x", sendId: "msd_x" },
+          },
+          {
+            dedupeKey: `t:${idem()}`,
+            recipientUserId: guardian2,
+            channel: "sms",
+            title: "Open day",
+            body: "Open day",
+            sendAt: NOON,
+            data: { campaignId: "mca_x" },
+          },
+        ],
+      },
+      { authData: W.owner },
+    );
+    expect(out.results[0]).toMatchObject({ action: "send" });
+    // guardian2 never opted in: the second layer skips them whatever marketing asked.
+    expect(out.results[1]).toMatchObject({ action: "skip", reason: "no_consent" });
+    const sms = calls.filter((c) => c.method === "POST");
+    expect(sms).toHaveLength(1);
+    expect(new URLSearchParams(sms[0]!.body).get("To")).toBe("+971501112222");
+    expect(new URLSearchParams(sms[0]!.body).get("Body")).toContain("Reply STOP");
+    const row = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute<
+        { provider: string; units: number; to_hash: string; provider_ref: string; status: string }[]
+      >(
+        `SELECT provider, units, to_hash, provider_ref, status FROM deliveries WHERE channel = 'sms'`,
+      ),
+    );
+    expect(row[0]).toMatchObject({ provider: "twilio", units: 2, status: "sent" });
+    expect(row[0]!.to_hash).toHaveLength(64);
+    providerRef = row[0]!.provider_ref;
+  });
+
+  it("reports SMS available in the preference views once the provider is verified (S.72)", async () => {
+    const v = await notifications.notificationPreferences({ authData: W.owner });
+    expect(v.channels.find((c) => c.channel === "sms")?.available).toBe(true);
+    const admin = await notifications.adminNotificationSettings({ authData: W.owner });
+    expect(admin.channels.find((c) => c.channel === "sms")?.available).toBe(true);
+  });
+
+  it("sends a due SMS digest through the provider, one text for the batch (S.70)", async () => {
+    fake();
+    answer = twilioOk;
+    const past = new Date(Date.now() - 60_000);
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+      for (const title of ["Training moved to 6pm", "Match kit reminder"]) {
+        const nid = newPublicId("notification");
+        em.create(NotificationRow, {
+          id: nid as never,
+          tenantId: W.tenantId as never,
+          recipientUserId: guardian as never,
+          category: "schedule",
+          kind: "session_changed",
+          title,
+          body: title,
+          athleteId: null,
+          data: {},
+          deepLink: null,
+          actions: [],
+          mandatory: false,
+          inInbox: true,
+          dedupeKey: `digest-test:${nid}`,
+          createdAt: past,
+        });
+        await em.flush();
+        em.create(DeliveryRow, {
+          id: newPublicId("delivery") as never,
+          tenantId: W.tenantId as never,
+          notificationId: nid as never,
+          recipientUserId: guardian as never,
+          channel: "sms",
+          mode: "digest",
+          status: "queued",
+          attempts: [],
+          providerRef: null,
+          sendAt: past,
+          nextRetryAt: null,
+          lastError: null,
+          createdAt: past,
+          updatedAt: past,
+        });
+      }
+      await em.flush();
+    });
+    expect(await sendDigests(W.tenantId)).toBeGreaterThanOrEqual(1);
+    const sms = calls.filter((c) => c.method === "POST");
+    expect(sms).toHaveLength(1);
+    const body = new URLSearchParams(sms[0]!.body).get("Body")!;
+    expect(body).toContain("2 updates");
+    expect(body).toContain("Training moved to 6pm");
+    const rows = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute<{ status: string; provider: string }[]>(
+        `SELECT status, provider FROM deliveries WHERE channel = 'sms' AND mode = 'digest'`,
+      ),
+    );
+    expect(rows).toHaveLength(2);
+    for (const r of rows) expect(r).toMatchObject({ status: "sent", provider: "twilio" });
+  });
+
+  it("answers 401 to an unsigned or mis-signed webhook and changes nothing", async () => {
+    const body = new URLSearchParams({
+      MessageSid: providerRef,
+      MessageStatus: "delivered",
+    }).toString();
+    expect(
+      (
+        await handleSmsWebhook("twilio", W.tenantId, {
+          url: WEBHOOK_URL,
+          headers: {},
+          rawBody: body,
+        })
+      ).status,
+    ).toBe(401);
+    const bad = twilioSignature("wrong-token", WEBHOOK_URL, new URLSearchParams(body));
+    expect(
+      (
+        await handleSmsWebhook("twilio", W.tenantId, {
+          url: WEBHOOK_URL,
+          headers: { "x-twilio-signature": bad },
+          rawBody: body,
+        })
+      ).status,
+    ).toBe(401);
+    expect(
+      (
+        await handleSmsWebhook("unifonic", W.tenantId, {
+          url: WEBHOOK_URL,
+          headers: {},
+          rawBody: body,
+        })
+      ).status,
+    ).toBe(401);
+    expect(
+      (await handleSmsWebhook("nope", W.tenantId, { url: WEBHOOK_URL, headers: {}, rawBody: body }))
+        .status,
+    ).toBe(404);
+  });
+
+  it("a signed status callback marks the delivery delivered", async () => {
+    const body = new URLSearchParams({
+      MessageSid: providerRef,
+      MessageStatus: "delivered",
+    }).toString();
+    const sig = twilioSignature(TOKEN, WEBHOOK_URL, new URLSearchParams(body));
+    const r = await handleSmsWebhook("twilio", W.tenantId, {
+      url: WEBHOOK_URL,
+      headers: { "x-twilio-signature": sig },
+      rawBody: body,
+    });
+    expect(r.status).toBe(200);
+    const row = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute<{ status: string }[]>(`SELECT status FROM deliveries WHERE provider_ref = ?`, [
+        providerRef,
+      ]),
+    );
+    expect(row[0]!.status).toBe("delivered");
+  });
+
+  it("an inbound Arabic STOP opts the guardian out and is confirmed once (TwiML)", async () => {
+    const s = await marketing.marketingSettings({ authData: W.owner });
+    await marketing.recordMarketingConsent(
+      {
+        idempotencyKey: idem(),
+        userId: guardian,
+        channels: ["sms"],
+        value: "opt_in",
+        source: "console_staff",
+        textVersion: s.consentTextVersion,
+      },
+      { authData: W.owner },
+    );
+    const body = new URLSearchParams({
+      MessageSid: "SMin1",
+      SmsStatus: "received",
+      From: "+971501112222",
+      Body: "إيقاف",
+    }).toString();
+    const sig = twilioSignature(TOKEN, WEBHOOK_URL, new URLSearchParams(body));
+    const r = await handleSmsWebhook("twilio", W.tenantId, {
+      url: WEBHOOK_URL,
+      headers: { "x-twilio-signature": sig },
+      rawBody: body,
+    });
+    expect(r.status).toBe(200);
+    expect(r.contentType).toBe("text/xml");
+    expect(r.body).toContain("<Message>");
+    const v = await until(
+      () => marketing.personMarketingConsent({ userId: guardian }, { authData: W.owner }),
+      (x) => x.channels.find((c) => c.channel === "sms")?.value === "opt_out",
+    );
+    expect(v.channels.find((c) => c.channel === "sms")?.value).toBe("opt_out");
+    expect(v.history[0]).toMatchObject({ source: "keyword", value: "opt_out" });
+  });
+
+  it("a BYO authentication failure pauses SMS (7.7)", async () => {
+    fake();
+    answer = () => new Response(JSON.stringify({ code: 20003 }), { status: 401 });
+    await notifications.syncMarketingConsent(
+      {
+        records: [
+          { userId: guardian2, channel: "sms", value: "opt_in", at: new Date().toISOString() },
+        ],
+      },
+      { authData: W.owner },
+    );
+    await notifications.deliverMarketing(
+      {
+        intents: [
+          {
+            dedupeKey: `t:${idem()}`,
+            recipientUserId: guardian2,
+            channel: "sms",
+            title: "x",
+            body: "x",
+            sendAt: NOON,
+            data: { campaignId: "mca_y" },
+          },
+        ],
+      },
+      { authData: W.owner },
+    );
+    const v = await notifications.smsProviderConfig({ authData: W.owner });
+    expect(v.status).toBe("paused");
+    expect(v.pausedReason).toBe("twilio:20003");
+  });
+});

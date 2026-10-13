@@ -44,10 +44,10 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 1.8 | Rate limits on landing forms, public registration, every `expose: true` public endpoint | P0 | Claude | LP:70, PT:25 |
 | 1.9 | Legal decision A8 recorded; terms/privacy/cookies/DPA reviewed by a UAE lawyer (or pilot on "Pending legal review" drafts + signed pilot agreement) | P0 | You + 3rd | LP:105, PT:95 |
 | 1.10 | Pilot agreement template (incl. founding-offer clause, expiry, 10-academy cap, logo/quote consent) | P0 | You + 3rd (Claude drafts) | PT:97, sales |
-| 1.11 | Virus scanning: every upload is marked clean today (`services/files/api.ts:265`) — pick a provider or block uploads | P0 | You (decide) + Claude | PT:18 |
+| 1.11 | Virus scanning: every upload is marked clean today (`services/platform/files/api.ts:265`) — pick a provider or block uploads | P0 | You (decide) + Claude | PT:18 |
 | 1.12 | Operator console 2FA is not enforced (`operatorFactorSatisfied` always true) | P0 | Claude | code sweep |
 | 1.13 | Production secrets: provider values (Stripe, Google, Microsoft, Apple, Footbar, Expo, Resend prod, Better Auth dash) — today 10 are empty/"off" | P0/P1 | You | S5 |
-| 1.14 | `SECRETS-NEEDED.txt` misses 9 declared secrets → doctor drift; fix the list | P1 | Claude | code sweep |
+| 1.14 | ~~`SECRETS-NEEDED.txt` misses 9 declared secrets → doctor drift~~ — done 2026-10-13: the doctor lists the declared `secret("…")` names itself (no list file) | P1 | done | code sweep |
 | 1.15 | Resend: DMARC record; domain verified for prod | P1 | You | EMAILS:129 |
 
 ## 2. Backend
@@ -73,13 +73,13 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 2.17 | Calendar OAuth live (Google/Microsoft ids + secrets + scope verification); commit migration 3 | P2 | You + Claude |
 | 2.18 | Footbar live (tier, client id, fixtures from first real response) | P3 | You + Claude |
 | 2.19 | ZATCA Phase 2 + UAE e-invoicing (needs Saudi VAT number) | P3 | You + Claude |
-| 2.20 | Analytics Phase 2 endpoints on `services/reports` (blocks AI M2–M5) | P2 | Claude |
+| 2.20 | Analytics Phase 2 endpoints on `services/insights/reports` (blocks AI M2–M5) | P2 | Claude |
 | 2.21 | Wallet passes service (Apple/Google) | P3 | Claude + You (Pass Type ID) |
-| 2.22 | AI engine (`services/ai`, M0–M6, ~22 engineer-weeks) | P3 | Claude |
+| 2.22 | AI engine (`services/platform/ai`, M0–M6, ~22 engineer-weeks) | P3 | Claude |
 | 2.23 | Test gaps: person-registry migrations test; presence + studio-sync isolation/migration tests; wiring tests (9/26) | P1 | GLM |
 | 2.24 | Re-measure backend TS errors (docs say 400–520; likely stale) and lint/format debt | P1 | Claude |
 | 2.25 | Cash payment: console says receipt no. optional, API rejects empty | P1 | Claude |
-| 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `structure/test-e2e.sh:132`, `settings/operator.ts:4`, `packages/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | GLM |
+| 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `settings/operator.ts:4`, `packages/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | GLM |
 
 ## 3. Console
 
@@ -165,7 +165,7 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 |---|---|---|---|
 | 6.1 | Production region: decide Encore Cloud vs AWS me-central-1 (data residency N2) | P1 | You |
 | 6.2 | GitHub environments `production`/`mobile-production` with reviewers; Turbo remote cache | P2 | You |
-| 6.3 | Tools scripts point at deleted docs (`verify-deployment.sh`, `validate-production-env.sh`) | P2 | GLM |
+| 6.3 | ~~Tools scripts point at deleted docs (`verify-deployment.sh`, `validate-production-env.sh`)~~ — done: both unused scripts deleted (repo cleanup, 2026-10-13) | P2 | done |
 | 6.4 | CI gates: `pnpm audit`, secrets doctor, licence check, Lighthouse/axe as failing gates (now `|| true`), i18n check | P2 | Claude |
 | 6.5 | Load/perf tests (API p95) | P2 | Claude |
 | 6.6 | Confirm WebSockets through Cloudflare; CDN caching for `/config/bootstrap` | P2 | Claude |
@@ -188,7 +188,7 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 ## 8. Owner decisions (blocking work)
 
 1. Brand override depth (043 Q1) — **blocking**
-2. Settings owner service (049 Q1) — **blocking** (de facto: `services/settings` exists; confirm)
+2. Settings owner service (049 Q1) — **blocking** (de facto: `services/platform/settings` exists; confirm)
 3. Max session lifetime (044 Q1; 30 days assumed)
 4. Protected 2FA roles + grace (044 Q4; 14 days assumed)
 5. Personal onboarding steps per role (045 Q1)
@@ -231,6 +231,6 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | 10.2 | STATUS.md, LAUNCH-PLAN.md, root README.md stale (dates, coverage numbers, "no commits") — rewrite or point here | P2 | Claude |
 | 10.3 | PENDING-TASKS stale items (#4 SetupIntent built, #6 SMS built, #54 eas.json, #56 SECRETS-NEEDED exists) | P2 | GLM |
 | 10.4 | Copy worktree `tasks.md` for specs 042–049 into `.agents/specs/`; tick 046/048 to match commits | P2 | GLM |
-| 10.5 | Delete or reconcile stray agent reports (console COMPLETION_SUMMARY vs PRODUCTION_READINESS, mobile FINAL_REPORT vs COMPLETION_STATUS, HTTP_COVERAGE_REPORT, services ENTITY_FIX_*) | P3 | You (decide) |
-| 10.6 | `services/scheduling` and `apps/pitch` have no README | P3 | GLM |
+| 10.5 | ~~Delete or reconcile stray agent reports (console COMPLETION_SUMMARY vs PRODUCTION_READINESS, mobile FINAL_REPORT vs COMPLETION_STATUS, HTTP_COVERAGE_REPORT, services ENTITY_FIX_*)~~ — done: deleted (repo cleanup, 2026-10-13) | P3 | done |
+| 10.6 | `services/academy/scheduling` and `apps/pitch` have no README | P3 | GLM |
 | 10.7 | `.agents/specs/001–041` are Stackra/Vellum/Figentra specs — confirm they belong in this repo | P3 | You |

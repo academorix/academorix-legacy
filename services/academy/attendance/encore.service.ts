@@ -1,0 +1,14 @@
+import { Service } from "encore.dev/service";
+
+import { impersonationGuard } from "../../lib/impersonation";
+import { readOnlyGuard } from "../../lib/read-only";
+import { supportRecorder } from "./support-recorder";
+
+/**
+ * attendance — one register per session: marks (present / late / absent / excused), draft →
+ * submitted → confirmed (locked), optimistic locking, and durable idempotency so the mobile
+ * offline queue can replay writes safely.
+ */
+export default new Service("attendance", {
+  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+});

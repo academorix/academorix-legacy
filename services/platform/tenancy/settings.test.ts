@@ -1,0 +1,114 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { tenancy } from "~encore/clients";
+
+import { authAs, grant, idem, testSlug } from "../../lib/testing";
+
+/*
+ * Settings → Organization against the real handlers: the account above the academy, its
+ * academies, its business entities (one store with the invoicing map commerce reads), the
+ * owner/admin-only rule, and settings pages namespaced per tenant.
+ */
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+async function academy(tag: string, accountId: string | null) {
+  const t = await tenancy.provisionTenant({
+    accountId,
+    accountName: `${tag} group`,
+    slug: testSlug(tag),
+    name: `${tag} academy`,
+    businessType: "academy",
+    brandColor: "#123456",
+    reportingCurrency: "AED",
+    sports: [],
+    flags: {},
+    scopeConfig: { enabled: ["academy", "branch", "team"] },
+  });
+  const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
+  return { ...t, owner };
+}
+
+let A: Awaited<ReturnType<typeof academy>>;
+let A2: Awaited<ReturnType<typeof academy>>;
+
+beforeAll(async () => {
+  A = await academy("seta", null);
+  A2 = await academy("setb", A.accountId);
+});
+
+const entity = (legalName: string) => ({
+  idempotencyKey: idem(),
+  legalName,
+  country: "SA",
+  type: "company" as const,
+  vatNumber: null,
+  crNumber: null,
+  address: "Riyadh",
+});
+
+describe("account + business entities", () => {
+  it("serves the account and its academies, and the entities it holds", async () => {
+    const as = { authData: A.owner };
+    const acc = await tenancy.account(as);
+    expect(acc.id).toBe(A.accountId);
+    expect([...acc.tenantIds].sort()).toEqual([A.tenantId, A2.tenantId].sort());
+    const { academies } = await tenancy.accountAcademies(as);
+    expect(academies.map((x) => x.id).sort()).toEqual([A.tenantId, A2.tenantId].sort());
+    const e = await tenancy.createBusinessEntity(entity("Set Aquatics KSA"), as);
+    expect((await tenancy.businessEntities(as)).entities.map((x) => x.id)).toContain(e.id);
+  });
+
+  it("is ONE store: an entity edit reaches the invoicing map commerce reads", async () => {
+    const as = { authData: A.owner };
+    const e = await tenancy.createBusinessEntity(entity("Set Invoicing LLC"), as);
+    const before = (await tenancy.invoicingMap(as)).entities.find((x) => x.id === e.id)!;
+    expect(before.vatNumberMasked).toBe("—");
+    await tenancy.updateBusinessEntity(
+      { idempotencyKey: idem(), id: e.id, patch: { vatNumber: "300000000000003" } },
+      as,
+    );
+    const after = (await tenancy.invoicingMap(as)).entities.find((x) => x.id === e.id)!;
+    expect(after.vatNumberMasked).toMatch(/0003$/);
+  });
+
+  it("archives an entity through its status; a repeat is a no-op", async () => {
+    const as = { authData: A.owner };
+    const e = await tenancy.createBusinessEntity(entity("Set Archive Co"), as);
+    const req = { idempotencyKey: idem(), id: e.id, status: "archived" as const };
+    const a = await tenancy.setBusinessEntityStatus(req, as);
+    const b = await tenancy.setBusinessEntityStatus({ ...req, idempotencyKey: idem() }, as);
+    expect(a).toEqual(b);
+    expect((await tenancy.businessEntities(as)).entities.find((x) => x.id === e.id)!.status).toBe(
+      "archived",
+    );
+  });
+
+  it("keeps the account private to owners and admins", async () => {
+    const desk = authAs({ tenantID: A.tenantId, grants: [grant("front_desk", A.rootPath)] });
+    const as = { authData: desk };
+    expect(await code(tenancy.businessEntities(as))).toBe("permission_denied");
+    expect(await code(tenancy.account(as))).toBe("permission_denied");
+    expect(await code(tenancy.renameAccount({ idempotencyKey: idem(), name: "X" }, as))).toBe(
+      "permission_denied",
+    );
+  });
+
+  it("namespaces settings pages by tenant", async () => {
+    const key = "tenant:general";
+    await tenancy.saveScopeSettings(
+      { idempotencyKey: idem(), key, values: { timezone: "Asia/Dubai" } },
+      { authData: A.owner },
+    );
+    expect((await tenancy.scopeSettings({ key }, { authData: A.owner })).values).toEqual({
+      timezone: "Asia/Dubai",
+    });
+    expect((await tenancy.scopeSettings({ key }, { authData: A2.owner })).values).toEqual({});
+  });
+});

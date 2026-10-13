@@ -49,6 +49,7 @@ export { ToolbarToggle } from "./toolbar-toggle";
 export { ErrorState } from "./error-state";
 export { classifyError, type ErrorAction, type ErrorCategory } from "./errors";
 export { errorSentence, notify, type NotifyOptions } from "./notify";
+export { NotifyBridge } from "./notify-bridge";
 export { PageTitle } from "./page-title";
 // The KPI group (plan §8 "KPI Group") already exists over HeroUI Pro KPIGroup / KPI.
 export {

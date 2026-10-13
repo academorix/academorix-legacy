@@ -1,5 +1,5 @@
 /**
- * Settings framework routes (`services/settings`, spec 049): Effective Sets per scope, writes,
+ * Settings framework routes (`services/platform/settings`, spec 049): Effective Sets per scope, writes,
  * resets, the scope switcher and a key's history. Values only — the Form Metadata the screens
  * render is generated at build time (`generated/settings.ts`).
  */

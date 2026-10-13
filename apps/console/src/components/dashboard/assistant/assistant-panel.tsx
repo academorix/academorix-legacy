@@ -45,7 +45,7 @@ import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "
  * items). A floating right drawer at ≥ 900px, a bottom sheet below (OverlaySheet). Built from
  * HeroUI Pro's AI components.
  *
- *   - Chat streams over `/assistant/chat` (services/assistant → services/ai): the answer is
+ *   - Chat streams over `/assistant/chat` (services/insights/assistant → services/platform/ai): the answer is
  *     written in as it arrives. The page's record (athlete, register, thread) is the context,
  *     already sanitized by the registry — never safeguarding or medical.
  *   - Quick drafts run one capability (`assistantRun`) on the record on screen.

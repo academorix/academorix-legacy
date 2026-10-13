@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 
 import { api, backend } from "@/lib/api";
 import { APP_ENV } from "@/lib/config";
-import { PreferencesProvider } from "@/components/platform";
+import { NotifyBridge, PreferencesProvider } from "@/components/platform";
 import { ConsoleI18n } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 
@@ -55,6 +55,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider defaultTheme="dark">
       <ConsoleI18n>
+        <NotifyBridge />
         <QueryClientProvider client={queryClient}>
           <ApiProvider client={api}>
             <ConfigEnvironment env={APP_ENV}>

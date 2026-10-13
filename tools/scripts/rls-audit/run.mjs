@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // RLS audit against the LOCAL databases of `encore run` (TASKLIST L.4 / BL 1.6).
 //
-//   node tools/scripts/rls-audit/run.mjs            # every database declared in services/*/db.ts
+//   node tools/scripts/rls-audit/run.mjs            # every database declared in services/*/*/db.ts
 //   node tools/scripts/rls-audit/run.mjs people iam # just these
 //
 // Runs rls-verify.sql (catalog reads only) on each database and prints every table with a
@@ -25,12 +25,22 @@ const exempt = JSON.parse(
   readFileSync(fileURLToPath(new URL("global-tables.json", import.meta.url)), "utf8"),
 );
 
+// services/<group>/<service>/db.ts
 const declared = readdirSync(services)
-  .map((d) => join(services, d, "db.ts"))
+  .flatMap((g) => safeDirs(join(services, g)))
+  .map((d) => join(d, "db.ts"))
   .filter(existsSync)
   .flatMap((f) =>
     [...readFileSync(f, "utf8").matchAll(/SQLDatabase\("([a-z_-]+)"/g)].map((m) => m[1]),
   );
+/** Entries of a directory; none for a file. */
+function safeDirs(dir) {
+  try {
+    return readdirSync(dir).map((d) => join(dir, d));
+  } catch {
+    return [];
+  }
+}
 const dbs = process.argv.length > 2 ? process.argv.slice(2) : [...new Set(declared)].sort();
 
 let failed = 0;

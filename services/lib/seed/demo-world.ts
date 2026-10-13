@@ -31,7 +31,7 @@ import {
 import { DEMO_ACCOUNTS, type DemoAccount } from "./demo-accounts";
 
 /*
- * The demo world the dev seed loads (`POST /dev/seed`, services/tenancy/dev-seed.ts):
+ * The demo world the dev seed loads (`POST /dev/seed`, services/platform/tenancy/dev-seed.ts):
  *
  *   acc_elite_group  "Elite Group" owns two academies (hard separation, no shared data):
  *     ten_elite      Elite Sports Academy, Dubai — academy → organization → branch → team,
@@ -983,7 +983,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     }
   }
 
-  // Today's coach-facing sessions are the seed's (services/tenancy/dev-seed-world.ts, 6b):
+  // Today's coach-facing sessions are the seed's (services/platform/tenancy/dev-seed-world.ts, 6b):
   // sessions can't be placed in the past, so it books them from "now".
   events.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 

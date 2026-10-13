@@ -1,7 +1,7 @@
 import type { SettingKey } from "./generated/settings";
 
 /*
- * The settings framework (spec 049): Effective Values per scope from `services/settings`.
+ * The settings framework (spec 049): Effective Values per scope from `services/platform/settings`.
  * Values only — what to render is the build-time Form Metadata (`SETTINGS_FORM`,
  * `SETTINGS_PAGES` in `generated/settings.ts`, from `pnpm settings:gen`), never the server.
  *

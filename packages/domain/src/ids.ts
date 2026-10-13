@@ -109,7 +109,7 @@ export const ID_PREFIX = {
   thread: "thr",
   /** Messaging (M10): one message in a thread. */
   message: "msg",
-  /** Documents: an uploaded file slot (`services/files`, private bucket). */
+  /** Documents: an uploaded file slot (`services/platform/files`, private bucket). */
   file: "fil",
   /** Documents: a waiver / consent form template in the template library. */
   documentTemplate: "dtp",
@@ -205,7 +205,7 @@ export const ID_PREFIX = {
   privateBooking: "pvb",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */
   assistantRequest: "air",
-  /** AI engine (services/ai): one metered model call (usage + audit; never its text). */
+  /** AI engine (services/platform/ai): one metered model call (usage + audit; never its text). */
   aiCall: "aic",
   /** Onboarding (045): one member's (or one academy's) progress through a journey. */
   onboardingRun: "onr",

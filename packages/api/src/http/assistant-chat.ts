@@ -3,7 +3,7 @@ import type { SocketOpener } from "@academorix/collaboration";
 import type { AssistantLocale } from "../assistant";
 
 /*
- * The console Assistant's chat over `/assistant/chat` (services/assistant, api.streamInOut).
+ * The console Assistant's chat over `/assistant/chat` (services/insights/assistant, api.streamInOut).
  * One socket per question: send `ask` (the question, the conversation so far, the page's
  * sanitized context), receive `delta` text as the model writes, then `done` or `error`.
  * Nothing is stored server-side — the conversation lives in the client.

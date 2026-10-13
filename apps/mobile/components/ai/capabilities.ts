@@ -1,7 +1,7 @@
 import type { AssistantCapability } from "@academorix/api";
 
 /*
- * The card topics the screens pass are the server's capability ids (services/assistant).
+ * The card topics the screens pass are the server's capability ids (services/insights/assistant).
  * Each says whether it needs the record on screen.
  */
 const TOPICS: Record<string, { capability: AssistantCapability; needsRecord: boolean }> = {

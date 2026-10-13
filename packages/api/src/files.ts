@@ -1,5 +1,5 @@
 /**
- * Files — the upload contract of `services/files` (private bucket, signed URLs, virus scan).
+ * Files — the upload contract of `services/platform/files` (private bucket, signed URLs, virus scan).
  *
  *   requestUpload (POST /files/uploads, Idempotency-Key)  → a pending file + a signed PUT URL (15 min)
  *   PUT the bytes to that URL                              → straight to the private bucket
@@ -27,7 +27,7 @@ import {
 import { ApiError, isApiError } from "./errors";
 import { newIdempotencyKey } from "./idempotency";
 
-/** What a file is for — the service rejects any other value (`services/files/api.ts` PURPOSES). */
+/** What a file is for — the service rejects any other value (`services/platform/files/api.ts` PURPOSES). */
 export const UPLOAD_PURPOSES = [
   "document",
   "message",

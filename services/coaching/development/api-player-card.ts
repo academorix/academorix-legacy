@@ -1,0 +1,362 @@
+import {
+  ageOn,
+  GOAL_LIMIT_DEFAULT,
+  cardNumbersHidden,
+  cardPortrait,
+  SPECIAL_CARD_LABEL,
+  validateCardSettings,
+  validateSpecialCard,
+  type SpecialCardKind,
+} from "@academorix/domain";
+import { newPublicId, withTenant } from "@academorix/db";
+import { api, APIError, type Header } from "encore.dev/api";
+
+import { requirePermission, tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { rootOf } from "./api-pathways";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import {
+  CardPhotoRow,
+  DevSettingsRow,
+  SpecialCardRow,
+  type DevAthlete,
+  type SpecialCardRec,
+} from "./entities";
+import { devSettings } from "./goals";
+import {
+  activeEnrollments,
+  athleteOr404,
+  canOnTeam,
+  canSeeAthlete,
+  loadViewer,
+  mayHave,
+  teamsById,
+  type Caller,
+  type Em,
+  type Viewer,
+} from "./model";
+import { getOrm } from "./orm";
+import type {
+  CardSettingsViewWire,
+  CardSettingsWire,
+  PlayerCardExtrasWire,
+  SpecialCardViewWire,
+} from "./wire";
+
+/*
+ * Player card extras (`PlayerCardApi`): the academy's card settings, coach-awarded special
+ * cards and the card photo. The card itself is built on the client; this decides what the
+ * card needs beyond assessments — whether numbers are hidden for this athlete's age (never
+ * recomputed on a screen) and which portrait consent allows.
+ *
+ *  - settings: read by any member (the card needs them), changed with `settings.tenant.edit`;
+ *  - special cards: the athlete's coaches or staff with `awards.issue` (own-teams relation);
+ *  - photo: the athlete's coaches (`playercard.assess`) or guardians, only while photo consent
+ *    is granted; without consent the portrait is the silhouette even though the stored refs are
+ *    kept until someone removes them.
+ */
+
+const MAX_URI = 2048;
+
+const settingsView = (a: Caller, s: CardSettingsWire): CardSettingsViewWire => ({
+  settings: { hideNumbersUnderAge: s.hideNumbersUnderAge },
+  canManage: mayHave(a, "settings.tenant.edit"),
+});
+
+const specialView = (s: SpecialCardRec): SpecialCardViewWire => ({
+  id: s.id as string,
+  kind: s.kind,
+  athleteId: s.athleteId as string,
+  sportKey: s.sportKey,
+  title: s.title ?? null,
+  awardedOn: s.awardedOn,
+  awardedBy: s.awardedBy as string,
+  createdAt: s.createdAt.toISOString(),
+  label: SPECIAL_CARD_LABEL[s.kind as SpecialCardKind] ?? s.kind,
+  awardedByName: s.awardedByName,
+});
+
+interface AthleteAccess {
+  v: Viewer;
+  athlete: DevAthlete;
+  /** The caller may award a special card (a coach of one of the athlete's teams, or staff). */
+  award: boolean;
+  /** The caller is one of the athlete's coaches or a guardian (photo, consent aside). */
+  photo: boolean;
+}
+
+/** Someone else's athlete is a miss, not a denial (no existence leak). */
+async function access(em: Em, a: Caller, athleteId: string): Promise<AthleteAccess> {
+  const v = await loadViewer(em, a);
+  const athlete = await athleteOr404(em, athleteId);
+  const ens = await activeEnrollments(em, [athlete.id]);
+  if (!canSeeAthlete(v, athlete.id, ens)) throw APIError.notFound("athlete not found");
+  const teams = [
+    ...(
+      await teamsById(
+        em,
+        ens.map((e) => e.teamId),
+      )
+    ).values(),
+  ];
+  return {
+    v,
+    athlete,
+    award: v.staff && teams.some((t) => canOnTeam(a, "awards.issue", t)),
+    photo:
+      v.childIds.has(athlete.id) ||
+      (v.staff && teams.some((t) => canOnTeam(a, "playercard.assess", t))),
+  };
+}
+
+async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardExtrasWire> {
+  const x = await access(em, a, athleteId);
+  const settings = await devSettings(em);
+  const consent = x.athlete.photoConsent;
+  const photo = await em.findOne(CardPhotoRow, { athleteId: x.athlete.id });
+  const hidden = cardNumbersHidden(settings, ageOn(x.athlete.dateOfBirth as never, new Date()));
+  const specials = await em.find(
+    SpecialCardRow,
+    { athleteId: x.athlete.id },
+    { orderBy: { awardedOn: "desc", createdAt: "desc" } },
+  );
+  return {
+    athleteId: x.athlete.id as string,
+    numbersHidden: hidden,
+    hideNumbersUnderAge: hidden ? settings.hideNumbersUnderAge : null,
+    specials: specials.map(specialView),
+    portrait: cardPortrait({
+      photoConsent: consent,
+      photoUri: photo?.photoUri ?? null,
+      cutoutUri: photo?.cutoutUri ?? null,
+    }),
+    photoConsent: consent,
+    can: { awardSpecial: x.award, setPhoto: consent && x.photo },
+  };
+}
+
+// --- settings --------------------------------------------------------------------------------------
+
+export const playerCardSettings = api(
+  { expose: true, auth: true, method: "GET", path: "/development/player-card/settings" },
+  async (): Promise<CardSettingsViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      const s = await withTenant(orm, a, (em) => devSettings(em));
+      return settingsView(a, s);
+    }),
+);
+
+interface SaveCardSettingsRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  settings: CardSettingsWire;
+}
+
+/** Owners and admins (`settings.tenant.edit`). Goals' junior privacy reads the same value. */
+export const savePlayerCardSettings = api(
+  { expose: true, auth: true, method: "PUT", path: "/development/player-card/settings" },
+  async (req: SaveCardSettingsRequest): Promise<CardSettingsViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.tenant.edit", null);
+      const errors = Object.entries(validateCardSettings(req.settings));
+      if (errors[0]) throw APIError.invalidArgument(errors[0][1]);
+      const next = req.settings.hideNumbersUnderAge;
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "savePlayerCardSettings", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const before = await withTenant(orm, a, async (em) => {
+            const row = await em.findOne(DevSettingsRow, {});
+            const prev = row?.hideNumbersUnderAge ?? null;
+            if (row) {
+              row.hideNumbersUnderAge = next;
+              row.updatedAt = new Date();
+            } else
+              em.create(DevSettingsRow, {
+                tenantId: a.tenantID as never,
+                goalLimit: GOAL_LIMIT_DEFAULT,
+                hideNumbersUnderAge: next,
+                updatedAt: new Date(),
+              });
+            await em.flush();
+            return prev;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "card_settings.updated",
+            scopePath: rootOf(a),
+            target: { type: "settings", id: "player_card", label: "Player card" },
+            changes: [{ field: "hideNumbersUnderAge", before, after: next, class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return settingsView(a, { hideNumbersUnderAge: next });
+        },
+      );
+    }),
+);
+
+// --- the athlete's card extras ----------------------------------------------------------------------
+
+export const playerCardExtras = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/athletes/:athleteId/card-extras",
+  },
+  async ({ athleteId }: { athleteId: string }): Promise<PlayerCardExtrasWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, (em) => extras(em, a, athleteId));
+    }),
+);
+
+interface AwardSpecialRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  athleteId: string;
+  sportKey: string;
+  kind: string;
+  title: string | null;
+}
+
+/** The athlete's coaches or staff with `awards.issue`. */
+export const awardSpecialCard = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/development/athletes/:athleteId/card-specials",
+  },
+  async (req: AwardSpecialRequest): Promise<SpecialCardViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const errors = Object.entries(validateSpecialCard(req));
+      if (errors[0]) throw APIError.invalidArgument(errors[0][1]);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "awardSpecialCard", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const x = await access(em, a, req.athleteId);
+            if (!x.award)
+              throw APIError.permissionDenied("Only this athlete's coaches can award cards");
+            const now = new Date();
+            const row = em.create(SpecialCardRow, {
+              id: newPublicId("specialCard"),
+              tenantId: a.tenantID as never,
+              athleteId: x.athlete.id,
+              sportKey: req.sportKey,
+              kind: req.kind,
+              title: req.title?.trim() || null,
+              awardedOn: now.toISOString().slice(0, 10),
+              awardedBy: a.userID as never,
+              awardedByName: a.displayName,
+              createdAt: now,
+            });
+            await em.flush();
+            return { view: specialView(row), name: `${x.athlete.firstName} ${x.athlete.lastName}` };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "special_card.awarded",
+            scopePath: rootOf(a),
+            target: { type: "athlete", id: req.athleteId, label: out.name },
+            changes: [{ field: "kind", before: null, after: req.kind, class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out.view;
+        },
+      );
+    }),
+);
+
+interface SetCardPhotoRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  athleteId: string;
+  photoUri: string | null;
+  cutoutUri: string | null;
+}
+
+/**
+ * A child's photo stays on the device or in our private storage: a device URI (`file:`,
+ * `content:`, `ph:`, `blob:`) or a storage key with no scheme. Never a web or data URL.
+ */
+const isStoredRef = (v: string): boolean => {
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(v)?.[1]?.toLowerCase();
+  return scheme === undefined || ["file", "content", "ph", "blob"].includes(scheme);
+};
+
+/**
+ * The picked photo and, when the device could lift the subject, its cut-out; `null` for both
+ * removes the photo. The athlete's coaches or guardians, only while photo consent is granted.
+ */
+export const setCardPhoto = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/athletes/:athleteId/card-photo",
+  },
+  async (req: SetCardPhotoRequest): Promise<PlayerCardExtrasWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      for (const [field, v] of [
+        ["photoUri", req.photoUri],
+        ["cutoutUri", req.cutoutUri],
+      ] as const)
+        if (v !== null && (v.length === 0 || v.length > MAX_URI || !isStoredRef(v)))
+          throw APIError.invalidArgument(`${field} must be a stored file reference`);
+      if (req.photoUri === null && req.cutoutUri !== null)
+        throw APIError.invalidArgument("A cut-out needs its photo");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "setCardPhoto", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const x = await access(em, a, req.athleteId);
+            if (!x.photo)
+              throw APIError.permissionDenied(
+                "Only this athlete's coaches or guardians can set the card photo",
+              );
+            if (!x.athlete.photoConsent && req.photoUri !== null)
+              throw APIError.failedPrecondition("Photo consent hasn't been given for this athlete");
+            const row = await em.findOne(CardPhotoRow, { athleteId: x.athlete.id });
+            const had = Boolean(row?.photoUri);
+            if (row) {
+              row.photoUri = req.photoUri;
+              row.cutoutUri = req.cutoutUri;
+              row.updatedBy = a.userID as never;
+              row.updatedAt = new Date();
+            } else
+              em.create(CardPhotoRow, {
+                athleteId: x.athlete.id,
+                tenantId: a.tenantID as never,
+                photoUri: req.photoUri,
+                cutoutUri: req.cutoutUri,
+                updatedBy: a.userID as never,
+                updatedAt: new Date(),
+              });
+            await em.flush();
+            return { had, name: `${x.athlete.firstName} ${x.athlete.lastName}` };
+          });
+          // The refs are a child's photo (PII): the audit records that it changed, never the ref.
+          await recordAudit(a, a.tenantID, {
+            action: req.photoUri ? "card_photo.set" : "card_photo.removed",
+            scopePath: rootOf(a),
+            target: { type: "athlete", id: req.athleteId, label: out.name },
+            changes: [
+              { field: "photo", before: out.had, after: req.photoUri !== null, class: "pii" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return withTenant(orm, a, (em) => extras(em, a, req.athleteId));
+        },
+      );
+    }),
+);

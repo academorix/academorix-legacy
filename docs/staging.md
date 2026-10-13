@@ -20,7 +20,7 @@ Retired: `staging-app.academorix.com`, `app.academorix.com`, `api-staging.academ
 Kept on purpose: the workspace hosts `<slug>.academorix.app` (a UI hint in `apps/console/src/lib/workspace-host.ts`,
 and a Better Auth trusted origin / CORS entry — `https://academorix.app`, `https://*.academorix.app` in
 `services/encore.app` and `packages/identity/src/server/index.ts`), plus `cal.academorix.app` (calendar feed
-host, `services/scheduling/feeds.ts`) and `releases.academorix.app` (Tauri updater endpoint). Their future is
+host, `services/academy/scheduling/feeds.ts`) and `releases.academorix.app` (Tauri updater endpoint). Their future is
 the open item "domain ownership: `.app` vs `.com`" in `docs/PENDING-TASKS.md`.
 
 Cloudflare account `Academorix` (`8c6048c0174bc3ae148c88792e7db5a9`, written in each `wrangler.jsonc`):
@@ -186,7 +186,7 @@ manager per environment; developer and CI tokens live in the Infisical vault (`/
 A human sets every value; nothing is written into a file, test or chat.
 
 - Names come from the `secret("…")` declarations in `services/`. List them with
-  `node tools/scripts/secrets/doctor.mjs` (names only; currently broken, see PENDING-TASKS) and copy values
+  `node tools/scripts/secrets/doctor.mjs` (names only) and copy values
   from Infisical into Encore with `bash tools/scripts/secrets/sync-to-encore.sh staging <encore-type>`.
 - Landing Worker secrets (`SANITY_API_READ_TOKEN`, `SANITY_REVALIDATE_SECRET`):
   `bash tools/scripts/secrets/sync-to-worker.sh staging staging`.

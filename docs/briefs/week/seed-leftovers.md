@@ -14,23 +14,23 @@ The demo seed fills the four tables still empty (`notifications.marketing_consen
 
 - {{WT}}/AGENTS.md
 - {{WT}}/services/lib/seed/coverage.test.ts
-- {{WT}}/services/tenancy/demo-world-records.ts
-- {{WT}}/services/tenancy/demo-run.ts
-- {{WT}}/services/commerce/demo-purge.ts
-- {{WT}}/services/notifications/sms-config.ts
+- {{WT}}/services/platform/tenancy/demo-world-records.ts
+- {{WT}}/services/platform/tenancy/demo-run.ts
+- {{WT}}/services/money/commerce/demo-purge.ts
+- {{WT}}/services/platform/notifications/sms-config.ts
 
 ## Files you may touch
 
-- {{WT}}/services/tenancy/demo-world-records.ts
-- {{WT}}/services/tenancy/demo-run.ts
-- {{WT}}/services/notifications/
-- {{WT}}/services/studio/
-- {{WT}}/services/studio-sync/
-- {{WT}}/services/support/
-- {{WT}}/services/marketing/
-- {{WT}}/services/onboarding/
-- {{WT}}/services/settings/
-- {{WT}}/services/presence/
+- {{WT}}/services/platform/tenancy/demo-world-records.ts
+- {{WT}}/services/platform/tenancy/demo-run.ts
+- {{WT}}/services/platform/notifications/
+- {{WT}}/services/coaching/studio/
+- {{WT}}/services/coaching/studio-sync/
+- {{WT}}/services/platform/support/
+- {{WT}}/services/comms/marketing/
+- {{WT}}/services/platform/onboarding/
+- {{WT}}/services/platform/settings/
+- {{WT}}/services/platform/presence/
 - {{WT}}/services/lib/seed/
 
 ## Files you must not touch
@@ -39,8 +39,8 @@ The demo seed fills the four tables still empty (`notifications.marketing_consen
 
 ## Steps
 
-1. Read how `services/commerce/demo-purge.ts` implements its demo purge and its `purgeReviewTenant` endpoint; implement the same two things (purge-demo + purge-review-tenant, explicit `tenant_id` predicates, slug assertion) in support, marketing, onboarding, settings, presence and studio-sync, and register them in the purge list the same way commerce is registered (find the list with `grep -rn purgeReviewTenant services/tenancy`).
-2. In `services/tenancy/demo-world-records.ts`, through each owning service's existing write endpoints: record marketing consent for adult guardians (opt-in for email for 3 households, opt-out for 1); configure one BYO SMS provider config for the Elite academy with sentinel credentials `sentinel-sms-<hex>-never-printed` (it must go through the service's encrypting write path, never a raw insert); create one Studio board with a document for the U10 Boys team.
+1. Read how `services/money/commerce/demo-purge.ts` implements its demo purge and its `purgeReviewTenant` endpoint; implement the same two things (purge-demo + purge-review-tenant, explicit `tenant_id` predicates, slug assertion) in support, marketing, onboarding, settings, presence and studio-sync, and register them in the purge list the same way commerce is registered (find the list with `grep -rn purgeReviewTenant services/platform/tenancy`).
+2. In `services/platform/tenancy/demo-world-records.ts`, through each owning service's existing write endpoints: record marketing consent for adult guardians (opt-in for email for 3 households, opt-out for 1); configure one BYO SMS provider config for the Elite academy with sentinel credentials `sentinel-sms-<hex>-never-printed` (it must go through the service's encrypting write path, never a raw insert); create one Studio board with a document for the U10 Boys team.
 3. Run the coverage test locally (Verify) and fix until `coverage.empty` is `[]`.
 4. Every new step is idempotent: a second run creates nothing new.
 

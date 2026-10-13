@@ -1,0 +1,84 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { messaging } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
+import { MessageRow, ThreadRow } from "./entities";
+import { getOrm } from "./orm";
+
+/*
+ * Tenant isolation (service checklist): tenant B gets not_found / nothing for tenant A's
+ * threads and messages on list / get / write, and RLS is fail-closed.
+ */
+
+let A: CareWorld;
+let B: CareWorld;
+let threadA = "";
+let messageA = "";
+
+beforeAll(async () => {
+  A = await careWorld("msgisoa");
+  B = await careWorld("msgisob");
+  const t = await messaging.startThread(
+    { idempotencyKey: idem(), subject: "A only", userIds: [A.guardian.userID], body: "Hello" },
+    { authData: A.headCoach },
+  );
+  threadA = t.id;
+  messageA = t.messages[0]!.id;
+});
+
+describe("messaging isolation", () => {
+  it("list: B's inbox (even DSL oversight) holds none of A's threads", async () => {
+    for (const authData of [B.dsl, B.headCoach, B.guardian]) {
+      const inbox = await messaging.messageInbox(authData === B.dsl ? { scope: "oversight" } : {}, {
+        authData,
+      });
+      expect(inbox.threads.map((x) => x.id)).not.toContain(threadA);
+    }
+  });
+
+  it("get / write: B on A's thread or message is not_found", async () => {
+    expect(await code(messaging.messageThread({ threadId: threadA }, { authData: B.dsl }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(
+        messaging.sendMessage(
+          { idempotencyKey: idem(), threadId: threadA, body: "x" },
+          { authData: B.headCoach },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        messaging.hideMessage(
+          { idempotencyKey: idem(), messageId: messageA },
+          { authData: B.guardian },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        messaging.reportMessage(
+          { idempotencyKey: idem(), messageId: messageA, note: "x" },
+          { authData: B.guardian },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
+  it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
+    const conn = (await getOrm()).em.fork().getConnection();
+    for (const t of ["threads", "thread_members", "messages", "message_hidden", "message_reports"])
+      expect({ t, n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n }).toEqual({
+        t,
+        n: 0,
+      });
+  });
+
+  it("ORM guard: a tenant entity query outside withTenant is refused", async () => {
+    const em = (await getOrm()).em.fork();
+    await expect(em.find(MessageRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(em.find(ThreadRow, {})).rejects.toThrow(/filter 'tenant'/);
+  });
+});

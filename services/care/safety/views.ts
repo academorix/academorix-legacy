@@ -1,0 +1,491 @@
+import {
+  CONSENT_CENTER_KINDS,
+  REQUIRED_CREDENTIALS,
+  SAFEGUARDING_TRANSITIONS,
+  assignmentBlockedMessage,
+  authorisationState,
+  checkRatio,
+  checkStaffAssignment,
+  credentialStatus,
+  currentConsents,
+  currentStage,
+  isOverdue,
+  latestCredentials,
+  pickupCodeState,
+  rollCall,
+  rtpStatus,
+  timelineSteps,
+  triageDueAt,
+  type ConsentEntry,
+  type CredentialKind,
+  type PickupAuthorisation,
+  type PickupCode,
+  type SafeguardingStatus,
+  type SessionStageMark,
+  type StaffCredential,
+  type Weekday,
+} from "@academorix/domain";
+
+import type { AuthData } from "../../lib/auth-data";
+import {
+  athletesById,
+  iso,
+  loadSettings,
+  nowIso,
+  sessionRef,
+  sessionsBetween,
+  today,
+  localTime,
+  DAY,
+  type Em,
+  type Session,
+  type Settings,
+} from "./core";
+import {
+  AthleteTeamRow,
+  AuthorisationRow,
+  ConsentRow,
+  CredentialRow,
+  MarkRow,
+  RecipientRow,
+  StaffRow,
+  type Authorisation,
+  type Broadcast,
+  type Case,
+  type Code,
+  type Incident,
+  type PickupEventEntity,
+  type Recipient,
+  type Staff,
+} from "./entities";
+import type {
+  ConsentCenterWire,
+  ConsentSetWire,
+  CredentialRowWire,
+  EmergencyAlertWire,
+  EmergencyBroadcastWire,
+  IncidentWire,
+  PickupCodeWire,
+  PickupEventWire,
+  PickupPersonWire,
+  RatioCheckWire,
+  SafeguardingCaseDetailWire,
+  SafeguardingCaseRowWire,
+  SessionTrackerWire,
+} from "./wire";
+
+// --- pickup -------------------------------------------------------------------------------------
+
+export function toDomainAuth(a: Authorisation): PickupAuthorisation {
+  return {
+    id: a.id,
+    athleteId: a.athleteId as never,
+    name: a.name,
+    relationship: a.relationship as PickupAuthorisation["relationship"],
+    phone: a.phone ?? null,
+    photoRef: a.photoRef ?? null,
+    isGuardian: a.isGuardian,
+    validFrom: a.validFrom,
+    validUntil: a.validUntil ?? null,
+    days: (a.days ?? null) as Weekday[] | null,
+    addedBy: a.addedBy as never,
+    addedAt: iso(a.addedAt)!,
+    revokedAt: iso(a.revokedAt),
+  };
+}
+
+export function personView(a: Authorisation): PickupPersonWire {
+  const d = toDomainAuth(a);
+  return { ...d, days: d.days ? [...d.days] : null, state: authorisationState(d, new Date()) };
+}
+
+/** A code row as the domain sees it (`code` is the entered / issued digits when known). */
+export function toDomainCode(c: Code, digits: string | null): PickupCode {
+  return {
+    code: digits ?? `••••${c.codeHint}`,
+    athleteId: c.athleteId as never,
+    authorisationId: c.authorisationId ?? null,
+    issuedBy: c.issuedBy as never,
+    issuedAt: iso(c.issuedAt)!,
+    expiresAt: iso(c.expiresAt)!,
+    usedAt: iso(c.usedAt),
+    cancelledAt: iso(c.cancelledAt),
+  };
+}
+
+export function codeView(
+  c: Code,
+  forName: string | null,
+  digits: string | null = null,
+): PickupCodeWire {
+  const d = toDomainCode(c, digits);
+  return { ...d, codeId: c.id, state: pickupCodeState(d, new Date()), forName };
+}
+
+export function pickupEventView(p: PickupEventEntity): PickupEventWire {
+  return {
+    id: p.id,
+    athleteId: p.athleteId,
+    eventId: p.eventId ?? null,
+    outcome: p.outcome,
+    method: p.method,
+    collectorName: p.collectorName,
+    authorisationId: p.authorisationId ?? null,
+    code: p.codeHint ? `••••${p.codeHint}` : null,
+    verifiedBy: p.verifiedBy,
+    at: iso(p.at)!,
+    reason: p.reason,
+    verifiedByName: p.verifiedByName,
+    eventTitle: p.eventTitle ?? null,
+  };
+}
+
+export async function pickupList(em: Em, athleteId: string) {
+  return em.find(
+    AuthorisationRow,
+    { athleteId: athleteId as never, revokedAt: null },
+    { orderBy: { isGuardian: "desc", addedAt: "asc" } },
+  );
+}
+
+// --- consent ------------------------------------------------------------------------------------
+
+export async function consentEntries(
+  em: Em,
+  athleteIds: readonly string[],
+): Promise<ConsentEntry[]> {
+  if (athleteIds.length === 0) return [];
+  const rows = await em.find(ConsentRow, { athleteId: { $in: [...athleteIds] as never[] } });
+  return rows.map((r) => ({
+    id: r.id,
+    athleteId: r.athleteId as never,
+    kind: r.kind as ConsentEntry["kind"],
+    granted: r.granted,
+    by: r.byUser as never,
+    byName: r.byName,
+    at: iso(r.at)!,
+    note: r.note ?? null,
+  }));
+}
+
+export function consentSet(entries: readonly ConsentEntry[], athleteId: string): ConsentSetWire {
+  return currentConsents(entries, athleteId) as ConsentSetWire;
+}
+
+export async function consentView(
+  em: Em,
+  athleteId: string,
+  athleteName: string,
+): Promise<ConsentCenterWire> {
+  const entries = await consentEntries(em, [athleteId]);
+  return {
+    athleteId,
+    athleteName,
+    current: consentSet(entries, athleteId),
+    history: entries
+      .filter((e) => CONSENT_CENTER_KINDS.includes(e.kind))
+      .sort((a, b) => b.at.localeCompare(a.at)),
+  };
+}
+
+// --- timeline -----------------------------------------------------------------------------------
+
+export async function marksFor(em: Em, eventIds: readonly string[]) {
+  const out = new Map<string, SessionStageMark[]>();
+  if (eventIds.length === 0) return out;
+  const rows = await em.find(
+    MarkRow,
+    { eventId: { $in: [...eventIds] as never[] } },
+    { orderBy: { at: "asc" } },
+  );
+  for (const r of rows) {
+    const k = `${r.eventId}:${r.athleteId}`;
+    out.set(k, [
+      ...(out.get(k) ?? []),
+      {
+        stage: r.stage as SessionStageMark["stage"],
+        at: iso(r.at)!,
+        by: r.byUser as never,
+        note: r.note ?? null,
+      },
+    ]);
+  }
+  return out;
+}
+
+/** Today's sessions for these athletes (from scheduling), newest state first. */
+export async function todaysSessions(): Promise<Session[]> {
+  const start = new Date(`${today()}T00:00:00Z`);
+  return sessionsBetween(
+    new Date(start.getTime() - 6 * 3_600_000),
+    new Date(start.getTime() + DAY),
+  );
+}
+
+export async function trackerView(
+  em: Em,
+  athleteId: string,
+  athleteName: string,
+  sessions: readonly Session[],
+): Promise<SessionTrackerWire> {
+  const mine = sessions
+    .filter(
+      (s) =>
+        s.event.status === "scheduled" &&
+        s.roster.some((r) => r.athleteId === athleteId) &&
+        !s.declined.includes(athleteId),
+    )
+    .sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt));
+  const marks = await marksFor(
+    em,
+    mine.map((s) => s.event.id),
+  );
+  const n = nowIso();
+  const stageOf = (s: Session) =>
+    currentStage({ marks: marks.get(`${s.event.id}:${athleteId}`) ?? [] });
+  // The session in progress or awaiting pickup, else the next, else the last one today.
+  const open = mine.find((s) => {
+    const st = stageOf(s);
+    return s.event.startsAt <= n && st !== "picked_up" && st !== null;
+  });
+  const ev = open ?? mine.find((s) => s.event.endsAt > n) ?? mine[mine.length - 1] ?? null;
+  const m = ev ? (marks.get(`${ev.event.id}:${athleteId}`) ?? []) : [];
+  const picked = m.find((x) => x.stage === "picked_up");
+  return {
+    athleteId,
+    athleteName,
+    session: ev ? sessionRef(ev) : null,
+    stage: currentStage({ marks: m }),
+    steps: timelineSteps({ marks: m }),
+    pickedUpBy: picked
+      ? `${picked.note ?? "Guardian"} at ${localTime(picked.at, ev?.timeZone)}`
+      : null,
+  };
+}
+
+// --- incidents ----------------------------------------------------------------------------------
+
+export function incidentView(i: Incident, athleteName: string, canSignOff: boolean): IncidentWire {
+  const rtp = i.rtp
+    ? {
+        ...i.rtp,
+        completed: i.rtp.completed.map((c) => ({ ...c })),
+        status: rtpStatus(i.rtp, new Date()),
+      }
+    : null;
+  return {
+    id: i.id,
+    athleteId: i.athleteId,
+    eventId: i.eventId ?? null,
+    kind: i.kind,
+    occurredAt: iso(i.occurredAt)!,
+    location: i.location,
+    bodyPart: i.bodyPart ?? null,
+    description: i.description,
+    firstAidGiven: i.firstAidGiven,
+    suspectedConcussion: i.suspectedConcussion,
+    outcome: i.outcome,
+    reportedBy: i.reportedBy,
+    reportedByName: i.reportedByName,
+    reportedAt: iso(i.reportedAt)!,
+    status: i.status,
+    signOff: i.signOff ?? null,
+    athleteName,
+    eventTitle: i.eventTitle ?? null,
+    rtp,
+    canSignOff: canSignOff && i.status === "awaiting_sign_off",
+  };
+}
+
+// --- emergency ----------------------------------------------------------------------------------
+
+export function recipientWire(r: Recipient) {
+  return {
+    userId: r.userId as string,
+    name: r.name,
+    role: r.role,
+    athleteIds: [...r.athleteIds],
+    ack: r.ackAt
+      ? { at: iso(r.ackAt)!, status: r.ackStatus ?? "safe", note: r.ackNote ?? null }
+      : null,
+  };
+}
+
+export async function broadcastView(em: Em, b: Broadcast): Promise<EmergencyBroadcastWire> {
+  const recipients = (
+    await em.find(RecipientRow, { broadcastId: b.id as never }, { orderBy: { name: "asc" } })
+  ).map(recipientWire);
+  const rc = rollCall({ recipients: recipients as never });
+  return {
+    id: b.id,
+    kind: b.kind,
+    title: b.title,
+    message: b.message,
+    eventIds: [...b.eventIds],
+    sentBy: b.sentBy,
+    sentByName: b.sentByName,
+    sentAt: iso(b.sentAt)!,
+    recipients,
+    closedAt: iso(b.closedAt),
+    rollCall: {
+      ...rc,
+      pending: rc.pending.map((p) => ({ ...p, athleteIds: [...p.athleteIds] })),
+    } as never,
+    sessions: b.sessions,
+  };
+}
+
+export async function alertView(em: Em, b: Broadcast, userId: string): Promise<EmergencyAlertWire> {
+  const r = await em.findOne(RecipientRow, { broadcastId: b.id as never, userId: userId as never });
+  const kids = await athletesById(em, r?.athleteIds ?? []);
+  return {
+    id: b.id,
+    kind: b.kind,
+    title: b.title,
+    message: b.message,
+    sentAt: iso(b.sentAt)!,
+    sentByName: b.sentByName,
+    closedAt: iso(b.closedAt),
+    athleteNames: (r?.athleteIds ?? []).map((id) => kids.get(id)?.firstName ?? ""),
+    myAck: r?.ackAt ? { at: iso(r.ackAt)!, status: r.ackStatus ?? "safe" } : null,
+  };
+}
+
+// --- safeguarding -------------------------------------------------------------------------------
+
+export function caseRow(c: Case, athleteName: string): SafeguardingCaseRowWire {
+  const raisedAt = iso(c.raisedAt)!;
+  const dom = { raisedAt, severity: c.severity as never, status: c.status as never };
+  return {
+    id: c.id,
+    reference: c.reference,
+    athleteId: c.athleteId,
+    athleteName,
+    category: c.category,
+    severity: c.severity,
+    status: c.status,
+    raisedByName: c.raisedByName,
+    raisedAt,
+    assignedToName: c.assignedToName ?? null,
+    triageDueAt: triageDueAt(dom),
+    overdue: isOverdue(dom, new Date()),
+  };
+}
+
+export function caseDetail(
+  c: Case,
+  athleteName: string,
+  rota: readonly { userId: string; name: string }[],
+): SafeguardingCaseDetailWire {
+  const readers = new Map<string, string>(rota.map((r) => [r.userId, r.name]));
+  if (c.assignedTo) readers.set(c.assignedTo, c.assignedToName ?? "Assigned");
+  for (const id of c.restrictedTo) readers.set(id, c.readerNames[id] ?? "Reader");
+  return {
+    ...caseRow(c, athleteName),
+    summary: c.summary,
+    notes: [...c.notes].sort((a, b) => b.at.localeCompare(a.at)),
+    readers: [...readers].map(([userId, name]) => ({ userId, name })),
+    allowedTransitions: [...SAFEGUARDING_TRANSITIONS[c.status as SafeguardingStatus]],
+  };
+}
+
+// --- credentials + ratio ------------------------------------------------------------------------
+
+export const CREDENTIAL_KINDS: CredentialKind[] = [
+  ...REQUIRED_CREDENTIALS,
+  "safeguarding_training",
+];
+
+export function toDomainCredential(c: InstanceType<typeof Object> & Record<string, unknown>) {
+  return c as unknown as StaffCredential;
+}
+
+export async function credentialsOf(
+  em: Em,
+  staffIds: readonly string[],
+): Promise<StaffCredential[]> {
+  if (staffIds.length === 0) return [];
+  const rows = await em.find(CredentialRow, { staffId: { $in: [...staffIds] as never[] } });
+  return rows.map((r) => ({
+    id: r.id,
+    staffId: r.staffId as never,
+    kind: r.kind as CredentialKind,
+    issuer: r.issuer,
+    referenceLast4: r.referenceLast4 ?? null,
+    issuedOn: r.issuedOn,
+    expiresOn: r.expiresOn,
+    verifiedBy: (r.verifiedBy ?? null) as never,
+  }));
+}
+
+export function credentialRow(
+  s: Staff,
+  creds: readonly StaffCredential[],
+  teamNames: Map<string, string>,
+): CredentialRowWire {
+  const day = today();
+  const latest = latestCredentials(creds, s.id);
+  const check = checkStaffAssignment(creds, s.id, day);
+  return {
+    staffId: s.id,
+    name: s.name,
+    title: s.title,
+    verified: check.verified,
+    assignmentBlocked: assignmentBlockedMessage(s.name, check),
+    credentials: CREDENTIAL_KINDS.map((kind) => {
+      const c = latest.get(kind);
+      return {
+        kind,
+        status: credentialStatus(c, day),
+        expiresOn: c?.expiresOn ?? null,
+        issuer: c?.issuer ?? null,
+        referenceLast4: c?.referenceLast4 ?? null,
+      };
+    }),
+    teams: s.teamIds.map((t) => teamNames.get(t) ?? "").filter(Boolean),
+  };
+}
+
+export async function teamNameMap(em: Em): Promise<Map<string, string>> {
+  const rows = await em.find(AthleteTeamRow, {});
+  return new Map(rows.map((r) => [r.teamId as string, r.teamName]));
+}
+
+/** The session's ratio: verified staff on it against the athletes who haven't declined. */
+export async function ratioFor(
+  em: Em,
+  s: Session,
+  settings?: Settings,
+  tenantId?: string,
+): Promise<{
+  ratio: RatioCheckWire;
+  staff: Staff[];
+  creds: StaffCredential[];
+}> {
+  const st = settings ?? (await loadSettings(em, tenantId ?? ""));
+  const staff = s.coachStaffIds.length
+    ? await em.find(StaffRow, { id: { $in: s.coachStaffIds as never[] } })
+    : [];
+  const creds = await credentialsOf(
+    em,
+    staff.map((x) => x.id),
+  );
+  const day = today();
+  // Staff safety doesn't know yet (not synced) count as unverified: they never make a ratio.
+  const verified = staff.filter((x) => checkStaffAssignment(creds, x.id, day).ok).length;
+  const present = s.roster.filter((r) => !s.declined.includes(r.athleteId));
+  const kids = await athletesById(
+    em,
+    present.map((r) => r.athleteId),
+  );
+  const dobs = present
+    .map((r) => kids.get(r.athleteId)?.dateOfBirth)
+    .filter((d): d is string => !!d);
+  const r = checkRatio(
+    { ageGroup: s.team.ageGroup, startsAt: s.event.startsAt },
+    verified,
+    dobs.length === present.length ? dobs.map((dateOfBirth) => ({ dateOfBirth })) : present.length,
+    st.ratioRules,
+  );
+  return { ratio: { ...r, rule: r.rule ? { ...r.rule } : null }, staff, creds };
+}

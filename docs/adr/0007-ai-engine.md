@@ -1,4 +1,4 @@
-# 0007 — The AI engine: `services/ai` (os tier) on the Vercel AI SDK core, Bedrock by default; capabilities in `services/assistant`
+# 0007 — The AI engine: `services/platform/ai` (os tier) on the Vercel AI SDK core, Bedrock by default; capabilities in `services/insights/assistant`
 
 - Status: Accepted
 - Date: 2026-10-11
@@ -8,7 +8,7 @@
 ## Context
 
 Every AI surface shipped "coming soon": the console Assistant recorded interest only
-(`services/assistant`), and eleven mobile ✨ entry points described what they would do. The owner
+(`services/insights/assistant`), and eleven mobile ✨ entry points described what they would do. The owner
 decided on 2026-10-11 to build the engine before launch rather than ship without the surfaces.
 `docs/AI.md` placed the whole engine in one product service; the module-boundary rule puts the
 reusable part (providers, keys, metering, limits, redaction, audit) below the product, where a
@@ -17,22 +17,22 @@ second Figentra product could use it verbatim, and keeps coaches, athletes and f
 ## Decision
 
 1. **Two services, one Encore app.**
-   - `services/ai` — **os tier, product-agnostic.** `ai.generate` (internal unary) and `ai.stream`
+   - `services/platform/ai` — **os tier, product-agnostic.** `ai.generate` (internal unary) and `ai.stream`
      (internal `streamInOut`) take a capability name, a system prompt and a prompt. They check the
      academy's switch (`ai_settings`, off until an admin turns it on), the provider's secret, per-user
      (20/min) and per-academy (600/h) rate limits and the optional monthly cap; redact e-mails,
      phone / document / card numbers and IBANs; call the provider; write one `ai_usage` row and one
      `audit.recorded` (ids + counts, never text). `GET/PUT /ai/settings` is the kill switch, provider
      choice and cap (`settings.tenant.view` / `settings.tenant.edit`).
-   - `services/assistant` — **product tier.** The capabilities behind the entry points (coach brief,
+   - `services/insights/assistant` — **product tier.** The capabilities behind the entry points (coach brief,
      player at-a-glance, session-notes draft, assessment suggestion, athlete progress, drill
      suggestions, family weekly summary, thread summarise, thread translate) and the console chat
      (`/assistant/chat`, `streamInOut`). Each builds its context by calling the owning services
      through `~encore/clients` **as the caller**, copying an explicit field allow-list
-     (`services/assistant/context.ts`). `ai` never calls `assistant` back.
+     (`services/insights/assistant/context.ts`). `ai` never calls `assistant` back.
 2. **Vercel AI SDK core** (`ai`, `@ai-sdk/amazon-bedrock`, `@ai-sdk/anthropic`, exact versions in
    `services/package.json`). Amazon Bedrock is the default provider (`BEDROCK_REGION`, Claude model id
-   in `services/ai/config.ts`); Anthropic is the alternative per academy. Keys are Encore secrets —
+   in `services/platform/ai/config.ts`); Anthropic is the alternative per academy. Keys are Encore secrets —
    `BedrockApiKey`, `AnthropicApiKey` — set by a human; an unset key is a clear "not configured"
    state naming the secret.
 3. **No special-category data reaches a model.** Context is allow-listed field by field (no medical

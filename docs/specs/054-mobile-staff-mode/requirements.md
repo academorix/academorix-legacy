@@ -25,11 +25,11 @@ new push kinds, backend gaps across five services and a console deep-link contra
 **Current behaviour:**
 
 - Personas: `Persona = "coach" | "family" | "athlete"` (`packages/domain/src/people.ts:30`).
-  `me.personas` comes from `identity.memberships.personas` (`text[]`, `services/identity/entities.ts:31`,
-  `services/identity/me.ts`). Staff invites and academy sign-up add a membership with
-  `personas: []` (`services/iam/invites.ts:388`, `services/tenancy/signup.ts:205`), so every
+  `me.personas` comes from `identity.memberships.personas` (`text[]`, `services/platform/identity/entities.ts:31`,
+  `services/platform/identity/me.ts`). Staff invites and academy sign-up add a membership with
+  `personas: []` (`services/platform/iam/invites.ts:388`, `services/platform/tenancy/signup.ts:205`), so every
   non-coach staff account is console-only. `me.consoleRole` is set from the grants
-  (`consoleRoleOf`, `services/identity/me.ts:64`).
+  (`consoleRoleOf`, `services/platform/identity/me.ts:64`).
 - Persona choice: `load()` picks the remembered persona (SecureStore `academorix.persona`), or
   falls back to `personas[0]`. `app/index.tsx` redirects to `PERSONAS[persona].root`, and
   `app/switch-profile.tsx` switches between `me.personas`.
@@ -58,13 +58,13 @@ new push kinds, backend gaps across five services and a console deep-link contra
   `incidents`, `pickup`, `payments`, `invoices`, `athletes`, `emergency` and `medical` (status)
   are `pilot: true`.
 - Push: `apps/mobile/lib/push.ts` (expo-notifications adapter). The server sends through Expo
-  push (`services/notifications/channels.ts:166`). The notification kinds
+  push (`services/platform/notifications/channels.ts:166`). The notification kinds
   (`packages/domain/src/notifications.ts`) have no staff work-queue kind: there's nothing for
   approval requested, expense submitted, registration submitted or clearance due.
 - Offline: spec 050 tasks 16.1–16.3 plan a mutation queue for attendance and RSVP (not built,
   BACKLOG 4.10). `expo-sqlite` isn't a dependency. `deskCheckIn` is idempotent on
   `Idempotency-Key` (cache store, 24 h) and also skips arrivals already recorded per
-  (event, stage, athlete) (`services/front-desk/reception.ts:210`). It stamps `recordedAt` with
+  (event, stage, athlete) (`services/academy/front-desk/reception.ts:210`). It stamps `recordedAt` with
   server time and accepts no client observation time.
 - Layout: `app.json` `"orientation": "portrait"`, `"supportsTablet": true`. Width classes and
   master/detail live in `lib/layout.ts` and `components/ui/adaptive.tsx`.
@@ -74,10 +74,10 @@ new push kinds, backend gaps across five services and a console deep-link contra
 **Repository topology:** `apps/mobile` (persona, session, tabs, screens, push, offline queue),
 `packages/domain` (`Persona`, notification kinds), `packages/identity` (`isConsoleOnly`),
 `packages/iam` (role keys, `STAFF_MODE_ROLE_KEYS`), `packages/api` (hooks, HTTP routes),
-`packages/analytics` (catalogue), `services/identity` (`me` persona derivation),
-`services/front-desk` (check-in observation time, scan, attention counts), `services/notifications`
-(staff kinds, routing), `services/finance`, `services/medical`, `services/commerce`,
-`services/safety` (emit staff intents), `apps/console` (signed-in workspace hint, deep-link
+`packages/analytics` (catalogue), `services/platform/identity` (`me` persona derivation),
+`services/academy/front-desk` (check-in observation time, scan, attention counts), `services/platform/notifications`
+(staff kinds, routing), `services/money/finance`, `services/care/medical`, `services/money/commerce`,
+`services/care/safety` (emit staff intents), `apps/console` (signed-in workspace hint, deep-link
 landing), `packages/i18n` (strings in en, ar and ru).
 
 **Dependencies:** spec 050 (route inventory, session isolation 12.x, push unregister 14.2,
@@ -101,12 +101,12 @@ engine: a mutation queue only); `.agents/rules/secrets.md` (no key or token in a
 | Source | What it established |
 | --- | --- |
 | `apps/mobile/lib/session.tsx`, `lib/persona.ts`, `app/index.tsx`, `app/switch-profile.tsx` | persona choice and the console-only refusal |
-| `packages/identity/src/core/policy.ts`, `services/identity/me.ts` | `isConsoleOnly`, `consoleRole`, where `personas` come from |
+| `packages/identity/src/core/policy.ts`, `services/platform/identity/me.ts` | `isConsoleOnly`, `consoleRole`, where `personas` come from |
 | `packages/iam/src/academorix/roles.ts` | role bundles, `CONSOLE_ROLE_KEYS`, `STAFF_ROLE_KEYS` |
 | `packages/api/src/react/*.tsx`, `packages/api/src/http/routes*.ts` | the hooks and endpoints each task needs (design.md § Screen inventory) |
-| `services/front-desk/reception.ts`, `services/finance/present.ts`, `services/medical/api.ts`, `services/commerce/api-admin.ts` | server flags, idempotency, desk payment methods |
+| `services/academy/front-desk/reception.ts`, `services/money/finance/present.ts`, `services/care/medical/api.ts`, `services/money/commerce/api-admin.ts` | server flags, idempotency, desk payment methods |
 | `packages/api/src/flags.ts` | which modules are off in staging and production |
-| `packages/domain/src/notifications.ts`, `services/notifications/channels.ts` | notification kinds, Expo push |
+| `packages/domain/src/notifications.ts`, `services/platform/notifications/channels.ts` | notification kinds, Expo push |
 | `apps/console/src/app/router.tsx`, `apps/console/src/lib/workspace-host.ts`, `docs/staging.md` | console paths, workspace hint, origins |
 | `docs/specs/050-mobile-e2e/*` | queue, push routing, biometric lock, tablet work this spec builds on |
 

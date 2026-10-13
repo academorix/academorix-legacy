@@ -18,7 +18,7 @@ import {
 } from "./_foundation";
 
 /*
- * iam (services/iam): grants (give / change / revoke a role or permission on a scope node),
+ * iam (services/platform/iam): grants (give / change / revoke a role or permission on a scope node),
  * staff invites, and the `check` decision endpoint. Permissions: `iam.grants.view` and
  * `iam.grants.manage` are held by owner and admin only (packages/iam roles); nobody can give a
  * restricted permission they do not hold themselves (owner and admin hold none: `*` skips them).

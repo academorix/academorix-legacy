@@ -7,7 +7,7 @@ import { useApi } from "./api-context";
 import { useRealtime } from "./collaboration";
 
 /*
- * Assistant hooks (services/assistant over services/ai). A capability run is a draft — it
+ * Assistant hooks (services/insights/assistant over services/platform/ai). A capability run is a draft — it
  * writes nothing, so nothing is invalidated but this month's usage. Chat is a socket per
  * question (`Realtime.assistantChat`), null where no realtime connection exists.
  */

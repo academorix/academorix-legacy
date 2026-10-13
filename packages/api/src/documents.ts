@@ -1,7 +1,7 @@
 /**
  * Documents & e-signature — the API contract. On top of M2's document records:
  *
- * - file slots (`services/files`: private bucket, signed URLs) on any record;
+ * - file slots (`services/platform/files`: private bucket, signed URLs) on any record;
  * - a verification queue with **verify** (M2's `verifyDocument`) and **reject** (a reason
  *   the family sees; editing or attaching a new file puts it back in the queue);
  * - expiry reminders at 30 / 14 / 7 / 0 days (a daily job; `runExpiryReminders` runs it now);

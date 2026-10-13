@@ -1,7 +1,7 @@
 # Academorix AI plan — the Academorix Engine
 
-Status: **engine built 2026-10-11** — `services/ai` (os tier) + capabilities in
-`services/assistant`, see `docs/adr/0007-ai-engine.md` for what shipped and what of this plan is
+Status: **engine built 2026-10-11** — `services/platform/ai` (os tier) + capabilities in
+`services/insights/assistant`, see `docs/adr/0007-ai-engine.md` for what shipped and what of this plan is
 still open (citation verifier, check pass, per-athlete AI consent, drafts table, family batch).
 The rest of this document is the original plan, written 2026-09-29. Every AI surface in the product today is
 "coming soon": the console assistant panel records interest through `assistantInterest`
@@ -30,7 +30,7 @@ part of the pipeline that the other three assistants need.
 - **Academy insights** is the open-ended question-and-answer tool over the `ANALYTICS.md`
   catalog. It is the hardest to ground and has the highest cost per action.
 
-**Architecture:** one new Encore service, `services/ai`, inside the one Encore app.
+**Architecture:** one new Encore service, `services/platform/ai`, inside the one Encore app.
 
 - **Context builders** (one per assistant) call the owning services' APIs with the asker's own
   `AuthData`. There are no direct database joins and no copied data.
@@ -197,7 +197,7 @@ all.
 #### Out of scope for v1 (explicitly)
 
 - **Message summarise and translate** (the family ✨ in `apps/mobile/app/messages/[id].tsx`).
-  Message bodies are safeguarding evidence (`services/messaging`, 7-year retention for minors).
+  Message bodies are safeguarding evidence (`services/comms/messaging`, 7-year retention for minors).
   Sending them to a model needs its own DPIA and decision. Keep this "coming soon" and out of
   the metered plan until then.
 - An athlete-facing assistant, which means minors talking to a model directly. The landing's
@@ -211,7 +211,7 @@ all.
 
 ### 2.1 Placement
 
-`services/ai` is one Encore service in the existing app, next to `development`, `reports`,
+`services/platform/ai` is one Encore service in the existing app, next to `development`, `reports`,
 `audit` and the rest. It is product-specific because it knows about coaches, athletes and
 families, so it lives in the academorix app and is not a platform primitive.
 
@@ -278,8 +278,8 @@ checks.
 
 | Category                                             | Source                                   | Why                                               |
 | ---------------------------------------------------- | ---------------------------------------- | ------------------------------------------------- |
-| Safeguarding cases, concerns                         | `services/safety`                        | special category                                  |
-| Medical card, profile, clinical notes, immunisations | `services/medical` (own DB)              | special category                                  |
+| Safeguarding cases, concerns                         | `services/care/safety`                        | special category                                  |
+| Medical card, profile, clinical notes, immunisations | `services/care/medical` (own DB)              | special category                                  |
 | Injuries, incidents, clearances, return-to-play      | `medical`, `safety`                      | special category; the ⚠ rows in `ANALYTICS.md` §5 |
 | Pickup people, photos, gate/access log               | `safety`, `front-desk`                   | special category / security                       |
 | Message bodies and attachments                       | `messaging`                              | safeguarding evidence                             |
@@ -462,7 +462,7 @@ Whatever the choice:
 - Request **zero data retention** where offered, and document the retention period that does
   apply.
 - The API keys are an application secret declared with `secret("AnthropicApiKey")` in
-  `services/ai`, and a human sets the value. Bedrock uses the task's IAM role, which needs no
+  `services/platform/ai`, and a human sets the value. Bedrock uses the task's IAM role, which needs no
   secret.
 
 ### 2.9 Streaming to console and mobile
@@ -634,7 +634,7 @@ The USD prices follow the site's AED:USD rounding (AED 99 ↔ USD 29).
 
 **Recording:**
 
-- **The source of truth** is `services/ai.ai_usage`: one append-only row per action, holding
+- **The source of truth** is `services/platform/ai.ai_usage`: one append-only row per action, holding
   the tokens and the cost in micro-USD from the API `usage`. The monthly count is derived with
   `SUM`, never stored as a mutable balance.
 - **The allowance** comes from the tenant's plan. Remaining = allowance + unexpired top-ups −
@@ -671,7 +671,7 @@ The console also gets a `ai.actions_used` / `ai.allowance_remaining` pair of met
 ### 5.1 Eval sets (golden cases from fixture data)
 
 The eval cases are built from the existing fixture worlds (`packages/api/src/fixtures/*`,
-`services/tenancy/dev-seed-world.ts`). They contain no real child data.
+`services/platform/tenancy/dev-seed-world.ts`). They contain no real child data.
 
 | Assistant         | Cases (v1)        | What each case pins                                                                                                                                                           |
 | ----------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -877,7 +877,7 @@ owners in parallel.
 | #   | Milestone                    | Scope                                                                                                                                                                                                                                              | Effort      | Depends on                                                                                                                   |
 | --- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | M0  | Decisions + legal            | §8.4 answered; sub-processor listed; privacy/DPA clauses (§7) published; Bedrock In-Region confirmed or not                                                                                                                                        | 1 (+ legal) | owner                                                                                                                        |
-| M1  | Engine skeleton              | `services/ai` + `packages/ai`; provider abstraction (Anthropic/Bedrock); filter + denylist; `ai_settings` + kill switch; `ai_drafts`/`ai_usage` + RLS + isolation test; audit events; metering check-and-reserve; streaming endpoint; eval harness | 4           | none                                                                                                                         |
+| M1  | Engine skeleton              | `services/platform/ai` + `packages/ai`; provider abstraction (Anthropic/Bedrock); filter + denylist; `ai_settings` + kill switch; `ai_drafts`/`ai_usage` + RLS + isolation test; audit events; metering check-and-reserve; streaming endpoint; eval harness | 4           | none                                                                                                                         |
 | M2  | **Coach brief** (pilot → GA) | context builder; weighing; draft + checks; console session drawer + panel; mobile coach card (copy fixed); feedback buttons; eval ≥ bar; 3 pilot academies for 4 weeks                                                                             | 4           | attendance, scheduling, development, competition, wearables reads mapped over HTTP                                           |
 | M3  | Athlete progress             | builder; `proposeCardSuggestion` with `source: "ai"`; progress note drafts; approval UX                                                                                                                                                            | 3           | development endpoints (tests, goals, card) mapped                                                                            |
 | M4  | Family weekly summary        | batch cron + poller; coach approval queue; send via notifications; guardian opt-in + transparency; AR native review                                                                                                                                | 4           | consent type `ai_processing`; family-visible note flag; notifications live; **residency decision accepted for child output** |
@@ -889,7 +889,7 @@ That is **about 22 engineer-weeks** in total, with M2 reachable about 8 weeks af
 ### 8.2 Backend endpoints still on fixtures (blocking)
 
 - **Attendance, per team and athlete** (`attendanceAnalytics`, `athleteAttendance`): exist in
-  `services/reports` but are **not mapped** in `packages/api/src/http/routes.ts`, and `reports`
+  `services/insights/reports` but are **not mapped** in `packages/api/src/http/routes.ts`, and `reports`
   is switched off.
 - **Coach today / RSVPs** (`coachToday`), rosters, and sessions: confirm HTTP mapping.
 - **Development:** goals, test results, personal bests, and the card read.
@@ -903,9 +903,9 @@ That is **about 22 engineer-weeks** in total, with M2 reachable about 8 weeks af
 ### 8.3 Definition of done per milestone
 
 - The code is complete, with `pnpm verify` and `encore test` green.
-- The isolation and migrations tests pass for `services/ai`.
+- The isolation and migrations tests pass for `services/platform/ai`.
 - The eval meets the release bar (§5.1), and the red-team set passes 100%.
-- `README.md` and `AGENTS.md` for `services/ai` are current. The PII table lists drafts,
+- `README.md` and `AGENTS.md` for `services/platform/ai` are current. The PII table lists drafts,
   feedback and usage.
 - The audit events are verified in the audit chain.
 - The kill switch is tested: off at the academy, then at the platform.

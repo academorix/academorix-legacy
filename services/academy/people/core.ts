@@ -17,6 +17,8 @@ import { identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import {
   AthleteRow,
   EnrollmentRow,
@@ -494,6 +496,17 @@ export async function publishEnrollment(
     jerseyNumber: e.jerseyNumber ?? null,
     squadRole: e.squadRole,
   });
+  await announce(
+    recordChanged.publish(
+      recordChange(
+        tenantId,
+        e.scopePath,
+        "enrollment",
+        e.id,
+        kind === "started" ? "create" : "update",
+      ),
+    ),
+  );
 }
 
 /** `athlete-updated` with the athlete's current facts (after-commit; redelivery-safe). */

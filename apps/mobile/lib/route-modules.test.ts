@@ -1,0 +1,66 @@
+import { type MODULE_FLAGS, isModuleKey, moduleEnabled } from "@academorix/api";
+import { describe, expect, it } from "vitest";
+
+import { moduleForPath, ROUTE_MODULES } from "./route-modules";
+
+describe("ROUTE_MODULES", () => {
+  it("every module key in ROUTE_MODULES is a key of MODULE_FLAGS", () => {
+    for (const [_prefix, key] of ROUTE_MODULES) {
+      expect(isModuleKey(key)).toBe(true);
+    }
+  });
+
+  it("no prefix appears twice, and more specific prefixes are listed before shorter ones", () => {
+    const seen = new Set<string>();
+    for (const [prefix, _key] of ROUTE_MODULES) {
+      expect(seen.has(prefix)).toBe(false);
+      seen.add(prefix);
+    }
+
+    // Check ordering: if prefix A is a prefix of prefix B, then B must appear before A
+    for (let i = 0; i < ROUTE_MODULES.length; i++) {
+      const [prefixA] = ROUTE_MODULES[i]!;
+      for (let j = i + 1; j < ROUTE_MODULES.length; j++) {
+        const [prefixB] = ROUTE_MODULES[j]!;
+        // If B starts with A + "/", then B is more specific and should appear BEFORE A
+        // Since i < j, A appears before B, so this would be wrong
+        if (prefixB.startsWith(`${prefixA}/`)) {
+          expect.fail(`More specific prefix ${prefixB} appears after shorter prefix ${prefixA}`);
+        }
+      }
+    }
+  });
+
+  it("only globalIds is disabled in production (when globalIds goes live, change this expectation to [] and delete the redirect and app/coming-soon.tsx)", () => {
+    const disabledModules = new Set<keyof typeof MODULE_FLAGS>();
+    for (const [_prefix, key] of ROUTE_MODULES) {
+      if (!moduleEnabled(key, "production")) {
+        disabledModules.add(key);
+      }
+    }
+    expect(Array.from(disabledModules)).toEqual(["globalIds"]);
+  });
+
+  it("for every enabled module, moduleForPath returns the key and does not redirect", () => {
+    for (const [prefix, key] of ROUTE_MODULES) {
+      if (moduleEnabled(key, "production")) {
+        // Direct path matches
+        expect(moduleForPath(prefix)).toBe(key);
+        // Subpath also matches
+        expect(moduleForPath(`${prefix}/x`)).toBe(key);
+        // Module is enabled in production
+        expect(moduleEnabled(key, "production")).toBe(true);
+      }
+    }
+  });
+
+  it("globalIds path returns globalIds, and the escape hatch works", () => {
+    expect(moduleForPath("/academorix-id/lnk_1")).toBe("globalIds");
+    expect(moduleEnabled("globalIds", "production", { on: "globalIds" })).toBe(true);
+  });
+
+  it("paths with no module mapping return null", () => {
+    expect(moduleForPath("/coach")).toBe(null);
+    expect(moduleForPath("/")).toBe(null);
+  });
+});

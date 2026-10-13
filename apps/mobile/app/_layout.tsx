@@ -675,7 +675,7 @@ function RootLayout() {
                         <AppAnalytics>
                           {/* Spec 043: the academy theme + the member's appearance. */}
                           <SessionThemeRuntime>
-                            {/* Academorix AI (coming soon): one assistant sheet for the whole app. */}
+                            {/* Academorix AI: one assistant sheet for the whole app. */}
                             <AssistantProvider>
                               <ToastProvider
                                 defaultProps={{ placement: "top", isSwipeable: true }}

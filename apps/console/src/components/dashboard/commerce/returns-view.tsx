@@ -222,7 +222,7 @@ export function ReturnsView() {
     {
       id: "order",
       label: t("console.commerce.returns.openOrder"),
-      onAction: (r) => void navigate(`/orders/${r.orderId}`),
+      onAction: (r) => void navigate(`/commerce/orders/${r.orderId}`),
     },
   ];
 

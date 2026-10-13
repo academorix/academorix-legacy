@@ -76,7 +76,7 @@ test.describe("sign-in (identifier → method → session, real API)", () => {
   }
 
   test("signed-out visits redirect to sign-in with next", async ({ page }) => {
-    await page.goto("/finance");
+    await page.goto("/finance/invoices");
     await expect(page).toHaveURL(/\/sign-in\?next=%2Ffinance/);
   });
 });

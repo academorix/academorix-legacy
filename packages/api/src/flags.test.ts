@@ -29,23 +29,12 @@ describe("module flags", () => {
     }
   });
 
-  it("keeps the launch plan's hidden modules hidden", () => {
-    for (const k of [
-      "studio",
-      "competition",
-      "wearables",
-      "payroll",
-      "expenses",
-      "frontDesk",
-    ] as const)
-      expect(moduleEnabled(k, "production")).toBe(false);
-    for (const k of ["athletes", "schedule", "attendance", "invoices", "enrollment"] as const)
-      expect(moduleEnabled(k, "production")).toBe(true);
-    // Medical STATUS only; concerns and credentials wait for their backends (BE-2 handoff).
-    for (const k of ["raiseConcern", "medicalRecords", "credentials", "safeguarding"] as const)
-      expect(moduleEnabled(k, "production")).toBe(false);
-    for (const k of ["medical", "pickup", "incidents", "consents", "emergency"] as const)
-      expect(moduleEnabled(k, "production")).toBe(true);
+  it("ships every module in production except the two waiting on an owner decision", () => {
+    // globalIds: data-residency decision; marketing: consent-text legal review + SMS sender.
+    const held = MODULE_KEYS.filter((k) => !MODULE_FLAGS[k].pilot);
+    expect(held).toEqual(["globalIds", "marketing"]);
+    // safeguarding and raiseConcern switch together (a concern needs a queue to land in).
+    expect(MODULE_FLAGS.raiseConcern.pilot).toBe(MODULE_FLAGS.safeguarding.pilot);
   });
 
   it("lets ops flip one module by env; off wins; unknown names are ignored", () => {
@@ -53,8 +42,9 @@ describe("module flags", () => {
     expect(moduleEnabled("athletes", "production", { off: "athletes" })).toBe(false);
     expect(moduleEnabled("studio", "production", { on: "studio", off: "studio" })).toBe(false);
     expect(moduleEnabled("studio", "production", { on: "nope, studio " })).toBe(true);
-    const flag = moduleFlags("production", { on: "payroll" });
-    expect(flag("payroll")).toBe(true);
-    expect(flag("expenses")).toBe(false);
+    const flag = moduleFlags("production", { on: "marketing", off: "payroll" });
+    expect(flag("marketing")).toBe(true);
+    expect(flag("payroll")).toBe(false);
+    expect(flag("globalIds")).toBe(false);
   });
 });

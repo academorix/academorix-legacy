@@ -12,9 +12,13 @@ import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
 import { useAssistant } from "@/components/dashboard/assistant";
-import { MODULES, NAV, NAV_ITEMS, type NavItem } from "@/components/dashboard/nav";
+import { NAV, NAV_ITEMS, type NavItem } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
-import { SETTINGS_ITEMS, useSettingsFlags } from "@/components/dashboard/settings/registry";
+import {
+  SETTINGS_ITEMS,
+  settingsHref,
+  useSettingsFlags,
+} from "@/components/dashboard/settings/registry";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { useLabel, useT } from "@/lib/i18n";
@@ -75,14 +79,6 @@ export function useBuiltInCommands({
         group: "navigate",
         keywords: [heading, i.label, ...(i.keywords ?? [])],
         icon: <Pictogram className="shrink-0 text-muted" name={i.pictogram} size={16} />,
-        hint:
-          i.status === "soon"
-            ? t("common.comingSoon")
-            : i.status === "planned"
-              ? t("console.palette.planned", { module: MODULES[i.module].label })
-              : i.status !== "live"
-                ? MODULES[i.module].label
-                : undefined,
         run: () => void navigate(i.href),
       };
     }
@@ -103,7 +99,7 @@ export function useBuiltInCommands({
     }
 
     for (const i of SETTINGS_ITEMS) {
-      if (!canOpen(`/settings/${i.id}`) || !flagOn(i)) continue;
+      if (!canOpen(settingsHref(i)) || !flagOn(i)) continue;
       const title = label("settings.item", i.id, i.label);
       out.push({
         id: `settings.${i.id}`,
@@ -113,7 +109,7 @@ export function useBuiltInCommands({
         keywords: [t("console.palette.settings"), i.label, i.description, ...(i.keywords ?? [])],
         icon: <i.icon aria-hidden className={icon} />,
         hint: i.level === "tenant" ? t("scope.academy.one") : t("scope.branch.one"),
-        run: () => void navigate(`/settings/${i.id}`),
+        run: () => void navigate(settingsHref(i)),
       });
     }
 

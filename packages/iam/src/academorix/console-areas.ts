@@ -88,7 +88,7 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   {
     id: "memberships",
     what: "memberships",
-    paths: ["/finance/memberships", "/settings/memberships"],
+    paths: ["/finance/memberships"],
     anyOf: ["finance.manage"],
   },
   // Athletes: coaches read their teams' athletes; registering, importing and transfers
@@ -115,7 +115,12 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   { id: "awards", what: "awards", paths: ["/development/awards"], anyOf: [W, "awards.issue"] },
   { id: "goals", what: "goals", paths: ["/development/goals"], anyOf: [W, "goals.view"] },
   { id: "studio", what: "Coach Studio", paths: ["/studio"], anyOf: [W, "studio.use"] },
-  { id: "messages", what: "messages", paths: ["/messages"], anyOf: [W, "messages.send"] },
+  {
+    id: "messages",
+    what: "messages",
+    paths: ["/communication/messages"],
+    anyOf: [W, "messages.send"],
+  },
   // Marketing is never implied by the workspace: only `marketing.view` opens it (048 1.4).
   { id: "marketing", what: "marketing", paths: ["/marketing"], anyOf: ["marketing.view"] },
   {
@@ -239,39 +244,49 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     allOf: [W],
   },
   { id: "payroll", what: "payroll", paths: ["/finance/payroll"], anyOf: ["payroll.view"] },
-  { id: "orders", what: "orders", paths: ["/orders"], anyOf: ["orders.manage", "finance.manage"] },
+  {
+    id: "orders",
+    what: "orders",
+    paths: ["/commerce/orders"],
+    anyOf: ["orders.manage", "finance.manage"],
+  },
   {
     id: "refunds",
     what: "refunds",
-    paths: ["/refunds"],
+    paths: ["/commerce/refunds"],
     anyOf: ["refunds.request", "invoices.refund"],
   },
-  { id: "returns", what: "returns", paths: ["/returns"], anyOf: ["returns.manage"] },
-  { id: "disputes", what: "disputes", paths: ["/disputes"], anyOf: ["disputes.manage"] },
-  { id: "cases", what: "cases", paths: ["/cases"], anyOf: ["cases.manage"] },
+  { id: "returns", what: "returns", paths: ["/commerce/returns"], anyOf: ["returns.manage"] },
+  { id: "disputes", what: "disputes", paths: ["/commerce/disputes"], anyOf: ["disputes.manage"] },
+  { id: "cases", what: "cases", paths: ["/commerce/cases"], anyOf: ["cases.manage"] },
   {
     id: "wallets",
     what: "wallets",
-    paths: ["/wallets"],
+    paths: ["/commerce/wallets"],
     anyOf: ["wallet.adjust", "finance.manage"],
   },
-  { id: "discounts", what: "discounts", paths: ["/discounts"], anyOf: ["discounts.manage"] },
+  {
+    id: "discounts",
+    what: "discounts",
+    paths: ["/commerce/discounts"],
+    anyOf: ["discounts.manage"],
+  },
   {
     id: "payment-plans",
     what: "payment plans",
-    paths: ["/payment-plans"],
+    paths: ["/commerce/payment-plans"],
     anyOf: ["payment_plans.manage"],
   },
   {
     id: "announcements",
     what: "announcements",
-    paths: ["/announcements"],
+    paths: ["/communication/announcements"],
     anyOf: ["announcements.send"],
   },
   {
     id: "notification-log",
     what: "the notification log",
-    paths: ["/notifications/log"],
+    paths: ["/communication/notifications/log"],
     anyOf: ["notifications.deliveries.retry", "notifications.settings.edit"],
   },
   { id: "reports", what: "reports", paths: ["/reports"], anyOf: ["reports.view"] },
@@ -338,7 +353,7 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   {
     id: "settings-safeguarding",
     what: "safeguarding settings",
-    paths: ["/settings/safeguarding"],
+    paths: ["/health/pickup"],
     anyOf: ["safety.manage", "safeguarding.cases.manage"],
   },
 ];

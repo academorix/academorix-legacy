@@ -10,8 +10,8 @@ const HREF: Record<RecordType, (id: string) => string> = {
   team: (id) => `/teams?open=${id}`,
   session: (id) => `/schedule/calendar?open=${id}`,
   document: (id) => `/people/documents?open=${id}`,
-  invoice: (id) => `/finance?open=${id}`,
-  order: (id) => `/orders/${id}`,
+  invoice: (id) => `/finance/invoices?open=${id}`,
+  order: (id) => `/commerce/orders/${id}`,
   staff: (id) => `/people/staff?open=${id}`,
   season: (id) => `/academy/seasons/${id}`,
 };

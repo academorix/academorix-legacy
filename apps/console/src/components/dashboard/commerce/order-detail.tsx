@@ -319,7 +319,7 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
                   <li key={c.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                     <Link
                       className="font-medium underline-offset-2 hover:underline"
-                      to={`/cases/${c.id}`}
+                      to={`/commerce/cases/${c.id}`}
                     >
                       {c.number} · {c.subject}
                     </Link>

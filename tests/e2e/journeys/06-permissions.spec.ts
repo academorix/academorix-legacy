@@ -20,7 +20,7 @@ test.describe("coach cannot open Finance", () => {
   test.use({ persona: "coach" });
 
   test("the console shows the no-access note and the nav omits Finance", async ({ page }) => {
-    await openConsole(page, "/finance");
+    await openConsole(page, "/finance/invoices");
     await expect(page.getByTestId("no-access")).toBeVisible();
     await expect(page.getByRole("grid", { name: "Invoices" })).toHaveCount(0);
     const nav = page.getByRole("complementary", { name: "Console navigation" });

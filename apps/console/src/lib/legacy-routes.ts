@@ -23,11 +23,29 @@ export const LEGACY_PREFIXES: readonly (readonly [legacy: string, canonical: str
   // Schedule ("/schedule" itself is special-cased below)
   ["/schedule/bookings", "/schedule/facility-bookings"],
   ["/schedule/new", "/schedule/calendar/new"],
+  // Health (task 3.3): ratios & pickup left Settings for the Health domain.
+  ["/settings/safeguarding", "/health/pickup"],
+  // Finance + commerce (task 4.2; "/finance" itself is special-cased below)
+  ["/finance/new", "/finance/invoices/new"],
+  ["/settings/memberships", "/finance/memberships/plans"],
+  ["/orders", "/commerce/orders"],
+  ["/refunds", "/commerce/refunds"],
+  ["/returns", "/commerce/returns"],
+  ["/disputes", "/commerce/disputes"],
+  ["/cases", "/commerce/cases"],
+  ["/wallets", "/commerce/wallets"],
+  ["/discounts", "/commerce/discounts"],
+  ["/payment-plans", "/commerce/payment-plans"],
+  // Communication (task 5.2)
+  ["/announcements", "/communication/announcements"],
+  ["/messages", "/communication/messages"],
+  ["/notifications/log", "/communication/notifications/log"],
 ];
 
 /** React Router paths (relative to the console root) that only redirect. */
 export const LEGACY_ROUTE_PATHS: readonly string[] = [
   "schedule",
+  "finance",
   ...LEGACY_PREFIXES.map(([legacy]) => `${legacy.slice(1)}/*`),
 ];
 
@@ -42,6 +60,14 @@ export function canonicalPath(pathname: string, search = ""): string | null {
     const rest = query.toString();
     return `/schedule/training${rest ? `?${rest}` : ""}`;
   }
+  if (path === "/finance") {
+    // The old invoices list lived here: a link with a query (?payer=, ?open=, ?status=) still
+    // means invoices; the bare area URL lands on the overview, Finance's first entry.
+    if (search && search !== "?") return `/finance/invoices${search}`;
+    return "/finance/overview";
+  }
+  // "/orders?tab=payments" was the old Payments entry.
+  if (path === "/orders" && /[?&]tab=payments(&|$)/.test(search)) return "/finance/payments";
   for (const [legacy, canonical] of LEGACY_PREFIXES)
     if (path === legacy || path.startsWith(`${legacy}/`))
       return canonical + path.slice(legacy.length) + search;

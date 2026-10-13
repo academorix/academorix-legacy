@@ -207,7 +207,7 @@ export const raiseApprovalRequest = api(
         Object.assign(base, {
           title: `Discount ${formatMoney(amount)} · ${payer.name || "Family"}`,
           amount,
-          href: "/discounts",
+          href: "/commerce/discounts",
           payload: { payerUserId: req.payerUserId },
         });
       } else if (req.kind === "leave") {
@@ -454,7 +454,7 @@ export async function onRefundChanged(m: RefundChangedV1): Promise<void> {
     requestedAt: new Date(m.occurredAt),
     amount: { amountMinor: m.amount.amountMinor, currency: m.amount.currency },
     athlete: null,
-    href: "/refunds",
+    href: "/commerce/refunds",
     priority: "normal",
     payload: { payerUserId: m.payerUserId },
   }));

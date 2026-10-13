@@ -298,7 +298,7 @@ export function FinanceView() {
   const { t } = useI18n();
   const INVOICE_COLUMNS = useMemo(() => invoiceColumns(t), [t]);
   const everyInvoice = useConsoleList<InvoiceRecord>("invoices");
-  // `/finance?payer=<userId>` — "All invoices" from a guardian opens the list for that payer.
+  // `/finance/invoices?payer=<userId>` — "All invoices" from a guardian opens the list for that payer.
   const [params, setParams] = useSearchParams();
   const payer = params.get("payer");
   const list = useMemo(() => {
@@ -583,7 +583,7 @@ export function PaymentsView() {
             ? {
                 label: t("console.finance.payments.record"),
                 module: "M6",
-                onPress: () => void navigate("/finance?status=open"),
+                onPress: () => void navigate("/finance/invoices?status=open"),
               }
             : undefined
         }
@@ -602,7 +602,7 @@ export function PaymentsView() {
             <Button
               size="sm"
               variant="secondary"
-              onPress={() => void navigate("/finance?status=open")}
+              onPress={() => void navigate("/finance/invoices?status=open")}
             >
               {t("console.empty.payments.action")}
             </Button>

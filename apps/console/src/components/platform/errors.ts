@@ -77,13 +77,21 @@ export function classifyError(e: unknown): ErrorCategory {
 }
 
 /**
- * The server's own message is shown for validation (it names the field or rule) and for
- * permission (it says which grant is missing); every other category uses the catalog copy.
+ * The error's own message is shown for validation (it names the field or rule), for
+ * permission (it says which grant is missing) and for unavailable (NotAvailableError says which
+ * service is switched off, and why); every other category uses the catalog copy.
  */
 export function serverMessage(e: unknown, category: ErrorCategory): string | null {
-  if (category !== "validation" && category !== "permission") return null;
+  if (category !== "validation" && category !== "permission" && category !== "unavailable")
+    return null;
   const m = (e as { message?: unknown } | null)?.message;
   return typeof m === "string" && m.trim() ? m : null;
+}
+
+/** The switched-off Encore service a NotAvailableError names (its copy is `console.error.unavailable.<service>`). */
+export function unavailableService(e: unknown): string | null {
+  const s = (e as { service?: unknown } | null)?.service;
+  return classifyError(e) === "unavailable" && typeof s === "string" && s ? s : null;
 }
 
 /** The backend's field-level problems (`ApiError.details`) as `{ field: message }`; first one per field wins. */

@@ -561,7 +561,10 @@ export function PrivateBookingRoute() {
                         className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
                       >
                         <span className="min-w-0">
-                          <Link className="font-medium text-link" to={`/orders/${i.orderId}`}>
+                          <Link
+                            className="font-medium text-link"
+                            to={`/commerce/orders/${i.orderId}`}
+                          >
                             {i.invoiceNumber ?? t("console.enrollment.privateSessions.order")}
                           </Link>
                           <span className="type-small block text-muted">

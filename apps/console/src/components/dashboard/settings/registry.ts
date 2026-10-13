@@ -46,6 +46,8 @@ export interface SettingsItem {
   keywords?: readonly string[];
   /** Hidden while this plan capability (spec 042) is off. */
   flag?: "academyBranding";
+  /** Where the section lives when it moved to its domain (spec 051 D1); default `/settings/<id>`. */
+  href?: string;
 }
 
 export const SETTINGS_ITEMS: readonly SettingsItem[] = [
@@ -204,6 +206,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     icon: Ticket,
     description: "Plans, sibling discounts and proration.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["plans", "discounts", "siblings"],
+    href: "/finance/memberships/plans",
   },
   {
     id: "notifications",
@@ -220,6 +223,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     icon: Shield,
     description: "Ratios, pickup policy and the DSL.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["dsl", "ratio", "pickup", "child protection"],
+    href: "/health/pickup",
   },
   {
     id: "documents",
@@ -278,3 +282,6 @@ export function useSettingsFlags(): (item: SettingsItem) => boolean {
 }
 
 export const settingsItem = (id: string | undefined) => SETTINGS_ITEMS.find((i) => i.id === id);
+
+/** The URL a settings item opens. */
+export const settingsHref = (i: SettingsItem) => i.href ?? `/settings/${i.id}`;

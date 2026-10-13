@@ -195,7 +195,7 @@ export function MembershipsSettingsPage() {
         action={
           <Link
             className="type-small inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
-            to="/discounts"
+            to="/commerce/discounts"
           >
             {t("console.commerce.settings.memberships.sibling.promoCodes")}{" "}
             <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />

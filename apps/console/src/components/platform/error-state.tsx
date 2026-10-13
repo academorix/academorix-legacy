@@ -14,7 +14,13 @@ import { useNavigate } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
-import { ACTION, classifyError, serverMessage, type ErrorCategory } from "./errors";
+import {
+  ACTION,
+  classifyError,
+  serverMessage,
+  unavailableService,
+  type ErrorCategory,
+} from "./errors";
 
 /*
  * Inline error (spec 051 D10): says what failed, why, and offers the one useful next step —
@@ -50,7 +56,11 @@ export function ErrorState({
   const category = classifyError(error);
   const Icon = ICON[category];
   const action = ACTION[category];
-  const body = serverMessage(error, category) ?? t.dynamic(`console.error.${category}.body`, "");
+  const own = serverMessage(error, category);
+  const service = unavailableService(error);
+  const body = service
+    ? t.dynamic(`console.error.unavailable.${service}`, own ?? "")
+    : (own ?? t.dynamic(`console.error.${category}.body`, ""));
   return (
     <div
       className={

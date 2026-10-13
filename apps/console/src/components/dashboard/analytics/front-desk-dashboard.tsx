@@ -75,7 +75,7 @@ export function FrontDeskDashboard() {
                   ? t("console.analytics.desk.overdue", { count: d.paymentsDue.overdue })
                   : t("console.analytics.desk.dueCount", { count: d.paymentsDue.today })
               }
-              href="/finance"
+              href="/finance/invoices"
               kind="money"
               label={t("console.analytics.desk.paymentsDue")}
               tone={d.paymentsDue.overdue ? "warning" : undefined}

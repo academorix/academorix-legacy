@@ -592,7 +592,7 @@ export function CaseCreateRoute() {
           idempotencyKey: v.idempotencyKey,
         });
         notify.success(t("console.commerce.cases.toast.opened", { number: c.number }));
-        return { to: `/cases/${c.id}` };
+        return { to: `/commerce/cases/${c.id}` };
       }}
     />
   );
@@ -727,7 +727,10 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
               {
                 label: t("console.commerce.cases.col.order"),
                 value: c.orderId ? (
-                  <Link className="underline-offset-2 hover:underline" to={`/orders/${c.orderId}`}>
+                  <Link
+                    className="underline-offset-2 hover:underline"
+                    to={`/commerce/orders/${c.orderId}`}
+                  >
                     {c.orderNumber}
                   </Link>
                 ) : (

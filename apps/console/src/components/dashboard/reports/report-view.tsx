@@ -184,7 +184,7 @@ export function ReportView() {
                 action={
                   <Link
                     className="type-small text-link underline-offset-4 hover:underline print:hidden"
-                    to="/finance"
+                    to="/finance/invoices"
                   >
                     {t("console.ops.reports.view.chase")}
                   </Link>

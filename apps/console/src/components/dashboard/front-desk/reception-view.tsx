@@ -396,7 +396,7 @@ function WalkIns({
               <Button
                 size="sm"
                 variant="tertiary"
-                onPress={() => void navigate(`/orders/new?payer=${m.payerUserId}`)}
+                onPress={() => void navigate(`/commerce/orders/new?payer=${m.payerUserId}`)}
               >
                 <CreditCard aria-hidden className="size-4" />
                 {t("console.rest.reception.takePayment")}

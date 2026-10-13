@@ -8,7 +8,7 @@ test.describe("communication & settings (owner)", () => {
   });
 
   test("send an announcement to one team's guardians", async ({ page }) => {
-    await openConsole(page, "/announcements");
+    await openConsole(page, "/communication/announcements");
     await page
       .getByRole("button", { name: /Send announcement|New announcement/ })
       .first()

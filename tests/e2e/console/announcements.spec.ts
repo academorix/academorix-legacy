@@ -12,7 +12,7 @@ test.describe("announcements (owner)", () => {
   });
 
   test("send an announcement to all active athletes and guardians", async ({ page }) => {
-    await openConsole(page, "/announcements/new");
+    await openConsole(page, "/communication/announcements/new");
     const flow = page.getByRole("dialog", { name: "New announcement" });
 
     await test.step("compose: title, body and the default audience", async () => {
@@ -43,7 +43,7 @@ test.describe("announcements (owner)", () => {
   });
 
   test("send to a specific team", async ({ page }) => {
-    await openConsole(page, "/announcements/new");
+    await openConsole(page, "/communication/announcements/new");
     const flow = page.getByRole("dialog", { name: "New announcement" });
 
     await flow.getByLabel("Title").fill("E2E: Squad update");
@@ -59,7 +59,7 @@ test.describe("announcements (owner)", () => {
   });
 
   test("schedule for later (demo mode sends immediately)", async ({ page }) => {
-    await openConsole(page, "/announcements/new");
+    await openConsole(page, "/communication/announcements/new");
     const flow = page.getByRole("dialog", { name: "New announcement" });
 
     await flow.getByLabel("Title").fill("E2E: Scheduled test");

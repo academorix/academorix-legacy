@@ -15,7 +15,7 @@ import { useMediaQuery } from "../crud/use-media-query";
 import { initialsOf } from "../labels";
 import { TitleWithHelp } from "../help/page-help";
 import { InitialsAvatar, FormSkeleton } from "../ui";
-import { SETTINGS_ITEMS, useSettingsFlags, type SettingsItem } from "./registry";
+import { SETTINGS_ITEMS, settingsHref, useSettingsFlags, type SettingsItem } from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
 import { EnumCombobox } from "../pickers";
 import { FRAMEWORK_PAGES, searchSettings } from "./framework/model";
@@ -76,7 +76,7 @@ function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () =>
             isActive ? "bg-surface-secondary font-semibold" : "text-foreground/90",
           )
         }
-        to={`/settings/${item.id}`}
+        to={settingsHref(item)}
         onClick={onNavigate}
       >
         <Icon aria-hidden className="size-4 shrink-0 text-muted" />
@@ -96,7 +96,7 @@ function IndexRow({ item }: { item: SettingsItem }) {
     <li className="border-t border-separator first:border-t-0">
       <Link
         className="flex items-center gap-3 px-4 py-3 hover:bg-surface-secondary"
-        to={`/settings/${item.id}`}
+        to={settingsHref(item)}
       >
         <Icon aria-hidden className="size-5 shrink-0 text-muted" />
         <span className="min-w-0 flex-1">
@@ -124,7 +124,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
   const flagOn = useSettingsFlags();
   // Sections of a module switched off here, whose reads need a permission the person lacks
   // (the shared map in @academorix/iam's CONSOLE_AREAS), or whose plan capability is off.
-  const visible = SETTINGS_ITEMS.filter((i) => canOpen(`/settings/${i.id}`) && flagOn(i));
+  const visible = SETTINGS_ITEMS.filter((i) => canOpen(settingsHref(i)) && flagOn(i));
   const tenantItems = visible.filter((i) => i.level === "tenant" && matches(i, q, label));
   const scopeItems = visible.filter((i) => i.level === "scope" && matches(i, q, label));
   const branchCount = structure?.organizations.reduce((n, o) => n + o.branches.length, 0) ?? 0;

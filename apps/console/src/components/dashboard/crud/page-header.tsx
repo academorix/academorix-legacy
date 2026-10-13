@@ -11,12 +11,7 @@ import type { PageHelpId } from "../help/registry";
 import { MODULES, type ModuleId, type NavStatus } from "../nav";
 import { GatedButton } from "./gated-button";
 
-const STATUS_LABEL: Record<NavStatus, string> = {
-  live: "Live",
-  partial: "Read-only",
-  planned: "Planned",
-  soon: "Coming soon",
-};
+const STATUS_LABEL: Record<NavStatus, string> = { live: "Live" };
 
 /** Module chip: "M4 · Planned". Soft, word + number — never colour alone. */
 export function ModuleChip({ module, status }: { module: ModuleId; status?: NavStatus }) {

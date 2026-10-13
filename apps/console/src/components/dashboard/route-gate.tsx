@@ -12,7 +12,6 @@ import { useConsoleSession } from "@/lib/console-session";
 import { canonicalPath } from "@/lib/legacy-routes";
 import { moduleForPath, pathEnabled } from "@/lib/modules";
 
-import { ComingSoon } from "./coming-soon";
 import { currentNavItem } from "./nav";
 import { RaiseConcernDrawer } from "./safety/raise-concern-drawer";
 import { PageHeader } from "./ui";
@@ -21,8 +20,8 @@ import { PageHeader } from "./ui";
  * The route gate: a role that may not open an area (a coach on Finance, Settings or
  * safeguarding cases) gets a calm "no access" note — never a blank page and never a
  * permission error. The nav and ⌘K already hide these areas; this covers typed and shared
- * links. The server still refuses the reads (the UI is a mirror). A module switched off for
- * this environment (`lib/modules.ts`) gets the shared "Coming soon" page instead.
+ * links. The server still refuses the reads (the UI is a mirror). Every module ships on; one
+ * an operator or the build's env switched off for this academy (`lib/modules.ts`) says so.
  *
  * Support access (spec 046) is open to every console member, and the operator console is
  * gated by the server's Operator Flag inside its page — neither is a role area.
@@ -35,25 +34,40 @@ export function RouteGate({ children }: { children: ReactNode }) {
   const canOpen = useRoleCanOpen();
   // A pre-§88 URL only redirects; its canonical URL is gated on arrival.
   if (isSupportPath(pathname) || canonicalPath(pathname) !== null) return <>{children}</>;
-  // A module that is off in this environment is "Coming soon" for everyone, whatever the role.
-  if (!pathEnabled(pathname)) return <ComingSoonRoute pathname={pathname} />;
+  // A module switched off for this academy is off for everyone, whatever the role.
+  if (!pathEnabled(pathname)) return <ModuleOffPage pathname={pathname} />;
   if (canOpen(pathname)) return <>{children}</>;
   return <NoAccessPage pathname={pathname} />;
 }
 
-function ComingSoonRoute({ pathname }: { pathname: string }) {
+/** A module switched off by env (`VITE_MODULES_OFF`) or the academy's config — never demo data. */
+function ModuleOffPage({ pathname }: { pathname: string }) {
   const label = useLabel();
   const nav = currentNavItem(pathname);
   const t = useT();
+  const key = moduleForPath(pathname);
+  const name = nav
+    ? label("nav.item", nav.id, nav.label)
+    : key
+      ? MODULE_FLAGS[key].label
+      : t("console.routeGate.thisPage");
   return (
-    <ComingSoon
-      name={
-        nav
-          ? label("nav.item", nav.id, nav.label)
-          : (MODULE_FLAGS[moduleForPath(pathname) ?? "structure"]?.label ??
-            t("console.routeGate.thisPage"))
-      }
-    />
+    <div className="mx-auto max-w-2xl space-y-6" data-testid="module-off">
+      <title>{t("console.routeTitle.withApp", { page: name })}</title>
+      <PageHeader title={name} />
+      <div className="space-y-3 rounded-lg border border-separator px-4 py-4">
+        <p className="flex items-start gap-2 text-sm">
+          <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+          <span>{t("console.routeGate.moduleOff", { name })}</span>
+        </p>
+        <Link
+          className="inline-flex min-h-11 items-center px-1 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+          to="/"
+        >
+          {t("console.routeGate.back")}
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -105,7 +119,7 @@ function NoAccessPage({ pathname }: { pathname: string }) {
             className="inline-flex min-h-11 items-center px-1 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
             to="/"
           >
-            {t("console.comingSoon.back")}
+            {t("console.routeGate.back")}
           </Link>
         </div>
       </div>

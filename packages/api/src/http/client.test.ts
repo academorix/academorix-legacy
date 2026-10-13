@@ -261,6 +261,9 @@ describe("createHttpClient — no fixture, ever", () => {
     expect(isRetryableError(err)).toBe(false);
     expect(api.backing["studioBoards"]).toBe("off");
     expect(calls).toHaveLength(0);
+    // S.37: the refusal names the service, never a vague "isn't available yet".
+    expect((err as NotAvailableError).service).toBe("studio");
+    expect((err as Error).message).toBe("studioBoards: the studio service is switched off here.");
   });
 
   it("an unmapped method rejects the same way", async () => {
@@ -269,6 +272,8 @@ describe("createHttpClient — no fixture, ever", () => {
     expect(typeof other).toBe("function");
     const err = await (other as () => Promise<unknown>)().catch((e: unknown) => e);
     expect(err).toBeInstanceOf(NotAvailableError);
+    expect((err as NotAvailableError).service).toBeNull();
+    expect((err as Error).message).toBe("someFutureMethod has no endpoint on this server.");
     expect(calls).toHaveLength(0);
   });
 
@@ -277,7 +282,10 @@ describe("createHttpClient — no fixture, ever", () => {
     expect(DEFAULT_HTTP_SERVICES).not.toContain("person-registry");
     for (const [name, route] of Object.entries(HTTP_ROUTES))
       if (route?.service === "person-registry") expect(api.backing[name]).toBe("off");
-    await expect(api.myAcademorixIds()).rejects.toBeInstanceOf(NotAvailableError);
+    const err = await api.myAcademorixIds().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(NotAvailableError);
+    expect((err as NotAvailableError).service).toBe("person-registry");
+    expect((err as Error).message).toBe("Global ID links are switched off in this region.");
     expect(calls).toHaveLength(0);
   });
 

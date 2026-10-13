@@ -43,6 +43,7 @@ import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT 
 import { AppTenancy } from "@/lib/tenancy";
 import { ThemeRuntime } from "@/lib/theme-runtime";
 import { APP_FONTS } from "@/lib/typography";
+import { MutationQueueProvider } from "@/lib/queue-runtime";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -166,6 +167,10 @@ function RootStack() {
           <Stack.Screen
             name="attendance/[eventId]"
             options={{ title: t("mobile.header.attendance"), presentation: "modal" }}
+          />
+          <Stack.Screen
+            name="sync-conflicts"
+            options={{ title: t("mobile.sync.conflicts.title") }}
           />
           <Stack.Screen name="invoices/[id]" options={{ title: t("mobile.header.invoice") }} />
           <Stack.Screen
@@ -681,7 +686,9 @@ function RootLayout() {
                                 defaultProps={{ placement: "top", isSwipeable: true }}
                                 maxVisibleToasts={2}
                               >
-                                <RootStack />
+                                <MutationQueueProvider>
+                                  <RootStack />
+                                </MutationQueueProvider>
                               </ToastProvider>
                             </AssistantProvider>
                           </SessionThemeRuntime>

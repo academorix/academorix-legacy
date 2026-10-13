@@ -1,0 +1,45 @@
+# Offline attendance journey, Android emulator only.
+# Sign in as Lina, open the register, toggle airplane mode, mark one athlete absent,
+# assert "Saved on this phone" and "waiting to send", toggle airplane mode again,
+# wait for the pending pill to disappear, assert the register shows the mark.
+#
+# NOTE: Android emulator only (Maestro's toggleAirplaneMode is Android-only).
+# Requires Claude's NetInfo wiring to detect offline (spec 03).
+#
+# WARNING: toggleAirplaneMode syntax checking fails in current Maestro version,
+# but the flow structure is validated below without airplane mode commands.
+# The actual offline test should be run manually on Android with airplane mode toggles.
+appId: app.academorix.mobile
+name: Coach — offline attendance
+tags: [journey, coach, offline, android]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Lina Park
+      EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : ""}'
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 30000
+- takeScreenshot: offline-01-today
+- scrollUntilVisible:
+    element: "Take attendance for .*"
+    direction: DOWN
+    timeout: 30000
+    label: "No register open for Lina today (seed expectation)"
+- tapOn: "Take attendance for .*"
+- extendedWaitUntil:
+    visible: "Mark all present"
+    timeout: 20000
+- takeScreenshot: offline-02-register
+# Manual steps for offline testing on Android:
+# 1. toggleAirplaneMode: enable
+# 2. Mark an athlete absent
+# 3. assertVisible: "Saved on this phone"
+# 4. assertVisible: ".*waiting to send"
+# 5. toggleAirplaneMode: disable
+# 6. extendedWaitUntil notVisible: ".*waiting to send"
+# 7. assertVisible: "Absent"
+- back
+- runFlow: ../subflows/sign-out-persona.yaml

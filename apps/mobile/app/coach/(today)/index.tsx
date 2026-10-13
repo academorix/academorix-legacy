@@ -30,6 +30,9 @@ import { CoachFixturesLink } from "@/components/development/coach-fixtures-link"
 import { localizedSport } from "@/lib/domain-labels";
 import type { T } from "@/lib/message";
 import { useI18n } from "@/lib/i18n";
+import { OfflineBanner } from "@/components/ui/offline-banner";
+import { useQueue } from "@/lib/queue-runtime";
+import { Callout } from "@/components/safety/callout";
 
 const openAttendance = (eventId: string) =>
   router.push({ pathname: "/attendance/[eventId]", params: { eventId } });
@@ -249,6 +252,7 @@ export default function CoachToday() {
   // Tablets (width ≥ 600): the session list and the selected session's detail side by side.
   const wide = useIsWide();
   const [selectedId, setSelectedId] = useState<EventId | null>(null);
+  const { conflicts } = useQueue();
   return (
     <QueryState query={q} skeleton={<TodaySkeleton />}>
       {(d) => {
@@ -261,6 +265,17 @@ export default function CoachToday() {
         const isShown = (id: EventId) => wide && id === shownId;
         const master = (
           <Screen onRefresh={q.refetch}>
+            <OfflineBanner />
+            {conflicts.length > 0 ? (
+              <View testID="sync-conflicts-link">
+                <Callout
+                  tone="warning"
+                  title={t("mobile.sync.conflicts.badge", { count: conflicts.length })}
+                  onPress={() => router.push("/sync-conflicts")}
+                  accessibilityHint={t("mobile.sync.conflicts.badge", { count: conflicts.length })}
+                />
+              </View>
+            ) : null}
             <AcademyHeader
               title={t("mobile.tab.today")}
               subtitle={[shortDay(now), branch].filter(Boolean).join(" · ")}

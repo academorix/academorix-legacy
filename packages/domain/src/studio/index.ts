@@ -5,6 +5,7 @@ export * from "./commands";
 export * from "./snap";
 export * from "./playback";
 export * from "./lineup";
+export * from "./board-manipulation";
 export * from "./drills";
 export * from "./session-plan";
 export * from "./swim";

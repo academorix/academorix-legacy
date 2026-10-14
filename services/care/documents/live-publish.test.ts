@@ -313,7 +313,7 @@ describe("live publish", () => {
       id: reqId,
       op: "update",
     });
-    expect(call.scopePath).toBe(w.W.rootPath);
+    expect(call.scopePath).toBe(w.W.teams.u10.scopePath);
     const json = JSON.stringify(spy.mock.calls);
     expect(json).not.toContain("Mona");
     expect(json).not.toContain("Nasser");
@@ -360,7 +360,7 @@ describe("live publish", () => {
       id: reqId,
       op: "update",
     });
-    expect(call.scopePath).toBe(w.W.rootPath);
+    expect(call.scopePath).toBe(w.W.teams.u10.scopePath);
     const json = JSON.stringify(spy.mock.calls);
     expect(json).not.toContain("Mona");
     expect(json).not.toContain("Nasser");
@@ -402,7 +402,7 @@ describe("live publish", () => {
       id: reqId,
       op: "archive",
     });
-    expect(call.scopePath).toBe(w.W.rootPath);
+    expect(call.scopePath).toBe(w.W.teams.u10.scopePath);
     const json = JSON.stringify(spy.mock.calls);
     expect(json).not.toContain("Mona");
     expect(json).not.toContain("Nasser");

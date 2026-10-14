@@ -13509,6 +13509,8 @@
   "console.facilities.facilityDrawer.alreadyHasParts": "{count, plural, one {Already has # part. New parts are added alongside.} other {Already has # parts. New parts are added alongside.}}",
   "console.facilities.facilityDrawer.wholeBlocksParts": "Booking the whole space blocks every part; parts can be booked side by side.",
   "console.facilities.facilityDrawer.divided": "{name} divided into {count}",
+  "console.facilities.facilityDrawer.status.active": "Active",
+  "console.facilities.facilityDrawer.status.blocked": "Blocked",
   "console.facilities.globalIdLinks.athlete": "Athlete",
   "console.facilities.globalIdLinks.person": "Person",
   "console.facilities.globalIdLinks.notShared": "Not shared",

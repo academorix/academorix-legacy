@@ -13509,6 +13509,8 @@
   "console.facilities.facilityDrawer.alreadyHasParts": "{count, plural, zero {لا أجزاء حتى الآن. تُضاف الأجزاء الجديدة إلى جانبها.} one {لديها جزء واحد بالفعل. تُضاف الأجزاء الجديدة إلى جانبه.} two {لديها جزآن بالفعل. تُضاف الأجزاء الجديدة إلى جانبهما.} few {لديها # أجزاء بالفعل. تُضاف الأجزاء الجديدة إلى جانبها.} many {لديها # جزءًا بالفعل. تُضاف الأجزاء الجديدة إلى جانبها.} other {لديها # جزء بالفعل. تُضاف الأجزاء الجديدة إلى جانبها.}}",
   "console.facilities.facilityDrawer.wholeBlocksParts": "حجز المساحة بالكامل يحجب كل الأجزاء؛ ويمكن حجز الأجزاء جنبًا إلى جنب.",
   "console.facilities.facilityDrawer.divided": "تم تقسيم {name} إلى {count}",
+  "console.facilities.facilityDrawer.status.active": "نشط",
+  "console.facilities.facilityDrawer.status.blocked": "محجوب",
   "console.facilities.globalIdLinks.athlete": "اللاعب",
   "console.facilities.globalIdLinks.person": "الشخص",
   "console.facilities.globalIdLinks.notShared": "غير مشارك",

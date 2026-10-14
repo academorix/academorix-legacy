@@ -13509,6 +13509,8 @@
   "console.facilities.facilityDrawer.alreadyHasParts": "{count, plural, one {Уже есть # часть. Новые части добавляются рядом.} few {Уже есть # части. Новые части добавляются рядом.} many {Уже есть # частей. Новые части добавляются рядом.} other {Уже есть # части. Новые части добавляются рядом.}}",
   "console.facilities.facilityDrawer.wholeBlocksParts": "Бронь всего помещения блокирует все части; части можно бронировать параллельно.",
   "console.facilities.facilityDrawer.divided": "{name}: разделено на части ({count})",
+  "console.facilities.facilityDrawer.status.active": "Доступно",
+  "console.facilities.facilityDrawer.status.blocked": "Заблокировано",
   "console.facilities.globalIdLinks.athlete": "Спортсмен",
   "console.facilities.globalIdLinks.person": "Человек",
   "console.facilities.globalIdLinks.notShared": "Не передано",

@@ -27,14 +27,15 @@ import {
   type PublicBookingRules,
   type WeeklyHours,
 } from "@academorix/domain";
-import { Button, Checkbox, Input, Label, Switch, TextField } from "@heroui/react";
+import { Button, Checkbox, Chip, Input, Label, Switch, TextField } from "@heroui/react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { HistoryTab } from "../audit";
 import { errorMessage } from "../crud";
 import { DrawerSection, OverlayForm, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { notify } from "@/components/platform/notify";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
-import { BlockPill, formatSlot, minor, wallToIso } from "./kit";
+import { BlockPill, FACILITY_ICON, formatSlot, minor, wallToIso } from "./kit";
 
 /*
  * One facility: details, opening hours, pricing, public booking, blackouts / maintenance,
@@ -316,24 +317,31 @@ export function FacilityDrawer({
     }
   };
 
+  // Status: blocked (has blocks) or active (default)
+  const isBlocked = f.blocks.length > 0;
+  const Icon = FACILITY_ICON[r.kind as FacilityKind];
+
   return (
     <ResourceDrawer
       meta={
-        <span className="type-small text-muted">
-          {FACILITY_KIND_LABEL[r.kind as FacilityKind]} · {f.branchName}
-        </span>
-      }
-      primary={
-        canManage
-          ? {
-              label: t("console.athletes.rosters.save"),
-              onPress: () => void save(),
-              isPending: update.isPending,
-            }
-          : undefined
+        <div className="flex items-center gap-2">
+          <Icon aria-hidden className="size-4 text-muted" />
+          <span className="type-small text-muted">
+            {FACILITY_KIND_LABEL[r.kind as FacilityKind]} · {f.branchName}
+          </span>
+        </div>
       }
       subtitle={f.label}
-      title={r.name}
+      title={
+        <div className="flex items-center gap-2">
+          <span>{r.name}</span>
+          <Chip size="sm" variant="soft" color={isBlocked ? "warning" : "success"}>
+            {isBlocked
+              ? t("console.facilities.facilityDrawer.status.blocked")
+              : t("console.facilities.facilityDrawer.status.active")}
+          </Chip>
+        </div>
+      }
     >
       <OverlayForm
         className="grid gap-6"
@@ -590,7 +598,33 @@ export function FacilityDrawer({
         {canManage && SUBDIVISION_KIND[r.kind as FacilityKind] ? (
           <SubdivideSection facility={f} onDirtyChange={setSubdivideDirty} />
         ) : null}
+
+        <DrawerSection title={t("console.athletes.profile.tab.history")}>
+          <HistoryTab id={r.id} limit={10} targetType="facility" />
+        </DrawerSection>
       </OverlayForm>
+
+      {/* Sticky save bar at the bottom */}
+      {canManage ? (
+        <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t border-separator bg-surface px-4 py-3">
+          <Button
+            isDisabled={update.isPending || !isDirty}
+            size="lg"
+            variant="secondary"
+            onPress={() => layer.forceClose()}
+          >
+            {t("console.records.cancel")}
+          </Button>
+          <Button
+            isDisabled={!isDirty}
+            isPending={update.isPending}
+            size="lg"
+            onPress={() => void save()}
+          >
+            {t("console.athletes.rosters.save")}
+          </Button>
+        </div>
+      ) : null}
     </ResourceDrawer>
   );
 }

@@ -243,6 +243,8 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
       });
     if (method === "transfer" && reference.trim().length < 3)
       e.reference = t("console.commerce.invoices.record.error.reference");
+    else if (method === "cash" && !reference.trim())
+      e.reference = t("console.commerce.invoices.record.error.receipt");
     setErrors(e);
     if (Object.keys(e).length) return;
     try {
@@ -328,7 +330,7 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
                 ? t("console.commerce.invoices.record.receiptNumber")
                 : t("console.commerce.invoices.record.transferReference"),
             kind: "text",
-            required: method === "transfer",
+            required: true,
           }}
           value={reference}
           onChange={(v) => setReference(String(v ?? ""))}

@@ -87,21 +87,17 @@ deploy_console() {
 }
 
 deploy_web() {
-  # next/font downloads Google Fonts at build time. Offline, the same families come from the
-  # @fontsource packages (tools/scripts/google-fonts-offline.cjs) and Next builds with webpack:
-  # Turbopack can't read a mocked font file from disk.
-  local build=(pnpm --filter @academorix/web build:cf)
+  # next/font downloads Google Fonts at build time. A webpack build with mocked fonts (#120)
+  # deployed a Worker that answered 500 on / — so an unreachable Google Fonts stops the deploy.
   if ! curl -fsS --max-time 8 -o /dev/null 'https://fonts.googleapis.com/css2?family=Barlow'; then
-    echo "== landing: fonts.googleapis.com unreachable — using the local @fontsource copies"
-    mkdir -p "$root/.cache" && node "$root/tools/scripts/google-fonts-offline.cjs" --write "$root/.cache/google-fonts-offline.json"
-    export NEXT_FONT_GOOGLE_MOCKED_RESPONSES="$root/.cache/google-fonts-offline.json" NEXT_PRIVATE_STANDALONE=true
-    build=(sh -c 'cd apps/web && pnpm exec next build --webpack && pnpm exec opennextjs-cloudflare build --skipNextBuild')
+    echo "== landing: STOPPED — fonts.googleapis.com is unreachable (check DNS: 1.1.1.1 / 8.8.8.8)." >&2
+    return 1
   fi
   echo "== landing: build"
   NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" \
   NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" \
-    vault "${build[@]}"
+    vault pnpm --filter @academorix/web build:cf
   echo "== landing: deploy"
   (cd apps/web && vault pnpm exec wrangler deploy "${wrangler_env[@]}")
 }
@@ -109,8 +105,8 @@ deploy_web() {
 status=0
 case "$target" in
   console) deploy_console ;;
-  web) deploy_web ;;
-  all) deploy_console; deploy_web ;;
+  web) deploy_web || status=1 ;;
+  all) deploy_console; deploy_web || status=1 ;;
   *) echo "target must be console, web or all" >&2; exit 1 ;;
 esac
 echo "done ($env_name, $sha)"

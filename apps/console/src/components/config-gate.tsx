@@ -174,7 +174,7 @@ export function ConfigGate({ children }: { children: ReactNode }) {
           <AuthOfflineBanner />
         )
       ) : failed ? (
-        <OfflineBanner limited={source.limited} />
+        <OfflineBanner limited={source.limited} online={online} />
       ) : null}
       {children}
     </>
@@ -256,14 +256,23 @@ function AuthOfflineBanner() {
   );
 }
 
-function OfflineBanner({ limited }: { limited: boolean }) {
+function OfflineBanner({ limited, online }: { limited: boolean; online: boolean }) {
   const { t } = useI18n();
+  // Device online but the API failed: say so, not "offline".
   return (
     <div
       className="sticky top-0 z-50 bg-warning-soft px-4 py-2 text-center type-small text-warning-soft-foreground"
       role="status"
     >
-      {limited ? t("console.configGate.offlineLimited") : t("console.configGate.offlineCached")}
+      {online
+        ? t(
+            limited
+              ? "console.configGate.unreachableLimited"
+              : "console.configGate.unreachableCached",
+          )
+        : limited
+          ? t("console.configGate.offlineLimited")
+          : t("console.configGate.offlineCached")}
     </div>
   );
 }

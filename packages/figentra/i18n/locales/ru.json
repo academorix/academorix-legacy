@@ -13457,6 +13457,8 @@
   "console.configGate.expectedBack": "Ожидаем возобновления: {time}",
   "console.configGate.offlineLimited": "Вы не в сети. Некоторые настройки могут устареть, пока не восстановится соединение.",
   "console.configGate.offlineCached": "Вы не в сети — показаны последние сохранённые настройки вашей академии.",
+  "console.configGate.unreachableLimited": "Сейчас не удаётся связаться с Academorix. Некоторые настройки могут устареть, пока связь не восстановится.",
+  "console.configGate.unreachableCached": "Сейчас не удаётся связаться с Academorix — показаны последние сохранённые настройки вашей академии.",
   "console.table.archiveTitle": "Архивировать: {name}?",
   "console.table.archiveBody": "Архивные записи исчезают из активных списков, но сохраняют историю. Их можно восстановить позже.",
   "console.settings.relabelSport": "Переименовать термины: {name}",

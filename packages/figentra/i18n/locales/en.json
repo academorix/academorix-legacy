@@ -13460,6 +13460,8 @@
   "console.configGate.expectedBack": "Expected back {time}",
   "console.configGate.offlineLimited": "You're offline. Some settings may be out of date until the connection is back.",
   "console.configGate.offlineCached": "You're offline — showing your academy's last saved settings.",
+  "console.configGate.unreachableLimited": "Can't reach Academorix right now. Some settings may be out of date until it's back.",
+  "console.configGate.unreachableCached": "Can't reach Academorix right now — showing your academy's last saved settings.",
   "console.table.archiveTitle": "Archive {name}?",
   "console.table.archiveBody": "Archived records leave active lists but keep their history. You can restore them later.",
   "console.settings.relabelSport": "Relabel {name}",

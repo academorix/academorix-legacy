@@ -21,6 +21,9 @@ import { clsx } from "clsx";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { ColumnCustomizer } from "@/components/platform";
+import { usePageCommands } from "@/components/platform/command-center/registry";
+import type { Command } from "@/components/platform/command-center/registry";
+import { filterCommandSpecs } from "@/components/platform/command-center/filter-commands";
 
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "../filters";
 import { EnumCombobox } from "../pickers";
@@ -357,6 +360,44 @@ export function ResourceTable<T extends object>({
     setLocal({});
     for (const f of filters) if (f.onChange) f.onChange(ALL);
   };
+
+  // --- command center filter commands --------------------------------------------
+  const filterCommands = useMemo(() => {
+    if (filters.length === 0) return [];
+
+    const activeFilterValues = Object.fromEntries(filters.map((f) => [f.id, filterValue(f)]));
+
+    const specs = filterCommandSpecs(filters, activeFilterValues, ALL);
+
+    const commands: Command[] = specs.map((spec) => ({
+      id: spec.id,
+      title: t("console.palette.filterBy", { filter: spec.filterLabel, value: spec.optionLabel }),
+      group: "page",
+      icon: <Funnel aria-hidden className="size-4 shrink-0 text-muted" />,
+      run: () => {
+        const f = filters.find((x) => x.id === spec.filterId);
+        if (f) {
+          if (f.onChange) f.onChange(spec.optionId);
+          else setLocal((s) => ({ ...s, [f.id]: spec.optionId }));
+        }
+      },
+    }));
+
+    // Add "Clear all filters" command when filters are active
+    if (activeFilters.length > 0) {
+      commands.push({
+        id: "filter.clear",
+        title: t("console.palette.filterClear"),
+        group: "page",
+        icon: <Funnel aria-hidden className="size-4 shrink-0 text-muted" />,
+        run: clearAll,
+      });
+    }
+
+    return commands;
+  }, [filters, activeFilters.length, local, clearAll, t]);
+
+  usePageCommands(t("console.palette.filterThisPage"), filterCommands);
 
   const emptyNode: ReactNode =
     rows && rows.length === 0 && activeFilters.length === 0 && !q ? (

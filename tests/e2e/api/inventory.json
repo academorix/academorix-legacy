@@ -94893,7 +94893,7 @@
      "announcements"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1159"
+   "source": "services/platform/notifications/api.ts:1208"
   },
   {
    "service": "notifications",
@@ -95177,7 +95177,7 @@
      "digests"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1195"
+   "source": "services/platform/notifications/api.ts:1251"
   },
   {
    "service": "notifications",
@@ -95291,7 +95291,7 @@
      "duplicates"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1135"
+   "source": "services/platform/notifications/api.ts:1184"
   },
   {
    "service": "notifications",
@@ -95944,7 +95944,7 @@
     ],
     "name": "NotificationWire"
    },
-   "source": "services/platform/notifications/api.ts:261"
+   "source": "services/platform/notifications/api.ts:263"
   },
   {
    "service": "notifications",
@@ -96027,6 +96027,30 @@
      }
     },
     {
+     "name": "translations",
+     "wireName": "translations",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "title": {
+         "type": "string"
+        },
+        "body": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "title",
+        "body"
+       ]
+      }
+     }
+    },
+    {
      "name": "pinned",
      "wireName": "pinned",
      "in": "body",
@@ -96082,7 +96106,7 @@
      "sendAt"
     ]
    },
-   "source": "services/platform/notifications/api.ts:835"
+   "source": "services/platform/notifications/api.ts:852"
   },
   {
    "service": "notifications",
@@ -96188,7 +96212,7 @@
     ],
     "name": "AudienceOptionsWire"
    },
-   "source": "services/platform/notifications/api.ts:698"
+   "source": "services/platform/notifications/api.ts:700"
   },
   {
    "service": "notifications",
@@ -96271,7 +96295,7 @@
      "sample"
     ]
    },
-   "source": "services/platform/notifications/api.ts:775"
+   "source": "services/platform/notifications/api.ts:777"
   },
   {
    "service": "notifications",
@@ -96402,7 +96426,7 @@
     ],
     "name": "DeliveryLogRowWire"
    },
-   "source": "services/platform/notifications/api.ts:1084"
+   "source": "services/platform/notifications/api.ts:1133"
   },
   {
    "service": "notifications",
@@ -96590,7 +96614,7 @@
      "totals"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1008"
+   "source": "services/platform/notifications/api.ts:1057"
   },
   {
    "service": "notifications",
@@ -97396,7 +97420,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:550"
+   "source": "services/platform/notifications/api.ts:552"
   },
   {
    "service": "notifications",
@@ -97688,7 +97712,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:569"
+   "source": "services/platform/notifications/api.ts:571"
   },
   {
    "service": "notifications",
@@ -98314,7 +98338,7 @@
      "items"
     ]
    },
-   "source": "services/platform/notifications/api.ts:929"
+   "source": "services/platform/notifications/api.ts:966"
   },
   {
    "service": "notifications",
@@ -98358,7 +98382,7 @@
     ],
     "name": "NotificationCountsWire"
    },
-   "source": "services/platform/notifications/api.ts:215"
+   "source": "services/platform/notifications/api.ts:217"
   },
   {
    "service": "notifications",
@@ -98433,7 +98457,7 @@
      "updated"
     ]
    },
-   "source": "services/platform/notifications/api.ts:228"
+   "source": "services/platform/notifications/api.ts:230"
   },
   {
    "service": "notifications",
@@ -98623,7 +98647,7 @@
     ],
     "name": "PreferencesViewWire"
    },
-   "source": "services/platform/notifications/api.ts:346"
+   "source": "services/platform/notifications/api.ts:348"
   },
   {
    "service": "notifications",
@@ -98896,7 +98920,7 @@
     ],
     "name": "PreferencesViewWire"
    },
-   "source": "services/platform/notifications/api.ts:403"
+   "source": "services/platform/notifications/api.ts:405"
   },
   {
    "service": "notifications",
@@ -98957,7 +98981,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:445"
+   "source": "services/platform/notifications/api.ts:447"
   },
   {
    "service": "notifications",
@@ -99266,7 +99290,7 @@
      "counts"
     ]
    },
-   "source": "services/platform/notifications/api.ts:167"
+   "source": "services/platform/notifications/api.ts:169"
   },
   {
    "service": "onboarding",

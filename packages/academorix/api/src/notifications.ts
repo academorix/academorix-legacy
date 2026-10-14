@@ -150,6 +150,8 @@ export interface AnnouncementInput {
   channels: readonly NotificationChannel[];
   title: string;
   body: string;
+  /** Optional translations; the default title/body are the fallback when a locale is absent. */
+  translations?: Partial<Record<"ar" | "ru", { title: string; body: string }>>;
   pinned?: boolean;
   /** Null = now; a future ISO time schedules it. */
   sendAt: Iso | null;

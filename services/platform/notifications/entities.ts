@@ -89,6 +89,7 @@ export const AnnouncementRow = defineEntity({
     channels: p.array().columnType("text[]"),
     title: p.text(),
     body: p.text(),
+    translations: p.json<Record<string, { title: string; body: string }>>().defaultRaw("'{}'"),
     pinned: p.boolean(),
     sendAt: ts(),
     status: p.text(),

@@ -12,16 +12,13 @@ App: Apple ID `6818081943`, bundle id `app.academorix.mobile`, Team `X9L33G82W3`
 
 ## 0. Blockers (fix before Submit for Review)
 
-- [ ] **In-app account deletion (guideline 5.1.1(v)). Not built.** No mobile screen, no API
-      (`docs/BACKLOG.md` 4.5, `docs/PENDING-TASKS.md` 9). Accounts are created by the academy, not
-      in the app, but reviewers still routinely ask for a way to delete the account from inside the
-      app. Build it (for example Settings → Account → Delete account, with confirmation, a
-      server-side deletion or deletion request, and sign-out). Then add this line to
-      `apple.review.notes` in `store.config.json`, under "WHAT TO TRY": `- Account deletion:
-      Settings → Account → Delete account.` (use the real path).
-- [ ] **Review contact.** In `store.config.json` → `apple.review`, fill `firstName`, `lastName`
-      and `phone` (`+971 …`). They are left blank on purpose: `eas metadata:lint` / `push` fail
-      until they are filled, so a placeholder can never reach Apple. `email` is set to
+- [ ] **In-app account deletion (guideline 5.1.1(v)). Built; verify before submit.** The screen is
+      `apps/mobile/app/account-deletion.tsx`, reached from Settings (commit `d79978e1`). Test it on a
+      device with a throwaway account, then add the path to `apple.review.notes` in
+      `store.config.json`, under "WHAT TO TRY" (check the real path in `app/settings.tsx`).
+- [ ] **Review contact.** In `store.config.json` → `apple.review`, `firstName` and `lastName` are
+      filled (commit `e5afd795`). Fill `phone` (`+971 …`); it is blank on purpose: `eas metadata:lint` /
+      `push` fail until it is filled, so a placeholder can never reach Apple. `email` is set to
       `hello@academorix.com`; change it if review mail should go elsewhere.
 - [ ] **Demo account.** Create a guardian account in a dedicated review academy on **production**
       (fictional children, upcoming sessions, an open invoice, a document to sign, a pickup person).
@@ -98,9 +95,9 @@ Required sets, per locale (en-US and ar-SA; Arabic screenshots should show the a
 - [ ] App icon: from the build (`./assets/brand/icon.png`). Nothing to upload.
 - [ ] Export compliance: answered by the binary. `app.json` has `ios.config.usesNonExemptEncryption:
       false` (the app uses only HTTPS / iOS system encryption), so App Store Connect asks nothing.
-- [ ] Sign in with Apple: the bundle id has the capability (`usesAppleSignIn: true`), but the app
-      offers **no** third-party login (email and password only), so guideline 4.8 does not require
-      it. If Google sign-in ships on mobile, Sign in with Apple must ship with it.
+- [ ] Sign in with Apple: the bundle id has the capability (`usesAppleSignIn: true`), and the app
+      offers Apple and Google sign-in next to email and password (ADR 0009). Guideline 4.8 therefore
+      applies: Sign in with Apple must stay on the app.
 - [ ] Release: `automaticRelease: false` in config, so release by hand after approval (or switch
       to phased release in App Store Connect).
 
@@ -108,7 +105,7 @@ Required sets, per locale (en-US and ar-SA; Arabic screenshots should show the a
 
 | Field | Who | Status |
 | --- | --- | --- |
-| Contact first / last name, phone | push | **blank, owner fills** (see §0) |
+| Contact first / last name, phone | push | first and last name filled; **phone blank, owner fills** (see §0) |
 | Contact email | push | `hello@academorix.com` |
 | Sign-in required | push | `demoRequired: true` |
 | Demo user name | push | **blank, owner fills** |

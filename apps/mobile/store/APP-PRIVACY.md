@@ -55,7 +55,8 @@ life.
 | **Purchases → Purchase History** | Yes | Yes | No | App Functionality | Invoices, orders, refunds and memberships (modules `invoices`, `payments`, `memberships` on). |
 | **Usage Data → Product Interaction** | Yes, *only if `EXPO_PUBLIC_POSTHOG_KEY` is set in the production EAS environment* | **No** | No | Analytics | Screen views and catalogued events, after consent. The mobile app never calls `analytics.identify()`, so events are not tied to the account. If no PostHog key is set for production, answer **No** for this row. |
 | **Usage Data → Advertising Data / Other Usage Data** | No | — | — | — | — |
-| **Diagnostics → Crash Data / Performance Data / Other Diagnostic Data** | No | — | — | — | No Sentry, Crashlytics or similar SDK. Apple's own crash reports (from users who share them with developers) are not counted. |
+| **Diagnostics → Crash Data** | Yes | No | No | App Functionality | Sentry (`@sentry/react-native`, ADR 0008, `apps/mobile/lib/error-reporting.ts`) sends crash and error reports with `sendDefaultPii: false`, no screenshots, no view hierarchy and no user id. Apple's own crash reports (from users who share them with developers) are not counted. |
+| **Diagnostics → Performance Data / Other Diagnostic Data** | No | — | — | — | Sentry performance tracing is off (`tracesSampleRate: 0`). |
 | **Other Data → Other Data Types** | Yes | Yes | No | App Functionality | A child's date of birth and gender in "Request a place" (`registration-request.ts`). ⚠ See uncertainty 2. |
 
 ## Things to decide or confirm (uncertainties)
@@ -89,5 +90,5 @@ life.
 | `medicalRecords` on | Health: already Yes; add "allergies, conditions, medication" to the privacy policy if not already listed. |
 | `wearables` (Footbar) on | Health & Fitness → Fitness: Yes, Linked, App Functionality. |
 | `marketing` on | Add the Developer's Advertising or Marketing purpose to the contact rows. |
-| Sentry or another crash SDK added | Diagnostics → Crash Data (and probably Performance Data): Yes, Not linked (if no user id is sent), App Functionality. |
+| Sentry performance tracing or session replay turned on | Diagnostics → Performance Data (and Other Diagnostic Data if replay is on): Yes, Not linked, App Functionality. |
 | `analytics.identify()` called in mobile | Usage Data → Product Interaction becomes **Linked**. |

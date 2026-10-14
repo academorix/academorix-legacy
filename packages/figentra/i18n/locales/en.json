@@ -14046,5 +14046,7 @@
   "help.page.payments.faq.f2.q": "How do I undo a payment recorded by mistake?",
   "help.page.payments.faq.f2.a": "Refund it from the invoice; the original payment stays on record.",
   "help.related.payments.label": "Payments",
-  "help.related.payments.desc": "Money received against invoices."
+  "help.related.payments.desc": "Money received against invoices.",
+  "setting.ui.onboardingChecklist.dismissed": "Onboarding checklist dismissed",
+  "setting.ui.supportNotice.dismissed": "Support notice dismissed"
 }

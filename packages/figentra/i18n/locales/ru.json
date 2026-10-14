@@ -14046,5 +14046,7 @@
   "help.page.payments.faq.f2.q": "Как отменить платёж, внесённый по ошибке?",
   "help.page.payments.faq.f2.a": "Оформите возврат из счёта; исходный платёж остаётся в истории.",
   "help.related.payments.label": "Платежи",
-  "help.related.payments.desc": "Деньги, полученные по счетам."
+  "help.related.payments.desc": "Деньги, полученные по счетам.",
+  "setting.ui.onboardingChecklist.dismissed": "Контрольный список начала работы скрыт",
+  "setting.ui.supportNotice.dismissed": "Уведомление поддержки скрыто"
 }

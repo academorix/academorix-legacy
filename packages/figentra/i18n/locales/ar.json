@@ -14046,5 +14046,7 @@
   "help.page.payments.faq.f2.q": "كيف ألغي دفعة سُجّلت بالخطأ؟",
   "help.page.payments.faq.f2.a": "استردّها من الفاتورة؛ وتبقى الدفعة الأصلية في السجل.",
   "help.related.payments.label": "المدفوعات",
-  "help.related.payments.desc": "المبالغ المستلمة مقابل الفواتير."
+  "help.related.payments.desc": "المبالغ المستلمة مقابل الفواتير.",
+  "setting.ui.onboardingChecklist.dismissed": "تم تجاهل قائمة البدء",
+  "setting.ui.supportNotice.dismissed": "تم تجاهل إشعار الدعم"
 }

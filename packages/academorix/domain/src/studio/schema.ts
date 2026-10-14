@@ -139,12 +139,29 @@ export const NoteSchema = z.object({
 
 export const PointSchema = z.object({ x: coord, y: coord });
 
+/**
+ * Per-element patches (visibility, zone size/label, note text/position) that apply
+ * from a keyframe onward. Inapplicable fields are ignored by resolvers, not rejected.
+ */
+export const FramePatchSchema = z.object({
+  visible: z.boolean().optional(),
+  x: coord.optional(),
+  y: coord.optional(),
+  w: z.number().positive().max(500).optional(),
+  h: z.number().positive().max(500).optional(),
+  text: z.string().min(1).max(280).optional(),
+  label: z.string().max(40).nullable().optional(),
+});
+export type ElementPatch = z.infer<typeof FramePatchSchema>;
+
 /** A keyframe: where movable elements are at the end of this step. Missing = unchanged. */
 export const FrameSchema = z.object({
   id: elementId,
   /** Transition time from the previous keyframe, ms. */
   durationMs: z.number().int().min(100).max(20_000),
   positions: z.record(z.string(), PointSchema),
+  /** Per-element patches (visibility, zone size/label, note text/position). */
+  patches: z.record(z.string(), FramePatchSchema).optional(),
   label: z.string().max(40).nullable(),
 });
 
@@ -198,6 +215,18 @@ export const BoardContentSchema = BoardContentBase.superRefine((b, ctx) => {
           message: `Keyframe ${i + 1} moves a missing element`,
           path: ["frames", i],
         });
+  });
+  const patchable = new Set([...b.tokens, ...b.zones, ...b.equipment, ...b.notes].map((e) => e.id));
+  b.frames.forEach((f, i) => {
+    if (f.patches) {
+      for (const id of Object.keys(f.patches))
+        if (!patchable.has(id))
+          ctx.addIssue({
+            code: "custom",
+            message: `Keyframe ${i + 1} patches a missing element`,
+            path: ["frames", i],
+          });
+    }
   });
   const athletes = b.tokens.filter((t) => t.athleteId).map((t) => t.athleteId);
   if (new Set(athletes).size !== athletes.length)

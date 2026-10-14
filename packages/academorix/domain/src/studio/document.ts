@@ -97,6 +97,8 @@ export function opElementIds(op: BoardCommand): string[] {
       return [op.id];
     case "frame_positions":
       return Object.keys(op.positions);
+    case "frame_patch":
+      return Object.keys(op.patches);
     case "replace":
       return [];
   }

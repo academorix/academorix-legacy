@@ -86,6 +86,12 @@ export interface EnvConfig {
    * workspaces live under the console's host, custom domains land on the same edge).
    */
   readonly customDomainTarget: string;
+  /**
+   * Cloudflare zone id for custom hostnames (Cloudflare for SaaS, spec 049).
+   * Empty string = Cloudflare for SaaS not configured; custom domains stay in not_configured state.
+   * Owner fills in per environment.
+   */
+  readonly cloudflareZoneId: string;
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -260,6 +266,7 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
       templateLanguages: WHATSAPP_TEMPLATE.languages,
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],
+    cloudflareZoneId: "",
   };
 }
 

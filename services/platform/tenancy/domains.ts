@@ -3,6 +3,7 @@ import { promises as dns } from "node:dns";
 
 import { fromPublicId, toPublicId, uuidv7, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
+import log from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -11,6 +12,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { cloudflareApi, type TlsStatus } from "./cloudflare-hostnames";
 import { getOrm } from "./orm";
 
 /*
@@ -48,6 +50,8 @@ export interface CustomDomainView {
   lastCheckedAt: string | null;
   verifiedAt: string | null;
   createdAt: string;
+  tls: TlsStatus;
+  tlsError: string | null;
 }
 
 export interface CustomDomainList {
@@ -66,6 +70,10 @@ interface Row {
   last_checked_at: Date | null;
   verified_at: Date | null;
   created_at: Date;
+  tls_status: TlsStatus;
+  cf_hostname_id: string | null;
+  tls_error: string | null;
+  tls_checked_at: Date | null;
 }
 
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
@@ -82,6 +90,8 @@ const view = (r: Row): CustomDomainView => ({
   lastCheckedAt: iso(r.last_checked_at),
   verifiedAt: iso(r.verified_at),
   createdAt: new Date(r.created_at).toISOString(),
+  tls: r.tls_status,
+  tlsError: r.tls_error,
 });
 
 /** A hostname as stored, or null when it isn't one an academy may add. */
@@ -144,7 +154,7 @@ function manager() {
 }
 
 const SELECT = `SELECT id, hostname, verification_token, status, last_problem, last_checked_at,
-  verified_at, created_at FROM custom_domains`;
+  verified_at, created_at, tls_status, cf_hostname_id, tls_error, tls_checked_at FROM custom_domains`;
 
 function domainUuid(id: string): string {
   try {
@@ -163,9 +173,40 @@ export const customDomains = api(
       const canManage = can(a, "settings.tenant.edit", rootOf(a));
       const target = envConfig().customDomainTarget;
       if (!canManage) return { domains: [], target, canManage };
-      const rows = await withTenant(await getOrm(), a, (em) =>
+      const orm = await getOrm();
+      let rows = await withTenant(orm, a, (em) =>
         em.execute<Row[]>(`${SELECT} ORDER BY created_at`),
       );
+      // Refresh pending_tls rows at most once per row per 30 seconds.
+      const cf = cloudflareApi();
+      const THIRTY = 30 * 1000;
+      if (cf) {
+        const toRefresh = rows.filter(
+          (r) =>
+            r.tls_status === "pending_tls" &&
+            r.cf_hostname_id &&
+            (!r.tls_checked_at || Date.now() - new Date(r.tls_checked_at).getTime() > THIRTY),
+        );
+        for (const r of toRefresh) {
+          try {
+            const s = await cf.status(r.cf_hostname_id!);
+            await withTenant(orm, a, (em) =>
+              em.execute(
+                `UPDATE custom_domains SET tls_status = ?, tls_error = ?, tls_checked_at = now()
+                 WHERE id = ?`,
+                [s.status, s.error, r.id],
+              ),
+            );
+          } catch (e) {
+            log.warn("Cloudflare status check failed", { hostname: r.hostname });
+          }
+        }
+        if (toRefresh.length > 0) {
+          rows = await withTenant(orm, a, (em) =>
+            em.execute<Row[]>(`${SELECT} ORDER BY created_at`),
+          );
+        }
+      }
       return { domains: rows.map(view), target, canManage };
     }),
 );
@@ -267,7 +308,55 @@ export const verifyCustomDomain = api(
         const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ?`, [uuid]);
         return r!;
       });
-      if (status === "verified" && current.status !== "verified")
+
+      // After verification, handle Cloudflare custom hostname.
+      if (status === "verified" && current.status !== "verified") {
+        const cf = cloudflareApi();
+        if (!cf) {
+          // Not configured: mark as not_configured.
+          await withTenant(orm, a, (em) =>
+            em.execute(`UPDATE custom_domains SET tls_status = 'not_configured' WHERE id = ?`, [
+              uuid,
+            ]),
+          );
+        } else if (!current.cf_hostname_id) {
+          // Create the hostname.
+          try {
+            const created = await cf.create(current.hostname);
+            await withTenant(orm, a, (em) =>
+              em.execute(
+                `UPDATE custom_domains SET cf_hostname_id = ?, tls_status = ?, tls_error = ?
+                 WHERE id = ?`,
+                [created.id, created.status, created.error, uuid],
+              ),
+            );
+          } catch (e) {
+            // A Cloudflare failure must not undo verification.
+            const msg = e instanceof Error ? e.message : "Cloudflare error";
+            log.warn("Cloudflare create failed", { hostname: current.hostname });
+            await withTenant(orm, a, (em) =>
+              em.execute(
+                `UPDATE custom_domains SET tls_status = 'failed', tls_error = ? WHERE id = ?`,
+                [msg.slice(0, 200), uuid],
+              ),
+            );
+          }
+        } else if (row.tls_status === "pending_tls") {
+          // Poll status if pending.
+          try {
+            const s = await cf.status(current.cf_hostname_id);
+            await withTenant(orm, a, (em) =>
+              em.execute(`UPDATE custom_domains SET tls_status = ?, tls_error = ? WHERE id = ?`, [
+                s.status,
+                s.error,
+                uuid,
+              ]),
+            );
+          } catch (e) {
+            log.warn("Cloudflare status check failed", { hostname: current.hostname });
+          }
+        }
+
         await recordAudit(a, a.tenantID, {
           action: "custom_domain.verified",
           scopePath: rootOf(a) ?? "root",
@@ -275,7 +364,13 @@ export const verifyCustomDomain = api(
           changes: [{ field: "status", before: current.status, after: status, class: "public" }],
           idempotencyKey: req.idempotencyKey,
         });
-      return view(row);
+      }
+
+      // Fetch the final row.
+      const [finalRow] = await withTenant(orm, a, (em) =>
+        em.execute<Row[]>(`${SELECT} WHERE id = ?`, [uuid]),
+      );
+      return view(finalRow!);
     }),
 );
 
@@ -289,7 +384,25 @@ export const removeCustomDomain = api(
     guard(async () => {
       const a = manager();
       const uuid = domainUuid(req.domainId);
-      const gone = await withTenant(await getOrm(), a, (em) =>
+      const orm = await getOrm();
+
+      // Fetch the row first to get the Cloudflare hostname id.
+      const [current] = await withTenant(orm, a, (em) =>
+        em.execute<Row[]>(`${SELECT} WHERE id = ?`, [uuid]),
+      );
+      if (!current) return { removed: false };
+
+      // Delete from Cloudflare best-effort before the database deletion.
+      const cf = cloudflareApi();
+      if (cf && current.cf_hostname_id) {
+        try {
+          await cf.remove(current.cf_hostname_id);
+        } catch {
+          // Ignore: best effort, and 404 is fine.
+        }
+      }
+
+      const gone = await withTenant(orm, a, (em) =>
         em.execute<{ hostname: string }[]>(
           `DELETE FROM custom_domains WHERE id = ? RETURNING hostname`,
           [uuid],

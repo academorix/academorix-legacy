@@ -23485,6 +23485,8 @@ export namespace tenancy {
         lastCheckedAt: string | null
         verifiedAt: string | null
         createdAt: string
+        tls: TlsStatus
+        tlsError: string | null
     }
 
     export interface DemoCoverageSummary {
@@ -23939,6 +23941,8 @@ export namespace tenancy {
         squad: string
         position: string
     }
+
+    export type TlsStatus = "none" | "pending_tls" | "active" | "failed" | "not_configured"
 
     export interface UpdateEntityRequest {
         idempotencyKey: string

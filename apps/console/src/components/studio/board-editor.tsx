@@ -98,7 +98,9 @@ import { StudioContextMenu } from "./studio-context-menu";
 import { downloadPng, downloadSvg, printPdf } from "./export";
 import { FormationPicker } from "./formation-picker";
 import { SurfaceSvg } from "./surface-svg";
-import { ElementInspector, LayersPanel } from "./inspector";
+import { ElementInspector } from "./inspector";
+import { LayersPanelNew } from "./layers-panel";
+import { InspectorPanel } from "./inspector-panel";
 import { tokenRadius } from "./palette";
 import { RosterPanel, type PlayerDragData } from "./roster-panel";
 import { SequenceBuilder, SwimSetBuilder } from "./set-builders";
@@ -195,8 +197,6 @@ function BoardDrop({ children }: { children: ReactNode }) {
   );
 }
 
-type RightTab = "props" | "formation" | "layers" | "board";
-
 function BoardEditor({
   board,
   onReload,
@@ -227,7 +227,6 @@ function BoardEditor({
   const [grid, setGrid] = useState(0.5);
   const [panHeld, setPanHeld] = useState(false);
   const [eventId, setEventId] = useState<Id<"event"> | null>(null);
-  const [tab, setTab] = useState<RightTab>("props");
   const [dragging, setDragging] = useState<StudioPlayer | null>(null);
   const [showKeys, setShowKeys] = useState(false);
   const [announcement, setAnnouncement] = useState<string | null>(null);
@@ -411,7 +410,6 @@ function BoardEditor({
           text: tr("console.studio.board.noteDefault"),
         },
       ]);
-      setTab("props");
       setTool("select");
     } else if (t.startsWith("equip:")) {
       const id = nextElementId(content, live.idPrefix("e"));
@@ -616,14 +614,12 @@ function BoardEditor({
       case "replace":
         if (target.kind === "token") {
           setSelection([target.id]);
-          setTab("props");
         }
         break;
       case "set-number":
       case "set-role":
         if (target.kind === "token") {
           setSelection([target.id]);
-          setTab("props");
           // Focus the properties tabpanel
           requestAnimationFrame(() => {
             const tabpanel = document.querySelector('[role="tabpanel"]') as HTMLElement;
@@ -1357,115 +1353,104 @@ function BoardEditor({
 
   const equipTool = tool.startsWith("equip:") ? (tool.slice(6) as EquipmentKind) : null;
 
-  const panel = (
-    <div className="space-y-3">
-      <div
-        aria-label={tr("console.studio.board.panels")}
-        className="flex flex-wrap gap-1"
-        role="tablist"
-      >
-        {(
-          [
-            ["props", "console.studio.board.tab.props"],
-            ["formation", "console.studio.board.tab.formation"],
-            ["layers", "console.studio.board.tab.layers"],
-            ["board", "console.studio.board.tab.board"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            aria-selected={tab === id}
-            className={clsx(
-              "rounded-full px-2.5 py-1 text-xs font-semibold",
-              tab === id
-                ? "bg-foreground text-background"
-                : "text-muted hover:bg-surface-secondary",
-            )}
-            role="tab"
-            type="button"
-            onClick={() => setTab(id)}
-          >
-            {tr(label)}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel">
-        {tab === "props" ? (
-          <ElementInspector
-            activeStep={active}
-            content={content}
-            exec={exec}
-            onStepPatch={
-              active > 0 && !readOnly
-                ? (id, patch) => {
-                    exec(
-                      {
-                        type: "frame_patch",
-                        frameId: content.frames[active - 1]!.id,
-                        patches: { [id]: patch },
-                      },
-                      `patch:${id}`,
-                    );
-                  }
-                : undefined
-            }
-            readOnly={readOnly}
-            selection={selection}
-            squad={squad}
-            stepPatches={activePatches}
-            onDelete={deleteSelection}
-            onReplaceAthlete={(player) => {
-              if (!selection[0]) return;
-              const who = {
-                athleteId: player.athleteId,
-                label: player.label,
-                number: player.number,
-              };
-              exec({
-                type: "replace",
-                content: replaceAthlete(content, selection[0], who),
-              });
-              const playerName = `${player.number !== null ? `#${player.number} ` : ""}${player.name}`;
-              setAnnouncement(tr("console.studio.board.placedAnnounce", { player: playerName }));
-            }}
-            onRemoveFromBoard={() => {
-              if (!selection[0]) return;
-              exec({
-                type: "replace",
-                content: removeFromBoard(content, selection[0], "delete"),
-              });
-              setSelection([]);
-            }}
-            markerKind={markerKind}
-            onMarkerKind={setMarkerKind}
+  // Properties panel content (element inspector + formation)
+  const propertiesPanelContent = (
+    <div className="space-y-3 p-3">
+      <ElementInspector
+        activeStep={active}
+        content={content}
+        exec={exec}
+        onStepPatch={
+          active > 0 && !readOnly
+            ? (id, patch) => {
+                exec(
+                  {
+                    type: "frame_patch",
+                    frameId: content.frames[active - 1]!.id,
+                    patches: { [id]: patch },
+                  },
+                  `patch:${id}`,
+                );
+              }
+            : undefined
+        }
+        readOnly={readOnly}
+        selection={selection}
+        squad={squad}
+        stepPatches={activePatches}
+        onDelete={deleteSelection}
+        onReplaceAthlete={(player) => {
+          if (!selection[0]) return;
+          const who = {
+            athleteId: player.athleteId,
+            label: player.label,
+            number: player.number,
+          };
+          exec({
+            type: "replace",
+            content: replaceAthlete(content, selection[0], who),
+          });
+          const playerName = `${player.number !== null ? `#${player.number} ` : ""}${player.name}`;
+          setAnnouncement(tr("console.studio.board.placedAnnounce", { player: playerName }));
+        }}
+        onRemoveFromBoard={() => {
+          if (!selection[0]) return;
+          exec({
+            type: "replace",
+            content: removeFromBoard(content, selection[0], "delete"),
+          });
+          setSelection([]);
+        }}
+        markerKind={markerKind}
+        onMarkerKind={setMarkerKind}
+      />
+      {/* Formation section in Properties panel */}
+      {s ? (
+        <div className="space-y-3 border-t border-separator pt-3">
+          <h3 className="text-sm font-semibold">{tr("console.studio.board.tab.formation")}</h3>
+          <FormationPicker
+            disabled={readOnly}
+            surfaceId={s.id}
+            value={content.formationId}
+            onPick={(f) => applyShape(f, "home")}
           />
-        ) : tab === "formation" && s ? (
-          <div className="space-y-3">
-            <FormationPicker
-              disabled={readOnly}
-              surfaceId={s.id}
-              value={content.formationId}
-              onPick={(f) => applyShape(f, "home")}
-            />
-            {content.formationId &&
-            formationOf(content.formationId)?.area === "full" &&
-            !readOnly ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                onPress={() => applyShape(formationOf(content.formationId)!, "away")}
-              >
-                {tr("console.studio.board.mirror")}
-              </Button>
-            ) : null}
-            <p className="type-small text-muted">{tr("console.studio.board.formationHint")}</p>
-          </div>
-        ) : tab === "layers" ? (
-          <LayersPanel content={content} exec={exec} readOnly={readOnly} />
-        ) : (
-          boardSettings
-        )}
-      </div>
+          {content.formationId && formationOf(content.formationId)?.area === "full" && !readOnly ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => applyShape(formationOf(content.formationId)!, "away")}
+            >
+              {tr("console.studio.board.mirror")}
+            </Button>
+          ) : null}
+          <p className="type-small text-muted">{tr("console.studio.board.formationHint")}</p>
+        </div>
+      ) : null}
+    </div>
+  );
+
+  const layersPanelContent = (
+    <div className="p-3">
+      <LayersPanelNew
+        content={content}
+        exec={exec}
+        onSelect={(id) => setSelection([id])}
+        readOnly={readOnly}
+        selection={selection}
+      />
+    </div>
+  );
+
+  const boardPanelContent = <div className="p-3">{boardSettings}</div>;
+
+  const inspectorPanelContent = (
+    <div className="p-3">
+      <InspectorPanel
+        activeStep={active}
+        content={content}
+        selection={selection}
+        stepPatches={activePatches}
+      />
     </div>
   );
 
@@ -1514,11 +1499,14 @@ function BoardEditor({
       onDragStart={onDragStart}
     >
       <CoachStudioShell
+        boardPanel={boardPanelContent}
         headerActions={headerActions}
+        inspectorPanel={inspectorPanelContent}
+        layersPanel={layersPanelContent}
         mode={mode}
-        panel={panel}
         panelLabel={tr("console.studio.board.panels")}
         presentationBar={presentationBar}
+        propertiesPanel={propertiesPanelContent}
         statusBar={{
           zoomPercent,
           selectionCount: selection.length,

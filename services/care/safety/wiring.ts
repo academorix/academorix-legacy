@@ -15,7 +15,7 @@ import { rememberTenant, type Em } from "./core";
 import { AthleteRow, AthleteTeamRow, DirectoryRow, DslRow } from "./entities";
 import { applyStaff, upsertAthlete, upsertTeam } from "./internal";
 import { getOrm } from "./orm";
-import { retryOnConflict } from "../../lib/retry";
+import { retryOnConflict } from "@academorix/backend-kit/retry";
 
 /*
  * safety's feeds from the owners (idempotent upserts; the interim `syncStaff` / `syncDslRota` /

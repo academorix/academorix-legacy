@@ -17,7 +17,7 @@ import { can } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hitIp, retryAfterOf } from "../../lib/rate-limit";
-import { sha256Hex } from "../../lib/token-crypto";
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
 import { academyName } from "./campaigns";

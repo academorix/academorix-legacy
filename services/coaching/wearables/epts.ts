@@ -15,7 +15,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { randomToken, safeEqual, sha256Hex } from "../../lib/token-crypto";
+import { randomToken, safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { allowedForAthlete, athleteAccess, requireForAthlete } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";

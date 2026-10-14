@@ -60,7 +60,7 @@ briefs that touch the same files at the same time (see the "conflicts with" colu
 - [ ] Changed files ⊆ brief's "Files you may touch".
 - [ ] No new `TODO`, `FIXME`, `lorem`, `placeholder`, `console.log` in the diff.
 - [ ] No secret-looking value in the diff: `git diff | grep -nE "sk_live|pk_live|AKIA|-----BEGIN|password\s*=\s*['\"][^s]"` prints nothing.
-- [ ] Translations: `node packages/i18n/scripts/check.mjs` exits 0 (en/ar/ru parity).
+- [ ] Translations: `node packages/figentra/i18n/scripts/check.mjs` exits 0 (en/ar/ru parity).
 - [ ] Tenancy: any new SQL in `services/**` contains `tenant_id` in its WHERE clause (`git diff services | grep -n "WHERE" `).
 
 ## 4. Owner actions this week (not GLM)

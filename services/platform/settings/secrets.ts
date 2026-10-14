@@ -5,7 +5,7 @@ import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { keyringFrom, type Keyring } from "../../lib/token-crypto";
+import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 
 /*
  * Tenant-provided secrets (spec 049, Requirement 5): a `secret` Setting Value is stored as

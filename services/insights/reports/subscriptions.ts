@@ -29,7 +29,7 @@ import {
   applyTeam,
 } from "./internal";
 import { getOrm } from "./orm";
-import { retryOnConflict } from "../../lib/retry";
+import { retryOnConflict } from "@academorix/backend-kit/retry";
 
 /*
  * reports builds its read models from the owners' events — never by reading their

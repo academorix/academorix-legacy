@@ -44,7 +44,7 @@ automated only as "this deep link lands on Coming soon", **M** manual on the Dev
 flowchart LR
   subgraph Source
     R[apps/mobile/app routes] --> INV[check-route-inventory.mjs]
-    L[packages/i18n catalogues] --> I18N[check-i18n-literals.mjs]
+    L[packages/figentra/i18n catalogues] --> I18N[check-i18n-literals.mjs]
   end
   subgraph Backend
     ENC[encore run + seed:dev] --- STG[staging + seed-env.sh]
@@ -473,7 +473,7 @@ run (`--update`), never by CI. The run uploads `screenshots/` and `diffs/` as ar
 `tests/e2e/mobile-contract/` (Playwright project `mobile-contract`, no browser): for each Persona
 Account, sign in through `POST /dev/sign-in` (local) or password (staging), then call the
 endpoint behind each pilot route's read hooks (map generated from the inventory + the
-`packages/api` route table `packages/api/src/http/routes-*.ts`) and assert: status 200, the
+`packages/academorix/api` route table `packages/academorix/api/src/http/routes-*.ts`) and assert: status 200, the
 `@academorix/api` type via its zod/fit check, and non-empty data where a journey needs it (the
 "seed expectations" list in task 4.5). Negative cases (Requirement 8.2): Sara asks for Zain's
 athlete, Khalid's other invoice ids from another family, a pickup overview of a non-child →
@@ -532,7 +532,7 @@ assume field names beyond `build_id` and `flow_path`.
 | K3  | **Arabic RTL flip needs a manual restart**        | `lib/i18n.tsx` `reloadApp`: `Updates.reloadAsync()` is a no-op when expo-updates has no update URL (local Release builds, `e2e` profile), so the "Close and reopen" fallback shows                                                                                                                                                                                                                    | 3.1                                         |
 | K4  | **Arabic glyphs break in large titles**           | `components/tab-stack.tsx` large title = `BarlowCondensed_800ExtraBold_Italic` (Latin only) + uppercase; `Eyebrow` `tracking-wider` splits joined letters                                                                                                                                                                                                                                             | 3.2                                         |
 | K5  | **Untranslated strings**                          | 40 / 261 `.tsx` files call `t()`; literal English in `QueryState`, `commerce/shortcuts.tsx`, `front-desk-entry.tsx`, `safety/*`, `me-screen.tsx`, alerts                                                                                                                                                                                                                                              | 3.3–3.6                                     |
-| K6  | **Russian locale missing**                        | `packages/i18n/definitions/index.ts` lists `en`, `ar`, pseudo only                                                                                                                                                                                                                                                                                                                                    | 3.7, 3.8                                    |
+| K6  | **Russian locale missing**                        | `packages/figentra/i18n/definitions/index.ts` lists `en`, `ar`, pseudo only                                                                                                                                                                                                                                                                                                                                    | 3.7, 3.8                                    |
 | K7  | **iPad sign-in stretched**                        | sign-in form spans the full width on `medium`/`expanded`; tablet Auth Frame PR in flight                                                                                                                                                                                                                                                                                                              | 2.1 (land + verify)                         |
 | K8  | **iPad tab bar centred across Split View**        | NativeTabs already pass `sidebarAdaptable`; the floating bar centres on the screen, not the window, in Split View; `app.json` `orientation: portrait` also limits iPad multitasking                                                                                                                                                                                                                   | 2.2, 2.3                                    |
 | K9  | **Notes tab is an empty placeholder**             | `app/coach/(notes)/notes.tsx` renders a static `<Empty>`                                                                                                                                                                                                                                                                                                                                              | 13.2                                        |

@@ -3,7 +3,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { localDevOnly } from "../../lib/dev-only";
+import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { refusedWhileReadOnly } from "../../lib/read-only";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { onTrialReminder, trialReminderCopy } from "../notifications/trial";

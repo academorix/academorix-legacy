@@ -347,6 +347,7 @@ async function decideOne(
       break;
   }
   await withTenant(orm, a, async (em) => {
+    await lockApproval(em, id);
     const r = await em.findOne(ApprovalRow, { id });
     if (!r) return;
     r.status = "closed";
@@ -402,6 +403,13 @@ export const decideApprovals = api(
 
 // --- the read model: owners' events ------------------------------------------------------------
 
+/** Serialise every writer of one approval row (released at commit); take it BEFORE reading the row. */
+export async function lockApproval(em: EntityManager, id: string) {
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+    `front-desk:approval:${id}`,
+  ]);
+}
+
 async function upsert(
   tenantId: string,
   id: string,
@@ -410,15 +418,15 @@ async function upsert(
     Approval,
     "id" | "tenantId" | "status" | "decidedBy" | "decidedAt" | "note" | "updatedAt"
   >,
+  skip?: (row: Approval | null) => boolean,
 ) {
   const orm = await getOrm();
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
-    // Pub/sub is at-least-once: two deliveries of one source event can run at once. Serialise them
-    // per approval (released at commit) so the second updates the first's row instead of inserting.
-    await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
-      `front-desk:approval:${id}`,
-    ]);
+    // Pub/sub is at-least-once and staff decide concurrently: serialise per approval so a delivery
+    // never writes back a stale read, and re-check `skip` against the row as it is under the lock.
+    await lockApproval(em, id);
     const r = await em.findOne(ApprovalRow, { id });
+    if (skip?.(r)) return;
     const now = new Date();
     if (!r) {
       if (!pending) return;
@@ -448,35 +456,41 @@ export async function onRefundChanged(m: RefundChangedV1): Promise<void> {
   // recorded failure, or a redelivered `failed` would then reopen the decided row.
   const failed = m.kind === "failed";
   const id = `refund:${m.refundId}`;
-  const row = await withTenant(await getOrm(), { tenantID: m.tenantId }, (em) =>
-    em.findOne(ApprovalRow, { id }),
-  );
-  const event = row?.payload.event;
-  if (event === "resolved" && m.kind !== "resolved") return;
-  if (event === "failed" && !failed && m.kind !== "resolved") return;
-  if (failed && row?.status === "closed" && event === "failed") return;
   const amount = formatMoney({
     amountMinor: m.amount.amountMinor,
     currency: m.amount.currency,
   } as never);
-  await upsert(m.tenantId, id, m.kind === "requested" || failed, () => ({
-    kind: "refund",
-    sourceId: m.refundId,
-    origin: "event",
-    scopePath: null,
-    title: `${failed ? "Card refund failed" : "Refund"} ${amount} · ${m.orderId ?? m.invoiceId ?? "payment"}`,
-    summary: failed
-      ? "The card couldn't take it back. Approve to credit the family's wallet instead, or decline to close it once settled another way."
-      : `To ${m.destination === "wallet" ? "the family's wallet" : "the card"}`,
-    requestedBy: null,
-    requestedByName: "Commerce",
-    requestedAt: new Date(m.occurredAt),
-    amount: { amountMinor: m.amount.amountMinor, currency: m.amount.currency },
-    athlete: null,
-    href: "/refunds",
-    priority: failed ? "high" : "normal",
-    payload: { payerUserId: m.payerUserId, event: m.kind },
-  }));
+  await upsert(
+    m.tenantId,
+    id,
+    m.kind === "requested" || failed,
+    () => ({
+      kind: "refund",
+      sourceId: m.refundId,
+      origin: "event",
+      scopePath: null,
+      title: `${failed ? "Card refund failed" : "Refund"} ${amount} · ${m.orderId ?? m.invoiceId ?? "payment"}`,
+      summary: failed
+        ? "The card couldn't take it back. Approve to credit the family's wallet instead, or decline to close it once settled another way."
+        : `To ${m.destination === "wallet" ? "the family's wallet" : "the card"}`,
+      requestedBy: null,
+      requestedByName: "Commerce",
+      requestedAt: new Date(m.occurredAt),
+      amount: { amountMinor: m.amount.amountMinor, currency: m.amount.currency },
+      athlete: null,
+      href: "/refunds",
+      priority: failed ? "high" : "normal",
+      payload: { payerUserId: m.payerUserId, event: m.kind },
+    }),
+    (row) => {
+      const event = row?.payload.event;
+      return (
+        (event === "resolved" && m.kind !== "resolved") ||
+        (event === "failed" && !failed && m.kind !== "resolved") ||
+        (failed && row?.status === "closed" && event === "failed")
+      );
+    },
+  );
 }
 
 export const _refunds = new Subscription(refundChanged, "frontdesk-approvals-refunds", {

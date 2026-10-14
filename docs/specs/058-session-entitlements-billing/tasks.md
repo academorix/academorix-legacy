@@ -18,7 +18,7 @@ Claude. **Y** = the owner, finance or a human.
 - Every commerce write goes through `writeOp`, and money moves only through `post()` with a unique
   key.
 - Hooks come from `@academorix/api/react` only.
-- Strings go in `packages/i18n/locales/{en,ar,ru}.json`.
+- Strings go in `packages/figentra/i18n/locales/{en,ar,ru}.json`.
 - Settings keys: `settings.ts` → `pnpm settings:gen` → EN / AR labels.
 - Every new table gets RLS ENABLE + FORCE plus an `isolation.test.ts` case.
 - `pnpm verify` and `encore test` stay green.
@@ -39,7 +39,7 @@ otherwise.
 | E.1 | Owner / finance answer the five SOW §16 confirmations (brief §12) and the revenue-recognition default (brief §6); legal notes consumer protection per launch market | S | Y | — | `decisions.md` beside this file records each answer; brief §12 points to it; nothing below starts on a default that was changed without updating the brief | — |
 | E.2 | ADR 0009 "Session entitlements and pricing inside commerce": the placement, the scheduling → commerce funding call with its rationale, the two-phase hold, the events | S | C `architecture-guardian` | E.1 | the ADR is Accepted; the call's row is in the allowed-synchronous-calls list (the wiring table in `docs/TASKS.md`; a note for Basalt checklist §7); `docs/adr/README.md` index updated | — |
 
-### Wave 1 — domain rules (`packages/domain/src/commerce/`)
+### Wave 1 — domain rules (`packages/academorix/domain/src/commerce/`)
 
 | Id | Task | Size | Owner | Deps | Done means | Proves |
 | --- | --- | --- | --- | --- | --- | --- |

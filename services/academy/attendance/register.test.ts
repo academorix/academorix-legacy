@@ -5,7 +5,7 @@ import { idem } from "../../lib/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../scheduling/test-world";
 
 /*
- * Ported from packages/api/src/fixtures/client.test.ts ("head coach submit confirms; stale
+ * Ported from packages/academorix/api/src/fixtures/client.test.ts ("head coach submit confirms; stale
  * version is rejected; assistants only submit"), against the real attendance handlers.
  */
 

@@ -30,17 +30,16 @@ export function Honeypot({
   );
 }
 
-/** Form-level error from the server (rate limit, delivery), announced politely. */
+/** Form-level error from the server (rate limit, delivery), announced assertively (an error, not a status). */
 export function FormAlert({ message }: { message: string | null }) {
   return (
     <p
-      aria-live="polite"
       className={
         message
           ? "rounded-(--radius) bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground"
           : "sr-only"
       }
-      role="status"
+      role="alert"
     >
       {message ?? ""}
     </p>

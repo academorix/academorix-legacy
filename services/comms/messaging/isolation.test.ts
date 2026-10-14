@@ -101,4 +101,9 @@ describe("messaging isolation", () => {
     const r = await messaging.threadAccess({ threadId: threadA }, { authData: B.headCoach });
     expect(r.readable).toBe(false);
   });
+
+  it("search: B gets zero hits for A's messages", async () => {
+    const r = await messaging.searchMessages({ q: "Hello" }, { authData: B.headCoach });
+    expect(r.items.map((i) => i.threadId)).not.toContain(threadA);
+  });
 });

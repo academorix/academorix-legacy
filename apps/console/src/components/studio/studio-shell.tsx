@@ -13,8 +13,7 @@ import { useT } from "@/lib/i18n";
 import { useConsoleSession } from "@/lib/console-session";
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
-import { Button, Kbd, Tooltip } from "@heroui/react";
-import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
+import { Button, Kbd, Tabs, Tooltip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -54,12 +53,18 @@ export interface CoachStudioShellProps {
   toolbar?: ReactNode;
   /** The viewport (board canvas, lineup, plan). */
   children: ReactNode;
-  /** Right context panel content. */
-  panel?: ReactNode;
+  /** Properties panel content (selected element properties). */
+  propertiesPanel?: ReactNode;
+  /** Layers panel content (element list). */
+  layersPanel?: ReactNode;
+  /** Board settings panel content. */
+  boardPanel?: ReactNode;
+  /** Comments slot. */
+  comments?: ReactNode;
+  /** Inspector panel content (read-only element view). */
+  inspectorPanel?: ReactNode;
   /** Accessible name for the right panel. */
   panelLabel: string;
-  /** Comments slot; when given, the panel shows two tabs. */
-  comments?: ReactNode;
   /** Floating playback controls bottom-centre in Presentation. */
   presentationBar?: ReactNode;
   /** Status bar data (zoom, selection, collaborators). */
@@ -86,9 +91,12 @@ export function CoachStudioShell({
   headerActions,
   toolbar,
   children,
-  panel,
-  panelLabel,
+  propertiesPanel,
+  layersPanel,
+  boardPanel,
   comments,
+  inspectorPanel,
+  panelLabel,
   presentationBar,
   statusBar,
   mode,
@@ -184,7 +192,9 @@ export function CoachStudioShell({
     };
   }, [mode, onModeChange]);
 
-  const [activeTab, setActiveTab] = useState<"props" | "comments">("props");
+  const [activeTab, setActiveTab] = useState<
+    "props" | "layers" | "board" | "comments" | "inspector"
+  >("props");
 
   return (
     <div
@@ -289,27 +299,40 @@ export function CoachStudioShell({
         </div>
 
         {/* Right panel */}
-        {layout.panel && panel ? (
+        {layout.panel &&
+        (propertiesPanel || layersPanel || boardPanel || comments || inspectorPanel) ? (
           <aside
             aria-label={panelLabel}
             className="w-72 shrink-0 border-s border-separator overflow-y-auto bg-surface"
             data-slot="studio-panel"
           >
-            {comments ? (
-              <Tabs
-                selectedKey={activeTab}
-                onSelectionChange={(k) => setActiveTab(k as "props" | "comments")}
-              >
-                <TabList aria-label={t("console.studio.shell.panelTabs")}>
-                  <Tab id="props">{t("console.studio.shell.tab.props")}</Tab>
-                  <Tab id="comments">{t("console.studio.shell.tab.comments")}</Tab>
-                </TabList>
-                <TabPanel id="props">{panel}</TabPanel>
-                <TabPanel id="comments">{comments}</TabPanel>
-              </Tabs>
-            ) : (
-              <div className="p-3">{panel}</div>
-            )}
+            <Tabs
+              selectedKey={activeTab}
+              onSelectionChange={(k) => setActiveTab(k as typeof activeTab)}
+            >
+              <Tabs.List aria-label={t("console.studio.shell.panelTabs")}>
+                {propertiesPanel ? (
+                  <Tabs.Tab id="props">{t("console.studio.shell.tab.props")}</Tabs.Tab>
+                ) : null}
+                {layersPanel ? (
+                  <Tabs.Tab id="layers">{t("console.studio.shell.tab.layers")}</Tabs.Tab>
+                ) : null}
+                {boardPanel ? (
+                  <Tabs.Tab id="board">{t("console.studio.shell.tab.board")}</Tabs.Tab>
+                ) : null}
+                {comments ? (
+                  <Tabs.Tab id="comments">{t("console.studio.shell.tab.comments")}</Tabs.Tab>
+                ) : null}
+                {inspectorPanel ? (
+                  <Tabs.Tab id="inspector">{t("console.studio.shell.tab.inspector")}</Tabs.Tab>
+                ) : null}
+              </Tabs.List>
+              {propertiesPanel ? <Tabs.Panel id="props">{propertiesPanel}</Tabs.Panel> : null}
+              {layersPanel ? <Tabs.Panel id="layers">{layersPanel}</Tabs.Panel> : null}
+              {boardPanel ? <Tabs.Panel id="board">{boardPanel}</Tabs.Panel> : null}
+              {comments ? <Tabs.Panel id="comments">{comments}</Tabs.Panel> : null}
+              {inspectorPanel ? <Tabs.Panel id="inspector">{inspectorPanel}</Tabs.Panel> : null}
+            </Tabs>
           </aside>
         ) : null}
       </div>

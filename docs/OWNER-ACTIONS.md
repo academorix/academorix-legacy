@@ -37,9 +37,7 @@ Live facts Claude checked on 2026-10-11:
    $0.006/min above that — Actions overflow ≈ $10–30/month at today's rate).
 4. Optional: upgrade the org to **Team** ($4/user/month) — it also unlocks branch protection on
    private repos (today `main` cannot be protected: "Upgrade to GitHub Pro …").
-5. Legacy `academorix/academorix`: its Actions also fail (Verify 2026-10-10 18:14). It needs **no**
-   billing — Encore builds the code itself; that repo is only a mirror until §2 is done.
-   Leave it unpaid.
+5. The legacy `academorix/academorix` repo is removed (2026-10-14) — nothing to pay or keep.
 
 **Verify:** <https://github.com/figentra/academorix/actions> → *Re-run all jobs* on the latest
 `Verify` run; jobs start (steps > 0).
@@ -48,7 +46,8 @@ Live facts Claude checked on 2026-10-11:
 ## 2. Relink the Encore app to `figentra/academorix` — needs you (L.14)
 
 **Why:** Encore builds a rollout from the commit SHA in the linked repo. It is still linked to
-legacy `academorix/academorix`, so a figentra-only commit cannot be deployed.
+the removed legacy `academorix/academorix`: Encore's source stops at `8b340e58` (2026-10-11), so
+nothing newer can be deployed — this blocks the launch.
 
 1. <https://app.encore.cloud/academorix-xt52> → **App Settings** → **Git Connect / GitHub**.
 2. **Disconnect** `academorix/academorix`.
@@ -61,8 +60,7 @@ legacy `academorix/academorix`, so a figentra-only commit cannot be deployed.
    manual; same for `prod`. `.github/workflows/backend.yml` triggers rollouts through the API
    (`ENCORE_CLIENT_ID/SECRET` from Infisical `/ci` — already there).
 
-**Interim until then:** before every deploy Claude mirrors main to the legacy repo
-(`git push legacy origin/main:main`) and rolls out that SHA.
+**No interim:** the legacy repo is gone, so mirroring is no longer possible — §2 is required.
 **Verify:** Encore → app → Settings shows `figentra/academorix`; `gh workflow run backend.yml -R
 figentra/academorix` → the rollout link in the log goes green.
 **Tell Claude:** "Encore relinked" — Claude redeploys staging, then prod, from figentra main.
@@ -396,8 +394,7 @@ use needs `CLOUDFLARE_ACCOUNT_ID=8c6048c0174bc3ae148c88792e7db5a9` (already in `
 - 16 open PRs, 45 branches on `figentra/academorix`; *delete branch on merge* is off
   (Settings → General → tick it, if you want).
 - `main` cannot be protected on the free plan (§1 step 4).
-- The legacy repo stays as a deploy mirror until §2; archive it afterwards (Settings → Archive —
-  reversible).
+- The legacy repo is removed (2026-10-14).
 - The main checkout is on branch `ci/local-act` with an uncommitted `apps/mobile/uniwind-types.d.ts`.
 
 ## 16. Decisions (TASKLIST §8)

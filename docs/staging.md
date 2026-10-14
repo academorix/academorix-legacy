@@ -32,7 +32,7 @@ Cloudflare account `Academorix` (`8c6048c0174bc3ae148c88792e7db5a9`, written in 
 | `academorix-console`         | `apps/console/wrangler.jsonc`           | `console.academorix.com`             |
 | `academorix-console-staging` | `apps/console/wrangler.jsonc` `env.staging` | `staging.console.academorix.com` |
 
-## Pipeline (GitHub Actions, `academorix/academorix`)
+## Pipeline (GitHub Actions, `figentra/academorix`)
 
 | Trigger                       | Workflow             | Does                                                                                                                                        |
 | ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -147,7 +147,7 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
 ## One-time owner setup
 
 1. **Encore GitHub integration:** Encore Cloud, app `academorix-xt52`, connect GitHub repo
-   `academorix/academorix`, root directory `services`, with **push-to-deploy OFF** for staging
+   `figentra/academorix`, root directory `services`, with **push-to-deploy OFF** for staging
    (`backend.yml` triggers the rollout). Create an Encore **OAuth client** (Settings → OAuth Clients)
    and put `ENCORE_CLIENT_ID` / `ENCORE_CLIENT_SECRET` into Infisical `/ci` (staging; prod later) —
    without them `backend.yml` tests but skips the deploy with a notice.
@@ -155,7 +155,7 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
    Routes edit, DNS edit on the `academorix.com` zone) into Infisical `/ci` as `CLOUDFLARE_API_TOKEN`,
    with `CLOUDFLARE_ACCOUNT_ID=8c6048c0174bc3ae148c88792e7db5a9`, in both `staging` and `prod`. The
    `academorix.com` zone must be on that account (custom domains create their DNS records on first deploy).
-3. **Infisical machine identity** for GitHub OIDC (trusting `repo:academorix/academorix:*`, read on `/ci`);
+3. **Infisical machine identity** for GitHub OIDC (trusting `repo:figentra/academorix:*`, read on `/ci`);
    set the repository variables `INFISICAL_IDENTITY_ID` and `INFISICAL_PROJECT_SLUG` (and `TURBO_TEAM`).
    Optional: `SANITY_DEPLOY_TOKEN` in `/ci` to enable Studio deploys.
 4. **GitHub Environment `production`** with a required reviewer (and `mobile-production` for EAS). The

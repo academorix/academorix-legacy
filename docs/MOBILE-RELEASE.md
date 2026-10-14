@@ -133,8 +133,8 @@ a console that only a person can use.
    - `submit.production.android` uses `track: internal`, `releaseStatus: draft`. Change it to
      `completed` once the Play app has left draft state.
 
-7. **Link GitHub to EAS.** expo.dev → Academorix project → GitHub → install the Expo GitHub app on
-   the `academorix` organisation → connect `academorix/academorix` → set the **base directory**
+7. **Link GitHub to EAS** (done 2026-10-14: `figentra/academorix`, base directory `apps/mobile`; project stays on the academorix Expo org). expo.dev → Academorix project → GitHub → install the Expo GitHub app on
+   the `figentra` organisation → connect `figentra/academorix` → set the **base directory**
    to `apps/mobile` (monorepo). Without this, no `pull_request`/`push` trigger fires and the PR
    comment job can't post. Workflows still run by hand (`eas workflow:run`).
 

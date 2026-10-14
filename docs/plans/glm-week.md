@@ -1,5 +1,9 @@
 # GLM week plan — 5–11 October 2026
 
+> **Superseded 2026-10-14:** the legacy GitHub repo `academorix/academorix` is removed. The only repo is
+> `figentra/academorix` (remote `origin`); no `academorix` remote, no `academorix-user` token, no mirroring.
+> Commands below are kept as history only.
+
 Claude tokens are nearly spent for the week. This plan lets opencode + GLM-5 (Bedrock, `amazon-bedrock/zai.glm-5`)
 carry the work, with a fixed procedure and a pass/fail check for every step. State at the start: `docs/HANDOFF.md`.
 Everything open: `docs/BACKLOG.md`. Delegation law: `docs/delegation.md`.

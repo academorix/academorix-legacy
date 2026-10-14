@@ -2,6 +2,8 @@ import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { validateTableLayouts } from "@academorix/domain";
 import { useEffect, useRef } from "react";
 
+import { notify } from "./notify";
+
 import {
   mergeLayouts,
   readAllMemory,
@@ -22,16 +24,27 @@ import {
 
 const TABLES_LAYOUTS_KEY = "tables.layouts";
 
-export function TableLayoutSync() {
+export function TableLayoutSync({
+  userId,
+  tenantId,
+}: {
+  userId: string | null;
+  tenantId: string | null;
+}) {
   const user = useEffectiveSettings("user");
-  const save = useSaveSetting();
+  const { mutate } = useSaveSetting();
   const hydrated = useRef(false);
   const hydrating = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // A different person or academy starts clean: scope the memory, hydrate again.
+  useEffect(() => {
+    hydrated.current = false;
+  }, [userId, tenantId]);
+
   // Hydrate from server once after sign-in
   useEffect(() => {
-    if (hydrated.current || !user.data) return;
+    if (!userId || !tenantId || hydrated.current || !user.data) return;
     hydrated.current = true;
 
     const entry = user.data.entries.find((e) => e.key === TABLES_LAYOUTS_KEY);
@@ -67,7 +80,7 @@ export function TableLayoutSync() {
       }
       hydrating.current = false;
     }
-  }, [user.data]);
+  }, [user.data, userId, tenantId]);
 
   // Subscribe to local changes and debounce save
   useEffect(() => {
@@ -77,13 +90,13 @@ export function TableLayoutSync() {
       timer.current = setTimeout(() => {
         const allTables = readAllMemory();
         const limitedTables = Object.fromEntries(Object.entries(allTables).slice(0, 200));
-        save.mutate(
+        mutate(
           {
             scope: "user",
             key: TABLES_LAYOUTS_KEY,
             value: { v: 1, tables: limitedTables },
           },
-          { onError: () => undefined },
+          { onError: (e) => notify.apiError(e) },
         );
       }, 1500);
     });
@@ -92,7 +105,7 @@ export function TableLayoutSync() {
       unsub();
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [save]);
+  }, [mutate]);
 
   return null;
 }

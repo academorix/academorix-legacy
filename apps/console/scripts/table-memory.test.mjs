@@ -145,8 +145,9 @@ test("subscribeMemory fires after writeMemory and stops after unsubscribe", asyn
   globalThis.window = {
     localStorage: { getItem: () => null, setItem: () => {}, length: 0, key: () => null },
   };
-  const { subscribeMemory, writeMemory } =
+  const { subscribeMemory, writeMemory, setMemoryScope } =
     await import("../src/components/dashboard/crud/table-memory.ts");
+  setMemoryScope("u1", "t1");
   const events = [];
   const unsub = subscribeMemory((tableId) => events.push(tableId));
   writeMemory("test", { pageSize: 20 });
@@ -154,5 +155,32 @@ test("subscribeMemory fires after writeMemory and stops after unsubscribe", asyn
   unsub();
   writeMemory("test2", { pageSize: 50 });
   assert.deepEqual(events, ["test"]);
+  delete globalThis.window;
+});
+
+test("two users on one storage never see each other's memory", async () => {
+  const data = new Map();
+  globalThis.window = {
+    localStorage: {
+      getItem: (k) => data.get(k) ?? null,
+      setItem: (k, v) => data.set(k, v),
+      get length() {
+        return data.size;
+      },
+      key: (i) => [...data.keys()][i] ?? null,
+    },
+  };
+  const m = await import("../src/components/dashboard/crud/table-memory.ts");
+  m.setMemoryScope("alice", "t1");
+  m.writeMemory("athletes", { pageSize: 50 });
+  m.setMemoryScope("bob", "t1");
+  assert.deepEqual(m.readMemory("athletes"), {});
+  assert.deepEqual(m.readAllMemory(), {});
+  m.setMemoryScope("alice", "t2");
+  assert.deepEqual(m.readAllMemory(), {});
+  m.setMemoryScope("alice", "t1");
+  assert.equal(m.readMemory("athletes").pageSize, 50);
+  m.setMemoryScope(null, null);
+  assert.deepEqual(m.readAllMemory(), {});
   delete globalThis.window;
 });

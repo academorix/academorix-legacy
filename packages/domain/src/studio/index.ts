@@ -11,3 +11,4 @@ export * from "./swim";
 export * from "./techniques";
 export * from "./config";
 export * from "./board-ops";
+export * from "./document";

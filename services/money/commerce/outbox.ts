@@ -4,7 +4,9 @@ import { CronJob } from "encore.dev/cron";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { auditRecorded, type AuditRecordedV1 } from "../../platform/audit/events";
+import { recordChanged } from "../../platform/live/events";
 import {
   invoiceChanged,
   refundChanged,
@@ -46,6 +48,13 @@ async function publish(m: OutboxMessage): Promise<void> {
       return;
     case "invoice-changed":
       await invoiceChanged.publish(m.message);
+      const op =
+        m.message.kind === "issued" ? "create" : m.message.kind === "voided" ? "archive" : "update";
+      await announce(
+        recordChanged.publish(
+          recordChange(m.message.tenantId, m.message.scopePath, "invoice", m.message.invoiceId, op),
+        ),
+      );
       return;
     case "refund-changed":
       await refundChanged.publish(m.message);

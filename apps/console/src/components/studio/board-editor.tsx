@@ -108,6 +108,7 @@ import { useLiveBoard } from "./live/use-live-board";
 import { CoachStudioShell, useStudioMode } from "./studio-shell";
 import { BoardToolbar, buildToolGroups } from "./board-toolbar";
 import { useStudioCommands } from "./use-studio-commands";
+import { ShareMenu } from "./share-menu";
 
 /** Route: /studio/boards/:id — lazy chunk; the only place Konva is loaded. */
 export function BoardEditorRoute() {
@@ -1218,6 +1219,20 @@ function BoardEditor({
             </Dropdown.Menu>
           </Dropdown.Popover>
         </Dropdown>
+      ) : null}
+      {!board.drillId ? (
+        <ShareMenu
+          boardId={board.id}
+          readOnly={readOnly}
+          shared={shared}
+          teamId={teamId}
+          teamName={teamId ? ((teams.data ?? []).find((t) => t.id === teamId)?.name ?? null) : null}
+          title={title}
+          onSharedChange={(v) => {
+            setShared(v);
+            setMetaDirty(true);
+          }}
+        />
       ) : null}
       {!readOnly ? (
         <Button

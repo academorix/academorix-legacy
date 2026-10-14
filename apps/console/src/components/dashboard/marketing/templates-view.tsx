@@ -6,11 +6,11 @@ import { Button } from "@heroui/react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
+import { ResourceKpis, type KpiSpec } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { PageHeader } from "../ui";
-import { ResourceKpis, type KpiSpec } from "@/components/platform/resource-kpis";
 import { useChannelList, useFormatDateTime, useMayManageMarketing } from "./shared";
 
 /*

@@ -12,7 +12,7 @@ import { ALL } from "../filters";
 import { EnumCombobox } from "../pickers";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { PageHeader } from "../ui";
-import { ResourceKpis, type KpiSpec } from "@/components/platform/resource-kpis";
+import { ResourceKpis, type KpiSpec } from "@/components/platform";
 import {
   CampaignStateChip,
   useChannelList,
@@ -175,7 +175,7 @@ export function CampaignsView() {
 
       <ResourceKpis
         label={t("marketing.kpi.campaigns.label")}
-        rows={q.data?.items ?? null}
+        rows={overview.data ? (q.data?.items ?? null) : null}
         items={campaignKpis}
       />
 

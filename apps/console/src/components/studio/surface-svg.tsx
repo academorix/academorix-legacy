@@ -211,19 +211,10 @@ export function SurfaceSvg({
                       const y0 = pts[i - 1];
                       const x1 = pts[i];
                       const y1 = pts[i + 1];
-                      // Next point exists
-                      if (i + 3 < pts.length) {
-                        const x2 = pts[i + 2];
-                        const y2 = pts[i + 3];
-                        // Midpoint between current and next
-                        const mx = (x1 + x2) / 2;
-                        const my = (y1 + y2) / 2;
-                        // Quadratic curve with current point as control
-                        parts.push(`Q ${x1} ${y1} ${mx} ${my}`);
-                      } else {
-                        // Last segment - draw line to endpoint
-                        parts.push(`L ${x1} ${y1}`);
-                      }
+                      const x2 = pts[i + 2];
+                      const y2 = pts[i + 3];
+                      // Quadratic curve with current point as control, ending at the midpoint
+                      parts.push(`Q ${x1} ${y1} ${(x1 + x2) / 2} ${(y1 + y2) / 2}`);
                     }
                     // Final line to last point
                     parts.push(`L ${pts[pts.length - 2]} ${pts[pts.length - 1]}`);

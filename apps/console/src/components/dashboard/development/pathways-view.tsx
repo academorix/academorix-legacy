@@ -1,5 +1,4 @@
-import { notify } from "@/components/platform";
-import { ResourceKpis } from "@/components/platform/resource-kpis";
+import { notify, ResourceKpis } from "@/components/platform";
 import type {
   PathwayBoard,
   ProspectView,

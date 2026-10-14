@@ -1,5 +1,5 @@
 import { notify } from "@/components/platform/notify";
-import { ResourceKpis } from "@/components/platform/resource-kpis";
+import { ResourceKpis } from "@/components/platform";
 import type { LeadView } from "@academorix/api";
 import { useMe, useMoveLead, useUpdateLead } from "@academorix/api/react";
 import { sport, type Id, type LeadId } from "@academorix/domain";
@@ -146,12 +146,15 @@ function useColumns(): readonly ResourceColumn<LeadView>[] {
 
 export function LeadsList({
   leads,
+  allLeads,
   filtered,
   query,
   onOpen,
 }: {
   /** Already filtered by the page (search, source, follow-up). */
   leads: readonly LeadView[];
+  /** Every lead, unfiltered: the KPI figures do not move with the filters. */
+  allLeads: readonly LeadView[];
   /** A search or filter is narrowing the leads (the empty state says "no match", not "none"). */
   filtered: boolean;
   query: {
@@ -225,7 +228,7 @@ export function LeadsList({
     <div className="space-y-4">
       <ResourceKpis
         label={t("console.kpi.leads.label")}
-        rows={leads}
+        rows={isPending ? null : allLeads}
         items={[
           {
             id: "open",

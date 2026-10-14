@@ -221,6 +221,7 @@ export interface NotificationPayloads {
   };
   messages: {
     message: { threadId: string; fromName: string };
+    mention: { threadId: string; fromName: string };
   };
   safeguarding: {
     pickup_notice: {
@@ -780,6 +781,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "messages.message": (d) => ({
     mobile: `/messages/${s(d.threadId)}`,
     console: `/messages?thread=${s(d.threadId)}`,
+  }),
+  "messages.mention": (d) => ({
+    mobile: `/messages/${s(d.threadId)}`,
+    console: `/communication/messages?thread=${s(d.threadId)}`,
   }),
   "documents.document_expiring": () => ({
     mobile: "/documents",

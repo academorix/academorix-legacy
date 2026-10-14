@@ -2,6 +2,7 @@ import {
   broadcastRecipients,
   checkCanHide,
   checkCanPost,
+  mentionIntents,
   messageIntents,
   messageRetainUntil,
   planDirectThread,
@@ -91,6 +92,7 @@ export interface MessageWire {
   mine: boolean;
   body: string;
   attachments: AttachmentJson[];
+  mentions: string[];
   sentAt: string;
   receipts: { userId: string; name: string; readAt: string | null }[];
   receiptSummary: string | null;
@@ -382,6 +384,7 @@ async function post(
   body: string,
   attachments: AttachmentJson[],
   key: string | null,
+  mentionedUserIds: readonly string[] = [],
 ): Promise<{ m: Message; intents: NotificationIntent[] }> {
   const why = validateMessage(
     body,
@@ -390,6 +393,11 @@ async function post(
   if (why) throw APIError.invalidArgument(why);
   const at = new Date();
   const me = members.find((x) => x.userId === a.userID);
+  const memberIds = new Set(members.map((m) => m.userId as string));
+  // Filter mentions: only thread members, not the sender, max 20
+  const validMentions = [...new Set(mentionedUserIds)]
+    .filter((id) => id !== a.userID && memberIds.has(id))
+    .slice(0, 20);
   const m = em.create(MessageRow, {
     id: newPublicId("message") as never,
     tenantId: a.tenantID as never,
@@ -399,6 +407,7 @@ async function post(
     senderName: a.displayName,
     body: body.trim(),
     attachments,
+    mentions: validMentions.map((id) => fromPublicId("user", id)),
     sentAt: at,
     retainUntil: new Date(messageRetainUntil(at.toISOString(), t.involvesMinor)),
   });
@@ -417,20 +426,23 @@ async function post(
     changes: [
       { field: "attachments", after: attachments.length, class: "internal" },
       { field: "length", after: m.body.length, class: "internal" },
+      { field: "mentions", after: validMentions.length, class: "internal" },
     ],
     idempotencyKey: key,
   });
-  const intents = messageIntents({
+  const threadMembers = members.map((x) => ({
+    userId: x.userId as never,
+    kind: x.kind as ParticipantKind,
+    name: x.name,
+    addedBy: x.addedBy as never,
+    minor: x.minor,
+  }));
+  const mentionPublicIds = validMentions;
+  const msgIntents = messageIntents({
     thread: {
       id: t.id as never,
       subject: t.subject,
-      members: members.map((x) => ({
-        userId: x.userId as never,
-        kind: x.kind as ParticipantKind,
-        name: x.name,
-        addedBy: x.addedBy as never,
-        minor: x.minor,
-      })),
+      members: threadMembers,
       athleteIds: t.athleteIds as never,
     },
     message: {
@@ -441,7 +453,24 @@ async function post(
       sentAt: at.toISOString(),
     },
     senderName: a.displayName,
+    mentionedUserIds: mentionPublicIds,
   });
+  const mIntents = mentionIntents({
+    thread: {
+      id: t.id as never,
+      members: threadMembers,
+    },
+    message: {
+      id: m.id as never,
+      senderUserId: a.userID as never,
+      body: m.body,
+      attachments: attachments as never,
+      sentAt: at.toISOString(),
+    },
+    senderName: a.displayName,
+    mentionedUserIds: mentionPublicIds,
+  });
+  const intents = [...msgIntents, ...mIntents];
   return { m, intents };
 }
 
@@ -606,6 +635,7 @@ async function detail(
         mine,
         body: m.body,
         attachments: m.attachments,
+        mentions: oversight ? [] : (m.mentions as string[]).map((uuid) => toPublicId("user", uuid)),
         sentAt: m.sentAt.toISOString(),
         receipts,
         receiptSummary: mine ? receiptSummary(receipts) : null,
@@ -797,6 +827,8 @@ export const startThread = api(
     body: string;
     /** Files already uploaded to the files service. */
     fileIds?: string[];
+    /** Public user ids to mention (thread members only, max 20, validated). */
+    mentions?: string[];
   }): Promise<ThreadDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -818,7 +850,7 @@ export const startThread = api(
           audience: null,
           involvesMinor,
         });
-        return { t, body: req.body, fileIds: req.fileIds };
+        return { t, body: req.body, fileIds: req.fileIds, mentions: req.mentions };
       });
     }),
 );
@@ -829,7 +861,7 @@ async function runThreadWrite(
   v: Viewer,
   op: string,
   key: string | undefined,
-  make: (em: Em) => Promise<{ t: Thread; body: string; fileIds?: string[] }>,
+  make: (em: Em) => Promise<{ t: Thread; body: string; fileIds?: string[]; mentions?: string[] }>,
 ): Promise<ThreadDetailWire> {
   const intents: NotificationIntent[] = [];
   let threadId = "";
@@ -837,7 +869,7 @@ async function runThreadWrite(
   const out = await idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, async () =>
     withTenant(await getOrm(), a, async (em) => {
       await rememberTenant(em, a.tenantID);
-      const { t, body, fileIds } = await make(em);
+      const { t, body, fileIds, mentions } = await make(em);
       await em.flush();
       threadId = t.id;
       const mems = await em.find(MemberRow, { threadId: t.id as never });
@@ -848,7 +880,7 @@ async function runThreadWrite(
         t.id,
         mems.map((m) => m.userId as string),
       );
-      const r = await post(em, a, t, mems, body, files_, key ?? null);
+      const r = await post(em, a, t, mems, body, files_, key ?? null, mentions ?? []);
       intents.push(...r.intents);
       await recordAudit(a, a.tenantID, {
         action: "message_thread.created",
@@ -963,6 +995,8 @@ export const sendMessage = api(
     threadId: string;
     body: string;
     fileIds?: string[];
+    /** Public user ids to mention (thread members only, max 20, validated). */
+    mentions?: string[];
   }): Promise<MessageWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1004,7 +1038,16 @@ export const sendMessage = api(
               t.id,
               mems.map((m) => m.userId as string),
             );
-            const r = await post(em, a, t, mems, req.body, att, req.idempotencyKey);
+            const r = await post(
+              em,
+              a,
+              t,
+              mems,
+              req.body,
+              att,
+              req.idempotencyKey,
+              req.mentions ?? [],
+            );
             messageId = r.m.id;
             intents.push(...r.intents);
             await em.flush();
@@ -1243,6 +1286,107 @@ export const reportMessage = api(
             };
           }),
       );
+    }),
+);
+
+// --- search --------------------------------------------------------------------------------------------
+
+export interface MessageSearchResult {
+  messageId: string;
+  threadId: string;
+  subject: string;
+  senderName: string;
+  snippet: string;
+  sentAt: string;
+}
+
+export interface MessageSearchResponse {
+  items: MessageSearchResult[];
+  nextCursor: string | null;
+}
+
+/** Full-text search across messages in threads the caller belongs to. */
+export const searchMessages = api(
+  { expose: true, auth: true, method: "GET", path: "/messages/search" },
+  async (q: {
+    /** Search query (2–80 chars). */
+    q: Query<string>;
+    /** Max results (default 20, max 50). */
+    limit?: Query<number>;
+    /** Opaque cursor from a previous page. */
+    cursor?: Query<string>;
+  }): Promise<MessageSearchResponse> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const trimmed = q.q.trim();
+      if (trimmed.length < 2 || trimmed.length > 80)
+        throw APIError.invalidArgument("Query must be 2–80 characters");
+      const limit = Math.min(Math.max(q.limit ?? 20, 1), 50);
+      let cursorSentAt: string | null = null;
+      let cursorId: string | null = null;
+      if (q.cursor) {
+        const parts = q.cursor.split("|");
+        if (parts.length !== 2) throw APIError.invalidArgument("Invalid cursor");
+        cursorSentAt = parts[0]!;
+        cursorId = parts[1]!;
+        if (!/^\d{4}-\d{2}-\d{2}T/.test(cursorSentAt) || !cursorId.startsWith("msg_"))
+          throw APIError.invalidArgument("Invalid cursor");
+        fromPublicId("message", cursorId);
+      }
+      return withTenant(await getOrm(), a, async (em) => {
+        // Load the caller's thread ids (member threads only; DSL oversight scope is NOT searchable)
+        const memberThreads = await em.find(MemberRow, { userId: a.userID as never });
+        const threadIds = memberThreads.map((m) => m.threadId);
+        if (threadIds.length === 0) return { items: [], nextCursor: null };
+        const threadUuids = `{${threadIds.map((id) => fromPublicId("thread", id as string)).join(",")}}`;
+        // MikroORM raw SQL takes `?` placeholders, in order of appearance.
+        const params: unknown[] = [trimmed, threadUuids, trimmed, fromPublicId("user", a.userID)];
+        let after = "";
+        if (cursorSentAt && cursorId) {
+          after = "AND (m.sent_at, m.id) < (?::timestamptz, ?::uuid)";
+          params.push(cursorSentAt, fromPublicId("message", cursorId));
+        }
+        params.push(limit + 1);
+        const rows = await em.execute<
+          {
+            message_id: string;
+            thread_id: string;
+            subject: string;
+            sender_name: string;
+            snippet: string;
+            sent_at: Date;
+          }[]
+        >(
+          `SELECT m.id::text AS message_id, m.thread_id::text AS thread_id, t.subject, m.sender_name,
+                  ts_headline('simple', m.body, websearch_to_tsquery('simple', ?), 'StartSel=, StopSel=, MaxWords=14, MinWords=6') AS snippet,
+                  m.sent_at
+             FROM messages m
+             JOIN threads t ON t.id = m.thread_id
+            WHERE m.thread_id = ANY(?::uuid[])
+              AND to_tsvector('simple', m.body) @@ websearch_to_tsquery('simple', ?)
+              AND m.retain_until > now()
+              AND NOT EXISTS (SELECT 1 FROM message_hidden h WHERE h.message_id = m.id AND h.user_id = ?::uuid)
+              ${after}
+            ORDER BY m.sent_at DESC, m.id DESC
+            LIMIT ?::int`,
+          params,
+        );
+        const hasMore = rows.length > limit;
+        const page = hasMore ? rows.slice(0, limit) : rows;
+        const items: MessageSearchResult[] = page.map((row) => ({
+          messageId: toPublicId("message", row.message_id),
+          threadId: toPublicId("thread", row.thread_id),
+          subject: row.subject,
+          senderName: row.sender_name,
+          snippet: row.snippet.length > 90 ? `${row.snippet.slice(0, 89)}…` : row.snippet,
+          sentAt: new Date(row.sent_at).toISOString(),
+        }));
+        const nextCursor =
+          hasMore && page.length > 0
+            ? `${new Date(page[page.length - 1]!.sent_at).toISOString()}|${items[items.length - 1]!.messageId}`
+            : null;
+        return { items, nextCursor };
+      });
     }),
 );
 

@@ -47775,7 +47775,7 @@
     ],
     "name": "QueueDocumentWire"
    },
-   "source": "services/care/documents/api.ts:489"
+   "source": "services/care/documents/api.ts:500"
   },
   {
    "service": "documents",
@@ -48004,7 +48004,7 @@
     ],
     "name": "QueueDocumentWire"
    },
-   "source": "services/care/documents/api.ts:418"
+   "source": "services/care/documents/api.ts:429"
   },
   {
    "service": "documents",
@@ -48365,7 +48365,7 @@
      "actionCount"
     ]
    },
-   "source": "services/care/documents/api.ts:1244"
+   "source": "services/care/documents/api.ts:1262"
   },
   {
    "service": "documents",
@@ -48636,7 +48636,7 @@
     ],
     "name": "DocumentQueueWire"
    },
-   "source": "services/care/documents/api.ts:372"
+   "source": "services/care/documents/api.ts:383"
   },
   {
    "service": "documents",
@@ -48678,7 +48678,7 @@
      "documents"
     ]
    },
-   "source": "services/care/documents/api.ts:586"
+   "source": "services/care/documents/api.ts:597"
   },
   {
    "service": "documents",
@@ -48856,7 +48856,7 @@
     ],
     "name": "SignableDocumentWire"
    },
-   "source": "services/care/documents/api.ts:1030"
+   "source": "services/care/documents/api.ts:1044"
   },
   {
    "service": "documents",
@@ -49018,7 +49018,7 @@
     ],
     "name": "SignatureRequestWire"
    },
-   "source": "services/care/documents/api.ts:1193"
+   "source": "services/care/documents/api.ts:1209"
   },
   {
    "service": "documents",
@@ -49189,7 +49189,7 @@
     ],
     "name": "SignatureRequestWire"
    },
-   "source": "services/care/documents/api.ts:1134"
+   "source": "services/care/documents/api.ts:1149"
   },
   {
    "service": "documents",
@@ -49388,7 +49388,7 @@
     ],
     "name": "SignatureRequestWire"
    },
-   "source": "services/care/documents/api.ts:1041"
+   "source": "services/care/documents/api.ts:1055"
   },
   {
    "service": "documents",
@@ -49568,7 +49568,7 @@
      "requests"
     ]
    },
-   "source": "services/care/documents/api.ts:967"
+   "source": "services/care/documents/api.ts:981"
   },
   {
    "service": "documents",
@@ -49780,7 +49780,7 @@
      "skipped"
     ]
    },
-   "source": "services/care/documents/api.ts:856"
+   "source": "services/care/documents/api.ts:869"
   },
   {
    "service": "documents",
@@ -49895,7 +49895,7 @@
      "templates"
     ]
    },
-   "source": "services/care/documents/api.ts:670"
+   "source": "services/care/documents/api.ts:681"
   },
   {
    "service": "documents",
@@ -50063,7 +50063,7 @@
     ],
     "name": "TemplateWire"
    },
-   "source": "services/care/documents/api.ts:689"
+   "source": "services/care/documents/api.ts:700"
   },
   {
    "service": "documents",
@@ -50269,7 +50269,7 @@
      "sent"
     ]
    },
-   "source": "services/care/documents/api.ts:602"
+   "source": "services/care/documents/api.ts:613"
   },
   {
    "service": "documents",
@@ -68636,7 +68636,7 @@
     ],
     "name": "VisitorViewWire"
    },
-   "source": "services/academy/front-desk/visitors.ts:218"
+   "source": "services/academy/front-desk/visitors.ts:221"
   },
   {
    "service": "frontdesk",
@@ -68774,7 +68774,7 @@
     ],
     "name": "VisitorViewWire"
    },
-   "source": "services/academy/front-desk/visitors.ts:256"
+   "source": "services/academy/front-desk/visitors.ts:259"
   },
   {
    "service": "frontdesk",
@@ -69471,7 +69471,7 @@
      "redacted"
     ]
    },
-   "source": "services/academy/front-desk/visitors.ts:340"
+   "source": "services/academy/front-desk/visitors.ts:343"
   },
   {
    "service": "frontdesk",
@@ -131160,7 +131160,7 @@
      "rows"
     ]
    },
-   "source": "services/care/safety/console.ts:708"
+   "source": "services/care/safety/console.ts:722"
   },
   {
    "service": "safety",
@@ -131422,7 +131422,7 @@
     ],
     "name": "ConsentReportWire"
    },
-   "source": "services/care/safety/console.ts:674"
+   "source": "services/care/safety/console.ts:688"
   },
   {
    "service": "safety",
@@ -131663,7 +131663,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/console.ts:746"
+   "source": "services/care/safety/console.ts:760"
   },
   {
    "service": "safety",
@@ -133103,7 +133103,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:984"
+   "source": "services/care/safety/console.ts:998"
   },
   {
    "service": "safety",
@@ -133575,7 +133575,7 @@
      "broadcasts"
     ]
    },
-   "source": "services/care/safety/console.ts:871"
+   "source": "services/care/safety/console.ts:885"
   },
   {
    "service": "safety",
@@ -133865,7 +133865,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:886"
+   "source": "services/care/safety/console.ts:900"
   },
   {
    "service": "safety",
@@ -133938,7 +133938,7 @@
      "candidates"
     ]
    },
-   "source": "services/care/safety/console.ts:850"
+   "source": "services/care/safety/console.ts:864"
   },
   {
    "service": "safety",
@@ -134639,7 +134639,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/console.ts:773"
+   "source": "services/care/safety/console.ts:787"
   },
   {
    "service": "safety",

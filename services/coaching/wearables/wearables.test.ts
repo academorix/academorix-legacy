@@ -7,7 +7,7 @@ import {
   INVALID_GRANT,
   WEBHOOK_DEAUTHORIZED,
   WEBHOOK_SESSION_CREATE,
-} from "../../../packages/footbar/src/__recorded__/recorded";
+} from "../../../packages/academorix/footbar/src/__recorded__/recorded";
 import { authAs, grant, idem } from "../../lib/testing";
 import { setFootbarFetchForTests } from "./config";
 import { handleFootbarCallback } from "./connect";

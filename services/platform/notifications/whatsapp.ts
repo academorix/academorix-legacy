@@ -3,7 +3,7 @@ import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
-import { safeEqual, sha256Hex } from "../../lib/token-crypto";
+import { safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { academyOf, knownTenants, publishDelivery } from "./core";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { getOrm } from "./orm";

@@ -246,3 +246,84 @@ describe("capabilities", () => {
     }
   });
 });
+
+describe("buildAssistantContext — pushed detail screens", () => {
+  it("gives a non-private, record-bearing context for /events/ev_x", () => {
+    const ctx = buildAssistantContext(t, {
+      persona: "coach",
+      pathname: "/events/ev_123",
+      params: { id: "ev_123" },
+    });
+    expect(ctx.private).toBe(false);
+    expect(ctx.record).toEqual({ kind: "event", id: "ev_123" });
+    expect(ctx.screen.key).toBe("event");
+  });
+
+  it("gives a non-private, record-bearing context for /teams/tm_x", () => {
+    const ctx = buildAssistantContext(t, {
+      persona: "coach",
+      pathname: "/teams/tm_456",
+      params: { id: "tm_456" },
+    });
+    expect(ctx.private).toBe(false);
+    expect(ctx.record).toEqual({ kind: "team", id: "tm_456" });
+    expect(ctx.screen.key).toBe("team");
+  });
+
+  it("gives a non-private, record-bearing context for /players/ath_x", () => {
+    const ctx = buildAssistantContext(t, {
+      persona: "coach",
+      pathname: "/players/ath_789",
+      params: { id: "ath_789" },
+    });
+    expect(ctx.private).toBe(false);
+    expect(ctx.record).toEqual({ kind: "athlete", id: "ath_789" });
+    expect(ctx.screen.key).toBe("player");
+  });
+
+  it("gives a non-private context for /goals/gl_x (goal kind not mapped, record null)", () => {
+    const ctx = buildAssistantContext(t, {
+      persona: "athlete",
+      pathname: "/goals/gl_999",
+      params: { id: "gl_999" },
+    });
+    expect(ctx.private).toBe(false);
+    expect(ctx.record).toBeNull();
+    expect(ctx.screen.key).toBe("goals");
+  });
+});
+
+describe("buildAssistantContext — private routes remain private", () => {
+  it("treats /safety/incident/inc_1 as private with no record", () => {
+    const ctx = buildAssistantContext(t, {
+      persona: "coach",
+      pathname: "/safety/incident/inc_1",
+      params: { id: "inc_1" },
+    });
+    expect(ctx.private).toBe(true);
+    expect(ctx.record).toBeNull();
+    expect(ctx.screen.key).toBe("private");
+  });
+
+  it("treats /medical/ath_1 as private with no record", () => {
+    const ctx = buildAssistantContext(t, {
+      persona: "coach",
+      pathname: "/medical/ath_1",
+      params: { athleteId: "ath_1" },
+    });
+    expect(ctx.private).toBe(true);
+    expect(ctx.record).toBeNull();
+    expect(ctx.screen.key).toBe("private");
+  });
+
+  it("treats /cases/c_1 as private with no record", () => {
+    const ctx = buildAssistantContext(t, {
+      persona: "family",
+      pathname: "/cases/c_1",
+      params: { id: "c_1" },
+    });
+    expect(ctx.private).toBe(true);
+    expect(ctx.record).toBeNull();
+    expect(ctx.screen.key).toBe("private");
+  });
+});

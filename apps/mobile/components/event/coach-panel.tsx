@@ -252,7 +252,7 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
         <EventLoadPanel eventId={event.id} />
       ) : null}
 
-      {/* Academorix AI (coming soon): opens the assistant; it never writes notes itself. */}
+      {/* Academorix AI: opens the assistant; it never writes notes itself. */}
       {event.status !== "cancelled" &&
       (attendanceTaken || new Date(event.endsAt).getTime() <= now.getTime()) ? (
         <AiCard

@@ -5,7 +5,7 @@
  *
  * Icon keys and pictogram names are imported from their single source so the lists cannot drift.
  */
-import { PICTOGRAMS } from "../../../packages/brand/pictograms";
+import { PICTOGRAMS } from "../../../packages/academorix/brand/pictograms";
 import { ICON_KEYS } from "../../web/lib/marketing/content/schema/icons";
 
 export type ListOption = string | { title: string; value: string };
@@ -177,7 +177,7 @@ export const HELP_CATEGORIES = [
   { title: "Safe pickup", value: "safety" },
 ];
 
-/** `SpotName` — the brand kit's spot illustrations (packages/brand/assets/illustrations). */
+/** `SpotName` — the brand kit's spot illustrations (packages/academorix/brand/assets/illustrations). */
 export const SPOT_ILLUSTRATIONS = [
   { title: "Onboarding (start line)", value: "onboarding" },
   { title: "Attendance", value: "attendance" },

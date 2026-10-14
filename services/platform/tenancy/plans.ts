@@ -21,7 +21,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { iam, people } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { localDevOnly } from "../../lib/dev-only";
+import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { assertPlanRoom } from "../../lib/plan-limits";

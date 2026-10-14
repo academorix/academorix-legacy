@@ -141,17 +141,20 @@ export interface IntercomIdentityWire {
   enabled: boolean;
   reason: string | null;
   appId: string | null;
-  /** HMAC-SHA256(IntercomIdentitySecret, user_id), hex; null when disabled. */
-  userHash: string | null;
+  /** JWT signed with IntercomIdentitySecret (Messenger identity verification secret), expires in 1h; null when disabled. */
+  intercomUserJwt: string | null;
   /** Exactly the Intercom Attributes allow-list; null when disabled. */
-  attributes: {
-    user_id: string;
-    role: string;
-    academy_id: string;
-    academy_name: string;
-    plan: string | null;
-    locale: string;
-  } | null;
+  attributes: IntercomAttributes | null;
   /** Workspace region for the privacy notice (criterion 6.11). */
   region: "us" | "eu" | "au";
+}
+
+/** The Intercom Attributes allow-list (criterion 6.9). */
+export interface IntercomAttributes {
+  user_id: string;
+  role: string;
+  academy_id: string;
+  academy_name: string;
+  plan: string | null;
+  locale: string;
 }

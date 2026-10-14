@@ -1,73 +1,18 @@
 import type { ModuleKey } from "@academorix/api";
 
 import { moduleOn } from "./config";
+import { moduleForPath } from "./route-modules";
 import { useLiveModulesVersion } from "./remote-config";
+
+export { moduleForPath, ROUTE_MODULES } from "./route-modules";
 
 /*
  * Mobile routes → module flags (`MODULE_FLAGS` in @academorix/api). The first matching prefix
  * wins, so list the more specific paths first. A path with no entry is always available.
  *
- * One rule for hidden modules: the entry is not offered — every tab, card, row or button that
- * leads into a module checks `useModuleOn(key)` / `useRouteOn(path)` and renders nothing when
- * it is off (so it never fetches either) — and a route reached anyway (a deep link, a stale push) is replaced by the
- * "Coming soon" screen (`app/coming-soon.tsx`, wired in `app/_layout.tsx`) — never a screen
- * on demo data. Paths are expo-router pathnames (route groups like `(plans)` are not in them).
+ * In production only modules with `pilot: false` in `MODULE_FLAGS` are hidden (today `globalIds`);
+ * a route reached anyway is replaced by the Coming soon screen.
  */
-const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] = [
-  ["/coach/plans", "studio"],
-  ["/studio", "studio"],
-  ["/my-role", "studio"],
-  ["/academorix-id", "globalIds"],
-  ["/announcements", "announcements"],
-  ["/notifications", "announcements"],
-  ["/attendance", "attendance"],
-  ["/cases", "financeOps"],
-  ["/return", "financeOps"],
-  ["/wallet", "financeOps"],
-  ["/refund", "payments"],
-  ["/orders", "payments"],
-  ["/competition", "competition"],
-  ["/development", "performance"],
-  ["/documents", "documents"],
-  ["/enrollment", "enrollment"],
-  ["/events", "schedule"],
-  ["/calendar-subscribe", "schedule"],
-  ["/facilities", "facilities"],
-  ["/footbar", "wearables"],
-  ["/front-desk", "frontDesk"],
-  ["/goals", "goals"],
-  ["/athlete/goals", "goals"],
-  ["/messages", "messages"],
-  ["/players", "athletes"],
-  ["/teams", "teams"],
-  ["/medical/team", "medical"],
-  // Full medical profiles / cards / edits: the pilot is medical STATUS only.
-  ["/medical", "medicalRecords"],
-  ["/safety/medical-edit", "medicalRecords"],
-  ["/safety/medical", "medicalRecords"],
-  ["/safety/incidents", "incidents"],
-  ["/safety/incident", "incidents"],
-  ["/safety/report-incident", "incidents"],
-  ["/safety/concern", "raiseConcern"],
-  ["/safety/access", "accessLog"],
-  ["/safety/consents", "consents"],
-  ["/safety/alerts", "emergency"],
-  ["/safety/roll-call", "emergency"],
-  ["/safety", "pickup"],
-  ["/invoices", "invoices"],
-  ["/pay", "invoices"],
-  ["/payment-methods", "invoices"],
-];
-
-const bare = (path: string) => (path.split(/[?#]/)[0] ?? "").replace(/\/+$/, "") || "/";
-
-/** The module a mobile route belongs to, or null (always available). */
-export function moduleForPath(path: string): ModuleKey | null {
-  const p = bare(path);
-  for (const [prefix, key] of ROUTE_MODULES)
-    if (p === prefix || p.startsWith(`${prefix}/`)) return key;
-  return null;
-}
 
 /** The module to show "Coming soon" for at this path, or null when it is available. */
 export function hiddenModuleAt(path: string): ModuleKey | null {

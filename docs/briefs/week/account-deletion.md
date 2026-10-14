@@ -41,7 +41,7 @@ A signed-in user can delete their own account from the mobile app (App Store gui
 2. Sign-in refuses a user with `deletion_requested_at` set: in the auth handler / Better Auth hook used for sign-in, answer `permissionDenied("account deleted")`.
 3. Cron `erase-deleted-accounts` (daily, in `services/platform/identity`) that, for users whose `deletion_requested_at` is older than 30 days, replaces name with "Deleted user", email with `deleted+<userId>@invalid.academorix.com`, clears phone/image, deletes accounts/passkeys/2FA rows, and publishes `account-erased` (`{ userId }`). Records that other services keep for the academy (attendance, invoices) stay, linked to the anonymised user.
 4. Tests in `services/platform/identity`: the endpoint sets the flag and revokes sessions; second call no-op; sign-in refused; the cron anonymises only users older than 30 days.
-5. API client: add `requestAccountDeletion()` in `packages/api/src/client.ts` + the http route + a `useRequestAccountDeletion()` mutation hook next to the other identity hooks.
+5. API client: add `requestAccountDeletion()` in `packages/academorix/api/src/client.ts` + the http route + a `useRequestAccountDeletion()` mutation hook next to the other identity hooks.
 6. Mobile: in `apps/mobile/app/settings.tsx` add a destructive "Delete account" row at the bottom that opens `app/account-deletion.tsx` (formSheet): explains that sign-in stops now and data is erased after 30 days, the academy keeps attendance and payment records it must keep by law, requires typing DELETE, then calls the hook, signs out and returns to sign-in. All strings via `t()` with keys in en/ar/ru.
 
 ## Standards (copy; do not shorten)
@@ -60,7 +60,7 @@ cd services && encore gen wrappers && npx tsc --noEmit -p .
 pnpm --filter @academorix/api typecheck
 pnpm --filter @academorix/mobile typecheck
 pnpm --filter @academorix/mobile test
-node packages/i18n/scripts/check.mjs
+node packages/figentra/i18n/scripts/check.mjs
 
 ## Report
 

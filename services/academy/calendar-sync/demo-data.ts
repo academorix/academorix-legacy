@@ -7,7 +7,7 @@ import {
   type DemoCoverageRequest,
   type DemoCoverageResponse,
 } from "../../lib/seed/tenant-data";
-import { sha256Hex } from "../../lib/token-crypto";
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { publishBusy, schedulingSink } from "./core";
 import { BusyItemRow, CalendarConnectionRow, PushedEventRow } from "./entities";
 import { getOrm } from "./orm";

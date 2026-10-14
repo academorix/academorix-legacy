@@ -46,7 +46,7 @@ await announce(recordChanged.publish(recordChange(a.tenantID, row.scopePath, "in
 - `announce` swallows a failed publish (logged): the write already committed, and a missed
   notice only means the table refreshes on its next fetch.
 - Pick the resource key, then map it on the client: add `invoice: [["admin", "invoices"], …]` to
-  `LIVE_RESOURCE_KEYS` in `packages/api/src/react/live.tsx`. An unmapped resource is ignored.
+  `LIVE_RESOURCE_KEYS` in `packages/academorix/api/src/react/live.tsx`. An unmapped resource is ignored.
 - Only ids: never a name, amount or status in the message.
 
 **Pilot publishers.** tenancy — `tree.ts` `publishScope` (every scope node: `scope`, or `team`

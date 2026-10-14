@@ -6,7 +6,7 @@ import { secret } from "encore.dev/config";
  * Never in a file, test, fixture, log or chat. Tests run with none set.
  */
 
-/** Intercom Messenger identity-verification secret (Intercom › Settings › Security). */
+/** Intercom Messenger API secret for JWT signing (Intercom › Settings › Authentication › Messenger API Secret). */
 const intercomIdentitySecret = secret("IntercomIdentitySecret");
 
 /** The secret, or undefined when it is not set (local / test): no hash, so no Messenger. */

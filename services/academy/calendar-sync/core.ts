@@ -4,7 +4,7 @@ import { warn } from "encore.dev/log";
 import { scheduling } from "~encore/clients";
 
 import { authAs } from "../../lib/synthetic-auth";
-import { randomToken, safeEqual, sha256Hex } from "../../lib/token-crypto";
+import { randomToken, safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { recordSystemAudit } from "./audit-publish";
 import { tokenKeyring, type Provider } from "./config";
 import {

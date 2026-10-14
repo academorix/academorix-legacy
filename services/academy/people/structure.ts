@@ -16,7 +16,7 @@ import {
 import { TeamRefRow, type TeamRef } from "./entities";
 import { applyTeamRef, type TeamSyncWire } from "./internal";
 import { getOrm } from "./orm";
-import { retryOnConflict } from "../../lib/retry";
+import { retryOnConflict } from "@academorix/backend-kit/retry";
 
 /*
  * people follows the structure owner (tenancy): team snapshots → `team_refs`; season, age-rule

@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 
-import { safeEqual } from "../../../lib/token-crypto";
+import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { header, ProviderError, providerFetch, type WebhookRequest } from "./sms";
 
 /*

@@ -9,7 +9,7 @@ import { tenantCaller } from "../../lib/authz";
 import { staffChanged, type StaffChangedV1 } from "../../platform/tenancy/events";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { pkcePair, randomToken, sha256Hex } from "../../lib/token-crypto";
+import { pkcePair, randomToken, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { refusedRaw, type RateLimitRule } from "../../lib/rate-limit";
 import { idempotencyStore, publicLimits } from "./cache";

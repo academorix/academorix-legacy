@@ -14299,5 +14299,7 @@
   "console.families.chase.paperBody": "{name} подписал(а) форму на стойке. Дети привязываются сразу.",
   "console.families.chase.paperConfirm": "Подтвердить",
   "console.families.chase.paperReason": "Почему на бумаге",
-  "console.families.chase.paperDone": "{name} подтверждён(а) на бумаге"
+  "console.families.chase.paperDone": "{name} подтверждён(а) на бумаге",
+  "setting.ui.onboardingChecklist.dismissed": "Контрольный список начала работы скрыт",
+  "setting.ui.supportNotice.dismissed": "Уведомление поддержки скрыто"
 }

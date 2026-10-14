@@ -384,4 +384,36 @@ export default defineSettings("identity", {
     order: 4,
     surfaces: ["console"],
   },
+  "ui.onboardingChecklist.dismissed": {
+    type: "boolean",
+    default: false,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    perTenantUser: true,
+    page: "ui",
+    group: "dismissed",
+    order: 1,
+    surfaces: ["console"],
+    i18n: { label: "setting.ui.onboardingChecklist.dismissed" },
+  },
+  "ui.supportNotice.dismissed": {
+    type: "string[]",
+    default: [],
+    scopes: ["user"],
+    permission: {},
+    perTenantUser: true,
+    validate: (v) =>
+      Array.isArray(v) &&
+      v.length <= 20 &&
+      v.every((x) => typeof x === "string" && x.length > 0 && x.length <= 64)
+        ? null
+        : "at most 20 short ids",
+    sensitivity: "public",
+    page: "ui",
+    group: "dismissed",
+    order: 2,
+    surfaces: ["console"],
+    i18n: { label: "setting.ui.supportNotice.dismissed" },
+  },
 });

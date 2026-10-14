@@ -5,7 +5,7 @@ import { expect, test } from "../support/fixtures";
 
 /*
  * reports: catalog, run/export, attendance reports, analytics, saved reports, schedules + digest.
- * Permissions (packages/iam roles.ts): `reports.view` owner/admin/branch manager/finance/viewer;
+ * Permissions (packages/figentra/iam roles.ts): `reports.view` owner/admin/branch manager/finance/viewer;
  * `reports.finance` owner/admin/finance; `reports.export` owner/admin/branch manager/finance;
  * enrollment analytics also needs `leads.manage`. Saved reports are private to their owner unless
  * `shared`; only the owner (or `structure.edit`: owner/admin) edits or removes one.

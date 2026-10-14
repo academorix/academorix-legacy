@@ -10,7 +10,7 @@ Input: the SOW "Billing & Subscription Management", v1.0, 11 October 2026. Every
 The task that closes each gap is in the last column (`tasks.md`).
 
 Paths are relative to the repo root. `c/` = `services/money/commerce/`, `d/` =
-`packages/domain/src/commerce/`.
+`packages/academorix/domain/src/commerce/`.
 
 ## Summary
 

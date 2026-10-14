@@ -5,9 +5,9 @@ sees it and where it is placed. A metric that is not in this file is not shown a
 
 - **Phase 1** — this catalog, the console analytics kit, role dashboards (owner/admin, branch
   manager, front desk, coach, finance, medical) and list-page KPI strips. Served by the typed,
-  fixture-backed `AnalyticsApi` (`packages/api/src/analytics.ts`), derived from Reports internals.
+  fixture-backed `AnalyticsApi` (`packages/academorix/api/src/analytics.ts`), derived from Reports internals.
 - **Phase 2** — rebuild Reports on the same definitions; give `services/insights/reports` the endpoints
-  the phase-1 methods need and map them in `packages/api/src/http/routes.ts`.
+  the phase-1 methods need and map them in `packages/academorix/api/src/http/routes.ts`.
 - **Phase 3** — restrained stats in the mobile apps (family, coach, athlete).
 
 ## Legend
@@ -207,7 +207,7 @@ analytics surface. Never on family or coach dashboards; medical staff see medica
 | `comm.threads_unanswered`       | Threads awaiting reply | Threads whose last message is from a family            | threads                                                     | staff, branch          | O A BM C FD | inbox badge           | live    | 🟡                               |
 | `comm.notification_delivery`    | Notification delivery  | Delivered ÷ attempted, by channel (push / email / SMS) | notification deliveries + attempts · fixtures/notifications | channel, template      | O A         | R                     | daily   | 🟡 (email "waiting on provider") |
 | `comm.notification_failures`    | Delivery failures      | Failed / bounced attempts                              | deliveries                                                  | channel, reason        | O A         | R                     | daily   | 🟡                               |
-| `comm.app_active_families`      | App-active families    | Families with ≥1 app session in 30 days ÷ families     | product analytics (`packages/analytics`)                    | branch                 | O A         | R                     | weekly  | ❌ no activity data              |
+| `comm.app_active_families`      | App-active families    | Families with ≥1 app session in 30 days ÷ families     | product analytics (`packages/figentra/analytics`)                    | branch                 | O A         | R                     | weekly  | ❌ no activity data              |
 | `comm.doc_signature_completion` | Signature completion   | Signed ÷ requested signature packets                   | documents/signatures · fixtures/documents                   | document, branch       | O A BM FD   | S Families, R         | daily   | 🟡                               |
 | `comm.contact_opt_outs`         | Contact opt-outs       | Guardians who opted out of a channel                   | contact preferences                                         | channel                | O A         | R                     | monthly | 🟡                               |
 
@@ -306,14 +306,14 @@ manager, front desk, coach, finance, medical; list strips built on all ten list 
 
 ## Existing endpoints today
 
-**`ReportsApi`** (`packages/api/src/reports.ts`, fixture `packages/api/src/fixtures/reports.ts`):
+**`ReportsApi`** (`packages/academorix/api/src/reports.ts`, fixture `packages/academorix/api/src/fixtures/reports.ts`):
 `reportCatalog`, `attendanceAnalytics` (summary, previous, trend, groups, risk, table),
 `athleteAttendance` (summary, streaks, trend, risk, sessions), `runReport` (7 report keys),
 `exportReport` (CSV, audited), `savedReports` / `saveReport` / `removeSavedReport`,
 `reportRecipients`, `reportSchedules` / `saveReportSchedule` / `previewReportDigest`,
 `ownerSnapshot` (attendance 30d + delta + at-risk, collections, arrears, capacity).
 
-**`AnalyticsApi`** (`packages/api/src/analytics.ts`, phase 1, fixture only): `analyticsOverview`,
+**`AnalyticsApi`** (`packages/academorix/api/src/analytics.ts`, phase 1, fixture only): `analyticsOverview`,
 `attendanceStats`, `financeStats`, `enrollmentStats`, `developmentStats`, `frontDeskToday`.
 
 **Other summary reads:** `adminOverview` (kpis, 8-week attendance, 6-month revenue, athletes by
@@ -335,7 +335,7 @@ endpoint. Every figure in this catalog is served from fixtures today.
 
 ## Phase 2 — endpoints needed
 
-Phase 1 serves every dashboard figure from the fixture adapter (`packages/api/src/fixtures/analytics.ts`, reusing the Reports derivations). None of the methods below has an Encore endpoint yet, and none of the existing `services/insights/reports` endpoints is mapped in `packages/api/src/http/routes.ts` either. Phase 2 needs these on `services/insights/reports`, which reads the owning services through `/internal/reports/*` (teams, athletes, sessions, registers and leads exist there today):
+Phase 1 serves every dashboard figure from the fixture adapter (`packages/academorix/api/src/fixtures/analytics.ts`, reusing the Reports derivations). None of the methods below has an Encore endpoint yet, and none of the existing `services/insights/reports` endpoints is mapped in `packages/academorix/api/src/http/routes.ts` either. Phase 2 needs these on `services/insights/reports`, which reads the owning services through `/internal/reports/*` (teams, athletes, sessions, registers and leads exist there today):
 
 | Contract method (`AnalyticsApi`) | Proposed endpoint                                          | Reads from                                                                                                | Notes                                                                                                                                                                                                                   |
 | -------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -372,6 +372,6 @@ The owner's scope rule for branch managers also needs a grant change. In fixture
    `reports.finance`; CSV/schedules need `reports.export` (audited).
 5. **Special-category data** (medical, safeguarding, wearables under consent) appears only as
    aggregate counts, only to roles the owning service's `AGENTS.md` PII table allows, and never
-   in product-analytics events (`packages/analytics`).
+   in product-analytics events (`packages/figentra/analytics`).
 6. **One definition per ID.** Dashboards, strips, reports, digests and mobile use the same
    function for the same ID; a new metric is added here first.

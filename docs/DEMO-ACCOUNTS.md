@@ -41,7 +41,7 @@ the EAS preview build pointed at the staging API.
 
 | Persona | Who | Why | How to test |
 | --- | --- | --- | --- |
-| Junior athlete (under 13) | Adam Al Mansoori (9, U10 Boys, captain, mild asthma on his medical card) | the default autonomy policy (`packages/domain/src/safety/autonomy.ts`): under 13 an account is guardian-managed, no own login | sign in as Sara or Khalid; as Omar (his head coach) for registers and the on-duty medical card |
+| Junior athlete (under 13) | Adam Al Mansoori (9, U10 Boys, captain, mild asthma on his medical card) | the default autonomy policy (`packages/academorix/domain/src/safety/autonomy.ts`): under 13 an account is guardian-managed, no own login | sign in as Sara or Khalid; as Omar (his head coach) for registers and the on-duty medical card |
 | Other guardians | `parent.<team>_<n>@example.com` (generated, one per squad athlete), Nadia Rahman | passwordless background people (`example.com` is reserved, never deliverable) | they appear in rosters, invoices, messages and the CRM |
 | Platform operator | — | not modelled: `AuthData` has no platform-operator flag yet; operator-only actions (the staging test academy) run from Encore's API explorer | — |
 

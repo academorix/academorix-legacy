@@ -13,7 +13,7 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
-const roots = [join(here, "src"), join(here, "../../packages/forms/src/web")];
+const roots = [join(here, "src"), join(here, "../../packages/figentra/forms/src/web")];
 const allowed = join(here, "src/components/dashboard/pickers") + sep;
 
 const rules = [

@@ -10,14 +10,14 @@
  * THE semantic theme (light + dark), shared 1:1 with the console and the landing: every role as
  * `--color-<role>` (what the tenant runtime updates) with each HeroUI Native `--<role>` pointed
  * at it, borderless filled fields and the radius. Generated from
- * packages/theming/src/core/semantic.ts — overrides native.css's roles. Never hand-edit it.
+ * packages/figentra/theming/src/core/semantic.ts — overrides native.css's roles. Never hand-edit it.
  */
 @import "@academorix/theming/native.css";
 
 @source './node_modules/heroui-native/lib';
 @source './node_modules/heroui-native-pro/lib';
 /* @academorix/tenancy/native — the academy list, scope chip and scope list. */
-@source '../../packages/tenancy/src/native';
+@source '../../packages/figentra/tenancy/src/native';
 
 /*
  * Brand extras + type. Values are copied verbatim from @academorix/brand/tokens.css (the web

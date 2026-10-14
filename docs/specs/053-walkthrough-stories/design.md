@@ -4,7 +4,7 @@
 
 Spec 053 has five parts:
 
-1. **Content model.** `packages/domain/src/walkthroughs/` holds the types, `defineStories()`
+1. **Content model.** `packages/academorix/domain/src/walkthroughs/` holds the types, `defineStories()`
    and the pure functions `isStoryDue` and `pickStory`. It contains no product value. Each
    app defines its own Story Catalogue.
 2. **Console player.** A Story Dialog (HeroUI `Modal`) built on a carousel core extracted
@@ -43,7 +43,7 @@ Terms are defined in requirements.md § Glossary.
 
 ```mermaid
 flowchart LR
-  subgraph packages/domain
+  subgraph packages/academorix/domain
     M[walkthroughs/model.ts\nStory · Slide · StoryCta · IllustrationRef]
     F[walkthroughs/define.ts\ndefineStories]
     S[walkthroughs/select.ts\nisStoryDue · pickStory · mergeSeen\nSTORY_INTERVAL_MS]
@@ -71,7 +71,7 @@ flowchart LR
     MT --> MS
     MS -- first tab story done --> PP
   end
-  subgraph packages/api
+  subgraph packages/academorix/api
     H[react/tours.ts\nuseTours · useMarkStorySeen · useResetTours]
   end
   subgraph services
@@ -91,12 +91,12 @@ flowchart LR
 ### Where each thing lives
 
 ```text
-packages/domain/src/walkthroughs/
+packages/academorix/domain/src/walkthroughs/
   model.ts         Story, Slide, StoryCta, IllustrationRef, SeenRecord, ToursValue, Viewer
   define.ts        defineStories<Surface, Role, Module, Key, Route>(defs, { roleOrder, routes })
   select.ts        isStoryDue, pickStory, mergeSeen, STORY_INTERVAL_MS (5_000)
   select.test.ts   properties P1–P6 (fast-check)
-  index.ts         re-exported from packages/domain/src/index.ts
+  index.ts         re-exported from packages/academorix/domain/src/index.ts
 apps/console/src/walkthroughs/
   stories.ts       the console catalogue (18 sections + variants)
   illustrations/   one lazy module per story, UI snippets from real components
@@ -116,10 +116,10 @@ apps/mobile/app/story/[id].tsx                     Story Screen (fullScreenModal
 apps/mobile/components/story/{progress-bars,story-slide}.tsx
 apps/mobile/components/notifications/push-primer.tsx   the one primer
 apps/mobile/lib/tours-store.ts                     local Seen Records per user (SecureStore)
-packages/api/src/react/tours.ts                    hooks
+packages/academorix/api/src/react/tours.ts                    hooks
 services/platform/identity/settings.ts                      tours.seen, tours.autoplay
-packages/analytics/src/core/events.ts              new events
-packages/i18n/locales/{en,ar,ru}.json              story.*, tours.*, push.primer.*
+packages/figentra/analytics/src/core/events.ts              new events
+packages/figentra/i18n/locales/{en,ar,ru}.json              story.*, tours.*, push.primer.*
 ```
 
 `@academorix/domain` is chosen over a new `packages/walkthroughs` because it already holds
@@ -128,7 +128,7 @@ spec 051 D3). `package-steward` reviews the new module. Decision O2 records the 
 
 ## Components
 
-### Content model (`packages/domain/src/walkthroughs/model.ts`)
+### Content model (`packages/academorix/domain/src/walkthroughs/model.ts`)
 
 ```ts
 /** A string id the app resolves to a lazily loaded illustration — never a URL. */
@@ -355,7 +355,7 @@ called outside `push-primer.tsx` and `lib/push.ts`.
 
 ### Analytics
 
-Added to `packages/analytics/src/core/events.ts`:
+Added to `packages/figentra/analytics/src/core/events.ts`:
 
 | Event | Properties |
 | --- | --- |
@@ -506,11 +506,11 @@ console `console-session.tsx`.
 
 | Level | What | Where |
 | --- | --- | --- |
-| Unit / property | `defineStories`, `pickStory`, `isStoryDue`, `isStoryAvailable`, `mergeSeen` (fast-check, P1–P7) | `packages/domain/src/walkthroughs/select.test.ts` |
+| Unit / property | `defineStories`, `pickStory`, `isStoryDue`, `isStoryAvailable`, `mergeSeen` (fast-check, P1–P7) | `packages/academorix/domain/src/walkthroughs/select.test.ts` |
 | Unit | catalogue validity per app (every CTA href is a known route, every module key exists, every illustration id resolves) | `apps/console/src/walkthroughs/stories.test.ts`, `apps/mobile/walkthroughs/stories.test.ts` |
-| Unit | i18n parity for `story.*`, `tours.*`, `push.primer.*` (P8) | existing `packages/i18n` check |
+| Unit | i18n parity for `story.*`, `tours.*`, `push.primer.*` (P8) | existing `packages/figentra/i18n` check |
 | Unit | `requestPermission` call sites (P9) | `apps/mobile/lib/push.test.ts` |
-| Unit | analytics catalogue PII check (P10) | existing `packages/analytics` catalogue test |
+| Unit | analytics catalogue PII check (P10) | existing `packages/figentra/analytics` catalogue test |
 | Unit | auth carousel unchanged after the extraction | existing `auth/carousel` tests |
 | Service | `tours.seen` validator; user-scope write and read; conflict on a stale `expectedVersion` | `services/platform/settings/settings.test.ts` (definitions are loaded there) |
 | e2e console | first visit opens the dialog once; Skip records; reload doesn't re-open; info button replays; Learn more opens help; module off → no story; coach doesn't get Finance; RTL keyboard mirror | `tests/e2e/console/walkthroughs.spec.ts` |

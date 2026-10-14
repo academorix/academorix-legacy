@@ -123,7 +123,7 @@ Library SDK 57 compatibility is unproven until V.2.
   `themeWire()` already serves "summaries for email". The comments carry two seams:
   `INTEGRATION(042)` (gate on the `branding` entitlement) and `INTEGRATION(049)` (becomes key
   `branding.theme`).
-- **Entitlement:** `academyBranding` in `packages/api/src/flags.ts`. Every plan has it (owner
+- **Entitlement:** `academyBranding` in `packages/academorix/api/src/flags.ts`. Every plan has it (owner
   decision 2026-10-04).
 - **Email:** `@academorix/emails` has one frame (`components/layout.tsx`).
   - Academy mail (`academy: { name, logoUrl, palette }`) shows the academy crest and name in
@@ -584,7 +584,7 @@ primers in context → profile completion → persona step → home checklist + 
 ## 7. Cross-cutting rules
 
 - Screens use hooks from `@academorix/api/react` only. Tenant and scope come from the session.
-- Every string lives in `packages/i18n/locales/{en,ar,ru}.json` (AR reviewed by a native
+- Every string lives in `packages/figentra/i18n/locales/{en,ar,ru}.json` (AR reviewed by a native
   speaker).
 - Every new pressable has an accessible label. Colour is never the only signal (the selected
   icon variant shows a check plus text).

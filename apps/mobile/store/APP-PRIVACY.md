@@ -2,7 +2,7 @@
 
 What to click in App Store Connect → the app → **App Privacy** for version 1.0. `eas metadata:push`
 does **not** set these answers; a person enters them by hand. Every answer comes from the code as of
-this commit and from the modules that are **on in production** (`packages/api/src/flags.ts`,
+this commit and from the modules that are **on in production** (`packages/academorix/api/src/flags.ts`,
 `pilot: true`; mobile routes are mapped in `apps/mobile/lib/modules.ts`). If a module is switched on
 later (messaging, medical profiles, Footbar, live card payments, marketing), revisit this page
 **before** that release. See "When to revisit" at the bottom.
@@ -31,7 +31,7 @@ life.
 
 | Apple data type | Collected? | Linked? | Tracking? | Purposes | Where in the code / why |
 | --- | --- | --- | --- | --- | --- |
-| **Contact Info → Name** | Yes | Yes | No | App Functionality | Account profile; child's name in "Request a place" (`packages/forms/src/schemas/registration-request.ts`); names of pickup people (`app/safety/pickup-person.tsx`). |
+| **Contact Info → Name** | Yes | Yes | No | App Functionality | Account profile; child's name in "Request a place" (`packages/figentra/forms/src/schemas/registration-request.ts`); names of pickup people (`app/safety/pickup-person.tsx`). |
 | **Contact Info → Email Address** | Yes | Yes | No | App Functionality | Sign-in (`app/sign-in.tsx`), account, academy emails. |
 | **Contact Info → Phone Number** | Yes | Yes | No | App Functionality | Guardian and pickup-person phone numbers. |
 | **Contact Info → Physical Address** | No | — | — | — | Not asked in the app. |

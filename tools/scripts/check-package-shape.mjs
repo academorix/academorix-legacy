@@ -33,7 +33,7 @@ function packageDirs() {
       const p = join(d, n);
       if (!statSync(p).isDirectory()) continue;
       if (existsSync(join(p, "package.json"))) out.push(p);
-      walk(p, depth + 1); // nested packages (packages/domain/<group>)
+      walk(p, depth + 1); // nested packages (packages/academorix/domain/<group>)
     }
   };
   walk(join(root, "packages"), 0);

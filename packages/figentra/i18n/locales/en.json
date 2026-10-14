@@ -11724,6 +11724,7 @@
   "console.studio.board.group.draw": "Draw",
   "console.studio.timeline.prev": "Previous step",
   "console.studio.timeline.next": "Next step",
+  "console.studio.player.controls": "Playback controls",
   "console.studio.cmd.heading": "Coach Studio",
   "console.studio.cmd.save": "Save board",
   "console.studio.cmd.exportPng": "Export as PNG",

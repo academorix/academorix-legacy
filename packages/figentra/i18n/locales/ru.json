@@ -11721,6 +11721,7 @@
   "console.studio.board.group.draw": "Рисование",
   "console.studio.timeline.prev": "Предыдущий шаг",
   "console.studio.timeline.next": "Следующий шаг",
+  "console.studio.player.controls": "Управление воспроизведением",
   "console.studio.cmd.heading": "Студия тренера",
   "console.studio.cmd.save": "Сохранить доску",
   "console.studio.cmd.exportPng": "Экспорт в PNG",

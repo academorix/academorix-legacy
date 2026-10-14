@@ -225,12 +225,6 @@ export const saveRecurringExpense = api(
               { field: "active", before: before?.active, after: r.active, class: "public" },
             ],
           });
-          const op = req.id ? "update" : "create";
-          await announce(
-            recordChanged.publish(
-              recordChange(a.tenantID, r.scopePath, "recurring_expense", r.id, op),
-            ),
-          );
           await tx.em.flush();
           await raiseDue(tx);
           return r.id;
@@ -240,6 +234,18 @@ export const saveRecurringExpense = api(
         em.findOne(RecurringRow, { id }, { filters: { scope: false } }),
       );
       if (!row) throw APIError.notFound("recurring expense not found");
+      // After the transaction commits, so a rollback never leaves a phantom notice.
+      await announce(
+        recordChanged.publish(
+          recordChange(
+            a.tenantID,
+            row.scopePath,
+            "recurring_expense",
+            row.id,
+            req.id ? "update" : "create",
+          ),
+        ),
+      );
       return (await present(a, [row]))[0]!;
     }),
 );

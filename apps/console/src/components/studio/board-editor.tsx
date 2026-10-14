@@ -867,8 +867,6 @@ function BoardEditor({
   const toolGroups = useMemo(() => buildToolGroups(tr), [tr]);
   useStudioCommands({
     onTool: setTool,
-    canUndo: canUndo(history),
-    canRedo: canRedo(history),
     onUndo: () => setHistory(undo),
     onRedo: () => setHistory(redo),
     onSave: doSave,
@@ -1515,7 +1513,6 @@ function BoardEditor({
       onDragStart={onDragStart}
     >
       <CoachStudioShell
-        bodyScroll
         headerActions={headerActions}
         mode={mode}
         panel={panel}

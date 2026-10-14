@@ -11743,6 +11743,7 @@
   "console.studio.share.sendConfirm.send": "إرسال",
   "console.studio.shell.mode.presentation": "عرض تقديمي",
   "console.studio.shell.exitPresentation": "الخروج من العرض التقديمي",
+  "console.studio.shell.panelTabs": "اللوحة",
   "console.studio.shell.zoom": "{n}٪",
   "console.studio.shell.selection": "{count, plural, =0 {لا تحديد} one {# محدد} other {# محدد}}",
   "console.studio.shell.tab.props": "الخصائص",

@@ -11743,6 +11743,7 @@
   "console.studio.share.sendConfirm.send": "Отправить",
   "console.studio.shell.mode.presentation": "Презентация",
   "console.studio.shell.exitPresentation": "Выйти из презентации",
+  "console.studio.shell.panelTabs": "Панель",
   "console.studio.shell.zoom": "{n}%",
   "console.studio.shell.selection": "{count, plural, =0 {Нет выделения} one {# выделен} few {# выделено} many {# выделено} other {# выделено}}",
   "console.studio.shell.tab.props": "Свойства",

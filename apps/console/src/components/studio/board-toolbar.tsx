@@ -256,7 +256,7 @@ export function buildToolGroups(
           label: tr("console.studio.inspector.ourPlayer"),
           key: "P",
           icon: (
-            <span aria-hidden className="size-3.5 rounded-full bg-[#c6f432] ring-1 ring-black/50" />
+            <span aria-hidden className="size-3.5 rounded-full bg-accent ring-1 ring-black/50" />
           ),
         },
         {
@@ -264,7 +264,7 @@ export function buildToolGroups(
           label: tr("console.studio.inspector.opponent"),
           key: "O",
           icon: (
-            <span aria-hidden className="size-3.5 rounded-full bg-[#e5484d] ring-1 ring-black/50" />
+            <span aria-hidden className="size-3.5 rounded-full bg-danger ring-1 ring-black/50" />
           ),
         },
         {

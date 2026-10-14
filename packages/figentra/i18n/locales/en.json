@@ -11746,6 +11746,7 @@
   "console.studio.shell.mode.focus": "Focus",
   "console.studio.shell.mode.presentation": "Presentation",
   "console.studio.shell.exitPresentation": "Exit presentation",
+  "console.studio.shell.panelTabs": "Panel",
   "console.studio.shell.zoom": "{n}%",
   "console.studio.shell.selection": "{count, plural, =0 {No selection} one {# selected} other {# selected}}",
   "console.studio.shell.tab.props": "Properties",

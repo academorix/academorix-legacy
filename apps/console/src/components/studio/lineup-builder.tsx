@@ -120,7 +120,7 @@ function SlotTarget({
         className={clsx(
           "flex size-10 items-center justify-center rounded-full border-2 text-sm font-extrabold shadow",
           player
-            ? "border-[#141612] bg-[#c6f432] text-[#141612]"
+            ? "border-foreground bg-accent text-accent-foreground"
             : "border-dashed border-white/80 bg-black/25 text-white",
           drop.isOver && "ring-4 ring-white/70",
           warn && "outline-2 outline-offset-2 outline-[#ffb020] outline-dashed",
@@ -612,7 +612,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
         </div>
         <DragOverlay dropAnimation={null}>
           {dragging ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#c6f432] px-3 py-1 text-sm font-semibold text-[#141612] shadow-lg">
+            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground shadow-lg">
               {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
             </span>
           ) : null}

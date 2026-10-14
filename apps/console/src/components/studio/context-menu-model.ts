@@ -3,6 +3,7 @@
  * Determines which actions each board target can perform, based on the element type,
  * its state (e.g., whether a token has an athlete), and board-level options.
  */
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import type { BoardContent } from "@academorix/domain";
 
 /** What was right-clicked or long-pressed. */
@@ -39,7 +40,7 @@ export type MenuActionId =
 /** One menu item to render. */
 export interface MenuItem {
   id: MenuActionId;
-  labelKey: string;
+  labelKey: AcademorixMessageKey;
   /** For `menuitemradio`, whether this is the active option. */
   checked?: boolean;
   /** Grayed out (e.g., assign when the squad is empty). */
@@ -116,22 +117,22 @@ export function menuItems(
       return [
         ...types.map((id, i) => ({
           id,
-          labelKey: `console.studio.menu.${id.replace("arrow-", "arrow")}`,
+          labelKey: `console.studio.menu.${id.replace("arrow-", "arrow")}` as AcademorixMessageKey,
           checked: arrow.type === types[i]?.replace("arrow-", ""),
         })),
-        { id: "reverse", labelKey: "console.studio.menu.reverse" },
+        { id: "reverse", labelKey: "console.studio.menu.reverse" as AcademorixMessageKey },
         {
           id: "curve",
-          labelKey: hasCurve
+          labelKey: (hasCurve
             ? "console.studio.menu.straighten"
             : arrow.points.length === 4
               ? "console.studio.menu.curve"
-              : "console.studio.menu.curve",
+              : "console.studio.menu.curve") as AcademorixMessageKey,
           disabled: arrow.points.length !== 4 && arrow.points.length !== 6,
         },
         {
           id: "delete",
-          labelKey: "console.studio.menu.delete",
+          labelKey: "console.studio.menu.delete" as AcademorixMessageKey,
           danger: true,
           separatorBefore: true,
         },
@@ -145,16 +146,18 @@ export function menuItems(
       const isLocked = layer?.locked ?? false;
 
       return [
-        { id: "duplicate", labelKey: "console.studio.menu.duplicate" },
+        { id: "duplicate", labelKey: "console.studio.menu.duplicate" as AcademorixMessageKey },
         {
           id: "lock-layer",
-          labelKey: isLocked ? "console.studio.menu.unlockLayer" : "console.studio.menu.lockLayer",
+          labelKey: (isLocked
+            ? "console.studio.menu.unlockLayer"
+            : "console.studio.menu.lockLayer") as AcademorixMessageKey,
         },
-        { id: "bring-front", labelKey: "console.studio.menu.bringFront" },
-        { id: "send-back", labelKey: "console.studio.menu.sendBack" },
+        { id: "bring-front", labelKey: "console.studio.menu.bringFront" as AcademorixMessageKey },
+        { id: "send-back", labelKey: "console.studio.menu.sendBack" as AcademorixMessageKey },
         {
           id: "delete",
-          labelKey: "console.studio.menu.delete",
+          labelKey: "console.studio.menu.delete" as AcademorixMessageKey,
           danger: true,
           separatorBefore: true,
         },
@@ -168,16 +171,18 @@ export function menuItems(
       const isLocked = layer?.locked ?? false;
 
       return [
-        { id: "duplicate", labelKey: "console.studio.menu.duplicate" },
+        { id: "duplicate", labelKey: "console.studio.menu.duplicate" as AcademorixMessageKey },
         {
           id: "lock-layer",
-          labelKey: isLocked ? "console.studio.menu.unlockLayer" : "console.studio.menu.lockLayer",
+          labelKey: (isLocked
+            ? "console.studio.menu.unlockLayer"
+            : "console.studio.menu.lockLayer") as AcademorixMessageKey,
         },
-        { id: "bring-front", labelKey: "console.studio.menu.bringFront" },
-        { id: "send-back", labelKey: "console.studio.menu.sendBack" },
+        { id: "bring-front", labelKey: "console.studio.menu.bringFront" as AcademorixMessageKey },
+        { id: "send-back", labelKey: "console.studio.menu.sendBack" as AcademorixMessageKey },
         {
           id: "delete",
-          labelKey: "console.studio.menu.delete",
+          labelKey: "console.studio.menu.delete" as AcademorixMessageKey,
           danger: true,
           separatorBefore: true,
         },
@@ -191,16 +196,18 @@ export function menuItems(
       const isLocked = layer?.locked ?? false;
 
       return [
-        { id: "duplicate", labelKey: "console.studio.menu.duplicate" },
+        { id: "duplicate", labelKey: "console.studio.menu.duplicate" as AcademorixMessageKey },
         {
           id: "lock-layer",
-          labelKey: isLocked ? "console.studio.menu.unlockLayer" : "console.studio.menu.lockLayer",
+          labelKey: (isLocked
+            ? "console.studio.menu.unlockLayer"
+            : "console.studio.menu.lockLayer") as AcademorixMessageKey,
         },
-        { id: "bring-front", labelKey: "console.studio.menu.bringFront" },
-        { id: "send-back", labelKey: "console.studio.menu.sendBack" },
+        { id: "bring-front", labelKey: "console.studio.menu.bringFront" as AcademorixMessageKey },
+        { id: "send-back", labelKey: "console.studio.menu.sendBack" as AcademorixMessageKey },
         {
           id: "delete",
-          labelKey: "console.studio.menu.delete",
+          labelKey: "console.studio.menu.delete" as AcademorixMessageKey,
           danger: true,
           separatorBefore: true,
         },

@@ -42,6 +42,8 @@ export function ElementInspector({
   readOnly,
   exec,
   onDelete,
+  onReplaceAthlete,
+  onRemoveFromBoard,
 }: {
   content: BoardContent;
   selection: readonly string[];
@@ -49,6 +51,8 @@ export function ElementInspector({
   readOnly: boolean;
   exec: (cmd: BoardCommand, coalesceKey?: string) => void;
   onDelete: () => void;
+  onReplaceAthlete: (player: StudioPlayer) => void;
+  onRemoveFromBoard: () => void;
 }) {
   const t = useT();
   if (!selection.length)
@@ -103,14 +107,46 @@ export function ElementInspector({
               <p className="text-sm font-semibold">{squad.get(el.athleteId)?.name ?? el.label}</p>
               {squad.get(el.athleteId) ? <PlayerStatus p={squad.get(el.athleteId)!} /> : null}
               {!readOnly ? (
-                <Button
-                  className="mt-2"
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => upd({ athleteId: null, label: el.role ?? "", number: null })}
-                >
-                  {t("console.studio.inspector.makeGeneric")}
-                </Button>
+                <>
+                  <SelectInput<string>
+                    className="mt-2"
+                    disabled={readOnly}
+                    hideLabel
+                    label={t("console.studio.inspector.replaceAthlete")}
+                    options={[
+                      { id: "", label: t("console.studio.inspector.replacePlaceholder") },
+                      ...Array.from(squad.values())
+                        .filter((p) => p.athleteId !== el.athleteId)
+                        .sort((a, b) => a.name.localeCompare(b.name))
+                        .map((p) => ({
+                          id: p.athleteId as string,
+                          label: p.number !== null ? `#${p.number} ${p.name}` : p.name,
+                        })),
+                    ]}
+                    value=""
+                    onChange={(v) => {
+                      if (!v) return;
+                      const player = Array.from(squad.values()).find((p) => p.athleteId === v);
+                      if (player) onReplaceAthlete(player);
+                    }}
+                  />
+                  <Button
+                    className="mt-2"
+                    size="sm"
+                    variant="danger-soft"
+                    onPress={onRemoveFromBoard}
+                  >
+                    {t("console.studio.inspector.removeFromBoard")}
+                  </Button>
+                  <Button
+                    className="mt-2"
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => upd({ athleteId: null, label: el.role ?? "", number: null })}
+                  >
+                    {t("console.studio.inspector.makeGeneric")}
+                  </Button>
+                </>
               ) : null}
             </div>
           ) : null}

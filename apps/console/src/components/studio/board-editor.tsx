@@ -15,16 +15,17 @@ import {
   canUndo,
   createHistory,
   DEFAULT_LAYER_FOR,
-  distance,
+  dropAthlete,
   EQUIPMENT_LABEL,
   execute,
   findElement,
   formation as formationOf,
   nextElementId,
-  placeAthlete,
   placeFormation,
   positionsAt,
   redo,
+  removeFromBoard,
+  replaceAthlete,
   resolveKeyframes,
   seal,
   sport,
@@ -46,6 +47,7 @@ import {
   DndContext,
   DragOverlay,
   PointerSensor,
+  pointerWithin,
   useDroppable,
   useSensor,
   useSensors,
@@ -72,6 +74,7 @@ import {
 import { Button, Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link, useBlocker, useParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
@@ -165,6 +168,7 @@ function BoardDrop({ children }: { children: ReactNode }) {
   return (
     <div
       ref={setNodeRef}
+      data-testid="studio-board-canvas"
       className={clsx(
         "relative h-full rounded-xl transition-shadow",
         isOver && "ring-4 ring-accent/60",
@@ -260,6 +264,7 @@ function BoardEditor({
   const [tab, setTab] = useState<RightTab>("props");
   const [dragging, setDragging] = useState<StudioPlayer | null>(null);
   const [showKeys, setShowKeys] = useState(false);
+  const [announcement, setAnnouncement] = useState<string | null>(null);
   const canvas = useRef<CanvasHandle>(null);
 
   const content = history.present;
@@ -775,8 +780,8 @@ function BoardEditor({
   const onDragEnd = (e: DragEndEvent) => {
     setDragging(null);
     const d = e.active.data.current as PlayerDragData | undefined;
-    if (readOnly || !d || d.type !== "player" || e.over?.id !== "board-drop" || !s || !teamId)
-      return;
+    if (readOnly || !d || d.type !== "player" || !s || !teamId) return;
+
     // The pointer's last client position (robust to scrolling mid-drag, unlike activator + delta).
     const start = e.activatorEvent as PointerEvent;
     const last = lastPointer.current ?? {
@@ -785,17 +790,29 @@ function BoardEditor({
     };
     const at = canvas.current?.clientToSurface(last.x, last.y);
     if (!at) return;
-    const r = tokenRadius(s.field.w);
-    const near = content.tokens
-      .filter((t) => t.kind === "player")
-      .map((t) => ({ t, d: distance(positions.get(t.id) ?? t, at) }))
-      .filter((x) => x.d <= r * 1.6)
-      .sort((a, b) => a.d - b.d)[0];
+
     const who = { athleteId: d.player.athleteId, label: d.player.label, number: d.player.number };
-    const next = placeAthlete(content, who, near ? { tokenId: near.t.id } : { x: at.x, y: at.y });
-    exec({ type: "replace", content: next });
-    const placed = next.tokens.find((t) => t.athleteId === d.player.athleteId);
-    if (placed) setSelection([placed.id]);
+    const r = dropAthlete(content, who, at, {
+      positions,
+      radius: tokenRadius(s.field.w) * 1.6,
+    });
+    exec({ type: "replace", content: r.content });
+    setSelection([r.tokenId]);
+
+    // Announce to assistive tech
+    const playerName = `${d.player.number !== null ? `#${d.player.number} ` : ""}${d.player.name}`;
+    if (r.replaced) {
+      const tokenEl = r.content.tokens.find((t) => t.id === r.tokenId);
+      const previousAthlete = tokenEl?.athleteId ? squad.get(tokenEl.athleteId) : null;
+      const previousName = previousAthlete
+        ? `${previousAthlete.number !== null ? `#${previousAthlete.number} ` : ""}${previousAthlete.name}`
+        : (tokenEl?.role ?? tokenEl?.label ?? "generic token");
+      setAnnouncement(
+        tr("console.studio.board.replacedAnnounce", { player: playerName, previous: previousName }),
+      );
+    } else {
+      setAnnouncement(tr("console.studio.board.placedAnnounce", { player: playerName }));
+    }
   };
 
   const sameSportTeams = (teams.data ?? []).filter((t) => t.sportKey === board.sportKey);
@@ -1103,6 +1120,7 @@ function BoardEditor({
 
   return (
     <DndContext
+      collisionDetection={pointerWithin}
       sensors={sensors}
       onDragCancel={() => setDragging(null)}
       onDragEnd={onDragEnd}
@@ -1303,6 +1321,30 @@ function BoardEditor({
                     selection={selection}
                     squad={squad}
                     onDelete={deleteSelection}
+                    onReplaceAthlete={(player) => {
+                      if (!selection[0]) return;
+                      const who = {
+                        athleteId: player.athleteId,
+                        label: player.label,
+                        number: player.number,
+                      };
+                      exec({
+                        type: "replace",
+                        content: replaceAthlete(content, selection[0], who),
+                      });
+                      const playerName = `${player.number !== null ? `#${player.number} ` : ""}${player.name}`;
+                      setAnnouncement(
+                        tr("console.studio.board.placedAnnounce", { player: playerName }),
+                      );
+                    }}
+                    onRemoveFromBoard={() => {
+                      if (!selection[0]) return;
+                      exec({
+                        type: "replace",
+                        content: removeFromBoard(content, selection[0], "delete"),
+                      });
+                      setSelection([]);
+                    }}
                   />
                 ) : tab === "formation" && s ? (
                   <div className="space-y-3">
@@ -1357,15 +1399,23 @@ function BoardEditor({
               {tr("console.studio.board.editingStep", { n: active })}
             </p>
           ) : null}
+          {announcement ? (
+            <p className="sr-only" role="status">
+              {announcement}
+            </p>
+          ) : null}
         </div>
       </PageShell>
-      <DragOverlay dropAnimation={null}>
-        {dragging ? (
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#c6f432] px-3 py-1 text-sm font-semibold text-[#141612] shadow-lg">
-            {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
-          </span>
-        ) : null}
-      </DragOverlay>
+      {createPortal(
+        <DragOverlay dropAnimation={null}>
+          {dragging ? (
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#c6f432] px-3 py-1 text-sm font-semibold text-[#141612] shadow-lg">
+              {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
+            </span>
+          ) : null}
+        </DragOverlay>,
+        document.body,
+      )}
     </DndContext>
   );
 }

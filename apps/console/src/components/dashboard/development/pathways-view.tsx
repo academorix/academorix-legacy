@@ -471,7 +471,7 @@ function Scouting() {
   if (q.isError) return <ErrorNote error={q.error} />;
   if (q.isPending)
     return <RowsSkeleton label={t("console.development.pathways.loadingScouting")} rows={6} />;
-  return <ScoutingBody o={q.data} />;
+  return <ScoutingBody o={q.data} query={q} />;
 }
 
 const crmNavLive = () =>
@@ -581,9 +581,11 @@ function useProspectColumns(): readonly ResourceColumn<ProspectView>[] {
 
 function ProspectsTable({
   o,
+  query,
   navigate,
 }: {
   o: ScoutingOverview;
+  query: ReturnType<typeof useScoutingOverview>;
   navigate: (path: string) => void;
 }) {
   const t = useT();
@@ -591,10 +593,10 @@ function ProspectsTable({
   const list = {
     data: o.prospects,
     isPending: false,
-    isError: false,
-    error: undefined,
-    isFetching: false,
-    refetch: () => {},
+    isError: query.isError,
+    error: query.error,
+    isFetching: query.isFetching,
+    refetch: query.refetch,
   };
   const resource = useResource<ProspectView>({
     noun: "prospect",
@@ -645,7 +647,13 @@ function ProspectsTable({
   );
 }
 
-function ScoutingBody({ o }: { o: ScoutingOverview }) {
+function ScoutingBody({
+  o,
+  query,
+}: {
+  o: ScoutingOverview;
+  query: ReturnType<typeof useScoutingOverview>;
+}) {
   const t = useT();
   const navigate = useNavigate();
   return (
@@ -654,7 +662,7 @@ function ScoutingBody({ o }: { o: ScoutingOverview }) {
         <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
         {t("console.development.pathways.restricted")}
       </p>
-      <ProspectsTable o={o} navigate={navigate} />
+      <ProspectsTable o={o} query={query} navigate={navigate} />
       {!o.crm || !crmNavLive() ? (
         <p className="type-small text-muted">{t("console.development.pathways.crmNote")}</p>
       ) : null}

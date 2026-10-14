@@ -33,7 +33,8 @@
     "api:inventory": "node tools/scripts/api-inventory.mjs",
     "api:e2e": "pnpm --filter @academorix/e2e api:e2e",
     "structure:check": "node tools/scripts/check-package-shape.mjs",
-    "new:package": "node tools/scripts/new-package.mjs"
+    "new:package": "node tools/scripts/new-package.mjs",
+    "ci:gate": "bash tools/ci/gate-local.sh"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",

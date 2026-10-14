@@ -62,7 +62,7 @@ export interface IntercomGateInput {
   /** The server's answer (`intercomIdentity().enabled`) — chat switched on for this staff member. */
   enabled: boolean;
   appId: string | null | undefined;
-  userHash: string | null | undefined;
+  intercomUserJwt: string | null | undefined;
   pathname: string;
   /** An Impersonation Session is active: never chat as someone else. */
   impersonating: boolean;
@@ -76,31 +76,30 @@ export function shouldLoadIntercom(i: IntercomGateInput): boolean {
     i.enabled &&
     !i.impersonating &&
     isIntercomAppId(i.appId) &&
-    typeof i.userHash === "string" &&
-    i.userHash.length > 0 &&
+    typeof i.intercomUserJwt === "string" &&
+    i.intercomUserJwt.length > 0 &&
     !isSensitiveRoute(i.pathname)
   );
 }
 
 export interface IntercomIdentityLike {
   appId: string | null;
-  userHash: string | null;
+  intercomUserJwt: string | null;
   region: string;
   attributes: Readonly<Record<string, unknown>> | null;
 }
 
-/** The `Intercom("boot", …)` settings: app id, identity verification, region + allow-list. */
+/** The `Intercom("boot", …)` settings: app id, JWT identity verification, region. */
 export function intercomBootSettings(
   identity: IntercomIdentityLike,
   allowed: readonly string[],
 ): Record<string, string> {
   return {
-    ...pickIntercomAttributes(identity.attributes, allowed),
     app_id: identity.appId ?? "",
-    user_hash: identity.userHash ?? "",
+    intercom_user_jwt: identity.intercomUserJwt ?? "",
     api_base: intercomApiBase(identity.region),
   };
 }
 
-/** Every key a boot payload may carry: the allow-list plus Intercom's own settings. */
-export const INTERCOM_SETTING_KEYS = ["app_id", "user_hash", "api_base"] as const;
+/** Every key a boot payload may carry: Intercom's settings for JWT auth. */
+export const INTERCOM_SETTING_KEYS = ["app_id", "intercom_user_jwt", "api_base"] as const;

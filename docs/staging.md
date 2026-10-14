@@ -334,8 +334,8 @@ Tick Force Rebuild only to re-test the build pipeline.
 
 **Console + landing, one script:** `bash tools/scripts/deploy-frontends.sh staging [console|web|all]`
 (`prod` asks you to type the commit). It sets the public URLs, injects the Cloudflare token and the
-optional public keys from Infisical `/ci`, refuses a dirty tree, and skips the landing when Google Fonts
-is unreachable. `--ensure-keys` creates the missing optional keys (`VITE_GOOGLE_CLIENT_ID`,
+optional public keys from Infisical `/ci`, refuses a dirty tree, and — when Google Fonts
+is unreachable — builds the landing offline from the `@fontsource` copies. `--ensure-keys` creates the missing optional keys (`VITE_GOOGLE_CLIENT_ID`,
 `VITE_POSTHOG_*`, `VITE_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_GA_ID`) in Infisical with the placeholder `__unset__` (the CLI rejects empty values; the script treats it as not set)
 for a human to fill. The manual equivalent for the console:
 
@@ -354,8 +354,11 @@ cd apps/console && infisical run --silent --env=staging --path=/ci -- pnpm exec 
   PostHog off (`VITE_GOOGLE_CLIENT_ID` / `VITE_POSTHOG_*` are set by CI); the Google buttons work.
 - Worker `academorix-console-staging`; uploading ~420 assets takes ~3 minutes.
 
-**Landing (`apps/web`).** Not deployable from a machine that can't reach Google Fonts (`next/font`
-fetches them at build time). Wait for Actions.
+**Landing (`apps/web`).** `next/font` fetches Google Fonts at build time. Where that fails, the script
+writes the same families from the `@fontsource` packages to `.cache/google-fonts-offline.json`
+(`tools/scripts/google-fonts-offline.cjs`), points `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` at it, and builds
+with webpack (`next build --webpack`, then `opennextjs-cloudflare build --skipNextBuild`): Turbopack
+can't read a mocked font file from disk.
 
 ## Verify
 

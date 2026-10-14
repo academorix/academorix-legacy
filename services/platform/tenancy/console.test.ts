@@ -559,3 +559,82 @@ describe("staff edit (S.7)", () => {
     expect(await bad({}, B.owner)).toBe("not_found");
   });
 });
+
+// C1 (region edit).
+describe("region update", () => {
+  let regionId: string;
+  beforeAll(async () => {
+    const root = (await tenancy.adminRegions({ authData: A.owner })).parents[0]!;
+    regionId = (
+      await tenancy.saveScopeNode(
+        { idempotencyKey: idem(), type: "region", parentId: root.id, name: "Levant" },
+        { authData: A.owner },
+      )
+    ).id;
+  });
+
+  it("renames and edits the commercial profile; the list shows country and currency", async () => {
+    const row = await tenancy.updateRegion(
+      {
+        regionId,
+        idempotencyKey: idem(),
+        name: "Levant North",
+        country: "JO",
+        currency: "JOD",
+        taxBps: 1600,
+        timezone: "Asia/Amman",
+      },
+      { authData: A.owner },
+    );
+    expect(row).toMatchObject({
+      country: "JO",
+      currency: "JOD",
+      taxBps: 1600,
+      timezone: "Asia/Amman",
+    });
+    expect(row.node.name).toBe("Levant North");
+    const listed = (await tenancy.adminRegions({ authData: A.owner })).regions.find(
+      (r) => r.node.id === regionId,
+    );
+    expect(listed).toMatchObject({ country: "JO", currency: "JOD" });
+  });
+
+  it("refuses bad input, an empty change, a non-editor and an unknown region", async () => {
+    const as = { authData: A.owner };
+    const k = () => idem();
+    expect(
+      await code(tenancy.updateRegion({ regionId, idempotencyKey: k(), currency: "jod" }, as)),
+    ).toBe("invalid_argument");
+    expect(
+      await code(tenancy.updateRegion({ regionId, idempotencyKey: k(), taxBps: 12000 }, as)),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        tenancy.updateRegion({ regionId, idempotencyKey: k(), timezone: "Mars/Base" }, as),
+      ),
+    ).toBe("invalid_argument");
+    expect(await code(tenancy.updateRegion({ regionId, idempotencyKey: k() }, as))).toBe(
+      "invalid_argument",
+    );
+    const bm = authAs({ tenantID: A.tenantId, grants: [grant("branch_manager", A.rootPath)] });
+    expect(
+      await code(
+        tenancy.updateRegion({ regionId, idempotencyKey: k(), name: "X" }, { authData: bm }),
+      ),
+    ).toBe("permission_denied");
+    expect(
+      await code(tenancy.updateRegion({ regionId: branchId, idempotencyKey: k(), name: "X" }, as)),
+    ).toBe("not_found");
+  });
+
+  it("tenant B gets not_found for A's region", async () => {
+    expect(
+      await code(
+        tenancy.updateRegion(
+          { regionId, idempotencyKey: idem(), name: "Hijack" },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+});

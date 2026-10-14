@@ -23681,6 +23681,22 @@ export namespace tenancy {
         teamCount: number
     }
 
+    export interface RegionRowWire {
+        node: contracts.ScopeNodeWire
+        /**
+         * The region's commercial profile (ISO-3166 country, ISO-4217 currency, tax, IANA zone).
+         */
+        country: string
+
+        currency: string
+        taxBps: number
+        timezone: string
+        parentName: string
+        branchCount: number
+        branches: RegionBranchWire[]
+        currencies: string[]
+    }
+
     export interface RegionWire {
         id: string
         name: string
@@ -23700,13 +23716,7 @@ export namespace tenancy {
             name: string
             type: string
         }[]
-        regions: {
-            node: contracts.ScopeNodeWire
-            parentName: string
-            branchCount: number
-            branches: RegionBranchWire[]
-            currencies: string[]
-        }[]
+        regions: RegionRowWire[]
         unassigned: RegionBranchWire[]
         canManage: boolean
     }
@@ -24018,6 +24028,7 @@ export namespace tenancy {
             this.tenantContext = this.tenantContext.bind(this)
             this.tenantTheme = this.tenantTheme.bind(this)
             this.updateBusinessEntity = this.updateBusinessEntity.bind(this)
+            this.updateRegion = this.updateRegion.bind(this)
             this.updateSeasonStatus = this.updateSeasonStatus.bind(this)
             this.updateStaff = this.updateStaff.bind(this)
             this.upsertAgeRule = this.upsertAgeRule.bind(this)
@@ -25098,6 +25109,39 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/account/entities/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.BusinessEntityWire
+        }
+
+        /**
+         * `PATCH /tenancy/regions/:regionId` — rename a region and edit its commercial profile
+         * (country, currency, default tax, time zone). `structure.edit`; a currency change is refused
+         * once the region has invoices. The audit records field names with before / after (public
+         * business data, no personal data).
+         */
+        public async updateRegion(regionId: string, params: {
+    idempotencyKey: string
+    name?: string
+    country?: string
+    currency?: string
+    taxBps?: number
+    timezone?: string
+}): Promise<RegionRowWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                country:  params.country,
+                currency: params.currency,
+                name:     params.name,
+                taxBps:   params.taxBps,
+                timezone: params.timezone,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/tenancy/regions/${encodeURIComponent(regionId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as RegionRowWire
         }
 
         /**

@@ -216,6 +216,14 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  updateRegion: {
+    service: "tenancy",
+    endpoint: "PATCH /tenancy/regions/:regionId",
+    impl: (c) => (i) => {
+      const { regionId, ...rest } = i;
+      return wire(c.enc.tenancy.updateRegion(regionId, rest));
+    },
+  },
   archiveRegion: {
     service: "tenancy",
     endpoint: "PUT /tenancy/regions/:regionId/archive",

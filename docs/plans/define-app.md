@@ -1,133 +1,135 @@
-# `defineApp` / `defineService` + `figentra encore` CLI — design brief (2026-10-14, post-launch)
+# `defineEndpoint()` + endpoint registry on encore-compose — design brief (2026-10-14, post-launch)
 
-Status: proposed. Backlog 14.17. Not for launch week.
+Status: proposed. Backlog 14.17. Not for launch week. **Revised 2026-10-14** after the brief review: the first draft
+(`defineApp()` in `app.ts`, `service.def.ts`, a separate `figentra encore gen`, a generated `container.ts`)
+duplicated the encore-compose plan and is **superseded** — see "What changed".
 
 ## Problem
 
-Encore's compiler reads source without running it, so every primitive must be a top-level `new X("literal", {
-literal })`: `new Service`, `new SQLDatabase`, `new Topic`, `new Subscription`, `new CronJob`, cache keyspaces,
-`encore.app`. That buys build-time provisioning, generated clients and stable resource identities (the name *is*
-the database). It costs us: no factories, presets or shared defaults; ~60–120 lines of copied boilerplate per
-service × 36 services; and hand-kept files (`services/inventory.json`, `TOPICS.md`, the secrets list).
-Copy-paste drift there is a regular review finding (a missing tenant wrapper on a subscription, an idempotency
-store with the wrong key pattern, an inconsistent middleware list).
+Encore's compiler reads source without running it, so every primitive is a top-level `new X("literal", { literal
+})`. That gives build-time provisioning, generated clients and stable resource identities (the name *is* the
+database), and costs us factories, presets and shared defaults: ~60–120 lines of copied boilerplate per service ×
+36 services, plus hand-kept `inventory.json` / `TOPICS.md`.
+
+The **encore-compose** plan (`/Users/akouta/Projects/enterprise-ci-cd/docs/plans/encore-compose.md`, owned by the
+CI agent) already solves the infrastructure half: a `figentra.yaml` per service (`kind-encore-service`, `app:`
+required) → `figentra encore compose [--check]` writes the literal service files. Two pieces are still missing:
+
+1. **Endpoint options.** Compose generates `api({ literal options }, (req) => handler(req))` from a package's
+   exported handlers, but nothing says where each endpoint's **method, path, auth and exposure** come from.
+2. **Endpoint metadata** that Encore doesn't carry and that is scattered or missing today: which resource an
+   endpoint belongs to and what a write invalidates (hooks, Refine), the permission key (server check + console
+   `useCan`), sensitivity (no client caching), the audit action, idempotency, AI/MCP tool exposure. Each consumer
+   keeps its own list, or none.
 
 ## Decision
 
-Keep the NestJS **shape** (a `main.ts`-style app definition, modules, providers, global middleware) but evaluate
-it **at build time with a CLI**, not at server start. The CLI writes the literal files Encore reads; Encore itself
-is untouched. No NestJS dependency (not-built list); no wrapper around `api()`.
+- **Infrastructure and app membership: the YAML manifests** (`kind-encore-app` for app-level config — gateway,
+  CORS, presets/defaults; `kind-encore-service` per service). One source, one engine: `figentra encore compose`.
+- **Endpoints: `defineEndpoint()`** in the package's `src/api/`, evaluated by compose at build time.
+- **No route/controller layer.** Encore's `api()` is the route and the controller; wrapping it at runtime breaks
+  static parsing, the typed client and tracing. `defineEndpoint()` exists only at build time.
+- **No DI container.** Packages export plain, lazily created objects; tests swap providers through the provider
+  registries (14.16).
 
-| Option | Verdict |
+## `defineEndpoint()`
+
+```ts
+// packages/academorix/equipment/src/api/return-loan.ts
+import { defineEndpoint } from "@academorix/backend-kit/endpoint";
+
+export const returnLoan = defineEndpoint(
+  {
+    method: "PUT",
+    path: "/equipment/loans/:id/return",
+    auth: true,                               // → literal api() options
+    resource: "loans",
+    invalidates: ["loans"],                   // → hooks + Refine provider (replaces 14.1's resources.ts)
+    idempotent: true,                         // → idempotency key required + added by generated hooks
+    permission: "equipment.loans.manage",     // → server check + permission catalog + console useCan
+    sensitive: false,                         // true → gcTime 0, never persisted, masked in logs/tools
+    audit: "loan.returned",                   // → audit action name
+    tool: { expose: true, risk: "low" },      // → AI/MCP tool registry (ai-mcp-tools)
+  },
+  async (req: ReturnLoanRequest, ctx): Promise<LoanView> => {
+    /* parseId → withTenant(ctx.auth) → update → outbox → public view */
+  },
+);
+```
+
+- Request/response types come from the handler signature (compose's spike checks Encore accepts types imported
+  from a workspace package).
+- Options must be literal-evaluable (no runtime values); compose rejects anything it can't serialise.
+
+## What compose generates from it
+
+```ts
+// services/academy/equipment/api.ts — GENERATED by figentra encore compose — do not edit
+import { api } from "encore.dev/api";
+import { returnLoan as h0 } from "@academorix/equipment/api";
+import type { LoanView, ReturnLoanRequest } from "@academorix/equipment/api";
+
+export const returnLoan = api(
+  { expose: true, auth: true, method: "PUT", path: "/equipment/loans/:id/return" },
+  (req: ReturnLoanRequest): Promise<LoanView> => h0.run(req),
+);
+```
+
+plus **one endpoint registry** for the app (`services/endpoints.json`, committed, `--check`ed):
+
+```json
+{ "equipment.returnLoan": { "method": "PUT", "path": "/equipment/loans/:id/return", "resource": "loans",
+  "invalidates": ["loans"], "idempotent": true, "permission": "equipment.loans.manage", "sensitive": false,
+  "audit": "loan.returned", "tool": { "expose": true, "risk": "low" } } }
+```
+
+## Consumers of the registry
+
+| Consumer | Uses |
 | --- | --- |
-| Factory at startup, NestJS-style | Impossible: Encore never sees infrastructure created at runtime |
-| Wrapper framework replacing `api()` | Breaks Encore's type parsing, clients and tracing — a fork |
-| Per-service generation only | Works, but app-wide defaults and the gateway stay hand-kept |
-| **`app.ts` + `service.def.ts` + CLI** | **Chosen**: NestJS ergonomics, Encore unchanged, one CLI replaces several scripts |
-| Encore evaluates `defineApp` natively | The ideal end state — ask under the partnership (14.9); the generator then disappears |
+| Hooks generator (14.1) | resource, invalidates, idempotent, sensitive → TanStack hooks + query keys |
+| Refine provider (14.5) | resource → CRUD mapping; the rest as `custom` calls |
+| Permission catalog | permission keys → seeded roles, console `useCan`, the docs |
+| AI/MCP tools | `tool` → tool list, same permission check as a human |
+| ⌘K command center | resource + permission → "go to" and action commands |
+| API docs / `inventory.json` | everything |
+| Lint / compose validation | every write is `idempotent`, has a `permission` and an `audit` action; every `sensitive` read is excluded from tools |
 
-## Mapping
-
-| NestJS | Here | When it runs |
-| --- | --- | --- |
-| `main.ts` / `NestFactory.create(AppModule)` | `services/<product>/app.ts` → `defineApp()` | build time (CLI) |
-| `@Module` | `service.def.ts` → `defineService()` | build time (CLI) |
-| Controllers | `api-*.ts` (`api()`), unchanged | runtime |
-| Providers | `providers` map: typed lazy factories | runtime, on first use |
-| Guards / interceptors / `app.use()` | `middlewares` (app defaults + per service) | runtime |
-| `enableCors()` | `gateway` in `defineApp` → generated `encore.app` | build time |
-| `ScheduleModule` / events | `cron`, `topics`, `subscriptions`, `workflows` | build time → literals |
-| `nest generate` | `figentra encore new service` | CLI |
-
-Rule: **build time decides infrastructure; runtime only wires dependencies.**
-
-## `app.ts`
-
-```ts
-import { defineApp, discover } from "@academorix/backend-kit/define";
-import { standardService } from "./lib/presets";
-
-export default defineApp({
-  id: "academorix",                                  // one Encore app per product (ADR-0033)
-  gateway: {
-    cors: { allowOrigins: ["https://*.academorix.com"], allowCredentials: true },
-    auth: "platform/identity#authHandler",           // the one authHandler
-  },
-  defaults: {
-    preset: standardService,                         // middlewares, idempotency store, rate limits
-    idempotency: "required",
-    events: { deliveryGuarantee: "at-least-once", versioned: true },
-  },
-  services: discover("**/service.def.ts"),
-  secrets: { source: "infisical:/services/backend" }, // names only — feeds sync-to-encore.sh
-});
-```
-
-## `service.def.ts`
-
-```ts
-export default defineService({
-  name: "equipment",
-  db: true,                                          // → SQLDatabase("equipment", { migrations: "./migrations" })
-  providers: {
-    clock: () => systemClock,
-    loans: ({ orm, clock }) => new LoanService(orm, clock),   // typed from the other providers
-  },
-  topics: { loanReturned: topic<LoanReturnedV1>("equipment.loan-returned") },
-  subscriptions: { archived: subscribe(athleteArchived, { handler: "onAthleteArchived" }) },
-  cron: { overdue: cron({ title: "Loans: mark overdue", schedule: "0 7 * * *", endpoint: "markOverdue" }) },
-  cache: { lendRate: keyspace.int({ pattern: "lend-rate/:tenant/:user/:window", expiry: { minutes: 1 } }) },
-  workflows: [lendKitWorkflow],                      // 14.15 adds its tick topic + cron
-});
-```
-
-Providers are plain typed factory functions, memoised per instance — no DI library. `@stackra/container` (Basalt,
-not in this repo) is an option later if providers need scopes or overrides beyond tests; not a prerequisite.
-
-## Generated files (literals, `@generated` header, never edited)
-
-Per service: `encore.service.ts`, `db.ts`, `events.ts` (types re-exported from hand-written `contracts.ts`),
-`cache.ts` (idempotency store from the preset), `jobs.ts`, `subscriptions.ts` (each handler wrapped in
-`withTenant` from `msg.tenantId`), `container.ts` (`inject("loans")`). App-wide: `services/encore.app` (gateway,
-CORS), `services/inventory.json`, `TOPICS.md`, the secrets manifest (names). A worked example of every generated
-file: `docs/plans/define-app-example.md`.
-
-Hand-written, unchanged: `api-*.ts`, `handlers.ts`, `contracts.ts`, `entities.ts`, `migrations/`, tests,
-`README.md`, `AGENTS.md`.
-
-## CLI
+## Pipeline (one CLI, one `--check`)
 
 ```
-figentra encore new service equipment --group academy   # def + README + AGENTS.md + isolation test skeleton
-figentra encore gen                                      # evaluate app.ts, write every generated file
-figentra encore gen --check                              # CI: fail on drift (absorbs gen:client:check)
-figentra encore doctor                                   # unused secrets, orphan topics, missing isolation tests
+figentra.yaml (app + services) + defineEndpoint()  ──►  figentra encore compose
+   ├─► services/<group>/<name>/{encore.service,api,db,events,cache,jobs,subscriptions}.ts   (literals)
+   ├─► services/endpoints.json · inventory.json · TOPICS.md
+   ├─► encore gen client  ──► hooks + query keys + Refine provider (14.1–14.5)
+   └─► --check in CI (absorbs gen:client:check and gen:hooks:check)
 ```
 
-`gen` also drives the API client → hooks → Refine provider chain (14.1–14.5) and is the same tool as the
-encore-compose plan (`figentra encore compose`, owned by Figentra CI): `figentra.yaml` says which app a service
-belongs to; `service.def.ts` says what the service is.
+## Manifest additions (asks for the CI agent's plan)
 
-## Validation the CLI enforces
+1. `kind-encore-service.encore.endpoints` points at `defineEndpoint()` exports; compose reads their options
+   (method, path, auth, expose) instead of requiring them elsewhere, and emits `services/endpoints.json`.
+2. `kind-encore-app` holds service **defaults/presets**: middlewares, the idempotency store, rate limits, event
+   delivery guarantee — applied to every generated service (replaces the old `defineApp({ defaults })`).
+3. `kind-encore-service.encore.workflows: true` adds the workflow tick topic + cron (14.15).
+4. Validation: event types carry `version`; a v2 topic must declare its v1 predecessor (14.20).
+5. The gateway / CORS stays in the app manifest → generated `encore.app` (one gateway per product).
 
-- Names: unique, kebab-case, stable (a rename is reported as "new resource + old one orphaned", needs `--allow-rename`).
-- Handlers and endpoints named in a definition exist and have the right types.
-- Topics carry a versioned event type; subscriptions are idempotent-by-contract (dedupe key present).
-- No product literals in presets that live in shared packages (shared-package rule).
-- Every service with `db: true` has `isolation.test.ts` once a scoped table exists.
+## Delivery (post-launch, after compose ships)
 
-## Delivery (post-launch)
+1. `defineEndpoint()` + registry emission for one service; generated `api.ts` byte-identical to today's endpoints.
+2. Hooks generator and Refine provider read the registry (14.1–14.5).
+3. Permission catalog, MCP tools and ⌘K read it.
+4. Move services one group at a time with structure Wave C (GLM briefs), `compose --check` as the gate.
 
-1. `defineService` + `gen` + `--check` for one service (equipment-sized); generated output byte-identical to the
-   hand-written files it replaces.
-2. `defineApp` + generated `encore.app`, `inventory.json`, `TOPICS.md`.
-3. Providers + `container.ts`.
-4. Move the remaining services one at a time — GLM, one brief per service group, checked by `--check`.
-5. `new` + `doctor`.
-6. Fold `gen:client` and the hooks generator in.
+## What changed from the first draft (superseded)
 
-## Risks
+| First draft | Now |
+| --- | --- |
+| `services/<product>/app.ts` → `defineApp()` | `kind-encore-app` manifest (already owns app-level config) |
+| `service.def.ts` → `defineService()` | `kind-encore-service` manifest (`figentra.yaml`) |
+| `figentra encore gen` | `figentra encore compose` (one engine, CI agent) |
+| generated `container.ts` / `inject()` | plain lazily created objects; provider registries for test overrides |
+| `resources.ts` (14.1) | endpoint registry from `defineEndpoint()` |
 
-- One more build step; generated files appear in diffs (mitigated: one header, `--check`).
-- A bug in the generator hits every service at once — step 1's byte-identical comparison is the guard.
-- Encore may change its static rules; the generator is the single place to adapt.
+Worked example: `docs/plans/define-app-example.md`.

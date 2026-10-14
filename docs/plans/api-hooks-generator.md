@@ -1,6 +1,8 @@
 # API hooks generator — design brief (2026-10-14, post-launch)
 
-Status: proposed. Backlog section 14. Not for launch week.
+Status: proposed. Backlog section 14. Not for launch week. **Revised 2026-10-14:** the resource map is the
+endpoint registry emitted by encore-compose from `defineEndpoint()` (`docs/plans/define-app.md`), not a
+hand-written `resources.ts`; generation is a stage of `figentra encore compose` with its single `--check`.
 
 ## Problem
 
@@ -25,7 +27,7 @@ one source and keep Refine as a console-only adapter.
 ```
 Encore app metadata ──► encore-client.ts (exists)
         +                      │
-resources.ts (hand, small) ────┼──► generated/hooks/<domain>.ts     (TanStack Query, web + mobile)
+endpoints.json (registry) ─────┼──► generated/hooks/<domain>.ts     (TanStack Query, web + mobile)
                                ├──► generated/refine-provider.ts    (console)
                                ├──► generated/fixtures/<domain>.ts  (typed fake responses for tests)
                                └──► generated/query-keys.ts
@@ -36,22 +38,13 @@ resources.ts (hand, small) ────┼──► generated/hooks/<domain>.ts 
 1. **Encore metadata** — endpoint name, service, method, path, request/response types, `auth`, streaming. Read
    from the generated client (already deterministic, already checked in CI by `gen:client:check`), not by
    re-parsing services.
-2. **`resources.ts`** (hand-written, the only new source of truth), via a `defineResources()` factory in a shared
-   package (literal-free; definitions live in the app/product tree):
+2. **The endpoint registry** `services/endpoints.json`, emitted by encore-compose from each endpoint's
+   `defineEndpoint()` options (`docs/plans/define-app.md`): `resource`, `invalidates`, `idempotent`, `sensitive`,
+   plus a per-resource `staleTime` and Refine opt-in. No separate hand-written map.
 
-```ts
-export const resources = defineResources({
-  athletes: {
-    list: "athletes.list",            // cursor-paginated → useAthletes + useInfiniteAthletes
-    get: "athletes.get",              // → useAthlete(id)
-    commands: {
-      create: { endpoint: "athletes.create", invalidates: ["athletes"] },
-      archive: { endpoint: "athletes.archive", invalidates: ["athletes", "rosters"] },
-    },
-    staleTime: 30_000,
-    refine: { name: "athletes" },     // opt in to the Refine provider
-  },
-});
+```json
+{ "athletes.list": { "resource": "athletes", "op": "list", "paginated": "cursor" },
+  "athletes.archive": { "resource": "athletes", "invalidates": ["athletes", "rosters"], "idempotent": true } }
 ```
 
 ## Outputs (rules the generator enforces)
@@ -65,20 +58,20 @@ export const resources = defineResources({
 - **Tenant and scope** are never hook parameters (they come from the session; AGENTS.md rule 10).
 - **Streaming** endpoints get a `useXStream` wrapper over the realtime connection (null without one).
 - **Refine provider:** `getList/getOne/create/update/deleteOne/custom` mapped from the resource map; anything
-  not CRUD-shaped is a `custom` call by name. Special cases move from the provider into `resources.ts`.
+  not CRUD-shaped is a `custom` call by name. Special cases move from the provider into the endpoints' `defineEndpoint()` options.
 - **Fixtures:** a typed fake per endpoint for component tests, so fixtures can't drift from the types.
-- Generated files carry a header, are committed, and `gen:hooks:check` fails CI on drift (same as the client).
+- Generated files carry a header, are committed, and `figentra encore compose --check` fails CI on drift (one check for client, hooks and provider).
 
 ## What stays hand-written
 
-- `resources.ts`; hooks that combine several endpoints or hold client state (e.g. `batched-refresh`,
+- Hooks that combine several endpoints or hold client state (e.g. `batched-refresh`,
   `useAssistantChat`) live in `react/custom/` and may import generated hooks.
 - The `AcademorixClient` interface shrinks to what the fixture adapter needs during the transition; the end
   state is generated (step 4).
 
 ## Migration (no screen changes)
 
-1. Generator + `resources.ts` for **one domain** (athletes). Generated hooks keep the **same exported names**;
+1. Generator over the registry for **one domain** (athletes), after encore-compose + 14.17 land. Generated hooks keep the **same exported names**;
    the domain's hand-written file re-exports them. Existing screens and tests are the acceptance test.
 2. Move domains one at a time (GLM can do the mechanical moves once step 1 lands; one brief per domain).
 3. Generate the Refine provider; delete the hand-written one when every console resource is mapped.
@@ -88,7 +81,7 @@ export const resources = defineResources({
 ## Open-source angle (Encore partnership)
 
 As far as we know Encore ships a typed client only — no TanStack Query hooks and no Refine adapter. The generator
-is product-neutral by design (`defineResources()` factory, no literals), so it can be published as
+is product-neutral by design (it reads a generic endpoint registry, no literals), so it can be published as
 `@figentra/encore-query` with Academorix as the reference app. Confirm with Encore that it isn't on their
 roadmap first.
 

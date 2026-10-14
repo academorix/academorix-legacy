@@ -37,7 +37,8 @@ stripe.failNext("card_declined");          // scripted failure, like Http::fake(
   Microsoft), file scanning (`platform/files/scan.ts`).
 - **Seam**: the registries are static records today (`SMS_REGISTRY`). Add one override hook per registry
   (`overrideProvider(id, impl)` / `restoreProviders()`), compiled in for every environment but refusing to run
-  outside `test`/preview (below). No DI container.
+  outside `test`/preview (below). No DI container (decided in the 2026-10-14 brief review: plain lazily created objects; the
+registries are the one test seam).
 - **API per fake**: `assertSent(match)`, `assertNotSent(match)`, `assertSentCount(n)`, `assertNothingSent()`,
   `sent()` (typed records), `failNext(reason)` / `failWhen(match, reason)`, `respondWith(...)`.
 - **Records are typed** with the provider's own request type, so a fake can't accept a payload the real

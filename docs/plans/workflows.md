@@ -1,6 +1,7 @@
 # Durable workflows — design brief (2026-10-14, post-launch)
 
-Status: proposed. Backlog 14.15. Not for launch week. Reference studied: Medusa v2 `workflows-sdk` +
+Status: proposed. Backlog 14.15 — **P1, first post-launch track** (13.2 messaging fallback is its first
+workflow; no interim hand-rolled fallback). Not for launch week. Reference studied: Medusa v2 `workflows-sdk` +
 `orchestration` + `workflow-engine-{inmemory,redis}` + `locking-postgres` (archive at
 `~/Downloads/2026/archive/medusa-develop/packages/`).
 
@@ -131,6 +132,24 @@ Execution:
    `startScheduled(name)`; concurrency `forbid` by default (skip if a run of that workflow is still open).
 9. **Serialization**: inputs, outputs and compensate inputs must be JSON-serializable (checked at write; money is
    integer minor units already). A size cap per step output (e.g. 64 KB) — store large things as a file ref.
+
+## Existing outboxes (consolidate, don't run beside)
+
+About 15 service files already hand-roll an outbox (e.g. `GoalOutbox` in `services/coaching/development`). The
+engine's `workflow_outbox` + `emit()` replaces them service by service; a service is migrated when its own outbox
+table and publisher are deleted. Inventory them in step 1 of delivery.
+
+## Runs without a tenant
+
+Scheduled and platform workflows (cron sweeps, retention purges) have no tenant. They run as **system runs**:
+`tenant_id NULL`, readable only by platform operators, through the dedicated bypass policy clause the migration
+template already decides (tenancy rule), never by switching RLS off. A system run that touches tenant data fans
+out one child run per tenant (each in its own `withTenant`).
+
+## Primitives before and after compose
+
+Until encore-compose ships, a service hand-declares the workflow tick topic (`events.ts`) and cron (`jobs.ts`)
+with literal values. After, `encore.workflows: true` in its `figentra.yaml` generates both.
 
 ## Observability
 

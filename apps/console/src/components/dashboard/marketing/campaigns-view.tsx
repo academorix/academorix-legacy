@@ -3,7 +3,7 @@ import { useCampaigns, useMarketingOverview } from "@academorix/api/react";
 import { CAMPAIGN_STATES, type CampaignState } from "@academorix/domain";
 import { Plus } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { useT } from "@/lib/i18n";
@@ -12,9 +12,9 @@ import { ALL } from "../filters";
 import { EnumCombobox } from "../pickers";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { PageHeader } from "../ui";
+import { ResourceKpis, type KpiSpec } from "@/components/platform";
 import {
   CampaignStateChip,
-  Metric,
   useChannelList,
   useFormatDateTime,
   useFormatNumber,
@@ -125,6 +125,39 @@ export function CampaignsView() {
     },
   ];
 
+  // Campaign KPIs: recipients reached is computed from loaded rows.
+  // The other three figures come from the overview, so they equal the full count.
+  const campaignKpis: readonly KpiSpec<CampaignSummary>[] = useMemo(() => {
+    const kpis: KpiSpec<CampaignSummary>[] = [
+      {
+        id: "scheduled",
+        label: t("marketing.kpi.campaigns.scheduled"),
+        value: () => overview.data?.campaigns.scheduled ?? 0,
+      },
+      {
+        id: "approval",
+        label: t("marketing.kpi.campaigns.approval"),
+        value: () => overview.data?.campaigns.awaitingApproval ?? 0,
+        warn: "warning",
+      },
+      {
+        id: "sent",
+        label: t("marketing.kpi.campaigns.sent"),
+        value: () => overview.data?.campaigns.sentThisMonth ?? 0,
+      },
+    ];
+    // Add recipients reached only when there is no next page
+    if (!q.data?.nextCursor && !cursor) {
+      kpis.push({
+        id: "recipients",
+        label: t("marketing.kpi.campaigns.recipients"),
+        value: (rows) =>
+          rows.filter((r) => r.state === "sent").reduce((sum, r) => sum + r.recipients, 0),
+      });
+    }
+    return kpis;
+  }, [overview.data, q.data?.nextCursor, cursor, t]);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -140,25 +173,11 @@ export function CampaignsView() {
         title={t("marketing.campaign.pageTitle")}
       />
 
-      {overview.data ? (
-        <section
-          aria-label={t("marketing.overview.title")}
-          className="grid grid-cols-1 gap-2 sm:grid-cols-3"
-        >
-          <Metric
-            label={t("marketing.overview.scheduled")}
-            value={n(overview.data.campaigns.scheduled)}
-          />
-          <Metric
-            label={t("marketing.overview.awaitingApproval")}
-            value={n(overview.data.campaigns.awaitingApproval)}
-          />
-          <Metric
-            label={t("marketing.overview.sentThisMonth")}
-            value={n(overview.data.campaigns.sentThisMonth)}
-          />
-        </section>
-      ) : null}
+      <ResourceKpis
+        label={t("marketing.kpi.campaigns.label")}
+        rows={overview.data ? (q.data?.items ?? null) : null}
+        items={campaignKpis}
+      />
 
       <Card className="gap-0 p-0">
         <div className="flex flex-wrap items-end gap-3 border-b border-separator px-4 py-3">

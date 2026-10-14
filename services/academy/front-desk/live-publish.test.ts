@@ -165,8 +165,9 @@ describe("live publish", () => {
       },
       { authData: w.frontDesk },
     );
-    expect(publishSpy).toHaveBeenCalledTimes(2);
-    const calls = publishSpy.mock.calls.map((c) => c[0]);
+    // commerce also announces the invoice, so count only the day_pass notices
+    const calls = publishSpy.mock.calls.map((c) => c[0]).filter((c) => c.resource === "day_pass");
+    expect(calls).toHaveLength(2);
     expect(calls[0]).toMatchObject({
       version: 1,
       tenantId: w.tenantId,

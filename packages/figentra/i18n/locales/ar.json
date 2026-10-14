@@ -3198,7 +3198,6 @@
   "mobile.configGate.maintenanceBody": "نقوم بأعمال صيانة. بياناتك آمنة — يرجى المحاولة لاحقًا.",
   "mobile.configGate.expectedBack": "موعد العودة المتوقع {when}",
   "mobile.configGate.limited": "وضع محدود — أنت غير متصل وقد تكون بعض الإعدادات قديمة.",
-  "mobile.configGate.unreachable": "وضع محدود — تعذّر الوصول إلى Academorix حاليًا وقد تكون بعض الإعدادات قديمة.",
   "mobile.development.fixtures.title": "المباريات والنتائج",
   "mobile.development.fixtures.a11y": "المباريات والنتائج",
   "mobile.development.fixtures.versus": "{home} ضد {away}",

@@ -3198,7 +3198,6 @@
   "mobile.configGate.maintenanceBody": "Academorix обновляется. Ваши данные в безопасности — загляните чуть позже.",
   "mobile.configGate.expectedBack": "Работа возобновится: {when}",
   "mobile.configGate.limited": "Ограниченный режим — вы не в сети, и некоторые настройки могли устареть.",
-  "mobile.configGate.unreachable": "Ограниченный режим — сейчас не удаётся связаться с Academorix, некоторые настройки могут устареть.",
   "mobile.development.fixtures.title": "Матчи и результаты",
   "mobile.development.fixtures.a11y": "Матчи и результаты",
   "mobile.development.fixtures.versus": "{home} — {away}",

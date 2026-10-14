@@ -793,6 +793,34 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/node@26.6.3)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@2.4.0))(lightningcss@1.33.0)(terser@5.51.2)(yaml@2.9.1)
 
+  packages/backend-kit:
+    dependencies:
+      '@academorix/brand':
+        specifier: workspace:^
+        version: link:../brand
+      '@academorix/db':
+        specifier: workspace:^
+        version: link:../db
+      '@academorix/theming':
+        specifier: workspace:^
+        version: link:../theming
+      '@mikro-orm/core':
+        specifier: 6.6.16
+        version: 6.6.16
+      '@mikro-orm/postgresql':
+        specifier: 6.6.16
+        version: 6.6.16(@mikro-orm/core@6.6.16)
+    devDependencies:
+      '@types/node':
+        specifier: ^20.19.0
+        version: 20.19.43
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@20.19.43)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@2.4.0))(lightningcss@1.33.0)(terser@5.51.2)(yaml@2.9.1)
+
   packages/brand:
     devDependencies:
       typescript:
@@ -1094,6 +1122,9 @@ importers:
       '@academorix/audit':
         specifier: workspace:^
         version: link:../packages/audit
+      '@academorix/backend-kit':
+        specifier: workspace:^
+        version: link:../packages/backend-kit
       '@academorix/brand':
         specifier: workspace:^
         version: link:../packages/brand

@@ -1,0 +1,37 @@
+{
+  "name": "@academorix/backend-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure server helpers shared by two or more Encore services (no Encore import): retries, token crypto, Stripe signatures, schema checks, dev-only guards, the academy email palette.",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/core/*.ts"
+  },
+  "imports": {
+    "#contracts": "./src/contracts/index.ts",
+    "#core/*": "./src/core/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "lint": "oxlint -c ../../.oxlintrc.json .",
+    "format": "oxfmt -c ../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.4",
+    "@types/node": "^20.19.0"
+  },
+  "dependencies": {
+    "@academorix/brand": "workspace:^",
+    "@academorix/db": "workspace:^",
+    "@academorix/theming": "workspace:^",
+    "@mikro-orm/core": "6.6.16",
+    "@mikro-orm/postgresql": "6.6.16"
+  }
+}

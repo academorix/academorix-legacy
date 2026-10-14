@@ -16,6 +16,7 @@
     "paths": {
       "~encore/*": ["./encore.gen/*"],
       "@academorix/identity/server": ["../packages/identity/src/server/index.ts"],
+      "@academorix/backend-kit/*": ["../packages/backend-kit/src/core/*.ts"],
       "@academorix/theming/*": ["../packages/theming/src/*/index.ts"],
       "@academorix/*": ["../packages/*/src/index.ts"]
     }

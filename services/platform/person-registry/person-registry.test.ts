@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { person_registry } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { rlsState } from "../../lib/schema-checks";
+import { rlsState } from "@academorix/backend-kit/schema-checks";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { getOrm } from "./orm";
 import { expireLinks, setRegistryRelationsForTests } from "./registry";

@@ -21,6 +21,7 @@
   "dependencies": {
     "@academorix/api": "workspace:^",
     "@academorix/audit": "workspace:^",
+    "@academorix/backend-kit": "workspace:^",
     "@academorix/brand": "workspace:^",
     "@academorix/collaboration": "workspace:^",
     "@academorix/db": "workspace:^",

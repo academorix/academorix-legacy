@@ -30,7 +30,7 @@ import { applyWearableSession } from "./results";
 import { settleAfterWrite } from "./api-goals";
 import { DevEnrollmentRow } from "./entities";
 import { getOrm } from "./orm";
-import { retryOnConflict } from "../../lib/retry";
+import { retryOnConflict } from "@academorix/backend-kit/retry";
 
 /*
  * development follows its owners' events into its read models. Every handler is an upsert

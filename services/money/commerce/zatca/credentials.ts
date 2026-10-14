@@ -3,7 +3,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
-import { keyringFrom, type Keyring } from "../../../lib/token-crypto";
+import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 import { certFacts, loadKey, type CertFacts } from "./crypto";
 import type { Csid } from "./fatoora";
 

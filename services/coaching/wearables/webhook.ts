@@ -4,7 +4,7 @@ import { api } from "encore.dev/api";
 import { error, warn, info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
-import { safeEqual } from "../../lib/token-crypto";
+import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { recordSystemAudit } from "./audit-publish";
 import { footbarWebhookToken } from "./config";
 import { purgeConnection } from "./connect";

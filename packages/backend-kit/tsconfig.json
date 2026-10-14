@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": {
+      "@academorix/theming/*": ["../theming/src/*/index.ts"],
+      "@academorix/brand/theme-definitions": ["../brand/theme-definitions.ts"],
+      "@academorix/*": ["../*/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

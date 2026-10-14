@@ -7,7 +7,7 @@ import { info } from "encore.dev/log";
 import { getAuth } from "./better-auth";
 import { DEMO_ACCOUNTS } from "../../lib/seed/demo-accounts";
 import { db } from "./db";
-import { localDevOnly } from "../../lib/dev-only";
+import { localDevOnly } from "@academorix/backend-kit/dev-only";
 
 /*
  * `POST /dev/sign-in` — a Better Auth session for a seeded account without its password, for
@@ -23,7 +23,7 @@ import { localDevOnly } from "../../lib/dev-only";
  * authHandler, switch-tenant, grants — runs exactly as after a password sign-in.
  */
 
-export type { EncoreEnvironment } from "../../lib/dev-only";
+export type { EncoreEnvironment } from "@academorix/backend-kit/dev-only";
 
 /** Whether this environment may mint dev sessions: local cloud + development / test only. */
 export const devSignInAllowed = localDevOnly;

@@ -1,0 +1,21 @@
+# @academorix/emails — agent rules
+
+- Every template is a React Email component with English and Arabic copy. Adding a template means
+  adding both languages and a row in `docs/EMAILS.md`.
+- The colours come from `src/tokens.ts`, which is the hex form of the brand tokens. A test fails
+  when they drift; update the tokens, not the test.
+- Notifications carry no child name and no detail for safeguarding (`incident-report`). Keep that
+  rule in any new template that concerns a child.
+- Previews, personalisation and subject lines never carry a child's name or a document name.
+- Templates take data as props and do not fetch. Sending is the notifications service's job.
+- Never import from `services/` or `apps/`.
+
+## PII
+
+| Data | Where | Notes |
+| --- | --- | --- |
+| Recipient first name, academy name | props on every template | Rendered into the message only; the rendered HTML is not stored here |
+| Collector name on a pickup notice | `pickup-notice`, props | Special category (safeguarding); the name is as on the authorised list, never a photo |
+| Staff display name (recorded by) | `pickup-notice`, props | Staff identity on the safeguarding record |
+| Sign-in details (device, location, time) | `new-sign-in`, `session-change` props | Security alert content; no session token |
+| Account email and magic-link or reset URL | `verify-email`, `magic-link`, `reset-password` props | One-time link; never logged or reused |

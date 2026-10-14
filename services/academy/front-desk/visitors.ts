@@ -190,7 +190,7 @@ export const checkInVisitor = api(
           });
           await announce(
             recordChanged.publish(
-              recordChange(a.tenantID, a.grantedPaths[0] ?? "", "visitor", v.id, "create"),
+              recordChange(a.tenantID, TENANT_ROOT(a), "visitor", v.id, "create"),
             ),
           );
           return visitorView(v);
@@ -198,6 +198,9 @@ export const checkInVisitor = api(
       );
     }),
 );
+
+/** Visitors have no scope node: they are tenant-wide, so a notice goes to the tenant root. */
+const TENANT_ROOT = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "";
 
 async function visitorWrite(
   a: AuthData & { tenantID: string },
@@ -243,7 +246,7 @@ export const checkOutVisitor = api(
           });
           await announce(
             recordChanged.publish(
-              recordChange(a.tenantID, a.grantedPaths[0] ?? "", "visitor", v.id, "update"),
+              recordChange(a.tenantID, TENANT_ROOT(a), "visitor", v.id, "update"),
             ),
           );
           return visitorView(v);
@@ -286,7 +289,7 @@ export const assignVisitorEscort = api(
           });
           await announce(
             recordChanged.publish(
-              recordChange(a.tenantID, a.grantedPaths[0] ?? "", "visitor", v.id, "update"),
+              recordChange(a.tenantID, TENANT_ROOT(a), "visitor", v.id, "update"),
             ),
           );
           return visitorView(v);

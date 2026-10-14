@@ -7,6 +7,8 @@
  * stay.
  */
 
+import type { MemberConfig } from "./config";
+
 /** The academy's branding choices (`@academorix/theming` TenantThemeInput, wire-widened). */
 export interface TenantThemeInputWire {
   logo: { light: string | null; dark: string | null };
@@ -59,4 +61,22 @@ export interface ThemingApi {
     preset?: string;
     textSize?: string;
   }): Promise<{ appearance: UserAppearanceWire | null }>;
+}
+
+// ── Member Config selectors (spec 042) ────────────────────────────────────────────────────────
+
+/** Select the academy's theme from a Member Config for painting (spec 042). */
+export function selectAcademyTheme(
+  m: MemberConfig | undefined,
+): { tenantId: string; theme: TenantThemeInputWire | null } | undefined {
+  if (!m || !m.academy) return undefined;
+  return { tenantId: m.academy.id, theme: m.academy.theme };
+}
+
+/** Select the member's appearance from a Member Config for painting (spec 042). */
+export function selectAppearance(
+  m: MemberConfig | undefined,
+): { appearance: UserAppearanceWire | null } | undefined {
+  if (!m) return undefined;
+  return { appearance: m.appearance };
 }

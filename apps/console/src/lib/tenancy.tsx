@@ -1,4 +1,9 @@
-import { useLiveInvalidation, useSwitchTenant, useTenancy } from "@academorix/api/react";
+import {
+  useLiveInvalidation,
+  useMessageStream,
+  useSwitchTenant,
+  useTenancy,
+} from "@academorix/api/react";
 import type { ScopeNode } from "@academorix/domain";
 import { fromDomainRole, tenancyPermissionCheck, type AcademorixGrant } from "@academorix/iam";
 import {
@@ -105,6 +110,7 @@ export function ConsoleTenancy({ children }: { children: ReactNode }) {
  */
 function LiveTables({ tenantId }: { tenantId: string | null }) {
   useLiveInvalidation(tenantId);
+  useMessageStream(tenantId);
   return null;
 }
 

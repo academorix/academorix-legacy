@@ -24,6 +24,7 @@ import { useParams } from "react-router";
 import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
+import { useFieldErrors } from "@/components/platform/use-field-errors";
 
 import { ResourceDrawer, RouteDrawer, RouteOverlayForm, useRouteOverlay } from "../drawer";
 import { useDebounced } from "../filters";
@@ -228,6 +229,7 @@ function AudienceBuilder({ existing }: { existing: AudienceView | null }) {
   const overlay = useRouteOverlay();
   const create = useCreateAudience();
   const update = useUpdateAudience();
+  const fe = useFieldErrors(["name", "filters"]);
   const [initial] = useState(() => ({
     name: existing?.name ?? "",
     filters: existing?.filters ?? emptyAudience(),
@@ -250,7 +252,10 @@ function AudienceBuilder({ existing }: { existing: AudienceView | null }) {
       notify.success(t("marketing.audience.saved"));
       overlay.handleSuccess();
     } catch (e) {
-      notify.danger(t("marketing.audience.saveFailed"), { description: errorText(e) });
+      const rest = fe.capture(e);
+      notify.danger(t("marketing.audience.saveFailed"), {
+        description: rest.length ? rest.join("; ") : errorText(e),
+      });
     }
   };
 
@@ -261,7 +266,10 @@ function AudienceBuilder({ existing }: { existing: AudienceView | null }) {
       notify.success(t("marketing.audience.archived"));
       overlay.handleSuccess();
     } catch (e) {
-      notify.danger(t("marketing.audience.saveFailed"), { description: errorText(e) });
+      const rest = fe.capture(e);
+      notify.danger(t("marketing.audience.saveFailed"), {
+        description: rest.length ? rest.join("; ") : errorText(e),
+      });
     }
   };
 
@@ -297,11 +305,25 @@ function AudienceBuilder({ existing }: { existing: AudienceView | null }) {
           if (!pending) void save();
         }}
       >
-        <TextField isRequired value={name} onChange={setName}>
+        <TextField
+          isRequired
+          isInvalid={!!fe.errorOf("name")}
+          value={name}
+          onChange={(v) => {
+            setName(v);
+            fe.clear("name");
+          }}
+        >
           <Label>{t("marketing.audience.name")}</Label>
           <Input maxLength={80} placeholder={t("marketing.audience.namePlaceholder")} />
         </TextField>
-        <AudienceFilterFields value={filters} onChange={setFilters} />
+        <AudienceFilterFields
+          value={filters}
+          onChange={(f) => {
+            setFilters(f);
+            fe.clear("filters");
+          }}
+        />
         <section
           aria-label={t("marketing.audience.liveCount")}
           className="rounded-md border border-separator p-3"

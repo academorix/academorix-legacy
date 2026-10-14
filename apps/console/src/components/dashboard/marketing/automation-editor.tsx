@@ -22,6 +22,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
+import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { useT } from "@/lib/i18n";
 
 import {
@@ -92,6 +93,15 @@ function AutomationEditor({
   const create = useCreateAutomation();
   const update = useUpdateAutomation();
   const setStatus = useSetAutomationStatus();
+  const fe = useFieldErrors([
+    "name",
+    "audienceId",
+    "delayDays",
+    "channels",
+    "trigger",
+    "subject",
+    "body",
+  ]);
   const [initial] = useState(() => ({
     name: existing?.name ?? "",
     audienceId: (existing?.audienceId ?? null) as string | null,
@@ -147,7 +157,10 @@ function AutomationEditor({
       notify.success(t("marketing.automation.saved"));
       overlay.handleSuccess();
     } catch (e) {
-      notify.danger(t("marketing.automation.saveFailed"), { description: errorText(e) });
+      const rest = fe.capture(e);
+      notify.danger(t("marketing.automation.saveFailed"), {
+        description: rest.length ? rest.join("; ") : errorText(e),
+      });
     }
   };
 
@@ -158,7 +171,10 @@ function AutomationEditor({
       notify.success(t(`marketing.automation.done.${status}`));
       overlay.handleSuccess();
     } catch (e) {
-      notify.danger(t("marketing.automation.statusFailed"), { description: errorText(e) });
+      const rest = fe.capture(e);
+      notify.danger(t("marketing.automation.statusFailed"), {
+        description: rest.length ? rest.join("; ") : errorText(e),
+      });
     }
   };
 
@@ -270,7 +286,16 @@ function AutomationEditor({
           </div>
         ) : null}
 
-        <TextField isDisabled={!editable} isRequired value={name} onChange={setName}>
+        <TextField
+          isDisabled={!editable}
+          isRequired
+          isInvalid={!!fe.errorOf("name")}
+          value={name}
+          onChange={(v) => {
+            setName(v);
+            fe.clear("name");
+          }}
+        >
           <Label>{t("marketing.automation.name")}</Label>
           <Input maxLength={80} />
         </TextField>
@@ -290,10 +315,14 @@ function AutomationEditor({
               description={picked?.description ?? t("marketing.automation.triggerHint")}
               isDisabled={!editable || !audiences.data}
               isRequired
+              errorMessage={fe.errorOf("trigger")}
               label={t("marketing.automation.trigger")}
               options={audienceOptions}
               value={audienceId}
-              onChange={setAudienceId}
+              onChange={(v) => {
+                setAudienceId(v);
+                fe.clear("trigger");
+              }}
             />
           )}
           <p className="type-small text-muted">{t("marketing.automation.existingNote")}</p>
@@ -304,10 +333,14 @@ function AutomationEditor({
             className="max-w-xs"
             isDisabled={!editable}
             isRequired
+            isInvalid={!!fe.errorOf("delayDays")}
             maxValue={AUTOMATION_MAX_DELAY_DAYS}
             minValue={0}
             value={delayDays}
-            onChange={(v) => setDelayDays(Number.isNaN(v) ? 0 : Math.round(v))}
+            onChange={(v) => {
+              setDelayDays(Number.isNaN(v) ? 0 : Math.round(v));
+              fe.clear("delayDays");
+            }}
           >
             <Label>{t("marketing.automation.wait")}</Label>
             <NumberField.Group>
@@ -325,7 +358,10 @@ function AutomationEditor({
             label={t("marketing.automation.channels")}
             options={MARKETING_CHANNELS.map((c) => ({ id: c, label: channel(c) }))}
             value={channels}
-            onChange={setChannels}
+            onChange={(v) => {
+              setChannels(v);
+              fe.clear("channels");
+            }}
           />
           <ContentEditor
             academyName={academy}

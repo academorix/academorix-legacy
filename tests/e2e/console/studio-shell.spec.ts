@@ -98,8 +98,8 @@ test.describe("studio shell modes", () => {
     // Assert Normal mode
     await expect(page.locator("[data-studio-mode='normal']")).toBeVisible();
 
-    // Press 'p' to enter Presentation mode
-    await page.keyboard.press("p");
+    // Shift+P enters Presentation mode (plain P is the player tool)
+    await page.keyboard.press("Shift+P");
 
     // Assert Presentation mode (data attribute, since Fullscreen API may be refused in headless)
     await expect(page.locator("[data-studio-mode='presentation']")).toBeVisible();
@@ -154,6 +154,7 @@ test.describe("studio shell modes", () => {
     // For now, we add a player by pressing 'p' and clicking the canvas
     await page.getByTestId("studio-board-canvas").focus();
     await page.keyboard.press("p");
+    await expect(page.locator("[data-studio-mode='normal']")).toBeVisible();
 
     // Click on the canvas to add a player
     const canvas = page.getByTestId("studio-board-canvas");

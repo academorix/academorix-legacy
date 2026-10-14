@@ -196,6 +196,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
     // Report zoom percentage back to parent (for the status bar)
     useEffect(() => {
       if (!props.onZoom) return;
+      if (!size.w || !size.h) return;
       const fitScale = fitViewport(vb, size.w, size.h).scale;
       const percent = Math.round((view.scale / fitScale) * 100);
       props.onZoom(percent);

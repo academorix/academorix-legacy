@@ -807,6 +807,7 @@ function BoardEditor({
   // --- keyboard ----------------------------------------------------------------------------
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (isTyping(e.target)) return;
       const mod = e.metaKey || e.ctrlKey;
       const k = e.key.toLowerCase();

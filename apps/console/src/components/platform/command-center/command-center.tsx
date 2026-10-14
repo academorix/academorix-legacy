@@ -50,6 +50,7 @@ function Shortcut({ shortcut }: { shortcut: CommandShortcut }) {
   return (
     <Kbd className="ms-auto">
       {shortcut.mod ? <Kbd.Abbr keyValue="command" /> : null}
+      {shortcut.shift ? <Kbd.Abbr keyValue="shift" /> : null}
       <Kbd.Content>{shortcut.key}</Kbd.Content>
     </Kbd>
   );

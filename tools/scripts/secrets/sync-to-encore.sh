@@ -5,13 +5,20 @@
 # printed, written to a file, or put on a command line. Names come from the secret("…")
 # declarations in services/, so a new secret is picked up without editing this script.
 #
-#   bash tools/scripts/secrets/sync-to-encore.sh <infisical-env> <encore-types>
+#   bash tools/scripts/secrets/sync-to-encore.sh <infisical-env> <encore-types | env=<name>> [NAME…]
 #   bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr
 #   bash tools/scripts/secrets/sync-to-encore.sh prod prod
+#   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging TwilioAccountSid TwilioAuthToken
+# env=<name> targets one Encore environment (staging's values are pinned per environment, and a
+# per-environment value outranks a per-type one). Trailing NAMEs limit the sync to those secrets.
 set -euo pipefail
 
 infisical_env="${1:?infisical env (dev|staging|prod)}"
-encore_types="${2:?encore types, e.g. local,dev,pr or prod}"
+encore_types="${2:?encore types (e.g. local,dev,pr or prod) or env=<name>}"
+shift 2
+only=" $* "
+target=(--type "$encore_types")
+[[ "$encore_types" == env=* ]] && target=(--env "${encore_types#env=}")
 vault_path="/services/backend"
 
 root="$(git rev-parse --show-toplevel)"
@@ -36,12 +43,13 @@ set_count=0
 empty_count=0
 missing=()
 for name in $names; do
+  [[ "$only" != "  " && "$only" != *" $name "* ]] && continue
   if [[ "$present" != *" $name "* ]]; then
     missing+=("$name")
     continue
   fi
   value="$(infisical secrets get "$name" --env="$infisical_env" --path="$vault_path" --plain --silent 2>/dev/null)"
-  printf '%s' "$value" | encore secret set --type "$encore_types" "$name" >/dev/null
+  printf '%s' "$value" | encore secret set "${target[@]}" "$name" >/dev/null
   if [[ -z "$value" ]]; then
     echo "set  $name  ->  encore [$encore_types]  (empty: provider off)"
     empty_count=$((empty_count + 1))

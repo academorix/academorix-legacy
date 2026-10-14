@@ -1,0 +1,21 @@
+# @academorix/api — agent rules
+
+- Screens use the hooks in `./react` and never call `fetch` or import the fixture adapter.
+  Tenant and scope are never request parameters; they come from the session.
+- Writes go through the `use*` mutation hooks, which add the idempotency key and invalidate the
+  affected queries.
+- Import the Encore binding only through `./http`. Root code stays platform-neutral.
+- Do not hand-edit `src/generated/`.
+- Recorded responses in `src/http/__recorded__/` are fake data. Never replace them with real ones.
+- The package holds no product literal beyond the Academorix operation contract. Shared
+  behaviour takes a factory, not a constant.
+- Never import from `services/` or `apps/`.
+
+## PII
+
+| Data | Where | Notes |
+| --- | --- | --- |
+| Athlete, guardian and staff records (names, dates of birth, contact details) | in transit only: client types and responses; fake data in fixtures and recordings | The server decides who may read; the client never recomputes permissions |
+| Special-category data: medical card, clinical notes, safeguarding cases | in transit only; fixtures (fake) | Medical reads are not cached (`gcTime: 0`); safeguarding is never shown to the family |
+| Finance and bank details | in transit only; fixtures (fake) | Bank details arrive masked (last 4 only) |
+| Idempotency keys (`newIdempotencyKey`) | request headers | Random, not personal |

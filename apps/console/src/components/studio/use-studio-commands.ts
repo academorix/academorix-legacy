@@ -135,7 +135,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
       id: "studio.mode.presentation",
       title: tr("console.studio.cmd.modePresentation"),
       group: "page",
-      shortcut: { key: "P" },
+      shortcut: { shift: true, key: "P" },
       run: () => o.onModeChange("presentation"),
     });
 

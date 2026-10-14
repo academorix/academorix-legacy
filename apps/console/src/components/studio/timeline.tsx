@@ -88,7 +88,7 @@ export function Timeline({
           <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
         </Button>
         <Button
-          isDisabled={!content.frames.length || playing}
+          isDisabled={!content.frames.length}
           isIconOnly
           aria-label={
             playing ? t("console.studio.timeline.pause") : t("console.studio.timeline.play")

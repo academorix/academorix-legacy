@@ -165,12 +165,13 @@ export function CoachStudioShell({
       }
 
       // Ignore when a modifier key is held
-      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-      if (e.key === "f" || e.key === "F") {
+      // Shift+P, because plain P is the board editor's player tool.
+      if (!e.shiftKey && (e.key === "f" || e.key === "F")) {
         e.preventDefault();
         onModeChange(mode === "focus" ? "normal" : "focus");
-      } else if (e.key === "p" || e.key === "P") {
+      } else if (e.shiftKey && (e.key === "p" || e.key === "P")) {
         e.preventDefault();
         onModeChange("presentation");
       }
@@ -241,7 +242,7 @@ export function CoachStudioShell({
             <Tooltip delay={400}>
               <Button
                 aria-label={t("console.studio.shell.mode.presentation")}
-                aria-keyshortcuts="p"
+                aria-keyshortcuts="Shift+P"
                 aria-pressed={mode === "presentation"}
                 size="sm"
                 variant={mode === "presentation" ? "secondary" : "ghost"}
@@ -251,7 +252,10 @@ export function CoachStudioShell({
               </Button>
               <Tooltip.Content>
                 <span className="flex items-center gap-1">
-                  {t("console.studio.shell.mode.presentation")} <Kbd>P</Kbd>
+                  {t("console.studio.shell.mode.presentation")}{" "}
+                  <Kbd>
+                    <Kbd.Abbr keyValue="shift" />P
+                  </Kbd>
                 </span>
               </Tooltip.Content>
             </Tooltip>
@@ -386,7 +390,7 @@ export function CoachStudioShell({
             {t("console.studio.shell.exitPresentation")}
           </Button>
           {presentationBar ? (
-            <div className="fixed bottom-8 start-1/2 z-50 -translate-x-1/2">{presentationBar}</div>
+            <div className="fixed bottom-8 inset-x-0 z-50 mx-auto w-fit">{presentationBar}</div>
           ) : null}
         </>
       ) : null}

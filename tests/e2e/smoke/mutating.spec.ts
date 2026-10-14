@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-import { fillDate, openConsole, pick, toastWith } from "../support/live/ui";
+import { declineConsent, fillDate, openConsole, pick, toastWith } from "../support/live/ui";
 import { smokeEnv, statePath, writesAllowed } from "./support/env";
 
 /*
@@ -15,7 +15,12 @@ test.describe("@mutating", () => {
 
   test("sign-up reaches the verification step", async ({ browser }) => {
     const env = smokeEnv();
-    const context = await browser.newContext({ baseURL: env.SMOKE_CONSOLE_URL });
+    // Signed out: the file's storageState would hand it the smoke user's session, and sign-up
+    // signs out any session it finds — which kills that session for the tests running beside it.
+    const context = await browser.newContext({
+      baseURL: env.SMOKE_CONSOLE_URL,
+      storageState: { cookies: [], origins: [] },
+    });
     const page = await context.newPage();
     const run = Date.now().toString(36);
     await page.goto("/sign-up");
@@ -23,6 +28,8 @@ test.describe("@mutating", () => {
     await page.getByLabel("Last name").fill("Run");
     await page.getByLabel("Work email").fill(`smoke+${run}@${new URL(env.SMOKE_WEB_URL).hostname}`);
     await page.getByLabel("Password", { exact: true }).fill(`pw-${randomUUID()}`);
+    // A fresh browser gets the privacy banner over the button; by now it has rendered.
+    await declineConsent(page);
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
     await context.close();
@@ -33,7 +40,11 @@ test.describe("@mutating", () => {
     await openConsole(page, "/finance/invoices");
     await page.getByRole("button", { name: "New invoice" }).click();
     const flow = page.getByRole("dialog", { name: "New invoice" });
-    await pick(page, flow.getByRole("button", { name: /Athlete\*/ }).first(), /./);
+    // An Autocomplete: its inner button is zero-width, the field group is what opens the list.
+    const athlete = flow
+      .getByRole("group")
+      .filter({ has: page.getByRole("button", { name: /Athlete\*/ }) });
+    await pick(page, athlete.first(), /./);
     await flow.getByRole("textbox", { name: /Line description/ }).fill(description);
     await flow.getByRole("textbox", { name: /Amount/ }).fill("1");
     await fillDate(

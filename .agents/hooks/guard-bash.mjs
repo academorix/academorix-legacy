@@ -32,7 +32,7 @@ const rules = [
   },
   {
     rx: /(?:^|[|;&\s])(cat|less|more|head|tail|bat|sed|awk|grep)\b[^|;&\n]*\s(?:\.\/)?\.env(?:\s|$)/m,
-    why: "Secrets guard: .env holds live tokens and is never read into the transcript. To learn which keys exist, run `node tooling/scripts/secrets/doctor.mjs` (names only) or read .env.example.",
+    why: "Secrets guard: .env holds live tokens and is never read into the transcript. To learn which keys exist, run `node tools/scripts/secrets/doctor.mjs` (names only) or read .env.example.",
   },
   {
     rx: /(?:^|[|;&\s])(cat|less|more|head|tail|bat|sed|awk|grep)\b[^|;&\n]*\s(?:\.\/)?\.dev\.vars(?:\s|$)/m,
@@ -65,7 +65,7 @@ const rules = [
   },
   {
     rx: new RegExp(GIT + String.raw`tag\s+(-a\s+)?\S+@\d`),
-    why: "Release tags (`<package>@x.y.z`) are created by CI from a merged version MR (tooling/scripts/tag-released-packages.mjs), never by hand.",
+    why: "Release tags (`<package>@x.y.z`) are created by CI from a merged version MR (tools/scripts/tag-released-packages.mjs), never by hand.",
   },
   {
     rx: /\bDROP\s+(DATABASE|SCHEMA)\b/i,

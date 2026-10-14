@@ -17,7 +17,7 @@ import {
   type MarketingPersona,
 } from "@academorix/domain";
 import { TriangleExclamation } from "@gravity-ui/icons";
-import { Input, Label, Spinner, TextField } from "@heroui/react";
+import { FieldError, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useParams } from "react-router";
 
@@ -316,6 +316,7 @@ function AudienceBuilder({ existing }: { existing: AudienceView | null }) {
         >
           <Label>{t("marketing.audience.name")}</Label>
           <Input maxLength={80} placeholder={t("marketing.audience.namePlaceholder")} />
+          <FieldError>{fe.errorOf("name")}</FieldError>
         </TextField>
         <AudienceFilterFields
           value={filters}

@@ -12,7 +12,7 @@ import {
   type MarketingContent,
 } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
-import { Input, Label, TextField } from "@heroui/react";
+import { FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 import { useParams } from "react-router";
 
@@ -170,6 +170,7 @@ function TemplateEditor({
           >
             <Label>{t("marketing.template.name")}</Label>
             <Input maxLength={80} />
+            <FieldError>{fe.errorOf("name")}</FieldError>
           </TextField>
           <CheckList<MarketingChannel>
             description={t("marketing.template.channelsHint")}

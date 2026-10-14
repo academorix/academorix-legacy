@@ -409,11 +409,11 @@ export function ResourceTable<T extends object>({
     });
   }, []);
 
-  const clearAll = () => {
+  const clearAll = useCallback(() => {
     setText("");
     setLocal({});
     for (const f of filters) if (f.onChange) f.onChange(ALL);
-  };
+  }, [filters]);
 
   // --- command center filter commands --------------------------------------------
   const filterCommands = useMemo(() => {
@@ -424,7 +424,7 @@ export function ResourceTable<T extends object>({
     const specs = filterCommandSpecs(filters, activeFilterValues, ALL);
 
     const commands: Command[] = specs.map((spec) => ({
-      id: spec.id,
+      id: `${tableId}:${spec.id}`,
       title: t("console.palette.filterBy", { filter: spec.filterLabel, value: spec.optionLabel }),
       group: "page",
       icon: <Funnel aria-hidden className="size-4 shrink-0 text-muted" />,
@@ -440,7 +440,7 @@ export function ResourceTable<T extends object>({
     // Add "Clear all filters" command when filters are active
     if (activeFilters.length > 0) {
       commands.push({
-        id: "filter.clear",
+        id: `${tableId}:filter.clear`,
         title: t("console.palette.filterClear"),
         group: "page",
         icon: <Funnel aria-hidden className="size-4 shrink-0 text-muted" />,
@@ -449,7 +449,7 @@ export function ResourceTable<T extends object>({
     }
 
     return commands;
-  }, [filters, activeFilters.length, local, clearAll, t]);
+  }, [filters, activeFilters.length, local, clearAll, t, tableId]);
 
   usePageCommands(t("console.palette.filterThisPage"), filterCommands);
 

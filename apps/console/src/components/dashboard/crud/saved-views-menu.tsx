@@ -2,7 +2,6 @@ import { Bookmark, TrashBin } from "@gravity-ui/icons";
 import { Button, Input, Label, Popover, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { EnumCombobox } from "../pickers";
@@ -88,7 +87,6 @@ export function SavedViewsMenu({
                 e.preventDefault();
                 if (!viewName.trim()) return;
                 onSave(viewName.trim());
-                notify.success(t("console.table.viewSaved", { name: viewName.trim() }));
                 setViewName("");
                 setDialogOpen(false);
               }}
@@ -101,10 +99,7 @@ export function SavedViewsMenu({
                 onChange={setViewName}
               >
                 <Label>{t("console.table.viewName")}</Label>
-                <Input
-                  className="w-full"
-                  placeholder={t("console.table.viewsAll", { plural: "" })}
-                />
+                <Input className="w-full" maxLength={60} />
               </TextField>
               <div className="flex justify-end">
                 <Button isDisabled={!viewName.trim()} size="sm" type="submit" variant="secondary">

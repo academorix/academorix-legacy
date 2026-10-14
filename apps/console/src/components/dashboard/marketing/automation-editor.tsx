@@ -17,7 +17,15 @@ import {
   type MarketingContent,
 } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
-import { Button, Description, Input, Label, NumberField, TextField } from "@heroui/react";
+import {
+  Button,
+  Description,
+  FieldError,
+  Input,
+  Label,
+  NumberField,
+  TextField,
+} from "@heroui/react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -298,6 +306,7 @@ function AutomationEditor({
         >
           <Label>{t("marketing.automation.name")}</Label>
           <Input maxLength={80} />
+          <FieldError>{fe.errorOf("name")}</FieldError>
         </TextField>
 
         <DrawerSection title={t("marketing.automation.step.trigger")}>
@@ -349,6 +358,7 @@ function AutomationEditor({
               <NumberField.IncrementButton />
             </NumberField.Group>
             <Description>{t("marketing.automation.waitHint")}</Description>
+            <FieldError>{fe.errorOf("delayDays")}</FieldError>
           </NumberField>
         </DrawerSection>
 

@@ -67,7 +67,7 @@ const ENTITY_ICON: Partial<Record<string, ReactNode>> = {
 
 const DEFAULT_ENTITY_ICON = <Hashtag aria-hidden className="size-4 shrink-0 text-muted" />;
 
-function hitHref(h: SearchHit): string {
+function hitHref(h: SearchHit): string | null {
   switch (h.kind) {
     case "athlete":
       return `/people/athletes/${h.id}`;
@@ -78,7 +78,7 @@ function hitHref(h: SearchHit): string {
     case "team":
       return `/teams/rosters?team=${h.id}`;
     default:
-      return "/";
+      return null;
   }
 }
 
@@ -170,7 +170,10 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
           ? t.dynamic(`console.athletes.status.${h.subtitle}`, h.subtitle)
           : (h.subtitle ?? undefined),
       icon: ENTITY_ICON[h.kind] ?? DEFAULT_ENTITY_ICON,
-      run: () => void navigate(hitHref(h)),
+      run: () => {
+        const href = hitHref(h);
+        if (href) void navigate(href);
+      },
     }));
     return [...server, ...branches];
   }, [searching, parsed.term, term, entities.data, scopeOptions, setScope, navigate, t]);
@@ -180,8 +183,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
     ["guardian", t("console.palette.entity.guardian")],
     ["team", t("console.palette.entity.team")],
     ["document", t("console.palette.entity.document")],
-    ["staff", t("console.palette.entity.staff")],
-    ["invoice", t("console.palette.entity.invoice")],
+    // Staff and invoice chips return when those result kinds exist.
     ["branch", scopeLabel("branch", { plural: true })],
   ];
 

@@ -14,8 +14,9 @@ Updated 2026-10-14.
 | B4 | Mobile stores: Play service account + `ANDROID_CERT_SHA256`, FCM V1 key, EAS credits, App Store Connect key rotation (`docs/runbooks/mobile-release.md`). | runbook checklist | store builds |
 | B5 | Prod secrets: Microsoft (calendar/sign-in), `ZatcaCredentialKey`, `CloudflareCustomHostnameToken`; delete unused `IntercomToken`; verify values (`docs/runbooks/integrations-and-secrets.md`). | `node tools/scripts/secrets-doctor.mjs` (names only) | prod deploy |
 
-Deploy path without Actions (after B1): Encore Cloud dashboard → staging → Deploy → pick the main commit that
-passed `pnpm ci:gate` locally. Record the commit and rollout id here.
+Deploy path without Actions: `docs/staging.md` → "Manual deploy (Actions down)" (backend by commit hash in the
+Encore dashboard; console with Wrangler). 2026-10-14 18:11 UTC: staging backend + console on `1166b6a`
+(rollout `roll_2234n3cb0mg25t32qlv0`, Worker version `55435604…`); landing still on its previous build.
 
 ## Day by day
 
@@ -65,6 +66,19 @@ passed `pnpm ci:gate` locally. Record the commit and rollout id here.
 - Messaging: test SMS (Twilio, after B3) and email (Resend) from the console; delivery log shows both.
 - Mobile (staging build): sign-in, coach today, guardian child view, push received.
 - Realtime: two consoles, one change → the other refreshes.
+
+### Running the smoke suite
+
+`tests/e2e/smoke` runs against deployed environments (no servers started). Set these in your shell
+or CI secrets (names only, never commit values): `SMOKE_WEB_URL`, `SMOKE_CONSOLE_URL`,
+`SMOKE_API_URL`, `SMOKE_USER_EMAIL`, `SMOKE_USER_PASSWORD`, `SMOKE_COACH_EMAIL`,
+`SMOKE_COACH_PASSWORD`. A missing one fails the run at once and names it. Optional: `SMOKE_ACADEMY`
+(academy picker name, default "Smoke").
+
+- Staging, read-only: `pnpm --filter @academorix/e2e smoke:staging`
+- Staging with writes (dedicated smoke tenant only): `SMOKE_ALLOW_WRITES=1 pnpm --filter @academorix/e2e smoke:staging`
+  also runs the `@mutating` spec (sign-up, invoice; Stripe test payment and SMS/email sends are `fixme`).
+- Prod: `pnpm --filter @academorix/e2e smoke:prod` (never runs `@mutating`).
 
 ## Go / no-go (Sun 18)
 

@@ -264,3 +264,35 @@ every email is machine-readable.
 | 11.18 | **Consent mode v2** for GA4 / PostHog on the landing (default denied until consent) | P1 | Claude |
 | 11.19 | **Assets**: AVIF/WebP images, Arabic font subsetting, preload of hero fonts, image CDN sizes per breakpoint | P2 | GLM |
 | 11.20 | **`security.txt`, `humans.txt`, status page link** in footer + `/.well-known` | P3 | GLM |
+
+## 12. Console canonical UX plan — gaps (review 2026-10-14)
+
+Full analysis: `docs/plans/console-ux-gap-analysis.md`. GLM work is briefed in lane `console-kit-adoption`
+(01–17), coach-studio 24 and the Dashboard Studio briefs (console-kit 21–26, 38, 40); the items below need backend
+work or a decision.
+
+| # | Task | P | Owner |
+|---|---|---|---|
+| 12.1 | **Global entity search**: search endpoint across athletes, guardians, staff, teams, invoices, orders (scoped, permission-filtered, no special-category data) + ⌘K results (spec 051 2.4) | P1 | Claude |
+| 12.2 | **Invoice PDF in English and Arabic** (RTL, invoice entity from Settings, VAT/ZATCA fields, brand), download + email attachment | P1 | Claude |
+| 12.3 | Merchant wallet view: Stripe Connect balance, settlements, payouts (read model) beside the payer wallets | P2 | Claude |
+| 12.4 | Development skills taxonomy (technical / tactical / physical / mental: current, previous, target, trend, history) + Development overview data | P2 | Claude |
+| 12.5 | Injury lifecycle: merge or link `medical.injuries` and `safety.incidents`; diagnosis, treatment, media, restrictions, recovery timeline | P2 | You (decision) + Claude |
+| 12.6 | Business entity: IBAN/bank, legal document upload, verification status | P2 | Claude |
+| 12.7 | Branding: favicon, PDF and portal branding; remove hex from the branding preview | P2 | GLM (after 12.6) |
+| 12.8 | Integrations app directory (cards, install, configure, permissions) and capability unlock in the domain (e.g. Unifonic → SMS provider) | P2 | Claude |
+| 12.9 | Settings groups missing: Wallets, Referrals (Developer Tools is settings-lane brief 20) | P2 | Claude |
+| 12.10 | Security: login history, security events, trusted devices | P2 | Claude |
+| 12.11 | Coach Studio: wire the operation layer (`commitBatch`, batch audit), formation as a first-class object (X.79), board comments slot (X.76) | P2 | Claude |
+| 12.12 | Studio AI: tool definitions on `platform/ai` + proposal → preview → apply/reject UI (X.82) | P3 | Claude |
+| 12.13 | OCR / document processing service (passport, ID, visa, certificates, invoices, receipts) with confidence + user review | P3 | Claude |
+| 12.14 | Journey engine (definitions, conditions, step types, progress, analytics) on top of onboarding runs | P3 | Claude |
+| 12.15 | Shared/default saved views with permissions (spec 051 6.3) | P2 | Claude |
+| 12.16 | Front Desk QR scanning (check-in and pickup codes) | P2 | Claude |
+| 12.17 | Discounts applicable to registrations and payment plans, not only order kinds | P3 | Claude |
+| 12.18 | Reports overview page + exports history | P2 | GLM |
+| 12.19 | Campaign workflow: explicit validation and analytics stages | P2 | GLM (comms lane) |
+| 12.20 | Status semantics: eligibility and attention as separate dimensions | P3 | Claude |
+| 12.21 | Forms: schema → renderer pipeline; ComboBox for searchable selectors | P3 | Claude |
+| 12.22 | Remaining kit cleanup: hex colours (~10 files), dark-mode surface hierarchy, shared skeleton/optimistic primitive, table → card fallback, bundle budget | P3 | GLM |
+| 12.23 | Package structure for domains/UI primitives (`packages/domains/*`, tables/drawers/dashboards) — with ADR 0010 Wave C | P3 | Claude |

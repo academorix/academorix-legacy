@@ -14,8 +14,9 @@ Updated 2026-10-14.
 | B4 | Mobile stores: Play service account + `ANDROID_CERT_SHA256`, FCM V1 key, EAS credits, App Store Connect key rotation (`docs/runbooks/mobile-release.md`). | runbook checklist | store builds |
 | B5 | Prod secrets: Microsoft (calendar/sign-in), `ZatcaCredentialKey`, `CloudflareCustomHostnameToken`; delete unused `IntercomToken`; verify values (`docs/runbooks/integrations-and-secrets.md`). | `node tools/scripts/secrets-doctor.mjs` (names only) | prod deploy |
 
-Deploy path without Actions (after B1): Encore Cloud dashboard → staging → Deploy → pick the main commit that
-passed `pnpm ci:gate` locally. Record the commit and rollout id here.
+Deploy path without Actions: `docs/staging.md` → "Manual deploy (Actions down)" (backend by commit hash in the
+Encore dashboard; console with Wrangler). 2026-10-14 18:11 UTC: staging backend + console on `1166b6a`
+(rollout `roll_2234n3cb0mg25t32qlv0`, Worker version `55435604…`); landing still on its previous build.
 
 ## Day by day
 

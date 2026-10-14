@@ -20,7 +20,7 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
-import { files, people, tenancy } from "~encore/clients";
+import { files, iam, people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -1006,7 +1006,7 @@ async function writeNodeProfile(
   await em.execute(
     `INSERT INTO structure_nodes (tenant_id, scope_id, kind, profile, updated_at)
      VALUES (${TENANT}, ?, ?, ?::jsonb, now())
-     ON CONFLICT (tenant_id, scope_id) DO UPDATE SET profile = EXCLUDED.profile, updated_at = now()`,
+     ON CONFLICT (tenant_id, scope_id) DO UPDATE SET profile = structure_nodes.profile || EXCLUDED.profile, updated_at = now()`,
     [fromPublicId("scope", scopeId), kind, JSON.stringify(profile)],
   );
 }
@@ -1703,6 +1703,121 @@ export const adminStaff = api(
               }),
           })),
       };
+    }),
+);
+
+// --- a branch's staff and notes (X.35) -----------------------------------------------------------
+
+export interface BranchNotesWire {
+  notes: string;
+  notesEditedBy: string | null;
+  notesEditedAt: string | null;
+}
+export interface BranchStaffWire extends BranchNotesWire {
+  staff: {
+    staffId: string;
+    name: string;
+    /** The console role granted at the branch (`branch_manager`, `coach` …). */
+    role: string;
+    email: string;
+    teams: { id: string; name: string; sportKey: string; ageGroup: string; level: string }[];
+  }[];
+}
+
+async function branchNotes(em: EntityManager, tenantId: string, branchId: string) {
+  const rows = await em.execute<{ profile: Partial<BranchNotesWire> }[]>(
+    `SELECT profile FROM structure_nodes WHERE tenant_id = ?::uuid AND scope_id = ?::uuid AND kind = 'branch'`,
+    [fromPublicId("tenant", tenantId), fromPublicId("scope", branchId)],
+  );
+  const p = rows[0]?.profile ?? {};
+  return {
+    notes: p.notes ?? "",
+    notesEditedBy: p.notesEditedBy ?? null,
+    notesEditedAt: p.notesEditedAt ?? null,
+  };
+}
+
+/**
+ * `GET /tenancy/branches/:branchId/staff` — the people granted a role at or under the branch
+ * (iam), with their directory entry and the branch teams they coach, plus the branch notes
+ * (`structure.view`). A granted user with no staff profile is not listed (no name to show).
+ */
+export const branchStaff = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/branches/:branchId/staff" },
+  async (req: { branchId: string }): Promise<BranchStaffWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      needView(a);
+      fromPublicId("scope", req.branchId);
+      const { x, notes } = await read(a, async (em, x) => ({
+        x,
+        notes: await branchNotes(em, a.tenantID, req.branchId),
+      }));
+      const branch = x.branches.find((b) => b.scopeId === req.branchId);
+      if (!branch) throw APIError.notFound("branch not found");
+      const { holders } = await iam.pathHolders({ scopePath: branch.path });
+      const teams = x.teams.filter(
+        (t) => t.branchScopeId === branch.scopeId && t.status === "active",
+      );
+      return {
+        ...notes,
+        staff: holders
+          .flatMap((h) => {
+            const s = x.staff.find((z) => z.userId === h.userId && z.status === "active");
+            return s ? [{ s, role: h.role }] : [];
+          })
+          .sort((p, q) => p.s.name.localeCompare(q.s.name))
+          .map(({ s, role }) => ({
+            staffId: s.staffId,
+            name: s.name,
+            role,
+            email: s.email ?? "",
+            teams: teams.filter((t) => t.coaches.some((c) => c.staffId === s.staffId)).map(teamRef),
+          })),
+      };
+    }),
+);
+
+/**
+ * `PUT /tenancy/branches/:branchId/notes` — replace the branch's internal notes (owners /
+ * admins, `structure.edit`). The audit records that the notes changed, never their text.
+ */
+export const saveBranchNotes = api(
+  { expose: true, auth: true, method: "PUT", path: "/tenancy/branches/:branchId/notes" },
+  async (req: Idem & { branchId: string; notes: string }): Promise<BranchNotesWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", null);
+      fromPublicId("scope", req.branchId);
+      const notes = req.notes.trim();
+      if (notes.length > 4000) throw APIError.invalidArgument("Notes are 4000 characters at most");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveBranchNotes", key: req.idempotencyKey },
+        async () => {
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const x = await loadAcademy(em, a.tenantID);
+            const branch = x.branches.find((b) => b.scopeId === req.branchId);
+            if (!branch) throw APIError.notFound("branch not found");
+            const had = (await branchNotes(em, a.tenantID, req.branchId)).notes !== "";
+            const saved: BranchNotesWire = {
+              notes,
+              notesEditedBy: a.displayName,
+              notesEditedAt: new Date().toISOString(),
+            };
+            await writeNodeProfile(em, req.branchId, "branch", { ...saved });
+            return { saved, had, branch };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "branch.notes_saved",
+            scopePath: out.branch.path,
+            target: { type: "branch", id: out.branch.scopeId, label: out.branch.name },
+            changes: [{ field: "notes", before: out.had, after: notes !== "", class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out.saved;
+        },
+      );
     }),
 );
 

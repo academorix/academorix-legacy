@@ -23410,6 +23410,35 @@ export namespace tenancy {
         pdfUrl: string | null
     }
 
+    export interface BranchNotesWire {
+        notes: string
+        notesEditedBy: string | null
+        notesEditedAt: string | null
+    }
+
+    export interface BranchStaffWire {
+        staff: {
+            staffId: string
+            name: string
+            /**
+             * The console role granted at the branch (`branch_manager`, `coach` …).
+             */
+            role: string
+
+            email: string
+            teams: {
+                id: string
+                name: string
+                sportKey: string
+                ageGroup: string
+                level: string
+            }[]
+        }[]
+        notes: string
+        notesEditedBy: string | null
+        notesEditedAt: string | null
+    }
+
     export interface BranchWire {
         scopeId: string
         organizationScopeId: string
@@ -23995,6 +24024,7 @@ export namespace tenancy {
             this.archiveRegion = this.archiveRegion.bind(this)
             this.archiveStructure = this.archiveStructure.bind(this)
             this.billingPortal = this.billingPortal.bind(this)
+            this.branchStaff = this.branchStaff.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
             this.context = this.context.bind(this)
@@ -24009,6 +24039,7 @@ export namespace tenancy {
             this.renameAccount = this.renameAccount.bind(this)
             this.resetDemo = this.resetDemo.bind(this)
             this.rolloverSeason = this.rolloverSeason.bind(this)
+            this.saveBranchNotes = this.saveBranchNotes.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
             this.saveScopeSettings = this.saveScopeSettings.bind(this)
             this.saveTenantTheme = this.saveTenantTheme.bind(this)
@@ -24486,6 +24517,17 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/branches/:branchId/staff` — the people granted a role at or under the branch
+         * (iam), with their directory entry and the branch teams they coach, plus the branch notes
+         * (`structure.view`). A granted user with no staff profile is not listed (no name to show).
+         */
+        public async branchStaff(branchId: string): Promise<BranchStaffWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/branches/${encodeURIComponent(branchId)}/staff`)
+            return await resp.json() as BranchStaffWire
+        }
+
+        /**
          * `GET /account/entities` — every business entity of the account, archived included.
          */
         public async businessEntities(): Promise<{
@@ -24761,6 +24803,29 @@ export namespace tenancy {
     created: TeamWire[]
     skipped: RolloverItemWire[]
 }
+        }
+
+        /**
+         * `PUT /tenancy/branches/:branchId/notes` — replace the branch's internal notes (owners /
+         * admins, `structure.edit`). The audit records that the notes changed, never their text.
+         */
+        public async saveBranchNotes(branchId: string, params: {
+    idempotencyKey: string
+    notes: string
+}): Promise<BranchNotesWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                notes: params.notes,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/branches/${encodeURIComponent(branchId)}/notes`, JSON.stringify(body), {headers})
+            return await resp.json() as BranchNotesWire
         }
 
         /**

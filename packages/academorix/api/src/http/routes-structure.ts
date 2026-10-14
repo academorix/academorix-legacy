@@ -260,6 +260,22 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  branchStaff: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/branches/:branchId/staff",
+    impl: (c) => (i) => wire(c.enc.tenancy.branchStaff(i.branchScopeId)),
+  },
+  saveBranchNotes: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/branches/:branchId/notes",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.saveBranchNotes(i.branchScopeId, {
+          idempotencyKey: i.idempotencyKey,
+          notes: i.notes,
+        }),
+      ),
+  },
   setStaffPhoto: {
     service: "tenancy",
     endpoint: "PUT /tenancy/staff/:staffId/photo",

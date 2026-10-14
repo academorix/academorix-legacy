@@ -100,8 +100,45 @@ export const AnnouncementRow = defineEntity({
   },
 });
 
-export const ENTITIES = [NotificationRow, DeliveryRow, PushDeviceRow, AnnouncementRow];
-
 export type NotificationE = InferEntity<typeof NotificationRow>;
 export type DeliveryE = InferEntity<typeof DeliveryRow>;
 export type AnnouncementE = InferEntity<typeof AnnouncementRow>;
+
+export const TemplateOverrideRow = defineEntity({
+  name: "TemplateOverrideRow",
+  tableName: "template_overrides",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("notificationOverride"),
+    ...tenantColumns(),
+    templateKey: p.text(),
+    locale: p.text(),
+    publishedVersion: p.integer().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+export const TemplateOverrideVersionRow = defineEntity({
+  name: "TemplateOverrideVersionRow",
+  tableName: "template_override_versions",
+  filters: tenantFilters(),
+  properties: {
+    overrideId: publicIdRef("notificationOverride").primary(),
+    version: p.integer().primary(),
+    ...tenantColumns(),
+    title: p.text().nullable(),
+    body: p.text(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+  },
+});
+
+export const ENTITIES = [
+  NotificationRow,
+  DeliveryRow,
+  PushDeviceRow,
+  AnnouncementRow,
+  TemplateOverrideRow,
+  TemplateOverrideVersionRow,
+];

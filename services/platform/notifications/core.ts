@@ -163,6 +163,19 @@ export async function deliverIntent(
     });
     const inApp = plan.decisions.find((d) => d.channel === "in_app");
     const n = toNotification(intent, newPublicId("notification"));
+
+    // Apply published override for the recipient's locale
+    const academy = await academyOf(tenantId);
+    const locale = await recipientLocale(tenantId, intent.recipientUserId, academy);
+    const kindKey = `${intent.category}.${intent.kind}`;
+    const overridden = await applyOverride(em, kindKey, locale, {
+      title: n.title,
+      body: n.body,
+      data: n.data as Record<string, unknown>,
+    });
+    n.title = overridden.title;
+    n.body = overridden.body;
+
     const inserted = await em.execute<{ id: string }[]>(
       `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, athlete_id, data, deep_link,
                                   actions, mandatory, in_inbox, dedupe_key, created_at)
@@ -255,6 +268,73 @@ export async function academyOf(tenantId: string): Promise<AcademyInfo> {
   } catch {
     return { name: "Your academy", logoUrl: null, defaultLocale: null };
   }
+}
+
+/**
+ * A recipient's locale for this academy (same resolution as emailRecipient, without the email address):
+ * people contactLanguages → identity contacts locale → academy default → "en".
+ */
+export async function recipientLocale(
+  tenantId: string,
+  userId: string,
+  academy: AcademyInfo,
+): Promise<string> {
+  const as = { authData: system(tenantId) };
+  try {
+    const guardian = await people
+      .contactLanguages({ userIds: [userId] }, as)
+      .then((r) => r.languages[0]?.language ?? null)
+      .catch(() => null);
+    if (guardian) return guardian;
+    const c = (await identity.contacts({ userIds: [userId] }, as)).contacts[0];
+    if (c?.locale) return c.locale;
+  } catch {
+    // Fall through
+  }
+  return academy.defaultLocale ?? "en";
+}
+
+/**
+ * Apply a published override (if any) to a notification's title and body.
+ * Called inside deliverIntent after toNotification().
+ */
+export async function applyOverride(
+  em: EntityManager,
+  kindKey: string,
+  locale: string,
+  notification: { title: string; body: string; data: Record<string, unknown> },
+): Promise<{ title: string; body: string }> {
+  const rows = await em.execute<
+    {
+      title: string | null;
+      body: string;
+    }[]
+  >(
+    `SELECT v.title, v.body
+       FROM template_override_versions v
+       JOIN template_overrides o ON o.id = v.override_id
+      WHERE o.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND o.template_key = ? AND o.locale = ?
+        AND o.published_version = v.version
+      LIMIT 1`,
+    [kindKey, locale],
+  );
+  if (rows.length === 0) return notification;
+
+  const override = rows[0]!;
+  const data = notification.data as Record<string, string | number | boolean | null>;
+  const title = override.title
+    ? override.title.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (_, name: string) => {
+        const v = data[name];
+        return v !== null && v !== undefined ? String(v) : "";
+      })
+    : notification.title;
+  const body = override.body.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (_, name: string) => {
+    const v = data[name];
+    return v !== null && v !== undefined ? String(v) : "";
+  });
+
+  return { title, body };
 }
 
 export interface EmailRecipient {

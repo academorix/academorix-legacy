@@ -323,3 +323,29 @@ fallback covers an Actions outage. Figentra CI takes over after launch with the 
 | 13.13 | Self-hosted GitHub runner (small VM, not a laptop) so a hosted-minutes or billing block doesn't stop CI | P2 | You + Claude |
 | 13.14 | Fix GitHub org billing / spending limit (Actions `startup_failure` since 2026-10-14) | P0 | You |
 | 13.15 | Figentra CI generates the pipelines (post-launch, with `docs/plans/structure-v2.md` and the encore-compose plan) | P3 | CI agent |
+
+## 14. API data layer and Encore extensions (owner request 2026-10-14, post-launch)
+
+**Decision.** No in-house Refine clone and no all-in Refine: generate the glue from Encore's metadata plus one
+hand-written resource map, and keep Refine as a console-only adapter. Design brief:
+`docs/plans/api-hooks-generator.md`. Encore partnership: publish proven `figentra/*` capabilities as libraries
+first; core changes (workflows, extension API) only agreed with Encore upstream.
+
+| # | Task | P | Owner |
+|---|---|---|---|
+| 14.1 | `defineResources()` factory + `resources.ts` for athletes; generator emits TanStack hooks (`useX`, `useInfiniteX`, `useXMutation`), query keys and typed fixtures; same exported names, hand-written file re-exports | P2 | Claude |
+| 14.2 | `gen:hooks` + `gen:hooks:check` in CI (drift fails, like `gen:client:check`) | P2 | Claude |
+| 14.3 | Generator rules: idempotency key inside every mutation, declared invalidations, `gcTime: 0` for `sensitive` endpoints, no tenant/scope params, streaming wrappers | P2 | Claude |
+| 14.4 | Move the remaining domains to generated hooks, one brief per domain (~56 files) | P3 | GLM (after 14.1–14.3) |
+| 14.5 | Generated Refine data provider from the resource map; delete the hand-written one and its special cases | P3 | Claude |
+| 14.6 | Generate the `AcademorixClient` interface + fixture adapter skeleton; delete the duplicates | P3 | Claude |
+| 14.7 | Lint: no hand-written query keys or `newIdempotencyKey()` outside generated code | P3 | GLM |
+| 14.8 | Test: every write endpoint belongs to exactly one resource and declares ≥ 1 invalidation | P2 | Claude |
+| 14.9 | **Encore partnership scoping**: ask about an extension API, durable workflows, multi-package app assembly, hook generation and licence terms before building anything upstream | P2 | You |
+| 14.10 | Strip product literals from `packages/figentra/*` (tenancy, iam, audit, db, backend-kit, settings) so they can be published | P3 | Claude |
+| 14.11 | Publish tier 1 as `@figentra/encore-*`: tenancy + RLS + isolation test kit, transactional outbox, idempotency, audit, prefixed ids + cursor pagination | P3 | Claude |
+| 14.12 | Tier 2: authz (`check()` over the scope tree), MikroORM adapter, webhook intake (verify, dedupe, replay), realtime presence fan-out, vault → Encore secret sync, per-tenant settings, API → MCP tools, privacy ops (export, erasure, retention) | P3 | Claude |
+| 14.13 | Publish the generator as `@figentra/encore-query` (TanStack hooks + Refine adapter) | P3 | Claude |
+| 14.14 | Tier 3 with Encore: durable workflows/sagas, extension hooks (transactions, middleware order), multi-package app assembly (the encore-compose plan), per-tenant data residency | P3 | Encore + CI agent |
+| 14.15 | **Durable workflows on Encore** (`docs/plans/workflows.md`, Medusa-style; library first, upstream later): transactional outbox (publish only after commit) + `defineWorkflow()` steps persisted in Postgres, retries with backoff, timers ("wait 10 min, then SMS"), compensation, a sweeper cron and a console view of stuck runs. First users: scope-node provisioning, enrolment → invoice → payment, messaging fallback (13.2), journeys (12.14) | P2 | Claude |
+| 14.16 | **Provider fakes + seeded previews** (`docs/plans/provider-fakes.md`): Laravel-style fakes in `encore test` (`fakeSms()` … `assertSent`, `failNext`) via an override seam on each provider registry; in PR previews a `fake` provider per integration with a recorded inbox (test-only endpoint, Mailpit-style), signed webhook replay and a seeded demo academy; fakes refuse to run outside test/preview | P2 | Claude (seam, inbox, previews) + GLM (one fake per provider) |

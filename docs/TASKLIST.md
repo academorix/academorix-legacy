@@ -10,7 +10,7 @@ code. Update the status in place; add the PR number when something lands.
 **Priority:** P0 launch blocker · P1 before pilot · P2 soon after · P3 later
 
 **Repo:** `figentra/academorix` (remote `origin`) is canonical since 2026-10-10.
-`academorix/academorix` is legacy; its PRs #47–#60 are being merged in via branch
+`academorix/academorix` was the legacy repo (removed 2026-10-14); its PRs #47–#60 were merged in via branch
 `spec-051/integrate`.
 
 ---
@@ -105,7 +105,7 @@ the section each row points to; this table is the gate.
 | 1.6 | Staging seed errors: "pickup people" and "inbox" internal errors; 4 empty tables (`notifications.provider_credentials`, `studio.board_documents`, …) | P1 | C | [ ] |
 | 1.7 | Prod review academy for Apple/Google (`POST /ops/seed-demo` `{"mode":"review"}`) | P0 | C | [ ] |
 | 1.8 | Landing fonts self-hosted (drop `next/font/google`, like the console's `@fontsource`) so the landing builds anywhere | P2 | C | [ ] |
-| 1.9 | Infisical CI identity: also trust `academorix/academorix`? Only if we ever go back (currently bound to figentra repo only) | P3 | Y | [ ] decide |
+| 1.9 | Infisical CI identity: bound to `figentra/academorix` only (legacy repo removed 2026-10-14) | P3 | Y | [x] decide |
 | 1.10 | `LHCI_GITHUB_APP_TOKEN` missing in Infisical `/ci` (Lighthouse works without it) | P3 | Y | [ ] |
 
 ---

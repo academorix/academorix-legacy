@@ -161,7 +161,7 @@ Known doc drift to fix while automating (do not trust these without checking):
    (EAS secret, sensitive), `SENTRY_ORG`, `SENTRY_PROJECT` to the EAS environments; `app.config.ts`
    adds the plugin only when the token exists. `TODO(verify)` whether these three are set.
 4. **GitHub link.** expo.dev, project, GitHub, Expo GitHub app, repo `figentra/academorix` (canonical
-   since 2026-10-10; `docs/MOBILE-RELEASE.md` still says `academorix/academorix`), base directory
+   since 2026-10-10), base directory
    `apps/mobile`. `TODO(verify)` linked. Workflows run by hand regardless.
 5. **EAS Update.** `updates.url` and channels are configured. Build pins its channel at build time.
    Production OTA is manual: `eas update --channel production --environment production --message "..."`.

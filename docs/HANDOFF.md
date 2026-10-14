@@ -1,5 +1,9 @@
 # Handoff — state of Academorix on 2026-10-04 (evening)
 
+> **Superseded 2026-10-14:** the legacy GitHub repo `academorix/academorix` is removed. The only repo is
+> `figentra/academorix` (remote `origin`); no `academorix` remote, no `academorix-user` token, no mirroring.
+> Commands below are kept as history only.
+
 Read this first when a new session starts. Then `docs/BACKLOG.md` (everything open), then
 `docs/plans/glm-week.md` (the executable plan for opencode + GLM-5).
 

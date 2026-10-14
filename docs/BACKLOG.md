@@ -333,8 +333,8 @@ first; core changes (workflows, extension API) only agreed with Encore upstream.
 
 | # | Task | P | Owner |
 |---|---|---|---|
-| 14.1 | `defineResources()` factory + `resources.ts` for athletes; generator emits TanStack hooks (`useX`, `useInfiniteX`, `useXMutation`), query keys and typed fixtures; same exported names, hand-written file re-exports | P2 | Claude |
-| 14.2 | `gen:hooks` + `gen:hooks:check` in CI (drift fails, like `gen:client:check`) | P2 | Claude |
+| 14.1 | Hooks generator reads the **endpoint registry** (14.17): TanStack hooks (`useX`, `useInfiniteX`, `useXMutation`), query keys and typed fixtures for athletes first; same exported names, hand-written file re-exports | P2 | Claude |
+| 14.2 | Hooks/Refine generation as a stage of `figentra encore compose`; its single `--check` replaces `gen:client:check` and a separate `gen:hooks:check` | P2 | Claude + CI agent |
 | 14.3 | Generator rules: idempotency key inside every mutation, declared invalidations, `gcTime: 0` for `sensitive` endpoints, no tenant/scope params, streaming wrappers | P2 | Claude |
 | 14.4 | Move the remaining domains to generated hooks, one brief per domain (~56 files) | P3 | GLM (after 14.1–14.3) |
 | 14.5 | Generated Refine data provider from the resource map; delete the hand-written one and its special cases | P3 | Claude |
@@ -347,6 +347,20 @@ first; core changes (workflows, extension API) only agreed with Encore upstream.
 | 14.12 | Tier 2: authz (`check()` over the scope tree), MikroORM adapter, webhook intake (verify, dedupe, replay), realtime presence fan-out, vault → Encore secret sync, per-tenant settings, API → MCP tools, privacy ops (export, erasure, retention) | P3 | Claude |
 | 14.13 | Publish the generator as `@figentra/encore-query` (TanStack hooks + Refine adapter) | P3 | Claude |
 | 14.14 | Tier 3 with Encore: durable workflows/sagas, extension hooks (transactions, middleware order), multi-package app assembly (the encore-compose plan), per-tenant data residency | P3 | Encore + CI agent |
-| 14.15 | **Durable workflows on Encore** (`docs/plans/workflows.md`, Medusa-style; library first, upstream later): transactional outbox (publish only after commit) + `defineWorkflow()` steps persisted in Postgres, retries with backoff, timers ("wait 10 min, then SMS"), compensation, a sweeper cron and a console view of stuck runs. First users: scope-node provisioning, enrolment → invoice → payment, messaging fallback (13.2), journeys (12.14) | P2 | Claude |
+| 14.15 | **Durable workflows on Encore** (`docs/plans/workflows.md`, Medusa-style; library first, upstream later): transactional outbox (publish only after commit) + `defineWorkflow()` steps persisted in Postgres, retries with backoff, timers ("wait 10 min, then SMS"), compensation, a sweeper cron and a console view of stuck runs. First users: scope-node provisioning, enrolment → invoice → payment, messaging fallback (13.2), journeys (12.14) | **P1 (first post-launch track)** | Claude |
 | 14.16 | **Provider fakes + seeded previews** (`docs/plans/provider-fakes.md`): Laravel-style fakes in `encore test` (`fakeSms()` … `assertSent`, `failNext`) via an override seam on each provider registry; in PR previews a `fake` provider per integration with a recorded inbox (test-only endpoint, Mailpit-style), signed webhook replay and a seeded demo academy; fakes refuse to run outside test/preview | P2 | Claude (seam, inbox, previews) + GLM (one fake per provider) |
-| 14.17 | **`defineApp` / `defineService` + `figentra encore` CLI** (`docs/plans/define-app.md`): NestJS-shaped `app.ts` + per-service `service.def.ts` evaluated at build time; the CLI writes the literal Encore files (`encore.service.ts`, `db.ts`, `events.ts`, `cache.ts`, `jobs.ts`, `subscriptions.ts`, `encore.app`, `inventory.json`, `TOPICS.md`) with `gen --check` in CI; typed lazy providers; `new` / `doctor` commands; same tool as encore-compose | P2 | Claude (generator) + GLM (service moves) + CI agent (CLI home) |
+| 14.17 | **`defineEndpoint()` + endpoint registry on encore-compose** (`docs/plans/define-app.md`, revised): endpoint options (method, path, auth) and metadata (resource, invalidates, idempotent, permission, sensitive, audit, MCP tool) in the package; compose emits literal `api()` wrappers and `services/endpoints.json`, read by hooks, Refine, permission catalog, MCP tools and ⌘K. Superseded: `app.ts` / `service.def.ts` / `figentra encore gen` / `container.ts` | P2 | Claude + CI agent |
+| 14.18 | Consolidate the ~15 hand-rolled service outboxes (e.g. `GoalOutbox`) into the workflow engine's outbox, service by service | P2 | Claude (pattern) + GLM |
+| 14.19 | System workflow runs (no tenant): `tenant_id NULL`, operator-only, migration-template bypass clause, per-tenant child runs | P1 (with 14.15) | Claude |
+| 14.20 | Event versioning policy: v1 → v2 dual publish, consumer cut-over, removal; compose validates `version` and the predecessor | P2 | Claude |
+| 14.21 | ADRs on acceptance: workflows engine, provider fakes, hooks generator, `defineEndpoint` + registry (compose has its own) | P2 | Claude |
+| 14.22 | Ask the CI agent to add to encore-compose: `defineEndpoint` options + `endpoints.json`, presets in `kind-encore-app`, `workflows: true`, event `version` validation (`docs/plans/define-app.md` → "Manifest additions") | P1 | You (hand-off) |
+
+### Post-launch order (sections 13–14)
+
+1. Structure Wave B (Tue 2026-10-20).
+2. In parallel: **workflows engine (14.15, 14.19) → messaging fallback (13.2) and channel router (13.1)**, and
+   **provider fakes (14.16)** — neither waits for compose.
+3. encore-compose ships (CI agent, with 14.22) → `defineEndpoint` + registry (14.17) with structure Wave C.
+4. Hooks + Refine generation from the registry (14.1–14.8).
+5. Outbox consolidation (14.18), event versioning (14.20), then publishing (14.10–14.14).

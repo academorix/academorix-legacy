@@ -6,11 +6,13 @@ import { people, scheduling } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { allowedOn, hasRoleOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { IdempotencyRow, MarkRow, RegisterRow, type Mark, type Register } from "./entities";
 import { attendanceSubmitted } from "./events";
 import { getOrm } from "./orm";
+import { recordChanged } from "../../platform/live/events";
 
 /*
  * Registers. Rules (ported from the fixture adapter):
@@ -409,6 +411,11 @@ export const saveAttendance = api(
             changes: [{ field: "marks", after: req.marks.length, class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
+        await announce(
+          recordChanged.publish(
+            recordChange(a.tenantID, s.scopePath, "attendance", s.event.id, "update"),
+          ),
+        );
       }
       return result;
     }),
@@ -456,6 +463,11 @@ export const markAthlete = api(
         await em.flush();
         return sheet(em, s, acc);
       });
+      await announce(
+        recordChanged.publish(
+          recordChange(a.tenantID, s.scopePath, "attendance", s.event.id, "update"),
+        ),
+      );
       return result;
     }),
 );
@@ -496,7 +508,14 @@ export const lockAttendance = api(
           return sheet(em, s, acc);
         },
       );
-      if (fresh) await afterSubmit(a, s, result, req.idempotencyKey);
+      if (fresh) {
+        await afterSubmit(a, s, result, req.idempotencyKey);
+        await announce(
+          recordChanged.publish(
+            recordChange(a.tenantID, s.scopePath, "attendance", s.event.id, "update"),
+          ),
+        );
+      }
       return result;
     }),
 );

@@ -22,7 +22,7 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 0.2 | Its second test also failed (`a second run is idempotent`: one table grew). Re-check once 0.1 runs in GitHub CI; fix the non-idempotent seed step | P0 | Claude |
 | 0.3 | After 0.1: roll out prod; confirm `api.academorix.com` answers (today: "Encore application for custom domain not found") | P0 | You (trigger) / Claude (verify) |
 | 0.4 | **Staging backend is on 72e2972 (pre-042)** — `/config/bootstrap` 404s, so console + mobile show the "You're offline" banner. Deploy main to staging (same build fix) | P0 | Claude |
-| 0.5 | Offline-banner copy: when the API is unreachable but the device is online, say "Can't reach Academorix right now" instead of "You're offline" (console `config-gate.tsx` `OfflineBanner`; mobile equivalent) | P1 | Claude |
+| 0.5 | ✅ Offline-banner copy: when the API is unreachable but the device is online, say "Can't reach Academorix right now" instead of "You're offline" (console `config-gate.tsx` `OfflineBanner`; mobile equivalent) — **done 2026-10-15** (PR #124) | P1 | done |
 | 0.6 | ✅ Console prod + staging redeployed from main (`df85b11`) — both now have the PR #11 auth layout | — | done |
 | 0.7 | Merge PR #18 (ignore `.claude/worktrees`) | P1 | You |
 | 0.8 | Run `seed-env.sh staging` once staging runs main (demo world; 213/217 tables covered) | P0 | Claude |
@@ -38,14 +38,14 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 1.2 | Monitoring: Better Stack uptime + `status.academorix.com`, alerts, on-call, incident runbook, one-command rollback | P0 | You + Claude | LP:103, PT:57 |
 | 1.3 | Error tracking (Sentry or similar) in console, mobile, landing | P1 | You (account) + Claude | PT:58 |
 | 1.4 | Staging smoke + e2e journeys green (register→pay, RSVP→attendance, pickup, refund, transfer, payroll, booking, announcement; EN + AR; desktop + phone) | P0 | Claude | LP:96-97 |
-| 1.5 | Prove the production console bundle makes no fixture calls (316 KiB fixtures chunk still reported) | P0 | Claude | LP:98, PT:32 |
+| 1.5 | ✅ Prove the production console bundle makes no fixture calls (316 KiB fixtures chunk still reported) — **done 2026-10-15** (PR #125 — build fails on any fixture marker) | P0 | Claude | done |
 | 1.6 | Tenant isolation tests green for every table; RLS FORCE verified on the staging DB | P0 | Claude | LP:99 |
 | 1.7 | Fix the **13** remaining RLS-only statements (tenancy ×9, commerce ×1, people ×3 — list in the code sweep) | P0 | GLM → Claude review | e28ecff follow-up |
-| 1.8 | Rate limits on landing forms, public registration, every `expose: true` public endpoint | P0 | Claude | LP:70, PT:25 |
+| 1.8 | ✅ Rate limits on landing forms, public registration, every `expose: true` public endpoint — **done 2026-10-15** (already in code (d0ee7724, d4468497)) | P0 | Claude | done |
 | 1.9 | Legal decision A8 recorded; terms/privacy/cookies/DPA reviewed by a UAE lawyer (or pilot on "Pending legal review" drafts + signed pilot agreement) | P0 | You + 3rd | LP:105, PT:95 |
 | 1.10 | Pilot agreement template (incl. founding-offer clause, expiry, 10-academy cap, logo/quote consent) | P0 | You + 3rd (Claude drafts) | PT:97, sales |
 | 1.11 | Virus scanning: every upload is marked clean today (`services/platform/files/api.ts:265`) — pick a provider or block uploads | P0 | You (decide) + Claude | PT:18 |
-| 1.12 | Operator console 2FA is not enforced (`operatorFactorSatisfied` always true) | P0 | Claude | code sweep |
+| 1.12 | ✅ Operator console 2FA is not enforced (`operatorFactorSatisfied` always true) — **done 2026-10-15** (already in code (625aad12; fails closed)) | P0 | Claude | done |
 | 1.13 | Production secrets: provider values (Stripe, Google, Microsoft, Apple, Footbar, Expo, Resend prod, Better Auth dash) — today 10 are empty/"off" | P0/P1 | You | S5 |
 | 1.14 | ~~`SECRETS-NEEDED.txt` misses 9 declared secrets → doctor drift~~ — done 2026-10-13: the doctor lists the declared `secret("…")` names itself (no list file) | P1 | done | code sweep |
 | 1.15 | Resend: DMARC record; domain verified for prod | P1 | You | EMAILS:129 |
@@ -78,7 +78,7 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 2.22 | AI engine (`services/platform/ai`, M0–M6, ~22 engineer-weeks) | P3 | Claude |
 | 2.23 | Test gaps: person-registry migrations test; presence + studio-sync isolation/migration tests; wiring tests (9/26) | P1 | GLM |
 | 2.24 | Re-measure backend TS errors (docs say 400–520; likely stale) and lint/format debt | P1 | Claude |
-| 2.25 | Cash payment: console says receipt no. optional, API rejects empty | P1 | Claude |
+| 2.25 | ✅ Cash payment: console says receipt no. optional, API rejects empty — **done 2026-10-15** (PR #129) | P1 | done |
 | 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `settings/operator.ts:4`, `packages/academorix/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | GLM |
 | 2.27 | Sign-up and other public rate limits are best-effort: their counters live in the `academorix` cache cluster (evictionPolicy allkeys-lru), so memory pressure can evict a counter and reset the count (seen as a flaky `tenancy/signup.test.ts` in CI). Decide: move strict limits to Postgres or a no-eviction cluster | P2 | Claude |
 
@@ -86,9 +86,9 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 
 | # | Task | P | Owner |
 |---|---|---|---|
-| 3.1 | Hide or wire fake Settings controls (Billing, Custom domain, Security, Data & privacy, API keys, Stripe row, ID formats, Create academy drawer) | P1 | Claude |
+| 3.1 | ✅ Hide or wire fake Settings controls (Billing, Custom domain, Security, Data & privacy, API keys, Stripe row, ID formats, Create academy drawer) — **done 2026-10-15** (already in code) | P1 | done |
 | 3.2 | Onboarding seams: preferences + colour preset saved to localStorage only; branding step should use `PATCH /tenancy/theme`; `useSecurityStatus` hard-coded | P1 | Claude |
-| 3.3 | Brand logo `fil_…` refs don't resolve to signed URLs (logo upload) | P1 | Claude |
+| 3.3 | ✅ Brand logo `fil_…` refs don't resolve to signed URLs (logo upload) — **done 2026-10-15** (PR #128) | P1 | done |
 | 3.4 | Loading/error/empty states, pagination, conflict UI under real latency | P1 | Claude |
 | 3.5 | Disabled Edit on Team and Staff detail; read-only nav items (Organizations, Seasons, Sports, Coaches, Check-in, Progress cards, Assessments) | P2 | Claude |
 | 3.6 | Arabic console for pilot screens; formatters English-locked; RTL CI check | P1 | Claude + native reviewer |
@@ -131,9 +131,9 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 |---|---|---|---|
 | 4.1 | Security enrolment screens (passkeys, TOTP) — `SECURITY_ENROLMENT_READY = false`, routes missing | P1 | Claude |
 | 4.2 | Mobile passkeys (native module + associated domains) + magic-link landing route | P1 | Claude |
-| 4.3 | Serve `apple-app-site-association` + `assetlinks.json` on academorix.com | P1 | Claude |
+| 4.3 | ✅ Serve `apple-app-site-association` + `assetlinks.json` on academorix.com — **done 2026-10-15** (already in code; set ANDROID_CERT_SHA256 after the first Play upload) | P1 | done |
 | 4.4 | Push end to end (APNs key assigned ✅; FCM, permission primers, notification icon) | P1 | You (FCM) + Claude |
-| 4.5 | In-app account deletion (App Store rule) — blocks store submission | P0 for store | Claude |
+| 4.5 | ✅ In-app account deletion (App Store rule) — blocks store submission — **done 2026-10-15** (already in code (identity account-deletion + mobile screen)) | P0 for store | done |
 | 4.6 | Store listing EN/AR, screenshots, privacy labels (children), age rating, support/privacy URLs | P1 | You + Claude |
 | 4.7 | App Store Connect API key (needs an Admin / Account Holder) — or keep the app-specific password | P2 | You |
 | 4.8 | Android: Play Console app, first manual upload, service account | P1 | You |
@@ -153,11 +153,11 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | 5.1 | Sanity imports in order (backup → migration → landing `--missing` → en-replace → ar-full → library → case studies → cleanups) | P0 | You (token) + Claude |
 | 5.2 | Revoke the two old Sanity tokens; read token + revalidate secret per Worker | P0 | You |
 | 5.3 | Deploy Studio; revalidate webhook; draft mode | P1 | You + Claude |
-| 5.4 | Pricing copy = 15-day trial + AED 249/449/799/2,500+; remove Free plan; 36 pricing TODOs | P0 | Claude |
+| 5.4 | ✅ Pricing copy = 15-day trial + AED 249/449/799/2,500+; remove Free plan; 36 pricing TODOs — **done 2026-10-15** (already in code (academy-plans.ts)) | P0 | done |
 | 5.5 | Make Sanity the only content source (drop local fallbacks) | P2 | Claude |
-| 5.6 | Arabic landing: OG images, body copy, clipped "ORIX" wordmark, 404 | P1 | Claude |
+| 5.6 | ✅ Arabic landing: OG images, body copy, clipped "ORIX" wordmark, 404 — **done 2026-10-15** (PR #130) | P1 | done |
 | 5.7 | GA4 + PostHog projects/keys; Search Console | P1 | You |
-| 5.8 | "Sign in" falls back to localhost when env unset; form errors use `role=status` | P1 | Claude |
+| 5.8 | ✅ "Sign in" falls back to localhost when env unset; form errors use `role=status` — **done 2026-10-15** (PR #123) | P1 | done |
 | 5.9 | Deploy the landing (prod) | P0 | Claude |
 
 ## 6. Infra & CI
@@ -245,7 +245,7 @@ every email is machine-readable.
 | # | Task | P | Owner |
 |---|---|---|---|
 | 11.1 | **Share-surface inventory**: list every shareable URL (landing, academy public page, invite, QR, trial/camp/event, player card, pay link, sign link, app store links) with its audience and what its preview may show | P1 | Claude |
-| 11.2 | **No PII in previews**: crawlers and chat apps fetch OG for invites, QR, pay and sign links — they show the academy brand and a generic title only, never a child's name, amount or document title (test it) | P1 | Claude |
+| 11.2 | ✅ **No PII in previews**: crawlers and chat apps fetch OG for invites, QR, pay and sign links — they show the academy brand and a generic title only, never a child's name, amount or document title (test it) — **done 2026-10-15** (PR #126) | P1 | done |
 | 11.3 | **OG + Twitter cards everywhere** from one factory (`defineShareMeta`): title, description, locale, canonical, `og:image`; dynamic OG images (satori on Workers) per academy / event / player card, en + ar (RTL) | P2 | GLM |
 | 11.4 | **JSON-LD**: Organization, WebSite (+SearchAction), SportsOrganization/LocalBusiness per academy, SportsEvent for public sessions/camps/trials, Product/Offer for plans, FAQPage, BreadcrumbList, MobileApplication; validated in CI against schema.org | P2 | GLM |
 | 11.5 | **Technical SEO to 100**: sitemap index per locale, hreflang en/ar + x-default, canonical, robots per environment (staging/preview `noindex`), localized 404/500; Lighthouse SEO = 100 as a blocking `figentra ci` budget; Core Web Vitals budget | P2 | Claude + GLM |
@@ -256,7 +256,7 @@ every email is machine-readable.
 | 11.10 | **Per-module localization**: each package / service / app owns `locales/<lang>/<namespace>.json` (namespace = package or service); `@academorix/i18n` becomes the loader + registry (`defineMessages`, typed keys per namespace, lazy per-namespace load); emails and notifications use the same; scripted migration out of the shared JSON | P2 | Claude (design) + GLM (migration) |
 | 11.11 | **Translation checks in CI**: missing / unused keys per namespace, en ↔ ar parity, ICU syntax, no hard-coded strings (lint) | P2 | GLM |
 | 11.12 | **Email markup (Gmail / Outlook)**: schema.org JSON-LD — EventReservation (bookings, trials), reminders, ConfirmAction / ViewAction (accept invite, sign, pay, view invoice); requires Google sender registration (SPF, DKIM, DMARC aligned) | P2 | Claude + You (registration) |
-| 11.13 | **One-time codes**: code in subject + first line + plain-text part so Gmail / Apple Mail offer "copy code"; SMS in domain-bound format (`@academorix.com #123456`) for iOS / Android autofill and WebOTP | P1 | Claude |
+| 11.13 | ✅ **One-time codes**: code in subject + first line + plain-text part so Gmail / Apple Mail offer "copy code"; SMS in domain-bound format (`@academorix.com #123456`) for iOS / Android autofill and WebOTP — **done 2026-10-15** (PR #127) | P1 | done |
 | 11.14 | **Calendar**: `.ics` attachment on every booking / session / reminder; "Add to Google / Apple / Outlook" links; per-member calendar feed | P2 | GLM |
 | 11.15 | **Inbox requirements**: one-click `List-Unsubscribe` (RFC 8058) on marketing mail, BIMI logo (+ VMC), DMARC reports + Google Postmaster monitoring | P1 | You + Claude |
 | 11.16 | **Store listings**: localized ASO metadata, screenshots en/ar, deep-link previews for app store links | P2 | You + Claude |

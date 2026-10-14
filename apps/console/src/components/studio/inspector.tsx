@@ -2,6 +2,7 @@ import type { StudioPlayer } from "@academorix/api";
 import {
   ARROW_LABEL,
   ARROW_TYPES,
+  ARROW_STYLES,
   EQUIPMENT_KINDS,
   EQUIPMENT_LABEL,
   findElement,
@@ -49,6 +50,8 @@ export function ElementInspector({
   onDelete,
   onReplaceAthlete,
   onRemoveFromBoard,
+  markerKind,
+  onMarkerKind,
 }: {
   content: BoardContent;
   selection: readonly string[];
@@ -64,6 +67,10 @@ export function ElementInspector({
   onDelete: () => void;
   onReplaceAthlete: (player: StudioPlayer) => void;
   onRemoveFromBoard: () => void;
+  /** Marker kind for next marker placement */
+  markerKind?: "number" | "letter";
+  /** Handler for changing marker kind */
+  onMarkerKind?: (kind: "number" | "letter") => void;
 }) {
   const t = useT();
   if (!selection.length)
@@ -206,6 +213,23 @@ export function ElementInspector({
             value={el.type}
             onChange={(v) => upd({ type: v })}
           />
+          <SelectInput
+            disabled={readOnly}
+            label={t("console.studio.inspector.arrowStyle")}
+            options={[
+              { id: "arrow", label: t("console.studio.inspector.arrowStyleArrow") },
+              { id: "line", label: t("console.studio.inspector.arrowStyleLine") },
+              { id: "freehand", label: t("console.studio.inspector.arrowStyleFreehand") },
+            ].filter((opt) => {
+              // Line style only available for 2-point arrows
+              if (opt.id === "line") {
+                return el.points.length === 4;
+              }
+              return true;
+            })}
+            value={el.style ?? "arrow"}
+            onChange={(v) => upd({ style: v === "arrow" ? undefined : v })}
+          />
           <TextInput
             disabled={readOnly}
             label={t("console.studio.inspector.label")}
@@ -275,13 +299,47 @@ export function ElementInspector({
         </>
       ) : null}
       {el.el === "note" ? (
-        <TextArea
-          disabled={readOnly}
-          label={t("console.studio.inspector.text")}
-          maxLength={280}
-          value={el.text}
-          onChange={(v) => v && upd({ text: v }, `text:${el.id}`)}
-        />
+        <>
+          {el.style === "marker" ? (
+            <>
+              <TextInput
+                disabled={readOnly}
+                label={t("console.studio.inspector.markerLabel")}
+                maxLength={3}
+                value={el.text}
+                onChange={(v) => v && upd({ text: v }, `text:${el.id}`)}
+              />
+              {onMarkerKind ? (
+                <div className="flex gap-2">
+                  <Button
+                    isDisabled={readOnly}
+                    size="sm"
+                    variant={markerKind === "number" ? "primary" : "ghost"}
+                    onPress={() => onMarkerKind("number")}
+                  >
+                    {t("console.studio.inspector.markerNumber")}
+                  </Button>
+                  <Button
+                    isDisabled={readOnly}
+                    size="sm"
+                    variant={markerKind === "letter" ? "primary" : "ghost"}
+                    onPress={() => onMarkerKind("letter")}
+                  >
+                    {t("console.studio.inspector.markerLetter")}
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <TextArea
+              disabled={readOnly}
+              label={t("console.studio.inspector.text")}
+              maxLength={280}
+              value={el.text}
+              onChange={(v) => v && upd({ text: v }, `text:${el.id}`)}
+            />
+          )}
+        </>
       ) : null}
       {layerSelect}
       {/* Per-step patches: visible, zone size, note text */}

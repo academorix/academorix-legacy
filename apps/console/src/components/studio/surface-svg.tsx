@@ -189,18 +189,60 @@ export function SurfaceSvg({
       {arrows.map((a) => {
         const paintA = ARROW_PAINT[a.type];
         const pts = a.type === "dribble" ? wavyPoints(a.points, 0.35, 1.2) : [...a.points];
+        const style = a.style ?? "arrow";
+        const isFreehand = style === "freehand";
+        const isLine = style === "line";
+
+        // For freehand, create a smooth path through all points
+        const freehandPath =
+          isFreehand && pts.length > 2
+            ? `M ${pts[0]} ${pts[1]} ` +
+              pts
+                .slice(2, -2)
+                .map((_, i) => {
+                  if (i % 2 === 0) {
+                    const x1 = pts[i];
+                    const y1 = pts[i + 1];
+                    const x2 = pts[i + 2];
+                    const y2 = pts[i + 3];
+                    const mx = (x1 + x2) / 2;
+                    const my = (y1 + y2) / 2;
+                    return `Q ${x1} ${y1} ${mx} ${my}`;
+                  }
+                  return "";
+                })
+                .join(" ") +
+              ` L ${pts[pts.length - 2]} ${pts[pts.length - 1]}`
+            : null;
+
         return (
           <g key={a.id}>
-            <polyline
-              fill="none"
-              points={pts.join(" ")}
-              stroke={paintA.color}
-              strokeDasharray={paintA.dash?.join(" ")}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={paintA.width}
-            />
-            <polygon fill={paintA.color} points={arrowHead(a.points, 0.9).join(" ")} />
+            {isFreehand && freehandPath ? (
+              <path
+                d={freehandPath}
+                fill="none"
+                stroke={paintA.color}
+                strokeDasharray={paintA.dash?.join(" ")}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={paintA.width}
+              />
+            ) : (
+              <>
+                <polyline
+                  fill="none"
+                  points={pts.join(" ")}
+                  stroke={paintA.color}
+                  strokeDasharray={paintA.dash?.join(" ")}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={paintA.width}
+                />
+                {!isLine && (
+                  <polygon fill={paintA.color} points={arrowHead(a.points, 0.9).join(" ")} />
+                )}
+              </>
+            )}
           </g>
         );
       })}
@@ -281,6 +323,36 @@ export function SurfaceSvg({
           const nx = patch?.x ?? n.x;
           const ny = patch?.y ?? n.y;
           const ntext = patch?.text ?? n.text;
+
+          if (n.style === "marker") {
+            // Marker: filled circle with label
+            const markerRadius = r * 0.7;
+            return (
+              <g key={n.id}>
+                <circle
+                  cx={nx}
+                  cy={ny}
+                  fill="#c6f432"
+                  r={markerRadius}
+                  stroke="#141612"
+                  strokeWidth={0.08}
+                />
+                <text
+                  dominantBaseline="central"
+                  fill="#141612"
+                  fontFamily="Barlow Condensed, Barlow, sans-serif"
+                  fontSize={markerRadius * 0.9}
+                  fontWeight={800}
+                  textAnchor="middle"
+                  x={nx}
+                  y={ny}
+                >
+                  {ntext}
+                </text>
+              </g>
+            );
+          }
+
           return (
             <text
               key={n.id}

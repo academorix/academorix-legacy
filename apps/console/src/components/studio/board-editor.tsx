@@ -22,6 +22,7 @@ import {
   findElement,
   formation as formationOf,
   nextElementId,
+  nextMarkerLabel,
   patchesAt,
   placeFormation,
   positionsAt,
@@ -144,6 +145,10 @@ const TOOL_KEYS: Record<string, Tool> = {
   e: "zone-ellipse",
   t: "text",
   q: "equip:cone",
+  d: "draw",
+  l: "line",
+  m: "marker",
+  u: "measure",
 };
 
 /** Keys → catalog key of what they do. */
@@ -153,6 +158,7 @@ const SHORTCUTS = [
   ["1 2 3 4", "console.studio.board.shortcut.arrows"],
   ["R / E", "console.studio.board.shortcut.zones"],
   ["T / Q", "console.studio.board.shortcut.textCone"],
+  ["D / L / M / U", "console.studio.board.shortcut.drawTools"],
   ["⌘Z / ⇧⌘Z", "console.studio.board.shortcut.undoRedo"],
   ["⌘C / ⌘V", "console.studio.board.shortcut.copyPaste"],
   ["⌘D / ⌘A", "console.studio.board.shortcut.duplicateAll"],
@@ -225,6 +231,7 @@ function BoardEditor({
   const [showKeys, setShowKeys] = useState(false);
   const [announcement, setAnnouncement] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ target: MenuTarget; x: number; y: number } | null>(null);
+  const [markerKind, setMarkerKind] = useState<"number" | "letter">("number");
   const canvas = useRef<CanvasHandle>(null);
   const clipboard = useRef<BoardElement[]>([]);
   const lastPointerRef = useRef<Point | null>(null);
@@ -378,6 +385,19 @@ function BoardEditor({
           note: null,
         },
       ]);
+    } else if (t === "marker") {
+      const id = nextElementId(content, live.idPrefix("n"));
+      addElements([
+        {
+          el: "note",
+          id,
+          layerId: layerFor("note"),
+          x: at.x,
+          y: at.y,
+          text: nextMarkerLabel(content, markerKind),
+          style: "marker",
+        },
+      ]);
     } else if (t === "text") {
       const id = nextElementId(content, live.idPrefix("n"));
       addElements([
@@ -424,6 +444,43 @@ function BoardEditor({
       },
     ]);
   };
+
+  const onStroke = (points: number[]) => {
+    const id = nextElementId(content, live.idPrefix("a"));
+    addElements([
+      {
+        el: "arrow",
+        id,
+        layerId: DEFAULT_LAYER_FOR.arrow,
+        type: "run",
+        points,
+        fromTokenId: null,
+        toTokenId: null,
+        appearsAt: active,
+        label: null,
+        style: "freehand",
+      },
+    ]);
+  };
+
+  const onLine = (points: [number, number, number, number]) => {
+    const id = nextElementId(content, live.idPrefix("a"));
+    addElements([
+      {
+        el: "arrow",
+        id,
+        layerId: DEFAULT_LAYER_FOR.arrow,
+        type: "run",
+        points,
+        fromTokenId: null,
+        toTokenId: null,
+        appearsAt: active,
+        label: null,
+        style: "line",
+      },
+    ]);
+  };
+
   const onZone = (shape: "rect" | "ellipse", r: { x: number; y: number; w: number; h: number }) => {
     const id = nextElementId(content, live.idPrefix("z"));
     addElements([
@@ -1337,6 +1394,8 @@ function BoardEditor({
               });
               setSelection([]);
             }}
+            markerKind={markerKind}
+            onMarkerKind={setMarkerKind}
           />
         ) : tab === "formation" && s ? (
           <div className="space-y-3">
@@ -1504,6 +1563,8 @@ function BoardEditor({
                   squad={squad}
                   tool={mode === "presentation" ? "select" : tool}
                   onArrow={onArrow}
+                  onStroke={onStroke}
+                  onLine={onLine}
                   onPlace={onPlace}
                   onResizeZone={(id, r) => exec({ type: "update", id, patch: r })}
                   onSelect={(ids, additive) =>

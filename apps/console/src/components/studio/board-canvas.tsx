@@ -8,6 +8,9 @@ import {
   snapAngle,
   snapPoint,
   snapToGrid,
+  strokeToArrowPoints,
+  measureMetres,
+  formatMetres,
   surface as surfaceOf,
   surfaceToScreen,
   zoomAt,
@@ -73,7 +76,11 @@ export type Tool =
   | "zone-rect"
   | "zone-ellipse"
   | "text"
-  | `equip:${EquipmentKind}`;
+  | `equip:${EquipmentKind}`
+  | "draw"
+  | "line"
+  | "marker"
+  | "measure";
 
 export interface CanvasHandle {
   /** PNG of the whole surface (selection hidden by the caller first). */
@@ -113,6 +120,8 @@ export interface BoardCanvasProps {
     fromTokenId: string | null,
     toTokenId: string | null,
   ): void;
+  onStroke(points: number[]): void;
+  onLine(points: [number, number, number, number]): void;
   onZone(shape: "rect" | "ellipse", rect: { x: number; y: number; w: number; h: number }): void;
   onResizeZone(id: string, rect: { x: number; y: number; w: number; h: number }): void;
   /** Live Boards (spec 047): the pointer in surface metres, null when it leaves the canvas. */
@@ -138,7 +147,10 @@ type Draft =
   | { kind: "marquee"; from: Point; to: Point }
   | { kind: "arrow"; type: ArrowType; from: Point; to: Point; fromTokenId: string | null }
   | { kind: "zone"; shape: "rect" | "ellipse"; from: Point; to: Point }
-  | { kind: "pan"; startClient: Point; startView: Viewport };
+  | { kind: "pan"; startClient: Point; startView: Viewport }
+  | { kind: "stroke"; points: Point[] }
+  | { kind: "line"; from: Point; to: Point }
+  | { kind: "measure"; from: Point; to: Point };
 
 const initials = (label: string) =>
   label
@@ -376,7 +388,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
         });
         return;
       }
-      if (readOnly) return;
+      if (readOnly && tool !== "measure") return;
       const onEmpty = e.target === e.target.getStage() || e.target.name() === "ground";
       if (tool === "select") {
         if (onEmpty) {
@@ -405,6 +417,26 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           from: at,
           to: at,
         });
+        return;
+      }
+      // Draw tool: start collecting points
+      if (tool === "draw") {
+        setDraft({ kind: "stroke", points: [p] });
+        return;
+      }
+      // Line tool: start a straight line
+      if (tool === "line") {
+        setDraft({ kind: "line", from: p, to: p });
+        return;
+      }
+      // Marker tool: place on click
+      if (tool === "marker") {
+        props.onPlace(tool, p);
+        return;
+      }
+      // Measure tool: start a measurement
+      if (tool === "measure") {
+        setDraft({ kind: "measure", from: p, to: p });
         return;
       }
       // Place tools: players, ball, coach, equipment, text.
@@ -439,8 +471,21 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           target && target.id !== draft.fromTokenId ? pos(target.id, target) : snapToGrid(p, grid);
         if (evt.shiftKey) to = snapAngle(draft.from, to, 15);
         setDraft({ ...draft, to });
-      } else if (draft.kind === "zone") setDraft({ ...draft, to: snapToGrid(p, grid) });
-      else setDraft({ ...draft, to: p });
+      } else if (draft.kind === "zone") {
+        setDraft({ ...draft, to: snapToGrid(p, grid) });
+      } else if (draft.kind === "stroke") {
+        // Append point only if > 0.15m from last
+        const last = draft.points[draft.points.length - 1];
+        if (!last || distance(last, p) >= 0.15) {
+          setDraft({ ...draft, points: [...draft.points, p] });
+        }
+      } else if (draft.kind === "line") {
+        setDraft({ ...draft, to: p });
+      } else if (draft.kind === "measure") {
+        setDraft({ ...draft, to: p });
+      } else {
+        setDraft({ ...draft, to: p });
+      }
     };
 
     const onUp = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
@@ -478,6 +523,19 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           draft.fromTokenId,
           target && target.id !== draft.fromTokenId ? target.id : null,
         );
+      } else if (draft.kind === "stroke") {
+        // Need at least 2 distinct points
+        if (draft.points.length < 2) return;
+        const points = strokeToArrowPoints(draft.points);
+        props.onStroke(points);
+      } else if (draft.kind === "line") {
+        if (distance(draft.from, draft.to) < 0.5) return;
+        props.onLine([draft.from.x, draft.from.y, draft.to.x, draft.to.y] as [
+          number,
+          number,
+          number,
+          number,
+        ]);
       } else if (draft.kind === "zone") {
         const x = Math.min(draft.from.x, draft.to.x);
         const y = Math.min(draft.from.y, draft.to.y);
@@ -485,6 +543,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
         const h = Math.abs(draft.from.y - draft.to.y);
         if (w > 0.5 && h > 0.5) props.onZone(draft.shape, { x, y, w, h });
       }
+      // measure: transient overlay, nothing committed
     };
 
     const onWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
@@ -717,6 +776,10 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
               const paint = ARROW_PAINT[a.type];
               const pts = a.type === "dribble" ? wavyPoints(a.points, 0.35, 1.2) : [...a.points];
               const sel = selected.has(a.id);
+              const style = a.style ?? "arrow";
+              const isFreehand = style === "freehand";
+              const isLine = style === "line";
+
               return (
                 <Group
                   key={a.id}
@@ -734,18 +797,39 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                   onMouseDown={click(a.id)}
                   onTap={click(a.id)}
                 >
-                  <Arrow
-                    dash={paint.dash ?? undefined}
-                    fill={sel ? selColor : paint.color}
-                    hitStrokeWidth={1.2}
-                    lineCap="round"
-                    lineJoin="round"
-                    pointerLength={0.9}
-                    pointerWidth={0.8}
-                    points={pts}
-                    stroke={sel ? selColor : paint.color}
-                    strokeWidth={paint.width}
-                  />
+                  {isFreehand ? (
+                    <Line
+                      dash={paint.dash ?? undefined}
+                      lineCap="round"
+                      lineJoin="round"
+                      listening={false}
+                      points={pts}
+                      stroke={sel ? selColor : paint.color}
+                      strokeWidth={paint.width}
+                      tension={0.4}
+                    />
+                  ) : isLine ? (
+                    <Line
+                      lineCap="round"
+                      listening={false}
+                      points={pts}
+                      stroke={sel ? selColor : paint.color}
+                      strokeWidth={paint.width}
+                    />
+                  ) : (
+                    <Arrow
+                      dash={paint.dash ?? undefined}
+                      fill={sel ? selColor : paint.color}
+                      hitStrokeWidth={1.2}
+                      lineCap="round"
+                      lineJoin="round"
+                      pointerLength={0.9}
+                      pointerWidth={0.8}
+                      points={pts}
+                      stroke={sel ? selColor : paint.color}
+                      strokeWidth={paint.width}
+                    />
+                  )}
                   {a.label ? (
                     <Text
                       fill="#ffffff"
@@ -902,6 +986,46 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
               const nx = patch?.x ?? n.x;
               const ny = patch?.y ?? n.y;
               const ntext = patch?.text ?? n.text;
+
+              if (n.style === "marker") {
+                // Marker: filled circle with label
+                const markerRadius = r * 0.7;
+                return (
+                  <Group
+                    key={n.id}
+                    draggable={canDrag(n.layerId)}
+                    onDragEnd={endDrag}
+                    onDragMove={(e) => moveDrag(e.target, false)}
+                    onDragStart={(e) => startDrag(n.id, { x: nx, y: ny }, e.evt)}
+                    onMouseDown={click(n.id)}
+                    onTap={click(n.id)}
+                    x={nx}
+                    y={ny}
+                  >
+                    <Circle
+                      fill={sel ? "#5ab0ff" : "#c6f432"}
+                      radius={markerRadius}
+                      stroke={sel ? "#5ab0ff" : "#141612"}
+                      strokeWidth={sel ? 0.12 : 0.08}
+                    />
+                    <Text
+                      align="center"
+                      fill="#141612"
+                      fontFamily="Barlow Condensed, Barlow, sans-serif"
+                      fontSize={markerRadius * 0.9}
+                      fontStyle="800"
+                      height={markerRadius * 2}
+                      listening={false}
+                      offsetX={markerRadius}
+                      offsetY={markerRadius}
+                      text={ntext}
+                      verticalAlign="middle"
+                      width={markerRadius * 2}
+                    />
+                  </Group>
+                );
+              }
+
               return (
                 <Group
                   key={n.id}
@@ -939,7 +1063,9 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
         : "grab"
       : tool === "select"
         ? "default"
-        : "crosshair";
+        : tool === "draw" || tool === "line" || tool === "marker" || tool === "measure"
+          ? "crosshair"
+          : "crosshair";
 
     return (
       <div
@@ -1136,6 +1262,61 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                     y={(draft.from.y + draft.to.y) / 2}
                   />
                 )
+              ) : null}
+              {draft?.kind === "stroke" && draft.points.length >= 2 ? (
+                <Line
+                  lineCap="round"
+                  lineJoin="round"
+                  listening={false}
+                  opacity={0.8}
+                  points={draft.points.flatMap((p) => [p.x, p.y])}
+                  stroke={ARROW_PAINT.run.color}
+                  strokeWidth={ARROW_PAINT.run.width}
+                  tension={0.4}
+                />
+              ) : null}
+              {draft?.kind === "line" ? (
+                <Line
+                  lineCap="round"
+                  listening={false}
+                  opacity={0.8}
+                  points={[draft.from.x, draft.from.y, draft.to.x, draft.to.y]}
+                  stroke={ARROW_PAINT.pass.color}
+                  strokeWidth={ARROW_PAINT.pass.width}
+                />
+              ) : null}
+              {draft?.kind === "measure" ? (
+                <>
+                  <Line
+                    dash={[0.3, 0.2]}
+                    lineCap="round"
+                    listening={false}
+                    points={[draft.from.x, draft.from.y, draft.to.x, draft.to.y]}
+                    stroke="#ffffff"
+                    strokeWidth={0.15}
+                  />
+                  <Label
+                    x={(draft.from.x + draft.to.x) / 2}
+                    y={(draft.from.y + draft.to.y) / 2}
+                    offsetY={12 / view.scale}
+                  >
+                    <Tag
+                      cornerRadius={4 / view.scale}
+                      fill="rgba(0,0,0,0.75)"
+                      scaleX={1 / view.scale}
+                      scaleY={1 / view.scale}
+                    />
+                    <Text
+                      fill="#ffffff"
+                      fontSize={12}
+                      fontStyle="bold"
+                      padding={4}
+                      scaleX={1 / view.scale}
+                      scaleY={1 / view.scale}
+                      text={formatMetres(measureMetres(draft.from, draft.to))}
+                    />
+                  </Label>
+                </>
               ) : null}
               {(props.remote ?? []).map((peer) => (
                 <Group key={peer.key} listening={false}>

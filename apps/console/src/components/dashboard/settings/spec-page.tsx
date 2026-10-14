@@ -91,6 +91,7 @@ export function SpecSettingsPage() {
           ) : null}
         </>
       }
+      itemId={page}
       title={spec.title}
     >
       {!editable ? <ReadOnlyNote /> : null}

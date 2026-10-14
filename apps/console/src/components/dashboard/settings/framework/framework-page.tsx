@@ -103,6 +103,7 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
           </div>
         ) : null
       }
+      itemId={page}
       title={title}
     >
       {scopes.isError ? (

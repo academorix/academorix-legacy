@@ -42,7 +42,7 @@ Terms are defined in requirements.md § Glossary.
 
 | # | Question | Decision | Why |
 | --- | --- | --- | --- |
-| D1 | How does a staff member get a mobile persona? | `services/platform/identity/me.ts` appends `"staff"` to `personas` when `a.grants` holds a role in `STAFF_MODE_ROLE_KEYS` (new, `packages/iam/src/academorix/roles.ts`: owner, admin, branch_manager, front_desk, finance, medical) for the active tenant. It is never written to `memberships.personas`. `isConsoleOnly` stays "no personas", so `dsl` and `viewer`-only accounts are still refused. | Derived from grants, so revoking a role removes the view on the next `me`. No migration and no stale flag. The membership column stays what it is today: family, athlete and coach relationships. |
+| D1 | How does a staff member get a mobile persona? | `services/platform/identity/me.ts` appends `"staff"` to `personas` when `a.grants` holds a role in `STAFF_MODE_ROLE_KEYS` (new, `packages/figentra/iam/src/academorix/roles.ts`: owner, admin, branch_manager, front_desk, finance, medical) for the active tenant. It is never written to `memberships.personas`. `isConsoleOnly` stays "no personas", so `dsl` and `viewer`-only accounts are still refused. | Derived from grants, so revoking a role removes the view on the next `me`. No migration and no stale flag. The membership column stays what it is today: family, athlete and coach relationships. |
 | D2 | One `staff` persona or one per role? | **One** persona, `staff`. The layout inside it comes from the **Workspace Profile**, the set of `manager` / `desk` / `back_office` derived from `me.grants[].role` by `workspaceProfiles(me)` in `apps/mobile/lib/staff.ts`. A person with several profiles gets the union of tabs. | The persona switcher stays short (a coach-parent-manager sees three entries, not five). The profile is presentation; actions are server-checked (D4). |
 | D3 | Tabs per profile | `Today` (all) · `Desk` (desk) · `Inbox` (all) · `Athletes` (manager, desk; back_office only with `medical.clearance.manage`) · `Me` (all). Managers reach check-in and take payment from Today quick actions, which open the same Desk screens. | The owner's list per role, without giving managers a door screen they rarely need as a tab. |
 | D4 | Who decides an action is allowed? | The server, through the flags it already returns: reception board `canCheckIn` and `can.takePayment`, approval `can.decide` / `can.blocker`, expense `canApprove` / `canApproveLarge` / blocker (`services/money/finance/present.ts:190`), medical `canManageClearances` (`services/care/medical/api.ts:493`). `useCan(permission)` only hides **entry points**. | AGENTS.md rule 5. |
@@ -134,11 +134,11 @@ sequenceDiagram
 ### File map
 
 ```text
-packages/domain/src/people.ts                Persona += "staff"
-packages/domain/src/notifications.ts         category "staff" + kinds (B5)
-packages/iam/src/academorix/roles.ts         STAFF_MODE_ROLE_KEYS
-packages/identity/src/core/policy.ts         (unchanged rule; tests for staff)
-packages/analytics/src/core/events.ts        staff events, persona enum += staff
+packages/academorix/domain/src/people.ts                Persona += "staff"
+packages/academorix/domain/src/notifications.ts         category "staff" + kinds (B5)
+packages/figentra/iam/src/academorix/roles.ts         STAFF_MODE_ROLE_KEYS
+packages/figentra/identity/src/core/policy.ts         (unchanged rule; tests for staff)
+packages/figentra/analytics/src/core/events.ts        staff events, persona enum += staff
 services/platform/identity/me.ts                      staffPersona(grants) (D1)
 apps/mobile/lib/persona.ts                   PERSONAS.staff → /staff
 apps/mobile/lib/staff.ts                     workspaceProfiles(me), staffTabs(profiles, can, modules)
@@ -167,7 +167,7 @@ apps/console/src/lib/workspace-hint-switch.tsx   B7
 
 ### Screen inventory
 
-Status: **E** the endpoint and hook exist and are wired (`packages/api/src/http/routes*.ts`) ·
+Status: **E** the endpoint and hook exist and are wired (`packages/academorix/api/src/http/routes*.ts`) ·
 **E/off** they exist but the module is `pilot: false` in staging and production · **N** new
 (see § Missing backend). Every row also has "Open in console" for its record unless noted.
 
@@ -320,7 +320,7 @@ events.
 | B3 | Check-in Pass | front-desk | `POST /front-desk/passes/check-in` (guardian / athlete, own child) → `{ token, expiresAt }` (HMAC, `secret("CheckInPassKey")`, 10 min) · `POST /front-desk/check-in/scan` (`reception.checkin`, idempotent) → checked-in session or `{ choose: sessions[] }` | Req 6.4 (wave 3, OD-8) |
 | B4 | Payer search + invoice payer filter | commerce | `GET /commerce/admin/payers?q=&cursor=&limit=` (paged, name / phone last 4) · `GET /commerce/admin/invoices?payerId=&status=open` | Req 8.1 |
 | B5 | `staff` notification category + emitters | notifications (domain), front-desk (approval requested), finance (expense submitted), people (registration submitted), medical (clearance due cron), safety (incident reported to `safety.manage`) | kinds in § Push; kind-only templates; preferences row | Req 10 |
-| B6 | `gcTime: 0` on `useIncident` / `useAdminIncidents` detail | packages/api | hook option, test | Req 11.1 |
+| B6 | `gcTime: 0` on `useIncident` / `useAdminIncidents` detail | packages/academorix/api | hook option, test | Req 11.1 |
 | B7 | Console honours the workspace hint for a signed-in session | apps/console | `useWorkspaceHintSwitch()` in the shell: hint slug ≠ active → membership check → confirm → `switchTenant` → strip the param; non-member → ignore silently | Req 9.3 |
 | B8 | Console record routes the map points at | apps/console | invoice and refund open their drawer from `?invoice=` / `?refund=`; approvals `?id=` and schedule `?event=` open the record | Req 9.2 |
 | B9 | Owner deletion refusal message | identity | "transfer ownership first" reason + console target | App Store (13) |

@@ -5,8 +5,8 @@ then a landing page, an academy console, and an Encore.ts backend.
 
 ```text
 apps/mobile          Expo 57 · Expo Router native tabs · HeroUI Native (+Pro) · Uniwind Pro · TanStack Query
-packages/domain      @academorix/domain — types, Sport Registry, state machines, money (no runtime deps)
-packages/api         @academorix/api — AcademorixClient interface, fixture adapter, /react hooks
+packages/academorix/domain      @academorix/domain — types, Sport Registry, state machines, money (no runtime deps)
+packages/academorix/api         @academorix/api — AcademorixClient interface, fixture adapter, /react hooks
 ```
 
 ## Run

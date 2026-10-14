@@ -4,7 +4,7 @@
 /* Academorix Brand System v1 — HeroUI roles + brand scales, light (:root) and dark (.dark). */
 @import "@academorix/brand/tokens.css";
 /* THE semantic theme (light + dark), shared 1:1 with the console and the mobile app. Generated
-   from packages/theming/src/core/semantic.ts — borderless filled fields, radius, every role. */
+   from packages/figentra/theming/src/core/semantic.ts — borderless filled fields, radius, every role. */
 @import "@academorix/theming/theme.css";
 /* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
 @import "@academorix/brand/patterns.css";
@@ -12,7 +12,7 @@
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic
    detection skips it behind node_modules). */
-@source "../../../packages/analytics/src/web";
+@source "../../../packages/figentra/analytics/src/web";
 /* Build output (dev, e2e, OpenNext) is minified JS whose mangled names Tailwind
    would otherwise read as arbitrary-value classes and emit invalid CSS. */
 @source not "../.next";

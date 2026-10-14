@@ -137,7 +137,7 @@ const daysFromNow = (n: number): string => ymd(new Date(Date.now() + n * 86_400_
 const hoursFromNow = (n: number): string => new Date(Date.now() + n * 3_600_000).toISOString();
 const phone = (): string => `+97150${Math.floor(1_000_000 + Math.random() * 8_999_999)}`;
 
-// personas by permission (packages/iam/src/academorix/roles.ts)
+// personas by permission (packages/figentra/iam/src/academorix/roles.ts)
 const ENROLLERS: readonly PersonaKey[] = ["owner", "admin", "frontDesk"]; // athletes.enroll / create
 const CRM: readonly PersonaKey[] = ["owner", "admin", "branchManager", "frontDesk"]; // leads.* / waitlist.manage
 const NOT_CRM = PERSONA_KEYS.filter((p) => !CRM.includes(p));

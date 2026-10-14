@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generate the typed Encore client into packages/api/src/generated/encore-client.ts.
+// Generate the typed Encore client into packages/academorix/api/src/generated/encore-client.ts.
 //
 //   pnpm --filter @academorix/backend gen:client          write it
 //   pnpm --filter @academorix/backend gen:client:check    fail if the committed file is stale (CI)
@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const servicesDir = resolve(here, "..");
-const target = resolve(servicesDir, "../packages/api/src/generated/encore-client.ts");
+const target = resolve(servicesDir, "../packages/academorix/api/src/generated/encore-client.ts");
 const check = process.argv.includes("--check");
 
 const dir = mkdtempSync(join(tmpdir(), "academorix-client-"));

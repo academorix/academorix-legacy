@@ -8,7 +8,7 @@ Input: the owner's SOW **"Billing & Subscription Management", version 1.0, 11 Oc
 quoted by number. Example prices in the SOW are illustrative and stay configurable per academy.
 
 The brief is based on the code on `main` as of 2026-10-11 (`services/money/commerce`,
-`services/academy/scheduling`, `services/academy/attendance`, `services/academy/front-desk`, `packages/domain/src/commerce`,
+`services/academy/scheduling`, `services/academy/attendance`, `services/academy/front-desk`, `packages/academorix/domain/src/commerce`,
 the mobile family payments screens and the console Finance / Settings › Memberships pages). It
 builds on ADR 0006 (Academorix Pay), spec 056 decisions D6 (payment methods, Academorix Pay) and
 D7 (promotions engine), and keeps every money rule in `AGENTS.md` and `services/money/commerce/AGENTS.md`:
@@ -48,7 +48,7 @@ owners of bookings and attendance.
 | **pricing** | `services/money/commerce/pricing/` | the versioned price book: plan, pack and pay-as-you-go (PAYG) offers; price versions with effective dates; credit-cost rules; booking-policy versions (cancellation, no-show, funding order, extras, reservation expiry) |
 | **entitlements** | `services/money/commerce/entitlements/` | the entitlement ledger (sessions, not money): grants (allowance per cycle, credit lots), reservations, consumption, release, forfeit, expiry, reversal, adjustments; booking fundings (the quoted terms locked on each booking); extra sessions and parent authorizations |
 
-Pure rules live in `@academorix/domain` (`packages/domain/src/commerce/price-book.ts`,
+Pure rules live in `@academorix/domain` (`packages/academorix/domain/src/commerce/price-book.ts`,
 `entitlements.ts`, `booking-policy.ts`), as every other commerce rule does.
 
 **Why inside commerce.** The booking charge, the payment and the ledger must commit in **one
@@ -379,7 +379,7 @@ controls).
 
 ## 9. Notifications and reports
 
-**Notifications** (new intents in `packages/domain/src/commerce/notifications.ts`; no child name
+**Notifications** (new intents in `packages/academorix/domain/src/commerce/notifications.ts`; no child name
 in a lock-screen preview where the house rules forbid it; preferences respected):
 
 - booking confirmed (with source and deadline), booking cancelled (released or forfeited) and
@@ -403,7 +403,7 @@ Failed payment, dunning and refund confirmation exist.
 
 ## 10. Permissions and audit
 
-New entries in `COMMERCE_PERMISSIONS` (`packages/domain/src/commerce/pricing.ts`) and the iam
+New entries in `COMMERCE_PERMISSIONS` (`packages/academorix/domain/src/commerce/pricing.ts`) and the iam
 catalog:
 
 | Permission | Roles (default) | Gates |

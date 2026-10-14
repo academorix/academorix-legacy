@@ -13,7 +13,7 @@ Claude. **Y** = the owner or a human.
 
 - Do not implement past the task.
 - Hooks come from `@academorix/api/react` only.
-- Strings go in `packages/i18n/locales/{en,ar,ru}.json`.
+- Strings go in `packages/figentra/i18n/locales/{en,ar,ru}.json`.
 - Settings keys: `settings.ts` → `pnpm settings:gen` → EN / AR labels.
 - Stage explicit paths. `pnpm verify` stays green, and so does `encore test` for service tasks.
 - Console PRs include the 051 checklist. Mobile PRs keep light and dark, RTL, and the a11y

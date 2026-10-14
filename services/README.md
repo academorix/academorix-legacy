@@ -16,7 +16,7 @@ services/
   comms/                messaging, marketing
   insights/             reports, assistant
   scripts/              test.mjs (turbo ↔ encore test), seed-dev.mjs, gen-client.mjs, settings-gen.ts
-packages/db             @academorix/db — MikroORM helpers shared by every service
+packages/figentra/db             @academorix/db — MikroORM helpers shared by every service
 ```
 
 The domain folders are only a filing scheme: Encore identifies a service by
@@ -38,7 +38,7 @@ pnpm --filter @academorix/backend dev            # encore run → http://127.0.0
 ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/backend seed:dev   # demo world (local / development only)
 pnpm --filter @academorix/backend test           # encore test (all services; zero secrets)
 pnpm --filter @academorix/backend typecheck      # encore gen wrappers + tsc
-pnpm --filter @academorix/backend gen:client     # typed client → packages/api/src/generated/ (commit it)
+pnpm --filter @academorix/backend gen:client     # typed client → packages/academorix/api/src/generated/ (commit it)
 pnpm --filter @academorix/backend gen:client:check   # CI: fails when the committed client is stale
 ```
 
@@ -46,7 +46,7 @@ pnpm --filter @academorix/backend gen:client:check   # CI: fails when the commit
 
 Both apps default to the fixture adapter. The HTTP adapter (`@academorix/api/http`,
 `createHttpClient`) serves each contract method from its Encore endpoint where one is mapped
-(`packages/api/src/http/routes.ts`) and from the fixture otherwise, signed in as the same person
+(`packages/academorix/api/src/http/routes.ts`) and from the fixture otherwise, signed in as the same person
 (the dev seed loads the fixture world, so the demo accounts exist on both sides). A service's
 mapped methods go over http once it is switched on — by default `tenancy`, `identity`, `audit`,
 `people`, `scheduling`, `attendance`; `pnpm api:coverage` prints what is http, ready (mapped,

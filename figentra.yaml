@@ -12,7 +12,7 @@ platform:
 
 products:
   academorix:
-    brand_dir: packages/brand # @academorix/brand (icons, OG defaults)
+    brand_dir: packages/academorix/brand # @academorix/brand (icons, OG defaults)
     zones: [academorix.com] # the only DNS zone this repo may declare hosts under
 
 # Explicit enrollment: an un-enrolled figentra.yaml is a validation error.

@@ -20,7 +20,7 @@ import {
 /*
  * iam (services/platform/iam): grants (give / change / revoke a role or permission on a scope node),
  * staff invites, and the `check` decision endpoint. Permissions: `iam.grants.view` and
- * `iam.grants.manage` are held by owner and admin only (packages/iam roles); nobody can give a
+ * `iam.grants.manage` are held by owner and admin only (packages/figentra/iam roles); nobody can give a
  * restricted permission they do not hold themselves (owner and admin hold none: `*` skips them).
  *
  * The effect test grants `structure.view` to khalid@elite.academy (a parent who is NOT one of the

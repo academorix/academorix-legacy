@@ -28,15 +28,15 @@ Launch is Monday 2026-10-19; a structural move that touches the apps' imports mu
 ## Decision
 
 1. **One vocabulary.** The seven service groups, plus `core`, are the domain groups everywhere: a concept
-   lives at `services/<group>/<service>` and `packages/domain/<group>`.
+   lives at `services/<group>/<service>` and `packages/academorix/domain/<group>`.
 
 2. **Where code lives is decided by who imports it.**
 
    | Code | Lives in |
    | --- | --- |
-   | Pure rules both apps and services need | `packages/domain/<group>` → `@academorix/domain-<group>` |
+   | Pure rules both apps and services need | `packages/academorix/domain/<group>` → `@academorix/domain-<group>` |
    | Pure logic one service needs | that service's `domain/` folder |
-   | Pure server helpers two or more services need | `packages/backend-kit` → `@academorix/backend-kit` |
+   | Pure server helpers two or more services need | `packages/figentra/backend-kit` → `@academorix/backend-kit` |
    | Anything touching a database, endpoint, event, cache or the auth context | the service, always |
 
    Packages never import services; apps never import service code; a package never owns a database or an

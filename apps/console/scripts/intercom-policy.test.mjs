@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { INTERCOM_ATTRIBUTE_KEYS } from "../../../packages/api/src/support.ts";
+import { INTERCOM_ATTRIBUTE_KEYS } from "../../../packages/academorix/api/src/support.ts";
 import {
   INTERCOM_SETTING_KEYS,
   SENSITIVE_ROUTES,

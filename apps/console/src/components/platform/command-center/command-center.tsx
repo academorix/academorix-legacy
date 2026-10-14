@@ -228,12 +228,13 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   return (
     <CommandUi>
       <CommandUi.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-        <CommandUi.Container>
+        <CommandUi.Container className="max-sm:p-0">
           <CommandUi.Dialog
             aria-label={t("console.palette.dialog")}
             filter={contains}
             inputValue={input}
             onInputChange={setInput}
+            className="max-sm:h-dvh max-sm:!max-h-none max-sm:w-screen max-sm:!max-w-none max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] max-sm:flex max-sm:flex-col"
           >
             <CommandUi.InputGroup aria-label={t("console.palette.search")}>
               <CommandUi.InputGroup.Prefix>
@@ -244,6 +245,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
             </CommandUi.InputGroup>
             <CommandUi.List
               aria-label={t("console.palette.sections")}
+              className="max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto"
               renderEmptyState={() =>
                 entities.isFetching && searching
                   ? t("console.palette.searching")
@@ -296,7 +298,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
                 ),
               )}
             </CommandUi.List>
-            <CommandUi.Footer className="flex items-center gap-4">
+            <CommandUi.Footer className="flex items-center gap-4 max-sm:pb-[env(safe-area-inset-bottom)]">
               <span aria-live="polite" className="type-small me-auto text-muted" role="status">
                 {searching && entities.isFetching
                   ? t("console.palette.searching")

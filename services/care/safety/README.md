@@ -32,5 +32,8 @@ Rules worth knowing:
 Events: publishes `safety-alert` v1; subscribes `people.athlete-registered`,
 `people.guardian-linked`, `people.enrollment-changed`, `medical.medical-status-changed` (the alert
 flag only), `medical.medical-accessed` (the family's access log).
+Ordering: delivery is at-least-once and unordered, so `athlete-registered` only ever *adds* guardians
+(a pending guardian is absent from it until the claim); guardians are removed solely by
+`guardian-linked` kind `unlinked`. `syncAthlete` stays authoritative (replaces the set).
 
 Tests: `safety.test.ts` (14), `isolation.test.ts` (4), `migrations.test.ts` (4) — `encore test safety/`.

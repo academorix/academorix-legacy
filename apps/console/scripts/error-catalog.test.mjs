@@ -7,13 +7,22 @@ import { test } from "node:test";
 import { ACTION, ERROR_CATEGORIES } from "../src/components/platform/errors.ts";
 
 const en = JSON.parse(
-  readFileSync(new URL("../../../packages/i18n/locales/en.json", import.meta.url), "utf-8"),
+  readFileSync(
+    new URL("../../../packages/figentra/i18n/locales/en.json", import.meta.url),
+    "utf-8",
+  ),
 );
 const ar = JSON.parse(
-  readFileSync(new URL("../../../packages/i18n/locales/ar.json", import.meta.url), "utf-8"),
+  readFileSync(
+    new URL("../../../packages/figentra/i18n/locales/ar.json", import.meta.url),
+    "utf-8",
+  ),
 );
 const ru = JSON.parse(
-  readFileSync(new URL("../../../packages/i18n/locales/ru.json", import.meta.url), "utf-8"),
+  readFileSync(
+    new URL("../../../packages/figentra/i18n/locales/ru.json", import.meta.url),
+    "utf-8",
+  ),
 );
 
 test("every category has a title and body in en, ar and ru", () => {

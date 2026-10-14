@@ -609,68 +609,66 @@ export function ResourceTable<T extends object>({
           </div>
         ) : null}
         <div className="ms-auto flex items-center gap-1">
+          <ColumnCustomizer
+            columns={columns.map((c) => ({
+              id: c.id,
+              label: c.header,
+              defaultLabel: declared.find((d) => d.id === c.id)?.header ?? c.header,
+              visible: !hidden.has(c.id),
+              locked: Boolean(c.isPrimary) || c.hideable === false,
+              renamable: c.renamable !== false && Boolean(c.header),
+              name: mem.names?.[c.id] ?? "",
+            }))}
+            isCustomized={Boolean(mem.hidden || mem.order || mem.names || mem.widths)}
+            onReorder={(id, over) =>
+              remember({
+                order: reorderColumn(
+                  columns.map((c) => c.id),
+                  id,
+                  over,
+                ),
+              })
+            }
+            onRename={(id, label) => {
+              const names = { ...mem.names };
+              if (label.trim()) names[id] = label;
+              else delete names[id];
+              remember({ names });
+            }}
+            onReset={() => {
+              remember({
+                hidden: undefined,
+                order: undefined,
+                names: undefined,
+                widths: undefined,
+              });
+            }}
+            onToggle={(id) => {
+              const next = new Set(hidden);
+              if (next.has(id)) next.delete(id);
+              else next.add(id);
+              remember({ hidden: [...next] });
+            }}
+          />
           {desktop ? (
-            <>
-              <ColumnCustomizer
-                columns={columns.map((c) => ({
-                  id: c.id,
-                  label: c.header,
-                  defaultLabel: declared.find((d) => d.id === c.id)?.header ?? c.header,
-                  visible: !hidden.has(c.id),
-                  locked: Boolean(c.isPrimary) || c.hideable === false,
-                  renamable: c.renamable !== false && Boolean(c.header),
-                  name: mem.names?.[c.id] ?? "",
-                }))}
-                isCustomized={Boolean(mem.hidden || mem.order || mem.names || mem.widths)}
-                onReorder={(id, over) =>
-                  remember({
-                    order: reorderColumn(
-                      columns.map((c) => c.id),
-                      id,
-                      over,
-                    ),
-                  })
-                }
-                onRename={(id, label) => {
-                  const names = { ...mem.names };
-                  if (label.trim()) names[id] = label;
-                  else delete names[id];
-                  remember({ names });
-                }}
-                onReset={() => {
-                  remember({
-                    hidden: undefined,
-                    order: undefined,
-                    names: undefined,
-                    widths: undefined,
-                  });
-                }}
-                onToggle={(id) => {
-                  const next = new Set(hidden);
-                  if (next.has(id)) next.delete(id);
-                  else next.add(id);
-                  remember({ hidden: [...next] });
-                }}
-              />
-              <Button
-                isIconOnly
-                aria-label={t("console.table.densityNext", {
-                  density: compact
-                    ? t("setting.option.density.comfortable")
-                    : t("setting.option.density.compact"),
-                })}
-                aria-pressed={compact}
-                size="sm"
-                variant="ghost"
-                onPress={() => setCompact((c) => !c)}
-              >
-                {compact ? (
-                  <Bars aria-hidden className="size-4" />
-                ) : (
-                  <LayoutRows3 aria-hidden className="size-4" />
-                )}
-              </Button>
-            </>
+            <Button
+              isIconOnly
+              aria-label={t("console.table.densityNext", {
+                density: compact
+                  ? t("setting.option.density.comfortable")
+                  : t("setting.option.density.compact"),
+              })}
+              aria-pressed={compact}
+              size="sm"
+              variant="ghost"
+              onPress={() => setCompact((c) => !c)}
+            >
+              {compact ? (
+                <Bars aria-hidden className="size-4" />
+              ) : (
+                <LayoutRows3 aria-hidden className="size-4" />
+              )}
+            </Button>
           ) : null}
           <Button
             isDisabled={view.length === 0}

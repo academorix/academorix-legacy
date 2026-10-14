@@ -14100,5 +14100,8 @@
   "console.studio.menu.unlockLayer": "فتح الطبقة",
   "console.studio.menu.paste": "لصق",
   "console.studio.menu.addPlayerHere": "إضافة لاعب هنا",
-  "console.studio.menu.selectAll": "تحديد الكل"
+  "console.studio.menu.selectAll": "تحديد الكل",
+  "console.studio.timeline.stepOf": "الخطوة {n} من {total}",
+  "console.studio.board.shortcut.prevNextStep": "الخطوة السابقة / التالية (بلا تحديد)",
+  "console.studio.board.shortcut.firstLastStep": "أول / آخر خطوة"
 }

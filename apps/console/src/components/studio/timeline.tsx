@@ -5,7 +5,7 @@ import {
   type BoardContent,
   type BoardFrame,
 } from "@academorix/domain";
-import { PauseFill, PlayFill, Plus, TrashBin } from "@gravity-ui/icons";
+import { ChevronLeft, ChevronRight, PauseFill, PlayFill, Plus, TrashBin } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 
@@ -78,7 +78,17 @@ export function Timeline({
     >
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          isDisabled={!content.frames.length}
+          isDisabled={active === 0}
+          isIconOnly
+          aria-label={t("console.studio.timeline.prev")}
+          size="sm"
+          variant="ghost"
+          onPress={() => onActive(active - 1)}
+        >
+          <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+        </Button>
+        <Button
+          isDisabled={!content.frames.length || playing}
           isIconOnly
           aria-label={
             playing ? t("console.studio.timeline.pause") : t("console.studio.timeline.play")
@@ -93,6 +103,24 @@ export function Timeline({
             <PlayFill aria-hidden className="size-4" />
           )}
         </Button>
+        <Button
+          isDisabled={active === content.frames.length}
+          isIconOnly
+          aria-label={t("console.studio.timeline.next")}
+          size="sm"
+          variant="ghost"
+          onPress={() => onActive(active + 1)}
+        >
+          <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
+        </Button>
+        <span aria-live="polite" className="type-data text-xs text-muted tabular-nums">
+          {t("console.studio.timeline.stepOf", {
+            n: active + 1,
+            total: content.frames.length + 1,
+          })}
+        </span>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         <ol
           aria-label={t("console.studio.timeline.steps")}
           className="flex min-w-0 flex-1 flex-wrap items-center gap-1"

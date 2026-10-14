@@ -156,6 +156,8 @@ const SHORTCUTS = [
   ["⌘D / ⌘A", "console.studio.board.shortcut.duplicateAll"],
   ["⌫", "console.studio.board.shortcut.deleteSelection"],
   ["Arrows", "console.studio.board.shortcut.nudge"],
+  ["← →", "console.studio.board.shortcut.prevNextStep"],
+  ["Home / End", "console.studio.board.shortcut.firstLastStep"],
   ["G", "console.studio.board.shortcut.grid"],
   ["K / Enter", "console.studio.board.shortcut.stepPlay"],
   ["+ − 0", "console.studio.board.shortcut.zoom"],
@@ -904,6 +906,25 @@ function BoardEditor({
       if ((e.key === "Delete" || e.key === "Backspace") && selection.length) {
         e.preventDefault();
         deleteSelection();
+        return;
+      }
+      // Step through timeline when nothing selected (direction flips in RTL)
+      if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !selection.length) {
+        e.preventDefault();
+        const rtl = document.documentElement.dir === "rtl";
+        const dir = (e.key === "ArrowRight") !== rtl ? 1 : -1;
+        selectStep(Math.min(content.frames.length, Math.max(0, active + dir)));
+        return;
+      }
+      // Go to first/last step with Home/End when nothing selected
+      if (e.key === "Home" && !selection.length) {
+        e.preventDefault();
+        selectStep(0);
+        return;
+      }
+      if (e.key === "End" && !selection.length) {
+        e.preventDefault();
+        selectStep(content.frames.length);
         return;
       }
       if (e.key.startsWith("Arrow") && selection.length && !readOnly) {

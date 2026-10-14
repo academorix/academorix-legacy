@@ -14100,5 +14100,8 @@
   "console.studio.menu.unlockLayer": "Разблокировать слой",
   "console.studio.menu.paste": "Вставить",
   "console.studio.menu.addPlayerHere": "Добавить игрока здесь",
-  "console.studio.menu.selectAll": "Выделить всё"
+  "console.studio.menu.selectAll": "Выделить всё",
+  "console.studio.timeline.stepOf": "Шаг {n} из {total}",
+  "console.studio.board.shortcut.prevNextStep": "Предыдущий / следующий шаг (ничего не выбрано)",
+  "console.studio.board.shortcut.firstLastStep": "Первый / последний шаг"
 }

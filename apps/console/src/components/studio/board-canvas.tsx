@@ -14,6 +14,7 @@ import {
   type ArrowType,
   type BoardContent,
   type BoardToken,
+  type ElementPatch,
   type EquipmentKind,
   type Guide,
   type Point,
@@ -100,6 +101,8 @@ export interface BoardCanvasProps {
   anchors: readonly Point[];
   squad: ReadonlyMap<string, StudioPlayer>;
   panHeld: boolean;
+  /** Per-element patches at the current step (visibility, zone size, note text). */
+  patches?: ReadonlyMap<string, ElementPatch>;
   onSelect(ids: string[], additive: boolean): void;
   /** Drag in progress (`end` seals the undo step). */
   onTranslate(ids: readonly string[], dx: number, dy: number, phase: "move" | "end"): void;
@@ -147,7 +150,7 @@ const initials = (label: string) =>
 
 export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
   function BoardCanvas(props, ref) {
-    const { content, positions, tool, selection, readOnly, grid, anchors, squad } = props;
+    const { content, positions, patches, tool, selection, readOnly, grid, anchors, squad } = props;
     const s = surfaceOf(content.surfaceId);
     const vb = s.viewBox;
     const r = tokenRadius(s.field.w);
@@ -279,6 +282,8 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
       let bestD = r * 1.3;
       for (const t of content.tokens) {
         if (hidden.has(t.layerId)) continue;
+        const patch = patches?.get(t.id);
+        if (patch?.visible === false) continue;
         const d = distance(p, pos(t.id, t));
         if (d <= bestD) {
           best = t;
@@ -552,6 +557,15 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           {content.zones
             .filter((z) => z.layerId === layerId)
             .map((z) => {
+              const patch = patches?.get(z.id);
+              // Hide if visible === false
+              if (patch?.visible === false) return null;
+              // Apply patches to zone dimensions
+              const zx = patch?.x ?? z.x;
+              const zy = patch?.y ?? z.y;
+              const zw = patch?.w ?? z.w;
+              const zh = patch?.h ?? z.h;
+              const zlabel = patch?.label !== undefined ? patch.label : z.label;
               const common = {
                 id: z.id,
                 fill: ZONE_PAINT[z.tone],
@@ -563,7 +577,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                 onMouseDown: click(z.id),
                 onTap: click(z.id),
                 onDragStart: (e: Konva.KonvaEventObject<DragEvent>) =>
-                  startDrag(z.id, { x: z.x, y: z.y }, e.evt),
+                  startDrag(z.id, { x: zx, y: zy }, e.evt),
                 onDragMove: (e: Konva.KonvaEventObject<DragEvent>) => moveDrag(e.target, false),
                 onDragEnd: endDrag,
                 onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
@@ -571,44 +585,58 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                   const w = Math.max(0.5, z.w * n.scaleX());
                   const h = Math.max(0.5, z.h * n.scaleY());
                   n.scale({ x: 1, y: 1 });
-                  const x = z.shape === "rect" ? n.x() : n.x() - w / 2;
-                  const y = z.shape === "rect" ? n.y() : n.y() - h / 2;
-                  props.onResizeZone(z.id, { x, y, w, h });
+                  const tx = z.shape === "rect" ? n.x() : n.x() - w / 2;
+                  const ty = z.shape === "rect" ? n.y() : n.y() - h / 2;
+                  props.onResizeZone(z.id, { x: tx, y: ty, w, h });
                 },
               };
               return z.shape === "rect" ? (
-                <Rect key={z.id} {...common} height={z.h} width={z.w} x={z.x} y={z.y} />
+                <Rect key={z.id} {...common} height={zh} width={zw} x={zx} y={zy} />
               ) : (
                 <Ellipse
                   key={z.id}
                   {...common}
-                  radiusX={z.w / 2}
-                  radiusY={z.h / 2}
-                  x={z.x + z.w / 2}
-                  y={z.y + z.h / 2}
-                  onDragStart={(e) =>
-                    startDrag(z.id, { x: z.x + z.w / 2, y: z.y + z.h / 2 }, e.evt)
-                  }
+                  radiusX={zw / 2}
+                  radiusY={zh / 2}
+                  x={zx + zw / 2}
+                  y={zy + zh / 2}
+                  onDragStart={(e) => startDrag(z.id, { x: zx + zw / 2, y: zy + zh / 2 }, e.evt)}
                 />
               );
             })}
           {content.zones
-            .filter((z) => z.layerId === layerId && z.label)
-            .map((z) => (
-              <Text
-                key={`${z.id}-label`}
-                fill="#ffffff"
-                fontFamily="Barlow, sans-serif"
-                fontSize={r * 0.75}
-                fontStyle="600"
-                listening={false}
-                text={z.label ?? ""}
-                x={z.x + 0.3}
-                y={z.y + 0.3}
-              />
-            ))}
+            .filter((z) => {
+              if (z.layerId !== layerId) return false;
+              const patch = patches?.get(z.id);
+              if (patch?.visible === false) return false;
+              const zlabel = patch?.label !== undefined ? patch.label : z.label;
+              return !!zlabel;
+            })
+            .map((z) => {
+              const patch = patches?.get(z.id);
+              const zx = patch?.x ?? z.x;
+              const zy = patch?.y ?? z.y;
+              const zlabel = patch?.label !== undefined ? patch.label : z.label;
+              return (
+                <Text
+                  key={`${z.id}-label`}
+                  fill="#ffffff"
+                  fontFamily="Barlow, sans-serif"
+                  fontSize={r * 0.75}
+                  fontStyle="600"
+                  listening={false}
+                  text={zlabel ?? ""}
+                  x={zx + 0.3}
+                  y={zy + 0.3}
+                />
+              );
+            })}
           {content.equipment
-            .filter((x) => x.layerId === layerId)
+            .filter((x) => {
+              if (x.layerId !== layerId) return false;
+              const patch = patches?.get(x.id);
+              return patch?.visible !== false;
+            })
             .map((x) => {
               const p = pos(x.id, x);
               const c = EQUIPMENT_PAINT[x.kind];
@@ -734,7 +762,11 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
               );
             })}
           {content.tokens
-            .filter((t) => t.layerId === layerId)
+            .filter((t) => {
+              if (t.layerId !== layerId) return false;
+              const patch = patches?.get(t.id);
+              return patch?.visible !== false;
+            })
             .map((t) => {
               const p = pos(t.id, t);
               const paint = TOKEN_PAINT[t.kind];
@@ -859,18 +891,26 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
               );
             })}
           {content.notes
-            .filter((n) => n.layerId === layerId)
+            .filter((n) => {
+              if (n.layerId !== layerId) return false;
+              const patch = patches?.get(n.id);
+              return patch?.visible !== false;
+            })
             .map((n) => {
               const sel = selected.has(n.id);
+              const patch = patches?.get(n.id);
+              const nx = patch?.x ?? n.x;
+              const ny = patch?.y ?? n.y;
+              const ntext = patch?.text ?? n.text;
               return (
                 <Group
                   key={n.id}
                   draggable={canDrag(n.layerId)}
-                  x={n.x}
-                  y={n.y}
+                  x={nx}
+                  y={ny}
                   onDragEnd={endDrag}
                   onDragMove={(e) => moveDrag(e.target, false)}
-                  onDragStart={(e) => startDrag(n.id, n, e.evt)}
+                  onDragStart={(e) => startDrag(n.id, { x: nx, y: ny }, e.evt)}
                   onMouseDown={click(n.id)}
                   onTap={click(n.id)}
                 >
@@ -883,7 +923,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                     shadowBlur={0.3}
                     shadowColor="#000"
                     shadowOpacity={0.9}
-                    text={n.text}
+                    text={ntext}
                     textDecoration={sel ? "underline" : ""}
                   />
                 </Group>

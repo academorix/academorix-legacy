@@ -22,12 +22,14 @@ import {
   findElement,
   formation as formationOf,
   nextElementId,
+  patchesAt,
   placeFormation,
   positionsAt,
   redo,
   removeFromBoard,
   replaceAthlete,
   resolveKeyframes,
+  resolvePatches,
   reverseArrow,
   seal,
   sendToBack,
@@ -283,12 +285,18 @@ function BoardEditor({
 
   // --- positions for the current view ------------------------------------------------------
   const keys = useMemo(() => resolveKeyframes(content), [content]);
+  const patchKeys = useMemo(() => resolvePatches(content), [content]);
   const total = totalDuration(content);
+  const activePatches = useMemo(
+    () => patchKeys[Math.min(active, patchKeys.length - 1)] ?? new Map(),
+    [patchKeys, active],
+  );
   const play = useMemo(
     () => (preview ? positionsAt(content, time, undefined, keys) : null),
     [preview, content, time, keys],
   );
   const positions = play ? play.positions : (keys[Math.min(active, keys.length - 1)] ?? keys[0]!);
+  const patches = play ? patchesAt(content, time, undefined, patchKeys) : activePatches;
   const shownKeyframe = play ? play.keyframe + (play.progress > 0 ? 1 : 0) : active;
   const anchors = useMemo<Point[]>(() => {
     const fm = formationOf(content.formationId);
@@ -1285,11 +1293,27 @@ function BoardEditor({
       <div role="tabpanel">
         {tab === "props" ? (
           <ElementInspector
+            activeStep={active}
             content={content}
             exec={exec}
+            onStepPatch={
+              active > 0 && !readOnly
+                ? (id, patch) => {
+                    exec(
+                      {
+                        type: "frame_patch",
+                        frameId: content.frames[active - 1]!.id,
+                        patches: { [id]: patch },
+                      },
+                      `patch:${id}`,
+                    );
+                  }
+                : undefined
+            }
             readOnly={readOnly}
             selection={selection}
             squad={squad}
+            stepPatches={activePatches}
             onDelete={deleteSelection}
             onReplaceAthlete={(player) => {
               if (!selection[0]) return;
@@ -1472,6 +1496,7 @@ function BoardEditor({
                   grid={grid}
                   keyframe={shownKeyframe}
                   panHeld={panHeld}
+                  patches={patches}
                   playing={preview}
                   positions={positions}
                   readOnly={readOnly || preview || mode === "presentation"}

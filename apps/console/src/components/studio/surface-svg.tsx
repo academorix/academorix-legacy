@@ -3,6 +3,7 @@ import {
   surface as surfaceOf,
   visibleArrows,
   type BoardContent,
+  type ElementPatch,
   type Point,
 } from "@academorix/domain";
 import { clsx } from "clsx";
@@ -57,6 +58,7 @@ export function SurfaceSvg({
   className,
   keyframe,
   showNames = false,
+  patches,
 }: {
   content: BoardContent;
   /** Override positions (playback). */
@@ -67,6 +69,8 @@ export function SurfaceSvg({
   /** Show arrows up to this keyframe (default: all). */
   keyframe?: number;
   showNames?: boolean;
+  /** Per-element patches at the current step (visibility, zone size, note text). */
+  patches?: ReadonlyMap<string, ElementPatch>;
 }) {
   const s = surfaceOf(content.surfaceId);
   const paint = GROUND_PAINT[s.ground];
@@ -114,36 +118,49 @@ export function SurfaceSvg({
         />
       ))}
       {content.zones
-        .filter((z) => !hidden.has(z.layerId))
-        .map((z) =>
-          z.shape === "rect" ? (
+        .filter((z) => {
+          if (hidden.has(z.layerId)) return false;
+          const patch = patches?.get(z.id);
+          return patch?.visible !== false;
+        })
+        .map((z) => {
+          const patch = patches?.get(z.id);
+          const zx = patch?.x ?? z.x;
+          const zy = patch?.y ?? z.y;
+          const zw = patch?.w ?? z.w;
+          const zh = patch?.h ?? z.h;
+          return z.shape === "rect" ? (
             <rect
               key={z.id}
               fill={ZONE_PAINT[z.tone]}
               fillOpacity={0.22}
-              height={z.h}
+              height={zh}
               stroke={ZONE_PAINT[z.tone]}
               strokeWidth={0.12}
-              width={z.w}
-              x={z.x}
-              y={z.y}
+              width={zw}
+              x={zx}
+              y={zy}
             />
           ) : (
             <ellipse
               key={z.id}
-              cx={z.x + z.w / 2}
-              cy={z.y + z.h / 2}
+              cx={zx + zw / 2}
+              cy={zy + zh / 2}
               fill={ZONE_PAINT[z.tone]}
               fillOpacity={0.22}
-              rx={z.w / 2}
-              ry={z.h / 2}
+              rx={zw / 2}
+              ry={zh / 2}
               stroke={ZONE_PAINT[z.tone]}
               strokeWidth={0.12}
             />
-          ),
-        )}
+          );
+        })}
       {content.equipment
-        .filter((e) => !hidden.has(e.layerId))
+        .filter((e) => {
+          if (hidden.has(e.layerId)) return false;
+          const patch = patches?.get(e.id);
+          return patch?.visible !== false;
+        })
         .map((e) => {
           const p = pos(e.id, e);
           const c = EQUIPMENT_PAINT[e.kind];
@@ -188,7 +205,11 @@ export function SurfaceSvg({
         );
       })}
       {content.tokens
-        .filter((t) => !hidden.has(t.layerId))
+        .filter((t) => {
+          if (hidden.has(t.layerId)) return false;
+          const patch = patches?.get(t.id);
+          return patch?.visible !== false;
+        })
         .map((t) => {
           const p = pos(t.id, t);
           const tp = TOKEN_PAINT[t.kind];
@@ -250,23 +271,33 @@ export function SurfaceSvg({
           );
         })}
       {content.notes
-        .filter((n) => !hidden.has(n.layerId))
-        .map((n) => (
-          <text
-            key={n.id}
-            fill="#ffffff"
-            fontFamily="Barlow, sans-serif"
-            fontSize={r * 0.8}
-            fontWeight={600}
-            paintOrder="stroke"
-            stroke="rgba(0,0,0,0.6)"
-            strokeWidth={0.12}
-            x={n.x}
-            y={n.y}
-          >
-            {n.text}
-          </text>
-        ))}
+        .filter((n) => {
+          if (hidden.has(n.layerId)) return false;
+          const patch = patches?.get(n.id);
+          return patch?.visible !== false;
+        })
+        .map((n) => {
+          const patch = patches?.get(n.id);
+          const nx = patch?.x ?? n.x;
+          const ny = patch?.y ?? n.y;
+          const ntext = patch?.text ?? n.text;
+          return (
+            <text
+              key={n.id}
+              fill="#ffffff"
+              fontFamily="Barlow, sans-serif"
+              fontSize={r * 0.8}
+              fontWeight={600}
+              paintOrder="stroke"
+              stroke="rgba(0,0,0,0.6)"
+              strokeWidth={0.12}
+              x={nx}
+              y={ny}
+            >
+              {ntext}
+            </text>
+          );
+        })}
     </svg>
   );
 }

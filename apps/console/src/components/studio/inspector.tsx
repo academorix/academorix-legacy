@@ -8,6 +8,7 @@ import {
   type BoardCommand,
   type BoardContent,
   type BoardLayer,
+  type ElementPatch,
 } from "@academorix/domain";
 import {
   ChevronLeft,
@@ -24,6 +25,7 @@ import { Button } from "@heroui/react";
 import { useT } from "@/lib/i18n";
 
 import { NumberInput, PlayerStatus, SelectInput, TextArea, TextInput } from "./studio-kit";
+import { Label, Switch } from "@heroui/react";
 
 /** Zone colours; the label is a catalog key. */
 const TONES = [
@@ -41,6 +43,9 @@ export function ElementInspector({
   squad,
   readOnly,
   exec,
+  activeStep,
+  stepPatches,
+  onStepPatch,
   onDelete,
   onReplaceAthlete,
   onRemoveFromBoard,
@@ -50,6 +55,12 @@ export function ElementInspector({
   squad: ReadonlyMap<string, StudioPlayer>;
   readOnly: boolean;
   exec: (cmd: BoardCommand, coalesceKey?: string) => void;
+  /** Current active step (0 = board as drawn). */
+  activeStep?: number;
+  /** Patches at the current step. */
+  stepPatches?: ReadonlyMap<string, ElementPatch>;
+  /** Handler for setting a patch at the current step. */
+  onStepPatch?: (id: string, patch: ElementPatch | null) => void;
   onDelete: () => void;
   onReplaceAthlete: (player: StudioPlayer) => void;
   onRemoveFromBoard: () => void;
@@ -273,6 +284,93 @@ export function ElementInspector({
         />
       ) : null}
       {layerSelect}
+      {/* Per-step patches: visible, zone size, note text */}
+      {activeStep && activeStep > 0 && selection.length === 1 && onStepPatch ? (
+        <div className="space-y-2 rounded-lg border border-border p-3">
+          <h3 className="text-sm font-semibold">
+            {t("console.studio.inspector.atStep", { n: activeStep })}
+          </h3>
+          <p className="type-small text-muted">{t("console.studio.inspector.atStepHint")}</p>
+          <Switch
+            isDisabled={readOnly}
+            isSelected={(() => {
+              const patch = stepPatches?.get(el.id);
+              return patch?.visible !== false;
+            })()}
+            onChange={(checked) => {
+              const current = stepPatches?.get(el.id) ?? {};
+              if (checked) {
+                // Setting visible true with no other fields = clear the patch
+                if (
+                  Object.keys(current).length === 0 ||
+                  (current.visible === false && Object.keys(current).length === 1)
+                ) {
+                  onStepPatch(el.id, null);
+                } else {
+                  onStepPatch(el.id, { ...current, visible: true });
+                }
+              } else {
+                onStepPatch(el.id, { ...current, visible: false });
+              }
+            }}
+          >
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <Switch.Content>
+              <Label>{t("console.studio.inspector.visibleAtStep")}</Label>
+            </Switch.Content>
+          </Switch>
+          {el.el === "zone" ? (
+            <>
+              <NumberInput
+                disabled={readOnly}
+                label={t("console.studio.inspector.widthAtStep")}
+                max={500}
+                min={0.5}
+                value={stepPatches?.get(el.id)?.w ?? (el as { w: number }).w}
+                onChange={(v) => {
+                  const current = stepPatches?.get(el.id) ?? {};
+                  onStepPatch(el.id, { ...current, w: Math.max(0.5, Math.min(500, v)) });
+                }}
+              />
+              <NumberInput
+                disabled={readOnly}
+                label={t("console.studio.inspector.heightAtStep")}
+                max={500}
+                min={0.5}
+                value={stepPatches?.get(el.id)?.h ?? (el as { h: number }).h}
+                onChange={(v) => {
+                  const current = stepPatches?.get(el.id) ?? {};
+                  onStepPatch(el.id, { ...current, h: Math.max(0.5, Math.min(500, v)) });
+                }}
+              />
+            </>
+          ) : null}
+          {el.el === "note" ? (
+            <TextInput
+              disabled={readOnly}
+              label={t("console.studio.inspector.textAtStep")}
+              maxLength={280}
+              value={stepPatches?.get(el.id)?.text ?? (el as { text: string }).text}
+              onChange={(v) => {
+                if (!v) {
+                  const current = stepPatches?.get(el.id) ?? {};
+                  const { text: _, ...rest } = current;
+                  if (Object.keys(rest).length === 0) {
+                    onStepPatch(el.id, null);
+                  } else {
+                    onStepPatch(el.id, rest as ElementPatch);
+                  }
+                } else {
+                  const current = stepPatches?.get(el.id) ?? {};
+                  onStepPatch(el.id, { ...current, text: v });
+                }
+              }}
+            />
+          ) : null}
+        </div>
+      ) : null}
       {!readOnly ? (
         <Button size="sm" variant="danger-soft" onPress={onDelete}>
           <TrashBin aria-hidden className="size-4" /> {t("console.studio.inspector.delete")}

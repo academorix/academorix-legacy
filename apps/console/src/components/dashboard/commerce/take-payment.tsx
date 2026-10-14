@@ -57,6 +57,8 @@ function TakePaymentBody({ order }: { order: OrderView }) {
     const e: Record<string, string> = {};
     if (method === "card_terminal" && reference.trim().length < 4)
       e.reference = t("console.commerce.takePayment.error.reference");
+    else if (method === "cash" && reference.trim().length < 2)
+      e.reference = t("console.commerce.takePayment.error.receipt");
     setErrors(e);
     if (Object.keys(e).length) return;
     try {
@@ -128,7 +130,7 @@ function TakePaymentBody({ order }: { order: OrderView }) {
                 ? t("console.commerce.takePayment.receiptNumber")
                 : t("console.commerce.takePayment.approvalCode"),
             kind: "text",
-            required: method === "card_terminal",
+            required: true,
           }}
           value={reference}
           onChange={(v) => setReference(String(v ?? ""))}

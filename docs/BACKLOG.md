@@ -235,3 +235,32 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | 10.5 | ~~Delete or reconcile stray agent reports (console COMPLETION_SUMMARY vs PRODUCTION_READINESS, mobile FINAL_REPORT vs COMPLETION_STATUS, HTTP_COVERAGE_REPORT, services ENTITY_FIX_*)~~ — done: deleted (repo cleanup, 2026-10-13) | P3 | done |
 | 10.6 | `services/academy/scheduling` and `apps/pitch` have no README | P3 | GLM |
 | 10.7 | `.agents/specs/001–041` are Stackra/Vellum/Figentra specs — confirm they belong in this repo | P3 | You |
+
+## 11. Share, SEO, localization, email (owner request 2026-10-14)
+
+Goal: every URL anyone can share (landing, public academy pages, invitations, QR codes, events, pay
+and sign links, the app) previews well, ranks, and deep-links; every module owns its own translations;
+every email is machine-readable.
+
+| # | Task | P | Owner |
+|---|---|---|---|
+| 11.1 | **Share-surface inventory**: list every shareable URL (landing, academy public page, invite, QR, trial/camp/event, player card, pay link, sign link, app store links) with its audience and what its preview may show | P1 | Claude |
+| 11.2 | **No PII in previews**: crawlers and chat apps fetch OG for invites, QR, pay and sign links — they show the academy brand and a generic title only, never a child's name, amount or document title (test it) | P1 | Claude |
+| 11.3 | **OG + Twitter cards everywhere** from one factory (`defineShareMeta`): title, description, locale, canonical, `og:image`; dynamic OG images (satori on Workers) per academy / event / player card, en + ar (RTL) | P2 | GLM |
+| 11.4 | **JSON-LD**: Organization, WebSite (+SearchAction), SportsOrganization/LocalBusiness per academy, SportsEvent for public sessions/camps/trials, Product/Offer for plans, FAQPage, BreadcrumbList, MobileApplication; validated in CI against schema.org | P2 | GLM |
+| 11.5 | **Technical SEO to 100**: sitemap index per locale, hreflang en/ar + x-default, canonical, robots per environment (staging/preview `noindex`), localized 404/500; Lighthouse SEO = 100 as a blocking `figentra ci` budget; Core Web Vitals budget | P2 | Claude + GLM |
+| 11.6 | **Universal links / App Links**: `apple-app-site-association`, `assetlinks.json`, Smart App Banner; every share link opens the app when installed, the web otherwise | P1 | Claude |
+| 11.7 | **Short links + QR service**: signed, expiring, revocable codes; UTM convention; scan analytics without PII; printable QR with academy branding | P2 | Claude |
+| 11.8 | **Preview test matrix**: WhatsApp, iMessage, Telegram, Slack, LinkedIn, X, Facebook — automated OG fetch check + manual pass per release | P2 | GLM |
+| 11.9 | **Console (SPA)**: public routes (sign-in, invite accept, pay, sign) get server-rendered meta; everything else `noindex` + generic OG | P2 | Claude |
+| 11.10 | **Per-module localization**: each package / service / app owns `locales/<lang>/<namespace>.json` (namespace = package or service); `@academorix/i18n` becomes the loader + registry (`defineMessages`, typed keys per namespace, lazy per-namespace load); emails and notifications use the same; scripted migration out of the shared JSON | P2 | Claude (design) + GLM (migration) |
+| 11.11 | **Translation checks in CI**: missing / unused keys per namespace, en ↔ ar parity, ICU syntax, no hard-coded strings (lint) | P2 | GLM |
+| 11.12 | **Email markup (Gmail / Outlook)**: schema.org JSON-LD — EventReservation (bookings, trials), reminders, ConfirmAction / ViewAction (accept invite, sign, pay, view invoice); requires Google sender registration (SPF, DKIM, DMARC aligned) | P2 | Claude + You (registration) |
+| 11.13 | **One-time codes**: code in subject + first line + plain-text part so Gmail / Apple Mail offer "copy code"; SMS in domain-bound format (`@academorix.com #123456`) for iOS / Android autofill and WebOTP | P1 | Claude |
+| 11.14 | **Calendar**: `.ics` attachment on every booking / session / reminder; "Add to Google / Apple / Outlook" links; per-member calendar feed | P2 | GLM |
+| 11.15 | **Inbox requirements**: one-click `List-Unsubscribe` (RFC 8058) on marketing mail, BIMI logo (+ VMC), DMARC reports + Google Postmaster monitoring | P1 | You + Claude |
+| 11.16 | **Store listings**: localized ASO metadata, screenshots en/ar, deep-link previews for app store links | P2 | You + Claude |
+| 11.17 | **Web app PWA**: manifest, icons, theme colour per academy brand, install prompt; web push where the app isn't installed | P3 | GLM |
+| 11.18 | **Consent mode v2** for GA4 / PostHog on the landing (default denied until consent) | P1 | Claude |
+| 11.19 | **Assets**: AVIF/WebP images, Arabic font subsetting, preload of hero fonts, image CDN sizes per breakpoint | P2 | GLM |
+| 11.20 | **`security.txt`, `humans.txt`, status page link** in footer + `/.well-known` | P3 | GLM |

@@ -50,6 +50,28 @@ function mapPath(p) {
   return best ? best.to + p.slice(best.from.length) : p;
 }
 const pkgOf = (p) => pkgs.find((k) => p === k.dir || p.startsWith(k.dir + "/"));
+/** `@scope/pkg/subpath` for a file, from the package's exports ("." and "./x/*" patterns). */
+function exportSpecifier(pkg, file) {
+  let exp = {};
+  try {
+    exp = JSON.parse(readFileSync(join(root, pkg.dir, "package.json"), "utf8")).exports ?? {};
+  } catch {}
+  for (const [key, target] of Object.entries(exp)) {
+    const t = typeof target === "string" ? target : (target?.import ?? target?.default);
+    if (typeof t !== "string") continue;
+    const abs = posix.join(pkg.dir, t);
+    if (!t.includes("*")) {
+      if (abs === file) return key === "." ? pkg.name : pkg.name + key.slice(1);
+      continue;
+    }
+    const [pre, post] = abs.split("*");
+    if (file.startsWith(pre) && file.endsWith(post))
+      return (
+        pkg.name + key.slice(1).replace("*", file.slice(pre.length, file.length - post.length))
+      );
+  }
+  return null;
+}
 
 const oldFiles = git("ls-files").split("\n").filter(Boolean);
 const oldSet = new Set(oldFiles);
@@ -117,12 +139,11 @@ for (const oldFile of oldFiles) {
     const newTarget = mapPath(target);
     const pkg = pkgOf(mapPath(hit.path));
     if (pkg && CODE.test(oldFile) && !pkgOf(newFile)?.dir?.startsWith(pkg.dir)) {
-      // A package's file seen from outside it: import by name.
-      const under = posix
-        .relative(`${pkg.dir}/src`, mapPath(hit.path))
-        .replace(/\.(ts|tsx|mts|js|mjs)$/, "");
-      if (under.startsWith("..")) return s;
-      return under === "index" ? pkg.name : `${pkg.name}/${under.replace(/\/index$/, "")}`;
+      // A package's file seen from outside it: import by name, through the package's exports map.
+      const named = exportSpecifier(pkg, mapPath(hit.path));
+      if (!named)
+        throw new Error(`${oldFile}: no export of ${pkg.name} reaches ${mapPath(hit.path)}`);
+      return named;
     }
     if (newTarget === target && newDir === oldDir) return s;
     let rel = posix.relative(newDir, newTarget) || ".";

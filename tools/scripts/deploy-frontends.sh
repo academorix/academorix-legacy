@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Deploy the console and/or the landing to Cloudflare BY HAND — for when GitHub Actions can't run.
+# A HUMAN runs this (docs/staging.md → "Manual deploy (Actions down)").
+#
+#   bash tools/scripts/deploy-frontends.sh staging            # console + landing
+#   bash tools/scripts/deploy-frontends.sh staging console    # console only
+#   bash tools/scripts/deploy-frontends.sh staging web        # landing only
+#   bash tools/scripts/deploy-frontends.sh prod all           # production: asks you to type the commit
+#   bash tools/scripts/deploy-frontends.sh staging --ensure-keys   # only create missing optional keys
+#
+# Public URLs are fixed below (they are not secrets). Optional public keys (Google client id, PostHog,
+# GA, Sentry DSN) and the Cloudflare token come from Infisical `/ci` for that environment and are
+# injected into the build/deploy process only — never printed or written to a file. A missing optional
+# key just turns its feature off; `--ensure-keys` creates it as __unset__ in Infisical (the CLI rejects
+# empty values) so a human can fill it; __unset__ is treated as not set.
+#
+# Run it from a CLEAN checkout of the commit you mean to ship (e.g. a worktree at origin/main).
+set -euo pipefail
+
+env_name="${1:?usage: deploy-frontends.sh <staging|prod> [console|web|all] [--ensure-keys]}"
+target="${2:-all}"
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+case "$env_name" in
+  staging)
+    infisical_env=staging; wrangler_env=(--env staging)
+    api=https://staging.api.academorix.com; console_url=https://staging.console.academorix.com
+    site=https://staging.academorix.com ;;
+  prod)
+    infisical_env=prod; wrangler_env=()
+    api=https://api.academorix.com; console_url=https://console.academorix.com
+    site=https://academorix.com ;;
+  *) echo "environment must be staging or prod" >&2; exit 1 ;;
+esac
+
+# Optional public build keys, read from Infisical /ci (names only here).
+OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID)
+
+PLACEHOLDER=__unset__ # Infisical rejects empty values; a key holding this is treated as not set.
+# Run a command with /ci injected, dropping any optional key still on the placeholder.
+vault() {
+  infisical run --silent --env="$infisical_env" --path=/ci -- \
+    sh -c 'for k in '"${OPTIONAL_KEYS[*]}"'; do eval "v=\${$k-}"; [ "$v" = '"$PLACEHOLDER"' ] && unset "$k"; done; exec "$@"' sh "$@"
+}
+# Names whose value is real (placeholders are dropped by vault()).
+present_keys() { vault sh -c 'env | cut -d= -f1' 2>/dev/null | sort -u; }
+# Names that exist in Infisical at all, placeholder or not (for --ensure-keys).
+existing_keys() { infisical run --silent --env="$infisical_env" --path=/ci -- sh -c 'env | cut -d= -f1' 2>/dev/null | sort -u; }
+
+missing=()
+have="$(present_keys)"
+for k in "${OPTIONAL_KEYS[@]}"; do grep -qx "$k" <<<"$have" || missing+=("$k"); done
+grep -qx CLOUDFLARE_API_TOKEN <<<"$have" || { echo "CLOUDFLARE_API_TOKEN missing in Infisical $infisical_env:/ci" >&2; exit 1; }
+
+if [[ " $* " == *" --ensure-keys "* ]]; then
+  exists="$(existing_keys)"
+  for k in ${missing[@]+"${missing[@]}"}; do
+    grep -qx "$k" <<<"$exists" && { echo "exists   $k  (value still $PLACEHOLDER — fill it in Infisical)"; continue; }
+    # Creates the NAME with the placeholder; a human replaces it in Infisical.
+    infisical secrets set "$k=$PLACEHOLDER" --env="$infisical_env" --path=/ci --type=shared --silent >/dev/null 2>&1 \
+      && echo "created  $k  = $PLACEHOLDER in Infisical $infisical_env:/ci" \
+      || echo "could not create $k — add it in the Infisical UI ($infisical_env:/ci)" >&2
+  done
+  exit 0
+fi
+if ((${#missing[@]})); then
+  echo "note: not in Infisical $infisical_env:/ci (feature off in this build): ${missing[*]} — run with --ensure-keys to create them (as __unset__)"
+fi
+
+# Ship exactly what is committed.
+[[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo "working tree has changes — use a clean checkout" >&2; exit 1; }
+sha="$(git rev-parse --short HEAD)"
+echo "deploying $target to $env_name from $sha ($(git log -1 --format=%s))"
+if [[ "$env_name" == prod ]]; then
+  read -r -p "Production needs two-person approval. Type the commit ($sha) to continue: " answer
+  [[ "$answer" == "$sha" ]] || { echo "aborted" >&2; exit 1; }
+fi
+
+deploy_console() {
+  echo "== console: build"
+  VITE_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" \
+  VITE_API_URL="$api" VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL="$site" \
+    vault pnpm --filter @academorix/console build
+  echo "== console: deploy"
+  (cd apps/console && vault pnpm exec wrangler deploy "${wrangler_env[@]}")
+}
+
+deploy_web() {
+  # next/font downloads Google Fonts at build time.
+  if ! curl -fsS --max-time 8 -o /dev/null 'https://fonts.googleapis.com/css2?family=Barlow'; then
+    echo "== landing: SKIPPED — fonts.googleapis.com is unreachable from this machine." >&2
+    echo "   Run this on a network that reaches Google (e.g. a phone hotspot), or wait for Actions." >&2
+    return 1
+  fi
+  echo "== landing: build"
+  NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" \
+  NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
+  ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" \
+    vault pnpm --filter @academorix/web build:cf
+  echo "== landing: deploy"
+  (cd apps/web && vault pnpm exec wrangler deploy "${wrangler_env[@]}")
+}
+
+status=0
+case "$target" in
+  console) deploy_console ;;
+  web) deploy_web || status=1 ;;
+  all) deploy_console; deploy_web || status=1 ;;
+  *) echo "target must be console, web or all" >&2; exit 1 ;;
+esac
+echo "done ($env_name, $sha)"
+exit "$status"

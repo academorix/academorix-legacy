@@ -316,6 +316,47 @@ Not built yet; the demo-world generator is shaped for it:
 4. **Landing.** `pnpm --filter @academorix/web build:cf` with the staging env, then `wrangler deploy --env staging` (CI does this on push to `main`).
 5. **Mobile.** `eas build --platform android --profile preview` (iOS needs the Apple Developer account).
 
+## Manual deploy (Actions down)
+
+Used on 2026-10-14 to put staging on `1166b6a` while GitHub Actions failed at startup (org billing).
+
+**Backend (Encore Cloud dashboard; the owner clicks).** academorix-xt52 → Environments → staging →
+Deploy → **Commit Hash** = the full SHA of a commit that passed `pnpm ci:gate` → tick **Skip Tests**.
+Tick Force Rebuild only to re-test the build pipeline.
+
+- Every declared `secret()` must exist for the environment first, or provisioning fails with
+  `secret key(s) not defined: <Name>` (2026-10-14: `ZatcaCredentialKey`, format
+  `<kid>:<base64 32 bytes>`). Set it as a human (`docs/runbooks/integrations-and-secrets.md`).
+- "The new deployment is not yet serving traffic" after ~4 min is a slow cold start, not a crash
+  (traces showed the new revision serving 20 s later). Redeploy the same commit without rebuild.
+- Encore's build log (MCP `build_logs`) shows only the dependency install; the HeroUI Pro /
+  Uniwind Pro "Sign in to finish installing" lines are harmless (frontend-only packages).
+
+**Console + landing, one script:** `bash tools/scripts/deploy-frontends.sh staging [console|web|all]`
+(`prod` asks you to type the commit). It sets the public URLs, injects the Cloudflare token and the
+optional public keys from Infisical `/ci`, refuses a dirty tree, and skips the landing when Google Fonts
+is unreachable. `--ensure-keys` creates the missing optional keys (`VITE_GOOGLE_CLIENT_ID`,
+`VITE_POSTHOG_*`, `VITE_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_GA_ID`) in Infisical with the placeholder `__unset__` (the CLI rejects empty values; the script treats it as not set)
+for a human to fill. The manual equivalent for the console:
+
+**Console (from a clean checkout of the deployed commit — a worktree at `origin/main`, never a
+checkout with local edits).**
+
+```bash
+VITE_API_URL=https://staging.api.academorix.com pnpm --filter @academorix/console build:staging
+cd apps/console && infisical run --silent --env=staging --path=/ci -- pnpm exec wrangler deploy --env staging
+```
+
+- The build refuses to run without `VITE_API_URL`. Production: `build:prod` with the production API
+  origin, `wrangler deploy` (no `--env`), Infisical `--env=prod` — and production needs the owner's
+  two-person approval (`apps/console/figentra.yaml`).
+- Infisical `/ci` holds only the `CLOUDFLARE_*` names. A hand build therefore has Google One Tap and
+  PostHog off (`VITE_GOOGLE_CLIENT_ID` / `VITE_POSTHOG_*` are set by CI); the Google buttons work.
+- Worker `academorix-console-staging`; uploading ~420 assets takes ~3 minutes.
+
+**Landing (`apps/web`).** Not deployable from a machine that can't reach Google Fonts (`next/font`
+fetches them at build time). Wait for Actions.
+
 ## Verify
 
 - Backend: health endpoint answers, sign-up creates an academy, `encore test` green on the commit.

@@ -1,4 +1,4 @@
-import { notify, ResourceKpis } from "@/components/platform";
+import { notify, ResourceKpis, ToolbarToggle } from "@/components/platform";
 import type {
   PathwayBoard,
   ProspectView,
@@ -43,7 +43,6 @@ import {
   StarFill,
 } from "@gravity-ui/icons";
 import { Button, Card, Chip } from "@heroui/react";
-import { ToolbarToggle } from "@/components/platform";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";

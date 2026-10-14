@@ -8424,13 +8424,32 @@ export namespace safety {
 }
         }
 
-        public async adminPickupEvents(): Promise<{
+        public async adminPickupEvents(params: {
+    cursor?: string
+    limit?: number
+    from?: string
+    to?: string
+    scopePath?: string
+    athleteId?: string
+}): Promise<{
     events: AdminPickupEventWire[]
+    nextCursor: string | null
 }> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+                cursor:    params.cursor,
+                from:      params.from,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                scopePath: params.scopePath,
+                to:        params.to,
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/safety/admin/pickups`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/admin/pickups`, undefined, {query})
             return await resp.json() as {
     events: AdminPickupEventWire[]
+    nextCursor: string | null
 }
         }
 

@@ -26,15 +26,12 @@ test("passes on a clean temp dir", () => {
   assert.ok(r.out.includes("1 files scanned"), r.out);
 });
 
-test("fails when a chunk contains createFixtureAdapter", () => {
+test("fails when a chunk contains the fixture sentinel", () => {
   const dir = mkdtempSync(join(tmpdir(), "no-fixtures-marker-"));
-  writeFileSync(
-    join(dir, "index-def.js"),
-    'import { createFixtureAdapter } from "@academorix/api";',
-  );
+  writeFileSync(join(dir, "index-def.js"), 'const a = "__academorix_fixture_adapter__";');
   const r = run(dir);
   assert.equal(r.code, 1, r.out);
-  assert.ok(r.out.includes("createFixtureAdapter"), r.out);
+  assert.ok(r.out.includes("__academorix_fixture_adapter__"), r.out);
 });
 
 test("fails when a file is named fixtures-x.js", () => {

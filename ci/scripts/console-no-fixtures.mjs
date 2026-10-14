@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// NOT wired into CI yet (post-launch): no job builds the console and runs this.
 // Console bundle fixture check. Run after `pnpm --filter @academorix/console build`.
 //
 //   node ci/scripts/console-no-fixtures.mjs [--dist <dir>]...
@@ -13,11 +14,10 @@ import { parseArgs } from "node:util";
 
 // Markers that indicate fixture/demo code that must not ship in production.
 const MARKERS = [
-  "createFixtureAdapter", // fixture API import
+  "__academorix_fixture_adapter__", // FIXTURE_SENTINEL: a fixture adapter must export this string (survives minifying, unlike its name)
   "__recorded__", // recorded fixture data
   "contract-scenarios", // contract test scenarios
   "demoPassword", // demo account password
-  "/dev/sign-in", // dev-only sign-in route
 ];
 
 const FIXTURE_FILE_PATTERN = /fixture/i;

@@ -33,7 +33,11 @@ export function pickHint(q: { invite?: string | null; workspace?: string | null 
   return null;
 }
 
-export const HINT_RULE: RateLimitRule = { bucket: "bootstrap-hint", max: 60, windowMs: 60_000 };
+export const HINT_RULE: RateLimitRule = {
+  bucket: "bootstrap-hint",
+  max: 60,
+  windowMs: 60_000,
+};
 
 /**
  * Every bootstrap request, hinted or not, per address. Generous on purpose: an app launch is
@@ -85,16 +89,20 @@ export interface AcademyProfileLike {
   theme?: { logo: { light: string | null; dark: string | null } } | null;
 }
 
+const publicLogo = (ref: string | null | undefined) => (ref?.startsWith("https://") ? ref : null);
+
 /** The public field set only (Property 6): nothing else of the academy record leaves. */
 export function toBranding(p: AcademyProfileLike): AcademyBranding {
   return {
     id: p.id,
     slug: p.slug,
     name: p.name,
-    // The Branding page writes the theme's logos; `logoUrl` is the pre-043 column.
+    // The Branding page writes the theme's logos; `logoUrl` is the pre-043 column. This payload is
+    // public, and an uploaded `fil_…` logo is readable by members only (needs a signed URL), so
+    // only https addresses leave here; signed-out screens fall back to the academy initial.
     logo: {
-      light: p.theme?.logo.light ?? p.theme?.logo.dark ?? p.logoUrl,
-      dark: p.theme?.logo.dark ?? null,
+      light: publicLogo(p.theme?.logo.light ?? p.theme?.logo.dark ?? p.logoUrl),
+      dark: publicLogo(p.theme?.logo.dark),
     },
     theme: { brandColor: p.brandColor || null },
     poweredBy: true,

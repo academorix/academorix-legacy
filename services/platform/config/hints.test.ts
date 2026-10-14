@@ -10,6 +10,7 @@ import {
   hintAllowed,
   pickHint,
   resolveHint,
+  toBranding,
   withinLimit,
   type HintOwners,
 } from "./hints";
@@ -26,18 +27,33 @@ const fakeOwners = (opts: { invite?: string | null; fail?: boolean } = {}): Hint
   },
   academyBySlug: async (slug) =>
     slug === "elite"
-      ? { id: "ten_slug", slug: "elite", name: "Elite", logoUrl: null, brandColor: "#111" }
+      ? {
+          id: "ten_slug",
+          slug: "elite",
+          name: "Elite",
+          logoUrl: null,
+          brandColor: "#111",
+        }
       : null,
   academyById: async (id) =>
     id === opts.invite
-      ? { id, slug: "invited", name: "Invited", logoUrl: "https://x/logo.png", brandColor: "#222" }
+      ? {
+          id,
+          slug: "invited",
+          name: "Invited",
+          logoUrl: "https://x/logo.png",
+          brandColor: "#222",
+        }
       : null,
 });
 
 describe("Property 7: hint resolution", () => {
   it("applies at most one hint, and an invite wins over a workspace slug", () => {
     expect(pickHint({})).toBeNull();
-    expect(pickHint({ workspace: "Elite " })).toEqual({ kind: "workspace", slug: "elite" });
+    expect(pickHint({ workspace: "Elite " })).toEqual({
+      kind: "workspace",
+      slug: "elite",
+    });
     expect(pickHint({ workspace: "not a slug!" })).toBeNull();
     expect(pickHint({ invite: TOKEN, workspace: "elite" })).toEqual({
       kind: "invite",
@@ -72,6 +88,23 @@ describe("Property 7: hint resolution", () => {
   });
 });
 
+describe("toBranding logos", () => {
+  const base = {
+    id: "ten_x",
+    slug: "x",
+    name: "X",
+    logoUrl: null,
+    brandColor: "#111",
+  };
+  it("never exposes an uploaded fil_ logo publicly; https passes", () => {
+    const up = toBranding({
+      ...base,
+      theme: { logo: { light: "fil_01ABC", dark: "https://x/d.png" } },
+    });
+    expect(up.logo).toEqual({ light: null, dark: "https://x/d.png" });
+  });
+});
+
 describe("hints against the real owners", () => {
   let A: ConfigAcademy;
   const q = (extra: Record<string, string> = {}) =>
@@ -82,10 +115,16 @@ describe("hints against the real owners", () => {
   });
 
   it("a workspace slug of an active academy brings its public branding (3.1)", async () => {
-    const r = await serveBootstrap(q({ workspace: A.slug }), { address: "203.0.113.1" });
+    const r = await serveBootstrap(q({ workspace: A.slug }), {
+      address: "203.0.113.1",
+    });
     expect(r.status).toBe(200);
     const body = JSON.parse(r.body!);
-    expect(body.academy).toMatchObject({ id: A.tenantId, slug: A.slug, poweredBy: true });
+    expect(body.academy).toMatchObject({
+      id: A.tenantId,
+      slug: A.slug,
+      poweredBy: true,
+    });
     expect(body.academy.theme).toEqual({ brandColor: "#0E7C66" });
     expect(Object.keys(body.academy).sort()).toEqual(
       ["id", "logo", "name", "poweredBy", "slug", "theme"].sort(),
@@ -103,8 +142,12 @@ describe("hints against the real owners", () => {
       expect(JSON.parse(r.body!).academy).toBeNull();
       expect(r.headers["ETag"]).toBe(plain.headers["ETag"]);
     }
-    expect(await iam.inviteAcademy({ token: TOKEN })).toEqual({ tenantId: null });
-    expect(await iam.inviteAcademy({ token: "nope" })).toEqual({ tenantId: null });
+    expect(await iam.inviteAcademy({ token: TOKEN })).toEqual({
+      tenantId: null,
+    });
+    expect(await iam.inviteAcademy({ token: "nope" })).toEqual({
+      tenantId: null,
+    });
   });
 
   it("over 60 hinted requests a minute from one address: the hint is ignored (3.5)", async () => {

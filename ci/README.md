@@ -19,6 +19,7 @@ Domains and the full pipeline picture: `docs/staging.md`.
 
 Scripts in this folder: `scripts/console-bundle-budget.mjs` (`pnpm budget:console`) — gzip budget
 for the console build, set at measured size + 10% on 2026-09-28.
+`scripts/console-no-fixtures.mjs` — scans `apps/console/dist` for fixture/demo markers; chained onto the console `build` script, so every build (and the CI `build` check) fails on a hit.
 
 **App-owned vs manifest-owned config.** A file the tool also reads outside CI stays in the app and the
 platform only validates it: `wrangler.jsonc`, `open-next.config.ts`, `tests/e2e/playwright.config.ts`

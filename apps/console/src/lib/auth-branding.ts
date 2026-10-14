@@ -3,7 +3,7 @@ import { useMemo } from "react";
 
 import { inviteHint } from "@/components/config-gate";
 
-import { APP_VERSION } from "./config";
+import { APP_VERSION } from "./remote-config"; // the semver bootstrap expects, not the build label
 import { currentWorkspaceHint } from "./workspace-host";
 
 /*

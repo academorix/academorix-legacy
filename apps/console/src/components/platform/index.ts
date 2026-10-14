@@ -72,3 +72,4 @@ export {
   type ImportDrawerProps,
   type ImportRowReport,
 } from "./import-drawer";
+export { TableLayoutSync } from "./table-layout-sync";

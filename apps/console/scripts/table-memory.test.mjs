@@ -115,3 +115,44 @@ test("deleteView removes only that id", () => {
   );
   assert.equal(deleteView(views, "view:missing").length, 2);
 });
+
+test("mergeLayouts adds server-only tables", async () => {
+  const { mergeLayouts } = await import("../src/components/dashboard/crud/table-memory.ts");
+  const local = { a: { pageSize: 20 } };
+  const server = { b: { pageSize: 50 } };
+  const merged = mergeLayouts(local, server);
+  assert.equal(merged.b.pageSize, 50);
+});
+
+test("mergeLayouts keeps the local entry when both have one", async () => {
+  const { mergeLayouts } = await import("../src/components/dashboard/crud/table-memory.ts");
+  const local = { a: { pageSize: 20 } };
+  const server = { a: { pageSize: 50 } };
+  const merged = mergeLayouts(local, server);
+  assert.equal(merged.a.pageSize, 20);
+});
+
+test("mergeLayouts drops empty memories", async () => {
+  const { mergeLayouts } = await import("../src/components/dashboard/crud/table-memory.ts");
+  const local = { a: { pageSize: 20 } };
+  const server = { b: {}, c: { pageSize: 100 } };
+  const merged = mergeLayouts(local, server);
+  assert.equal("b" in merged, false);
+  assert.equal(merged.c.pageSize, 100);
+});
+
+test("subscribeMemory fires after writeMemory and stops after unsubscribe", async () => {
+  globalThis.window = {
+    localStorage: { getItem: () => null, setItem: () => {}, length: 0, key: () => null },
+  };
+  const { subscribeMemory, writeMemory } =
+    await import("../src/components/dashboard/crud/table-memory.ts");
+  const events = [];
+  const unsub = subscribeMemory((tableId) => events.push(tableId));
+  writeMemory("test", { pageSize: 20 });
+  assert.deepEqual(events, ["test"]);
+  unsub();
+  writeMemory("test2", { pageSize: 50 });
+  assert.deepEqual(events, ["test"]);
+  delete globalThis.window;
+});

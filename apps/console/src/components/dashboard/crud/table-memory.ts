@@ -81,12 +81,63 @@ export function readMemory(tableId: string): TableMemory {
   }
 }
 
+const subscribers = new Set<(tableId: string) => void>();
+
+export function subscribeMemory(listener: (tableId: string) => void): () => void {
+  subscribers.add(listener);
+  return () => subscribers.delete(listener);
+}
+
 export function writeMemory(tableId: string, memory: TableMemory): void {
   try {
     window.localStorage.setItem(memoryKey(tableId), JSON.stringify(sanitizeMemory(memory)));
+    for (const listener of subscribers) listener(tableId);
   } catch {
     /* storage blocked: the layout lasts for this tab */
   }
+}
+
+export function readAllMemory(): Record<string, TableMemory> {
+  const out: Record<string, TableMemory> = {};
+  try {
+    const prefix = "academorix.console.table.";
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith(prefix)) {
+        const tableId = key.slice(prefix.length);
+        try {
+          const raw = window.localStorage.getItem(key);
+          if (raw) {
+            const mem = sanitizeMemory(JSON.parse(raw));
+            if (Object.keys(mem).length > 0) out[tableId] = mem;
+          }
+        } catch {
+          /* malformed entry: skip */
+        }
+      }
+    }
+  } catch {
+    /* storage blocked */
+  }
+  return out;
+}
+
+export function mergeLayouts(
+  local: Record<string, TableMemory>,
+  server: Record<string, TableMemory>,
+): Record<string, TableMemory> {
+  const out: Record<string, TableMemory> = {};
+  // Add server tables (sanitized, dropping empty)
+  for (const [tableId, mem] of Object.entries(server)) {
+    const sanitized = sanitizeMemory(mem);
+    if (Object.keys(sanitized).length > 0) out[tableId] = sanitized;
+  }
+  // Overwrite with local entries (this device is freshest)
+  for (const [tableId, mem] of Object.entries(local)) {
+    const sanitized = sanitizeMemory(mem);
+    if (Object.keys(sanitized).length > 0) out[tableId] = sanitized;
+  }
+  return out;
 }
 
 /**

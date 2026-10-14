@@ -18,7 +18,8 @@ import {
 } from "@heroui/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { clsx } from "clsx";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import React from "react";
 
 import { ColumnCustomizer } from "@/components/platform";
 import { usePageCommands } from "@/components/platform/command-center/registry";
@@ -38,6 +39,7 @@ import { downloadCsv, toCsv, withDisplayIdColumn } from "./csv";
 import type { BulkAction, ConfirmSpec, ResourceColumn, ResourceFilter, RowAction } from "./types";
 import { visibleRowActions } from "./row-actions-visibility";
 import type { Resource } from "./use-resource";
+import { shouldVirtualize, ROW_HEIGHT } from "./virtualize";
 import {
   DEFAULT_PAGE_SIZE,
   PAGE_SIZES,
@@ -205,7 +207,7 @@ export function ResourceTable<T extends object>({
   const [confirm, setConfirm] = useState<{ spec: ConfirmSpec; run: () => unknown } | null>(null);
 
   const primary = columns.find((c) => c.isPrimary) ?? columns[0]!;
-  const titleOf = (row: T) => String(primary.value?.(row) ?? "");
+  const titleOf = useCallback((row: T) => String(primary.value?.(row) ?? ""), [primary]);
 
   const filterValue = (f: ResourceFilter<T>) => f.value ?? local[f.id] ?? ALL;
   const activeFilters = filters.filter((f) => filterValue(f) !== ALL);
@@ -338,22 +340,74 @@ export function ResourceTable<T extends object>({
   const visible = columns.filter((c) => !hidden.has(c.id));
   const hasRowMenu = rowActions.length > 0;
 
-  const exportRows = async (list: readonly T[], suffix = "") => {
-    let cols: readonly ResourceColumn<T>[] = visible;
-    if (displayId) {
-      try {
-        const refs = await loadRefs(list.flatMap((r) => displayId(r) ?? []));
-        cols = withDisplayIdColumn(visible, refs, displayId);
-      } catch (e) {
-        // The file still downloads, without the ID column; the toast says why.
-        notify.apiError(e);
+  const exportRows = useCallback(
+    async (list: readonly T[], suffix = "") => {
+      let cols: readonly ResourceColumn<T>[] = visible;
+      if (displayId) {
+        try {
+          const refs = await loadRefs(list.flatMap((r) => displayId(r) ?? []));
+          cols = withDisplayIdColumn(visible, refs, displayId);
+        } catch (e) {
+          // The file still downloads, without the ID column; the toast says why.
+          notify.apiError(e);
+        }
       }
-    }
-    downloadCsv(`${csvFilename}${suffix}`, toCsv(cols, list));
-  };
+      downloadCsv(`${csvFilename}${suffix}`, toCsv(cols, list));
+    },
+    [visible, displayId, loadRefs, csvFilename],
+  );
 
-  const perform = (spec: ConfirmSpec | undefined, run: () => unknown) =>
-    spec ? setConfirm({ spec, run }) : void run();
+  const perform = useCallback(
+    (spec: ConfirmSpec | undefined, run: () => unknown) =>
+      spec ? setConfirm({ spec, run }) : void run(),
+    [],
+  );
+
+  const grid: DataGridColumn<T>[] = useMemo(
+    () =>
+      visible.map((c) => ({
+        id: c.id,
+        header: c.header,
+        isRowHeader: c === primary,
+        allowsSorting: Boolean(c.sortable && c.value),
+        align: c.align,
+        width: mem.widths?.[c.id] ?? c.width,
+        minWidth: c.minWidth ?? 80,
+        allowsResizing: true,
+        cellClassName: c.align === "end" ? "type-data" : undefined,
+        cell: (row) => bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
+      })),
+    [visible, primary, mem.widths, t],
+  );
+  const actionsColumn: DataGridColumn<T> | null = useMemo(
+    () =>
+      hasRowMenu
+        ? {
+            id: "__actions",
+            header: <span className="sr-only">{t("console.table.actions")}</span>,
+            width: 56,
+            minWidth: 56,
+            align: "end",
+            cell: (row: T) => (
+              <RowMenu actions={rowActions} row={row} title={titleOf(row)} onRun={perform} />
+            ),
+          }
+        : null,
+    [hasRowMenu, rowActions, titleOf, perform, t],
+  );
+  const columnsWithActions = useMemo(
+    () => (actionsColumn ? [...grid, actionsColumn] : grid),
+    [grid, actionsColumn],
+  );
+
+  const onSelectRow = useCallback((rowId: string, on: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(rowId);
+      else next.delete(rowId);
+      return next;
+    });
+  }, []);
 
   const clearAll = () => {
     setText("");
@@ -429,38 +483,18 @@ export function ResourceTable<T extends object>({
   } else if (!desktop && view.length === 0) {
     body = emptyNode;
   } else if (desktop) {
-    const grid: DataGridColumn<T>[] = visible.map((c) => ({
-      id: c.id,
-      header: c.header,
-      isRowHeader: c === primary,
-      allowsSorting: Boolean(c.sortable && c.value),
-      align: c.align,
-      width: mem.widths?.[c.id] ?? c.width,
-      minWidth: c.minWidth ?? 80,
-      allowsResizing: true,
-      cellClassName: c.align === "end" ? "type-data" : undefined,
-      cell: (row) => bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
-    }));
-    if (hasRowMenu)
-      grid.push({
-        id: "__actions",
-        header: <span className="sr-only">{t("console.table.actions")}</span>,
-        width: 56,
-        minWidth: 56,
-        align: "end",
-        cell: (row) => (
-          <RowMenu actions={rowActions} row={row} title={titleOf(row)} onRun={perform} />
-        ),
-      });
+    const virtualized = shouldVirtualize(pageRows.length);
+    // shortcut: rows must be one line while virtualised, extend the grid with measured heights if a table needs wrapped cells at 100 rows per page.
     body = (
       <DataGrid<T>
         aria-label={onView ? t("console.table.gridLabelPress", { label: ariaLabel }) : ariaLabel}
         className={clsx(
           compact && "[&_td]:py-1.5 [&_th]:py-1.5",
           query.isFetching && "opacity-70 transition-opacity",
+          virtualized && "[&_td]:truncate [&_td]:whitespace-nowrap",
         )}
         allowsColumnResize
-        columns={grid}
+        columns={columnsWithActions}
         contentClassName="min-w-[720px] [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-[2]"
         data={pageRows}
         footer={
@@ -482,6 +516,9 @@ export function ResourceTable<T extends object>({
         sortDescriptor={sort}
         variant="secondary"
         renderEmptyState={() => emptyNode}
+        virtualized={virtualized}
+        rowHeight={compact ? ROW_HEIGHT.compact : ROW_HEIGHT.comfortable}
+        headingHeight={40}
         onColumnResizeEnd={(w) => {
           const widths: Record<string, number> = { ...mem.widths };
           for (const [id, size] of w) if (typeof size === "number") widths[String(id)] = size;
@@ -546,15 +583,11 @@ export function ResourceTable<T extends object>({
                 isSelected={selected.has(id)}
                 primary={primary}
                 row={row}
+                rowId={id}
                 selectable={selectable}
                 title={titleOf(row)}
                 onRun={perform}
-                onSelect={(on) => {
-                  const next = new Set(selected);
-                  if (on) next.add(id);
-                  else next.delete(id);
-                  setSelected(next);
-                }}
+                onSelect={onSelectRow}
                 onView={onView}
               />
             );
@@ -947,8 +980,9 @@ function RowMenu<T>({
   );
 }
 
-function CardRow<T>({
+const CardRow = React.memo(function CardRow<T>({
   row,
+  rowId,
   title,
   primary,
   columns,
@@ -960,13 +994,14 @@ function CardRow<T>({
   onRun,
 }: {
   row: T;
+  rowId: string;
   title: string;
   primary: ResourceColumn<T>;
   columns: readonly ResourceColumn<T>[];
   actions: readonly RowAction<T>[];
   selectable: boolean;
   isSelected: boolean;
-  onSelect: (on: boolean) => void;
+  onSelect: (id: string, on: boolean) => void;
   onView?: (row: T) => void;
   onRun: (spec: ConfirmSpec | undefined, run: () => unknown) => void;
 }) {
@@ -975,6 +1010,7 @@ function CardRow<T>({
   const subtitle = columns.filter((c) => c.card === "subtitle");
   const status = columns.find((c) => c.card === "status");
   const fields = columns.filter((c) => c.card === "field").slice(0, 3);
+  const handleSelect = useCallback((on: boolean) => onSelect(rowId, on), [rowId, onSelect]);
   const content = (
     <>
       <span className="block min-w-0 font-semibold">{render(primary)}</span>
@@ -996,14 +1032,20 @@ function CardRow<T>({
     </>
   );
   return (
-    <li className={clsx("flex items-start gap-3 px-4 py-3", isSelected && "bg-surface-secondary")}>
+    <li
+      className={clsx(
+        "flex items-start gap-3 px-4 py-3",
+        isSelected && "bg-surface-secondary",
+        "[content-visibility:auto] [contain-intrinsic-size:auto_76px]",
+      )}
+    >
       {selectable ? (
         <Checkbox
           aria-label={t("console.table.select", { title })}
           variant="secondary"
           className="mt-0.5 min-h-6 min-w-6"
           isSelected={isSelected}
-          onChange={onSelect}
+          onChange={handleSelect}
         >
           <Checkbox.Content>
             <Checkbox.Control>
@@ -1031,7 +1073,19 @@ function CardRow<T>({
       </div>
     </li>
   );
-}
+}) as <T>(props: {
+  row: T;
+  rowId: string;
+  title: string;
+  primary: ResourceColumn<T>;
+  columns: readonly ResourceColumn<T>[];
+  actions: readonly RowAction<T>[];
+  selectable: boolean;
+  isSelected: boolean;
+  onSelect: (id: string, on: boolean) => void;
+  onView?: (row: T) => void;
+  onRun: (spec: ConfirmSpec | undefined, run: () => unknown) => void;
+}) => React.JSX.Element;
 
 function LoadingRows({ desktop }: { desktop: boolean }) {
   const t = useT();

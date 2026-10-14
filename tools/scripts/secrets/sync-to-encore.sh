@@ -49,6 +49,11 @@ for name in $names; do
     continue
   fi
   value="$(infisical secrets get "$name" --env="$infisical_env" --path="$vault_path" --plain --silent 2>/dev/null)"
+  # A secret named on the command line is meant to carry a value: never blank it in Encore.
+  if [[ -z "$value" && "$only" != "  " ]]; then
+    echo "skip $name  (empty in Infisical $infisical_env:$vault_path; Encore left unchanged)"
+    continue
+  fi
   printf '%s' "$value" | encore secret set "${target[@]}" "$name" >/dev/null
   if [[ -z "$value" ]]; then
     echo "set  $name  ->  encore [$encore_types]  (empty: provider off)"
@@ -61,4 +66,4 @@ for name in $names; do
 done
 
 echo "done: $set_count set ($empty_count empty), ${#missing[@]} missing in Infisical $infisical_env:$vault_path"
-for name in "${missing[@]}"; do echo "  missing  $name"; done
+for name in ${missing[@]+"${missing[@]}"}; do echo "  missing  $name"; done

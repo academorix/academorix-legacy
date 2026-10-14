@@ -33,6 +33,27 @@ export const OPS_SCENARIOS: readonly Scenario[] = [
     },
   },
   {
+    name: "owner-notification-templates",
+    persona: "owner",
+    async run(api) {
+      await api.me();
+      const templates = await api.adminNotificationTemplates({ limit: 10 });
+      const first = templates.items[0];
+      const overrides = first && (await api.templateOverrides(first.key));
+      const preview =
+        first &&
+        (await api.previewTemplate({
+          key: first.key,
+          locale: "en",
+        }));
+      return {
+        adminNotificationTemplates: templates,
+        templateOverrides: overrides,
+        previewTemplate: preview,
+      };
+    },
+  },
+  {
     name: "owner-safety",
     persona: "owner",
     async run(api) {

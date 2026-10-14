@@ -97764,7 +97764,7 @@
      "publishedVersion"
     ]
    },
-   "source": "services/platform/notifications/template-overrides.ts:620"
+   "source": "services/platform/notifications/template-overrides.ts:642"
   },
   {
    "service": "notifications",
@@ -97832,7 +97832,7 @@
      "publishedVersion"
     ]
    },
-   "source": "services/platform/notifications/template-overrides.ts:676"
+   "source": "services/platform/notifications/template-overrides.ts:703"
   },
   {
    "service": "notifications",
@@ -97905,7 +97905,7 @@
      "versions"
     ]
    },
-   "source": "services/platform/notifications/template-overrides.ts:492"
+   "source": "services/platform/notifications/template-overrides.ts:501"
   },
   {
    "service": "notifications",
@@ -97991,7 +97991,7 @@
      "version"
     ]
    },
-   "source": "services/platform/notifications/template-overrides.ts:536"
+   "source": "services/platform/notifications/template-overrides.ts:552"
   },
   {
    "service": "notifications",
@@ -98084,7 +98084,7 @@
      "channels"
     ]
    },
-   "source": "services/platform/notifications/template-overrides.ts:744"
+   "source": "services/platform/notifications/template-overrides.ts:776"
   },
   {
    "service": "notifications",
@@ -98250,7 +98250,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/notifications/template-overrides.ts:363"
+   "source": "services/platform/notifications/template-overrides.ts:356"
   },
   {
    "service": "notifications",

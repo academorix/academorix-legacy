@@ -17,6 +17,9 @@ export const notificationKeys = {
   counts: ["notifications", "counts"] as const,
   preferences: ["notifications", "preferences"] as const,
   adminSettings: ["admin", "notifications", "settings"] as const,
+  adminTemplates: ["admin", "notifications", "templates"] as const,
+  templateOverrides: (key: string) =>
+    ["admin", "notifications", "templates", key, "overrides"] as const,
   audienceOptions: ["admin", "notifications", "audienceOptions"] as const,
   audiencePreview: (a: AnnouncementAudience) =>
     ["admin", "notifications", "audiencePreview", a] as const,
@@ -81,6 +84,48 @@ export const useAdminDeliveryLog = (q?: DeliveryLogQuery) => {
     queryKey: notificationKeys.deliveryLog(q),
     queryFn: () => api.adminDeliveryLog(q),
     placeholderData: keepPreviousData,
+  });
+};
+
+/**
+ * Load all templates (exhaustively pages up to 20 pages / 2000 items)
+ * for local search/filter/sort in the console table. The first page
+ * is fetched normally; remaining pages load in the background.
+ */
+export const useAdminTemplates = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: notificationKeys.adminTemplates,
+    queryFn: async () => {
+      const allItems: ReturnType<typeof api.adminNotificationTemplates> extends Promise<{
+        items: readonly (infer T)[];
+      }>
+        ? T[]
+        : never = [];
+      let cursor: string | undefined;
+      let pageCount = 0;
+      const maxPages = 20;
+      const limit = 100;
+      // Fetch pages until exhausted or cap reached
+      while (pageCount < maxPages) {
+        const page = await api.adminNotificationTemplates({ cursor, limit });
+        allItems.push(...page.items);
+        pageCount++;
+        if (!page.nextCursor) break;
+        cursor = page.nextCursor;
+      }
+      return { items: allItems };
+    },
+    staleTime: 30_000,
+  });
+};
+
+export const useTemplateOverrides = (key: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: notificationKeys.templateOverrides(key),
+    queryFn: () => api.templateOverrides(key),
+    enabled: !!key,
   });
 };
 
@@ -160,3 +205,24 @@ export const useUpdateNotificationDefaults = () =>
 export const useSendAnnouncement = () =>
   useNotificationWrite("sendAnnouncement", ["admin", "notifications", "announcements"]);
 export const useRetryDelivery = () => useNotificationWrite("retryDelivery", ["admin"]);
+
+// --- template overrides (writes) ---------------------------------------------
+export const useSaveTemplateOverride = () =>
+  useNotificationWrite("saveTemplateOverride", ["admin", "notifications", "templates"]);
+export const usePublishTemplateOverride = () =>
+  useNotificationWrite("publishTemplateOverride", ["admin", "notifications", "templates"]);
+export const useRevertTemplateOverride = () =>
+  useNotificationWrite("revertTemplateOverride", ["admin", "notifications", "templates"]);
+
+/** Preview is a mutation (input → output), but does not invalidate queries. */
+export const usePreviewTemplate = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: {
+      key: string;
+      locale: "en" | "ar" | "ru";
+      title?: string | null;
+      body?: string;
+    }) => api.previewTemplate(input),
+  });
+};

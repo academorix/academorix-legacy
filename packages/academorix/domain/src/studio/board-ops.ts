@@ -125,48 +125,6 @@ export function applyFormation(
   return side === "home" ? { ...work, formationId } : work;
 }
 
-/** Puts a squad member on a token (or a new token at `at`). Removes them from any other token. */
-export function placeAthlete(
-  b: BoardContent,
-  who: SquadRef,
-  target: { tokenId: string } | { x: number; y: number },
-): BoardContent {
-  const tokens = b.tokens.map((t) =>
-    t.athleteId === who.athleteId
-      ? { ...t, athleteId: null, label: t.role ?? "", number: null }
-      : t,
-  );
-  if ("tokenId" in target)
-    return {
-      ...b,
-      tokens: tokens.map((t) =>
-        t.id === target.tokenId
-          ? { ...t, athleteId: who.athleteId, label: who.label, number: who.number }
-          : t,
-      ),
-    };
-  const id = nextElementId(b, "p");
-  return {
-    ...b,
-    tokens: [
-      ...tokens,
-      {
-        id,
-        layerId: "players",
-        kind: "player",
-        athleteId: who.athleteId,
-        label: who.label,
-        number: who.number,
-        role: null,
-        slotId: null,
-        x: target.x,
-        y: target.y,
-        note: null,
-      },
-    ],
-  };
-}
-
 /** A lineup drawn as a (read-only) board: starters in their slots. */
 export function lineupBoard(l: Lineup, names: ReadonlyMap<string, SquadRef>): BoardContent {
   const base = emptyBoardContent("field", l.surfaceId ?? "generic-field");

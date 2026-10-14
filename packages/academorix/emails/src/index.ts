@@ -97,6 +97,8 @@ import VerifyEmail, {
 export { color, font, radius } from "./tokens";
 export { oklchToHex, parseOklch } from "./oklch";
 export { EMAIL_LOCALES, emailLocale, type EmailLocale } from "./i18n";
+export { Blocks } from "./components/blocks";
+export type { EmailBlock } from "./components/blocks";
 export type { Academy } from "./components/layout";
 export type {
   AccountExistsEmailProps,

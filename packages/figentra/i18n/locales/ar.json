@@ -13459,6 +13459,8 @@
   "console.configGate.expectedBack": "العودة المتوقعة {time}",
   "console.configGate.offlineLimited": "أنت غير متصل. قد تكون بعض الإعدادات قديمة حتى يعود الاتصال.",
   "console.configGate.offlineCached": "أنت غير متصل — تُعرض آخر إعدادات محفوظة لأكاديميتك.",
+  "console.configGate.unreachableLimited": "تعذّر الوصول إلى Academorix حاليًا. قد تكون بعض الإعدادات قديمة حتى يعود.",
+  "console.configGate.unreachableCached": "تعذّر الوصول إلى Academorix حاليًا — تُعرض آخر إعدادات محفوظة لأكاديميتك.",
   "console.table.archiveTitle": "أرشفة {name}؟",
   "console.table.archiveBody": "تغادر السجلات المؤرشفة القوائم النشطة لكنها تحتفظ بسجلها. يمكنك استعادتها لاحقًا.",
   "console.settings.relabelSport": "تغيير مسميات {name}",

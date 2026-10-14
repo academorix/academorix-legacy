@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+/*
+ * Backlog 11.2: invite, QR, pay and sign links all land in the console SPA. Crawlers and chat
+ * apps fetch that URL without running JS, so what they see is the static shell in index.html.
+ * It must stay the academy-neutral brand card: generic title, noindex, no per-link content,
+ * and no Worker that rewrites the HTML per request (which could leak a child's name, an
+ * amount or a document title into og:*).
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+const metas = [...html.matchAll(/<meta\s+[^>]*>/g)].map((m) => m[0]);
+const content = (key) =>
+  metas.filter((m) => m.includes(`"${key}"`)).map((m) => /content="([^"]*)"/.exec(m)?.[1] ?? "");
+
+test("console shell is noindex", () => {
+  assert.deepEqual(content("robots"), ["noindex, nofollow"]);
+});
+
+test("preview title and description are the generic brand card", () => {
+  for (const key of ["og:title", "twitter:title"])
+    assert.deepEqual(content(key), ["Academorix Console"]);
+  for (const key of ["og:description", "twitter:description", "description"])
+    assert.deepEqual(content(key), ["The Academorix academy console."]);
+});
+
+test("preview image is a static asset, not a per-link endpoint", () => {
+  for (const key of ["og:image", "twitter:image"]) assert.deepEqual(content(key), ["/og.png"]);
+});
+
+test("no template placeholders in the shell", () => {
+  assert.equal(/\{\{|%[A-Z_]+%|\$\{/.test(metas.join("\n")), false);
+});
+
+test("the console Worker is static assets only (no per-request HTML rewriting)", () => {
+  const config = wrangler.replace(/\/\/.*$/gm, "");
+  assert.equal(/"main"\s*:/.test(config), false);
+});

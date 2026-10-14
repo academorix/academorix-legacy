@@ -115,7 +115,7 @@ Format: **what** — why it is still open (evidence) — source doc. Docs that s
 83. Hidden modules to wire in order: competition, messaging, reports, studio, front desk, finance ops (coverage is 97.5% now; confirm each module flag and end-to-end behavior) — LP §8.
 84. Wave 2–3 module depth: tenant-editable norm tables, belt grading, tennis ladders and tournament group stages, drills and curriculum, awards auto-grants and certificate export, recurring hires and deposits — old TASKLIST.md (deleted) 871–882.
 85. Reports: saved/scheduled reports, DSAR and integrations/webhooks — old TASKLIST.md (deleted) 883–884.
-86. Split `packages/api` into `api` + `api-react`; extract `ui-web` / `ui-native`; `packages/config` — old TASKLIST.md (deleted) 56–62; low priority.
+86. Split `packages/academorix/api` into `api` + `api-react`; extract `ui-web` / `ui-native`; `packages/config` — old TASKLIST.md (deleted) 56–62; low priority.
 87. `SportConfig.programme`, `TeamSummary.attendanceByWeek`, wordmark SVG outlines, Uniwind startup warning — old TASKLIST.md (deleted) 890–899 (verify each before doing).
 88. Maps provider decision (keyed or self-hosted) for production beyond the keyless CARTO tiles — ST §8C.
 89. Help centre content, in-app support and a demo academy for sales — ST §8G.

@@ -8,8 +8,8 @@ import { appendAuditEvent } from "./chain";
 import type { AuditRecordedV1 } from "./events";
 
 /*
- * Ported from packages/api/src/fixtures/audit.test.ts, against the real audit service. The
- * pure chain / redaction / projection cases live in packages/audit/src/audit.test.ts.
+ * Ported from packages/academorix/api/src/fixtures/audit.test.ts, against the real audit service. The
+ * pure chain / redaction / projection cases live in packages/figentra/audit/src/audit.test.ts.
  */
 
 const code = async (p: Promise<unknown>) => {

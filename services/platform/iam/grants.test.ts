@@ -4,7 +4,7 @@ import { iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 
-/* Ported from packages/api/src/fixtures/access.test.ts, against the real iam handlers. */
+/* Ported from packages/academorix/api/src/fixtures/access.test.ts, against the real iam handlers. */
 
 /** A real member of the academy (createGrant refuses anyone else). */
 async function member(tenantId: string): Promise<string> {

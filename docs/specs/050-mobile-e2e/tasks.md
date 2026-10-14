@@ -90,8 +90,8 @@ does not exist.
     - Acceptance: reports today's count (≈ 220 files); fails when a new literal is added.
     - Verify: `pnpm --filter @academorix/mobile i18n:literals -- --max <today>`
       _Requirements: 3.4, 5.1_
-  - [ ] 3.4 Move literals to `packages/i18n/locales/en.json` + `ar.json` for `components/ui`, `components/shared`, `components/auth`, `components/settings`, `components/config-gate.tsx`, `app/coming-soon.tsx`, `app/switch-*.tsx` (incl. `QueryState` "Couldn't load", "Try again", "Not available yet", "Not found"; the sign-out alert).
-    - Owner: GLM · Files: listed, `packages/i18n/locales/{en,ar}.json`
+  - [ ] 3.4 Move literals to `packages/figentra/i18n/locales/en.json` + `ar.json` for `components/ui`, `components/shared`, `components/auth`, `components/settings`, `components/config-gate.tsx`, `app/coming-soon.tsx`, `app/switch-*.tsx` (incl. `QueryState` "Couldn't load", "Try again", "Not available yet", "Not found"; the sign-out alert).
+    - Owner: GLM · Files: listed, `packages/figentra/i18n/locales/{en,ar}.json`
     - Acceptance: literal scanner reports 0 for these paths; Arabic values filled (flag machine-translated keys in the PR for review).
     - Verify: `i18n:literals`; `pnpm --filter @academorix/i18n test`
       _Requirements: 3.4, 5.1_
@@ -105,13 +105,13 @@ does not exist.
     - Acceptance: scanner reports 0 for the whole app; the ratchet is set to 0.
     - Verify: `i18n:literals -- --max 0`
       _Requirements: 3.4, 5.1_
-  - [ ] 3.7 Add `ru` to `ACADEMORIX_LOCALES` and `ACADEMORIX_CATALOGS`, create `packages/i18n/locales/ru.json` (machine draft), add Russian plural rules to ICU messages, expose it in Settings and the onboarding language step; human review by a Russian reader.
-    - Owner: Claude (wiring) + Human (translation review) · Files: `packages/i18n/definitions/index.ts`, `packages/i18n/locales/ru.json`, `apps/mobile/app/settings.tsx`, `app/onboarding.tsx`
+  - [ ] 3.7 Add `ru` to `ACADEMORIX_LOCALES` and `ACADEMORIX_CATALOGS`, create `packages/figentra/i18n/locales/ru.json` (machine draft), add Russian plural rules to ICU messages, expose it in Settings and the onboarding language step; human review by a Russian reader.
+    - Owner: Claude (wiring) + Human (translation review) · Files: `packages/figentra/i18n/definitions/index.ts`, `packages/figentra/i18n/locales/ru.json`, `apps/mobile/app/settings.tsx`, `app/onboarding.tsx`
     - Acceptance: Settings lists Русский; switching needs no restart (LTR → LTR); tab labels fit on Phone S.
     - Verify: `pnpm --filter @academorix/i18n test`; J6 variant with `ru` screenshots; Device Checklist M4.
       _Requirements: 3.1, 3.7_
   - [ ] 3.8 Catalogue parity test: every key in `en.json` exists and is non-empty in `ar.json` and `ru.json`; ICU placeholders match.
-    - Owner: GLM · Files: `packages/i18n/src/core/catalog-parity.test.ts`
+    - Owner: GLM · Files: `packages/figentra/i18n/src/core/catalog-parity.test.ts`
     - Acceptance: test fails when a key is missing in any catalogue.
     - Verify: `pnpm --filter @academorix/i18n test`
       _Requirements: 3.5_
@@ -269,7 +269,7 @@ does not exist.
     - Acceptance: a smoke spec reads `GET /me` for each persona.
     - Verify: `pnpm --filter @academorix/e2e test:mobile-contract`
       _Requirements: 8.1, 8.3_
-  - [ ] 10.2 One spec per persona calling every pilot route's read endpoints (map generated from the inventory and `packages/api/src/http/routes-*.ts`), asserting type fit and non-empty seed expectations (4.5).
+  - [ ] 10.2 One spec per persona calling every pilot route's read endpoints (map generated from the inventory and `packages/academorix/api/src/http/routes-*.ts`), asserting type fit and non-empty seed expectations (4.5).
     - Owner: Claude · Files: `tests/e2e/mobile-contract/{coach,family,athlete}.spec.ts`
     - Acceptance: every pilot read hook in the inventory has a call; `not_available` → skip with reason.
     - Verify: same command, local and staging.
@@ -316,7 +316,7 @@ does not exist.
     - Verify: vitest entry-gating test; coming-soon sweep (7.9) finds no reachable entry; screenshots.
       _Requirements: 10.1_
   - [ ] 13.2 Hide the coach Notes tab (`hidden` like Plans) until a notes read model exists (Open Question 5).
-    - Owner: Claude · Files: `app/coach/_layout.tsx`, `packages/api/src/flags.ts` (a `coachNotes` flag, `pilot: false`)
+    - Owner: Claude · Files: `app/coach/_layout.tsx`, `packages/academorix/api/src/flags.ts` (a `coachNotes` flag, `pilot: false`)
     - Acceptance: coach tab bar shows Today · Roster · Me in staging.
     - Verify: J3 screenshot; unit test on flags.
       _Requirements: 10.2_
@@ -343,7 +343,7 @@ does not exist.
     - Verify: unit test with a mounted observer; J5.
       _Requirements: 12.1, 12.4_
   - [ ] 14.2 Unregister the push device on sign-out: call a `DELETE /notifications/push-devices/:token` (add it to `services/platform/notifications` if missing, owner-scoped, idempotent) before `identity.signOut()`; tolerate offline by queuing.
-    - Owner: Claude · Files: `apps/mobile/lib/session.tsx`, `apps/mobile/lib/push.ts`, `packages/api/src/notifications.ts`, `services/platform/notifications/api.ts` (+ test)
+    - Owner: Claude · Files: `apps/mobile/lib/session.tsx`, `apps/mobile/lib/push.ts`, `packages/academorix/api/src/notifications.ts`, `services/platform/notifications/api.ts` (+ test)
     - Acceptance: after sign-out, a push to the previous user does not reach the device (`push_devices` row gone).
     - Verify: `encore test ./notifications/...`; contract spec asserts the device list is empty.
       _Requirements: 12.2, 15.2_
@@ -365,7 +365,7 @@ does not exist.
     - Verify: n/a
       _Requirements: 16.2, 16.3_
   - [ ] 15.2 Identity endpoint `POST /identity/account/delete` (auth, re-auth within 5 min, idempotent): schedules deletion, revokes every session, publishes `account.deletion_requested` for owners to react; refusals as `failed_precondition` with a stable reason.
-    - Owner: Claude · Files: `services/platform/identity/*`, `packages/api/src/identity*.ts`, tests
+    - Owner: Claude · Files: `services/platform/identity/*`, `packages/academorix/api/src/identity*.ts`, tests
     - Acceptance: `encore test` covers success, re-auth required, sole payer refusal, owner refusal.
     - Verify: `encore test ./identity/...`
       _Requirements: 16.2, 16.3_
@@ -387,7 +387,7 @@ does not exist.
     - Verify: unit test; Device Checklist M6.
       _Requirements: 14.1_
   - [ ] 16.2 Offline mutation queue for attendance and RSVP: persist the mutation + idempotency key (expo-sqlite or MMKV), replay on reconnect, show pending state.
-    - Owner: Claude · Files: `apps/mobile/lib/offline-queue.ts` (new), `packages/api/src/react/*` (attendance, RSVP hooks), `app/attendance/[eventId].tsx`
+    - Owner: Claude · Files: `apps/mobile/lib/offline-queue.ts` (new), `packages/academorix/api/src/react/*` (attendance, RSVP hooks), `app/attendance/[eventId].tsx`
     - Acceptance: submit a register offline, reconnect → saved once (server dedupes by key).
     - Verify: unit tests with a fake network; Device Checklist M6.
       _Requirements: 14.2_

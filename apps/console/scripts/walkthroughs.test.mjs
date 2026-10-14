@@ -2,7 +2,7 @@
 /*
  * Spec 053: the console Story Catalogue is well formed and fully translated.
  *   node --test scripts/*.test.mjs    (= `pnpm --filter @academorix/console test`)
- * (`defineStories` itself is covered in packages/domain; this checks the data it is given.)
+ * (`defineStories` itself is covered in packages/academorix/domain; this checks the data it is given.)
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,10 +13,15 @@ import { createPathFor } from "../src/walkthroughs/create-path.ts";
 import { CONSOLE_STORY_DEFS as DEFS } from "../src/walkthroughs/story-defs.ts";
 
 const locale = (l) =>
-  JSON.parse(readFileSync(new URL(`../../../packages/i18n/locales/${l}.json`, import.meta.url)));
+  JSON.parse(
+    readFileSync(new URL(`../../../packages/figentra/i18n/locales/${l}.json`, import.meta.url)),
+  );
 const catalogs = { en: locale("en"), ar: locale("ar"), ru: locale("ru") };
 const ROLES = ["owner", "admin", "branch_manager", "front_desk", "finance", "medical", "coach"];
-const flags = readFileSync(new URL("../../../packages/api/src/flags.ts", import.meta.url), "utf8");
+const flags = readFileSync(
+  new URL("../../../packages/academorix/api/src/flags.ts", import.meta.url),
+  "utf8",
+);
 const bare = (h) => h.split(/[?#]/)[0];
 const items = NAV.flatMap((e) => (e.kind === "link" ? [e] : e.items));
 const hrefOf = (id) => items.find((i) => i.id === id)?.href;

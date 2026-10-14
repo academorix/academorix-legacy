@@ -4,6 +4,7 @@ import type { InlineActionKind, Notification } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router, type Href } from "expo-router";
 import { Button, useToast } from "heroui-native";
+import { SwipeableRow } from "heroui-native-pro";
 import { Lock } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 
@@ -78,84 +79,117 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
     .join(". ");
 
   return (
-    <View
-      className={`gap-3 rounded-md border p-4 ${unread ? "border-foreground/20 bg-surface" : "border-border bg-surface"}`}
+    <SwipeableRow
+      variant="standalone"
+      accessibilityOpenStartActionsLabel={t("mobile.notifications.swipe.openStart")}
+      accessibilityOpenEndActionsLabel={t("mobile.notifications.swipe.openEnd")}
+      accessibilityCloseActionsLabel={t("mobile.notifications.swipe.close")}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={a11y}
-        accessibilityHint={n.deepLink ? t("mobile.notifications.row.opensDetails") : undefined}
-        accessibilityActions={[
-          {
-            name: "archive",
-            label: archived
-              ? t("mobile.notifications.row.moveToInbox")
-              : t("mobile.notifications.row.archive"),
-          },
-          {
-            name: "toggleRead",
-            label: unread
-              ? t("mobile.notifications.row.markRead")
-              : t("mobile.notifications.row.markUnread"),
-          },
-        ]}
-        onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === "archive") toggleArchive();
-          if (e.nativeEvent.actionName === "toggleRead")
-            mark.mutate({ ids: [n.id], action: unread ? "read" : "unread" });
-        }}
-        onLongPress={toggleArchive}
-        onPress={open}
-        className="flex-row gap-3"
-      >
-        <View className="size-10 items-center justify-center rounded-full bg-surface-secondary">
-          <Icon as={CATEGORY_ICON[n.category]} size={20} />
-        </View>
-        <View className="flex-1 gap-1">
-          <View className="flex-row items-center gap-2">
-            <Text
-              numberOfLines={2}
-              className={`flex-1 text-base text-foreground ${unread ? "font-body-bold" : "font-body-semibold"}`}
-            >
-              {n.title}
-            </Text>
-            {unread ? <View accessible={false} className="size-2.5 rounded-full bg-link" /> : null}
-          </View>
-          <Text numberOfLines={3} className="font-body text-sm text-muted">
-            {n.body}
-          </Text>
-          <View className="mt-1 flex-row flex-wrap items-center gap-2">
-            <Text className="font-body-medium text-xs text-muted">
-              {t(CATEGORY_SHORT[n.category])} · {relativeFromNow(n.createdAt)}
-            </Text>
-            {childName ? <Pill label={childName} /> : null}
-            {n.mandatory ? (
-              <Pill label={t("mobile.notifications.row.required")} icon={Lock} tone="info" />
-            ) : null}
-          </View>
-        </View>
-      </Pressable>
-
-      {n.actions.length > 0 && !archived ? (
-        n.actedWith ? (
-          <Pill label={t(ACTED_LABEL[n.actedWith])} tone="success" />
-        ) : (
-          <View className="flex-row gap-2 ps-13">
-            {n.actions.map((a, i) => (
-              <Button
-                key={a.kind}
-                size="sm"
-                variant={i === 0 ? "primary" : "secondary"}
-                isDisabled={act.isPending}
-                onPress={() => void run(a.kind)}
-                accessibilityLabel={`${a.label}: ${n.title}`}
-              >
-                <Button.Label className="font-body-semibold">{a.label}</Button.Label>
-              </Button>
-            ))}
-          </View>
-        )
+      {unread ? (
+        <SwipeableRow.Actions side="start">
+          <SwipeableRow.Action
+            variant="accent"
+            onPress={() => {
+              void Haptics.selectionAsync();
+              mark.mutate({ ids: [n.id], action: "read" });
+            }}
+          >
+            {t("mobile.notifications.row.markRead")}
+          </SwipeableRow.Action>
+        </SwipeableRow.Actions>
       ) : null}
-    </View>
+
+      <SwipeableRow.Actions side="end">
+        <SwipeableRow.Action variant="default" onPress={toggleArchive}>
+          {archived
+            ? t("mobile.notifications.row.moveToInbox")
+            : t("mobile.notifications.row.archive")}
+        </SwipeableRow.Action>
+      </SwipeableRow.Actions>
+
+      <SwipeableRow.Content>
+        <View
+          className={`gap-3 rounded-md border p-4 ${unread ? "border-foreground/20 bg-surface" : "border-border bg-surface"}`}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={a11y}
+            accessibilityHint={n.deepLink ? t("mobile.notifications.row.opensDetails") : undefined}
+            accessibilityActions={[
+              {
+                name: "archive",
+                label: archived
+                  ? t("mobile.notifications.row.moveToInbox")
+                  : t("mobile.notifications.row.archive"),
+              },
+              {
+                name: "toggleRead",
+                label: unread
+                  ? t("mobile.notifications.row.markRead")
+                  : t("mobile.notifications.row.markUnread"),
+              },
+            ]}
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName === "archive") toggleArchive();
+              if (e.nativeEvent.actionName === "toggleRead")
+                mark.mutate({ ids: [n.id], action: unread ? "read" : "unread" });
+            }}
+            onLongPress={toggleArchive}
+            onPress={open}
+            className="flex-row gap-3"
+          >
+            <View className="size-10 items-center justify-center rounded-full bg-surface-secondary">
+              <Icon as={CATEGORY_ICON[n.category]} size={20} />
+            </View>
+            <View className="flex-1 gap-1">
+              <View className="flex-row items-center gap-2">
+                <Text
+                  numberOfLines={2}
+                  className={`flex-1 text-base text-foreground ${unread ? "font-body-bold" : "font-body-semibold"}`}
+                >
+                  {n.title}
+                </Text>
+                {unread ? (
+                  <View accessible={false} className="size-2.5 rounded-full bg-link" />
+                ) : null}
+              </View>
+              <Text numberOfLines={3} className="font-body text-sm text-muted">
+                {n.body}
+              </Text>
+              <View className="mt-1 flex-row flex-wrap items-center gap-2">
+                <Text className="font-body-medium text-xs text-muted">
+                  {t(CATEGORY_SHORT[n.category])} · {relativeFromNow(n.createdAt)}
+                </Text>
+                {childName ? <Pill label={childName} /> : null}
+                {n.mandatory ? (
+                  <Pill label={t("mobile.notifications.row.required")} icon={Lock} tone="info" />
+                ) : null}
+              </View>
+            </View>
+          </Pressable>
+
+          {n.actions.length > 0 && !archived ? (
+            n.actedWith ? (
+              <Pill label={t(ACTED_LABEL[n.actedWith])} tone="success" />
+            ) : (
+              <View className="flex-row gap-2 ps-13">
+                {n.actions.map((a, i) => (
+                  <Button
+                    key={a.kind}
+                    size="sm"
+                    variant={i === 0 ? "primary" : "secondary"}
+                    isDisabled={act.isPending}
+                    onPress={() => void run(a.kind)}
+                    accessibilityLabel={`${a.label}: ${n.title}`}
+                  >
+                    <Button.Label className="font-body-semibold">{a.label}</Button.Label>
+                  </Button>
+                ))}
+              </View>
+            )
+          ) : null}
+        </View>
+      </SwipeableRow.Content>
+    </SwipeableRow>
   );
 }

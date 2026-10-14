@@ -28,15 +28,15 @@ Launch is Monday 2026-10-19; a structural move that touches the apps' imports mu
 ## Decision
 
 1. **One vocabulary.** The seven service groups, plus `core`, are the domain groups everywhere: a concept
-   lives at `services/<group>/<service>` and `packages/domain/<group>`.
+   lives at `services/<group>/<service>` and `packages/academorix/domain/<group>`.
 
 2. **Where code lives is decided by who imports it.**
 
    | Code | Lives in |
    | --- | --- |
-   | Pure rules both apps and services need | `packages/domain/<group>` → `@academorix/domain-<group>` |
+   | Pure rules both apps and services need | `packages/academorix/domain/<group>` → `@academorix/domain-<group>` |
    | Pure logic one service needs | that service's `domain/` folder |
-   | Pure server helpers two or more services need | `packages/backend-kit` → `@academorix/backend-kit` |
+   | Pure server helpers two or more services need | `packages/figentra/backend-kit` → `@academorix/backend-kit` |
    | Anything touching a database, endpoint, event, cache or the auth context | the service, always |
 
    Packages never import services; apps never import service code; a package never owns a database or an
@@ -98,3 +98,28 @@ Launch is Monday 2026-10-19; a structural move that touches the apps' imports mu
 
 Adopt the Figentra OS container, logger and config packages once they are published to npm.figentra.com
 with a stable 1.x and Encore's request context can be bridged into the container's scopes.
+
+## Amendment 2026-10-14 (structure v2)
+
+Plan: `docs/plans/structure-v2.md`. Where this section conflicts with the Decision above, it wins.
+
+- **Family folders** (replaces "one flat `packages/`"): `packages/figentra/*` is generic and product-free
+  (analytics, audit, backend-kit, collaboration, db, forms, i18n, iam, identity, settings, tenancy, theming);
+  `packages/academorix/*` holds product packages (api, brand, domain, emails, footbar). Package names stay
+  `@academorix/*` until something is published. `figentra` never imports `academorix` and holds no product
+  literal; `pnpm structure:check` reports both (report-only until the move lands).
+- **Domain packages (replaces decision 3's eight `domain-*` packages as the end state):** later, one package
+  per domain under `packages/academorix/<domain>`, holding the service logic and a `figentra.yaml`
+  (`kind-encore-service`, not `cloud.yaml`).
+- **Services are generated from package manifests** (replaces decision 6's `api/ domain/ data/ + module.ts`
+  layout): `figentra encore compose` regenerates `services/<group>/<name>/` from the package. Encore stays
+  **Model A**: one Encore app (`services/`, `kind-encore-app`). Until compose ships, services keep their
+  current layout and no `module.ts` is introduced.
+- **Hybrid exports** (replaces "keep source"): one `exports` map with runtime subpaths `./react` `./native`
+  `./node` `./testing`, no deep `src/` imports. Later each package adds an `academorix-source` condition
+  (`./src/index.ts`) for dev and typechecking, and `dist/` (tsdown) for CI and builds.
+- **Config law:** packages declare schema and defaults; apps and services inject values; packages never read
+  `process.env`.
+- **`tools/` keeps its name** (scripts, codemods).
+- **Order:** Wave A (this amendment, `docs/standards/repository.md`, report-only checks, inventory) now;
+  Wave B (scripted move into families) after launch; Waves C/D (compose pilots, hybrid exports) post-launch.

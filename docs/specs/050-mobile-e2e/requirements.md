@@ -31,7 +31,7 @@ Payments · Family`, athlete `Home · Schedule · Progress · Goals · Me`, all 
 - Personas: `coach`, `family`, `athlete` (`lib/persona.ts`). Console-only staff (owner, finance,
   medical, DSL) are refused on mobile (`lib/session.tsx` `isConsoleOnly`). Front desk is a coach
   holding `reception.checkin` (`components/front-desk/front-desk-entry.tsx`).
-- Module flags: `MODULE_FLAGS` (`packages/api/src/flags.ts`), mapped by `lib/modules.ts`;
+- Module flags: `MODULE_FLAGS` (`packages/academorix/api/src/flags.ts`), mapped by `lib/modules.ts`;
   28 of the 102 routes belong to a module that is off in staging and production
   (`studio`, `globalIds`, `financeOps`, `competition`, `performance`, `wearables`,
   `frontDesk`, `messages`, `medicalRecords`, `raiseConcern`). An off route redirects to
@@ -42,7 +42,7 @@ Payments · Family`, athlete `Home · Schedule · Progress · Goals · Me`, all 
   `subflows/{launch,sign-in}.yaml` target a fixture list that no longer exists. The shared
   `subflows/sign-out.yaml` taps "Me", which the family tab set does not have (its tab is "Family"),
   so `journeys/sign-out.yaml` (Sara, a parent) cannot pass. `grep -r testID apps/mobile` → 0.
-- i18n: `packages/i18n` has `en`, `ar` and the QA pseudo-locales `en-XA`, `ar-XB`; no `ru`.
+- i18n: `packages/figentra/i18n` has `en`, `ar` and the QA pseudo-locales `en-XA`, `ar-XB`; no `ru`.
   Only 40 of 261 `.tsx` files under `app/` and `components/` call `t()`; `QueryState`'s "Couldn't
   load" / "Try again" / "Not available yet" are literal English (`components/ui/screen.tsx`).
   Direction is fixed at launch (`applyStoredDirection`, `lib/i18n.tsx`); switching asks to
@@ -70,7 +70,7 @@ Payments · Family`, athlete `Home · Schedule · Progress · Goals · Me`, all 
   none runs a test. GitHub workflows (`.github/workflows/`) have no macOS job.
 
 **Repository topology:** `apps/mobile` (screens, `.maestro`, `.eas/workflows`, `lib/session.tsx`,
-`lib/i18n.tsx`), `packages/i18n` (catalogues, a `ru` locale), `packages/api` (flags, hooks),
+`lib/i18n.tsx`), `packages/figentra/i18n` (catalogues, a `ru` locale), `packages/academorix/api` (flags, hooks),
 `services/platform/tenancy/dev-seed-world.ts` and `services/lib/seed` (seed), `services/platform/identity`
 (account deletion endpoint), `services/platform/notifications` (push device delete), `apps/web`
 (`/.well-known` files), `tests/e2e` (API contract specs), `.github/workflows` (macOS runner).
@@ -94,9 +94,9 @@ assumed free during authoring — flows are written, not run, by this spec's fir
 | Source                                                                                                                                                                                       | What it established                                  |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | `apps/mobile/app/**` (walked), `app/_layout.tsx`                                                                                                                                             | 102 routes, guards, 31 sheets/modals                 |
-| `apps/mobile/lib/modules.ts`, `packages/api/src/flags.ts`                                                                                                                                    | route → module, pilot set                            |
+| `apps/mobile/lib/modules.ts`, `packages/academorix/api/src/flags.ts`                                                                                                                                    | route → module, pilot set                            |
 | `apps/mobile/lib/session.tsx`, `lib/tenancy.tsx`, `lib/push.ts`, `lib/media.ts`                                                                                                              | sign-out clears and does not clear                   |
-| `apps/mobile/lib/i18n.tsx`, `packages/i18n/definitions/index.ts`                                                                                                                             | locales, restart flow, no `ru`                       |
+| `apps/mobile/lib/i18n.tsx`, `packages/figentra/i18n/definitions/index.ts`                                                                                                                             | locales, restart flow, no `ru`                       |
 | `apps/mobile/components/tab-stack.tsx`, `components/ui/typography.tsx`                                                                                                                       | Latin heading font, tracking                         |
 | `apps/mobile/components/commerce/shortcuts.tsx`, `components/front-desk/front-desk-entry.tsx`, `app/safety/index.tsx`, `components/player-card/enrollment-card.tsx`, `app/invoices/[id].tsx` | unguarded entries, Pay button                        |
 | `apps/mobile/.maestro/**`, `docs/TESTING.md`                                                                                                                                                 | current flows, prerequisites, persona accounts       |
@@ -197,7 +197,7 @@ laid out for it, so that I do not meet English or broken text.
 1. THE Mobile App SHALL offer `en`, `ar` and `ru` in Settings and in the onboarding language step.
 2. WHEN a member switches between a left-to-right and a right-to-left Locale, THE Mobile App SHALL show the new layout direction after one automatic restart without requiring the member to quit the app manually.
 3. WHILE the Locale is `ar`, THE Mobile App SHALL render every heading, large title and eyebrow in a font that has Arabic glyphs and with letter spacing 0.
-4. THE Mobile App SHALL take every user-visible string, accessibility label and alert text from the `packages/i18n` catalogues; THE i18n check SHALL report 0 literal user-visible strings under `apps/mobile/app` and `apps/mobile/components`.
+4. THE Mobile App SHALL take every user-visible string, accessibility label and alert text from the `packages/figentra/i18n` catalogues; THE i18n check SHALL report 0 literal user-visible strings under `apps/mobile/app` and `apps/mobile/components`.
 5. THE `ar` and `ru` catalogues SHALL have a value for every key in `en`.
 6. WHILE the Locale is `ar`, THE Mobile App SHALL mirror navigation chevrons, the tab order and progress fills, and SHALL keep numbers, money and codes left-to-right.
 7. WHILE the Locale is `ru`, THE Mobile App SHALL fit labels up to 40 % longer than English without truncating buttons or tab labels.

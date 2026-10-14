@@ -1,0 +1,27 @@
+{
+  "name": "@academorix/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
+    "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
+    "format": "oxfmt -c ../../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "rrule": "^2.8.1",
+    "zod": "^4.6.5"
+  }
+}

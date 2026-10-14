@@ -9,7 +9,7 @@ import { getOrm } from "./orm";
 import { makeWorld, type World } from "./test-world";
 
 /*
- * Ported from packages/api/src/fixtures/client.test.ts (billing, D5: one payer per membership):
+ * Ported from packages/academorix/api/src/fixtures/client.test.ts (billing, D5: one payer per membership):
  * paying the overdue invoice clears past_due and stamps paidOn; pause / resume is the payer's,
  * and a second pause is refused.
  */

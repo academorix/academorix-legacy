@@ -9,7 +9,7 @@ import {
   SESSION_DETAIL_SPARSE,
   SESSION_LIST,
   TOKEN_RESPONSE,
-} from "../../../packages/footbar/src/__recorded__/recorded";
+} from "../../../packages/academorix/footbar/src/__recorded__/recorded";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, testSlug } from "../../lib/testing";
 import { applyEnrollment } from "./readmodel";

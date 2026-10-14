@@ -849,14 +849,14 @@ test.describe("support session, operator and chat identity", () => {
         must(
           r,
           p,
-          /^[0-9a-f]{64}$/.test(str(i.userHash)) && str(i.appId) !== "",
-          "an enabled identity has an HMAC user hash and an app id",
+          str(i.intercomUserJwt).split(".").length === 3 && str(i.appId) !== "",
+          "an enabled identity has a signed JWT and an app id",
         );
       } else {
         must(
           r,
           p,
-          i.attributes === null && i.userHash === null && str(i.reason) !== "",
+          i.attributes === null && i.intercomUserJwt === null && str(i.reason) !== "",
           "a disabled identity carries a reason and nothing else",
         );
       }
@@ -870,7 +870,7 @@ test.describe("support session, operator and chat identity", () => {
         i.enabled === false &&
           i.reason === "not_staff" &&
           i.attributes === null &&
-          i.userHash === null,
+          i.intercomUserJwt === null,
         `${p} is not staff: chat is off with no attributes`,
         "isolation",
       );

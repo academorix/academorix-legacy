@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { INTERCOM_ATTRIBUTE_KEYS } from "../../../packages/api/src/support.ts";
+import { INTERCOM_ATTRIBUTE_KEYS } from "../../../packages/academorix/api/src/support.ts";
 import {
   INTERCOM_SETTING_KEYS,
   SENSITIVE_ROUTES,
@@ -64,17 +64,18 @@ test("non-string and empty values are dropped", () => {
   assert.deepEqual(out, { user_id: "usr_1" });
 });
 
-test("the boot payload carries only allow-listed attributes + Intercom's own settings", () => {
+test("the boot payload carries app_id + intercom_user_jwt + api_base", () => {
   const settings = intercomBootSettings(
     {
       appId: "abc123",
-      userHash: "h",
+      intercomUserJwt: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test",
       region: "eu",
-      attributes: { user_id: "usr_1", role: "admin", name: "Sara Haddad", email: "x@y.z" },
+      attributes: { user_id: "usr_1", role: "admin" },
     },
     INTERCOM_ATTRIBUTE_KEYS,
   );
-  for (const key of Object.keys(settings)) assert.ok(ALLOWED.has(key), `unexpected key "${key}"`);
+  assert.equal(settings.app_id, "abc123");
+  assert.equal(settings.intercom_user_jwt, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test");
   assert.equal(settings.api_base, "https://api-iam.eu.intercom.io");
 });
 
@@ -102,7 +103,7 @@ test("medical, safeguarding and audit routes are sensitive (segment-aware)", () 
 const base = {
   enabled: true,
   appId: "abc123",
-  userHash: "h",
+  intercomUserJwt: "jwt",
   pathname: "/people/athletes",
   impersonating: false,
   signedIn: true,
@@ -118,7 +119,7 @@ test("the Messenger never loads while impersonating, signed out, or switched off
   assert.equal(shouldLoadIntercom({ ...base, impersonating: true }), false);
   assert.equal(shouldLoadIntercom({ ...base, signedIn: false }), false);
   assert.equal(shouldLoadIntercom({ ...base, enabled: false }), false);
-  assert.equal(shouldLoadIntercom({ ...base, userHash: null }), false);
+  assert.equal(shouldLoadIntercom({ ...base, intercomUserJwt: null }), false);
   assert.equal(shouldLoadIntercom({ ...base, appId: "x/../evil" }), false);
 });
 

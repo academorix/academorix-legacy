@@ -634,11 +634,11 @@ left here is replaced by this one. Nothing was fixed by loosening a check.
 | commerce | `GET /commerce/plans` shows a retired plan to families | Fixed: families see active plans; staff with `discounts.manage` or `orders.manage` see all | this PR, `api-admin.ts` |
 | commerce | `POST /commerce/returns` second return 412 | Not reproduced on re-run | #36 / #37 |
 | competition | swims on a non-gala accepted | Fixed: `invalid_argument` "Swims are entered on a gala" | this PR, `competition/api.ts` |
-| config | `GET /config/bootstrap` pre-release version `1.2.3-beta.1+build` → 400 | Fixed: versions take a pre-release and/or build metadata suffix | this PR, `packages/api/src/config.ts` (+ test) |
+| config | `GET /config/bootstrap` pre-release version `1.2.3-beta.1+build` → 400 | Fixed: versions take a pre-release and/or build metadata suffix | this PR, `packages/academorix/api/src/config.ts` (+ test) |
 | development | card photo accepts `https://…` | Fixed: a device URI (`file:`, `content:`, `ph:`, `blob:`) or a storage key only; never a web or data URL | this PR, `api-player-card.ts` (+ test) |
 | development | award template unknown kind | Fixed | #36 |
 | development | `POST /development/goals` as owner → 412 "limit is 1" | Probe: the tenant's active-goal limit (tenant state) was 1 and the seeded athlete already held a goal. The matrix and isolation tests now raise the limit for their run and restore it, and drop each goal at once | this PR, `development.spec.ts` |
-| development | plain coach writes a panel-only scouting note | Correct as-is: the seeded coach is a head coach, and `head_coach` holds `scouting.panel` (`packages/iam/src/academorix/roles.ts`). The probe checks the refusal only when `can.panel` is false | this PR, `development.spec.ts` |
+| development | plain coach writes a panel-only scouting note | Correct as-is: the seeded coach is a head coach, and `head_coach` holds `scouting.panel` (`packages/figentra/iam/src/academorix/roles.ts`). The probe checks the refusal only when `can.panel` is false | this PR, `development.spec.ts` |
 | development | front desk reads a team battery | Correct as-is: the battery is the sport's test catalogue (no athlete data), gated by `teams.view`, which the front desk holds | this PR, `development.spec.ts` |
 | facilities | `POST /facilities/bookings/preview` "Invalid time value" (5) | Fixed | #35 |
 | files | `POST /files/uploads` fractional size accepted | Fixed | #36 |
@@ -663,7 +663,7 @@ left here is replaced by this one. Nothing was fixed by loosening a check.
 | people | branch manager schedules a trial → 404 "team not found" | Probe: it used the owner's first team, outside the manager's branch; each persona now uses a team from its own board | this PR, `enrollment.spec.ts` |
 | realtime | `/live/changes`: two notices for one write | Probe: the seeded athlete is written by tests running alongside; the probe creates its own athlete | this PR, `realtime.spec.ts` |
 | reports | `coach_utilisation` 500; saved report insert 500 | Fixed | #35 |
-| safety | add pickup person → 412 "Up to 10 people" | Probe: the 10-person test filled the seeded child's list while other tests ran alongside, and an accepted oversize name was never revoked. The pickup tests now run serially and clear e2e leftovers; the server caps the name at 100 characters | this PR, `safety.spec.ts`, `packages/domain/src/safety/pickup.ts` (+ test) |
+| safety | add pickup person → 412 "Up to 10 people" | Probe: the 10-person test filled the seeded child's list while other tests ran alongside, and an accepted oversize name was never revoked. The pickup tests now run serially and clear e2e leftovers; the server caps the name at 100 characters | this PR, `safety.spec.ts`, `packages/academorix/domain/src/safety/pickup.ts` (+ test) |
 | scheduling | new resource not listed on its branch | Probe: it read `resources`, the endpoint returns `items`. Also fixed: a resource name is capped at 80 characters (a sweep had renamed a seeded pitch to 300 characters) | this PR, `scheduling.spec.ts`, `scheduling/api.ts` |
 | settings | `GET /settings/effective` `etagHeader` missing | Probe: a `Header<>` field travels as the `ETag` header | #37 |
 | structure | 17 × 500 on unparseable ids | Fixed | #35 |
@@ -677,7 +677,7 @@ left here is replaced by this one. Nothing was fixed by loosening a check.
 | audit | `GET /audit/log` unparseable `from` / `to` → 500 | Fixed: ISO date-times only, else 400 | this PR, `audit/api.ts` |
 | audit | medical staff read an athlete's record history | Correct as-is: `medical` holds `athletes.view` across its scope, so every athlete there is theirs; the probe checks guardian and athlete | this PR, `audit.spec.ts` |
 | commerce | `POST /commerce/admin/returns/advance` to an unknown status → 200 with per-row failures | Fixed: 400 before any row is touched | this PR, `api-admin.ts` |
-| development | award template with the `volt` accent accepted | Fixed: gold, silver, bronze or navy | this PR, `packages/domain/src/development/awards.ts` |
+| development | award template with the `volt` accent accepted | Fixed: gold, silver, bronze or navy | this PR, `packages/academorix/domain/src/development/awards.ts` |
 | finance | expense with a receipt → 404 "file not found" (2) | Probe: it invented a file id; the receipt is now a real clean `expense_receipt` upload by the submitter | this PR, `finance.spec.ts` |
 | frontdesk | declining a leave request without a note succeeds | Correct as-is: leave requests have `noteRequiredToReject: false` (`services/academy/front-desk/approvals.ts`); the probe follows the row's flag | this PR, `front-desk.spec.ts` |
 | iam | `POST /iam/grants` to a user who is not a member → 200 | Fixed: `createGrant` calls `identity.memberCheck` before writing and answers 404 "user not found" (no existence leak); test in `services/platform/iam/grants.test.ts` | 50afec14 (follow-up lane) |

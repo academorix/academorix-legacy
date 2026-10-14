@@ -88,7 +88,7 @@ const ATTENTION_ICONS: Record<Attention, typeof CircleInfo> = {
 /*
  * Three separate token sets (spec 056 §9), told apart by shape as well as colour:
  * status = soft fill, pill; eligibility = outlined, squarer; attention = solid fill, bold.
- * `status-tokens.ts` lists the colour pairs each set uses (pinned by packages/theming/test/status-contrast.test.ts).
+ * `status-tokens.ts` lists the colour pairs each set uses (pinned by packages/figentra/theming/test/status-contrast.test.ts).
  */
 const DIMENSION_STYLE: Record<
   StatusDimension,

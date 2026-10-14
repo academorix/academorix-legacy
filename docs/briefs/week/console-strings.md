@@ -32,8 +32,8 @@ Every user-visible string in the web console (`apps/console/src`) comes from the
 
 ## Steps
 
-1. In `packages/i18n/check.config.json` add `"apps/console/src"` to `shellDirs`.
-2. Run `node packages/i18n/scripts/check.mjs > /tmp/console-literals.txt 2>&1; true` and read the list of hard-coded strings it reports under `apps/console/src`.
+1. In `packages/figentra/i18n/check.config.json` add `"apps/console/src"` to `shellDirs`.
+2. Run `node packages/figentra/i18n/scripts/check.mjs > /tmp/console-literals.txt 2>&1; true` and read the list of hard-coded strings it reports under `apps/console/src`.
 3. For each reported string: add a key under `console.<area>.<name>` (area = the folder under `src/components/` or `src/app/`), with the English text in `en.json`, natural Modern Standard Arabic (Gulf sports-academy tone) in `ar.json`, natural Russian in `ru.json`, and replace the literal with the console's existing translation hook (`useI18n()` → `t("console....")`; find it in `auth-frame.tsx`). Keep `{{placeholders}}` identical in all three files. Use the library's plural forms for counts.
 4. Repeat step 2–3 until the checker reports 0 hard-coded strings in `apps/console/src`.
 5. Do not change layout, styling or behaviour.
@@ -50,7 +50,7 @@ skipped tests: finish every step or report exactly which step failed and why.
 
 ## Verify (one at a time, all must exit 0)
 
-node packages/i18n/scripts/check.mjs
+node packages/figentra/i18n/scripts/check.mjs
 pnpm --filter @academorix/i18n test
 pnpm --filter @academorix/console typecheck
 pnpm --filter @academorix/console test

@@ -8,8 +8,8 @@ Decision: [ADR 0010](../adr/0010-package-and-service-structure.md). Scaffold wit
 
 | Code | Package |
 | --- | --- |
-| Pure rules both apps and services need | `packages/domain/<group>` → `@academorix/domain-<group>` |
-| Pure server helpers two or more services need | `packages/backend-kit` → `@academorix/backend-kit` |
+| Pure rules both apps and services need | `packages/academorix/domain/<group>` → `@academorix/domain-<group>` |
+| Pure server helpers two or more services need | `packages/figentra/backend-kit` → `@academorix/backend-kit` |
 | Pure logic only one service needs | not a package: the service's `domain/` folder |
 | A database, endpoint, event, cache, auth context | not a package: the service |
 

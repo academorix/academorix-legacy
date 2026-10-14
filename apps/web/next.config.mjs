@@ -17,7 +17,11 @@ const nextConfig = {
       },
       // Remove explicit /en prefix: /en/... → /... (English is served unprefixed).
       { source: "/en", destination: "/", permanent: true },
-      { source: "/en/:path*", destination: "/:path*", permanent: true },
+      {
+        source: "/en/:path((?!.*(?:opengraph|twitter)-image).*)",
+        destination: "/:path*",
+        permanent: true,
+      },
       { source: "/resources/status", destination: status, permanent: true },
       { source: "/ar/resources/status", destination: status, permanent: true },
       { source: "/ru/resources/status", destination: status, permanent: true },

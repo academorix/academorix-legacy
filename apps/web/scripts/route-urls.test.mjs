@@ -40,7 +40,7 @@ test("/en is never a public URL: permanent redirect, no `/en` route in the sitem
   const redirects = await config.redirects();
   for (const [source, destination] of [
     ["/en", "/"],
-    ["/en/:path*", "/:path*"],
+    ["/en/:path((?!.*(?:opengraph|twitter)-image).*)", "/:path*"],
   ])
     assert.ok(
       redirects.some((r) => r.source === source && r.destination === destination && r.permanent),

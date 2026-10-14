@@ -2,10 +2,20 @@ import { describe, expect, it, vi } from "vitest";
 
 import { queryKeys } from ".";
 import { createChangeFeed, parseLiveFrame } from "../http/live-changes";
+import { competitionKeys } from "./competition";
 import { createInvalidationBatcher, LIVE_RESOURCE_KEYS, liveKeysFor } from "./live";
+import { developmentKeys } from "./development";
+import { documentsKeys } from "./documents";
+import { facilityKeys } from "./facilities";
+import { financeKeys } from "./finance";
+import { frontDeskKeys } from "./front-desk";
+import { goalKeys } from "./goals";
+import { marketingKeys } from "./marketing";
 import { regionKeys } from "./regions";
+import { registerKeys } from "./registers";
 import { rosterKeys } from "./rosters";
 import { scheduleKeys } from "./scheduling";
+import { supportKeys } from "./support";
 import { tenancyKeys } from "./tenancy";
 
 /** True when `prefix` is a prefix of `key` (react-query's partial matching). */
@@ -66,6 +76,104 @@ describe("LIVE_RESOURCE_KEYS — resource → query key prefixes", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toContain(JSON.stringify(["tenancy"]));
     expect(liveKeysFor(["nope", "constructor"])).toEqual([]);
+  });
+
+  it("an invoice change reaches the admin invoices and commerce overview", () => {
+    expect(hits("invoice", queryKeys.adminInvoices())).toBe(true);
+    expect(hits("invoice", queryKeys.adminOverview)).toBe(true);
+    expect(hits("invoice", queryKeys.adminAthletePage({}))).toBe(false);
+  });
+
+  it("an attendance change reaches registers, coach today, event and admin overview", () => {
+    expect(hits("attendance", registerKeys.list({ from: "a", to: "b" }))).toBe(true);
+    expect(hits("attendance", queryKeys.coachToday)).toBe(true);
+    expect(hits("attendance", queryKeys.event("evt_1"))).toBe(true);
+    expect(hits("attendance", queryKeys.adminOverview)).toBe(true);
+    expect(hits("attendance", queryKeys.adminSeasons)).toBe(false);
+  });
+
+  it("an enrollment change reaches rosters and admin athlete/team screens", () => {
+    expect(hits("enrollment", rosterKeys.board(null))).toBe(true);
+    expect(hits("enrollment", queryKeys.adminAthletePage({}))).toBe(true);
+    expect(hits("enrollment", queryKeys.adminAthletes())).toBe(true);
+    expect(hits("enrollment", queryKeys.adminTeams)).toBe(true);
+    expect(hits("enrollment", queryKeys.team("tea_1"))).toBe(true);
+    expect(hits("enrollment", queryKeys.adminInvoices())).toBe(false);
+  });
+
+  it("checkin, visitor, day_pass and approval changes reach front desk", () => {
+    expect(hits("checkin", frontDeskKeys.board())).toBe(true);
+    expect(hits("checkin", registerKeys.list({ from: "a", to: "b" }))).toBe(true);
+    expect(hits("visitor", frontDeskKeys.board())).toBe(true);
+    expect(hits("day_pass", frontDeskKeys.board())).toBe(true);
+    expect(hits("approval", frontDeskKeys.board())).toBe(true);
+    expect(hits("approval", queryKeys.adminSeasons)).toBe(false);
+  });
+
+  it("facility, facility_block and facility_booking changes reach facilities", () => {
+    expect(hits("facility", facilityKeys.bookings({} as never))).toBe(true);
+    expect(hits("facility_block", facilityKeys.bookings({} as never))).toBe(true);
+    expect(hits("facility_booking", facilityKeys.bookings({} as never))).toBe(true);
+    expect(hits("facility", queryKeys.adminSeasons)).toBe(false);
+  });
+
+  it("document, document_template and signature_request changes reach documents", () => {
+    expect(hits("document", documentsKeys.queue())).toBe(true);
+    expect(hits("document_template", documentsKeys.queue())).toBe(true);
+    expect(hits("signature_request", documentsKeys.queue())).toBe(true);
+    expect(hits("document", queryKeys.adminSeasons)).toBe(false);
+  });
+
+  it("competition and fixture changes reach competition screens", () => {
+    expect(hits("competition", competitionKeys.list())).toBe(true);
+    expect(hits("fixture", competitionKeys.list())).toBe(true);
+    expect(hits("fixture", queryKeys.adminAthletePage({}))).toBe(false);
+  });
+
+  it("registration_window and age_rule changes reach structure and seasons", () => {
+    expect(hits("registration_window", queryKeys.adminStructure)).toBe(true);
+    expect(hits("registration_window", queryKeys.adminSeasons)).toBe(true);
+    expect(hits("registration_window", queryKeys.adminSeason("sea_1"))).toBe(true);
+    expect(hits("age_rule", queryKeys.adminStructure)).toBe(true);
+    expect(hits("age_rule", queryKeys.adminSeasons)).toBe(true);
+    expect(hits("age_rule", queryKeys.adminAthletePage({}))).toBe(false);
+  });
+
+  it("expense, vendor, pay_run and recurring_expense changes reach finance", () => {
+    expect(hits("expense", financeKeys.expenses())).toBe(true);
+    expect(hits("expense_category", financeKeys.expenses())).toBe(true);
+    expect(hits("vendor", financeKeys.expenses())).toBe(true);
+    expect(hits("pay_run", financeKeys.expenses())).toBe(true);
+    expect(hits("recurring_expense", financeKeys.expenses())).toBe(true);
+    expect(hits("expense", queryKeys.adminAthletePage({}))).toBe(false);
+  });
+
+  it("goal changes reach goals and development", () => {
+    expect(hits("goal", goalKeys.team())).toBe(true);
+    expect(hits("goal", developmentKeys.pathways)).toBe(true);
+    expect(hits("goal", queryKeys.adminSeasons)).toBe(false);
+  });
+
+  it("award, pathway, scouting_note, development_card and player_card changes reach development", () => {
+    expect(hits("award", developmentKeys.pathways)).toBe(true);
+    expect(hits("pathway", developmentKeys.pathways)).toBe(true);
+    expect(hits("scouting_note", developmentKeys.pathways)).toBe(true);
+    expect(hits("development_card", developmentKeys.pathways)).toBe(true);
+    expect(hits("player_card", developmentKeys.pathways)).toBe(true);
+    expect(hits("award", queryKeys.adminSeasons)).toBe(false);
+  });
+
+  it("campaign, audience, automation and marketing_template changes reach marketing", () => {
+    expect(hits("campaign", marketingKeys.overview)).toBe(true);
+    expect(hits("audience", marketingKeys.overview)).toBe(true);
+    expect(hits("automation", marketingKeys.overview)).toBe(true);
+    expect(hits("marketing_template", marketingKeys.overview)).toBe(true);
+    expect(hits("campaign", queryKeys.adminSeasons)).toBe(false);
+  });
+
+  it("support_ticket changes reach support", () => {
+    expect(hits("support_ticket", supportKeys.grants)).toBe(true);
+    expect(hits("support_ticket", queryKeys.adminSeasons)).toBe(false);
   });
 });
 

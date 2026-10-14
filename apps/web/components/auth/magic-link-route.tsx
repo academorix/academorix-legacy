@@ -13,7 +13,7 @@ import type { Metadata } from "next";
 
 import { Display, Eyebrow } from "@/components/marketing/display";
 import { SpeedBar } from "@/components/marketing/speed-bar";
-import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locale";
 
 interface MagicLabels {
   eyebrow: string;
@@ -47,18 +47,25 @@ const LABELS: Record<Locale, MagicLabels> = {
   },
 };
 
-type Props = { searchParams: Promise<{ token?: string | string[] }> };
+type Params = { params: Promise<{ locale: string }> };
+type Props = Params & { searchParams: Promise<{ token?: string | string[] }> };
 
-export function magicLinkRoute(locale: Locale = DEFAULT_LOCALE) {
-  const labels = LABELS[locale];
+const labelsFor = async (params: Params["params"]) => {
+  const { locale } = await params;
+  return LABELS[isLocale(locale) ? locale : DEFAULT_LOCALE];
+};
+
+export function magicLinkRoute() {
   return {
-    metadata: {
-      title: labels.title,
-      robots: { index: false, follow: false },
-      referrer: "no-referrer",
-    } satisfies Metadata,
-
-    async Page({ searchParams }: Props) {
+    async generateMetadata({ params }: Params): Promise<Metadata> {
+      return {
+        title: (await labelsFor(params)).title,
+        robots: { index: false, follow: false },
+        referrer: "no-referrer",
+      };
+    },
+    async Page({ params, searchParams }: Props) {
+      const labels = await labelsFor(params);
       const raw = (await searchParams).token;
       const token = typeof raw === "string" && /^[\w-]{8,256}$/.test(raw) ? raw : null;
       return (

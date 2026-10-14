@@ -187,22 +187,22 @@ export function DeliveryLogView() {
         getRowId={(r) => r.id}
         initialSort={{ column: "createdAt", direction: "descending" }}
         resource={resource}
-        rowActions={[
-          {
-            id: "retry",
-            label: t("console.ops.notifications.log.retryNow"),
-            icon: <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />,
-            // The server refuses bounced / delivered / exhausted rows with the reason.
-            onAction: canRetry.data?.can
-              ? (r) =>
-                  runWithToast(
-                    () => retry.mutateAsync({ deliveryId: r.id }),
-                    t("console.ops.notifications.log.requeued"),
-                  )
-              : undefined,
-            availableIn: "M10",
-          },
-        ]}
+        rowActions={
+          canRetry.data?.can
+            ? [
+                {
+                  id: "retry",
+                  label: t("console.ops.notifications.log.retryNow"),
+                  icon: <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />,
+                  onAction: (r) =>
+                    runWithToast(
+                      () => retry.mutateAsync({ deliveryId: r.id }),
+                      t("console.ops.notifications.log.requeued"),
+                    ),
+                },
+              ]
+            : []
+        }
         search={(r) => `${r.title} ${r.recipientName} ${r.lastError ?? ""}`}
         searchPlaceholder={t("console.ops.notifications.log.search")}
         selectable={false}

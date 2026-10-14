@@ -20,6 +20,8 @@ import { development } from "~encore/clients";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { CompetitionRow, CompSquadRow, EntryRow, FixtureRow, type FixtureRec } from "./entities";
@@ -376,6 +378,11 @@ export const createCompetition = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "competition", out.competition.id, "create"),
+            ),
+          );
           return out;
         },
       );
@@ -615,6 +622,16 @@ export const enterFixtureResult = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "fixture", out.fixture.id, "update"),
+            ),
+          );
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "competition", out.competitionId, "update"),
+            ),
+          );
           return { fixture: out.fixture, personalBests: pbs };
         },
       );
@@ -667,6 +684,11 @@ export const rescheduleFixture = api(
             changes: [{ field: "startsAt", after: out.fixture.startsAt, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "fixture", out.fixture.id, "update"),
+            ),
+          );
           return out.fixture;
         },
       );

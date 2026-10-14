@@ -1,22 +1,20 @@
 import { ArrowDownToLine, ChevronDown, Xmark } from "@gravity-ui/icons";
-import { Button, Description, Dropdown, Label, Separator } from "@heroui/react";
+import { Button, Dropdown, Label, Separator } from "@heroui/react";
 import { ActionBar } from "@heroui-pro/react/action-bar";
 import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import { availableIn } from "../nav";
 import { ConfirmDialog } from "./confirm-dialog";
-import { GatedButton } from "./gated-button";
 import type { BulkAction, ConfirmSpec } from "./types";
 import { useMediaQuery } from "./use-media-query";
 
 /**
  * HeroUI Pro ActionBar shown while rows are selected: count, clear, "select all N",
- * the resource's bulk actions (gated ones disabled with "Available in M#", destructive
- * ones confirmed first and set apart after a divider) and CSV export of the selection.
- * Sticky at the bottom and clear of the home indicator; below 640px the actions collapse
- * into one menu (icons kept, danger actions last, below a separator).
+ * the resource's bulk actions (destructive ones confirmed first and set apart after
+ * a divider) and CSV export of the selection. Sticky at the bottom and clear of
+ * the home indicator; below 640px the actions collapse into one menu (icons kept,
+ * danger actions last, below a separator).
  */
 export function BulkActionBar<T>({
   rows,
@@ -56,16 +54,15 @@ export function BulkActionBar<T>({
   };
 
   const button = (a: BulkAction<T>) => (
-    <GatedButton
+    <Button
       key={a.id}
-      module={a.availableIn ?? "M11"}
       size="sm"
       variant={a.tone === "danger" ? "danger-soft" : "secondary"}
-      onPress={a.onAction ? () => run(a) : undefined}
+      onPress={() => run(a)}
     >
       {a.icon}
       {a.label}
-    </GatedButton>
+    </Button>
   );
 
   const item = (a: BulkAction<T>) => (
@@ -76,10 +73,7 @@ export function BulkActionBar<T>({
       variant={a.tone === "danger" ? "danger" : undefined}
     >
       {a.icon ? <span className="flex size-4 shrink-0 items-center">{a.icon}</span> : null}
-      <div className="flex flex-col">
-        <Label>{a.label}</Label>
-        {!a.onAction ? <Description>{availableIn(a.availableIn ?? "M11")}</Description> : null}
-      </div>
+      <Label>{a.label}</Label>
     </Dropdown.Item>
   );
 
@@ -133,7 +127,6 @@ export function BulkActionBar<T>({
               <Dropdown.Popover className="min-w-[240px]" placement="top end">
                 <Dropdown.Menu
                   aria-label={t("console.bulk.actions")}
-                  disabledKeys={actions.filter((a) => !a.onAction).map((a) => a.id)}
                   onAction={(key) => {
                     if (key === "__select-all") return onSelectAll();
                     if (key === "__export") return onExport();

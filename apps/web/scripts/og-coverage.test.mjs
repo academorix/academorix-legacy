@@ -1,7 +1,7 @@
 /**
  * Guardrail: every landing route has a share card and a description.
  *
- * Each `page.tsx` under `app/(en)`, `app/ar` and `app/ru` that renders a page (not a redirect, not the
+ * Each `page.tsx` under `app/[locale]` that renders a page (not a redirect, not the
  * catch-all 404) must
  *  - export `generateMetadata` (which sets the description, canonical, hreflang, Open Graph
  *    and `twitter:card` through `pathMetadata` / the share route), and
@@ -10,8 +10,8 @@
  * A card inherited from a parent segment doesn't count: a page that sets its own `openGraph`
  * replaces the parent's image, so every route needs its own file.
  *
- * It also checks the locale trees carry the same cards, and that the metadata helpers
- * still emit a description and a large Twitter card. Run: `pnpm --filter @academorix/web test`.
+ * It also checks the metadata helpers still emit a description and a large Twitter card.
+ * Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -20,7 +20,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const TREES = [join(WEB, "app", "(en)"), join(WEB, "app", "ar"), join(WEB, "app", "ru")];
+const LOCALE_DIR = join(WEB, "app", "[locale]");
 
 function* pages(dir) {
   for (const name of readdirSync(dir)) {
@@ -38,16 +38,20 @@ const exportsName = (src, name) =>
 const isRedirect = (src) =>
   /\b(?:permanentRedirect|redirect)\(/.test(src) && !exportsName(src, "generateMetadata");
 
-const routes = TREES.flatMap((tree) =>
-  [...pages(tree)].map((page) => ({ tree, page, dir: dirname(page), src: read(page) })),
-).filter((r) => !isRedirect(r.src));
+const routes = [...pages(LOCALE_DIR)]
+  .map((page) => ({
+    page,
+    dir: dirname(page),
+    src: read(page),
+  }))
+  .filter((r) => !isRedirect(r.src));
 
 test("there are routes to check", () => {
   assert.ok(routes.length > 20, `found only ${routes.length} routes`);
 });
 
 for (const { page, dir, src } of routes) {
-  const name = relative(join(WEB, "app"), dir).split(sep).join("/") || "/";
+  const name = relative(LOCALE_DIR, dirname(page)).split(sep).join("/") || "/";
 
   test(`${name}: page exports generateMetadata`, () => {
     assert.ok(
@@ -70,15 +74,6 @@ for (const { page, dir, src } of routes) {
       );
   });
 }
-
-test("every locale tree has the same cards as English", () => {
-  const cards = (tree) =>
-    routes
-      .filter((r) => r.tree === tree)
-      .map((r) => relative(tree, r.dir).split(sep).join("/"))
-      .sort();
-  for (const tree of TREES.slice(1)) assert.deepEqual(cards(tree), cards(TREES[0]));
-});
 
 test("metadata helpers emit a description and a large Twitter card", () => {
   const seo = read(join(WEB, "lib", "marketing", "seo.ts"));

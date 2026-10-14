@@ -12,12 +12,13 @@ import {
   type MarketingContent,
 } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
-import { Input, Label, TextField } from "@heroui/react";
+import { FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 import { useParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
+import { useFieldErrors } from "@/components/platform/use-field-errors";
 
 import { ResourceDrawer, RouteDrawer, RouteOverlayForm, useRouteOverlay } from "../drawer";
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -70,6 +71,7 @@ function TemplateEditor({
   const { tenant } = useTenant();
   const create = useCreateMarketingTemplate();
   const update = useUpdateMarketingTemplate();
+  const fe = useFieldErrors(["name", "subject", "body"]);
   const [initial] = useState(() => ({
     name: existing?.name ?? "",
     channels: [...(existing?.channels ?? [])] as MarketingChannel[],
@@ -103,7 +105,10 @@ function TemplateEditor({
       notify.success(t("marketing.template.saved"));
       overlay.handleSuccess();
     } catch (e) {
-      notify.danger(t("marketing.template.saveFailed"), { description: errorText(e) });
+      const rest = fe.capture(e);
+      notify.danger(t("marketing.template.saveFailed"), {
+        description: rest.length ? rest.join("; ") : errorText(e),
+      });
     }
   };
 
@@ -114,7 +119,10 @@ function TemplateEditor({
       notify.success(t("marketing.template.archived"));
       overlay.handleSuccess();
     } catch (e) {
-      notify.danger(t("marketing.template.saveFailed"), { description: errorText(e) });
+      const rest = fe.capture(e);
+      notify.danger(t("marketing.template.saveFailed"), {
+        description: rest.length ? rest.join("; ") : errorText(e),
+      });
     }
   };
 
@@ -151,9 +159,18 @@ function TemplateEditor({
         }}
       >
         <div className="grid gap-4 md:grid-cols-2">
-          <TextField isRequired value={name} onChange={setName}>
+          <TextField
+            isRequired
+            isInvalid={!!fe.errorOf("name")}
+            value={name}
+            onChange={(v) => {
+              setName(v);
+              fe.clear("name");
+            }}
+          >
             <Label>{t("marketing.template.name")}</Label>
             <Input maxLength={80} />
+            <FieldError>{fe.errorOf("name")}</FieldError>
           </TextField>
           <CheckList<MarketingChannel>
             description={t("marketing.template.channelsHint")}

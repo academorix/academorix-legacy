@@ -1,4 +1,5 @@
 import { ResourceKpis, SummaryTable } from "@/components/platform";
+import { useFieldErrors } from "@/components/platform/use-field-errors";
 import {
   newIdempotencyKey,
   type FinanceSetup,
@@ -660,6 +661,7 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
   const t = useT();
   const { toastError } = useCommerceToasts();
   const add = useAddPayAdjustment();
+  const fe = useFieldErrors(["staffId", "kind", "label", "amountMinor"]);
   const [v, setV] = useState<AdjustmentValues>(EMPTY_ADJUSTMENT);
   // Clean = the empty form, or the form as it was reset after an adjustment was added.
   const [baseline, setBaseline] = useState<AdjustmentValues>(EMPTY_ADJUSTMENT);
@@ -695,7 +697,10 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
       setBaseline(next);
       setKey(newIdempotencyKey());
     } catch (err) {
-      toastError(err);
+      const rest = fe.capture(err);
+      // Merge server field errors with client errors
+      setErrors((prev) => ({ ...prev, ...fe.errors }));
+      if (rest.length) toastError(err);
     }
   };
   return (
@@ -706,7 +711,7 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
       onSubmit={() => void submit()}
     >
       <Bound
-        error={errors.staffId}
+        error={errors.staffId || fe.errorOf("staffId")}
         field={{
           name: "staffId",
           label: t("console.finance.payroll.adjForm.person"),
@@ -715,10 +720,13 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
           options: run.payslips.map((s) => ({ id: s.staff.id, label: s.staff.name })),
         }}
         value={v.staffId}
-        onChange={(x) => setV({ ...v, staffId: x as string | null })}
+        onChange={(x) => {
+          setV({ ...v, staffId: x as string | null });
+          fe.clear("staffId");
+        }}
       />
       <Bound
-        error={errors.kind}
+        error={errors.kind || fe.errorOf("kind")}
         field={{
           name: "kind",
           label: t("console.finance.payroll.adjForm.kind"),
@@ -727,10 +735,13 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
           options: PAY_ADJUSTMENT_KINDS.map((k) => ({ id: k, label: t(ADJ_LABEL[k]) })),
         }}
         value={v.kind}
-        onChange={(x) => setV({ ...v, kind: x as string | null })}
+        onChange={(x) => {
+          setV({ ...v, kind: x as string | null });
+          fe.clear("kind");
+        }}
       />
       <Bound
-        error={errors.label}
+        error={errors.label || fe.errorOf("label")}
         field={{
           name: "label",
           label: t("console.finance.payroll.adjForm.description"),
@@ -738,10 +749,13 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
           required: true,
         }}
         value={v.label}
-        onChange={(x) => setV({ ...v, label: String(x ?? "") })}
+        onChange={(x) => {
+          setV({ ...v, label: String(x ?? "") });
+          fe.clear("label");
+        }}
       />
       <Bound
-        error={errors.amountMinor}
+        error={errors.amountMinor || fe.errorOf("amountMinor")}
         field={{
           name: "amountMinor",
           label: t("console.finance.payroll.adjForm.amount"),
@@ -750,7 +764,10 @@ function AdjustmentForm({ run, setup }: { run: PayRunView; setup: FinanceSetup |
           required: true,
         }}
         value={v.amountMinor}
-        onChange={(x) => setV({ ...v, amountMinor: (x as number | null) ?? null })}
+        onChange={(x) => {
+          setV({ ...v, amountMinor: (x as number | null) ?? null });
+          fe.clear("amountMinor");
+        }}
       />
       <div className="sm:col-span-2">
         <Button isPending={add.isPending} variant="secondary" onPress={() => void submit()}>

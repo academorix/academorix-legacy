@@ -121,7 +121,7 @@ export const OPS_ROUTE_SERVES = {
   saveAutonomyPolicy:
     fits<Serves<Wire<"safety", "saveAutonomyPolicy">, Out<"saveAutonomyPolicy">>>(true),
   adminPickupEvents:
-    fits<Serves<Wire<"safety", "adminPickupEvents">["events"], Out<"adminPickupEvents">>>(true),
+    fits<Serves<Wire<"safety", "adminPickupEvents">, Out<"adminPickupEvents">>>(true),
   consentReport: fits<Serves<Wire<"safety", "consentReport">, Out<"consentReport">>>(true),
   adminAccessLog:
     fits<Serves<Wire<"safety", "adminAccessLog">["rows"], Out<"adminAccessLog">>>(true),

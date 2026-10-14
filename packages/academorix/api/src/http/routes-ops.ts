@@ -319,7 +319,7 @@ export const OPS_ROUTES: HttpRoutes = {
   adminPickupEvents: {
     service: "safety",
     endpoint: "GET /safety/admin/pickups",
-    impl: (c) => async () => wire((await c.enc.safety.adminPickupEvents()).events),
+    impl: (c) => (q) => wire(c.enc.safety.adminPickupEvents(q ?? {})),
   },
   consentReport: {
     service: "safety",

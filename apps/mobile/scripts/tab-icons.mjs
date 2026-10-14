@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PICTOGRAMS } from "../../../packages/academorix/brand/pictograms.ts";
+import { PICTOGRAMS } from "@academorix/brand/pictograms";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, "..", "assets", "tabs");

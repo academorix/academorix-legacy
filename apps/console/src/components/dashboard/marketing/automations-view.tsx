@@ -3,18 +3,20 @@ import { useMarketingAutomations } from "@academorix/api/react";
 import type { AutomationStatus } from "@academorix/domain";
 import { CircleCheck, CirclePause, CircleXmark, Pencil, Plus } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
-import { Link, useNavigate } from "react-router";
+import { useMemo } from "react";
+import { useNavigate } from "react-router";
 
+import { StatusChip } from "@/components/platform/status";
 import { useT } from "@/lib/i18n";
 
-import { ToneChip, type ChipTone } from "../tone-chip";
-import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "../ui";
+import { PageHeader } from "../ui";
 import {
   useChannelList,
   useFormatDateTime,
   useFormatNumber,
   useMayManageMarketing,
 } from "./shared";
+import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 
 /*
  * /marketing/automations — set it once: when someone joins a saved audience, wait, then send a
@@ -23,7 +25,10 @@ import {
  * frequency cap). Counts and permissions are the server's.
  */
 
-const STATUS_TONE: Record<AutomationStatus, [ChipTone, typeof Pencil]> = {
+const STATUS_TONE: Record<
+  AutomationStatus,
+  ["success" | "warning" | "danger" | "default", typeof Pencil]
+> = {
   draft: ["default", Pencil],
   active: ["success", CircleCheck],
   paused: ["warning", CirclePause],
@@ -33,7 +38,7 @@ const STATUS_TONE: Record<AutomationStatus, [ChipTone, typeof Pencil]> = {
 export function AutomationStatusChip({ status }: { status: AutomationStatus }) {
   const t = useT();
   const [tone, icon] = STATUS_TONE[status];
-  return <ToneChip icon={icon} label={t(`marketing.automation.status.${status}`)} tone={tone} />;
+  return <StatusChip tone={tone} icon={icon} label={t(`marketing.automation.status.${status}`)} />;
 }
 
 export function AutomationsView() {
@@ -41,6 +46,96 @@ export function AutomationsView() {
   const q = useMarketingAutomations();
   const navigate = useNavigate();
   const mayManage = useMayManageMarketing();
+  const channels = useChannelList();
+  const when = useFormatDateTime();
+  const n = useFormatNumber();
+
+  const list = {
+    data: q.data?.items,
+    isPending: q.isPending,
+    isError: q.isError,
+    error: q.error,
+    isFetching: q.isFetching,
+    refetch: q.refetch,
+  };
+
+  const automations = useResource<AutomationView>({
+    noun: "automation",
+    plural: "automations",
+    module: "M10",
+    list,
+  });
+
+  const columns = useMemo<readonly ResourceColumn<AutomationView>[]>(
+    () => [
+      {
+        id: "name",
+        header: t("marketing.automation.name"),
+        isPrimary: true,
+        sortable: true,
+        value: (a) => a.name,
+        cell: (a) => (
+          <span className="flex flex-col gap-0.5">
+            <span className="font-medium">{a.name}</span>
+            <span className="type-small text-muted">{channels(a.channels)}</span>
+          </span>
+        ),
+      },
+      {
+        id: "status",
+        header: t("marketing.automation.statusLabel"),
+        sortable: true,
+        card: "status",
+        value: (a) => a.status,
+        cell: (a) => <AutomationStatusChip status={a.status} />,
+      },
+      {
+        id: "audience",
+        header: t("marketing.automation.trigger"),
+        value: (a) => a.audienceName,
+        cell: (a) => a.audienceName || t("marketing.automation.audienceGone"),
+      },
+      {
+        id: "wait",
+        header: t("marketing.automation.waitColumn"),
+        value: (a) => a.delayDays,
+        cell: (a) => t("marketing.automation.waitDays", { count: a.delayDays }),
+      },
+      {
+        id: "waiting",
+        header: t("marketing.automation.waiting"),
+        align: "end",
+        sortable: true,
+        value: (a) => a.waiting,
+        cell: (a) => <span className="type-data tabular-nums">{n(a.waiting)}</span>,
+      },
+      {
+        id: "delivered",
+        header: t("marketing.automation.delivered"),
+        align: "end",
+        sortable: true,
+        value: (a) => a.results.delivered,
+        cell: (a) => <span className="type-data tabular-nums">{n(a.results.delivered)}</span>,
+      },
+      {
+        id: "updated",
+        header: t("marketing.common.updated"),
+        align: "end",
+        sortable: true,
+        value: (a) => a.updatedAt,
+        cell: (a) => (
+          <span className="flex flex-col gap-0.5 text-end">
+            <time dateTime={a.updatedAt} className="text-muted">
+              {when(a.updatedAt)}
+            </time>
+            <span className="type-small text-muted">{a.updatedByName}</span>
+          </span>
+        ),
+      },
+    ],
+    [t, channels, when, n],
+  );
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -56,89 +151,21 @@ export function AutomationsView() {
         title={t("marketing.automation.pageTitle")}
       />
       <Card className="p-0">
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : !q.data ? (
-          <div className="p-4">
-            <RowsSkeleton label={t("marketing.automation.loading")} rows={4} />
-          </div>
-        ) : q.data.items.length === 0 ? (
-          <EmptyNote title={t("marketing.automation.empty")}>
-            {t("marketing.automation.emptyHint")}
-          </EmptyNote>
-        ) : (
-          <AutomationTable items={q.data.items} />
-        )}
+        <ResourceTable
+          resource={automations}
+          getRowId={(a) => a.id}
+          ariaLabel={t("marketing.automation.pageTitle")}
+          csvFilename="automations"
+          search={false}
+          onView={(a) => void navigate(`/marketing/automations/${a.id}`)}
+          initialSort={{ column: "updated", direction: "descending" }}
+          empty={{
+            title: t("marketing.automation.empty"),
+            description: t("marketing.automation.emptyHint"),
+          }}
+          columns={columns}
+        />
       </Card>
-    </div>
-  );
-}
-
-function AutomationTable({ items }: { items: readonly AutomationView[] }) {
-  const t = useT();
-  const channels = useChannelList();
-  const when = useFormatDateTime();
-  const n = useFormatNumber();
-  const head = "px-4 py-2 font-medium";
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] text-sm">
-        <caption className="sr-only">{t("marketing.automation.pageTitle")}</caption>
-        <thead>
-          <tr className="border-b border-separator text-xs text-muted">
-            <th className={`${head} text-start`} scope="col">
-              {t("marketing.automation.name")}
-            </th>
-            <th className={`${head} text-start`} scope="col">
-              {t("marketing.automation.statusLabel")}
-            </th>
-            <th className={`${head} text-start`} scope="col">
-              {t("marketing.automation.trigger")}
-            </th>
-            <th className={`${head} text-start`} scope="col">
-              {t("marketing.automation.waitColumn")}
-            </th>
-            <th className={`${head} text-end`} scope="col">
-              {t("marketing.automation.waiting")}
-            </th>
-            <th className={`${head} text-end`} scope="col">
-              {t("marketing.automation.delivered")}
-            </th>
-            <th className={`${head} text-end`} scope="col">
-              {t("marketing.common.updated")}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((a) => (
-            <tr key={a.id} className="border-b border-separator last:border-b-0">
-              <th className="px-4 py-2.5 text-start font-medium" scope="row">
-                <Link className="text-link" to={`/marketing/automations/${a.id}`}>
-                  {a.name}
-                </Link>
-                <span className="type-small block font-normal text-muted">
-                  {channels(a.channels)}
-                </span>
-              </th>
-              <td className="px-4 py-2.5">
-                <AutomationStatusChip status={a.status} />
-              </td>
-              <td className="px-4 py-2.5 text-muted">
-                {a.audienceName || t("marketing.automation.audienceGone")}
-              </td>
-              <td className="px-4 py-2.5 text-muted">
-                {t("marketing.automation.waitDays", { count: a.delayDays })}
-              </td>
-              <td className="px-4 py-2.5 text-end tabular-nums">{n(a.waiting)}</td>
-              <td className="px-4 py-2.5 text-end tabular-nums">{n(a.results.delivered)}</td>
-              <td className="px-4 py-2.5 text-end text-muted">
-                <time dateTime={a.updatedAt}>{when(a.updatedAt)}</time>
-                <span className="type-small block">{a.updatedByName}</span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { useT } from "@/lib/i18n";
 import { notify } from "../notify";
 import { recordHref } from "../records/record-links";
 
+import { parseQuery, type EntityKind, KIND_PREFIX } from "./query";
 import { readFrequent, readRecents, rememberFrequent, topFrequent } from "./recents";
 import {
   usePageCommandGroups,
@@ -56,14 +57,17 @@ function Shortcut({ shortcut }: { shortcut: CommandShortcut }) {
   );
 }
 
-const ENTITY_ICON: Record<SearchHit["kind"], ReactNode> = {
+const ENTITY_ICON: Partial<Record<string, ReactNode>> = {
   athlete: <Person aria-hidden className="size-4 shrink-0 text-muted" />,
   guardian: <Persons aria-hidden className="size-4 shrink-0 text-muted" />,
   team: <Cube aria-hidden className="size-4 shrink-0 text-muted" />,
   document: <FileText aria-hidden className="size-4 shrink-0 text-muted" />,
+  branch: <MapPin aria-hidden className="size-4 shrink-0 text-muted" />,
 };
 
-function hitHref(h: SearchHit): string {
+const DEFAULT_ENTITY_ICON = <Hashtag aria-hidden className="size-4 shrink-0 text-muted" />;
+
+function hitHref(h: SearchHit): string | null {
   switch (h.kind) {
     case "athlete":
       return `/people/athletes/${h.id}`;
@@ -73,6 +77,8 @@ function hitHref(h: SearchHit): string {
       return `/people/athletes/${h.athleteId}?tab=documents`;
     case "team":
       return `/teams/rosters?team=${h.id}`;
+    default:
+      return null;
   }
 }
 
@@ -109,8 +115,9 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   useEffect(() => {
     if (!isOpen) setInput("");
   }, [isOpen]);
-  const term = useDebounced(input.trim(), 250);
-  const searching = input.trim().length >= MIN_SEARCH_LENGTH;
+  const parsed = useMemo(() => parseQuery(input), [input]);
+  const term = useDebounced(parsed.term, 250);
+  const searching = parsed.term.length >= MIN_SEARCH_LENGTH;
   const entities = useEntitySearch(term, isOpen && canOpen("/people/athletes"));
 
   // Recent and Frequent are read when the palette opens (they change on every run).
@@ -140,7 +147,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   // Entities: server hits plus the branches the caller is granted (a view-scope switch).
   const hits = useMemo<Command[]>(() => {
     if (!searching) return [];
-    const needle = input.trim().toLowerCase();
+    const needle = parsed.term.toLowerCase();
     const branches = scopeOptions
       .filter((o) => o.id && o.level === "branch" && o.label.toLowerCase().includes(needle))
       .slice(0, 5)
@@ -153,7 +160,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
         icon: <MapPin aria-hidden className="size-4 shrink-0 text-muted" />,
         run: () => setScope(o.id),
       }));
-    const server = (term === input.trim() ? (entities.data ?? []) : []).map<Command>((h) => ({
+    const server = (term === parsed.term ? (entities.data ?? []) : []).map<Command>((h) => ({
       id: `entity.${h.kind}.${h.id}`,
       title: h.title,
       description: h.subtitle ?? undefined,
@@ -162,19 +169,36 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
         h.kind === "athlete" && h.subtitle
           ? t.dynamic(`console.athletes.status.${h.subtitle}`, h.subtitle)
           : (h.subtitle ?? undefined),
-      icon: ENTITY_ICON[h.kind],
-      run: () => void navigate(hitHref(h)),
+      icon: ENTITY_ICON[h.kind] ?? DEFAULT_ENTITY_ICON,
+      run: () => {
+        const href = hitHref(h);
+        if (href) void navigate(href);
+      },
     }));
     return [...server, ...branches];
-  }, [searching, input, term, entities.data, scopeOptions, setScope, navigate, t]);
+  }, [searching, parsed.term, term, entities.data, scopeOptions, setScope, navigate, t]);
 
-  const entityHeadings: [string, string][] = [
+  const entityHeadings: [EntityKind, string][] = [
     ["athlete", t("console.palette.entity.athlete")],
     ["guardian", t("console.palette.entity.guardian")],
     ["team", t("console.palette.entity.team")],
     ["document", t("console.palette.entity.document")],
+    // Staff and invoice chips return when those result kinds exist.
     ["branch", scopeLabel("branch", { plural: true })],
   ];
+
+  const kindLabels: Record<EntityKind, string> = useMemo(
+    () => ({
+      athlete: t("console.palette.entity.athlete"),
+      guardian: t("console.palette.entity.guardian"),
+      team: t("console.palette.entity.team"),
+      document: t("console.palette.entity.document"),
+      staff: t("console.palette.entity.staff"),
+      invoice: t("console.palette.entity.invoice"),
+      branch: scopeLabel("branch", { plural: true }),
+    }),
+    [t, scopeLabel],
+  );
 
   const run = (key: string, source: Map<string, Command>) => {
     const c = source.get(key);
@@ -229,12 +253,13 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   return (
     <CommandUi>
       <CommandUi.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-        <CommandUi.Container>
+        <CommandUi.Container className="max-sm:p-0">
           <CommandUi.Dialog
             aria-label={t("console.palette.dialog")}
             filter={contains}
             inputValue={input}
             onInputChange={setInput}
+            className="max-sm:h-dvh max-sm:!max-h-none max-sm:w-screen max-sm:!max-w-none max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] max-sm:flex max-sm:flex-col"
           >
             <CommandUi.InputGroup aria-label={t("console.palette.search")}>
               <CommandUi.InputGroup.Prefix>
@@ -243,8 +268,40 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
               <CommandUi.InputGroup.Input placeholder={t("console.palette.placeholder")} />
               <CommandUi.InputGroup.ClearButton />
             </CommandUi.InputGroup>
+            {input.trim() ? (
+              <div
+                role="group"
+                aria-label={t("console.palette.kinds")}
+                className="flex flex-wrap gap-1.5 px-3 pb-2 pt-1"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!parsed.kind}
+                  onClick={() => {
+                    setInput(parsed.term);
+                  }}
+                  className="rounded-full px-3 py-1 text-sm transition-colors aria-pressed:bg-accent aria-pressed:text-accent-content hover:bg-surface-hover"
+                >
+                  {t("console.palette.kind.all")}
+                </button>
+                {entityHeadings.map(([kind, heading]) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-pressed={parsed.kind === kind}
+                    onClick={() => {
+                      setInput(`${KIND_PREFIX[kind]} ${parsed.term}`);
+                    }}
+                    className="rounded-full px-3 py-1 text-sm transition-colors aria-pressed:bg-accent aria-pressed:text-accent-content hover:bg-surface-hover"
+                  >
+                    {heading}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <CommandUi.List
               aria-label={t("console.palette.sections")}
+              className="max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto"
               renderEmptyState={() =>
                 entities.isFetching && searching
                   ? t("console.palette.searching")
@@ -268,7 +325,10 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
                   ) : null}
                 </>
               ) : null}
-              {entityHeadings.map(([kind, heading]) =>
+              {(parsed.kind
+                ? entityHeadings.filter(([k]) => k === parsed.kind)
+                : entityHeadings
+              ).map(([kind, heading]) =>
                 group(
                   heading,
                   `entity-${kind}`,
@@ -297,7 +357,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
                 ),
               )}
             </CommandUi.List>
-            <CommandUi.Footer className="flex items-center gap-4">
+            <CommandUi.Footer className="flex items-center gap-4 max-sm:pb-[env(safe-area-inset-bottom)]">
               <span aria-live="polite" className="type-small me-auto text-muted" role="status">
                 {searching && entities.isFetching
                   ? t("console.palette.searching")

@@ -15,6 +15,7 @@ import { people, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { pendingApprovalCount } from "./approvals";
@@ -22,6 +23,7 @@ import { idempotencyStore } from "./cache";
 import { ArrivalRow, InvoiceRefRow, VisitorRow } from "./entities";
 import { getOrm } from "./orm";
 import { canCheckInAt, canSeeSession, deskDay, deskOrHeadCoach } from "./shared";
+import { recordChanged } from "../../platform/live/events";
 import type {
   ArrivalCountsWire,
   ArrivalRowWire,
@@ -264,6 +266,11 @@ export const deskCheckIn = api(
             await em.flush();
             return sessionRow(a, s, await stagesFor(em, [s.event.id]), now, view.roster);
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, s.scopePath, "checkin", s.event.id, "create"),
+            ),
+          );
           return row;
         },
       );

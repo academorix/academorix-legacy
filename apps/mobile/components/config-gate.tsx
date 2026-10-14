@@ -14,6 +14,7 @@ import { Alert, AppState, Linking, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { formatDate } from "@/lib/format";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import {
   APP_PLATFORM,
@@ -214,6 +215,7 @@ export function MaintenanceScreen({
 /** Offline with no cache younger than 7 days: the app runs on built-in defaults (6.3). */
 export function LimitedModeNotice() {
   const { t } = useI18n();
+  const online = useIsOnline();
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -222,7 +224,7 @@ export function LimitedModeNotice() {
       style={{ paddingTop: insets.top + 8 }}
     >
       <Text className="text-center text-sm text-warning-soft-foreground">
-        {t("mobile.configGate.limited")}
+        {t(online ? "mobile.configGate.unreachable" : "mobile.configGate.limited")}
       </Text>
     </View>
   );

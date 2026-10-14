@@ -196,23 +196,39 @@ export function SurfaceSvg({
         // For freehand, create a smooth path through all points
         const freehandPath =
           isFreehand && pts.length > 2
-            ? `M ${pts[0]} ${pts[1]} ` +
-              pts
-                .slice(2, -2)
-                .map((_, i) => {
-                  if (i % 2 === 0) {
-                    const x1 = pts[i];
-                    const y1 = pts[i + 1];
-                    const x2 = pts[i + 2];
-                    const y2 = pts[i + 3];
-                    const mx = (x1 + x2) / 2;
-                    const my = (y1 + y2) / 2;
-                    return `Q ${x1} ${y1} ${mx} ${my}`;
-                  }
-                  return "";
-                })
-                .join(" ") +
-              ` L ${pts[pts.length - 2]} ${pts[pts.length - 1]}`
+            ? pts.length === 4
+              ? // For exactly 2 points (4 coords), just draw a line
+                `M ${pts[0]} ${pts[1]} L ${pts[2]} ${pts[3]}`
+              : pts.length === 6
+                ? // For 3 points, use a single quadratic curve
+                  `M ${pts[0]} ${pts[1]} Q ${pts[2]} ${pts[3]} ${pts[4]} ${pts[5]}`
+                : // For 4+ points, build smooth curve through midpoints
+                  (() => {
+                    const parts: string[] = [`M ${pts[0]} ${pts[1]}`];
+                    // Process pairs of points, creating quadratic curves through midpoints
+                    for (let i = 2; i < pts.length - 2; i += 2) {
+                      const x0 = pts[i - 2];
+                      const y0 = pts[i - 1];
+                      const x1 = pts[i];
+                      const y1 = pts[i + 1];
+                      // Next point exists
+                      if (i + 3 < pts.length) {
+                        const x2 = pts[i + 2];
+                        const y2 = pts[i + 3];
+                        // Midpoint between current and next
+                        const mx = (x1 + x2) / 2;
+                        const my = (y1 + y2) / 2;
+                        // Quadratic curve with current point as control
+                        parts.push(`Q ${x1} ${y1} ${mx} ${my}`);
+                      } else {
+                        // Last segment - draw line to endpoint
+                        parts.push(`L ${x1} ${y1}`);
+                      }
+                    }
+                    // Final line to last point
+                    parts.push(`L ${pts[pts.length - 2]} ${pts[pts.length - 1]}`);
+                    return parts.join(" ");
+                  })()
             : null;
 
         return (

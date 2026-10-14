@@ -1042,7 +1042,7 @@ function BoardEditor({
       if (e.key === "-") return canvas.current?.zoom(1 / 1.2);
       if (e.key === "0") return canvas.current?.fit();
       const t = TOOL_KEYS[k];
-      if (t && (!readOnly || t === "select" || t === "pan")) setTool(t);
+      if (t && (!readOnly || t === "select" || t === "pan" || t === "measure")) setTool(t);
     };
     const up = (e: KeyboardEvent) => {
       if (e.key === " ") setPanHeld(false);
@@ -1226,6 +1226,7 @@ function BoardEditor({
           teamId={teamId}
           teamName={teamId ? ((teams.data ?? []).find((t) => t.id === teamId)?.name ?? null) : null}
           title={title}
+          metaDirty={metaDirty}
           onSharedChange={(v) => {
             setShared(v);
             setMetaDirty(true);

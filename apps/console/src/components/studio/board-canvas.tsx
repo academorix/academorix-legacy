@@ -8,12 +8,16 @@ import {
   snapAngle,
   snapPoint,
   snapToGrid,
+  strokeToArrowPoints,
+  measureMetres,
+  formatMetres,
   surface as surfaceOf,
   surfaceToScreen,
   zoomAt,
   type ArrowType,
   type BoardContent,
   type BoardToken,
+  type ElementPatch,
   type EquipmentKind,
   type Guide,
   type Point,
@@ -72,7 +76,11 @@ export type Tool =
   | "zone-rect"
   | "zone-ellipse"
   | "text"
-  | `equip:${EquipmentKind}`;
+  | `equip:${EquipmentKind}`
+  | "draw"
+  | "line"
+  | "marker"
+  | "measure";
 
 export interface CanvasHandle {
   /** PNG of the whole surface (selection hidden by the caller first). */
@@ -100,6 +108,8 @@ export interface BoardCanvasProps {
   anchors: readonly Point[];
   squad: ReadonlyMap<string, StudioPlayer>;
   panHeld: boolean;
+  /** Per-element patches at the current step (visibility, zone size, note text). */
+  patches?: ReadonlyMap<string, ElementPatch>;
   onSelect(ids: string[], additive: boolean): void;
   /** Drag in progress (`end` seals the undo step). */
   onTranslate(ids: readonly string[], dx: number, dy: number, phase: "move" | "end"): void;
@@ -110,6 +120,8 @@ export interface BoardCanvasProps {
     fromTokenId: string | null,
     toTokenId: string | null,
   ): void;
+  onStroke(points: number[]): void;
+  onLine(points: [number, number, number, number]): void;
   onZone(shape: "rect" | "ellipse", rect: { x: number; y: number; w: number; h: number }): void;
   onResizeZone(id: string, rect: { x: number; y: number; w: number; h: number }): void;
   /** Live Boards (spec 047): the pointer in surface metres, null when it leaves the canvas. */
@@ -135,7 +147,10 @@ type Draft =
   | { kind: "marquee"; from: Point; to: Point }
   | { kind: "arrow"; type: ArrowType; from: Point; to: Point; fromTokenId: string | null }
   | { kind: "zone"; shape: "rect" | "ellipse"; from: Point; to: Point }
-  | { kind: "pan"; startClient: Point; startView: Viewport };
+  | { kind: "pan"; startClient: Point; startView: Viewport }
+  | { kind: "stroke"; points: Point[] }
+  | { kind: "line"; from: Point; to: Point }
+  | { kind: "measure"; from: Point; to: Point };
 
 const initials = (label: string) =>
   label
@@ -147,7 +162,7 @@ const initials = (label: string) =>
 
 export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
   function BoardCanvas(props, ref) {
-    const { content, positions, tool, selection, readOnly, grid, anchors, squad } = props;
+    const { content, positions, patches, tool, selection, readOnly, grid, anchors, squad } = props;
     const s = surfaceOf(content.surfaceId);
     const vb = s.viewBox;
     const r = tokenRadius(s.field.w);
@@ -279,6 +294,8 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
       let bestD = r * 1.3;
       for (const t of content.tokens) {
         if (hidden.has(t.layerId)) continue;
+        const patch = patches?.get(t.id);
+        if (patch?.visible === false) continue;
         const d = distance(p, pos(t.id, t));
         if (d <= bestD) {
           best = t;
@@ -371,7 +388,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
         });
         return;
       }
-      if (readOnly) return;
+      if (readOnly && tool !== "measure") return;
       const onEmpty = e.target === e.target.getStage() || e.target.name() === "ground";
       if (tool === "select") {
         if (onEmpty) {
@@ -400,6 +417,26 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           from: at,
           to: at,
         });
+        return;
+      }
+      // Draw tool: start collecting points
+      if (tool === "draw") {
+        setDraft({ kind: "stroke", points: [p] });
+        return;
+      }
+      // Line tool: start a straight line
+      if (tool === "line") {
+        setDraft({ kind: "line", from: p, to: p });
+        return;
+      }
+      // Marker tool: place on click
+      if (tool === "marker") {
+        props.onPlace(tool, p);
+        return;
+      }
+      // Measure tool: start a measurement
+      if (tool === "measure") {
+        setDraft({ kind: "measure", from: p, to: p });
         return;
       }
       // Place tools: players, ball, coach, equipment, text.
@@ -434,8 +471,21 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           target && target.id !== draft.fromTokenId ? pos(target.id, target) : snapToGrid(p, grid);
         if (evt.shiftKey) to = snapAngle(draft.from, to, 15);
         setDraft({ ...draft, to });
-      } else if (draft.kind === "zone") setDraft({ ...draft, to: snapToGrid(p, grid) });
-      else setDraft({ ...draft, to: p });
+      } else if (draft.kind === "zone") {
+        setDraft({ ...draft, to: snapToGrid(p, grid) });
+      } else if (draft.kind === "stroke") {
+        // Append point only if > 0.15m from last
+        const last = draft.points[draft.points.length - 1];
+        if (!last || distance(last, p) >= 0.15) {
+          setDraft({ ...draft, points: [...draft.points, p] });
+        }
+      } else if (draft.kind === "line") {
+        setDraft({ ...draft, to: p });
+      } else if (draft.kind === "measure") {
+        setDraft({ ...draft, to: p });
+      } else {
+        setDraft({ ...draft, to: p });
+      }
     };
 
     const onUp = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
@@ -473,6 +523,19 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           draft.fromTokenId,
           target && target.id !== draft.fromTokenId ? target.id : null,
         );
+      } else if (draft.kind === "stroke") {
+        // Need at least 2 distinct points
+        if (draft.points.length < 2) return;
+        const points = strokeToArrowPoints(draft.points);
+        props.onStroke(points);
+      } else if (draft.kind === "line") {
+        if (distance(draft.from, draft.to) < 0.5) return;
+        props.onLine([draft.from.x, draft.from.y, draft.to.x, draft.to.y] as [
+          number,
+          number,
+          number,
+          number,
+        ]);
       } else if (draft.kind === "zone") {
         const x = Math.min(draft.from.x, draft.to.x);
         const y = Math.min(draft.from.y, draft.to.y);
@@ -480,6 +543,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
         const h = Math.abs(draft.from.y - draft.to.y);
         if (w > 0.5 && h > 0.5) props.onZone(draft.shape, { x, y, w, h });
       }
+      // measure: transient overlay, nothing committed
     };
 
     const onWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
@@ -552,6 +616,15 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           {content.zones
             .filter((z) => z.layerId === layerId)
             .map((z) => {
+              const patch = patches?.get(z.id);
+              // Hide if visible === false
+              if (patch?.visible === false) return null;
+              // Apply patches to zone dimensions
+              const zx = patch?.x ?? z.x;
+              const zy = patch?.y ?? z.y;
+              const zw = patch?.w ?? z.w;
+              const zh = patch?.h ?? z.h;
+              const zlabel = patch?.label !== undefined ? patch.label : z.label;
               const common = {
                 id: z.id,
                 fill: ZONE_PAINT[z.tone],
@@ -563,7 +636,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                 onMouseDown: click(z.id),
                 onTap: click(z.id),
                 onDragStart: (e: Konva.KonvaEventObject<DragEvent>) =>
-                  startDrag(z.id, { x: z.x, y: z.y }, e.evt),
+                  startDrag(z.id, { x: zx, y: zy }, e.evt),
                 onDragMove: (e: Konva.KonvaEventObject<DragEvent>) => moveDrag(e.target, false),
                 onDragEnd: endDrag,
                 onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
@@ -571,44 +644,58 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                   const w = Math.max(0.5, z.w * n.scaleX());
                   const h = Math.max(0.5, z.h * n.scaleY());
                   n.scale({ x: 1, y: 1 });
-                  const x = z.shape === "rect" ? n.x() : n.x() - w / 2;
-                  const y = z.shape === "rect" ? n.y() : n.y() - h / 2;
-                  props.onResizeZone(z.id, { x, y, w, h });
+                  const tx = z.shape === "rect" ? n.x() : n.x() - w / 2;
+                  const ty = z.shape === "rect" ? n.y() : n.y() - h / 2;
+                  props.onResizeZone(z.id, { x: tx, y: ty, w, h });
                 },
               };
               return z.shape === "rect" ? (
-                <Rect key={z.id} {...common} height={z.h} width={z.w} x={z.x} y={z.y} />
+                <Rect key={z.id} {...common} height={zh} width={zw} x={zx} y={zy} />
               ) : (
                 <Ellipse
                   key={z.id}
                   {...common}
-                  radiusX={z.w / 2}
-                  radiusY={z.h / 2}
-                  x={z.x + z.w / 2}
-                  y={z.y + z.h / 2}
-                  onDragStart={(e) =>
-                    startDrag(z.id, { x: z.x + z.w / 2, y: z.y + z.h / 2 }, e.evt)
-                  }
+                  radiusX={zw / 2}
+                  radiusY={zh / 2}
+                  x={zx + zw / 2}
+                  y={zy + zh / 2}
+                  onDragStart={(e) => startDrag(z.id, { x: zx + zw / 2, y: zy + zh / 2 }, e.evt)}
                 />
               );
             })}
           {content.zones
-            .filter((z) => z.layerId === layerId && z.label)
-            .map((z) => (
-              <Text
-                key={`${z.id}-label`}
-                fill="#ffffff"
-                fontFamily="Barlow, sans-serif"
-                fontSize={r * 0.75}
-                fontStyle="600"
-                listening={false}
-                text={z.label ?? ""}
-                x={z.x + 0.3}
-                y={z.y + 0.3}
-              />
-            ))}
+            .filter((z) => {
+              if (z.layerId !== layerId) return false;
+              const patch = patches?.get(z.id);
+              if (patch?.visible === false) return false;
+              const zlabel = patch?.label !== undefined ? patch.label : z.label;
+              return !!zlabel;
+            })
+            .map((z) => {
+              const patch = patches?.get(z.id);
+              const zx = patch?.x ?? z.x;
+              const zy = patch?.y ?? z.y;
+              const zlabel = patch?.label !== undefined ? patch.label : z.label;
+              return (
+                <Text
+                  key={`${z.id}-label`}
+                  fill="#ffffff"
+                  fontFamily="Barlow, sans-serif"
+                  fontSize={r * 0.75}
+                  fontStyle="600"
+                  listening={false}
+                  text={zlabel ?? ""}
+                  x={zx + 0.3}
+                  y={zy + 0.3}
+                />
+              );
+            })}
           {content.equipment
-            .filter((x) => x.layerId === layerId)
+            .filter((x) => {
+              if (x.layerId !== layerId) return false;
+              const patch = patches?.get(x.id);
+              return patch?.visible !== false;
+            })
             .map((x) => {
               const p = pos(x.id, x);
               const c = EQUIPMENT_PAINT[x.kind];
@@ -689,6 +776,10 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
               const paint = ARROW_PAINT[a.type];
               const pts = a.type === "dribble" ? wavyPoints(a.points, 0.35, 1.2) : [...a.points];
               const sel = selected.has(a.id);
+              const style = a.style ?? "arrow";
+              const isFreehand = style === "freehand";
+              const isLine = style === "line";
+
               return (
                 <Group
                   key={a.id}
@@ -706,18 +797,39 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                   onMouseDown={click(a.id)}
                   onTap={click(a.id)}
                 >
-                  <Arrow
-                    dash={paint.dash ?? undefined}
-                    fill={sel ? selColor : paint.color}
-                    hitStrokeWidth={1.2}
-                    lineCap="round"
-                    lineJoin="round"
-                    pointerLength={0.9}
-                    pointerWidth={0.8}
-                    points={pts}
-                    stroke={sel ? selColor : paint.color}
-                    strokeWidth={paint.width}
-                  />
+                  {isFreehand ? (
+                    <Line
+                      dash={paint.dash ?? undefined}
+                      lineCap="round"
+                      lineJoin="round"
+                      listening={false}
+                      points={pts}
+                      stroke={sel ? selColor : paint.color}
+                      strokeWidth={paint.width}
+                      tension={0.4}
+                    />
+                  ) : isLine ? (
+                    <Line
+                      lineCap="round"
+                      listening={false}
+                      points={pts}
+                      stroke={sel ? selColor : paint.color}
+                      strokeWidth={paint.width}
+                    />
+                  ) : (
+                    <Arrow
+                      dash={paint.dash ?? undefined}
+                      fill={sel ? selColor : paint.color}
+                      hitStrokeWidth={1.2}
+                      lineCap="round"
+                      lineJoin="round"
+                      pointerLength={0.9}
+                      pointerWidth={0.8}
+                      points={pts}
+                      stroke={sel ? selColor : paint.color}
+                      strokeWidth={paint.width}
+                    />
+                  )}
                   {a.label ? (
                     <Text
                       fill="#ffffff"
@@ -734,7 +846,11 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
               );
             })}
           {content.tokens
-            .filter((t) => t.layerId === layerId)
+            .filter((t) => {
+              if (t.layerId !== layerId) return false;
+              const patch = patches?.get(t.id);
+              return patch?.visible !== false;
+            })
             .map((t) => {
               const p = pos(t.id, t);
               const paint = TOKEN_PAINT[t.kind];
@@ -859,18 +975,66 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
               );
             })}
           {content.notes
-            .filter((n) => n.layerId === layerId)
+            .filter((n) => {
+              if (n.layerId !== layerId) return false;
+              const patch = patches?.get(n.id);
+              return patch?.visible !== false;
+            })
             .map((n) => {
               const sel = selected.has(n.id);
+              const patch = patches?.get(n.id);
+              const nx = patch?.x ?? n.x;
+              const ny = patch?.y ?? n.y;
+              const ntext = patch?.text ?? n.text;
+
+              if (n.style === "marker") {
+                // Marker: filled circle with label
+                const markerRadius = r * 0.7;
+                return (
+                  <Group
+                    key={n.id}
+                    draggable={canDrag(n.layerId)}
+                    onDragEnd={endDrag}
+                    onDragMove={(e) => moveDrag(e.target, false)}
+                    onDragStart={(e) => startDrag(n.id, { x: nx, y: ny }, e.evt)}
+                    onMouseDown={click(n.id)}
+                    onTap={click(n.id)}
+                    x={nx}
+                    y={ny}
+                  >
+                    <Circle
+                      fill={sel ? "#5ab0ff" : "#c6f432"}
+                      radius={markerRadius}
+                      stroke={sel ? "#5ab0ff" : "#141612"}
+                      strokeWidth={sel ? 0.12 : 0.08}
+                    />
+                    <Text
+                      align="center"
+                      fill="#141612"
+                      fontFamily="Barlow Condensed, Barlow, sans-serif"
+                      fontSize={markerRadius * 0.9}
+                      fontStyle="800"
+                      height={markerRadius * 2}
+                      listening={false}
+                      offsetX={markerRadius}
+                      offsetY={markerRadius}
+                      text={ntext}
+                      verticalAlign="middle"
+                      width={markerRadius * 2}
+                    />
+                  </Group>
+                );
+              }
+
               return (
                 <Group
                   key={n.id}
                   draggable={canDrag(n.layerId)}
-                  x={n.x}
-                  y={n.y}
+                  x={nx}
+                  y={ny}
                   onDragEnd={endDrag}
                   onDragMove={(e) => moveDrag(e.target, false)}
-                  onDragStart={(e) => startDrag(n.id, n, e.evt)}
+                  onDragStart={(e) => startDrag(n.id, { x: nx, y: ny }, e.evt)}
                   onMouseDown={click(n.id)}
                   onTap={click(n.id)}
                 >
@@ -883,7 +1047,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                     shadowBlur={0.3}
                     shadowColor="#000"
                     shadowOpacity={0.9}
-                    text={n.text}
+                    text={ntext}
                     textDecoration={sel ? "underline" : ""}
                   />
                 </Group>
@@ -899,7 +1063,9 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
         : "grab"
       : tool === "select"
         ? "default"
-        : "crosshair";
+        : tool === "draw" || tool === "line" || tool === "marker" || tool === "measure"
+          ? "crosshair"
+          : "crosshair";
 
     return (
       <div
@@ -1096,6 +1262,61 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                     y={(draft.from.y + draft.to.y) / 2}
                   />
                 )
+              ) : null}
+              {draft?.kind === "stroke" && draft.points.length >= 2 ? (
+                <Line
+                  lineCap="round"
+                  lineJoin="round"
+                  listening={false}
+                  opacity={0.8}
+                  points={draft.points.flatMap((p) => [p.x, p.y])}
+                  stroke={ARROW_PAINT.run.color}
+                  strokeWidth={ARROW_PAINT.run.width}
+                  tension={0.4}
+                />
+              ) : null}
+              {draft?.kind === "line" ? (
+                <Line
+                  lineCap="round"
+                  listening={false}
+                  opacity={0.8}
+                  points={[draft.from.x, draft.from.y, draft.to.x, draft.to.y]}
+                  stroke={ARROW_PAINT.pass.color}
+                  strokeWidth={ARROW_PAINT.pass.width}
+                />
+              ) : null}
+              {draft?.kind === "measure" ? (
+                <>
+                  <Line
+                    dash={[0.3, 0.2]}
+                    lineCap="round"
+                    listening={false}
+                    points={[draft.from.x, draft.from.y, draft.to.x, draft.to.y]}
+                    stroke="#ffffff"
+                    strokeWidth={0.15}
+                  />
+                  <Label
+                    x={(draft.from.x + draft.to.x) / 2}
+                    y={(draft.from.y + draft.to.y) / 2}
+                    offsetY={12 / view.scale}
+                  >
+                    <Tag
+                      cornerRadius={4 / view.scale}
+                      fill="rgba(0,0,0,0.75)"
+                      scaleX={1 / view.scale}
+                      scaleY={1 / view.scale}
+                    />
+                    <Text
+                      fill="#ffffff"
+                      fontSize={12}
+                      fontStyle="bold"
+                      padding={4}
+                      scaleX={1 / view.scale}
+                      scaleY={1 / view.scale}
+                      text={formatMetres(measureMetres(draft.from, draft.to))}
+                    />
+                  </Label>
+                </>
               ) : null}
               {(props.remote ?? []).map((peer) => (
                 <Group key={peer.key} listening={false}>

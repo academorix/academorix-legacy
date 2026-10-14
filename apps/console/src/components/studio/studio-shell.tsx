@@ -14,6 +14,7 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { Button, Kbd, Tooltip } from "@heroui/react";
+import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -295,43 +296,17 @@ export function CoachStudioShell({
             data-slot="studio-panel"
           >
             {comments ? (
-              <>
-                <div
-                  className="flex border-b border-separator"
-                  role="tablist"
-                  aria-label={t("console.studio.shell.mode")}
-                >
-                  <button
-                    aria-selected={activeTab === "props"}
-                    className={clsx(
-                      "shrink-0 border-b-2 px-3 py-2 text-sm font-medium",
-                      activeTab === "props"
-                        ? "border-accent text-foreground"
-                        : "border-transparent text-muted",
-                    )}
-                    role="tab"
-                    type="button"
-                    onClick={() => setActiveTab("props")}
-                  >
-                    {t("console.studio.shell.tab.props")}
-                  </button>
-                  <button
-                    aria-selected={activeTab === "comments"}
-                    className={clsx(
-                      "shrink-0 border-b-2 px-3 py-2 text-sm font-medium",
-                      activeTab === "comments"
-                        ? "border-accent text-foreground"
-                        : "border-transparent text-muted",
-                    )}
-                    role="tab"
-                    type="button"
-                    onClick={() => setActiveTab("comments")}
-                  >
-                    {t("console.studio.shell.tab.comments")}
-                  </button>
-                </div>
-                <div className="p-3">{activeTab === "props" ? panel : comments}</div>
-              </>
+              <Tabs
+                selectedKey={activeTab}
+                onSelectionChange={(k) => setActiveTab(k as "props" | "comments")}
+              >
+                <TabList aria-label={t("console.studio.shell.panelTabs")}>
+                  <Tab id="props">{t("console.studio.shell.tab.props")}</Tab>
+                  <Tab id="comments">{t("console.studio.shell.tab.comments")}</Tab>
+                </TabList>
+                <TabPanel id="props">{panel}</TabPanel>
+                <TabPanel id="comments">{comments}</TabPanel>
+              </Tabs>
             ) : (
               <div className="p-3">{panel}</div>
             )}

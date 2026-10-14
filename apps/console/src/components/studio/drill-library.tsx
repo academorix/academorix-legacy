@@ -35,7 +35,7 @@ import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "@/components/das
 import { useT } from "@/lib/i18n";
 
 import { NumberInput, SelectInput, StudioNav, TextArea, TextInput, toastError } from "./studio-kit";
-import { SurfaceSvg } from "./surface-svg";
+import { BoardPlayer } from "./board-player";
 
 /** Catalog key per drill source. */
 const SOURCE_LABEL = {
@@ -88,7 +88,7 @@ function DiagramPreview({ boardId, title }: { boardId: Id<"board">; title: strin
   if (!q.data)
     return <div className="aspect-[3/2] animate-pulse rounded-lg bg-surface-secondary" />;
   return q.data.content.mode === "field" ? (
-    <SurfaceSvg
+    <BoardPlayer
       className="rounded-lg"
       content={q.data.content}
       label={t("console.studio.drills.diagramLabel", { title })}

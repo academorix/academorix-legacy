@@ -82,10 +82,11 @@ export function PlanBuilderRoute() {
   return <PlanBuilder key={q.data.id} plan={q.data} />;
 }
 
+// Phase tones deliberately use fixed colors for clear visual distinction in the timeline bar
 const PHASE_TONE: Record<PlanPhase, string> = {
   warm_up: "bg-[#ffc53d]",
   drill: "bg-[#5ab0ff]",
-  game: "bg-[#c6f432]",
+  game: "bg-accent",
   cool_down: "bg-[#9aa4b2]",
 };
 

@@ -5,19 +5,18 @@
  */
 import { usePageCommands, type Command } from "@/components/platform/command-center/registry";
 import { useT } from "@/lib/i18n";
-import { useMemo } from "react";
+import { useRef, useMemo, useEffect } from "react";
 import type { Tool } from "./board-canvas";
 import type { StudioMode } from "./studio-modes";
 
 export interface StudioCommandsOptions {
   onTool: (t: Tool) => void;
-  canUndo: boolean;
-  canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
   onSave: () => void;
   onExportPng: () => void;
   onExportPdf: () => void;
+  onExportSvg: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onFit: () => void;
@@ -31,6 +30,13 @@ export interface StudioCommandsOptions {
 export function useStudioCommands(o: StudioCommandsOptions): void {
   const tr = useT();
 
+  // Keep latest callbacks in refs to avoid rebuilding the list every render
+  const callbacksRef = useRef(o);
+  useEffect(() => {
+    callbacksRef.current = o;
+  });
+
+  // Rebuild only when labels/availability change (mode, readOnly, toolGroups)
   const commands = useMemo<Command[]>(() => {
     const list: Command[] = [];
 
@@ -46,7 +52,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
           description: undefined,
           group: "page",
           shortcut: { key: tool.key },
-          run: () => o.onTool(tool.t),
+          run: () => callbacksRef.current.onTool(tool.t),
         });
       }
     }
@@ -58,14 +64,14 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
         title: tr("console.studio.board.undo"),
         group: "page",
         shortcut: { mod: true, key: "Z" },
-        run: o.onUndo,
+        run: () => callbacksRef.current.onUndo(),
       });
       list.push({
         id: "studio.redo",
         title: tr("console.studio.board.redo"),
         group: "page",
         shortcut: { mod: true, key: "Y" },
-        run: o.onRedo,
+        run: () => callbacksRef.current.onRedo(),
       });
     }
 
@@ -76,7 +82,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
         title: tr("console.studio.cmd.save"),
         group: "page",
         shortcut: { mod: true, key: "S" },
-        run: o.onSave,
+        run: () => callbacksRef.current.onSave(),
       });
     }
 
@@ -85,13 +91,19 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
       id: "studio.export.png",
       title: tr("console.studio.cmd.exportPng"),
       group: "page",
-      run: o.onExportPng,
+      run: () => callbacksRef.current.onExportPng(),
     });
     list.push({
       id: "studio.export.pdf",
       title: tr("console.studio.cmd.exportPdf"),
       group: "page",
-      run: o.onExportPdf,
+      run: () => callbacksRef.current.onExportPdf(),
+    });
+    list.push({
+      id: "studio.export.svg",
+      title: tr("console.studio.cmd.exportSvg"),
+      group: "page",
+      run: () => callbacksRef.current.onExportSvg(),
     });
 
     // Zoom
@@ -100,21 +112,21 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
       title: tr("console.studio.cmd.zoomIn"),
       group: "page",
       shortcut: { key: "+" },
-      run: o.onZoomIn,
+      run: () => callbacksRef.current.onZoomIn(),
     });
     list.push({
       id: "studio.zoom.out",
       title: tr("console.studio.cmd.zoomOut"),
       group: "page",
       shortcut: { key: "-" },
-      run: o.onZoomOut,
+      run: () => callbacksRef.current.onZoomOut(),
     });
     list.push({
       id: "studio.fit",
       title: tr("console.studio.cmd.fit"),
       group: "page",
       shortcut: { key: "0" },
-      run: o.onFit,
+      run: () => callbacksRef.current.onFit(),
     });
 
     // Mode switches (Normal, Focus, Presentation)
@@ -122,21 +134,21 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
       id: "studio.mode.normal",
       title: tr("console.studio.cmd.modeNormal"),
       group: "page",
-      run: () => o.onModeChange("normal"),
+      run: () => callbacksRef.current.onModeChange("normal"),
     });
     list.push({
       id: "studio.mode.focus",
       title: tr("console.studio.cmd.modeFocus"),
       group: "page",
       shortcut: { key: "F" },
-      run: () => o.onModeChange("focus"),
+      run: () => callbacksRef.current.onModeChange("focus"),
     });
     list.push({
       id: "studio.mode.presentation",
       title: tr("console.studio.cmd.modePresentation"),
       group: "page",
       shortcut: { shift: true, key: "P" },
-      run: () => o.onModeChange("presentation"),
+      run: () => callbacksRef.current.onModeChange("presentation"),
     });
 
     // Shortcuts toggle
@@ -144,26 +156,11 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
       id: "studio.shortcuts",
       title: tr("console.studio.cmd.shortcuts"),
       group: "page",
-      run: o.onShowKeys,
+      run: () => callbacksRef.current.onShowKeys(),
     });
 
     return list;
-  }, [
-    o.toolGroups,
-    o.readOnly,
-    o.onTool,
-    o.onUndo,
-    o.onRedo,
-    o.onSave,
-    o.onExportPng,
-    o.onExportPdf,
-    o.onZoomIn,
-    o.onZoomOut,
-    o.onFit,
-    o.onModeChange,
-    o.onShowKeys,
-    tr,
-  ]);
+  }, [o.toolGroups, o.readOnly, o.mode, tr]);
 
   usePageCommands(tr("console.studio.cmd.heading"), commands);
 }

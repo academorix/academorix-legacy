@@ -47,6 +47,7 @@ import {
 } from "react-konva";
 
 import { useT } from "@/lib/i18n";
+import type { MenuTarget } from "./context-menu-model";
 
 import {
   ARROW_PAINT,
@@ -78,6 +79,8 @@ export interface CanvasHandle {
   toDataURL(width?: number): string | null;
   /** Browser client coordinates → surface metres (dnd-kit drops). Null when outside. */
   clientToSurface(clientX: number, clientY: number): Point | null;
+  /** Surface metres → browser client coordinates. Null when outside. */
+  surfaceToClient(p: Point): { x: number; y: number } | null;
   zoom(factor: number): void;
   fit(): void;
 }
@@ -115,6 +118,8 @@ export interface BoardCanvasProps {
   remote?: readonly RemotePeer[];
   /** Called whenever the zoom scale changes (percent relative to fit). */
   onZoom?(percent: number): void;
+  /** Context menu: right-click, long-press, or keyboard shortcut. */
+  onContextMenu?(target: MenuTarget, client: { x: number; y: number }): void;
 }
 
 /** Another Coach on a Live Board (spec 047, 4.1). */
@@ -226,6 +231,12 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
             return null;
           return screenToSurface(view, { x: clientX - box.left, y: clientY - box.top });
         },
+        surfaceToClient(p) {
+          const box = wrapRef.current?.getBoundingClientRect();
+          if (!box) return null;
+          const screen = surfaceToScreen(view, p);
+          return { x: box.left + screen.x, y: box.top + screen.y };
+        },
         zoom(factor) {
           manual.current = true;
           setView((v) => zoomAt(v, { x: size.w / 2, y: size.h / 2 }, factor));
@@ -278,11 +289,79 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
 
     const panning = tool === "pan" || props.panHeld;
 
+    // --- context menu handling (spec 056 §23) ----------------------------------------------
+    const resolveMenuTarget = (pointerPos: { x: number; y: number } | null): MenuTarget | null => {
+      const stage = stageRef.current;
+      if (!stage || !pointerPos) return null;
+      const p = screenToSurface(view, pointerPos);
+
+      // Token takes precedence
+      const token = tokenAt(p);
+      if (token) return { kind: "token", id: token.id };
+
+      // Check for other nodes under the pointer
+      const target = stage.getIntersection(pointerPos);
+      if (target) {
+        const name = target.name();
+        const id = target.id();
+        // Check by id in content
+        if (content.arrows.some((a) => a.id === id)) return { kind: "arrow", id };
+        if (content.zones.some((z) => z.id === id)) return { kind: "zone", id };
+        if (content.notes.some((n) => n.id === id)) return { kind: "note", id };
+        if (content.equipment.some((e) => e.id === id)) return { kind: "equipment", id };
+        // Ground or stage = empty canvas
+        if (name === "ground") {
+          return { kind: "canvas", at: p };
+        }
+
+        // Check if target is a descendant of stage (any shape on the stage)
+        if (target.getParent()) {
+          // Already handled above for specific element types
+          // If we got here, it's on the stage but not a known element
+        }
+      }
+
+      // Default to canvas at point
+      return { kind: "canvas", at: p };
+    };
+
+    // Long-press handling for touch
+    const longPressTimer = useRef<number | null>(null);
+    const longPressStart = useRef<{ x: number; y: number } | null>(null);
+
+    const startLongPress = (x: number, y: number) => {
+      if (longPressTimer.current) clearTimeout(longPressTimer.current);
+      longPressStart.current = { x, y };
+      longPressTimer.current = window.setTimeout(() => {
+        const stage = stageRef.current;
+        if (!stage) return;
+        const pointerPos = stage.getPointerPosition();
+        if (!pointerPos) return;
+        const box = wrapRef.current?.getBoundingClientRect();
+        if (!box) return;
+        const client = { x: box.left + pointerPos.x, y: box.top + pointerPos.y };
+        const target = resolveMenuTarget(pointerPos);
+        if (target) props.onContextMenu?.(target, client);
+      }, 500);
+    };
+
+    const cancelLongPress = () => {
+      if (longPressTimer.current) {
+        clearTimeout(longPressTimer.current);
+        longPressTimer.current = null;
+      }
+      longPressStart.current = null;
+    };
+
     // --- stage pointer handling ------------------------------------------------------------
     const onDown = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
       const p = pointer();
       if (!p) return;
       const evt = e.evt as MouseEvent;
+
+      // Right-click: don't start a marquee or drawing
+      if (evt.button === 2) return;
+
       if (panning || evt.button === 1) {
         setDraft({
           kind: "pan",
@@ -833,16 +912,47 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           ref={stageRef}
           height={size.h}
           width={size.w}
+          onContextMenu={(e) => {
+            e.evt.preventDefault();
+            if (panning || readOnly || !props.onContextMenu) return;
+            const pointerPos = stageRef.current?.getPointerPosition() ?? null;
+            const target = resolveMenuTarget(pointerPos);
+            if (!target) return;
+            props.onContextMenu(target, { x: e.evt.clientX, y: e.evt.clientY });
+          }}
           onMouseDown={onDown}
           onMouseLeave={() => {
             props.onPointer?.(null);
+            cancelLongPress();
             if (draft?.kind === "pan") setDraft(null);
           }}
           onMouseMove={onMove}
           onMouseUp={onUp}
-          onTouchEnd={onUp}
-          onTouchMove={onMove}
-          onTouchStart={onDown}
+          onTouchEnd={(e) => {
+            onUp(e);
+            cancelLongPress();
+          }}
+          onTouchMove={(e) => {
+            onMove(e);
+            // Cancel long-press if moved > 8px
+            if (longPressStart.current && e.evt.touches[0]) {
+              const touch = e.evt.touches[0];
+              const dx = touch.clientX - longPressStart.current.x;
+              const dy = touch.clientY - longPressStart.current.y;
+              if (Math.sqrt(dx * dx + dy * dy) > 8) {
+                cancelLongPress();
+              }
+            }
+          }}
+          onTouchStart={(e) => {
+            onDown(e);
+            // Start long-press timer on first touch only
+            if (e.evt.touches.length === 1 && e.evt.touches[0]) {
+              startLongPress(e.evt.touches[0].clientX, e.evt.touches[0].clientY);
+            } else {
+              cancelLongPress();
+            }
+          }}
           onWheel={onWheel}
         >
           <Layer>

@@ -11,9 +11,11 @@ import { useTrack } from "@academorix/analytics/react";
 import { participantsBucket, roomId } from "@academorix/collaboration";
 import {
   applyFormation,
+  bringToFront,
   canRedo,
   canUndo,
   createHistory,
+  curveArrow,
   DEFAULT_LAYER_FOR,
   dropAthlete,
   execute,
@@ -26,9 +28,12 @@ import {
   removeFromBoard,
   replaceAthlete,
   resolveKeyframes,
+  reverseArrow,
   seal,
+  sendToBack,
   sport,
   surface as surfaceOf,
+  toggleLayerLock,
   totalDuration,
   undo,
   type ArrowType,
@@ -86,6 +91,8 @@ import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { useT } from "@/lib/i18n";
 
 import { BoardCanvas, type CanvasHandle, type Tool } from "./board-canvas";
+import { menuItems, type MenuTarget } from "./context-menu-model";
+import { StudioContextMenu } from "./studio-context-menu";
 import { downloadPng, printPdf } from "./export";
 import { FormationPicker } from "./formation-picker";
 import { ElementInspector, LayersPanel } from "./inspector";
@@ -145,6 +152,7 @@ const SHORTCUTS = [
   ["R / E", "console.studio.board.shortcut.zones"],
   ["T / Q", "console.studio.board.shortcut.textCone"],
   ["⌘Z / ⇧⌘Z", "console.studio.board.shortcut.undoRedo"],
+  ["⌘C / ⌘V", "console.studio.board.shortcut.copyPaste"],
   ["⌘D / ⌘A", "console.studio.board.shortcut.duplicateAll"],
   ["⌫", "console.studio.board.shortcut.deleteSelection"],
   ["Arrows", "console.studio.board.shortcut.nudge"],
@@ -152,6 +160,7 @@ const SHORTCUTS = [
   ["K / Enter", "console.studio.board.shortcut.stepPlay"],
   ["+ − 0", "console.studio.board.shortcut.zoom"],
   ["⌘S", "console.studio.board.shortcut.save"],
+  ["Shift+F10", "console.studio.board.shortcut.contextMenu"],
 ] as const;
 
 function isTyping(el: EventTarget | null) {
@@ -211,7 +220,10 @@ function BoardEditor({
   const [dragging, setDragging] = useState<StudioPlayer | null>(null);
   const [showKeys, setShowKeys] = useState(false);
   const [announcement, setAnnouncement] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ target: MenuTarget; x: number; y: number } | null>(null);
   const canvas = useRef<CanvasHandle>(null);
+  const clipboard = useRef<BoardElement[]>([]);
+  const lastPointerRef = useRef<Point | null>(null);
   const [zoomPercent, setZoomPercent] = useState<number>(100);
   const [mode, setMode] = useStudioMode();
 
@@ -416,11 +428,15 @@ function BoardEditor({
     setSelection([]);
   };
 
-  const duplicate = () => {
-    const els = selection
-      .map((id) => findElement(content, id))
-      .filter((e): e is BoardElement => !!e);
-    if (!els.length || readOnly) return;
+  /**
+   * Clones elements with new ids. An arrow loses its token links; a player becomes generic.
+   * opts.offset: relative offset from original; opts.at: absolute position for first element anchor.
+   */
+  const cloneElements = (
+    els: BoardElement[],
+    opts: { offset: number } | { at: Point },
+  ): BoardElement[] => {
+    if (!els.length || readOnly) return [];
     const used = new Set(
       [
         ...content.tokens,
@@ -437,32 +453,197 @@ function BoardEditor({
       used.add(`${prefix}${n}`);
       return `${prefix}${n}`;
     };
-    const copies = els.map((e): BoardElement => {
-      if (e.el === "arrow")
+
+    // Calculate offset for "at" mode: move group so first element anchor lands on "at"
+    let dx = 0;
+    let dy = 0;
+    if ("at" in opts) {
+      const first = els[0];
+      if (!first) return [];
+      const firstAnchor =
+        first.el === "arrow"
+          ? { x: first.points[0] ?? 0, y: first.points[1] ?? 0 }
+          : { x: first.x, y: first.y };
+      dx = opts.at.x - firstAnchor.x;
+      dy = opts.at.y - firstAnchor.y;
+    }
+
+    const offset = "offset" in opts ? opts.offset : 0;
+
+    return els.map((e): BoardElement => {
+      if (e.el === "arrow") {
+        const basePoints = e.points.map((v) => v + offset);
         return {
           ...e,
           id: fresh(live.idPrefix("a")),
-          points: e.points.map((v) => v + 2),
+          points: "at" in opts ? basePoints.map((v, i) => v + (i % 2 === 0 ? dx : dy)) : basePoints,
           fromTokenId: null,
           toTokenId: null,
         };
+      }
       // A copied player is a generic token — an athlete is on the board once.
-      if (e.el === "token")
+      if (e.el === "token") {
+        const x = e.x + offset + ("at" in opts ? dx : 0);
+        const y = e.y + offset + ("at" in opts ? dy : 0);
         return {
           ...e,
           id: fresh(live.idPrefix("p")),
-          x: e.x + 2,
-          y: e.y + 2,
+          x,
+          y,
           athleteId: null,
           slotId: null,
           label: e.athleteId ? (e.role ?? "") : e.label,
         };
-      if (e.el === "zone") return { ...e, id: fresh(live.idPrefix("z")), x: e.x + 2, y: e.y + 2 };
-      if (e.el === "equipment")
-        return { ...e, id: fresh(live.idPrefix("e")), x: e.x + 2, y: e.y + 2 };
-      return { ...e, id: fresh(live.idPrefix("n")), x: e.x + 2, y: e.y + 2 };
+      }
+      if (e.el === "zone") {
+        const x = e.x + offset + ("at" in opts ? dx : 0);
+        const y = e.y + offset + ("at" in opts ? dy : 0);
+        return { ...e, id: fresh(live.idPrefix("z")), x, y };
+      }
+      if (e.el === "equipment") {
+        const x = e.x + offset + ("at" in opts ? dx : 0);
+        const y = e.y + offset + ("at" in opts ? dy : 0);
+        return { ...e, id: fresh(live.idPrefix("e")), x, y };
+      }
+      const x = e.x + offset + ("at" in opts ? dx : 0);
+      const y = e.y + offset + ("at" in opts ? dy : 0);
+      return { ...e, id: fresh(live.idPrefix("n")), x, y };
     });
-    addElements(copies);
+  };
+
+  const duplicate = (ids = selection) => {
+    const els = ids.map((id) => findElement(content, id)).filter((e): e is BoardElement => !!e);
+    const copies = cloneElements(els, { offset: 2 });
+    if (copies.length) addElements(copies);
+  };
+
+  const paste = (at?: Point) => {
+    if (readOnly || !clipboard.current.length) return;
+    const vb = s ? s.viewBox : { x: 0, y: 0, w: 105, h: 68 };
+    const pasteAt = at ?? lastPointerRef.current ?? { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 };
+    const copies = cloneElements(clipboard.current, { at: pasteAt });
+    if (copies.length) {
+      addElements(copies);
+      setSelection(copies.map((e) => e.id));
+    }
+  };
+
+  const selectAll = () => {
+    setSelection(
+      [
+        ...content.tokens,
+        ...content.arrows,
+        ...content.zones,
+        ...content.equipment,
+        ...content.notes,
+      ].map((x) => x.id),
+    );
+  };
+
+  const runMenuAction = (actionId: string, target: MenuTarget) => {
+    setMenu(null);
+
+    switch (actionId) {
+      case "assign":
+      case "replace":
+        if (target.kind === "token") {
+          setSelection([target.id]);
+          setTab("props");
+        }
+        break;
+      case "set-number":
+      case "set-role":
+        if (target.kind === "token") {
+          setSelection([target.id]);
+          setTab("props");
+          // Focus the properties tabpanel
+          requestAnimationFrame(() => {
+            const tabpanel = document.querySelector('[role="tabpanel"]') as HTMLElement;
+            if (tabpanel) {
+              tabpanel.setAttribute("tabIndex", "-1");
+              tabpanel.focus();
+            }
+          });
+        }
+        break;
+      case "remove-athlete":
+        if (target.kind === "token") {
+          exec({ type: "replace", content: removeFromBoard(content, target.id, "unassign") });
+        }
+        break;
+      case "duplicate":
+        if ("id" in target) {
+          duplicate([target.id]);
+        }
+        break;
+      case "bring-front":
+        if ("id" in target) {
+          exec({ type: "replace", content: bringToFront(content, [target.id]) });
+        }
+        break;
+      case "send-back":
+        if ("id" in target) {
+          exec({ type: "replace", content: sendToBack(content, [target.id]) });
+        }
+        break;
+      case "delete":
+        if ("id" in target) {
+          exec({ type: "remove", ids: [target.id] });
+          setSelection([]);
+        }
+        break;
+      case "arrow-pass":
+      case "arrow-run":
+      case "arrow-dribble":
+      case "arrow-shot":
+        if (target.kind === "arrow") {
+          exec({
+            type: "update",
+            id: target.id,
+            patch: { type: actionId.replace("arrow-", "") as ArrowType },
+          });
+        }
+        break;
+      case "reverse":
+        if (target.kind === "arrow") {
+          exec({ type: "replace", content: reverseArrow(content, target.id) });
+        }
+        break;
+      case "curve":
+        if (target.kind === "arrow") {
+          exec({ type: "replace", content: curveArrow(content, target.id) });
+        }
+        break;
+      case "lock-layer": {
+        const element =
+          target.kind === "zone"
+            ? content.zones.find((z) => z.id === target.id)
+            : target.kind === "note"
+              ? content.notes.find((n) => n.id === target.id)
+              : target.kind === "equipment"
+                ? content.equipment.find((e) => e.id === target.id)
+                : target.kind === "token"
+                  ? content.tokens.find((t) => t.id === target.id)
+                  : null;
+        if (element) {
+          exec({ type: "replace", content: toggleLayerLock(content, element.layerId) });
+        }
+        break;
+      }
+      case "paste":
+        if (target.kind === "canvas") {
+          paste(target.at);
+        }
+        break;
+      case "add-player-here":
+        if (target.kind === "canvas") {
+          onPlace("player", target.at);
+        }
+        break;
+      case "select-all":
+        selectAll();
+        break;
+    }
   };
 
   const applyShape = (f: Formation, side: "home" | "away") => {
@@ -644,20 +825,64 @@ function BoardEditor({
       }
       if (mod && k === "a") {
         e.preventDefault();
-        setSelection(
-          [
-            ...content.tokens,
-            ...content.arrows,
-            ...content.zones,
-            ...content.equipment,
-            ...content.notes,
-          ].map((x) => x.id),
-        );
+        selectAll();
         return;
       }
       if (mod && k === "d") {
         e.preventDefault();
         duplicate();
+        return;
+      }
+      if (mod && k === "c") {
+        e.preventDefault();
+        // Copy selection to clipboard
+        const els = selection
+          .map((id) => findElement(content, id))
+          .filter((e): e is BoardElement => !!e);
+        clipboard.current = els;
+        return;
+      }
+      if (mod && k === "v") {
+        e.preventDefault();
+        // Paste at last known pointer or surface centre
+        paste();
+        return;
+      }
+      // Context menu: Shift+F10 or Menu key
+      if ((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") {
+        e.preventDefault();
+        // Find selected element or canvas centre
+        if (selection.length === 1) {
+          const el = findElement(content, selection[0]!);
+          if (el) {
+            const point =
+              el.el === "arrow"
+                ? { x: el.points[0] ?? 0, y: el.points[1] ?? 0 }
+                : { x: el.x, y: el.y };
+            const client = canvas.current?.surfaceToClient(point);
+            if (client) {
+              const target: MenuTarget =
+                el.el === "token"
+                  ? { kind: "token", id: el.id }
+                  : el.el === "arrow"
+                    ? { kind: "arrow", id: el.id }
+                    : el.el === "zone"
+                      ? { kind: "zone", id: el.id }
+                      : el.el === "equipment"
+                        ? { kind: "equipment", id: el.id }
+                        : { kind: "note", id: el.id };
+              setMenu({ target, ...client });
+            }
+          }
+        } else {
+          // Canvas centre when no selection
+          const vb = s ? s.viewBox : { x: 0, y: 0, w: 105, h: 68 };
+          const centre = { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 };
+          const client = canvas.current?.surfaceToClient(centre);
+          if (client) {
+            setMenu({ target: { kind: "canvas", at: centre }, ...client });
+          }
+        }
         return;
       }
       if (mod) return;
@@ -1253,10 +1478,21 @@ function BoardEditor({
                     liveOn
                       ? (p) => {
                           pointerRef.current = p;
+                          lastPointerRef.current = p;
                           live.setAwareness(p, selection);
                         }
-                      : undefined
+                      : (p) => {
+                          lastPointerRef.current = p;
+                        }
                   }
+                  onContextMenu={(target, client) => {
+                    if (readOnly || preview) return;
+                    // Select the target first when it's an element not already in selection
+                    if ("id" in target && !selection.includes(target.id)) {
+                      setSelection([target.id]);
+                    }
+                    setMenu({ target, x: client.x, y: client.y });
+                  }}
                 />
               </BoardDrop>
             </div>
@@ -1302,6 +1538,20 @@ function BoardEditor({
         </DragOverlay>,
         document.body,
       )}
+      {menu ? (
+        <StudioContextMenu
+          items={menuItems(menu.target, content, {
+            readOnly: readOnly || preview,
+            canPaste: clipboard.current.length > 0,
+            squadAvailable: players.length > 0,
+          })}
+          label={tr("console.studio.menu.label")}
+          x={menu.x}
+          y={menu.y}
+          onAction={(id) => runMenuAction(id, menu.target)}
+          onClose={() => setMenu(null)}
+        />
+      ) : null}
     </DndContext>
   );
 }

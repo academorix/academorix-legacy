@@ -67,9 +67,9 @@ const TeamCreate = named(
   () => import("@/components/dashboard/teams/team-create-flow"),
   "TeamCreateRoute",
 );
-const TeamEdit = named(
-  () => import("@/components/dashboard/teams/team-create-flow"),
-  "TeamEditRoute",
+const TeamDrawer = named(
+  () => import("@/components/dashboard/teams/team-drawer"),
+  "TeamDrawerRoute",
 );
 // Console pages that left "planned" (regions, rosters, trials, private sessions, registers,
 // memberships) — one chunk per page.
@@ -684,10 +684,15 @@ export const routes: RouteObject[] = [
           {
             path: "teams",
             element: page("scope.team.other", <Teams />),
-            children: [
-              { path: "new", element: <TeamCreate /> },
-              { path: ":teamId/edit", element: <TeamEdit /> },
-            ],
+            children: [{ path: "new", element: <TeamCreate /> }],
+          },
+          {
+            path: "teams/:teamId",
+            element: <TeamDrawer />,
+          },
+          {
+            path: "teams/:teamId/edit",
+            element: <Navigate replace to="../?mode=edit" />,
           },
           {
             path: "teams/rosters",

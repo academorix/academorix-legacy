@@ -29,6 +29,7 @@ import { error as logError } from "encore.dev/log";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { openDevSeedAllowed } from "../../lib/seed/policy";
 import { assertDemoSeedAllowed } from "../../lib/seed/tenant-data";
 import { rootOf } from "./api-pathways";
@@ -80,6 +81,7 @@ import {
   type Viewer,
 } from "./model";
 import { getOrm } from "./orm";
+import { recordChanged } from "../../platform/live/events";
 import type {
   AthleteGoalsWire,
   GoalDetailWire,
@@ -468,6 +470,11 @@ export const createGoal = api(
             },
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, out.scopePath, "goal", out.g.id, "create"),
+            ),
+          );
           return out.detail;
         },
       );
@@ -498,8 +505,16 @@ async function coachWrite(
       await em.flush();
       return { step, detail: await goalDetail(em, v, g) };
     });
-    if (out.step)
-      await publishGoalOutbox(a.tenantID, [out.step], (s) => audit(a, s, idempotencyKey));
+    if (out.step) {
+      await publishGoalOutbox(a.tenantID, [out.step], async (s) => {
+        await audit(a, s, idempotencyKey);
+        await announce(
+          recordChanged.publish(
+            recordChange(a.tenantID, s.scopePath || rootOf(a), "goal", s.msg.goalId, "update"),
+          ),
+        );
+      });
+    }
     return out.detail;
   });
 }
@@ -623,6 +638,11 @@ export const checkInGoal = api(
             },
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, out.scopePath, "goal", out.detail.id, "update"),
+            ),
+          );
           await publishGoalOutbox(a.tenantID, out.steps, (s) => audit(a, s));
           return out.detail;
         },
@@ -698,6 +718,11 @@ export const cheerGoal = api(
             },
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, out.scopePath, "goal", out.g.id, "update"),
+            ),
+          );
           return out.detail;
         },
       );
@@ -856,6 +881,7 @@ export const saveGoalSettings = api(
             changes: [{ field: "goalLimit", before, after: req.goalLimit, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          // Settings are tenant-wide; no live publish (not a list record).
           return { goalLimit: req.goalLimit, canManage: true };
         },
       );

@@ -15,6 +15,7 @@ import { people } from "~encore/clients";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -42,6 +43,7 @@ import {
   type Em,
 } from "./model";
 import { getOrm } from "./orm";
+import { recordChanged } from "../../platform/live/events";
 import type {
   PathwayBoardWire,
   PathwayStageWire,
@@ -277,6 +279,10 @@ export const savePathway = api(
             target: { type: "pathway", id: out.id, label: out.name },
             idempotencyKey: req.idempotencyKey,
           });
+          const op = req.id ? "update" : "create";
+          await announce(
+            recordChanged.publish(recordChange(a.tenantID, rootOf(a), "pathway", out.id, op)),
+          );
           return out;
         },
       );

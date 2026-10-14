@@ -63,6 +63,8 @@ import {
 } from "./entities";
 import { bookingCancelled, bookingCreated, facilityOccupancyChanged } from "./events";
 import { getOrm } from "./orm";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 
 /*
  * Facilities & bookings (M11), ported from the fixture adapter. Resources and sessions are
@@ -650,6 +652,11 @@ export const updateFacility = api(
             changes: [{ field: "version", after: view.view.profile.version, class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, view.scopePath, "facility", req.resourceId, "update"),
+            ),
+          );
           return view.view;
         },
       );
@@ -696,6 +703,13 @@ export const subdivideFacility = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          for (const v of res.views) {
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, res.scopePath, "facility", v.resource.id, "create"),
+              ),
+            );
+          }
           return { facilities: res.views };
         },
       );
@@ -820,6 +834,13 @@ export const addFacilityBlock = api(
             reason: req.reason,
             idempotencyKey: req.idempotencyKey,
           });
+          if (out.block) {
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, out.scopePath, "facility_block", out.block.id, "create"),
+              ),
+            );
+          }
         }
         return {
           block: out.block ? blockWire(blockOf(out.block)) : null,
@@ -866,6 +887,11 @@ export const removeFacilityBlock = api(
             target: { type: "facility", id: b.resourceId, label: b.reason },
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, b.scopePath, "facility_block", b.id, "archive"),
+            ),
+          );
           return { removed: b.id };
         },
       );
@@ -1151,6 +1177,11 @@ async function createBooking(
     ],
     idempotencyKey: opts.idempotencyKey,
   });
+  await announce(
+    recordChanged.publish(
+      recordChange(a.tenantID, row.scopePath, "facility_booking", row.id, "create"),
+    ),
+  );
   return view;
 }
 
@@ -1206,6 +1237,11 @@ async function afterCancel(a: AuthData & { tenantID: string }, b: Booking, reaso
     reason,
     dedupeKey: `facility_booking.cancelled:${b.id}`,
   });
+  await announce(
+    recordChanged.publish(
+      recordChange(a.tenantID, b.scopePath, "facility_booking", b.id, "archive"),
+    ),
+  );
 }
 
 async function cancelBooking(
@@ -1660,12 +1696,20 @@ export const confirmBookingPayment = api(
       return withTenant(orm, a, async (em) => {
         const b = await em.findOne(BookingRow, { id: req.bookingId as never });
         if (!b) throw APIError.notFound("booking not found");
+        const wasPending = b.status === "pending_payment";
         b.orderPaid = true;
-        if (b.status === "pending_payment") {
+        if (wasPending) {
           b.status = "confirmed";
           b.version += 1;
         }
         await em.flush();
+        if (wasPending) {
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, b.scopePath, "facility_booking", b.id, "update"),
+            ),
+          );
+        }
         return { status: b.status };
       });
     }),

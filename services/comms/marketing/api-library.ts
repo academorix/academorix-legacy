@@ -14,10 +14,12 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { can, requirePermission } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { audienceNames, cleanFilters, describeFilters, evaluate, previewOf } from "./audiences";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { readSettings, validatePatch, writeSettings, type MarketingSettings } from "./settings";
+import { recordChanged } from "../../platform/live/events";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { tid } from "./tenant-sql";
 import type {
@@ -180,6 +182,9 @@ export const createAudience = api(
               changes: [{ field: "filters", after: filters as never, class: "public" }],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(recordChange(a.tenantID, rootOf(a), "audience", id, "create")),
+            );
             const rows = await em.execute<AudienceSqlRow[]>(
               `SELECT ${AUDIENCE_COLUMNS} FROM audiences WHERE id = ? AND tenant_id = ?::uuid`,
               [fromPublicId("audience", id), tid(em)],
@@ -260,6 +265,11 @@ export const updateAudience = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "audience", req.audienceId, "update"),
+              ),
+            );
             const after = await em.execute<AudienceSqlRow[]>(
               `SELECT ${AUDIENCE_COLUMNS} FROM audiences WHERE id = ? AND tenant_id = ?::uuid`,
               [cur.id, tid(em)],
@@ -377,6 +387,11 @@ export const createMarketingTemplate = api(
               changes: [{ field: "channels", after: channels, class: "public" }],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "marketing_template", id, "create"),
+              ),
+            );
             return (
               await templateViews(
                 await em.execute<TemplateSqlRow[]>(
@@ -457,6 +472,11 @@ export const updateMarketingTemplate = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "marketing_template", req.templateId, "update"),
+              ),
+            );
             return (
               await templateViews(
                 await em.execute<TemplateSqlRow[]>(

@@ -15,6 +15,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -43,6 +44,7 @@ import {
   type Viewer,
 } from "./model";
 import { getOrm } from "./orm";
+import { recordChanged } from "../../platform/live/events";
 import type {
   AwardShareWire,
   AwardTemplateViewWire,
@@ -406,6 +408,11 @@ export const issueAward = api(
             },
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, out.scopePath, "award", out.view.id, "create"),
+            ),
+          );
           return out.view;
         },
       );
@@ -465,6 +472,9 @@ export const revokeAward = api(
             reason: view.revokedReason,
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(recordChange(a.tenantID, rootOf(a), "award", view.id, "archive")),
+          );
           return view;
         },
       );

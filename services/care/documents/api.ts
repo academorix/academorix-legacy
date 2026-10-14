@@ -26,8 +26,10 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
 import { documentChanged, type DocumentChangedV1 } from "../../academy/people/events";
+import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -304,6 +306,7 @@ function detailsOf(msg: DocumentChangedV1) {
 
 /** Handler of `documents-records` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
+  let created = false;
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     await rememberTenant(em, msg.tenantId);
     let d = await em.findOne(DocRow, { id: msg.documentId as never });
@@ -311,7 +314,7 @@ export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
       if (d) em.remove(d);
       return;
     }
-    if (!d)
+    if (!d) {
       d = em.create(DocRow, {
         id: msg.documentId as never,
         tenantId: msg.tenantId as never,
@@ -330,7 +333,8 @@ export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
         updatedAt: new Date(msg.occurredAt),
         ...detailsOf(msg),
       });
-    else {
+      created = true;
+    } else {
       // A new expiry date restarts the reminder ladder.
       if (d.expiresOn !== msg.expiresOn) d.remindersSent = [];
       Object.assign(d, {
@@ -346,6 +350,17 @@ export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
       if (msg.state !== "rejected") d.rejection = null;
     }
   });
+  await announce(
+    recordChanged.publish(
+      recordChange(
+        msg.tenantId,
+        msg.scopePath,
+        "document",
+        msg.documentId,
+        msg.state === "deleted" ? "delete" : created ? "create" : "update",
+      ),
+    ),
+  );
 }
 
 export const _records = new Subscription(documentChanged, "documents-records", {
@@ -464,6 +479,7 @@ export const rejectDocument = api(
               },
             })) as NotificationIntent[],
           );
+          // people publishes through document-changed → onDocumentChanged
           return (await queueRows([d], a))[0]!;
         },
       );
@@ -514,6 +530,11 @@ export const attachDocumentFile = api(
             changes: [{ field: "fileId", after: req.fileId, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, d.scopePath, "document", d.id, "update"),
+            ),
+          );
           return (await queueRows([d], a))[0]!;
         },
       );
@@ -740,6 +761,7 @@ export const saveDocumentTemplate = api(
                 })
               : prev!;
             await em.flush();
+            const isNew = !req.templateId;
             await recordAudit(a, a.tenantID, {
               action: "document_template.saved",
               scopePath: a.grantedPaths[0] ?? "",
@@ -755,6 +777,17 @@ export const saveDocumentTemplate = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(
+                  a.tenantID,
+                  a.grantedPaths[0] ?? "",
+                  "document_template",
+                  t.id,
+                  isNew ? "create" : "update",
+                ),
+              ),
+            );
             return templateWire(em, a, t, v);
           }),
       );
@@ -913,6 +946,11 @@ export const sendForSignature = api(
                 changes: [{ field: "templateVersion", after: t.currentVersion, class: "public" }],
                 idempotencyKey: req.idempotencyKey,
               });
+              await announce(
+                recordChanged.publish(
+                  recordChange(a.tenantID, x.scopePath, "signature_request", r.id, "create"),
+                ),
+              );
             }
             await em.flush();
             const views = [];
@@ -1076,6 +1114,17 @@ export const signDocument = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(
+                  a.tenantID,
+                  a.grantedPaths[0] ?? "",
+                  "signature_request",
+                  r.id,
+                  "update",
+                ),
+              ),
+            );
             return requestWire(em, a, r);
           }),
       );
@@ -1124,6 +1173,17 @@ export const declineSignature = api(
               reason: r.declineReason,
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(
+                  a.tenantID,
+                  a.grantedPaths[0] ?? "",
+                  "signature_request",
+                  r.id,
+                  "update",
+                ),
+              ),
+            );
             return requestWire(em, a, r);
           }),
       );
@@ -1161,6 +1221,17 @@ export const cancelSignatureRequest = api(
                 target: { type: "signature_request", id: r.id, athleteId: r.athleteId },
                 idempotencyKey: req.idempotencyKey,
               });
+              await announce(
+                recordChanged.publish(
+                  recordChange(
+                    a.tenantID,
+                    a.grantedPaths[0] ?? "",
+                    "signature_request",
+                    r.id,
+                    "archive",
+                  ),
+                ),
+              );
             }
             return requestWire(em, a, r);
           }),

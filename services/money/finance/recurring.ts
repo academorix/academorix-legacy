@@ -6,6 +6,8 @@ import { tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import { CategoryRow, RecurringRow, VendorRow, type Recurring } from "./entities";
 import { writeOp, type Caller, type Tx } from "./op";
 import { getOrm } from "./orm";
@@ -223,6 +225,12 @@ export const saveRecurringExpense = api(
               { field: "active", before: before?.active, after: r.active, class: "public" },
             ],
           });
+          const op = req.id ? "update" : "create";
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, r.scopePath, "recurring_expense", r.id, op),
+            ),
+          );
           await tx.em.flush();
           await raiseDue(tx);
           return r.id;

@@ -10,9 +10,11 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { commerce, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
+import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
 import { PassRow, SettingsRow, VenueRow, type Pass, type Venue } from "./entities";
 import { getOrm } from "./orm";
@@ -291,7 +293,7 @@ export const sellDayPass = api(
             await em.flush();
             return { venue, passes, order };
           });
-          for (const p of out.passes)
+          for (const p of out.passes) {
             await recordAudit(a, a.tenantID, {
               action: "day_pass.sold",
               scopePath: out.venue.branchPath,
@@ -303,6 +305,12 @@ export const sellDayPass = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, out.venue.branchPath, "day_pass", p.id, "create"),
+              ),
+            );
+          }
           const venues = new Map([[out.venue.id as string, out.venue]]);
           return {
             passes: out.passes.map((p) => passView(p, venues)),
@@ -360,6 +368,11 @@ export const redeemDayPass = api(
             changes: [{ field: "status", before: "valid", after: "used", class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, venue.branchPath, "day_pass", p.id, "update"),
+            ),
+          );
           return passView(p, new Map([[venue.id as string, venue]]));
         },
       );

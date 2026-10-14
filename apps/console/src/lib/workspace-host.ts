@@ -60,8 +60,95 @@ export function workspaceFromLocation(host: string, search: string): string | nu
   return q && isWorkspaceSlug(q) ? q : null;
 }
 
-/** The hint for the current page (browser only). */
+/** Hosts that are the console itself or a dev machine, never a custom domain. */
+export function isOwnHost(host: string): boolean {
+  const h = host.toLowerCase().replace(/:\d+$/, "");
+  if (h === CONSOLE_APEX) return true;
+  if (h.endsWith(`.${CONSOLE_APEX}`)) return true;
+  if (h === "localhost" || h === "127.0.0.1" || h.endsWith(".localhost")) return true;
+  if (h.endsWith(".workers.dev")) return true;
+  return false;
+}
+
+let primed: string | null = null;
+
+/** Prime the workspace hint from an early lookup (boot). */
+export function primeHostWorkspace(slug: string | null): void {
+  primed = slug;
+}
+
+/** The hint for the current page (browser only), or the primed value. */
 export function currentWorkspaceHint(): string | null {
-  if (typeof window === "undefined") return null;
-  return workspaceFromLocation(window.location.host, window.location.search);
+  if (typeof window === "undefined") return primed;
+  return workspaceFromLocation(window.location.host, window.location.search) ?? primed;
+}
+
+const STORAGE_KEY = "academorix.console.hostWorkspace";
+
+/**
+ * Resolve the workspace hint from the host: returns the validated slug for a verified custom
+ * domain, else null. Caches the answer in sessionStorage. Never throws; network errors are
+ * treated as "no hint".
+ */
+export async function resolveHostWorkspace(
+  host: string,
+  search: string,
+  fetchImpl: typeof fetch = fetch,
+  apiUrl: string,
+): Promise<string | null> {
+  const fromLocation = workspaceFromLocation(host, search);
+  if (fromLocation !== null) return fromLocation;
+
+  if (isOwnHost(host)) return null;
+
+  const h = host.toLowerCase().replace(/:\d+$/, "");
+
+  // Check sessionStorage cache (in browser only).
+  if (typeof window !== "undefined") {
+    try {
+      const cached = window.sessionStorage.getItem(STORAGE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached) as { host: string; slug: string };
+        if (parsed.host === h && isWorkspaceSlug(parsed.slug)) return parsed.slug;
+      }
+    } catch {
+      // Storage unavailable or corrupt — ignore.
+    }
+  }
+
+  // Look up the host via the public tenancy endpoint (timeout 1500 ms).
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 1500);
+
+    const res = await fetchImpl(
+      `${apiUrl}/tenancy/workspace-by-host?host=${encodeURIComponent(h)}`,
+      {
+        signal: controller.signal,
+      },
+    );
+
+    clearTimeout(timeout);
+
+    if (res.status === 404) return null;
+    if (!res.ok) return null;
+
+    const data = (await res.json()) as { slug?: unknown };
+    if (typeof data.slug !== "string" || !isWorkspaceSlug(data.slug)) return null;
+
+    const slug = data.slug;
+
+    // Cache the answer in sessionStorage.
+    if (typeof window !== "undefined") {
+      try {
+        window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ host: h, slug }));
+      } catch {
+        // Storage unavailable — ignore.
+      }
+    }
+
+    return slug;
+  } catch {
+    return null;
+  }
 }

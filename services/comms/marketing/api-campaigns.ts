@@ -32,6 +32,7 @@ import { withoutDemoTenants } from "../../lib/demo-tenants";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { audienceNames, cleanFilters, describeFilters, evaluate } from "./audiences";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
@@ -47,6 +48,7 @@ import {
   type CampaignRecord,
 } from "./campaigns";
 import { campaignStateChanged } from "./events";
+import { recordChanged } from "../../platform/live/events";
 import { readSettings, type MarketingSettings } from "./settings";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { tid } from "./tenant-sql";
@@ -481,6 +483,11 @@ export const createCampaign = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "campaign", c.id, "create"),
+              ),
+            );
             return detail(em, a, c);
           }),
       );
@@ -585,6 +592,11 @@ export const updateCampaign = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "campaign", c.id, "update"),
+              ),
+            );
             return detail(em, a, after);
           }),
       );
@@ -670,6 +682,11 @@ export const scheduleCampaign = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "campaign", c.id, "update"),
+              ),
+            );
             await publishState(a, after, state, reachable);
             return { due: state === "scheduled" && at.getTime() <= now.getTime() + 1000, id: c.id };
           }),
@@ -726,6 +743,11 @@ export const approveCampaign = api(
               changes: [{ field: "state", before: c.state, after: "scheduled", class: "public" }],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "campaign", c.id, "update"),
+              ),
+            );
             await publishState(a, after, "scheduled", c.recipients);
             return { due: at.getTime() <= now.getTime() + 1000, id: c.id };
           }),
@@ -774,6 +796,11 @@ export const cancelCampaign = api(
               changes: [{ field: "state", before: c.state, after: "cancelled", class: "public" }],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "campaign", c.id, "archive"),
+              ),
+            );
             await publishState(a, after, "cancelled", c.recipients);
             return detail(em, a, after);
           }),

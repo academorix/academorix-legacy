@@ -296,3 +296,30 @@ work or a decision.
 | 12.21 | Forms: schema → renderer pipeline; ComboBox for searchable selectors | P3 | Claude |
 | 12.22 | Remaining kit cleanup: hex colours (~10 files), dark-mode surface hierarchy, shared skeleton/optimistic primitive, table → card fallback, bundle budget | P3 | GLM |
 | 12.23 | Package structure for domains/UI primitives (`packages/domains/*`, tables/drawers/dashboards) — with ADR 0010 Wave C | P3 | Claude |
+
+## 13. Messaging channels and CI/CD resilience (owner request 2026-10-14)
+
+**Decision.** SMS and WhatsApp are unified in `platform/notifications`, not under one vendor: WhatsApp stays on the
+Meta Cloud API direct (no per-message markup; already built), SMS stays behind the provider registry (Twilio as the
+managed default, Unifonic for KSA sender IDs, bring-your-own per academy). Email templates stay internal (React Email,
+versioned, en/ar, tenant-branded); Resend is transport + webhooks only — templates are **not** pushed to Resend.
+CI: GitHub Actions stays the gate and the normal deploy path (Encore push-to-deploy stays off); a documented manual
+fallback covers an Actions outage. Figentra CI takes over after launch with the encore-compose work.
+
+| # | Task | P | Owner |
+|---|---|---|---|
+| 13.1 | **Channel router**: pick WhatsApp / SMS / email / push per message from the recipient's consent, the message kind (transactional, OTP, marketing) and the country; one decision record per send | P1 | Claude |
+| 13.2 | **Fallback**: WhatsApp fails or the number has no WhatsApp → SMS (then email); one charge per message, every attempt in the delivery log | P1 | Claude |
+| 13.3 | **OTP over WhatsApp** (authentication templates, copy-code button) with SMS fallback; rate limits and single-use codes unchanged | P1 | Claude |
+| 13.4 | **Unified delivery status**: Meta, Twilio, Unifonic and Resend webhooks → one status model (queued, sent, delivered, read, failed + reason) on the delivery log | P1 | Claude |
+| 13.5 | WhatsApp template catalogue: sync templates and approval status from Meta, map each to the per-module message (link to 11.x email/OTP schemas), en/ar variants | P2 | GLM (after 13.1) |
+| 13.6 | **Inbound WhatsApp** into messaging threads, keeping the safeguarding rule (guardian copied on every staff ↔ under-18 thread) and retention | P2 | Claude |
+| 13.7 | Per-academy cost and quota limits for the managed senders; usage in Settings → Messaging; BYO stays unlimited | P2 | Claude |
+| 13.8 | Console: channel preferences, fallback order, template status, test send per channel | P2 | GLM |
+| 13.9 | Twilio account out of **trial** (trial sends only to verified numbers with a prefix); UAE alphanumeric sender registration; KSA via Unifonic | P1 | You |
+| 13.10 | Restricted Twilio API key (Messaging → Messages: Create + Read) instead of the auth token; webhook signing keeps the auth token | P3 | Claude |
+| 13.11 | Email: keep React Email rendering internal; send rendered HTML + text via Resend; Resend webhooks → 13.4; no Resend-hosted templates or Broadcasts (marketing consent stays in `comms/marketing`) | P2 | Claude |
+| 13.12 | **CI fallback runbook**: deploy a locally-gated commit when Actions is down (workflow "deploy only" input or Encore dashboard deploy by SHA), smoke test, record it | P1 | Claude |
+| 13.13 | Self-hosted GitHub runner (small VM, not a laptop) so a hosted-minutes or billing block doesn't stop CI | P2 | You + Claude |
+| 13.14 | Fix GitHub org billing / spending limit (Actions `startup_failure` since 2026-10-14) | P0 | You |
+| 13.15 | Figentra CI generates the pipelines (post-launch, with `docs/plans/structure-v2.md` and the encore-compose plan) | P3 | CI agent |

@@ -26,7 +26,7 @@ import { rosterChanged } from "./events";
 import { getOrm } from "./orm";
 import { publishSessionChanges } from "./publish";
 import { addEvent } from "./sessions";
-import { retryOnConflict } from "../../lib/retry";
+import { retryOnConflict } from "@academorix/backend-kit/retry";
 
 /*
  * scheduling follows its owners' events (every handler an idempotent upsert):

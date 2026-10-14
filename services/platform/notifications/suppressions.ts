@@ -1,6 +1,6 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { sha256Hex } from "../../lib/token-crypto";
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 
 /*
  * Email suppression (S.74): addresses Resend reported as a hard bounce or a spam complaint,

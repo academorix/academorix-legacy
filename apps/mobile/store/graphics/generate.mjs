@@ -18,13 +18,13 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const mobile = join(here, "..", "..");
-const logos = join(mobile, "..", "..", "packages", "brand", "assets", "logos");
+const logos = join(mobile, "..", "..", "packages", "academorix", "brand", "assets", "logos");
 const fonts = join(mobile, "node_modules", "@expo-google-fonts");
 const info = JSON.parse(readFileSync(join(mobile, "store.config.json"), "utf8")).apple.info;
 
 const NIGHT = "#090B08"; // app.json splash dark background
 const CHALK = "#F5F5F4";
-const INK = "#1C1D1A"; // packages/brand/assets/patterns/lanes-night-ink.svg
+const INK = "#1C1D1A"; // packages/academorix/brand/assets/patterns/lanes-night-ink.svg
 const W = 1024;
 const H = 500;
 

@@ -8,7 +8,7 @@ effort: high
 
 ## Must read
 
-- `.gitlab-ci.yml`, `.gitlab/*.yml`, `.changeset/README.md`, `tooling/scripts/**/*.mjs`; skills `gitlab-ci-patterns`, `changesets`, `multi-stage-dockerfile`, `encore-migrate`
+- `.gitlab-ci.yml`, `.gitlab/*.yml`, `.changeset/README.md`, `tools/scripts/**/*.mjs`; skills `gitlab-ci-patterns`, `changesets`, `multi-stage-dockerfile`, `encore-migrate`
 - May use: `gitlab` MCP (pipelines, MRs — reads freely, writes behind a prompt), `aws-docs`, `cloudflare-docs`
 
 ## Checklist before proposing a deploy

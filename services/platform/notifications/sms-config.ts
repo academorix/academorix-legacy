@@ -4,7 +4,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
-import { keyringFrom, type Keyring } from "../../lib/token-crypto";
+import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 import type { SmsCredentials } from "./providers/sms";
 
 /*

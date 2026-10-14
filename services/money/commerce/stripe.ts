@@ -396,4 +396,4 @@ export {
   SIGNATURE_TOLERANCE_SECONDS,
   signStripePayload,
   verifyStripeSignature,
-} from "../../lib/stripe-signature";
+} from "@academorix/backend-kit/stripe-signature";

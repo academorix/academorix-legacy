@@ -22,7 +22,7 @@ checks.
 **Rules for every task.** No code in this PR; each task lands as its own PR with the
 [checklist](checklist.md). `pnpm --filter @academorix/mobile typecheck` and `lint` stay green,
 and so does `encore test` for any service touched. Every string goes in
-`packages/i18n/locales/{en,ar,ru}.json`. No password, key or token is written anywhere. Stage
+`packages/figentra/i18n/locales/{en,ar,ru}.json`. No password, key or token is written anywhere. Stage
 explicit paths.
 
 **Counts.** 47 leaf tasks (Claude 36, GLM 7, Human 4), 5 checkpoints, 5 release waves (0–4) in 8
@@ -40,12 +40,12 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
       _Requirements: 2.2, 6.3, 9.5, 11.3_
 
 - [ ] 1. Staff persona (B0)
-  - [ ] 1.1 Add `STAFF_MODE_ROLE_KEYS` (owner, admin, branch_manager, front_desk, finance, medical) to `packages/iam/src/academorix/roles.ts` and export it.
-    - Owner: Claude · Files: `packages/iam/src/academorix/roles.ts`, `packages/iam/src/index.ts`
+  - [ ] 1.1 Add `STAFF_MODE_ROLE_KEYS` (owner, admin, branch_manager, front_desk, finance, medical) to `packages/figentra/iam/src/academorix/roles.ts` and export it.
+    - Owner: Claude · Files: `packages/figentra/iam/src/academorix/roles.ts`, `packages/figentra/iam/src/index.ts`
     - Acceptance: a unit test asserts it is a subset of `CONSOLE_ROLE_KEYS` and excludes `coach`, `head_coach`, `dsl` and `viewer`.
       _Requirements: 1.1, 1.3_
-  - [ ] 1.2 `Persona` gains `"staff"` (`packages/domain/src/people.ts`); fix every exhaustive `Record<Persona, …>` (mobile `PERSONAS`, `PERSONA_PICTOGRAM`, analytics enums).
-    - Owner: Claude · Files: `packages/domain/src/people.ts`, `apps/mobile/lib/persona.ts`, `apps/mobile/app/switch-profile.tsx`, `packages/analytics/src/core/events.ts`
+  - [ ] 1.2 `Persona` gains `"staff"` (`packages/academorix/domain/src/people.ts`); fix every exhaustive `Record<Persona, …>` (mobile `PERSONAS`, `PERSONA_PICTOGRAM`, analytics enums).
+    - Owner: Claude · Files: `packages/academorix/domain/src/people.ts`, `apps/mobile/lib/persona.ts`, `apps/mobile/app/switch-profile.tsx`, `packages/figentra/analytics/src/core/events.ts`
     - Acceptance: `pnpm verify` typecheck green; `PERSONAS.staff.root === "/staff"`.
       _Requirements: 1.4, 12.2_
   - [ ] 1.3 `services/platform/identity/me.ts`: `staffPersona(grants)` appends `"staff"` for the active tenant when a Staff Mode Role is held; never written to `memberships`.
@@ -53,7 +53,7 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
     - Acceptance: tests for each of the 9 staff roles (6 → staff, coach / head_coach / dsl / viewer → unchanged); a revoked grant drops staff on the next call; a caller without a staff role gets identical `personas` to before.
     - Verify: `encore test ./identity`
       _Requirements: 1.1, 1.2, 1.3, 1.5_
-  - [ ]* 1.4 Contract scenario for `me` with a staff persona (`packages/api/src/http/contract-scenarios.ts`).
+  - [ ]* 1.4 Contract scenario for `me` with a staff persona (`packages/academorix/api/src/http/contract-scenarios.ts`).
     - Owner: GLM · Acceptance: the recorded scenario includes `personas: ["staff"]` for the seeded owner.
       _Requirements: 1.1_
 
@@ -72,7 +72,7 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
     - Owner: GLM · Acceptance: `seed:dev` creates them with grants on the demo branches; no password in any file.
       _Requirements: 13.1_
   - [ ] 3.2 Analytics: `staff_task_completed`, `staff_console_handoff`, `desk_queue_replayed`; redact tests refusing ids, names and amounts.
-    - Owner: Claude · Files: `packages/analytics/src/core/events.ts`, `packages/analytics/src/core/analytics.test.tsx`
+    - Owner: Claude · Files: `packages/figentra/analytics/src/core/events.ts`, `packages/figentra/analytics/src/core/analytics.test.tsx`
       _Requirements: 12.1, 12.2, 12.3_
 
 - [ ] 4. Checkpoint: `pnpm verify` green; `encore test ./identity` green; decisions OD-1/2/4 answered.
@@ -111,7 +111,7 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
     - Owner: GLM · Files: `apps/mobile/app/staff/incidents/index.tsx`
       _Requirements: 3.2, 11.1_
   - [ ] 6.4 `gcTime: 0` on `useIncident` and the incident detail reads (B6); privacy cover on staff special-category screens.
-    - Owner: Claude · Files: `packages/api/src/react/safety.tsx`, `apps/mobile/components/ui/privacy-cover.tsx`
+    - Owner: Claude · Files: `packages/academorix/api/src/react/safety.tsx`, `apps/mobile/components/ui/privacy-cover.tsx`
     - Acceptance: property 11 test (cache has no incident keys after backgrounding).
       _Requirements: 11.1, 11.4_
   - [ ] 6.5 Inbox shell with segments; Alerts (`useNotifications` filtered to safeguarding / staff / account + `useMyEmergencyAlerts`, acknowledge); Messages segment links to `app/messages` when the module is on.
@@ -140,7 +140,7 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
     - Acceptance: unit tests for every error class; payload schema refuses any string field other than ids, stage and ISO time (property 7).
       _Requirements: 7.2, 7.4, 7.5_
   - [ ] 9.2 `deskCheckIn` accepts `observedAt` (B2), bounded to 12 h past / 5 min future, stored as `recordedAt` and passed to `safety.advanceSession`; regenerate the client.
-    - Owner: Claude (service-builder) · Files: `services/academy/front-desk/reception.ts`, `services/care/safety/*` (advanceSession `at`), `services/academy/front-desk/front-desk.test.ts`, `packages/api/src/generated/encore-client.ts`
+    - Owner: Claude (service-builder) · Files: `services/academy/front-desk/reception.ts`, `services/care/safety/*` (advanceSession `at`), `services/academy/front-desk/front-desk.test.ts`, `packages/academorix/api/src/generated/encore-client.ts`
     - Acceptance: bounds tests; replaying the same key after the idempotency cache is flushed creates no second arrival (property 4).
     - Verify: `encore test ./front-desk ./safety`
       _Requirements: 7.2, 7.3_
@@ -171,7 +171,7 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
 
 - [ ] 11. Money and registration
   - [ ] 11.1 Commerce B4: `GET /commerce/admin/payers?q=&cursor=&limit=` and `GET /commerce/admin/invoices?payerId=`; isolation test; client + hooks.
-    - Owner: Claude (service-builder) · Files: `services/money/commerce/api-admin.ts`, `services/money/commerce/isolation.test.ts`, `packages/api/src/http/routes-money.ts`, `packages/api/src/react/commerce.tsx`
+    - Owner: Claude (service-builder) · Files: `services/money/commerce/api-admin.ts`, `services/money/commerce/isolation.test.ts`, `packages/academorix/api/src/http/routes-money.ts`, `packages/academorix/api/src/react/commerce.tsx`
     - Verify: `encore test ./commerce`
       _Requirements: 8.1_
   - [ ] 11.2 Take payment sheet: payer search → open invoices → `useRecordInvoicePayment` (cash / card terminal + reference), or product → `useCreateOrder` + `useRecordDeskPayment`; confirm step with `formatMoney`; disabled offline; hidden without `payments.record_desk`.
@@ -194,7 +194,7 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
 
 - [ ] 13. Staff push (B5)
   - [ ] 13.1 Domain: category `staff` and its kinds; preferences row (mutable except `incident_reported_staff`); kind-only templates in en / ar / ru.
-    - Owner: Claude · Files: `packages/domain/src/notifications.ts`, `services/platform/notifications/templates.ts`, `services/platform/notifications/notifications.test.ts`
+    - Owner: Claude · Files: `packages/academorix/domain/src/notifications.ts`, `services/platform/notifications/templates.ts`, `services/platform/notifications/notifications.test.ts`
     - Acceptance: property 10 test renders every staff, safeguarding and emergency template with seeded data and finds no athlete name.
       _Requirements: 10.1, 10.3, 10.4_
   - [ ] 13.2 Emitters: front-desk (approval requested), finance (expense submitted), people (registration submitted), medical (clearance due, daily cron), safety (incident reported → `safety.manage` holders in scope); recipients resolved server-side from grants.
@@ -238,8 +238,8 @@ execution waves. All 64 acceptance criteria in requirements.md are referenced by
   - [ ] 18.4 Device checklist: desk iPad with Wi-Fi toggled, camera scan in real light, locked-phone push shows no child name, shared-device relock, Arabic RTL desk layout.
     - Owner: Human
       _Requirements: 6.2, 7.2, 10.3, 11.3_
-  - [ ] 18.5 Turn on `frontDesk` (and per OD-3 `expenses`, `medicalRecords`, `messages`) in `packages/api/src/flags.ts` for the release.
-    - Owner: Human decides, Claude edits · Files: `packages/api/src/flags.ts`
+  - [ ] 18.5 Turn on `frontDesk` (and per OD-3 `expenses`, `medicalRecords`, `messages`) in `packages/academorix/api/src/flags.ts` for the release.
+    - Owner: Human decides, Claude edits · Files: `packages/academorix/api/src/flags.ts`
       _Requirements: 3.3_
 - [ ] 19. Checkpoint: TestFlight build with staff mode; owner sign-off.
 

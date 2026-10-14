@@ -103,6 +103,7 @@ export async function upsertAthlete(
   em: Em,
   tenantId: string,
   req: SyncAthleteRequest,
+  opts: { addGuardiansOnly?: boolean } = {},
 ): Promise<Athlete> {
   fromPublicId("athlete", req.athleteId);
   await lockAthlete(em, req.athleteId);
@@ -135,8 +136,9 @@ export async function upsertAthlete(
     });
   if (req.guardians) {
     const keep = new Set(req.guardians.map((g) => g.userId));
-    for (const g of await em.find(GuardianRow, { athleteId: x.id as never }))
-      if (!keep.has(g.userId)) await unlinkGuardian(em, x.id, g.userId);
+    if (!opts.addGuardiansOnly)
+      for (const g of await em.find(GuardianRow, { athleteId: x.id as never }))
+        if (!keep.has(g.userId)) await unlinkGuardian(em, x.id, g.userId);
     for (const g of req.guardians)
       await linkGuardian(em, tenantId, x, g.userId, g.isPrimary, g.name ?? null);
   }
@@ -623,14 +625,21 @@ export const staffClearance = api(
 export async function onAthleteRegistered(msg: AthleteRegisteredV1): Promise<void> {
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     await rememberTenant(em, msg.tenantId);
-    await upsertAthlete(em, msg.tenantId, {
-      athleteId: msg.athleteId,
-      scopePath: msg.scopePath,
-      firstName: msg.athlete.firstName,
-      lastName: msg.athlete.lastName,
-      dateOfBirth: msg.athlete.dateOfBirth,
-      guardians: msg.guardians.map((g) => ({ userId: g.userId, isPrimary: g.isPrimary })),
-    });
+    // Add-only: a pending guardian is absent here until they claim, and a late / redelivered event
+    // must not unlink one guardian-linked already added. Removal arrives as guardian-linked "unlinked".
+    await upsertAthlete(
+      em,
+      msg.tenantId,
+      {
+        athleteId: msg.athleteId,
+        scopePath: msg.scopePath,
+        firstName: msg.athlete.firstName,
+        lastName: msg.athlete.lastName,
+        dateOfBirth: msg.athlete.dateOfBirth,
+        guardians: msg.guardians.map((g) => ({ userId: g.userId, isPrimary: g.isPrimary })),
+      },
+      { addGuardiansOnly: true },
+    );
   });
 }
 

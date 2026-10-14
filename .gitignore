@@ -54,7 +54,7 @@ secrets.json
 *.generated.ts
 *.generated.tsx
 # …except the theming baseline: source the services and apps import (spec 043; `pnpm --filter @academorix/theming build:tokens`)
-!packages/theming/src/core/baseline.generated.ts
+!packages/figentra/theming/src/core/baseline.generated.ts
 
 # Local config (may contain secrets)
 .infisical.json

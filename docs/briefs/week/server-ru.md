@@ -48,11 +48,11 @@ The backend, domain and API client accept and store `ru` wherever they accept `e
 
 ## Steps
 
-1. Prerequisite check: `grep -n '"ru"' packages/emails/src/i18n.ts` must print a line (the `emails-ru` run is merged). If it prints nothing, stop and report "emails-ru not merged".
+1. Prerequisite check: `grep -n '"ru"' packages/academorix/emails/src/i18n.ts` must print a line (the `emails-ru` run is merged). If it prints nothing, stop and report "emails-ru not merged".
 2. Every type literal `"en" | "ar"` in the files you may touch becomes `"en" | "ar" | "ru"`; every array `["en", "ar"]` (`SIGNUP_LANGUAGES`, `MARKETING_LOCALES`, `CONFIG_LOCALES`) gains `"ru"`.
 3. Every normaliser written as `x === "ar" ? "ar" : "en"` becomes a three-way choice: `ar*` → `ar`, `ru*` → `ru`, else `en` (use `emailLocale` from `@academorix/emails` where the target type is an email locale).
-4. Every inline Arabic/English pair (e.g. `locale === "ar" ? "رُفضت البطاقة" : "The card was declined"` in `services/platform/notifications/core.ts`, the STOP text in `packages/domain/src/marketing.ts`) gets a Russian branch with natural Russian text. Date formatting `Intl.DateTimeFormat(locale === "ar" ? "ar" : "en-GB")` uses `"ru"` for Russian.
-5. `packages/domain/src/development/shares.ts`: add `SPORT_NAME_RU` next to `SPORT_NAME_AR` with every key it has, and the share URL prefix `/ru` for Russian.
+4. Every inline Arabic/English pair (e.g. `locale === "ar" ? "رُفضت البطاقة" : "The card was declined"` in `services/platform/notifications/core.ts`, the STOP text in `packages/academorix/domain/src/marketing.ts`) gets a Russian branch with natural Russian text. Date formatting `Intl.DateTimeFormat(locale === "ar" ? "ar" : "en-GB")` uses `"ru"` for Russian.
+5. `packages/academorix/domain/src/development/shares.ts`: add `SPORT_NAME_RU` next to `SPORT_NAME_AR` with every key it has, and the share URL prefix `/ru` for Russian.
 6. If a Postgres CHECK constraint restricts a locale/language column to ('en','ar') (search the three migrations folders you may touch with `grep -rn "'ar'"`), add a new numbered migration in that service that drops and recreates the constraint including 'ru'. Never edit an existing migration file.
 7. Add or extend unit tests next to the changed domain files so `ru` is covered (normaliser returns `ru` for `ru-RU`; STOP text in Russian).
 

@@ -1,0 +1,233 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  computeTheme,
+  EMPTY_TENANT_THEME,
+  TEXT_SCALE,
+  toOklch,
+  contrastRatio,
+  RuntimeApplyError,
+} from "../src";
+import { toEmailPalette } from "../src/email";
+import { applyNativeTheme, NATIVE_TEXT_SIZES, toNativeVariables } from "../src/native";
+import {
+  applyTheme,
+  createThemeStorage,
+  cssVariables,
+  prePaintRecord,
+  prePaintScript,
+  type RootLike,
+} from "../src/web";
+import { defs, PRESET_IDS, randomInput, rng } from "./fixtures";
+
+/** A fake documentElement that records what was applied. */
+function fakeRoot() {
+  const props = new Map<string, string>();
+  const classes = new Set<string>(["dark"]);
+  const attrs = new Map<string, string>();
+  const root: RootLike & {
+    props: Map<string, string>;
+    classes: Set<string>;
+    attrs: Map<string, string>;
+  } = {
+    props,
+    classes,
+    attrs,
+    style: {
+      setProperty: (n, v) => void props.set(n, v),
+      removeProperty: (n) => props.delete(n),
+      fontSize: "",
+      colorScheme: "",
+    },
+    classList: {
+      add: (...c) => c.forEach((x) => classes.add(x)),
+      remove: (...c) => c.forEach((x) => classes.delete(x)),
+    },
+    setAttribute: (n, v) => void attrs.set(n, v),
+  };
+  return root;
+}
+
+function memoryKv() {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+    removeItem: (k: string) => void m.delete(k),
+  };
+}
+
+/** Run the inline pre-paint script against a fake document / storage / matchMedia. */
+function runPrePaint(src: string, kv: ReturnType<typeof memoryKv>, prefersDark: boolean) {
+  const root = fakeRoot();
+  const fn = new Function("document", "window", src);
+  fn({ documentElement: root }, { localStorage: kv, matchMedia: () => ({ matches: prefersDark }) });
+  return root;
+}
+
+describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
+  const script = prePaintScript({
+    prefix: "test",
+    defaultMode: "dark",
+    legacyModeKey: "test.legacy",
+  });
+
+  it("the stored record paints exactly the variables the runtime applies", () => {
+    const r = rng(7);
+    for (let i = 0; i < 40; i++) {
+      const out = computeTheme(
+        randomInput(r),
+        { mode: i % 2 ? "system" : "light", preset: PRESET_IDS[i % 11]!, textSize: "lg" },
+        defs,
+      );
+      const kv = memoryKv();
+      const store = createThemeStorage("test", kv);
+      store.write("ten_a", prePaintRecord(out));
+      store.setActive("ten_a");
+      for (const dark of [true, false]) {
+        const painted = runPrePaint(script, kv, dark);
+        const mode = out.mode === "system" ? (dark ? "dark" : "light") : out.mode;
+        const applied = fakeRoot();
+        applyTheme(applied, out, { mode, animate: false, reducedMotion: false });
+        expect(Object.fromEntries(painted.props)).toEqual(Object.fromEntries(applied.props));
+        expect(painted.classes.has(mode)).toBe(true);
+        expect(painted.style.fontSize).toBe(applied.style.fontSize);
+        expect(painted.attrs.get("data-theme-hash")).toBe(out.hash);
+      }
+    }
+  });
+
+  it("no record: the baseline (no variables) and the default or legacy mode", () => {
+    const kv = memoryKv();
+    expect(runPrePaint(script, kv, false).props.size).toBe(0);
+    expect(runPrePaint(script, kv, false).classes.has("dark")).toBe(true);
+    kv.setItem("test.legacy", "light");
+    expect(runPrePaint(script, kv, false).classes.has("light")).toBe(true);
+  });
+
+  it("the console's index.html inlines exactly this script", () => {
+    const html = readFileSync(
+      fileURLToPath(new URL("../../../../apps/console/index.html", import.meta.url)),
+      "utf8",
+    );
+    const expected = prePaintScript({
+      prefix: "academorix",
+      defaultMode: "dark",
+      legacyModeKey: "academorix.console.theme",
+    });
+    expect(html).toContain(expected);
+  });
+
+  it("switching back to the baseline removes every inline variable", () => {
+    const root = fakeRoot();
+    const branded = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
+    applyTheme(root, branded, { mode: "dark", animate: false, reducedMotion: false });
+    expect(root.props.size).toBeGreaterThan(10);
+    applyTheme(root, computeTheme(null, null, defs), {
+      mode: "dark",
+      animate: false,
+      reducedMotion: false,
+    });
+    expect(root.props.size).toBe(0);
+  });
+});
+
+describe("Property 8: motion iff not reduced (5.4, 5.5, 6.3, 6.4)", () => {
+  it("adds the transition class for 240 ms only without reduced motion", () => {
+    const out = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
+    for (const reducedMotion of [false, true]) {
+      const root = fakeRoot();
+      const schedule = vi.fn();
+      const ran = applyTheme(root, out, { mode: "light", animate: true, reducedMotion, schedule });
+      expect(ran).toBe(!reducedMotion);
+      expect(root.classes.has("theme-transition")).toBe(!reducedMotion);
+      expect(schedule).toHaveBeenCalledTimes(reducedMotion ? 0 : 1);
+      if (!reducedMotion) {
+        expect(schedule.mock.calls[0]![1]).toBeGreaterThanOrEqual(240);
+        schedule.mock.calls[0]![0]();
+        expect(root.classes.has("theme-transition")).toBe(false);
+      }
+    }
+  });
+});
+
+describe("Property 9: text scale maps exactly (8.5)", () => {
+  it("web root font size and native text sizes follow the step", () => {
+    for (const [step, scale] of Object.entries(TEXT_SCALE)) {
+      const out = computeTheme(
+        null,
+        { mode: "light", preset: "academy", textSize: step as "md" },
+        defs,
+      );
+      const root = fakeRoot();
+      applyTheme(root, out, { mode: "light", animate: false, reducedMotion: true });
+      expect(root.style.fontSize).toBe(scale === 1 ? "" : `${scale * 100}%`);
+      expect(toNativeVariables(out, "light")["--text-base"]).toBe(NATIVE_TEXT_SIZES.base * scale);
+    }
+  });
+});
+
+describe("native renderer (6.1, 6.5)", () => {
+  it("native-apply: sets hex variables for both modes, then the mode", () => {
+    const out = computeTheme(
+      { ...EMPTY_TENANT_THEME, primary: "#1d4ed8", defaultMode: "light" },
+      null,
+      defs,
+    );
+    const calls: [string, Record<string, string | number>][] = [];
+    const theme: string[] = [];
+    applyNativeTheme(
+      { updateCSSVariables: (t, v) => calls.push([t, v]), setTheme: (t) => theme.push(t) },
+      out,
+    );
+    expect(calls.map((c) => c[0])).toEqual(["light", "dark"]);
+    expect(calls[0]![1]["--color-accent"]).toMatch(/^#[0-9a-f]{6}$/);
+    expect(theme).toEqual(["light"]);
+  });
+
+  it("native-apply-failure: a bad token throws with names only and sets nothing", () => {
+    const out = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
+    const broken = { ...out, dark: { ...out.dark, accent: "nonsense-secret-value" } };
+    const set = vi.fn();
+    let err: unknown;
+    try {
+      applyNativeTheme({ updateCSSVariables: set, setTheme: set }, broken);
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeInstanceOf(RuntimeApplyError);
+    expect((err as RuntimeApplyError).tokens).toEqual(["accent"]);
+    expect(String((err as Error).message)).not.toContain("nonsense");
+    expect(set).not.toHaveBeenCalled();
+  });
+});
+
+describe("email palette (4.3, 4.4)", () => {
+  it("baseline → null (the frame keeps night + volt)", () => {
+    expect(toEmailPalette(computeTheme(null, null, defs), "oklch(0.145 0.006 125)")).toBeNull();
+  });
+  it("academy band is dark enough for white text, keyline is the academy accent", () => {
+    for (const primary of ["#0E7C66", "#fde047", "#1d4ed8", "#111111"]) {
+      const out = computeTheme({ ...EMPTY_TENANT_THEME, primary }, null, defs);
+      const p = toEmailPalette(out, "oklch(0.145 0.006 125)")!;
+      expect(contrastRatio(toOklch(p.bandForeground), toOklch(p.band))).toBeGreaterThanOrEqual(4.5);
+      expect(p.keyline).toMatch(/^#[0-9a-f]{6}$/);
+    }
+  });
+});
+
+describe("cssVariables", () => {
+  it("sets every token plus radius and fonts for a branded theme", () => {
+    const out = computeTheme(
+      { ...EMPTY_TENANT_THEME, primary: "#1d4ed8", radius: "lg" },
+      null,
+      defs,
+    );
+    const v = cssVariables(out, "light");
+    expect(v["--radius"]).toBe("0.75rem");
+    expect(v["--accent"]).toBe(out.light.accent);
+  });
+});

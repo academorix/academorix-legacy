@@ -5,7 +5,7 @@ Status: **engine built 2026-10-11** — `services/platform/ai` (os tier) + capab
 still open (citation verifier, check pass, per-athlete AI consent, drafts table, family batch).
 The rest of this document is the original plan, written 2026-09-29. Every AI surface in the product today is
 "coming soon": the console assistant panel records interest through `assistantInterest`
-(`packages/api/src/assistant.ts`), the mobile ✨ cards describe what they will do, and the
+(`packages/academorix/api/src/assistant.ts`), the mobile ✨ cards describe what they will do, and the
 landing's `/ai` page (`apps/web/lib/marketing/content/docs/ai.ts`) describes the engine in
 eight phases. This document says how to build it, what it costs, how to price it, and what
 the owner has to decide first.
@@ -266,7 +266,7 @@ console / mobile ── stream ──► ai.generate (auth: true)
   mints a scoped, audited `AuthData` for the approving coach). The draft is therefore limited to
   what the approver can see.
 - **Endpoints needed.** Most reads exist as fixture-backed contract methods, and many are not
-  yet mapped in `packages/api/src/http/routes.ts` (see `ANALYTICS.md`, "Phase 2 — endpoints
+  yet mapped in `packages/academorix/api/src/http/routes.ts` (see `ANALYTICS.md`, "Phase 2 — endpoints
   needed"). Each builder lists the endpoints it needs; §8.2 has the list.
 
 ### 2.3 Consent and privacy filter
@@ -670,7 +670,7 @@ The console also gets a `ai.actions_used` / `ai.allowance_remaining` pair of met
 
 ### 5.1 Eval sets (golden cases from fixture data)
 
-The eval cases are built from the existing fixture worlds (`packages/api/src/fixtures/*`,
+The eval cases are built from the existing fixture worlds (`packages/academorix/api/src/fixtures/*`,
 `services/platform/tenancy/dev-seed-world.ts`). They contain no real child data.
 
 | Assistant         | Cases (v1)        | What each case pins                                                                                                                                                           |
@@ -889,7 +889,7 @@ That is **about 22 engineer-weeks** in total, with M2 reachable about 8 weeks af
 ### 8.2 Backend endpoints still on fixtures (blocking)
 
 - **Attendance, per team and athlete** (`attendanceAnalytics`, `athleteAttendance`): exist in
-  `services/insights/reports` but are **not mapped** in `packages/api/src/http/routes.ts`, and `reports`
+  `services/insights/reports` but are **not mapped** in `packages/academorix/api/src/http/routes.ts`, and `reports`
   is switched off.
 - **Coach today / RSVPs** (`coachToday`), rosters, and sessions: confirm HTTP mapping.
 - **Development:** goals, test results, personal bests, and the card read.

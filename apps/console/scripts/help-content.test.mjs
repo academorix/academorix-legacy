@@ -19,7 +19,9 @@ import {
 } from "../src/components/dashboard/help/registry.ts";
 
 const catalog = (l) =>
-  JSON.parse(readFileSync(new URL(`../../../packages/i18n/locales/${l}.json`, import.meta.url)));
+  JSON.parse(
+    readFileSync(new URL(`../../../packages/figentra/i18n/locales/${l}.json`, import.meta.url)),
+  );
 
 for (const locale of ["en", "ar", "ru"]) {
   test(`every help key is present in ${locale}.json`, () => {

@@ -30,7 +30,7 @@ You build the Academorix academy console, `apps/console`. You work from a brief:
 - Shell, nav, ⌘K: `apps/console/src/components/dashboard/{shell.tsx,nav.ts}`. Routes: `src/app/router.tsx`. Module gating: `src/lib/modules.ts`.
 - Platform primitives (spec 051): `src/components/platform/` (preferences, notify, status, empty and error states, breadcrumbs, command center, KPI group). Import them from `@/components/platform`.
 - Lists: `src/components/dashboard/crud/resource-table.tsx` (`ResourceTable`). Forms: `crud/resource-form.tsx` with `@academorix/forms`. Drawers: `src/components/dashboard/drawer/*` (widths `sm md lg xl full`, stacked layers, dirty prompt). Page frame: `src/components/dashboard/layout/page-shell.tsx`.
-- Strings: `packages/i18n/locales/{en,ar,ru}.json`, read with `useT()` from `@/lib/i18n`. Add every new key to all three files (ar and ru may hold the English text marked for translation only if the brief says so).
+- Strings: `packages/figentra/i18n/locales/{en,ar,ru}.json`, read with `useT()` from `@/lib/i18n`. Add every new key to all three files (ar and ru may hold the English text marked for translation only if the brief says so).
 
 ## Rules
 

@@ -1,0 +1,77 @@
+# Package standard
+
+Decision: [ADR 0010](../adr/0010-package-and-service-structure.md). Scaffold with
+`node tools/scripts/new-package.mjs <dir> <@academorix/name> "<one-line purpose>"`; check with
+`node tools/scripts/check-package-shape.mjs` (warnings today, a CI failure once every package complies).
+
+## Where code goes
+
+| Code | Package |
+| --- | --- |
+| Pure rules both apps and services need | `packages/academorix/domain/<group>` → `@academorix/domain-<group>` |
+| Pure server helpers two or more services need | `packages/figentra/backend-kit` → `@academorix/backend-kit` |
+| Pure logic only one service needs | not a package: the service's `domain/` folder |
+| A database, endpoint, event, cache, auth context | not a package: the service |
+
+Groups: `core`, `platform`, `academy`, `coaching`, `care`, `money`, `comms`, `insights` — the same as
+`services/<group>/`. A group package imports only `@academorix/domain-core`, never another group.
+Packages never import from `services/`, `apps/` or another package's `src/` (only its `exports`).
+
+## Layout
+
+```
+packages/<path>/
+  package.json        name, "type": "module", "private": true, exports, imports, scripts (below)
+  tsconfig.json       extends the repo base
+  turbo.json          only when the package has build steps beyond the defaults
+  README.md           what it is for, its public surface, how to test it
+  AGENTS.md           rules for agents + a PII table (write "none" when there is none)
+  src/
+    index.ts          the public surface: re-exports only, no logic
+    contracts/        types, interfaces, constants, enums — no runtime behaviour beyond constants
+    core/             the logic, one concern per file, tests beside the code (`*.test.ts`)
+    testing/          fakes, builders and fixtures other packages' tests may use (export "./testing")
+```
+
+Small packages may skip `contracts/` or `testing/`; `src/index.ts` and `src/core/` are always there.
+
+## package.json
+
+```jsonc
+{
+  "name": "@academorix/<name>",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts" // only when src/testing exists
+  },
+  "imports": { "#contracts": "./src/contracts/index.ts", "#core/*": "./src/core/*.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../.oxlintrc.json .",
+    "format": "oxfmt -c ../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
+  }
+}
+```
+
+Dependencies come from the catalog (`"zod": "catalog:"`). A literal product value (a brand name, a
+locale list, a URL) is a finding in a shared package: expose a `define*()` factory and let the app hold the
+definition.
+
+## Services (target layout, adopted per group in v1.1)
+
+```
+services/<group>/<service>/
+  encore.service.ts   the Encore entry (required by Encore; no main.ts)
+  module.ts           plain factory wiring the service's dependencies (a Nest-style module, no container)
+  api/                endpoints only, thin: validate, call domain/, map errors
+  domain/             pure logic built on the packages, tested without a database
+  data/               db.ts, entities, migrations
+  events.ts jobs.ts cache.ts   one file per Encore primitive (service checklist)
+  README.md AGENTS.md isolation.test.ts
+```

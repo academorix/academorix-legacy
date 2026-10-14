@@ -6,7 +6,7 @@ import { api } from "encore.dev/api";
 import { error, warn, info } from "encore.dev/log";
 
 import { envConfig } from "../../lib/env-config";
-import { sha256Hex } from "../../lib/token-crypto";
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { academyOf, publishDelivery } from "./core";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { inboundKeyword } from "./events";

@@ -71,6 +71,7 @@ import {
   TextInput,
   toastError,
 } from "./studio-kit";
+import { CoachStudioShell, useStudioMode } from "./studio-shell";
 
 export function PlanBuilderRoute() {
   const t = useT();
@@ -286,6 +287,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
   const t = useT();
   const readOnly = !plan.canEdit;
   const navigate = useNavigate();
+  const [mode, setMode] = useStudioMode();
   const [title, setTitle] = useState(plan.title);
   const [teamId, setTeamId] = useState<Id<"team"> | null>(plan.teamId);
   const [objectives, setObjectives] = useState(plan.objectives);
@@ -372,6 +374,77 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
   const sameSportTeams = (teams.data ?? []).filter((tm) => tm.sportKey === plan.sportKey);
   const errors = advice.filter((a) => a.level === "error");
 
+  const headerTitle = (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <Link
+        aria-label={t("console.studio.common.back")}
+        className="rounded-md p-1 text-muted hover:bg-surface-secondary"
+        to="/studio"
+      >
+        <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
+      </Link>
+      <TextInput
+        hideLabel
+        className="w-80 max-w-full"
+        disabled={readOnly}
+        label={t("console.studio.plan.titleLabel")}
+        maxLength={80}
+        value={title}
+        onChange={setTitle}
+      />
+      <Chip size="sm" variant="soft">
+        <Chip.Label>{sport(plan.sportKey).name}</Chip.Label>
+      </Chip>
+      <h1 className="sr-only">{title}</h1>
+    </div>
+  );
+
+  const statusChip = (
+    <Chip color={dirty && !readOnly ? "warning" : "default"} size="sm" variant="soft">
+      <Chip.Label aria-live="polite">
+        {readOnly
+          ? t("console.studio.common.readOnly")
+          : save.isPending
+            ? t("console.studio.common.saving")
+            : dirty
+              ? t("console.studio.common.unsaved")
+              : t("console.studio.common.allSaved")}
+      </Chip.Label>
+    </Chip>
+  );
+
+  const headerActions = !readOnly ? (
+    <div className="flex gap-1.5">
+      <Button
+        isDisabled={archive.isPending}
+        size="sm"
+        variant="danger-soft"
+        onPress={() =>
+          archive.mutate(
+            { kind: "plan", id: plan.id },
+            {
+              onSuccess: () => {
+                leave.release();
+                void navigate("/studio");
+              },
+              onError: (err) => notify.apiError(err),
+            },
+          )
+        }
+      >
+        {t("console.studio.common.archive")}
+      </Button>
+      <Button isDisabled={!dirty || save.isPending || errors.length > 0} size="sm" onPress={doSave}>
+        <FloppyDisk aria-hidden className="size-4" /> {t("console.studio.common.save")}
+      </Button>
+    </div>
+  ) : null;
+
+  // Presentation mode is not offered for session plans
+  const handleModeChange = (m: "normal" | "focus" | "presentation") => {
+    if (m !== "presentation") setMode(m);
+  };
+
   return (
     <DndContext
       collisionDetection={closestCenter}
@@ -380,74 +453,16 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
       onDragEnd={onDragEnd}
       onDragStart={onDragStart}
     >
-      <div className="space-y-4">
+      <CoachStudioShell
+        bodyScroll
+        headerActions={headerActions}
+        mode={mode}
+        onModeChange={handleModeChange}
+        panelLabel={t("console.studio.plan.panelLabel")}
+        status={statusChip}
+        title={headerTitle}
+      >
         <title>{t("console.studio.plan.documentTitle", { title })}</title>
-        <header className="flex flex-wrap items-center gap-2">
-          <Link
-            aria-label={t("console.studio.common.back")}
-            className="rounded-md p-1 text-muted hover:bg-surface-secondary"
-            to="/studio"
-          >
-            <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
-          </Link>
-          <TextInput
-            hideLabel
-            className="w-80 max-w-full"
-            disabled={readOnly}
-            label={t("console.studio.plan.titleLabel")}
-            maxLength={80}
-            value={title}
-            onChange={setTitle}
-          />
-          <Chip size="sm" variant="soft">
-            <Chip.Label>{sport(plan.sportKey).name}</Chip.Label>
-          </Chip>
-          <span
-            aria-live="polite"
-            className={clsx("type-small", dirty ? "text-warning" : "text-muted")}
-          >
-            {readOnly
-              ? t("console.studio.common.readOnly")
-              : save.isPending
-                ? t("console.studio.common.saving")
-                : dirty
-                  ? t("console.studio.common.unsaved")
-                  : t("console.studio.common.allSaved")}
-          </span>
-          <div className="ms-auto flex gap-1.5">
-            {!readOnly ? (
-              <>
-                <Button
-                  isDisabled={archive.isPending}
-                  size="sm"
-                  variant="danger-soft"
-                  onPress={() =>
-                    archive.mutate(
-                      { kind: "plan", id: plan.id },
-                      {
-                        onSuccess: () => {
-                          leave.release();
-                          void navigate("/studio");
-                        },
-                        onError: (err) => notify.apiError(err),
-                      },
-                    )
-                  }
-                >
-                  {t("console.studio.common.archive")}
-                </Button>
-                <Button
-                  isDisabled={!dirty || save.isPending || errors.length > 0}
-                  size="sm"
-                  onPress={doSave}
-                >
-                  <FloppyDisk aria-hidden className="size-4" /> {t("console.studio.common.save")}
-                </Button>
-              </>
-            ) : null}
-          </div>
-        </header>
-
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-4">
             <Card className="gap-3 p-4">
@@ -652,15 +667,15 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
             </Panel>
           </aside>
         </div>
-      </div>
-      <DragOverlay dropAnimation={null}>
-        {dragging?.type === "drill" ? (
-          <span className="inline-flex rounded-lg bg-surface px-3 py-2 text-sm font-semibold shadow-lg ring-1 ring-border">
-            {dragging.drill.title}
-          </span>
-        ) : null}
-      </DragOverlay>
-      {leave.prompt}
+        <DragOverlay dropAnimation={null}>
+          {dragging?.type === "drill" ? (
+            <span className="inline-flex rounded-lg bg-surface px-3 py-2 text-sm font-semibold shadow-lg ring-1 ring-border">
+              {dragging.drill.title}
+            </span>
+          ) : null}
+        </DragOverlay>
+        {leave.prompt}
+      </CoachStudioShell>
     </DndContext>
   );
 }

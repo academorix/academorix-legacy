@@ -11471,6 +11471,8 @@
   "console.studio.lineup.share": "شارك مع اللاعبين",
   "console.studio.lineup.shareHint": "يرى اللاعبون المختارون مراكزهم (أو الدكة) في التطبيق.",
   "console.studio.lineup.saveBeforeAttach": "احفظ قبل الربط بمباراة.",
+  "console.studio.lineup.panelLabel": "إعدادات التشكيلة",
+  "console.studio.plan.panelLabel": "إعدادات الخطة",
   "console.studio.plan.loading": "جارٍ تحميل الخطة",
   "console.studio.plan.drillTileLabel": "{title}، {minutes} دقيقة. اسحبه إلى الخطة.",
   "console.studio.plan.sourceAcademy": "الأكاديمية",

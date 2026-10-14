@@ -11471,6 +11471,8 @@
   "console.studio.lineup.share": "Share with the squad",
   "console.studio.lineup.shareHint": "Picked players see their position (or the bench) in the app.",
   "console.studio.lineup.saveBeforeAttach": "Save before attaching to a match.",
+  "console.studio.lineup.panelLabel": "Lineup settings",
+  "console.studio.plan.panelLabel": "Plan settings",
   "console.studio.plan.loading": "Loading plan",
   "console.studio.plan.drillTileLabel": "{title}, {minutes} minutes. Drag into the plan.",
   "console.studio.plan.sourceAcademy": "Academy",

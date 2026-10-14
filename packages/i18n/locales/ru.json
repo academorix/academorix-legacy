@@ -11471,6 +11471,8 @@
   "console.studio.lineup.share": "Поделиться с командой",
   "console.studio.lineup.shareHint": "Выбранные игроки увидят свою позицию (или скамейку) в приложении.",
   "console.studio.lineup.saveBeforeAttach": "Сохраните перед привязкой к матчу.",
+  "console.studio.lineup.panelLabel": "Настройки состава",
+  "console.studio.plan.panelLabel": "Настройки плана",
   "console.studio.plan.loading": "Загрузка плана",
   "console.studio.plan.drillTileLabel": "{title}, {minutes} мин. Перетащите в план.",
   "console.studio.plan.sourceAcademy": "Академия",

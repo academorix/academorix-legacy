@@ -1,12 +1,16 @@
 import { useT } from "@/lib/i18n";
 import type { BranchRecord } from "@/components/dashboard/refine";
-import { formatBps } from "@/components/dashboard/format";
+import { formatBps, formatDate } from "@/components/dashboard/format";
 import { KpiStrip, MetricKpi } from "@/components/dashboard/analytics";
 import { LazyVenueMap, type VenuePin } from "@/components/dashboard/map";
-import { useFacilities } from "@academorix/api/react";
+import { useBranchStaff, useSaveBranchNotes } from "@academorix/api/react";
 import type { FacilityView } from "@academorix/api";
 import type { FacilityBlock } from "@academorix/domain";
-import { Skeleton } from "@heroui/react";
+import { Skeleton, TextArea, Button, TextField, Label } from "@heroui/react";
+import { useFacilities } from "@academorix/api/react";
+import { useCan } from "@refinedev/core";
+import { useState } from "react";
+import { notify } from "@/components/platform/notify";
 
 const bps = formatBps;
 
@@ -22,6 +26,35 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
 
   // Facilities for opening hours and KPI counts
   const facilitiesQuery = useFacilities(b.scopeId);
+
+  // Staff notes
+  const staffQuery = useBranchStaff(b.scopeId);
+  const canEdit = useCan({ resource: "branches", action: "edit" });
+  const saveNotes = useSaveBranchNotes();
+  const [notesDraft, setNotesDraft] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const notes = notesDraft ?? staffQuery.data?.notes ?? "";
+  const hasUnsavedChanges = notesDraft !== null && notesDraft !== (staffQuery.data?.notes ?? "");
+
+  const handleSaveNotes = async () => {
+    if (!notesDraft) return;
+    setIsSaving(true);
+    try {
+      await saveNotes.mutateAsync({ branchScopeId: b.scopeId, notes: notesDraft });
+      setNotesDraft(null);
+      notify.success(t("console.branch.notes.saved"));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message === "aborted") {
+        window.location.reload();
+      } else {
+        notify.apiError(error);
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   // Root venue (no hoursFrom/parent)
   const rootVenue = facilitiesQuery.data?.facilities.find(
@@ -121,6 +154,59 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
               />
             </div>
           ) : null}
+        </div>
+      </section>
+
+      {/* Notes */}
+      <section className="space-y-3">
+        <h3 className="font-semibold">{t("console.branch.notes.title")}</h3>
+        <div className="space-y-2">
+          {staffQuery.data ? (
+            <>
+              <TextField
+                aria-label={t("console.branch.notes.field")}
+                className="w-full"
+                value={notes}
+                onChange={canEdit ? setNotesDraft : undefined}
+              >
+                <TextArea
+                  disabled={!canEdit}
+                  placeholder={t("console.branch.notes.placeholder")}
+                  rows={4}
+                />
+              </TextField>
+              {canEdit ? (
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-small text-muted">
+                    {staffQuery.data.notesEditedBy && staffQuery.data.notesEditedAt
+                      ? t("console.branch.notes.lastEdited", {
+                          name: staffQuery.data.notesEditedBy,
+                          time: formatDate(staffQuery.data.notesEditedAt),
+                        })
+                      : null}
+                  </div>
+                  <Button
+                    isDisabled={!hasUnsavedChanges}
+                    isPending={isSaving}
+                    size="sm"
+                    variant="primary"
+                    onPress={handleSaveNotes}
+                  >
+                    {t("console.branch.notes.save")}
+                  </Button>
+                </div>
+              ) : staffQuery.data.notesEditedBy && staffQuery.data.notesEditedAt ? (
+                <p className="text-small text-muted">
+                  {t("console.branch.notes.lastEdited", {
+                    name: staffQuery.data.notesEditedBy,
+                    time: formatDate(staffQuery.data.notesEditedAt),
+                  })}
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <Skeleton className="h-20 w-full rounded-lg" />
+          )}
         </div>
       </section>
 

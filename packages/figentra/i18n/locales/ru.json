@@ -14079,6 +14079,7 @@
   "console.branch.tabs.label": "Вкладки详细信息 филиала",
   "console.branch.tabs.overview": "Обзор",
   "console.branch.tabs.facilities": "Объекты",
+  "console.branch.tabs.staff": "Персонал",
   "console.branch.tabs.maintenance": "Обслуживание",
   "console.branch.tabs.activity": "Активность",
   "console.branch.map.location": "Местоположение филиала",
@@ -14100,5 +14101,13 @@
   "console.branch.facilities.emptyWhy": "Добавьте объекты в этот филиал, чтобы бронировать их для сеансов, занятий или членских аренд.",
   "console.branch.maintenance.empty": "Нет обслуживания",
   "console.branch.maintenance.emptyWhy": "Запланированные закрытия на ремонт, уборку или проверки отображаются здесь.",
-  "console.branch.activity.title": "Активность филиала"
+  "console.branch.activity.title": "Активность филиала",
+  "console.branch.staff.loading": "Загрузка персонала…",
+  "console.branch.staff.empty": "В этом филиале нет персонала",
+  "console.branch.notes.title": "Заметки",
+  "console.branch.notes.field": "Заметки филиала",
+  "console.branch.notes.placeholder": "Добавьте заметки об этом филиале…",
+  "console.branch.notes.save": "Сохранить",
+  "console.branch.notes.saved": "Заметки сохранены",
+  "console.branch.notes.lastEdited": "Последнее редактирование: {name} · {time}"
 }

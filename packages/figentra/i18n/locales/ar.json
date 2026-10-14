@@ -14079,6 +14079,7 @@
   "console.branch.tabs.label": "علامات تبويب تفاصيل الفرع",
   "console.branch.tabs.overview": "نظرة عامة",
   "console.branch.tabs.facilities": "المرافق",
+  "console.branch.tabs.staff": "الموظفون",
   "console.branch.tabs.maintenance": "الصيانة",
   "console.branch.tabs.activity": "النشاط",
   "console.branch.map.location": "موقع الفرع",
@@ -14100,5 +14101,13 @@
   "console.branch.facilities.emptyWhy": "أضف مرافق إلى هذا الفرع لحجزها للجلسات أو الفصول أو الإيجارات.",
   "console.branch.maintenance.empty": "لا توجد صيانة",
   "console.branch.maintenance.emptyWhy": "تظهر عمليات الإغلاق المجدولة للإصلاحات والتنظيف والفحوصات هنا.",
-  "console.branch.activity.title": "نشاط الفرع"
+  "console.branch.activity.title": "نشاط الفرع",
+  "console.branch.staff.loading": "جارٍ تحميل الموظفين…",
+  "console.branch.staff.empty": "لا يوجد موظفون في هذا الفرع",
+  "console.branch.notes.title": "ملاحظات",
+  "console.branch.notes.field": "ملاحظات الفرع",
+  "console.branch.notes.placeholder": "أضف ملاحظات حول هذا الفرع…",
+  "console.branch.notes.save": "حفظ",
+  "console.branch.notes.saved": "تم حفظ الملاحظات",
+  "console.branch.notes.lastEdited": "آخر تعديل بواسطة {name} · {time}"
 }

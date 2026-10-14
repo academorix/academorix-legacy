@@ -14079,6 +14079,7 @@
   "console.branch.tabs.label": "Branch detail tabs",
   "console.branch.tabs.overview": "Overview",
   "console.branch.tabs.facilities": "Facilities",
+  "console.branch.tabs.staff": "Staff",
   "console.branch.tabs.maintenance": "Maintenance",
   "console.branch.tabs.activity": "Activity",
   "console.branch.map.location": "Branch location",
@@ -14100,5 +14101,13 @@
   "console.branch.facilities.emptyWhy": "Add facilities to this branch to book them for sessions, classes or member hires.",
   "console.branch.maintenance.empty": "No maintenance",
   "console.branch.maintenance.emptyWhy": "Scheduled closures for repairs, cleaning or inspections appear here.",
-  "console.branch.activity.title": "Branch activity"
+  "console.branch.activity.title": "Branch activity",
+  "console.branch.staff.loading": "Loading staff…",
+  "console.branch.staff.empty": "No staff at this branch",
+  "console.branch.notes.title": "Notes",
+  "console.branch.notes.field": "Branch notes",
+  "console.branch.notes.placeholder": "Add notes about this branch…",
+  "console.branch.notes.save": "Save",
+  "console.branch.notes.saved": "Notes saved",
+  "console.branch.notes.lastEdited": "Last edited by {name} · {time}"
 }

@@ -11,12 +11,13 @@ import { SportTag } from "@/components/dashboard/programme";
 import type { BranchRecord } from "@/components/dashboard/refine";
 import { OverviewTab } from "./overview-tab";
 import { FacilitiesTab } from "./facilities-tab";
+import { StaffTab } from "./staff-tab";
 import { MaintenanceTab } from "./maintenance-tab";
 import { ActivityTab } from "./activity-tab";
 
 /*
- * /academy/organizations/branches/:id — branch detail page (X.35) with five tabs:
- * Overview, Facilities, Teams, Maintenance, Activity. The edit drawer opens at
+ * /academy/organizations/branches/:id — branch detail page (X.35) with six tabs:
+ * Overview, Facilities, Teams, Staff, Maintenance, Activity. The edit drawer opens at
  * /academy/organizations/branches/:id/edit over this page.
  */
 
@@ -94,6 +95,7 @@ export function BranchPage() {
           { id: "overview", label: t("console.branch.tabs.overview") },
           { id: "facilities", label: t("console.branch.tabs.facilities") },
           { id: "teams", label: terminology.teams },
+          { id: "staff", label: t("console.branch.tabs.staff") },
           { id: "maintenance", label: t("console.branch.tabs.maintenance") },
           { id: "activity", label: t("console.branch.tabs.activity") },
         ]}
@@ -106,6 +108,9 @@ export function BranchPage() {
         </PageTabs.Panel>
         <PageTabs.Panel id="teams">
           <TeamsTab branch={node} />
+        </PageTabs.Panel>
+        <PageTabs.Panel id="staff">
+          <StaffTab branchScopeId={b.scopeId} />
         </PageTabs.Panel>
         <PageTabs.Panel id="maintenance">
           <MaintenanceTab branchScopeId={b.scopeId} />

@@ -99,7 +99,9 @@ deploy_web() {
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" \
     vault pnpm --filter @academorix/web build:cf
   echo "== landing: deploy"
-  (cd apps/web && vault pnpm exec wrangler deploy "${wrangler_env[@]}")
+  # opennextjs-cloudflare deploy also fills the KV page cache + D1 tag cache; a bare
+  # `wrangler deploy` leaves them empty and every prerendered page 404s (NoFallbackError).
+  (cd apps/web && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
 }
 
 status=0

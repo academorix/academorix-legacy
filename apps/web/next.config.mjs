@@ -51,10 +51,12 @@ const nextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
+        // "/" has no :path segment (an optional param compiles to "" and OpenNext's matcher throws).
+        { source: "/", destination: "/en" },
         // Map unprefixed non-static paths to /en/... (excluding /ar, /ru, /api, /_next, /.well-known, /files).
         {
           source:
-            "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|api/|_next/|\\.well-known/|files/)[^.]*)?",
+            "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|api/|_next/|\\.well-known/|files/)[^.]+)",
           destination: "/en/:path",
         },
       ],

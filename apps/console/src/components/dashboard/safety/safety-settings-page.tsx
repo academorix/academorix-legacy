@@ -22,6 +22,7 @@ import { useCan } from "@refinedev/core";
 import { useEffect, useMemo, useState } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
+import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { useT } from "@/lib/i18n";
 
 import { runWithToast } from "../crud";
@@ -138,6 +139,7 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
   const [submitted, setSubmitted] = useState(false);
   const baseline = JSON.stringify(settings.ratioRules);
   useEffect(() => setRules(JSON.parse(baseline) as RatioRule[]), [baseline]);
+  const fe = useFieldErrors(["label", "underAge", "athletesPerStaff", "minStaff"]);
 
   const dirty = JSON.stringify(rules) !== baseline;
   const error = validateRatioRules(rules);
@@ -194,9 +196,13 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
                 label: t("console.care.safety.settings.label"),
                 required: true,
               }}
+              error={fe.errorOf("label")}
               value={r.label}
               onBlur={noop}
-              onChange={(v) => setRule(i, { label: typeof v === "string" ? v : "" })}
+              onChange={(v) => {
+                fe.clear("label");
+                setRule(i, { label: typeof v === "string" ? v : "" });
+              }}
             />
             <Field
               field={{
@@ -209,9 +215,13 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
                 description:
                   r.underAge === null ? t("console.care.safety.settings.openOldest") : undefined,
               }}
+              error={fe.errorOf("underAge")}
               value={r.underAge}
               onBlur={noop}
-              onChange={(v) => setRule(i, { underAge: num(v) })}
+              onChange={(v) => {
+                fe.clear("underAge");
+                setRule(i, { underAge: num(v) });
+              }}
             />
             <Field
               field={{
@@ -222,9 +232,13 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
                 min: 1,
                 max: 40,
               }}
+              error={fe.errorOf("athletesPerStaff")}
               value={r.athletesPerStaff}
               onBlur={noop}
-              onChange={(v) => setRule(i, { athletesPerStaff: num(v) ?? 0 })}
+              onChange={(v) => {
+                fe.clear("athletesPerStaff");
+                setRule(i, { athletesPerStaff: num(v) ?? 0 });
+              }}
             />
             <Field
               field={{
@@ -235,9 +249,13 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
                 min: 1,
                 max: 5,
               }}
+              error={fe.errorOf("minStaff")}
               value={r.minStaff}
               onBlur={noop}
-              onChange={(v) => setRule(i, { minStaff: num(v) ?? 0 })}
+              onChange={(v) => {
+                fe.clear("minStaff");
+                setRule(i, { minStaff: num(v) ?? 0 });
+              }}
             />
             <Button
               isIconOnly
@@ -332,17 +350,26 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
         onReset={() => {
           setRules(JSON.parse(baseline) as RatioRule[]);
           setSubmitted(false);
+          fe.clear();
         }}
         onSave={() => {
           setSubmitted(true);
           if (error) return;
-          void runWithToast(
-            () =>
-              save.mutateAsync({
-                rules: rules.map((r) => ({ ...r, label: r.label.trim() })),
-              }),
-            t("console.care.safety.settings.ratiosSaved"),
-          );
+          void (async () => {
+            const ok = await runWithToast(
+              () =>
+                save.mutateAsync({
+                  rules: rules.map((r) => ({ ...r, label: r.label.trim() })),
+                }),
+              t("console.care.safety.settings.ratiosSaved"),
+            );
+            if (!ok) {
+              const rest = fe.captureLast();
+              if (rest.length > 0) {
+                // Non-field errors were already shown in the toast
+              }
+            }
+          })();
         }}
       />
     </Card>
@@ -359,6 +386,7 @@ function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: 
   const baseline = JSON.stringify(settings.pickupPolicy);
   const [policy, setPolicy] = useState(settings.pickupPolicy);
   useEffect(() => setPolicy(JSON.parse(baseline) as SafetySettings["pickupPolicy"]), [baseline]);
+  const fe = useFieldErrors(["requireCodeForNonGuardians", "codeTtlMinutes", "alertUserId"]);
   const dirty = JSON.stringify(policy) !== baseline;
   const ttlError =
     !Number.isInteger(policy.codeTtlMinutes) ||
@@ -385,13 +413,17 @@ function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: 
             label: t("console.care.safety.settings.requireCode"),
             description: t("console.care.safety.settings.requireCodeHint"),
           }}
+          error={fe.errorOf("requireCodeForNonGuardians")}
           value={policy.requireCodeForNonGuardians}
           onBlur={noop}
-          onChange={(v) => setPolicy((p) => ({ ...p, requireCodeForNonGuardians: v === true }))}
+          onChange={(v) => {
+            fe.clear("requireCodeForNonGuardians");
+            setPolicy((p) => ({ ...p, requireCodeForNonGuardians: v === true }));
+          }}
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
-            error={ttlError ?? undefined}
+            error={ttlError ?? fe.errorOf("codeTtlMinutes")}
             field={{
               kind: "number",
               name: "codeTtlMinutes",
@@ -403,7 +435,10 @@ function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: 
             }}
             value={policy.codeTtlMinutes}
             onBlur={noop}
-            onChange={(v) => setPolicy((p) => ({ ...p, codeTtlMinutes: num(v) ?? 0 }))}
+            onChange={(v) => {
+              fe.clear("codeTtlMinutes");
+              setPolicy((p) => ({ ...p, codeTtlMinutes: num(v) ?? 0 }));
+            }}
           />
           <Field
             field={{
@@ -417,14 +452,16 @@ function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: 
                 ...settings.leadOptions.map((o) => ({ id: o.userId, label: o.name })),
               ],
             }}
+            error={fe.errorOf("alertUserId")}
             value={policy.alertUserId ?? DSL}
             onBlur={noop}
-            onChange={(v) =>
+            onChange={(v) => {
+              fe.clear("alertUserId");
               setPolicy((p) => ({
                 ...p,
                 alertUserId: typeof v === "string" && v !== DSL ? (v as Id<"user">) : null,
-              }))
-            }
+              }));
+            }}
           />
         </div>
       </fieldset>
@@ -432,12 +469,23 @@ function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: 
         dirty={dirty}
         disabled={!canEdit || Boolean(ttlError)}
         saving={save.isPending}
-        onReset={() => setPolicy(JSON.parse(baseline) as SafetySettings["pickupPolicy"])}
+        onReset={() => {
+          setPolicy(JSON.parse(baseline) as SafetySettings["pickupPolicy"]);
+          fe.clear();
+        }}
         onSave={() =>
-          void runWithToast(
-            () => save.mutateAsync({ policy }),
-            t("console.care.safety.settings.pickupSaved"),
-          )
+          void (async () => {
+            const ok = await runWithToast(
+              () => save.mutateAsync({ policy }),
+              t("console.care.safety.settings.pickupSaved"),
+            );
+            if (!ok) {
+              const rest = fe.captureLast();
+              if (rest.length > 0) {
+                // Non-field errors were already shown in the toast
+              }
+            }
+          })()
         }
       />
     </Card>
@@ -570,6 +618,7 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
   const baseline = JSON.stringify(saved ?? { region, bands: DEFAULT_AUTONOMY_POLICY.bands });
   const [draft, setDraft] = useState<AutonomyPolicy>(() => JSON.parse(baseline) as AutonomyPolicy);
   useEffect(() => setDraft(JSON.parse(baseline) as AutonomyPolicy), [baseline]);
+  const fe = useFieldErrors(["fromAge", "level"]);
 
   const dirty = JSON.stringify(draft) !== baseline || !saved;
   const error = validateAutonomyPolicy(draft);
@@ -664,9 +713,13 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
                 min: 0,
                 max: 18,
               }}
+              error={fe.errorOf("fromAge")}
               value={b.fromAge}
               onBlur={noop}
-              onChange={(v) => setBand(i, { fromAge: num(v) ?? 0 })}
+              onChange={(v) => {
+                fe.clear("fromAge");
+                setBand(i, { fromAge: num(v) ?? 0 });
+              }}
             />
             <div className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto">
               <Field
@@ -677,9 +730,13 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
                   description: labels.autonomyDescription(b.level),
                   options: LEVELS.map((l) => ({ id: l, label: labels.autonomy(l) })),
                 }}
+                error={fe.errorOf("level")}
                 value={b.level}
                 onBlur={noop}
-                onChange={(v) => typeof v === "string" && setBand(i, { level: v as AutonomyLevel })}
+                onChange={(v) => {
+                  fe.clear("level");
+                  if (typeof v === "string") setBand(i, { level: v as AutonomyLevel });
+                }}
               />
             </div>
             <Button
@@ -727,12 +784,21 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
         onReset={() => {
           setDraft(JSON.parse(baseline) as AutonomyPolicy);
           if (!saved) setRegion(policies[0]!.region);
+          fe.clear();
         }}
         onSave={() =>
-          void runWithToast(
-            () => save.mutateAsync({ policy: { ...draft, region } }),
-            t("console.care.safety.settings.autonomySaved", { region: regionLabel(region) }),
-          )
+          void (async () => {
+            const ok = await runWithToast(
+              () => save.mutateAsync({ policy: { ...draft, region } }),
+              t("console.care.safety.settings.autonomySaved", { region: regionLabel(region) }),
+            );
+            if (!ok) {
+              const rest = fe.captureLast();
+              if (rest.length > 0) {
+                // Non-field errors were already shown in the toast
+              }
+            }
+          })()
         }
       />
     </Card>

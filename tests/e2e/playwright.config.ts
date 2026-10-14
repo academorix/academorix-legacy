@@ -130,6 +130,24 @@ const apiProjects: Project[] = [
   },
 ];
 
+/** The smoke projects exist only when asked for (E2E_ONLY=smoke): deployed staging/prod, no servers started. */
+const smokeProjects: Project[] = [
+  {
+    name: "smoke-setup",
+    testDir: "./smoke",
+    testMatch: /auth\.setup\.ts/,
+    use: { ...devices["Desktop Chrome"], baseURL: process.env.SMOKE_CONSOLE_URL },
+  },
+  {
+    name: "smoke",
+    testDir: "./smoke",
+    testIgnore: /auth\.setup\.ts/,
+    dependencies: ["smoke-setup"],
+    retries: 1,
+    use: { ...devices["Desktop Chrome"], baseURL: process.env.SMOKE_CONSOLE_URL },
+  },
+];
+
 export default defineConfig({
   testDir: ".",
   outputDir: "test-results",
@@ -188,6 +206,7 @@ export default defineConfig({
         storageState: arabicStorage,
       },
     },
+    ...(only === "smoke" ? smokeProjects : []),
     ...(only === "journeys" ? journeyProjects : []),
     {
       name: "console-setup",
@@ -279,7 +298,7 @@ export default defineConfig({
     },
   ],
   webServer:
-    only === "journeys" || only === "api"
+    only === "journeys" || only === "api" || only === "smoke"
       ? []
       : only === "console" || a11yOnly
         ? [consoleServer]

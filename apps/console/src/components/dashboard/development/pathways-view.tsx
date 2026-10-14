@@ -1,4 +1,5 @@
 import { notify } from "@/components/platform";
+import { ResourceKpis } from "@/components/platform/resource-kpis";
 import type {
   PathwayBoard,
   ProspectView,
@@ -606,6 +607,33 @@ function ProspectsTable({
   return (
     <section aria-label={t("console.development.pathways.prospects")} className="space-y-2">
       <h2 className="type-heading-sm">{t("console.development.pathways.prospects")}</h2>
+      <ResourceKpis
+        label={t("console.kpi.prospects.label")}
+        rows={o.prospects}
+        items={[
+          {
+            id: "total",
+            label: t("console.kpi.prospects.total"),
+            value: (r) => r.length,
+          },
+          {
+            id: "invited",
+            label: t("console.kpi.prospects.invited"),
+            value: (r) => r.filter((p) => p.invite !== null).length,
+          },
+          {
+            id: "unrated",
+            label: t("console.kpi.prospects.unrated"),
+            warn: "warning",
+            value: (r) => r.filter((p) => p.avgRating === null).length,
+          },
+          {
+            id: "watched",
+            label: t("console.kpi.prospects.watched"),
+            value: (r) => r.filter((p) => p.watchLists.length > 0).length,
+          },
+        ]}
+      />
       <ResourceTable
         ariaLabel={t("console.development.pathways.prospects")}
         columns={columns}

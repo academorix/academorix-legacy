@@ -1,3 +1,5 @@
+import { notify } from "@/components/platform/notify";
+import { ResourceKpis } from "@/components/platform/resource-kpis";
 import type { MedicalProfileView, MedicalRosterRow } from "@academorix/api";
 import {
   medicalKeys,
@@ -17,7 +19,6 @@ import {
 } from "@academorix/domain";
 import { Lock, TriangleExclamation } from "@gravity-ui/icons";
 import { Card } from "@heroui/react";
-import { notify } from "@/components/platform/notify";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
@@ -25,6 +26,7 @@ import { useSearchParams } from "react-router";
 import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 
+import { type MedicalFilter } from "../analytics/medical-dashboard";
 import { Bound, errorText, Facts, NoAccess } from "../commerce/kit";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import {
@@ -34,7 +36,6 @@ import {
   StackedDrawer,
   useStackedOverlay,
 } from "../drawer";
-import { MedicalKpis, type MedicalFilter } from "../analytics/medical-dashboard";
 import { ALL } from "../filters";
 import { PageShell } from "../layout";
 import { ClearancePill, InjuryPill, useCareCan, useCareLabels } from "./kit";
@@ -63,17 +64,6 @@ export function MedicalView() {
   const [clearance, setClearance] = useState<ClearanceFilter | null>(
     initial === "expired" || initial === "none" ? initial : null,
   );
-  const active: MedicalFilter | null =
-    status === "injured" || status === "cleared" ? status : clearance;
-  const onFilter = (f: MedicalFilter | null) => {
-    if (f === "injured" || f === "cleared") {
-      setStatus(f);
-      setClearance(null);
-    } else {
-      setStatus(ALL);
-      setClearance(f);
-    }
-  };
   const roster = useQuery({
     queryKey: medicalKeys.roster(),
     queryFn: () => api.medicalRoster(),
@@ -93,7 +83,6 @@ export function MedicalView() {
   });
   const open = params.get("athlete") as Id<"athlete"> | null;
   const clinical = roster.data?.clinical ?? false;
-  const c = roster.data?.counts;
 
   if (!allowed)
     return (
@@ -187,11 +176,36 @@ export function MedicalView() {
       title={t("console.care.care.medical.title")}
       variant="list"
     >
-      {c ? (
-        <div className="mb-4">
-          <MedicalKpis active={active} counts={c} onFilter={onFilter} />
-        </div>
-      ) : null}
+      <div className="mb-4">
+        <ResourceKpis
+          label={t("console.kpi.medical.label")}
+          rows={list.data ?? null}
+          items={[
+            {
+              id: "cleared",
+              label: t("console.kpi.medical.cleared"),
+              value: (r) => r.filter((x) => x.clearance === "valid").length,
+            },
+            {
+              id: "expired",
+              label: t("console.kpi.medical.expired"),
+              warn: "danger",
+              value: (r) => r.filter((x) => x.clearance === "expired").length,
+            },
+            {
+              id: "none",
+              label: t("console.kpi.medical.none"),
+              warn: "warning",
+              value: (r) => r.filter((x) => x.clearance === "unknown").length,
+            },
+            {
+              id: "injured",
+              label: t("console.kpi.medical.injured"),
+              value: (r) => r.filter((x) => x.openInjuries > 0).length,
+            },
+          ]}
+        />
+      </div>
       <ResourceTable
         ariaLabel={t("console.care.care.medical.tableLabel")}
         columns={columns}

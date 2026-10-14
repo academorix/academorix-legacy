@@ -2,6 +2,7 @@ import { Plus } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
 
 import { useShellChrome } from "../layout/shell-layout";
@@ -9,6 +10,7 @@ import { useShellChrome } from "../layout/shell-layout";
 import { RouteHelpButton } from "../help/page-help";
 import type { PageHelpId } from "../help/registry";
 import { MODULES, type ModuleId, type NavStatus } from "../nav";
+import { useMediaQuery } from "./use-media-query";
 
 const STATUS_LABEL: Record<NavStatus, string> = { live: "Live" };
 
@@ -58,6 +60,7 @@ export function ResourcePageHeader({
 }) {
   useShellChrome("list");
   const { pathname } = useLocation();
+  const phone = useMediaQuery("(max-width: 639px)");
   const sticky = !pathname.startsWith("/settings");
   return (
     <header className="space-y-4">
@@ -87,7 +90,7 @@ export function ResourcePageHeader({
         {primary || secondary ? (
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {secondary}
-            {primary ? (
+            {primary && !phone ? (
               <Button className="max-sm:flex-1" variant="primary" onPress={primary.onPress}>
                 <Plus aria-hidden className="size-4" />
                 {primary.label}
@@ -97,6 +100,23 @@ export function ResourcePageHeader({
         ) : null}
       </div>
       {children}
+      {/* Reserve space for the sticky primary bar on phone so content isn't hidden. */}
+      {phone && primary ? <div aria-hidden className="h-16 sm:hidden" /> : null}
+      {/* Sticky primary action bar on phone: full-width button at the bottom, respects safe area. */}
+      {phone && primary
+        ? createPortal(
+            <div
+              className="fixed inset-x-0 bottom-0 z-20 border-t border-separator bg-background/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur"
+              data-slot="page-primary-bar"
+            >
+              <Button className="w-full" variant="primary" onPress={primary.onPress}>
+                <Plus aria-hidden className="size-4" />
+                {primary.label}
+              </Button>
+            </div>,
+            document.body,
+          )
+        : null}
     </header>
   );
 }

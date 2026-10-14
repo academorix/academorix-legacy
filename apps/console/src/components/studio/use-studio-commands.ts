@@ -18,6 +18,7 @@ export interface StudioCommandsOptions {
   onSave: () => void;
   onExportPng: () => void;
   onExportPdf: () => void;
+  onExportSvg: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onFit: () => void;
@@ -93,6 +94,12 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
       group: "page",
       run: o.onExportPdf,
     });
+    list.push({
+      id: "studio.export.svg",
+      title: tr("console.studio.cmd.exportSvg"),
+      group: "page",
+      run: o.onExportSvg,
+    });
 
     // Zoom
     list.push({
@@ -157,6 +164,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
     o.onSave,
     o.onExportPng,
     o.onExportPdf,
+    o.onExportSvg,
     o.onZoomIn,
     o.onZoomOut,
     o.onFit,

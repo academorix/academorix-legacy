@@ -69,14 +69,13 @@ import {
   ChevronRight,
   FloppyDisk,
   PauseFill,
-  Picture,
   PlayFill,
-  Printer,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip } from "@heroui/react";
+import { Button, Card, Chip, Dropdown } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { renderToStaticMarkup } from "react-dom/server";
 import { Link, useBlocker, useParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
@@ -96,8 +95,9 @@ import { useT } from "@/lib/i18n";
 import { BoardCanvas, type CanvasHandle, type Tool } from "./board-canvas";
 import { menuItems, type MenuTarget } from "./context-menu-model";
 import { StudioContextMenu } from "./studio-context-menu";
-import { downloadPng, printPdf } from "./export";
+import { downloadPng, downloadSvg, printPdf } from "./export";
 import { FormationPicker } from "./formation-picker";
+import { SurfaceSvg } from "./surface-svg";
 import { ElementInspector, LayersPanel } from "./inspector";
 import { tokenRadius } from "./palette";
 import { RosterPanel, type PlayerDragData } from "./roster-panel";
@@ -826,10 +826,24 @@ function BoardEditor({
   };
 
   // --- export ------------------------------------------------------------------------------
-  const exportImage = (kind: "png" | "pdf") => {
+  const exportImage = (kind: "png" | "pdf" | "svg") => {
     setSelection([]);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
+        if (kind === "svg") {
+          const svgMarkup = renderToStaticMarkup(
+            <SurfaceSvg
+              content={content}
+              positions={positions}
+              patches={patches}
+              keyframe={shownKeyframe}
+              showNames
+              label={title}
+            />,
+          );
+          downloadSvg(svgMarkup, title);
+          return;
+        }
         const url = canvas.current?.toDataURL(2000);
         if (!url) return;
         if (kind === "png") downloadPng(url, title);
@@ -859,6 +873,7 @@ function BoardEditor({
     onSave: doSave,
     onExportPng: () => exportImage("png"),
     onExportPdf: () => exportImage("pdf"),
+    onExportSvg: () => exportImage("svg"),
     onZoomIn: () => canvas.current?.zoom(1.2),
     onZoomOut: () => canvas.current?.zoom(1 / 1.2),
     onFit: () => canvas.current?.fit(),
@@ -1182,14 +1197,27 @@ function BoardEditor({
   const headerActions = (
     <div className="flex flex-wrap items-center gap-1.5">
       {content.mode === "field" ? (
-        <>
-          <Button size="sm" variant="secondary" onPress={() => exportImage("png")}>
-            <Picture aria-hidden className="size-4" /> PNG
+        <Dropdown>
+          <Button size="sm" variant="secondary">
+            {tr("console.studio.board.export")}
           </Button>
-          <Button size="sm" variant="secondary" onPress={() => exportImage("pdf")}>
-            <Printer aria-hidden className="size-4" /> PDF
-          </Button>
-        </>
+          <Dropdown.Popover placement="bottom end">
+            <Dropdown.Menu
+              aria-label={tr("console.studio.board.export")}
+              onAction={(key) => exportImage(key as "png" | "pdf" | "svg")}
+            >
+              <Dropdown.Item id="png" textValue={tr("console.studio.board.exportPng")}>
+                {tr("console.studio.board.exportPng")}
+              </Dropdown.Item>
+              <Dropdown.Item id="pdf" textValue={tr("console.studio.board.exportPdf")}>
+                {tr("console.studio.board.exportPdf")}
+              </Dropdown.Item>
+              <Dropdown.Item id="svg" textValue={tr("console.studio.board.exportSvg")}>
+                {tr("console.studio.board.exportSvg")}
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
       ) : null}
       {!readOnly ? (
         <Button

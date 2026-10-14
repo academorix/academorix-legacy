@@ -7,9 +7,12 @@
 // complies. Checks: required files, package.json fields and scripts, exports pointing at files that exist,
 // src/index.ts as the public surface, no imports from services/ or apps/, no deep import into another
 // package's src/, and the domain direction (a domain-<group> package imports only domain-core).
+// Family rules (REPORT-ONLY until packages move into packages/figentra|academorix, structure-v2 Wave B; they
+// never fail --strict): the figentra family never imports the academorix family and holds no product literal.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { familyOf, isAcademorixSpecifier, productLiterals } from "./package-families.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const strict = process.argv.includes("--strict");
@@ -52,6 +55,7 @@ function sources(dir) {
   return out;
 }
 
+const REPORT_ONLY = new Set(["family-direction", "family-literal"]);
 const findings = [];
 for (const dir of packageDirs()) {
   const rel = relative(root, dir);
@@ -86,6 +90,22 @@ for (const dir of packageDirs()) {
     if (/\b(function|class)\s+\w|=>\s*\{|\bconst\s+\w+\s*=\s*(?!.*\bas const\b)[^;]*\(/.test(body))
       add("index", "src/index.ts holds logic; keep it to re-exports");
   }
+  const family = familyOf(rel);
+  if (
+    family === "figentra" &&
+    /(^|\/)academorix(\/|$)/.test(rel.replace(/^packages\/(figentra\/)?[^/]+\/?/, ""))
+  )
+    add("family-literal", `path contains an "academorix" folder`);
+  for (const f of family === "figentra" ? sources(dir) : []) {
+    const src = readFileSync(f, "utf8");
+    const at = relative(root, f);
+    for (const m of src.matchAll(/(?:from\s+|import\s*\(\s*|require\(\s*)["']([^"']+)["']/g))
+      if (isAcademorixSpecifier(m[1]))
+        add("family-direction", `${at} imports ${m[1]} (academorix family)`);
+    const lits = productLiterals(src);
+    if (lits.length)
+      add("family-literal", `${at} has product literal(s): ${[...new Set(lits)].join(", ")}`);
+  }
   const group = /^@academorix\/domain-([a-z]+)$/.exec(pkg.name ?? "")?.[1];
   for (const f of sources(dir)) {
     const src = readFileSync(f, "utf8");
@@ -116,10 +136,13 @@ else {
   const by = Map.groupBy(findings, (f) => f.package);
   for (const [p, fs] of by) {
     console.log(`${p}`);
-    for (const f of fs) console.log(`  ${strict ? "error" : "warn"} [${f.rule}] ${f.msg}`);
+    for (const f of fs)
+      console.log(
+        `  ${strict && !REPORT_ONLY.has(f.rule) ? "error" : "warn"} [${f.rule}] ${f.msg}`,
+      );
   }
   console.log(
     `\n${findings.length} finding(s) in ${by.size} package(s)${strict ? "" : " (warnings; --strict to fail)"}`,
   );
 }
-process.exit(strict && findings.length ? 1 : 0);
+process.exit(strict && findings.some((f) => !REPORT_ONLY.has(f.rule)) ? 1 : 0);

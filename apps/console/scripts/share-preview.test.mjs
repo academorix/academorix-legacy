@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /*
- * Backlog 11.2: invite, QR, pay and sign links all land in the console SPA. Crawlers and chat
+ * Backlog 11.2: console-bound invite, QR, pay and sign links land in the console SPA (academy
+ * family invites are `/join/<token>` on apps/web, covered by its join-route test). Crawlers and chat
  * apps fetch that URL without running JS, so what they see is the static shell in index.html.
  * It must stay the academy-neutral brand card: generic title, noindex, no per-link content,
  * and no Worker that rewrites the HTML per request (which could leak a child's name, an

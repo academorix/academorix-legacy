@@ -1,10 +1,10 @@
 /*
  * Board export. PNG: the canvas rendered at print resolution. PDF: the same image in a
  * print-ready page handed to the browser's print dialog ("Save as PDF") through a hidden
- * iframe — no PDF library, no pop-up blocker. Video export comes later.
+ * iframe — no PDF library, no pop-up blocker.
  */
 
-const safeName = (title: string) =>
+export const safeName = (title: string) =>
   title
     .replace(/[^\w\- ]+/g, "")
     .trim()
@@ -18,6 +18,41 @@ export function downloadPng(dataUrl: string, title: string) {
   document.body.appendChild(a);
   a.click();
   a.remove();
+}
+
+export function svgDocument(svg: string, title: string): string {
+  const escaped = title
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+  const xmlDecl = `<?xml version="1.0" encoding="UTF-8"?>`;
+  const titleTag = `<title>${escaped}</title>`;
+
+  // Ensure xmlns is on the root svg element
+  const svgWithNs = svg.includes('xmlns="http://www.w3.org/2000/svg"')
+    ? svg
+    : svg.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+
+  // Insert title as first child of svg
+  const svgWithTitle = svgWithNs.replace(/(<svg[^>]*>)/, `$1${titleTag}`);
+
+  return `${xmlDecl}\n${svgWithTitle}`;
+}
+
+export function downloadSvg(svg: string, title: string) {
+  const doc = svgDocument(svg, title);
+  const blob = new Blob([doc], { type: "image/svg+xml" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${safeName(title)}.svg`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 const escape = (s: string) =>

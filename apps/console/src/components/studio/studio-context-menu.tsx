@@ -253,7 +253,7 @@ function MenuItemButton({
       {item.checked !== undefined ? (
         <span className="w-4 text-center">{item.checked ? "●" : ""}</span>
       ) : null}
-      <span>{t(item.labelKey as any)}</span>
+      <span>{t(item.labelKey)}</span>
     </button>
   );
 

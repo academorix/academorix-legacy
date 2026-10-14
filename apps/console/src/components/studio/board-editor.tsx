@@ -22,12 +22,15 @@ import {
   findElement,
   formation as formationOf,
   nextElementId,
+  nextMarkerLabel,
+  patchesAt,
   placeFormation,
   positionsAt,
   redo,
   removeFromBoard,
   replaceAthlete,
   resolveKeyframes,
+  resolvePatches,
   reverseArrow,
   seal,
   sendToBack,
@@ -66,14 +69,13 @@ import {
   ChevronRight,
   FloppyDisk,
   PauseFill,
-  Picture,
   PlayFill,
-  Printer,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip } from "@heroui/react";
+import { Button, Card, Chip, Dropdown } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { renderToStaticMarkup } from "react-dom/server";
 import { Link, useBlocker, useParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
@@ -93,8 +95,9 @@ import { useT } from "@/lib/i18n";
 import { BoardCanvas, type CanvasHandle, type Tool } from "./board-canvas";
 import { menuItems, type MenuTarget } from "./context-menu-model";
 import { StudioContextMenu } from "./studio-context-menu";
-import { downloadPng, printPdf } from "./export";
+import { downloadPng, downloadSvg, printPdf } from "./export";
 import { FormationPicker } from "./formation-picker";
+import { SurfaceSvg } from "./surface-svg";
 import { ElementInspector, LayersPanel } from "./inspector";
 import { tokenRadius } from "./palette";
 import { RosterPanel, type PlayerDragData } from "./roster-panel";
@@ -105,6 +108,7 @@ import { useLiveBoard } from "./live/use-live-board";
 import { CoachStudioShell, useStudioMode } from "./studio-shell";
 import { BoardToolbar, buildToolGroups } from "./board-toolbar";
 import { useStudioCommands } from "./use-studio-commands";
+import { ShareMenu } from "./share-menu";
 
 /** Route: /studio/boards/:id — lazy chunk; the only place Konva is loaded. */
 export function BoardEditorRoute() {
@@ -142,6 +146,10 @@ const TOOL_KEYS: Record<string, Tool> = {
   e: "zone-ellipse",
   t: "text",
   q: "equip:cone",
+  d: "draw",
+  l: "line",
+  m: "marker",
+  u: "measure",
 };
 
 /** Keys → catalog key of what they do. */
@@ -151,6 +159,7 @@ const SHORTCUTS = [
   ["1 2 3 4", "console.studio.board.shortcut.arrows"],
   ["R / E", "console.studio.board.shortcut.zones"],
   ["T / Q", "console.studio.board.shortcut.textCone"],
+  ["D / L / M / U", "console.studio.board.shortcut.drawTools"],
   ["⌘Z / ⇧⌘Z", "console.studio.board.shortcut.undoRedo"],
   ["⌘C / ⌘V", "console.studio.board.shortcut.copyPaste"],
   ["⌘D / ⌘A", "console.studio.board.shortcut.duplicateAll"],
@@ -223,6 +232,7 @@ function BoardEditor({
   const [showKeys, setShowKeys] = useState(false);
   const [announcement, setAnnouncement] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ target: MenuTarget; x: number; y: number } | null>(null);
+  const [markerKind, setMarkerKind] = useState<"number" | "letter">("number");
   const canvas = useRef<CanvasHandle>(null);
   const clipboard = useRef<BoardElement[]>([]);
   const lastPointerRef = useRef<Point | null>(null);
@@ -283,12 +293,18 @@ function BoardEditor({
 
   // --- positions for the current view ------------------------------------------------------
   const keys = useMemo(() => resolveKeyframes(content), [content]);
+  const patchKeys = useMemo(() => resolvePatches(content), [content]);
   const total = totalDuration(content);
+  const activePatches = useMemo(
+    () => patchKeys[Math.min(active, patchKeys.length - 1)] ?? new Map(),
+    [patchKeys, active],
+  );
   const play = useMemo(
     () => (preview ? positionsAt(content, time, undefined, keys) : null),
     [preview, content, time, keys],
   );
   const positions = play ? play.positions : (keys[Math.min(active, keys.length - 1)] ?? keys[0]!);
+  const patches = play ? patchesAt(content, time, undefined, patchKeys) : activePatches;
   const shownKeyframe = play ? play.keyframe + (play.progress > 0 ? 1 : 0) : active;
   const anchors = useMemo<Point[]>(() => {
     const fm = formationOf(content.formationId);
@@ -370,6 +386,19 @@ function BoardEditor({
           note: null,
         },
       ]);
+    } else if (t === "marker") {
+      const id = nextElementId(content, live.idPrefix("n"));
+      addElements([
+        {
+          el: "note",
+          id,
+          layerId: layerFor("note"),
+          x: at.x,
+          y: at.y,
+          text: nextMarkerLabel(content, markerKind),
+          style: "marker",
+        },
+      ]);
     } else if (t === "text") {
       const id = nextElementId(content, live.idPrefix("n"));
       addElements([
@@ -416,6 +445,43 @@ function BoardEditor({
       },
     ]);
   };
+
+  const onStroke = (points: number[]) => {
+    const id = nextElementId(content, live.idPrefix("a"));
+    addElements([
+      {
+        el: "arrow",
+        id,
+        layerId: DEFAULT_LAYER_FOR.arrow,
+        type: "run",
+        points,
+        fromTokenId: null,
+        toTokenId: null,
+        appearsAt: active,
+        label: null,
+        style: "freehand",
+      },
+    ]);
+  };
+
+  const onLine = (points: [number, number, number, number]) => {
+    const id = nextElementId(content, live.idPrefix("a"));
+    addElements([
+      {
+        el: "arrow",
+        id,
+        layerId: DEFAULT_LAYER_FOR.arrow,
+        type: "run",
+        points,
+        fromTokenId: null,
+        toTokenId: null,
+        appearsAt: active,
+        label: null,
+        style: "line",
+      },
+    ]);
+  };
+
   const onZone = (shape: "rect" | "ellipse", r: { x: number; y: number; w: number; h: number }) => {
     const id = nextElementId(content, live.idPrefix("z"));
     addElements([
@@ -761,10 +827,24 @@ function BoardEditor({
   };
 
   // --- export ------------------------------------------------------------------------------
-  const exportImage = (kind: "png" | "pdf") => {
+  const exportImage = (kind: "png" | "pdf" | "svg") => {
     setSelection([]);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
+        if (kind === "svg") {
+          const svgMarkup = renderToStaticMarkup(
+            <SurfaceSvg
+              content={content}
+              positions={positions}
+              patches={patches}
+              keyframe={shownKeyframe}
+              showNames
+              label={title}
+            />,
+          );
+          downloadSvg(svgMarkup, title);
+          return;
+        }
         const url = canvas.current?.toDataURL(2000);
         if (!url) return;
         if (kind === "png") downloadPng(url, title);
@@ -787,13 +867,12 @@ function BoardEditor({
   const toolGroups = useMemo(() => buildToolGroups(tr), [tr]);
   useStudioCommands({
     onTool: setTool,
-    canUndo: canUndo(history),
-    canRedo: canRedo(history),
     onUndo: () => setHistory(undo),
     onRedo: () => setHistory(redo),
     onSave: doSave,
     onExportPng: () => exportImage("png"),
     onExportPdf: () => exportImage("pdf"),
+    onExportSvg: () => exportImage("svg"),
     onZoomIn: () => canvas.current?.zoom(1.2),
     onZoomOut: () => canvas.current?.zoom(1 / 1.2),
     onFit: () => canvas.current?.fit(),
@@ -1117,14 +1196,41 @@ function BoardEditor({
   const headerActions = (
     <div className="flex flex-wrap items-center gap-1.5">
       {content.mode === "field" ? (
-        <>
-          <Button size="sm" variant="secondary" onPress={() => exportImage("png")}>
-            <Picture aria-hidden className="size-4" /> PNG
+        <Dropdown>
+          <Button size="sm" variant="secondary">
+            {tr("console.studio.board.export")}
           </Button>
-          <Button size="sm" variant="secondary" onPress={() => exportImage("pdf")}>
-            <Printer aria-hidden className="size-4" /> PDF
-          </Button>
-        </>
+          <Dropdown.Popover placement="bottom end">
+            <Dropdown.Menu
+              aria-label={tr("console.studio.board.export")}
+              onAction={(key) => exportImage(key as "png" | "pdf" | "svg")}
+            >
+              <Dropdown.Item id="png" textValue={tr("console.studio.board.exportPng")}>
+                {tr("console.studio.board.exportPng")}
+              </Dropdown.Item>
+              <Dropdown.Item id="pdf" textValue={tr("console.studio.board.exportPdf")}>
+                {tr("console.studio.board.exportPdf")}
+              </Dropdown.Item>
+              <Dropdown.Item id="svg" textValue={tr("console.studio.board.exportSvg")}>
+                {tr("console.studio.board.exportSvg")}
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
+      ) : null}
+      {!board.drillId ? (
+        <ShareMenu
+          boardId={board.id}
+          readOnly={readOnly}
+          shared={shared}
+          teamId={teamId}
+          teamName={teamId ? ((teams.data ?? []).find((t) => t.id === teamId)?.name ?? null) : null}
+          title={title}
+          onSharedChange={(v) => {
+            setShared(v);
+            setMetaDirty(true);
+          }}
+        />
       ) : null}
       {!readOnly ? (
         <Button
@@ -1285,11 +1391,27 @@ function BoardEditor({
       <div role="tabpanel">
         {tab === "props" ? (
           <ElementInspector
+            activeStep={active}
             content={content}
             exec={exec}
+            onStepPatch={
+              active > 0 && !readOnly
+                ? (id, patch) => {
+                    exec(
+                      {
+                        type: "frame_patch",
+                        frameId: content.frames[active - 1]!.id,
+                        patches: { [id]: patch },
+                      },
+                      `patch:${id}`,
+                    );
+                  }
+                : undefined
+            }
             readOnly={readOnly}
             selection={selection}
             squad={squad}
+            stepPatches={activePatches}
             onDelete={deleteSelection}
             onReplaceAthlete={(player) => {
               if (!selection[0]) return;
@@ -1313,6 +1435,8 @@ function BoardEditor({
               });
               setSelection([]);
             }}
+            markerKind={markerKind}
+            onMarkerKind={setMarkerKind}
           />
         ) : tab === "formation" && s ? (
           <div className="space-y-3">
@@ -1389,7 +1513,6 @@ function BoardEditor({
       onDragStart={onDragStart}
     >
       <CoachStudioShell
-        bodyScroll
         headerActions={headerActions}
         mode={mode}
         panel={panel}
@@ -1472,6 +1595,7 @@ function BoardEditor({
                   grid={grid}
                   keyframe={shownKeyframe}
                   panHeld={panHeld}
+                  patches={patches}
                   playing={preview}
                   positions={positions}
                   readOnly={readOnly || preview || mode === "presentation"}
@@ -1479,6 +1603,8 @@ function BoardEditor({
                   squad={squad}
                   tool={mode === "presentation" ? "select" : tool}
                   onArrow={onArrow}
+                  onStroke={onStroke}
+                  onLine={onLine}
                   onPlace={onPlace}
                   onResizeZone={(id, r) => exec({ type: "update", id, patch: r })}
                   onSelect={(ids, additive) =>

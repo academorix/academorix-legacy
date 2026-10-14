@@ -14,6 +14,9 @@ import {
   Keyboard,
   MagnifierMinus,
   MagnifierPlus,
+  Pencil,
+  Minus,
+  Plus,
   SquareDashed,
 } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
@@ -253,7 +256,7 @@ export function buildToolGroups(
           label: tr("console.studio.inspector.ourPlayer"),
           key: "P",
           icon: (
-            <span aria-hidden className="size-3.5 rounded-full bg-[#c6f432] ring-1 ring-black/50" />
+            <span aria-hidden className="size-3.5 rounded-full bg-accent ring-1 ring-black/50" />
           ),
         },
         {
@@ -261,7 +264,7 @@ export function buildToolGroups(
           label: tr("console.studio.inspector.opponent"),
           key: "O",
           icon: (
-            <span aria-hidden className="size-3.5 rounded-full bg-[#e5484d] ring-1 ring-black/50" />
+            <span aria-hidden className="size-3.5 rounded-full bg-danger ring-1 ring-black/50" />
           ),
         },
         {
@@ -317,6 +320,30 @@ export function buildToolGroups(
           label: tr("console.studio.inspector.text"),
           key: "T",
           icon: <Font aria-hidden className="size-4" />,
+        },
+        {
+          t: "draw",
+          label: tr("console.studio.board.tool.draw"),
+          key: "D",
+          icon: <Pencil aria-hidden className="size-4" />,
+        },
+        {
+          t: "line",
+          label: tr("console.studio.board.tool.line"),
+          key: "L",
+          icon: <Minus aria-hidden className="size-4" />,
+        },
+        {
+          t: "marker",
+          label: tr("console.studio.board.tool.marker"),
+          key: "M",
+          icon: <Plus aria-hidden className="size-4" />,
+        },
+        {
+          t: "measure",
+          label: tr("console.studio.board.tool.measure"),
+          key: "U",
+          icon: <Minus aria-hidden className="size-4" />,
         },
       ],
     },

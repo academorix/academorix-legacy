@@ -1,4 +1,5 @@
 import { notify } from "@/components/platform/notify";
+import { ResourceKpis } from "@/components/platform/resource-kpis";
 import type { LeadView } from "@academorix/api";
 import { useMe, useMoveLead, useUpdateLead } from "@academorix/api/react";
 import { sport, type Id, type LeadId } from "@academorix/domain";
@@ -221,47 +222,76 @@ export function LeadsList({
   };
 
   return (
-    <ResourceTable<LeadView>
-      ariaLabel={t("console.enrollment.list.leads")}
-      bulkActions={
-        leads.some((l) => l.can.edit)
-          ? [
-              {
-                id: "contacted",
-                label: t("console.enrollment.list.markContacted"),
-                icon: <CircleCheck aria-hidden className="size-4" />,
-                onAction: markContacted,
-              },
-              ...(me.data
-                ? [
-                    {
-                      id: "assign",
-                      label: t("console.enrollment.list.assignToMe"),
-                      icon: <Person aria-hidden className="size-4" />,
-                      onAction: assignToMe,
-                    },
-                  ]
-                : []),
-            ]
-          : undefined
-      }
-      columns={columns}
-      csvFilename="leads"
-      empty={
-        filtered
-          ? {
-              title: t("console.enrollment.list.noMatch"),
-              description: t("console.enrollment.list.noMatchHint"),
-              pictogram: "report",
-            }
-          : { title: t("console.enrollment.list.empty"), pictogram: "report" }
-      }
-      getRowId={(l) => l.id}
-      initialSort={{ column: "created", direction: "descending" }}
-      resource={resource}
-      search={false}
-      selectable
-      onView={onOpen}
-    />
+    <div className="space-y-4">
+      <ResourceKpis
+        label={t("console.kpi.leads.label")}
+        rows={leads}
+        items={[
+          {
+            id: "open",
+            label: t("console.kpi.leads.open"),
+            value: (r) => r.filter((l) => l.stage !== "won" && l.stage !== "lost").length,
+          },
+          {
+            id: "trials",
+            label: t("console.kpi.leads.trials"),
+            value: (r) => r.filter((l) => l.stage === "trial_booked").length,
+          },
+          {
+            id: "overdue",
+            label: t("console.kpi.leads.overdue"),
+            warn: "danger",
+            value: (r) => r.filter((l) => l.followUp === "overdue").length,
+          },
+          {
+            id: "won",
+            label: t("console.kpi.leads.won"),
+            value: (r) => r.filter((l) => l.stage === "won").length,
+          },
+        ]}
+      />
+      <ResourceTable<LeadView>
+        ariaLabel={t("console.enrollment.list.leads")}
+        bulkActions={
+          leads.some((l) => l.can.edit)
+            ? [
+                {
+                  id: "contacted",
+                  label: t("console.enrollment.list.markContacted"),
+                  icon: <CircleCheck aria-hidden className="size-4" />,
+                  onAction: markContacted,
+                },
+                ...(me.data
+                  ? [
+                      {
+                        id: "assign",
+                        label: t("console.enrollment.list.assignToMe"),
+                        icon: <Person aria-hidden className="size-4" />,
+                        onAction: assignToMe,
+                      },
+                    ]
+                  : []),
+              ]
+            : undefined
+        }
+        columns={columns}
+        csvFilename="leads"
+        empty={
+          filtered
+            ? {
+                title: t("console.enrollment.list.noMatch"),
+                description: t("console.enrollment.list.noMatchHint"),
+                pictogram: "report",
+              }
+            : { title: t("console.enrollment.list.empty"), pictogram: "report" }
+        }
+        getRowId={(l) => l.id}
+        initialSort={{ column: "created", direction: "descending" }}
+        resource={resource}
+        search={false}
+        selectable
+        onView={onOpen}
+      />
+    </div>
   );
 }

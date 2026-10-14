@@ -11230,6 +11230,8 @@
   "console.settings.organization.accountName": "Название учётной записи",
   "console.settings.organization.loadingAccount": "Загрузка учётной записи",
   "console.settings.organization.add": "Добавить",
+  "console.settings.organization.invoicingEntityMoved": "Юрлица для счетов",
+  "console.settings.organization.invoicingEntityMovedBody": "Управляйте юрлицами для выставления счетов в Настройки → Счета и налоги.",
   "console.settings.organization.entitiesHelper": "Юрлица, выставляющие счета. Каждая организация или филиал выставляет счета через одно из них; филиал без собственного юрлица наследует юрлицо организации.",
   "console.settings.organization.entityStatus": "Статус юрлица",
   "console.settings.organization.active": "Активные",

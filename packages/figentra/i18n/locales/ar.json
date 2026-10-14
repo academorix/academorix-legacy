@@ -11230,6 +11230,8 @@
   "console.settings.organization.accountName": "اسم الحساب",
   "console.settings.organization.loadingAccount": "جارٍ تحميل الحساب",
   "console.settings.organization.add": "إضافة",
+  "console.settings.organization.invoicingEntityMoved": "الجهات المُصدِرة للفواتير",
+  "console.settings.organization.invoicingEntityMovedBody": "أدِر الجهات القانونية للفوترة ضمن الإعدادات ← الفوترة والضرائب.",
   "console.settings.organization.entitiesHelper": "الجهات القانونية التي تُصدر الفواتير. تُصدر كل مؤسسة أو فرع فواتيرها عبر جهة واحدة، والفرع الذي لا يملك جهة خاصة يرث جهة مؤسسته.",
   "console.settings.organization.entityStatus": "حالة الجهة",
   "console.settings.organization.active": "النشطة",

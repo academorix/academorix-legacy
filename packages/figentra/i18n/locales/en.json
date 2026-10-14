@@ -11230,6 +11230,8 @@
   "console.settings.organization.accountName": "Account name",
   "console.settings.organization.loadingAccount": "Loading account",
   "console.settings.organization.add": "Add",
+  "console.settings.organization.invoicingEntityMoved": "Invoicing entities",
+  "console.settings.organization.invoicingEntityMovedBody": "Manage legal entities for invoicing under Settings → Invoicing & tax.",
   "console.settings.organization.entitiesHelper": "Legal entities that issue invoices. Each organization or branch invoices through one; a branch without its own inherits its organization's.",
   "console.settings.organization.entityStatus": "Entity status",
   "console.settings.organization.active": "Active",

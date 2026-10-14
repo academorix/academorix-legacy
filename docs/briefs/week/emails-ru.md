@@ -8,7 +8,7 @@
 
 ## Goal
 
-Every email template in `packages/emails` ships Russian copy next to English and Arabic, and `emailLocale("ru-RU")` returns `"ru"`.
+Every email template in `packages/academorix/emails` ships Russian copy next to English and Arabic, and `emailLocale("ru-RU")` returns `"ru"`.
 
 ## Read first (absolute paths, in this order)
 
@@ -64,7 +64,7 @@ classes and theme tokens; no secrets in any file, test, log or comment; sentinel
 
 pnpm --filter @academorix/emails typecheck
 pnpm --filter @academorix/emails test
-pnpm exec oxfmt --check packages/emails/src
+pnpm exec oxfmt --check packages/academorix/emails/src
 
 ## Report
 

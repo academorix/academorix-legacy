@@ -32,7 +32,7 @@ last.
 
 - Do not implement past the task.
 - Hooks come from `@academorix/api/react` only.
-- Every string goes in `packages/i18n/locales/{en,ar,ru}.json`.
+- Every string goes in `packages/figentra/i18n/locales/{en,ar,ru}.json`.
 - Stage explicit paths.
 - `pnpm verify` stays green.
 - Console PRs include `docs/specs/051-console-canonical-ux-ia/checklist.md`. Every PR in this
@@ -49,30 +49,30 @@ last.
 ## Tasks
 
 - [ ] 1. Content model, selection and catalogues of record
-  - [ ] 1.1 Create `packages/domain/src/walkthroughs/{model,define,index}.ts`: the `Story`, `Slide`, `StoryCta`, `IllustrationRef`, `SeenRecord`, `ToursValue` and `Viewer` types, plus `defineStories(defs, { roleOrder, routes })`, generic over Surface, Role, Module, Key and Route, throwing `StoryCatalogueError` on every rule in Requirement 1.4. Re-export it from `packages/domain/src/index.ts`. It contains no product literal.
-    - Owner: C (`console-builder`), reviewed by `package-steward` · Files: `packages/domain/src/walkthroughs/*`, `packages/domain/src/index.ts`
-    - Acceptance: a catalogue with a duplicate id, 0 or 6 slides, version 0, an unknown CTA route or two stories with the same surface and audience throws with the story id in the message. A valid one returns a frozen catalogue indexed by surface. `grep -E '"(owner|coach|football|en|ar)"' packages/domain/src/walkthroughs` finds nothing.
+  - [ ] 1.1 Create `packages/academorix/domain/src/walkthroughs/{model,define,index}.ts`: the `Story`, `Slide`, `StoryCta`, `IllustrationRef`, `SeenRecord`, `ToursValue` and `Viewer` types, plus `defineStories(defs, { roleOrder, routes })`, generic over Surface, Role, Module, Key and Route, throwing `StoryCatalogueError` on every rule in Requirement 1.4. Re-export it from `packages/academorix/domain/src/index.ts`. It contains no product literal.
+    - Owner: C (`console-builder`), reviewed by `package-steward` · Files: `packages/academorix/domain/src/walkthroughs/*`, `packages/academorix/domain/src/index.ts`
+    - Acceptance: a catalogue with a duplicate id, 0 or 6 slides, version 0, an unknown CTA route or two stories with the same surface and audience throws with the story id in the message. A valid one returns a frozen catalogue indexed by surface. `grep -E '"(owner|coach|football|en|ar)"' packages/academorix/domain/src/walkthroughs` finds nothing.
     - Verify: `pnpm --filter @academorix/domain test -- walkthroughs/define`
       _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6_
   - [ ] 1.2 Add `select.ts` with `STORY_INTERVAL_MS = 5_000`, `pickStory`, `isStoryDue` and `isStoryAvailable`, plus fast-check properties P1, P2, P3, P5, P6 and P7 in `select.test.ts`.
-    - Owner: C (`test-engineer` writes the properties first) · Files: `packages/domain/src/walkthroughs/select.ts`, `select.test.ts`
+    - Owner: C (`test-engineer` writes the properties first) · Files: `packages/academorix/domain/src/walkthroughs/select.ts`, `select.test.ts`
     - Acceptance: all six properties pass at 1 000 runs. A role Variant beats the generic story, and ties follow `roleOrder`.
     - Verify: `pnpm --filter @academorix/domain test -- walkthroughs/select`
       _Requirements: 2.1, 2.2, 2.3, 6.7, 8.3_
   - [ ] 1.3 Add `mergeSeen` (the highest version wins, `completed` beats `skipped` at equal version, the later `at` breaks ties) and property P4: commutative, associative, idempotent and monotone.
-    - Owner: C · Files: `packages/domain/src/walkthroughs/select.ts`, `select.test.ts`
+    - Owner: C · Files: `packages/academorix/domain/src/walkthroughs/select.ts`, `select.test.ts`
     - Acceptance: P4 passes at 1 000 runs. Merging any permutation of three device copies gives the same result.
       _Requirements: 6.3, 6.4, 6.8_
-  - [ ] 1.4 Extend the `packages/i18n` key check so every `story.*`, `tours.*` and `push.primer.*` key exists in `en`, `ar` and `ru` (P8). Add the `tours.*` UI strings: info label, Skip tour, Learn more, Done, n of m, Replay tours, Reset all tours, Autoplay label, confirm copy.
-    - Owner: G · Files: `packages/i18n/scripts/*`, `packages/i18n/locales/{en,ar,ru}.json`
+  - [ ] 1.4 Extend the `packages/figentra/i18n` key check so every `story.*`, `tours.*` and `push.primer.*` key exists in `en`, `ar` and `ru` (P8). Add the `tours.*` UI strings: info label, Skip tour, Learn more, Done, n of m, Replay tours, Reset all tours, Autoplay label, confirm copy.
+    - Owner: G · Files: `packages/figentra/i18n/scripts/*`, `packages/figentra/i18n/locales/{en,ar,ru}.json`
     - Acceptance: deleting one `ar` key makes `pnpm --filter @academorix/i18n check` fail and name the key.
       _Requirements: 1.7, 11.8_
-  - [ ] 1.5 Add the nine events from design.md § Analytics and `help_opened.category: "story"` to `packages/analytics/src/core/events.ts`.
-    - Owner: G · Files: `packages/analytics/src/core/events.ts`, its catalogue test
+  - [ ] 1.5 Add the nine events from design.md § Analytics and `help_opened.category: "story"` to `packages/figentra/analytics/src/core/events.ts`.
+    - Owner: G · Files: `packages/figentra/analytics/src/core/events.ts`, its catalogue test
     - Acceptance: the catalogue test passes (PII key pattern, property types). A property named `slide_text` would fail it, which proves the guard covers the new events.
       _Requirements: 10.1, 10.2, 10.4_
-  - [ ] 1.6 Add the `walkthroughs` capability flag to `FLAG_CATALOGUE` (`packages/api/src/flags.ts`): on in `development`, off in `staging` and `production`, overridable per tenant for pilots.
-    - Owner: G · Files: `packages/api/src/flags.ts`, `flags.test.ts`
+  - [ ] 1.6 Add the `walkthroughs` capability flag to `FLAG_CATALOGUE` (`packages/academorix/api/src/flags.ts`): on in `development`, off in `staging` and `production`, overridable per tenant for pilots.
+    - Owner: G · Files: `packages/academorix/api/src/flags.ts`, `flags.test.ts`
     - Acceptance: `useFlag("walkthroughs")` is `true` locally and `false` against the staging defaults.
       _Requirements: 13.6_
   - [ ] 1.7 The owner decides O1–O8 (design.md § Owner Decisions) and records each answer in that table.
@@ -82,21 +82,21 @@ last.
 
 - [ ] 2. Seen state
   - [ ] 2.1 Declare `tours.autoplay` (boolean) and `tours.seen` (json, `customPage: "tours"`, `validateToursValue`) in `services/platform/identity/settings.ts`, run `pnpm --filter @academorix/backend settings:gen`, and add the label keys. Add tests in `services/platform/settings/settings.test.ts`: a user-scope write and read, a stale `expectedVersion` conflict, and validator rejections (bad shape, more than 200 entries, a 65-character id, version 0).
-    - Owner: C (`service-builder`) · Files: `services/platform/identity/settings.ts`, `packages/api/src/generated/settings.ts`, `services/platform/settings/settings.test.ts`, `packages/i18n/locales/*.json`
+    - Owner: C (`service-builder`) · Files: `services/platform/identity/settings.ts`, `packages/academorix/api/src/generated/settings.ts`, `services/platform/settings/settings.test.ts`, `packages/figentra/i18n/locales/*.json`
     - Acceptance: `settings:gen:check` is clean. `encore test settings/settings.test.ts` is green. No migration or service is added.
     - Verify: `encore test ./settings/...`
       _Requirements: 6.2, 7.1, 7.3_
-  - [ ] 2.2 Add `packages/api/src/react/tours.ts`:
+  - [ ] 2.2 Add `packages/academorix/api/src/react/tours.ts`:
     - `useTours()`: the merged Seen Records plus Autoplay, read through the existing user-settings query, with no new request on navigation.
     - `useMarkStorySeen()`: write the local record first, then `PUT` with `expectedVersion` and an idempotency key. On a conflict, re-read, `mergeSeen` and retry once.
     - `useResetTours()`: all stories, or one id.
 
     Export them from `@academorix/api/react`.
-    - Owner: C · Files: `packages/api/src/react/tours.ts`, `packages/api/src/react/index.ts`, `tours.test.ts`
+    - Owner: C · Files: `packages/academorix/api/src/react/tours.ts`, `packages/academorix/api/src/react/index.ts`, `tours.test.ts`
     - Acceptance: with a mocked transport, a 409 then 200 sequence ends with the merged value. Two concurrent marks from two clients both survive. Navigation issues zero requests.
       _Requirements: 6.1, 6.3, 7.2, 12.4_
   - [ ] 2.3 Add local per-user stores: `apps/mobile/lib/tours-store.ts` (SecureStore, key `academorix.tours.<usr_…>`) and the console's `localStorage` key `academorix.console.tours.<usr_…>`. Each holds a `dirty` flag and syncs on foreground or focus with backoff (1 s, 5 s, 30 s). Wire both in through an adapter that `useTours` accepts.
-    - Owner: C (`mobile-builder` + `console-builder`) · Files: `apps/mobile/lib/tours-store.ts`, `apps/console/src/walkthroughs/tours-store.ts`, `packages/api/src/react/tours.ts`
+    - Owner: C (`mobile-builder` + `console-builder`) · Files: `apps/mobile/lib/tours-store.ts`, `apps/console/src/walkthroughs/tours-store.ts`, `packages/academorix/api/src/react/tours.ts`
     - Acceptance: offline, a skipped story is not auto-played again, and it reaches the server after reconnecting. When the server read fails, the local records alone decide.
       _Requirements: 6.4, 6.5_
   - [ ] 2.4 Clear the local tours store on sign-out: mobile `lib/session.tsx`, before `queryClient.clear()`, next to the other per-user keys from spec 050 task 14.x; console `console-session.tsx`. Add property P11 as a unit test.
@@ -208,19 +208,19 @@ last.
 
 - [ ] 8. Story content
   - [ ] 8.1 Write the English copy for the 24 console stories from `stories.md` into `en.json` (`story.<id>.s<n>.{title,body}`, `story.<id>.cta.<ctaId>`), using `terminology()` placeholders. Put the same English strings in `ar.json` and `ru.json` as placeholders, marked `"__todo"` in the i18n check's allow-list.
-    - Owner: G · Files: `packages/i18n/locales/{en,ar,ru}.json`, `apps/console/src/walkthroughs/stories.ts`
+    - Owner: G · Files: `packages/figentra/i18n/locales/{en,ar,ru}.json`, `apps/console/src/walkthroughs/stories.ts`
     - Acceptance: no title is over 40 characters and no body over 140 (a script check). No sport word appears outside a placeholder.
       _Requirements: 2.5, 13.1, 13.3_
   - [ ] 8.2 Do the same for the 14 mobile stories.
-    - Owner: G · Files: `packages/i18n/locales/{en,ar,ru}.json`, `apps/mobile/walkthroughs/stories.ts`
+    - Owner: G · Files: `packages/figentra/i18n/locales/{en,ar,ru}.json`, `apps/mobile/walkthroughs/stories.ts`
     - Acceptance: as 8.1.
       _Requirements: 2.5, 13.2, 13.3_
   - [ ] 8.3 The owner reviews the English copy on device and in the browser (the dev flag is on), and edits `stories.md` and `en.json` together.
-    - Owner: Y · Files: `docs/specs/053-walkthrough-stories/stories.md`, `packages/i18n/locales/en.json`
+    - Owner: Y · Files: `docs/specs/053-walkthrough-stories/stories.md`, `packages/figentra/i18n/locales/en.json`
     - Acceptance: every story is marked "approved" in `stories.md`.
       _Requirements: 13.4_
   - [ ] 8.4 Translate to Arabic and Russian, have native speakers review them, and remove the `__todo` allow-list. Check the Arabic text in the players: no letter-spacing, the Arabic heading face, RTL composition.
-    - Owner: Y (translators), with C applying the changes · Files: `packages/i18n/locales/{ar,ru}.json`
+    - Owner: Y (translators), with C applying the changes · Files: `packages/figentra/i18n/locales/{ar,ru}.json`
     - Acceptance: the i18n check passes with an empty allow-list. Screenshots of 3 stories per player in `ar` and `ru` are attached to the PR.
       _Requirements: 11.5, 11.8, 13.4_
   - [ ] 8.5 Build the illustrations. For the console, write one lazy UI-snippet module per story (`walkthroughs/illustrations/<id>.tsx`) from real platform components with sample props, `aria-hidden` and `inert`, following the auth `slides.tsx` approach. For mobile, write HeroUI Native compositions or WebP renders of the seeded demo screens (no real data). Both mirror in RTL and follow dark mode.
@@ -242,7 +242,7 @@ last.
     - Acceptance: the budget is green and the device numbers are recorded.
       _Requirements: 12.2, 12.3, 12.4_
   - [ ] 9.4 Enable the `walkthroughs` flag: in staging first (owner smoke test per persona), then in production once O8's condition holds.
-    - Owner: Y · Files: `packages/api/src/flags.ts`, or the config override (operator)
+    - Owner: Y · Files: `packages/academorix/api/src/flags.ts`, or the config override (operator)
     - Acceptance: in production, a new academy's owner sees the Overview story on first sign-in, and analytics shows `story_shown` with `trigger=first_visit`.
       _Requirements: 13.6, 10.4_
 

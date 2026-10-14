@@ -15,10 +15,13 @@
     "jsx": "react-jsx",
     "paths": {
       "~encore/*": ["./encore.gen/*"],
-      "@academorix/identity/server": ["../packages/identity/src/server/index.ts"],
-      "@academorix/backend-kit/*": ["../packages/backend-kit/src/core/*.ts"],
-      "@academorix/theming/*": ["../packages/theming/src/*/index.ts"],
-      "@academorix/*": ["../packages/*/src/index.ts"]
+      "@academorix/identity/server": ["../packages/figentra/identity/src/server/index.ts"],
+      "@academorix/backend-kit/*": ["../packages/figentra/backend-kit/src/core/*.ts"],
+      "@academorix/theming/*": ["../packages/figentra/theming/src/*/index.ts"],
+      "@academorix/*": [
+        "../packages/figentra/*/src/index.ts",
+        "../packages/academorix/*/src/index.ts"
+      ]
     }
   },
   "exclude": ["node_modules", "encore.gen/internal", ".encore"]

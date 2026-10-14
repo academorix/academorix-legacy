@@ -5,17 +5,17 @@
 /* Academorix Brand System v1 — HeroUI roles + brand scales, light (:root) and dark (.dark). */
 @import "@academorix/brand/tokens.css";
 /* THE semantic theme (light + dark), shared 1:1 with the landing and the mobile app. Generated
-   from packages/theming/src/core/semantic.ts — borderless filled fields, radius, every role. */
+   from packages/figentra/theming/src/core/semantic.ts — borderless filled fields, radius, every role. */
 @import "@academorix/theming/theme.css";
 /* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
 @import "@academorix/brand/patterns.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/tenancy/web — the tenant and scope switchers style with these tokens. */
-@source "../../../packages/tenancy/src/web";
+@source "../../../packages/figentra/tenancy/src/web";
 /* @academorix/analytics/web — the consent banner (without this its `bottom-3` / `inset-x-3`
    aren't generated and the "fixed" banner falls below a tall page, e.g. sign-in). */
-@source "../../../packages/analytics/src/web";
+@source "../../../packages/figentra/analytics/src/web";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -37,7 +37,7 @@
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace;
 }
 
-/* Arabic UI: the brand kit's Arabic stacks lead (packages/brand/tokens.css --font-arabic,
+/* Arabic UI: the brand kit's Arabic stacks lead (packages/academorix/brand/tokens.css --font-arabic,
    --font-arabic-display, --font-endorse-arabic), so Latin inside Arabic text matches too. */
 :root:lang(ar) {
   --font-sans: "Tajawal", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
@@ -446,7 +446,7 @@ body {
  * Surface hierarchy (spec 056 §9), set once for the whole console. The theme gives background →
  * surface (card) → surface-secondary → surface-tertiary and overlay (elevated), plus border and
  * separator; hover and selected are derived from them here so tables, lists and menus share one
- * pair. packages/theming/test/status-contrast.test.ts gates text contrast on both.
+ * pair. packages/figentra/theming/test/status-contrast.test.ts gates text contrast on both.
  */
 :root {
   --surface-hover: color-mix(in oklab, var(--foreground) 6%, var(--surface));

@@ -29,7 +29,7 @@ import {
  *     leave nothing behind. Years are random far-future years so runs never overlap.
  *   - Branches, teams, business entities and scope settings are made in Elite and archived after.
  *
- * Roles (packages/iam): structure.view = owner, admin, branch manager (+ viewer); structure.edit
+ * Roles (packages/figentra/iam): structure.view = owner, admin, branch manager (+ viewer); structure.edit
  * = owner, admin; settings.tenant.view/edit = owner, admin; settings.billing.manage = owner.
  *
  * Not covered: creating an academy (`POST /signup/academy` needs a verified fresh account),

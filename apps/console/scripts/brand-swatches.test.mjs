@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const { EMPTY_TENANT_THEME, validateTenantTheme } =
-  await import("../../../packages/theming/src/core/input.ts");
+  await import("../../../packages/figentra/theming/src/core/input.ts");
 const { BRAND_SWATCHES } = await import("../src/components/onboarding/brand-swatches.ts");
 
 const primary = (c) =>

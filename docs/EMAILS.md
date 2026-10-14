@@ -18,7 +18,7 @@ endpoint `notifications.sendTransactionalEmail` (`sensitive: true` — it carrie
 
 ## One system: `@academorix/emails`
 
-Every email is a React Email template in `packages/emails/src/emails/`, rendered with
+Every email is a React Email template in `packages/academorix/emails/src/emails/`, rendered with
 `renderEmail(name, props)` → `{ subject, html, text }` (the plain-text part is always present).
 
 - **One frame** (`components/layout.tsx`): paper page, night header band with the volt rule, white
@@ -109,7 +109,7 @@ Every email is a React Email template in `packages/emails/src/emails/`, rendered
 
 ## Adding an email
 
-1. Add `packages/emails/src/emails/<name>.tsx`: a props interface (pre-formatted strings + optional
+1. Add `packages/academorix/emails/src/emails/<name>.tsx`: a props interface (pre-formatted strings + optional
    `locale`), a `bilingual({ en: {...}, ar: {...} })` copy table, `export const subject`, the default
    component built from `Layout` + the parts in `components/parts.tsx` (no ad-hoc colours or type
    sizes), and `PreviewProps`.
@@ -137,6 +137,6 @@ Every email is a React Email template in `packages/emails/src/emails/`, rendered
    academy and no one-click unsubscribe for leads yet (the footer tells marketing recipients to ask
    the academy). Needs a per-academy reply-to address and a signed unsubscribe link.
 6. **Arabic copy review**: the Arabic strings are a working draft (as the brand kit's Arabic name);
-   have a native speaker review `packages/emails/src/emails/*` and `frameCopy` in `src/i18n.ts`.
+   have a native speaker review `packages/academorix/emails/src/emails/*` and `frameCopy` in `src/i18n.ts`.
 7. `account.password_changed` (domain kind) is not emailed yet — a natural follow-up to reset
    (Better Auth `onPasswordReset`).

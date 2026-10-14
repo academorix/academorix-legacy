@@ -39,11 +39,11 @@ three languages, and an accessibility gate.
   Competition, Finance, Commerce, Front desk, Communication, Marketing, Reports & exports,
   Settings.
 - **Route to module.** `apps/console/src/lib/modules.ts` maps a route to a module through
-  `moduleForPath` and `pathEnabled`, using `MODULE_FLAGS` in `packages/api/src/flags.ts`.
+  `moduleForPath` and `pathEnabled`, using `MODULE_FLAGS` in `packages/academorix/api/src/flags.ts`.
   The app's equivalent is `apps/mobile/lib/modules.ts`. The member payload `/me/config`
   (`MemberConfig.modules.enabled`) is the plan's modules ∩ effective flags.
 - **Who may open a console path.** `canOpenConsolePath(holds, path)` in
-  `packages/iam/src/academorix/console-areas.ts` decides from the caller's server-granted
+  `packages/figentra/iam/src/academorix/console-areas.ts` decides from the caller's server-granted
   permissions. Console roles are `CONSOLE_ROLE_KEYS`: owner, admin, branch_manager,
   front_desk, finance, medical, coach.
 - **Page help.** `components/help/help-panel.tsx` `HelpButton` opens a top-bar Sheet with the
@@ -77,15 +77,15 @@ three languages, and an accessibility gate.
   event.
 - **Onboarding (spec 045).** `services/platform/onboarding` runs the personal and academy journeys and
   auto-opens a run before the home screen. A tour must never stack on top of it.
-- **Analytics.** The catalogue is `packages/analytics/src/core/events.ts`
+- **Analytics.** The catalogue is `packages/figentra/analytics/src/core/events.ts`
   (`defineEvents`, `p.enum`, `p.label`, `p.number`, `p.boolean`, `p.path`). `PII_KEY_PATTERN`
   rejects property names that look personal (`text`, `message`, `name`, `image` …). Existing
   neighbours are `auth_slide_viewed` and `help_opened`.
 - **Packages.** `@academorix/domain` already holds coded journeys (`onboarding.ts`) and has
   one export (`.`). No package holds a story or tour model today.
 
-**Repository topology:** `packages/domain` (content model, factory, pure selection),
-`packages/analytics` (catalogue), `packages/api` (hooks), `packages/i18n` (en/ar/ru copy),
+**Repository topology:** `packages/academorix/domain` (content model, factory, pure selection),
+`packages/figentra/analytics` (catalogue), `packages/academorix/api` (hooks), `packages/figentra/i18n` (en/ar/ru copy),
 `services/platform/identity` (settings definitions), `apps/console` (definitions, dialog, title
 button, help-panel provider, preferences), `apps/mobile` (definitions, player route, tab
 triggers, settings row, primer), `tests/e2e/console`, `apps/mobile/.maestro`.
@@ -119,13 +119,13 @@ module), the owner (copy review, decisions O1–O8), translators (ar, ru).
 | `apps/console/src/components/auth/{carousel,slides,tip-line}.tsx` | carousel pattern, interval, snippet visuals |
 | `apps/console/src/components/platform/page-title.tsx`, `dashboard/nav.ts` | one title row, 18 sections |
 | `apps/console/src/components/help/help-panel.tsx` | help panel, local open state |
-| `apps/console/src/lib/modules.ts`, `apps/mobile/lib/modules.ts`, `packages/api/src/flags.ts`, `packages/api/src/config.ts` | module gating, `MemberConfig.modules.enabled` |
-| `packages/iam/src/academorix/{console-areas,roles}.ts` | `canOpenConsolePath`, role keys |
+| `apps/console/src/lib/modules.ts`, `apps/mobile/lib/modules.ts`, `packages/academorix/api/src/flags.ts`, `packages/academorix/api/src/config.ts` | module gating, `MemberConfig.modules.enabled` |
+| `packages/figentra/iam/src/academorix/{console-areas,roles}.ts` | `canOpenConsolePath`, role keys |
 | `apps/mobile/app/{coach,family,athlete}/_layout.tsx` and tab screens | real tab sets and their content |
 | `apps/mobile/lib/push.ts`, `app/notifications/push.tsx`, `components/notifications/push-primer-card.tsx`, `app/onboarding.tsx` | existing primer |
-| `services/platform/identity/settings.ts`, `services/platform/settings/README.md`, `packages/settings/src/define.ts` | user-scope keys, `json` type, writes, audit |
+| `services/platform/identity/settings.ts`, `services/platform/settings/README.md`, `packages/figentra/settings/src/define.ts` | user-scope keys, `json` type, writes, audit |
 | `services/platform/onboarding/README.md` | journeys that auto-open first |
-| `packages/analytics/src/core/{events,catalog}.ts` | catalogue rules, PII key pattern |
+| `packages/figentra/analytics/src/core/{events,catalog}.ts` | catalogue rules, PII key pattern |
 | `docs/specs/050-mobile-e2e`, `docs/specs/051-console-canonical-ux-ia` | format, session isolation, D3/D4/D12 |
 
 ## Introduction
@@ -183,7 +183,7 @@ place per app, so that adding or changing a story never touches a player.
 
 #### Acceptance Criteria
 
-1. THE domain package SHALL export `defineStories()`, the `Story`, `Slide`, `StoryCta` and `IllustrationRef` types, and the pure functions `isStoryDue()` and `pickStory()` from `packages/domain/src/walkthroughs/`, with no product literal (role, module, surface or locale value) in the package. Types are inferred from the app's definition.
+1. THE domain package SHALL export `defineStories()`, the `Story`, `Slide`, `StoryCta` and `IllustrationRef` types, and the pure functions `isStoryDue()` and `pickStory()` from `packages/academorix/domain/src/walkthroughs/`, with no product literal (role, module, surface or locale value) in the package. Types are inferred from the app's definition.
 2. EACH Story SHALL declare `id` (stable, dot-separated, used as the analytics `story_id`), `surface`, `version` (positive integer), `module` (a module key, or `null` for always-on surfaces), `audience` (role keys or personas; empty means everyone who can open the Surface), and 1–5 `slides`.
 3. EACH Slide SHALL declare a `title` and a `body` as i18n message keys, an `illustration` Illustration Ref, and an optional `cta`.
 4. `defineStories()` SHALL fail at definition time (app start and unit test) on a duplicate id, an empty or over-long slide list, a version below 1, a CTA route that is not a known route of that app, or two Stories with the same Surface and the same audience.
@@ -328,7 +328,7 @@ stories to work as well for me as for anyone.
 5. IN Arabic, THE players SHALL lay out right to left, mirror the controls, the gestures and the illustration composition, and use the Arabic heading font without letter-spacing (spec 050 Requirement 3).
 6. THE players SHALL follow dynamic type (mobile) and browser zoom to 200 % (console) without clipping. The body scrolls inside the slide when it does not fit, which pauses auto-advance.
 7. Illustrations SHALL be decorative (`aria-hidden`, `inert` on the web; `importantForAccessibility="no-hide-descendants"` and `accessibilityElementsHidden` on native). The slide's text carries the meaning.
-8. All Story copy SHALL be in `packages/i18n/locales/{en,ar,ru}.json`, and the `ar` and `ru` strings SHALL be translated and reviewed before the Story is enabled in production.
+8. All Story copy SHALL be in `packages/figentra/i18n/locales/{en,ar,ru}.json`, and the `ar` and `ru` strings SHALL be translated and reviewed before the Story is enabled in production.
 
 ### Requirement 12: Stay fast
 
@@ -355,4 +355,4 @@ new member hits an unexplained area.
 3. EACH Story SHALL have 3–4 slides. The last slide SHALL name one real first action and, where the viewer can do it, offer it as the CTA.
 4. THE copy SHALL be drafted in English from the real features, reviewed by the owner, then translated to `ar` and `ru` (TASKLIST 5.6: G → Y).
 5. Illustrations SHALL be drawn from our own screens rendered with sample props. Never a stock photo, never real data, never a personal name other than the seeded demo names.
-6. THE stories SHALL ship behind the `walkthroughs` flag in `FLAG_CATALOGUE` (`packages/api/src/flags.ts`), on in development and off in staging and production until decision O8's condition is met.
+6. THE stories SHALL ship behind the `walkthroughs` flag in `FLAG_CATALOGUE` (`packages/academorix/api/src/flags.ts`), on in development and off in staging and production until decision O8's condition is met.

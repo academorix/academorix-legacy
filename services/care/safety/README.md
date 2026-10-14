@@ -1,6 +1,6 @@
 # safety
 
-Guardian safety & compliance, ported from `packages/api/src/fixtures/safety.ts` onto Postgres,
+Guardian safety & compliance, ported from `packages/academorix/api/src/fixtures/safety.ts` onto Postgres,
 plus the **care read model** (athletes, guardians, teams, staff, directory, DSL rota) that
 medical, messaging and documents read through `careContext` / `relations`.
 

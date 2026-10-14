@@ -9,7 +9,7 @@ const locales = Object.fromEntries(
   ["en", "ar", "ru"].map((l) => [
     l,
     JSON.parse(
-      readFileSync(join(__dirname, `../../../packages/i18n/locales/${l}.json`), "utf8"),
+      readFileSync(join(__dirname, `../../../packages/figentra/i18n/locales/${l}.json`), "utf8"),
     ) as Record<string, string>,
   ]),
 );

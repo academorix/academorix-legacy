@@ -19,7 +19,7 @@ Decided by the owner on 2026-10-03.
 Retired: `staging-app.academorix.com`, `app.academorix.com`, `api-staging.academorix.com`.
 Kept on purpose: the workspace hosts `<slug>.academorix.app` (a UI hint in `apps/console/src/lib/workspace-host.ts`,
 and a Better Auth trusted origin / CORS entry — `https://academorix.app`, `https://*.academorix.app` in
-`services/encore.app` and `packages/identity/src/server/index.ts`), plus `cal.academorix.app` (calendar feed
+`services/encore.app` and `packages/figentra/identity/src/server/index.ts`), plus `cal.academorix.app` (calendar feed
 host, `services/academy/scheduling/feeds.ts`) and `releases.academorix.app` (Tauri updater endpoint). Their future is
 the open item "domain ownership: `.app` vs `.com`" in `docs/PENDING-TASKS.md`.
 

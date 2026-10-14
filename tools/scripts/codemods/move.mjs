@@ -113,10 +113,14 @@ if (!dry)
   }
 
 const CODE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
+const DATA = /\.(json|jsonc|ya?ml|sh|toml)$/;
+// A relative path token anywhere in a line (JSON/YAML/shell/script strings, `new URL("../x/${y}")`); it stops at
+// quotes, whitespace and `${`, so the static prefix is resolved and the rest is left alone.
+const TOKEN = /(?<![\w./@~-])(\.{1,2}\/[\w@.\-/*]*)/g;
 const MD = /\.(md|mdx)$/;
 const changed = [];
 for (const oldFile of oldFiles) {
-  if (!CODE.test(oldFile) && !MD.test(oldFile)) continue;
+  if (!CODE.test(oldFile) && !MD.test(oldFile) && !DATA.test(oldFile)) continue;
   const newFile = mapPath(oldFile);
   let src;
   try {
@@ -127,7 +131,6 @@ for (const oldFile of oldFiles) {
   const oldDir = posix.dirname(oldFile);
   const newDir = posix.dirname(newFile);
   const fix = (s) => {
-    if (s.includes("${")) return s;
     const cut = s.search(/[#?]/);
     const pathPart = cut === -1 ? s : s.slice(0, cut);
     const tail = cut === -1 ? "" : s.slice(cut);
@@ -151,11 +154,7 @@ for (const oldFile of oldFiles) {
     return rel + trailing + tail;
   };
   let next;
-  if (CODE.test(oldFile))
-    next = src.replace(/(["'`])(\.{1,2}\/[^"'`\s\n]*)\1/g, (m, q, s) => {
-      const f = fix(s);
-      return f === s ? m : `${q}${f}${q}`;
-    });
+  if (CODE.test(oldFile) || DATA.test(oldFile)) next = src.replace(TOKEN, (m, s) => fix(s));
   else
     next = src
       .replace(/\]\((\.{1,2}\/[^)\s]+)\)/g, (m, s) => (fix(s) === s ? m : `](${fix(s)})`))

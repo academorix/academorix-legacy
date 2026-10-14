@@ -30,6 +30,9 @@ export type TokenKind = (typeof TOKEN_KINDS)[number];
 export const ARROW_TYPES = ["pass", "run", "dribble", "shot"] as const;
 export type ArrowType = (typeof ARROW_TYPES)[number];
 
+export const ARROW_STYLES = ["arrow", "line", "freehand"] as const;
+export type ArrowStyle = (typeof ARROW_STYLES)[number];
+
 export const EQUIPMENT_KINDS = [
   "cone",
   "disc",
@@ -61,6 +64,9 @@ export const ARROW_LABEL: Readonly<Record<ArrowType, string>> = {
   dribble: "Dribble",
   shot: "Shot",
 };
+
+export const NOTE_STYLES = ["text", "marker"] as const;
+export type NoteStyle = (typeof NOTE_STYLES)[number];
 
 export const BOARD_MODES = ["field", "sets", "sequence"] as const;
 export type BoardMode = (typeof BOARD_MODES)[number];
@@ -105,6 +111,7 @@ export const ArrowSchema = z.object({
   /** Keyframe index this arrow appears at during playback (0 = always). */
   appearsAt: z.number().int().min(0).max(50),
   label: z.string().max(40).nullable(),
+  style: z.enum(ARROW_STYLES).optional(),
 });
 
 export const ZoneSchema = z.object({
@@ -135,6 +142,7 @@ export const NoteSchema = z.object({
   x: coord,
   y: coord,
   text: z.string().min(1).max(280),
+  style: z.enum(NOTE_STYLES).optional(),
 });
 
 export const PointSchema = z.object({ x: coord, y: coord });
@@ -205,6 +213,27 @@ export const BoardContentSchema = BoardContentBase.superRefine((b, ctx) => {
           message: `Arrow "${a.id}" points at a missing token`,
           path: ["arrows", i],
         });
+    // Validate style-specific constraints
+    if (a.style === "line" && a.points.length !== 4)
+      ctx.addIssue({
+        code: "custom",
+        message: `Arrow "${a.id}" with style "line" must have exactly 4 coordinates (2 points)`,
+        path: ["arrows", i, "points"],
+      });
+    if (a.style === "freehand" && a.points.length > 40)
+      ctx.addIssue({
+        code: "custom",
+        message: `Arrow "${a.id}" with style "freehand" cannot have more than 40 coordinates`,
+        path: ["arrows", i, "points"],
+      });
+  });
+  b.notes.forEach((n, i) => {
+    if (n.style === "marker" && (n.text.length < 1 || n.text.length > 3))
+      ctx.addIssue({
+        code: "custom",
+        message: `Note "${n.id}" with style "marker" must have 1-3 character text`,
+        path: ["notes", i, "text"],
+      });
   });
   const movable = new Set([...b.tokens, ...b.equipment].map((e) => e.id));
   b.frames.forEach((f, i) => {

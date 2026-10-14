@@ -624,12 +624,15 @@ function ProspectsTable({
         resource={resource}
         selectable={false}
         rowActions={[
-          {
-            id: "add-note",
-            label: t("console.development.pathways.addNote"),
-            availableIn: o.can.write ? undefined : "M11",
-            onAction: o.can.write ? (p) => void navigate(`notes/new?prospect=${p.id}`) : undefined,
-          },
+          ...(o.can.write
+            ? [
+                {
+                  id: "add-note",
+                  label: t("console.development.pathways.addNote"),
+                  onAction: (p: ProspectView) => void navigate(`notes/new?prospect=${p.id}`),
+                },
+              ]
+            : []),
           ...(o.can.invite
             ? [
                 {

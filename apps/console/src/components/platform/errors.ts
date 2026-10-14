@@ -55,6 +55,8 @@ export const ACTION: Readonly<Record<ErrorCategory, ErrorAction>> = {
   unavailable: "none",
 };
 
+export const ERROR_CATEGORIES = Object.keys(ACTION) as ErrorCategory[];
+
 interface Shape {
   code?: unknown;
   statusCode?: unknown;
@@ -94,6 +96,11 @@ export function unavailableService(e: unknown): string | null {
   return classifyError(e) === "unavailable" && typeof s === "string" && s ? s : null;
 }
 
+/** Passthrough for a single field detail (future server message codes will translate here). */
+export function fieldMessage(detail: { field: string; message: string }): string {
+  return detail.message;
+}
+
 /** The backend's field-level problems (`ApiError.details`) as `{ field: message }`; first one per field wins. */
 export function fieldErrorsOf(e: unknown): Record<string, string> {
   const details = (e as { details?: unknown } | null)?.details;
@@ -106,7 +113,7 @@ export function fieldErrorsOf(e: unknown): Record<string, string> {
       typeof d.message === "string" &&
       !(d.field in out)
     )
-      out[d.field] = d.message;
+      out[d.field] = fieldMessage({ field: d.field, message: d.message });
   }
   return out;
 }

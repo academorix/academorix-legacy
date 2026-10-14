@@ -4,7 +4,6 @@ import { Outlet } from "react-router";
 
 import type { SettingsValues } from "@academorix/api";
 
-import { GatedButton } from "../crud/gated-button";
 import { initialsOf } from "../labels";
 import { useConsoleList, type StaffRecord } from "../refine";
 import { ErrorNote, InitialsAvatar, FormSkeleton } from "../ui";

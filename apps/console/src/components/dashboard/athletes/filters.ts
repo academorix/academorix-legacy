@@ -1,12 +1,12 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { useCallback, useState } from "react";
-
-import { ALL } from "../filters";
 
 /*
  * Athletes list filters + saved views. Built-in views are coded; your own views are a
  * per-browser convenience (localStorage) — nothing is shared or sent to the server.
  */
+
+/** The "all" value for single-choice filters. */
+export const ALL = "all";
 
 export interface AthleteFilters {
   /** ALL = current athletes (archived hidden); "everyone" includes archived. */
@@ -82,51 +82,49 @@ export const BUILT_IN_VIEWS: readonly SavedView[] = [
   },
 ];
 
-const KEY = "academorix.athletes.views";
-
-function read(): SavedView[] {
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    const list = raw ? (JSON.parse(raw) as SavedView[]) : [];
-    return Array.isArray(list)
-      ? list
-          .filter((v) => v && typeof v.id === "string" && typeof v.name === "string")
-          .map((v) => ({ ...v, filters: { ...NO_FILTERS, ...v.filters }, builtIn: false }))
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-function write(list: readonly SavedView[]) {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    /* storage blocked: views last for this visit only */
-  }
-}
-
 export const sameFilters = (a: AthleteFilters, b: AthleteFilters) =>
   (Object.keys(NO_FILTERS) as (keyof AthleteFilters)[]).every((k) => a[k] === b[k]);
 
-/** Your saved views (built-ins are separate and fixed). */
-export function useSavedViews() {
-  const [views, setViews] = useState<SavedView[]>(read);
-  const save = useCallback((name: string, filters: AthleteFilters): SavedView => {
-    const view: SavedView = { id: `v${Date.now().toString(36)}`, name: name.trim(), filters };
-    setViews((vs) => {
-      const next = [...vs.filter((v) => v.name !== view.name), view];
-      write(next);
-      return next;
+/** Old localStorage key for legacy athlete views. */
+export const LEGACY_VIEWS_KEY = "academorix.athletes.views";
+
+/**
+ * Import views from the old localStorage format.
+ * Accepts an array of { id, name, filters }, keeps entries with string id and name,
+ * merges filters over NO_FILTERS, drops non-string filter values, caps at 20.
+ */
+export function importLegacyViews(
+  raw: unknown,
+): { id: string; label: string; filters: Record<string, string> }[] {
+  if (!Array.isArray(raw)) return [];
+
+  const result: { id: string; label: string; filters: Record<string, string> }[] = [];
+
+  for (const entry of raw) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const e = entry as Record<string, unknown>;
+
+    if (typeof e.id !== "string" || typeof e.name !== "string") continue;
+    if (!e.id || !e.name) continue;
+
+    const filters: Record<string, string> = { ...NO_FILTERS };
+
+    if (typeof e.filters === "object" && e.filters !== null) {
+      for (const [key, value] of Object.entries(e.filters as Record<string, unknown>)) {
+        if (typeof value === "string") {
+          filters[key] = value;
+        }
+      }
+    }
+
+    result.push({
+      id: e.id,
+      label: e.name,
+      filters,
     });
-    return view;
-  }, []);
-  const remove = useCallback((id: string) => {
-    setViews((vs) => {
-      const next = vs.filter((v) => v.id !== id);
-      write(next);
-      return next;
-    });
-  }, []);
-  return { views, save, remove };
+
+    if (result.length >= 20) break;
+  }
+
+  return result;
 }

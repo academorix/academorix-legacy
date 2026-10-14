@@ -17,8 +17,11 @@ import { CSS } from "@dnd-kit/utilities";
 import { Bars, LayoutColumns3 } from "@gravity-ui/icons";
 import { Button, Checkbox, Input, Popover } from "@heroui/react";
 import { clsx } from "clsx";
+import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
+import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 
 /** One column as the customizer sees it, in the table's current order. */
 export interface CustomizableColumn {
@@ -39,6 +42,8 @@ export interface CustomizableColumn {
  * The console's one column customizer (spec 056 §8): show / hide, drag to reorder (dnd-kit,
  * pointer and keyboard), rename where the column allows it, and reset. Pure presentation — the
  * table owns the state and persists it through `table-memory`.
+ *
+ * Desktop: Popover. Phone: bottom sheet (below 640px).
  */
 export function ColumnCustomizer({
   columns,
@@ -53,6 +58,93 @@ export function ColumnCustomizer({
   onToggle: (id: string) => void;
   onReorder: (id: string, overId: string) => void;
   /** An empty label restores the declared header. */
+  onRename: (id: string, label: string) => void;
+  onReset: () => void;
+}) {
+  const t = useT();
+  const phone = useMediaQuery("(max-width: 639px)");
+  const [isOpen, setIsOpen] = useState(false);
+
+  if (phone) {
+    return (
+      <>
+        <Button
+          isIconOnly
+          aria-label={t("console.table.customizeColumns")}
+          size="sm"
+          variant="ghost"
+          onPress={() => setIsOpen(true)}
+        >
+          <LayoutColumns3 aria-hidden className="size-4" />
+        </Button>
+        <OverlaySheet
+          ariaLabel={t("console.table.customizeColumns")}
+          isOpen={isOpen}
+          size="md"
+          onOpenChange={setIsOpen}
+        >
+          <ResourceDrawer
+            hideCancel
+            primary={{ label: t("console.prefs.done"), onPress: () => setIsOpen(false) }}
+            title={t("console.table.customizeColumns")}
+          >
+            <ColumnCustomizerPanel
+              columns={columns}
+              isCustomized={isCustomized}
+              onReorder={onReorder}
+              onRename={onRename}
+              onReset={onReset}
+              onToggle={onToggle}
+            />
+          </ResourceDrawer>
+        </OverlaySheet>
+      </>
+    );
+  }
+
+  return (
+    <Popover>
+      <Popover.Trigger>
+        <Button
+          isIconOnly
+          aria-label={t("console.table.customizeColumns")}
+          size="sm"
+          variant="ghost"
+        >
+          <LayoutColumns3 aria-hidden className="size-4" />
+        </Button>
+      </Popover.Trigger>
+      <Popover.Content className="w-80 max-w-[calc(100vw-2rem)]" placement="bottom end">
+        <Popover.Dialog aria-label={t("console.table.customizeColumns")} className="space-y-3">
+          <ColumnCustomizerPanel
+            columns={columns}
+            isCustomized={isCustomized}
+            onReorder={onReorder}
+            onRename={onRename}
+            onReset={onReset}
+            onToggle={onToggle}
+          />
+        </Popover.Dialog>
+      </Popover.Content>
+    </Popover>
+  );
+}
+
+/**
+ * The panel (header with reset button + DndContext list) used by both desktop Popover and phone sheet.
+ */
+export function ColumnCustomizerPanel({
+  columns,
+  isCustomized,
+  onToggle,
+  onReorder,
+  onRename,
+  onReset,
+}: {
+  columns: readonly CustomizableColumn[];
+  isCustomized: boolean;
+  onToggle: (id: string) => void;
+  onReorder: (id: string, overId: string) => void;
   onRename: (id: string, label: string) => void;
   onReset: () => void;
 }) {
@@ -84,48 +176,28 @@ export function ColumnCustomizer({
     },
   };
   return (
-    <Popover>
-      <Popover.Trigger>
-        <Button
-          isIconOnly
-          aria-label={t("console.table.customizeColumns")}
-          size="sm"
-          variant="ghost"
-        >
-          <LayoutColumns3 aria-hidden className="size-4" />
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="type-label">{t("console.table.columns")}</h3>
+        <Button isDisabled={!isCustomized} size="sm" variant="ghost" onPress={onReset}>
+          {t("console.table.resetColumns")}
         </Button>
-      </Popover.Trigger>
-      <Popover.Content className="w-80 max-w-[calc(100vw-2rem)]" placement="bottom end">
-        <Popover.Dialog aria-label={t("console.table.customizeColumns")} className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="type-label">{t("console.table.columns")}</h3>
-            <Button isDisabled={!isCustomized} size="sm" variant="ghost" onPress={onReset}>
-              {t("console.table.resetColumns")}
-            </Button>
-          </div>
-          <DndContext
-            accessibility={accessibility}
-            collisionDetection={closestCenter}
-            sensors={sensors}
-            onDragEnd={onDragEnd}
-          >
-            <SortableContext
-              items={columns.map((c) => c.id)}
-              strategy={verticalListSortingStrategy}
-            >
-              <ul
-                aria-label={t("console.table.columns")}
-                className="max-h-80 space-y-1 overflow-auto"
-              >
-                {columns.map((c) => (
-                  <Row key={c.id} column={c} onRename={onRename} onToggle={onToggle} />
-                ))}
-              </ul>
-            </SortableContext>
-          </DndContext>
-        </Popover.Dialog>
-      </Popover.Content>
-    </Popover>
+      </div>
+      <DndContext
+        accessibility={accessibility}
+        collisionDetection={closestCenter}
+        sensors={sensors}
+        onDragEnd={onDragEnd}
+      >
+        <SortableContext items={columns.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+          <ul aria-label={t("console.table.columns")} className="max-h-80 space-y-1 overflow-auto">
+            {columns.map((c) => (
+              <Row key={c.id} column={c} onRename={onRename} onToggle={onToggle} />
+            ))}
+          </ul>
+        </SortableContext>
+      </DndContext>
+    </>
   );
 }
 

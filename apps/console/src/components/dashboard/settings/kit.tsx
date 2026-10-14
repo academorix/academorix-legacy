@@ -8,6 +8,7 @@ import { Link, useBlocker } from "react-router";
 
 import type { SettingsValues } from "@academorix/api";
 
+import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
@@ -272,6 +273,7 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
   const t = useT();
   const update = useUpdate<{ id: string; values: SettingsValues }, HttpError>();
   const [draft, setDraft] = useState<SettingsValues>({});
+  const fe = useFieldErrors();
 
   // A different scope / page starts clean.
   useEffect(() => setDraft({}), [key]);
@@ -293,18 +295,29 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
     baseline,
     dirty,
     saving: update.mutation.isPending,
-    set: (name: string, value: FieldValue) =>
-      setDraft((d) => ({ ...d, [name]: value as SettingsValues[string] })),
-    discard: () => setDraft({}),
+    errors: fe.errors,
+    set: (name: string, value: FieldValue) => {
+      setDraft((d) => ({ ...d, [name]: value as SettingsValues[string] }));
+      fe.clear(name);
+    },
+    discard: () => {
+      setDraft({});
+      fe.clear();
+    },
     save: async (message = t("console.settings.kit.saved")) => {
       if (!key) return;
-      await update.mutateAsync({
-        resource: "scope-settings",
-        id: key,
-        values: { values: { ...draft } },
-        successNotification: () => ({ type: "success", message }),
-      });
-      setDraft({});
+      try {
+        await update.mutateAsync({
+          resource: "scope-settings",
+          id: key,
+          values: { values: { ...draft } },
+          successNotification: () => ({ type: "success", message }),
+        });
+        setDraft({});
+      } catch (e) {
+        fe.capture(e);
+        throw e;
+      }
     },
   };
 }

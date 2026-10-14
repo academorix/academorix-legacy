@@ -47,7 +47,8 @@ export { ActivityTimeline, type ActivityEntry } from "./activity-timeline";
 export { EmptyState } from "./empty-state";
 export { ToolbarToggle } from "./toolbar-toggle";
 export { ErrorState } from "./error-state";
-export { classifyError, type ErrorAction, type ErrorCategory } from "./errors";
+export { classifyError, ERROR_CATEGORIES, type ErrorAction, type ErrorCategory } from "./errors";
+export { useFieldErrors } from "./use-field-errors";
 export { errorSentence, notify, type NotifyOptions } from "./notify";
 export { NotifyBridge } from "./notify-bridge";
 export { PageTitle } from "./page-title";
@@ -72,3 +73,4 @@ export {
   type ImportDrawerProps,
   type ImportRowReport,
 } from "./import-drawer";
+export { TableLayoutSync } from "./table-layout-sync";

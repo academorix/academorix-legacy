@@ -25,12 +25,13 @@ import {
   type PublicBookingRules,
   type WeeklyHours,
 } from "@academorix/domain";
-import { Button, Checkbox, Input, Label, Switch, TextField } from "@heroui/react";
+import { Button, Checkbox, FieldError, Input, Label, Switch, TextField } from "@heroui/react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { errorMessage } from "../crud";
 import { DrawerSection, OverlayForm, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { notify } from "@/components/platform/notify";
+import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { BlockPill, formatSlot, minor, wallToIso } from "./kit";
 
@@ -75,6 +76,7 @@ function Text({
   type = "text",
   className,
   placeholder,
+  error,
 }: {
   label: string;
   value: string;
@@ -82,11 +84,19 @@ function Text({
   type?: string;
   className?: string;
   placeholder?: string;
+  error?: string;
 }) {
   return (
-    <TextField className={className ?? "w-full"} type={type} value={value} onChange={onChange}>
+    <TextField
+      className={className ?? "w-full"}
+      type={type}
+      value={value}
+      onChange={onChange}
+      isInvalid={!!error}
+    >
       <Label>{label}</Label>
       <Input className="w-full" placeholder={placeholder} />
+      {error && <FieldError className="col-span-full">{error}</FieldError>}
     </TextField>
   );
 }
@@ -174,6 +184,7 @@ export function FacilityDrawer({
   );
 
   const [problem, setProblem] = useState<string | null>(null);
+  const fe = useFieldErrors(["name", "capacity", "notes", "hours", "pricing.hourlyMinor"]);
 
   // Unsaved edits (here or in the block / divide sub-forms): closing asks first.
   const snapshot = JSON.stringify({
@@ -229,7 +240,8 @@ export function FacilityDrawer({
       notify.success(t("console.facilities.facilityDrawer.saved", { name }));
       layer.forceClose();
     } catch (e) {
-      setProblem(errorMessage(e));
+      const rest = fe.capture(e);
+      if (rest.length) setProblem(rest.join("; "));
     }
   };
 
@@ -269,18 +281,34 @@ export function FacilityDrawer({
 
         <DrawerSection title={t("console.goals.fact.description")}>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Text label={t("console.onb.staff.name")} value={name} onChange={setName} />
+            <Text
+              label={t("console.onb.staff.name")}
+              value={name}
+              onChange={(v) => {
+                setName(v);
+                fe.clear("name");
+              }}
+              error={fe.errorOf("name")}
+            />
             <Text
               label={t("console.facilities.facilityDrawer.capacityPeople")}
               type="number"
               value={capacity}
-              onChange={setCapacity}
+              onChange={(v) => {
+                setCapacity(v);
+                fe.clear("capacity");
+              }}
+              error={fe.errorOf("capacity")}
             />
             <Text
               className="w-full sm:col-span-2"
               label={t("console.care.safety.safeguarding.notes")}
               value={notes}
-              onChange={setNotes}
+              onChange={(v) => {
+                setNotes(v);
+                fe.clear("notes");
+              }}
+              error={fe.errorOf("notes")}
             />
           </div>
         </DrawerSection>
@@ -303,9 +331,11 @@ export function FacilityDrawer({
                         isDisabled={inheritHours || !canManage}
                         type="time"
                         value={i.open}
-                        onChange={(v) =>
-                          setHours((h) => h.map((x, k) => (k === d && x ? { ...x, open: v } : x)))
-                        }
+                        onChange={(v) => {
+                          setHours((h) => h.map((x, k) => (k === d && x ? { ...x, open: v } : x)));
+                          fe.clear("hours");
+                        }}
+                        isInvalid={!!fe.errorOf("hours")}
                       >
                         <Label className="sr-only">{WEEKDAY_LABEL[d]} opens</Label>
                         <Input />
@@ -314,13 +344,15 @@ export function FacilityDrawer({
                         isDisabled={inheritHours || !canManage}
                         type="time"
                         value={i.close === "24:00" ? "23:59" : i.close}
-                        onChange={(v) =>
+                        onChange={(v) => {
                           setHours((h) =>
                             h.map((x, k) =>
                               k === d && x ? { ...x, close: v === "23:59" ? "24:00" : v } : x,
                             ),
-                          )
-                        }
+                          );
+                          fe.clear("hours");
+                        }}
+                        isInvalid={!!fe.errorOf("hours")}
                       >
                         <Label className="sr-only">{WEEKDAY_LABEL[d]} closes</Label>
                         <Input />
@@ -375,7 +407,11 @@ export function FacilityDrawer({
                   label={t("console.facilities.facilityDrawer.perHour", { currency })}
                   type="number"
                   value={hourly}
-                  onChange={setHourly}
+                  onChange={(v) => {
+                    setHourly(v);
+                    fe.clear("pricing.hourlyMinor");
+                  }}
+                  error={fe.errorOf("pricing.hourlyMinor")}
                 />
                 <Toggle isDisabled={!canManage} isSelected={peakOn} onChange={setPeakOn}>
                   {t("console.facilities.facilityDrawer.peakPricing")}
@@ -472,6 +508,7 @@ function BlocksSection({
   const [clashes, setClashes] = useState<{ bookings: number; sessions: number } | null>(null);
   const [cancelBookings, setCancelBookings] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const fe = useFieldErrors(["reason", "startsAt", "endsAt"]);
 
   // A half-entered block counts as unsaved (the kind alone is just a choice).
   const isDirty = canManage && (reason.trim() !== "" || start !== "" || end !== "");
@@ -499,7 +536,8 @@ function BlocksSection({
       const r = await add.mutateAsync({ ...input(), dryRun: true });
       setClashes({ bookings: r.clashingBookings.length, sessions: r.clashingSessions.length });
     } catch (e) {
-      setError(errorMessage(e));
+      const rest = fe.capture(e);
+      if (rest.length) setError(rest.join("; "));
     }
   };
   const commit = async () => {
@@ -516,7 +554,8 @@ function BlocksSection({
       setClashes(null);
       setCancelBookings(false);
     } catch (e) {
-      setError(errorMessage(e));
+      const rest = fe.capture(e);
+      if (rest.length) setError(rest.join("; "));
     }
   };
 
@@ -583,7 +622,11 @@ function BlocksSection({
           <Text
             label={t("console.facilities.facilityDrawer.reasonStaffAndHirersSee")}
             value={reason}
-            onChange={setReason}
+            onChange={(v) => {
+              setReason(v);
+              fe.clear("reason");
+            }}
+            error={fe.errorOf("reason")}
           />
           <div className="grid gap-3 sm:grid-cols-2">
             <Text
@@ -594,7 +637,11 @@ function BlocksSection({
               }
               type={kind === "blackout" ? "date" : "datetime-local"}
               value={kind === "blackout" ? start.slice(0, 10) : start}
-              onChange={setStart}
+              onChange={(v) => {
+                setStart(v);
+                fe.clear("startsAt");
+              }}
+              error={fe.errorOf("startsAt")}
             />
             <Text
               label={
@@ -604,7 +651,11 @@ function BlocksSection({
               }
               type={kind === "blackout" ? "date" : "datetime-local"}
               value={kind === "blackout" ? end.slice(0, 10) : end}
-              onChange={setEnd}
+              onChange={(v) => {
+                setEnd(v);
+                fe.clear("endsAt");
+              }}
+              error={fe.errorOf("endsAt")}
             />
           </div>
           {clashes ? (

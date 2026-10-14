@@ -241,7 +241,7 @@ describe("support grants", () => {
   it("6.7 / 6.8: Intercom stays off until the flag, the app id and the secret are set", async () => {
     const r = await support.intercomIdentity({}, { authData: W.owner });
     expect(r.enabled).toBe(false);
-    expect(r.userHash).toBeNull();
+    expect(r.intercomUserJwt).toBeNull();
     expect(r.attributes).toBeNull();
     expect(r.region).toBe("eu");
     expect(r.reason).toBe("disabled");

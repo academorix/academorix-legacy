@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { grant } from "../../lib/testing";
 import { articlesFor } from "./help-articles";
-import { INTERCOM_ATTRIBUTE_KEYS, intercomAttributes, intercomUserHash } from "./intercom";
+import { INTERCOM_ATTRIBUTE_KEYS, intercomAttributes, intercomJwt } from "./intercom";
+import jwt from "jsonwebtoken";
 import { grantNotice } from "./notify";
 import {
   effectiveStatus,
@@ -96,11 +97,34 @@ describe("support policy (spec 046)", () => {
 });
 
 describe("Intercom identity (Property 10, server half)", () => {
-  it("user_hash is HMAC-SHA256(secret, user id), hex", () => {
-    // Known vector: HMAC-SHA256("key", "The quick brown fox jumps over the lazy dog").
-    expect(intercomUserHash("key", "The quick brown fox jumps over the lazy dog")).toBe(
-      "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8",
-    );
+  it("JWT is signed with secret and contains user_id + attributes, expires in 1h", () => {
+    const secret = "test-secret";
+    const userId = "usr_123";
+    const attributes = intercomAttributes({
+      userId: "usr_123",
+      role: "owner",
+      academyId: "ten_1",
+      academyName: "Elite",
+      plan: "growth",
+      locale: "en",
+    });
+
+    const token = intercomJwt(secret, attributes);
+
+    // Verify the JWT can be decoded and verified
+    const decoded = jwt.verify(token, secret) as jwt.JwtPayload;
+    expect(decoded.user_id).toBe(userId);
+    expect(decoded.role).toBe("owner");
+    expect(decoded.academy_id).toBe("ten_1");
+    expect(decoded.academy_name).toBe("Elite");
+    expect(decoded.plan).toBe("growth");
+    expect(decoded.locale).toBe("en");
+
+    // Verify expiration is ~1 hour (within 5 seconds tolerance)
+    const now = Math.floor(Date.now() / 1000);
+    const expiresAt = decoded.exp ?? 0;
+    const hourInSeconds = 3600;
+    expect(Math.abs(expiresAt - now - hourInSeconds)).toBeLessThan(5);
   });
 
   it("attributes are exactly the allow-list", () => {

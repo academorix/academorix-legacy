@@ -77,7 +77,7 @@ calendar sync, card payments, Footbar all report "not configured").
 All 25 `secret("…")` names declared in `services/` have a **production** value group:
 `AppleClientSecret BetterAuthApiKey BetterAuthSecret CalendarTokenEncryptionKey
 DemoAccountPassword ExpoAccessToken FootbarClientSecret FootbarTokenEncryptionKey
-FootbarWebhookPathToken GoogleCalendarClientSecret GoogleClientSecret IntercomIdentitySecret
+FootbarWebhookPathToken GoogleCalendarClientSecret GoogleClientSecret IntercomToken
 MicrosoftCalendarClientSecret MicrosoftClientSecret PickupCodePepper ProviderCredentialKey
 ResendApiKey SeedKey SettingsEnvelopeKey StripeConnectWebhookSecret StripeSecretKey
 StripeWebhookSecret TwilioAccountSid TwilioAuthToken UnifonicAppSid UnifonicWebhookSecret`.

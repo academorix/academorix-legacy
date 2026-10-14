@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import jwt from "jsonwebtoken";
 
 import { api, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -9,15 +9,15 @@ import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { intercomSecret } from "./secrets";
 import { supportSettings } from "./settings-read";
-import type { IntercomIdentityWire } from "./wire";
+import type { IntercomAttributes, IntercomIdentityWire } from "./wire";
 
 /*
  * Intercom Messenger identity for console staff (spec 046, criteria 6.7–6.9, 6.11; owner decision
  * 2026-10-04). `GET /support/intercom/identity` answers whether the console may load the
- * Messenger and, when it may, the `user_hash` — HMAC-SHA256 of the user id with the
- * `IntercomIdentitySecret` application secret, computed here so the secret never leaves the
- * server — and the ONLY attributes Intercom ever receives: user id, role, academy id and name,
- * plan, locale. No athlete, guardian, medical, safeguarding or message data; no free text.
+ * Messenger and, when it may, the `intercom_user_jwt` — JWT signed with the `IntercomToken`
+ * Messenger API secret, computed here so the secret never leaves the server — and the ONLY
+ * attributes Intercom ever receives: user id, role, academy id and name, plan, locale. No
+ * athlete, guardian, medical, safeguarding or message data; no free text.
  *
  * Off (enabled: false, with a reason) when `support.chat.enabled` is off for the academy, the
  * caller is not academy staff, the caller is inside an Impersonation Session (an operator never
@@ -36,9 +36,9 @@ export const INTERCOM_ATTRIBUTE_KEYS = [
 
 const LOCALES = new Set(["en", "ar", "ru"]);
 
-/** HMAC-SHA256(secret, userId), hex — Intercom's identity verification `user_hash`. */
-export function intercomUserHash(secret: string, userId: string): string {
-  return createHmac("sha256", secret).update(userId).digest("hex");
+/** JWT of the allow-listed attributes (carries `user_id`), HS256, expires in 1 hour — Intercom's `intercom_user_jwt`. */
+export function intercomJwt(secret: string, attributes: IntercomAttributes): string {
+  return jwt.sign(attributes, secret, { expiresIn: "1h" });
 }
 
 /** Build the allow-listed attributes (pure; exported for the allow-list test). */
@@ -49,7 +49,7 @@ export function intercomAttributes(input: {
   academyName: string;
   plan: string | null;
   locale: string;
-}): NonNullable<IntercomIdentityWire["attributes"]> {
+}): IntercomAttributes {
   return {
     user_id: input.userId,
     role: input.role,
@@ -70,7 +70,7 @@ export const intercomIdentity = api(
         enabled: false,
         reason,
         appId: null,
-        userHash: null,
+        intercomUserJwt: null,
         attributes: null,
         region: settings.intercomRegion,
       });
@@ -91,19 +91,20 @@ export const intercomIdentity = api(
           return { plan: null, status: null };
         }),
       ]);
+      const attributes = intercomAttributes({
+        userId: a.userID,
+        role,
+        academyId: a.tenantID,
+        academyName: summaries.tenants[0]?.name ?? "",
+        plan: plan.plan,
+        locale: req.locale ?? "en",
+      });
       return {
         enabled: true,
         reason: null,
         appId: settings.intercomAppId,
-        userHash: intercomUserHash(secret, a.userID),
-        attributes: intercomAttributes({
-          userId: a.userID,
-          role,
-          academyId: a.tenantID,
-          academyName: summaries.tenants[0]?.name ?? "",
-          plan: plan.plan,
-          locale: req.locale ?? "en",
-        }),
+        intercomUserJwt: intercomJwt(secret, attributes),
+        attributes,
         region: settings.intercomRegion,
       };
     }),

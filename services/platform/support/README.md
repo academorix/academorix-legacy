@@ -49,8 +49,8 @@ contact-support tickets) and the Intercom identity hash for console staff.
 
 ## Setup a human does
 
-- `encore secret set --type <env> IntercomIdentitySecret` (Intercom › Settings › Security ›
-  Identity verification secret for Web).
+- `encore secret set --type <env> IntercomToken` (Intercom › Settings › Authentication ›
+  Messenger API Secret for JWT signing).
 - The first operator: call `addOperator` with no caller through Encore's internal tooling
   (`encore` dev dashboard / CLI) while the roster is empty; later changes need an operator holding
   `roster`.

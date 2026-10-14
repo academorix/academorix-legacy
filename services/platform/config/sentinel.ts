@@ -24,7 +24,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "FootbarWebhookPathToken",
   "GoogleCalendarClientSecret",
   "GoogleClientSecret",
-  "IntercomIdentitySecret",
+  "IntercomToken",
   "MicrosoftCalendarClientSecret",
   "MicrosoftClientSecret",
   "PickupCodePepper",

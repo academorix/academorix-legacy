@@ -180,7 +180,7 @@ export interface IntercomIdentity {
   enabled: boolean;
   reason: string | null;
   appId: string | null;
-  userHash: string | null;
+  intercomUserJwt: string | null;
   attributes: Record<IntercomAttributeKey, string | null> | null;
   region: "us" | "eu" | "au";
 }

@@ -23,7 +23,7 @@
   `impersonationGuard(supportRecorder)` next to `readOnlyGuard`; a new endpoint that moves money
   or changes bank / card details carries `tags: ["financial"]`.
 - Intercom receives exactly `INTERCOM_ATTRIBUTE_KEYS` (intercom.ts). Adding a key is a privacy
-  change: DPO sign-off first. `IntercomIdentitySecret` is set by a human; never read or log it.
+  change: DPO sign-off first. `IntercomToken` is set by a human; never read or log it.
 - `support.*` settings are declared in `settings.ts` (spec 049) and read through
   `settings-read.ts` (Effective Values for the caller's academy, cached, dropped on
   `settings-changed`). The console reads the Intercom app id from `GET /support/intercom/identity`.
@@ -38,4 +38,4 @@
 | Screenshot reference                                        | `support_tickets.screenshot_ref`           | pii      | a platform/files id the member chose to attach; may show special-category data (warned)        |
 | Requests served in a session (method, path, outcome)        | `impersonation_requests`                   | internal | paths can carry record ids; special-category routes are redacted in the activity view          |
 | Operator roster (user ids, capabilities) and its change log | `operator_roster`, `operator_roster_changes` | internal | Academorix staff only                                                                          |
-| Intercom identity                                           | none (computed per request)                | pii      | user id, role, academy id + name, plan, locale only; `user_hash` from `IntercomIdentitySecret` |
+| Intercom identity                                           | none (computed per request)                | pii      | user id, role, academy id + name, plan, locale only; `intercom_user_jwt` from `IntercomToken` |

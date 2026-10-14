@@ -154350,7 +154350,7 @@
       "type": "string",
       "nullable": true
      },
-     "userHash": {
+     "intercomUserJwt": {
       "type": "string",
       "nullable": true
      },
@@ -154400,7 +154400,7 @@
      "enabled",
      "reason",
      "appId",
-     "userHash",
+     "intercomUserJwt",
      "attributes",
      "region"
     ],

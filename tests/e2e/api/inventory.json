@@ -154385,6 +154385,7 @@
        "plan",
        "locale"
       ],
+      "name": "IntercomAttributes",
       "nullable": true
      },
      "region": {

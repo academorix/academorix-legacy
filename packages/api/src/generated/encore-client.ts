@@ -22932,7 +22932,7 @@ export namespace support {
         reason: string | null
         appId: string | null
         /**
-         * JWT signed with IntercomToken (Messenger API Secret), expires in 1h; null when disabled.
+         * JWT signed with IntercomIdentitySecret (Messenger identity verification secret), expires in 1h; null when disabled.
          */
         intercomUserJwt: string | null
 

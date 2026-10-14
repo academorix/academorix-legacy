@@ -14,7 +14,7 @@ import type { IntercomAttributes, IntercomIdentityWire } from "./wire";
 /*
  * Intercom Messenger identity for console staff (spec 046, criteria 6.7–6.9, 6.11; owner decision
  * 2026-10-04). `GET /support/intercom/identity` answers whether the console may load the
- * Messenger and, when it may, the `intercom_user_jwt` — JWT signed with the `IntercomToken`
+ * Messenger and, when it may, the `intercom_user_jwt` — JWT signed with the `IntercomIdentitySecret`
  * Messenger API secret, computed here so the secret never leaves the server — and the ONLY
  * attributes Intercom ever receives: user id, role, academy id and name, plan, locale. No
  * athlete, guardian, medical, safeguarding or message data; no free text.

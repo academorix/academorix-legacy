@@ -1,5 +1,5 @@
 import type { Id } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
@@ -30,7 +30,8 @@ export const safetyKeys = {
   case: (id: string) => ["safety", "admin", "case", id] as const,
   credentials: ["safety", "admin", "credentials"] as const,
   settings: ["safety", "admin", "settings"] as const,
-  pickupEvents: ["safety", "admin", "pickupEvents"] as const,
+  pickupEvents: (q?: { from?: string; to?: string; scopePath?: string; athleteId?: string }) =>
+    ["safety", "admin", "pickupEvents", q ?? {}] as const,
   consentReport: ["safety", "admin", "consentReport"] as const,
   adminAccessLog: (q?: AccessLogQuery) => ["safety", "admin", "accessLog", q ?? {}] as const,
   adminIncidents: ["safety", "admin", "incidents"] as const,
@@ -201,9 +202,19 @@ export const useSafetySettings = () => {
   const api = useApi();
   return useQuery({ queryKey: safetyKeys.settings, queryFn: () => api.safetySettings() });
 };
-export const useAdminPickupEvents = () => {
+export const useAdminPickupEvents = (q?: {
+  from?: string;
+  to?: string;
+  scopePath?: string;
+  athleteId?: string;
+}) => {
   const api = useApi();
-  return useQuery({ queryKey: safetyKeys.pickupEvents, queryFn: () => api.adminPickupEvents() });
+  return useInfiniteQuery({
+    queryKey: safetyKeys.pickupEvents(q),
+    queryFn: ({ pageParam }) => api.adminPickupEvents({ ...q, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
 };
 export const useConsentReport = () => {
   const api = useApi();

@@ -454,8 +454,11 @@ function PickupLogCard() {
         : m === "unknown"
           ? t("console.care.safety.settings.methodUnknown")
           : m;
-  const q = useAdminPickupEvents();
-  const events = q.data ?? [];
+
+  const [from, setFrom] = useState<string>("");
+  const [to, setTo] = useState<string>("");
+  const q = useAdminPickupEvents({ from: from || undefined, to: to || undefined });
+  const events = q.data?.pages.flatMap((p) => p.events) ?? [];
   const blocked = events.filter((e) => e.outcome === "blocked").length;
 
   const columns: SummaryColumn<(typeof events)[number]>[] = useMemo(
@@ -532,6 +535,28 @@ function PickupLogCard() {
       }
       title={t("console.care.safety.settings.recentPickups")}
     >
+      <div className="flex flex-wrap items-end gap-3 border-b border-separator px-4 py-3 sm:px-5">
+        <Field
+          field={{
+            kind: "date",
+            name: "from",
+            label: t("console.care.safety.settings.pickupsFrom"),
+          }}
+          value={from}
+          onBlur={noop}
+          onChange={(v) => setFrom(typeof v === "string" ? v : "")}
+        />
+        <Field
+          field={{
+            kind: "date",
+            name: "to",
+            label: t("console.care.safety.settings.pickupsTo"),
+          }}
+          value={to}
+          onBlur={noop}
+          onChange={(v) => setTo(typeof v === "string" ? v : "")}
+        />
+      </div>
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : q.isPending ? (
@@ -551,6 +576,19 @@ function PickupLogCard() {
           minWidth={640}
         />
       )}
+      {q.hasNextPage ? (
+        <div className="border-t border-separator px-4 py-3 sm:px-5">
+          <Button
+            isDisabled={q.isFetchingNextPage}
+            isPending={q.isFetchingNextPage}
+            size="sm"
+            variant="secondary"
+            onPress={() => void q.fetchNextPage()}
+          >
+            {t("console.care.safety.settings.loadMore")}
+          </Button>
+        </div>
+      ) : null}
     </SettingsCard>
   );
 }

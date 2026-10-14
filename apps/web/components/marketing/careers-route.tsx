@@ -1,23 +1,26 @@
 import { redirect } from "next/navigation";
 
-import { DEFAULT_LOCALE, localePath, type Locale } from "@/lib/i18n/locale";
+import { localePath, type Locale } from "@/lib/i18n/locale";
 import { getSiteSettings } from "@/lib/marketing/content";
 
 import { pageRoute } from "./page-route";
+
+type Params = { params: Promise<{ locale: string }> };
 
 /**
  * `/careers`: the Careers page while `siteSettings.careersVisible` is on; otherwise a temporary
  * (307) redirect to About. The page and its content stay, so it comes back with the switch.
  */
-export function careersRoute(locale: Locale = DEFAULT_LOCALE) {
-  const route = pageRoute("careers", locale);
+export function careersRoute() {
+  const route = pageRoute("careers");
   return {
     generateMetadata: route.generateMetadata,
-    async Page() {
-      const settings = await getSiteSettings(locale);
+    async Page({ params }: Params) {
+      const { locale } = await params;
+      const settings = await getSiteSettings(locale as Locale);
       // `redirect()` from a server component answers 307 (temporary).
-      if (!settings.careersVisible) redirect(localePath("/about", locale));
-      return route.Page();
+      if (!settings.careersVisible) redirect(localePath("/about", locale as Locale));
+      return route.Page({ params });
     },
   };
 }

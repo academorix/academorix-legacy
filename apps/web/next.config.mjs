@@ -15,6 +15,9 @@ const nextConfig = {
         destination: "https://academorix.com/:path*",
         permanent: true,
       },
+      // Remove explicit /en prefix: /en/... → /... (English is served unprefixed).
+      { source: "/en", destination: "/", permanent: true },
+      { source: "/en/:path*", destination: "/:path*", permanent: true },
       { source: "/resources/status", destination: status, permanent: true },
       { source: "/ar/resources/status", destination: status, permanent: true },
       { source: "/ru/resources/status", destination: status, permanent: true },
@@ -39,6 +42,19 @@ const nextConfig = {
         })),
       ),
     ];
+  },
+  // Rewrite unprefixed paths to /en/... so English stays unprefixed without middleware.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        // Map unprefixed non-static paths to /en/... (excluding /ar, /ru, /api, /_next, /.well-known, /files).
+        {
+          source:
+            "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|api/|_next/|\\.well-known/|files/)[^.]*)?",
+          destination: "/en/:path",
+        },
+      ],
+    };
   },
   transpilePackages: [
     "@academorix/api",

@@ -66,6 +66,19 @@ passed `pnpm ci:gate` locally. Record the commit and rollout id here.
 - Mobile (staging build): sign-in, coach today, guardian child view, push received.
 - Realtime: two consoles, one change → the other refreshes.
 
+### Running the smoke suite
+
+`tests/e2e/smoke` runs against deployed environments (no servers started). Set these in your shell
+or CI secrets (names only, never commit values): `SMOKE_WEB_URL`, `SMOKE_CONSOLE_URL`,
+`SMOKE_API_URL`, `SMOKE_USER_EMAIL`, `SMOKE_USER_PASSWORD`, `SMOKE_COACH_EMAIL`,
+`SMOKE_COACH_PASSWORD`. A missing one fails the run at once and names it. Optional: `SMOKE_ACADEMY`
+(academy picker name, default "Smoke").
+
+- Staging, read-only: `pnpm --filter @academorix/e2e smoke:staging`
+- Staging with writes (dedicated smoke tenant only): `SMOKE_ALLOW_WRITES=1 pnpm --filter @academorix/e2e smoke:staging`
+  also runs the `@mutating` spec (sign-up, invoice; Stripe test payment and SMS/email sends are `fixme`).
+- Prod: `pnpm --filter @academorix/e2e smoke:prod` (never runs `@mutating`).
+
 ## Go / no-go (Sun 18)
 
 - Staging + prod on the same green commit; no open P0/P1 findings.

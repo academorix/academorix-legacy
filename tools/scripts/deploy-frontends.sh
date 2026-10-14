@@ -11,7 +11,8 @@
 # Public URLs are fixed below (they are not secrets). Optional public keys (Google client id, PostHog,
 # GA, Sentry DSN) and the Cloudflare token come from Infisical `/ci` for that environment and are
 # injected into the build/deploy process only — never printed or written to a file. A missing optional
-# key just turns its feature off; `--ensure-keys` creates it EMPTY in Infisical so a human can fill it.
+# key just turns its feature off; `--ensure-keys` creates it as __unset__ in Infisical (the CLI rejects
+# empty values) so a human can fill it; __unset__ is treated as not set.
 #
 # Run it from a CLEAN checkout of the commit you mean to ship (e.g. a worktree at origin/main).
 set -euo pipefail
@@ -36,8 +37,16 @@ esac
 # Optional public build keys, read from Infisical /ci (names only here).
 OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID)
 
-vault() { infisical run --silent --env="$infisical_env" --path=/ci -- "$@"; }
+PLACEHOLDER=__unset__ # Infisical rejects empty values; a key holding this is treated as not set.
+# Run a command with /ci injected, dropping any optional key still on the placeholder.
+vault() {
+  infisical run --silent --env="$infisical_env" --path=/ci -- \
+    sh -c 'for k in '"${OPTIONAL_KEYS[*]}"'; do eval "v=\${$k-}"; [ "$v" = '"$PLACEHOLDER"' ] && unset "$k"; done; exec "$@"' sh "$@"
+}
+# Names whose value is real (placeholders are dropped by vault()).
 present_keys() { vault sh -c 'env | cut -d= -f1' 2>/dev/null | sort -u; }
+# Names that exist in Infisical at all, placeholder or not (for --ensure-keys).
+existing_keys() { infisical run --silent --env="$infisical_env" --path=/ci -- sh -c 'env | cut -d= -f1' 2>/dev/null | sort -u; }
 
 missing=()
 have="$(present_keys)"
@@ -45,16 +54,18 @@ for k in "${OPTIONAL_KEYS[@]}"; do grep -qx "$k" <<<"$have" || missing+=("$k"); 
 grep -qx CLOUDFLARE_API_TOKEN <<<"$have" || { echo "CLOUDFLARE_API_TOKEN missing in Infisical $infisical_env:/ci" >&2; exit 1; }
 
 if [[ " $* " == *" --ensure-keys "* ]]; then
+  exists="$(existing_keys)"
   for k in ${missing[@]+"${missing[@]}"}; do
-    # Creates the NAME with an empty value; a human fills it in Infisical later.
-    infisical secrets set "$k=" --env="$infisical_env" --path=/ci --type=shared --silent >/dev/null \
-      && echo "created  $k  (empty) in Infisical $infisical_env:/ci" \
+    grep -qx "$k" <<<"$exists" && { echo "exists   $k  (value still $PLACEHOLDER — fill it in Infisical)"; continue; }
+    # Creates the NAME with the placeholder; a human replaces it in Infisical.
+    infisical secrets set "$k=$PLACEHOLDER" --env="$infisical_env" --path=/ci --type=shared --silent >/dev/null 2>&1 \
+      && echo "created  $k  = $PLACEHOLDER in Infisical $infisical_env:/ci" \
       || echo "could not create $k — add it in the Infisical UI ($infisical_env:/ci)" >&2
   done
   exit 0
 fi
 if ((${#missing[@]})); then
-  echo "note: not in Infisical $infisical_env:/ci (feature off in this build): ${missing[*]} — run with --ensure-keys to create them empty"
+  echo "note: not in Infisical $infisical_env:/ci (feature off in this build): ${missing[*]} — run with --ensure-keys to create them (as __unset__)"
 fi
 
 # Ship exactly what is committed.

@@ -332,6 +332,13 @@ Tick Force Rebuild only to re-test the build pipeline.
 - Encore's build log (MCP `build_logs`) shows only the dependency install; the HeroUI Pro /
   Uniwind Pro "Sign in to finish installing" lines are harmless (frontend-only packages).
 
+**Console + landing, one script:** `bash tools/scripts/deploy-frontends.sh staging [console|web|all]`
+(`prod` asks you to type the commit). It sets the public URLs, injects the Cloudflare token and the
+optional public keys from Infisical `/ci`, refuses a dirty tree, and skips the landing when Google Fonts
+is unreachable. `--ensure-keys` creates the missing optional keys (`VITE_GOOGLE_CLIENT_ID`,
+`VITE_POSTHOG_*`, `VITE_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_GA_ID`) empty in Infisical
+for a human to fill. The manual equivalent for the console:
+
 **Console (from a clean checkout of the deployed commit — a worktree at `origin/main`, never a
 checkout with local edits).**
 

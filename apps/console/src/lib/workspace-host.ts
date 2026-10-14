@@ -18,10 +18,12 @@ const DEFAULT_APEX: Record<string, string> = {
   development: "console.academorix.com",
 };
 
+const ENV = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
+
 /** The apex the console is served from; any single label in front of it is a workspace. */
 export const CONSOLE_APEX: string = (
-  (import.meta.env.VITE_CONSOLE_APEX as string | undefined) ||
-  DEFAULT_APEX[(import.meta.env.VITE_APP_ENV as string | undefined) ?? "development"] ||
+  (ENV.VITE_CONSOLE_APEX as string | undefined) ||
+  DEFAULT_APEX[(ENV.VITE_APP_ENV as string | undefined) ?? "development"] ||
   DEFAULT_APEX.development!
 ).toLowerCase();
 

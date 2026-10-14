@@ -79,7 +79,8 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 2.23 | Test gaps: person-registry migrations test; presence + studio-sync isolation/migration tests; wiring tests (9/26) | P1 | GLM |
 | 2.24 | Re-measure backend TS errors (docs say 400–520; likely stale) and lint/format debt | P1 | Claude |
 | 2.25 | Cash payment: console says receipt no. optional, API rejects empty | P1 | Claude |
-| 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `settings/operator.ts:4`, `packages/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | GLM |
+| 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `settings/operator.ts:4`, `packages/academorix/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | GLM |
+| 2.27 | Sign-up and other public rate limits are best-effort: their counters live in the `academorix` cache cluster (evictionPolicy allkeys-lru), so memory pressure can evict a counter and reset the count (seen as a flaky `tenancy/signup.test.ts` in CI). Decide: move strict limits to Postgres or a no-eviction cluster | P2 | Claude |
 
 ## 3. Console
 

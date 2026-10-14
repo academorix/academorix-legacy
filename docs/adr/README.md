@@ -14,3 +14,4 @@ Decision, Consequences, Revival trigger.
 | [0007](0007-ai-engine.md)              | The AI engine: `services/platform/ai` (os tier) on the AI SDK core, Bedrock default; capabilities in `assistant` | Accepted |
 | [0008](0008-sentry-mobile-errors.md)   | Sentry for errors and crashes in the mobile app (no personal data, DSN as public config)       | Accepted |
 | [0009](0009-native-social-sign-in-and-app-auth-links.md) | Native social sign-in (Apple, Google), native passkey sign-in and app magic links | Proposed |
+| [0010](0010-package-and-service-structure.md) | Package and service structure: one domain vocabulary, `domain-<group>` packages, `backend-kit`, script-driven moves | Accepted |

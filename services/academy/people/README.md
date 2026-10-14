@@ -2,7 +2,7 @@
 
 Athletes and the families around them, and the enrollment / CRM pipeline that brings them in.
 Rules come from `@academorix/domain` (`athletes.ts`, `athlete-drafts.ts`, `enrollment/*`); this
-service maps them onto rows. The behaviour reference is `packages/api/src/fixtures/athletes.ts`
+service maps them onto rows. The behaviour reference is `packages/academorix/api/src/fixtures/athletes.ts`
 and `enrollment.ts`; their tests are ported to `athletes.test.ts`, `enrollment.test.ts` and
 `archive.test.ts`.
 

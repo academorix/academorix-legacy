@@ -50,7 +50,7 @@ skipped tests: finish every step or report exactly which step failed and why.
 
 pnpm --filter @academorix/console typecheck
 pnpm --filter @academorix/mobile typecheck
-node packages/i18n/scripts/check.mjs
+node packages/figentra/i18n/scripts/check.mjs
 
 ## Report
 

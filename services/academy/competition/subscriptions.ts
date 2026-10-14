@@ -6,7 +6,7 @@ import { scopeChanged, teamChanged, type TeamChangedV1 } from "../../platform/te
 import { applyAthlete, applyGuardian, applySquad, applyTeam } from "./internal";
 import type { Em } from "./model";
 import { getOrm } from "./orm";
-import { retryOnConflict } from "../../lib/retry";
+import { retryOnConflict } from "@academorix/backend-kit/retry";
 
 /* competition follows people's events into its squads read model (upserts: redelivery-safe). */
 

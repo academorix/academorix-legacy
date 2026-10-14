@@ -23,7 +23,7 @@ import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { allowedOn, type Relations } from "../../lib/relations";
-import { safeEqual } from "../../lib/token-crypto";
+import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore, lookupCounter } from "./cache";
 import { getOrm } from "./orm";

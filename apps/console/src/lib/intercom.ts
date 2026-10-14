@@ -18,8 +18,7 @@ import { SUPPORT_SESSION_AT_LOAD } from "./support-session";
  *   - Loaded only when the server says chat is on for this staff member
  *     (`intercomIdentity().enabled` — the tenant setting, the app id and the identity secret
  *     all decide there) and the current route is not sensitive (`SENSITIVE_ROUTES`).
- *   - Booted with app id, identity verification (`user_hash`) and ONLY the allow-listed
- *     attributes (`INTERCOM_ATTRIBUTE_KEYS` through `pickIntercomAttributes`); `api_base` follows
+ *   - Booted with app id, JWT identity verification (`intercom_user_jwt`); `api_base` follows
  *     the workspace's data region.
  *   - Shut down (and hidden) when navigating onto a sensitive route, on sign-out (the shell
  *     unmounts) and whenever an Impersonation Session is active.
@@ -90,7 +89,7 @@ export function useIntercomMessenger(): IntercomIdentity | null {
     shouldLoadIntercom({
       enabled: data.enabled,
       appId: data.appId,
-      userHash: data.userHash,
+      intercomUserJwt: data.intercomUserJwt,
       pathname,
       impersonating,
       signedIn: true,

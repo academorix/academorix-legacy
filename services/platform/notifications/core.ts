@@ -15,7 +15,7 @@ import {
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
-import { academyEmailPalette } from "../../lib/academy-email-palette";
+import { academyEmailPalette } from "@academorix/backend-kit/academy-email-palette";
 import type { EmailPalette } from "@academorix/theming/email";
 import { emailLocale, renderEmail, type EmailLocale, type RenderedEmail } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
@@ -26,7 +26,7 @@ import { identity, people, tenancy } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
-import { sha256Hex } from "../../lib/token-crypto";
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { sendEmail, sendPush, type SendOutcome } from "./channels";
 import { emailSuppressed } from "./suppressions";
 import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";

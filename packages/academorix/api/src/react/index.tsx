@@ -1,0 +1,476 @@
+import type { EventKind, Id, InvoiceStatus } from "@academorix/domain";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+
+import type {
+  AcademorixClient,
+  AdminAthleteQuery,
+  EligibilityPreviewQuery,
+  EventQuery,
+} from "../client";
+import type { AdminHouseholdQuery } from "../households";
+import { newIdempotencyKey } from "../idempotency";
+import { useApi } from "./api-context";
+
+export { ApiProvider, useApi } from "./api-context";
+
+export const queryKeys = {
+  me: ["me"] as const,
+  tenant: ["tenant"] as const,
+  announcements: ["announcements"] as const,
+  demoAccounts: ["demoAccounts"] as const,
+  events: (q: EventQuery) => ["events", q] as const,
+  event: (id: string) => ["event", id] as const,
+  coachToday: ["coachToday"] as const,
+  myTeams: ["myTeams"] as const,
+  team: (id: string) => ["team", id] as const,
+  athlete: (id: string) => ["athlete", id] as const,
+  attendance: (eventId: string) => ["attendance", eventId] as const,
+  family: ["family"] as const,
+  invoices: (status?: InvoiceStatus) => ["invoices", status ?? "all"] as const,
+  invoice: (id: string) => ["invoice", id] as const,
+  adminOverview: ["admin", "overview"] as const,
+  adminAthletes: (q?: AdminAthleteQuery) => ["admin", "athletes", q ?? {}] as const,
+  adminTeams: ["admin", "teams"] as const,
+  adminInvoices: (status?: InvoiceStatus) => ["admin", "invoices", status ?? "all"] as const,
+  adminEvents: (q: { from: string; to: string; teamId?: string; kind?: string }) =>
+    ["admin", "events", q] as const,
+  adminStaff: ["admin", "staff"] as const,
+  adminStructure: ["admin", "structure"] as const,
+  adminSeasons: ["admin", "seasons"] as const,
+  adminSeason: (id: string) => ["admin", "season", id] as const,
+  adminRolloverPreview: (q: { fromSeasonId: string; toSeasonId: string }) =>
+    ["admin", "rollover", q] as const,
+  adminSports: ["admin", "sports"] as const,
+  // M2 — every athlete read sits under "admin" or "athlete" so athlete writes refresh them all.
+  adminAthletePage: (q?: AdminAthleteQuery) => ["admin", "athletePage", q ?? {}] as const,
+  adminAthlete: (id: string) => ["admin", "athlete", id] as const,
+  /** Under "admin": every athlete / guardian write that invalidates "admin" refreshes it. */
+  adminHouseholds: (q?: AdminHouseholdQuery) => ["admin", "households", q ?? {}] as const,
+  athleteTimeline: (id: string) => ["athlete", id, "timeline"] as const,
+  adminTransfers: (q?: { status?: string; athleteId?: string }) =>
+    ["admin", "transfers", q ?? {}] as const,
+  adminEligibilityPreview: (q: EligibilityPreviewQuery) =>
+    ["admin", "eligibilityPreview", q] as const,
+  adminTransferPreview: (q: { enrollmentId: string; toTeamId: string; effectiveOn: string }) =>
+    ["admin", "transferPreview", q] as const,
+  adminPlans: ["admin", "plans"] as const,
+};
+
+// --- reads -------------------------------------------------------------------
+export const useMe = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.me,
+    queryFn: () => api.me(),
+    enabled,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+};
+export const useDemoAccounts = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.demoAccounts,
+    queryFn: () => api.demoAccounts(),
+    staleTime: Infinity,
+  });
+};
+export const useTenantContext = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.tenant,
+    queryFn: () => api.tenantContext(),
+    staleTime: 10 * 60_000,
+  });
+};
+export const useAnnouncements = () => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.announcements, queryFn: () => api.announcements() });
+};
+export const useEvents = (q: EventQuery) => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.events(q), queryFn: () => api.events(q) });
+};
+export const useEvent = (id: Id<"event">) => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.event(id), queryFn: () => api.event(id) });
+};
+export const useCoachToday = () => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.coachToday, queryFn: () => api.coachToday() });
+};
+export const useMyTeams = () => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.myTeams, queryFn: () => api.myTeams() });
+};
+export const useTeam = (id: Id<"team">) => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.team(id), queryFn: () => api.team(id) });
+};
+export const useAthlete = (id: Id<"athlete">) => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.athlete(id), queryFn: () => api.athlete(id) });
+};
+export const useAttendance = (eventId: Id<"event">) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.attendance(eventId),
+    queryFn: () => api.attendance(eventId),
+  });
+};
+export const useFamily = () => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.family, queryFn: () => api.family() });
+};
+export const useInvoices = (status?: InvoiceStatus) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.invoices(status),
+    queryFn: () => api.invoices(status ? { status } : undefined),
+  });
+};
+export const useInvoice = (id: Id<"invoice">) => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.invoice(id), queryFn: () => api.invoice(id) });
+};
+
+// --- writes ------------------------------------------------------------------
+type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
+type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (a: infer A) => unknown
+  ? A
+  : never;
+
+const invalidate = (qc: QueryClient, ...roots: string[]) =>
+  // Every write also records an audit event, so open History tabs refresh too.
+  Promise.all([...roots, "audit"].map((r) => qc.invalidateQueries({ queryKey: [r] })));
+
+function useWrite<K extends keyof AcademorixClient>(method: K, roots: (input: Arg<K>) => string[]) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WithoutKey<Arg<K>>) => {
+      const full = {
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      } as Arg<K>;
+      return (
+        api[method] as (
+          a: Arg<K>,
+        ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
+      )(full);
+    },
+    onSettled: (_d, _e, input) => invalidate(qc, ...roots(input as Arg<K>)),
+  });
+}
+
+export const useRespondRsvp = () =>
+  useWrite("respondRsvp", () => ["events", "event", "family", "coachToday", "team", "athlete"]);
+export const useChaseRsvps = () => useWrite("chaseRsvps", () => ["event"]);
+export const useCancelEvent = () =>
+  useWrite("cancelEvent", () => ["events", "event", "coachToday", "team", "family", "myTeams"]);
+export const useSaveAttendance = () =>
+  useWrite("saveAttendance", () => [
+    "attendance",
+    "event",
+    "coachToday",
+    "team",
+    "athlete",
+    "events",
+  ]);
+export const useMarkAttendance = () =>
+  useWrite("markAttendance", () => [
+    "attendance",
+    "event",
+    "coachToday",
+    "team",
+    "athlete",
+    "events",
+  ]);
+export const useUpdateAttributes = () =>
+  useWrite("updateAttributes", () => ["athlete", "team", "admin"]);
+export const usePayInvoice = () => useWrite("payInvoice", () => ["invoices", "invoice", "family"]);
+export const useUpdateMembership = () => useWrite("updateMembership", () => ["family"]);
+
+// --- console (academy staff) --------------------------------------------------------
+export const useAdminOverview = () => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.adminOverview, queryFn: () => api.adminOverview() });
+};
+export const useAdminAthletes = (q?: AdminAthleteQuery) => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.adminAthletes(q), queryFn: () => api.adminAthletes(q) });
+};
+export const useAdminTeams = () => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.adminTeams, queryFn: () => api.adminTeams() });
+};
+export const useAdminInvoices = (status?: InvoiceStatus) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.adminInvoices(status),
+    queryFn: () => api.adminInvoices(status ? { status } : undefined),
+  });
+};
+export const useAdminEvents = (q: {
+  from: string;
+  to: string;
+  teamId?: Id<"team">;
+  kind?: EventKind;
+}) => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.adminEvents(q), queryFn: () => api.adminEvents(q) });
+};
+export const useAdminStaff = () => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.adminStaff, queryFn: () => api.adminStaff() });
+};
+
+// --- console · structure & seasons (M1) ------------------------------------------------
+export const useAdminStructure = () => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.adminStructure, queryFn: () => api.adminStructure() });
+};
+export const useAdminSeasons = () => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.adminSeasons, queryFn: () => api.adminSeasons() });
+};
+export const useAdminSeason = (id: Id<"season"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.adminSeason(id ?? ""),
+    queryFn: () => api.adminSeason(id!),
+    enabled: id !== null,
+  });
+};
+/** The rollover plan; pass `null` until both seasons are chosen. */
+export const useAdminRolloverPreview = (
+  q: { fromSeasonId: Id<"season">; toSeasonId: Id<"season"> } | null,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.adminRolloverPreview(q ?? { fromSeasonId: "", toSeasonId: "" }),
+    queryFn: () => api.adminRolloverPreview(q!),
+    enabled: q !== null,
+    retry: false,
+  });
+};
+export const useAdminSports = () => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.adminSports, queryFn: () => api.adminSports() });
+};
+
+/** Structure writes change console reads and the tenant bootstrap (seasons, branches, overlay). */
+const STRUCTURE_ROOTS = () => ["admin", "tenant"];
+export const useCreateSeason = () => useWrite("createSeason", STRUCTURE_ROOTS);
+export const useUpdateSeasonStatus = () => useWrite("updateSeasonStatus", STRUCTURE_ROOTS);
+export const useUpsertRegistrationWindow = () =>
+  useWrite("upsertRegistrationWindow", STRUCTURE_ROOTS);
+export const useUpsertAgeRule = () => useWrite("upsertAgeRule", STRUCTURE_ROOTS);
+export const useRolloverSeason = () => useWrite("rolloverSeason", STRUCTURE_ROOTS);
+export const useSetSportEnabled = () => useWrite("setSportEnabled", STRUCTURE_ROOTS);
+/** Relabels reach every screen that reads terminology, so events refresh too. */
+export const useSetSportTerminology = () =>
+  useWrite("setSportTerminology", () => ["admin", "tenant", "events", "event"]);
+export const useUpsertBranch = () => useWrite("upsertBranch", STRUCTURE_ROOTS);
+
+// --- athletes (M2) ---------------------------------------------------------------------
+/** Cursor-paginated console list; keeps the previous page on screen while the next loads. */
+export const useAdminAthletePage = (q?: AdminAthleteQuery) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.adminAthletePage(q),
+    queryFn: () => api.adminAthletePage(q),
+    placeholderData: keepPreviousData,
+  });
+};
+/** Families: households with guardians, children, payers, balance, contact and consents. */
+export const useAdminHouseholds = (q?: AdminHouseholdQuery) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.adminHouseholds(q),
+    queryFn: () => api.adminHouseholds(q),
+    placeholderData: keepPreviousData,
+  });
+};
+export const useAdminAthlete = (id: Id<"athlete"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.adminAthlete(id ?? ""),
+    queryFn: () => api.adminAthlete(id!),
+    enabled: id !== null,
+  });
+};
+export const useAthleteTimeline = (id: Id<"athlete">) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.athleteTimeline(id),
+    queryFn: () => api.athleteTimeline(id),
+  });
+};
+export const useAdminTransfers = (q?: Parameters<AcademorixClient["adminTransfers"]>[0]) => {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.adminTransfers(q), queryFn: () => api.adminTransfers(q) });
+};
+/** Create-flow eligibility check; pass `null` until a team (and a date of birth or athlete) is chosen. */
+export const useAdminEligibilityPreview = (q: EligibilityPreviewQuery | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.adminEligibilityPreview(q ?? { teamId: "tea_" as Id<"team"> }),
+    queryFn: () => api.adminEligibilityPreview(q!),
+    enabled: q !== null,
+    retry: false,
+  });
+};
+export const useAdminTransferPreview = (
+  q: Parameters<AcademorixClient["adminTransferPreview"]>[0] | null,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.adminTransferPreview(
+      q ?? { enrollmentId: "", toTeamId: "", effectiveOn: "" },
+    ),
+    queryFn: () => api.adminTransferPreview(q!),
+    enabled: q !== null,
+    retry: false,
+  });
+};
+export const useAdminPlans = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.adminPlans,
+    queryFn: () => api.adminPlans(),
+    staleTime: 5 * 60_000,
+  });
+};
+
+/** Athlete writes refresh console reads, athlete profiles/timelines and the family overview. */
+const ATHLETE_ROOTS = () => ["admin", "athlete", "family"];
+/** …and rosters, when placements change. */
+const PLACEMENT_ROOTS = () => [
+  "admin",
+  "athlete",
+  "family",
+  "team",
+  "myTeams",
+  "coachToday",
+  "events",
+];
+export const useCreateAthlete = () =>
+  useWrite("createAthlete", () => [...PLACEMENT_ROOTS(), "invoices"]);
+export const useUpdateAthlete = () => useWrite("updateAthlete", PLACEMENT_ROOTS);
+export const useSetAthleteStatus = () => useWrite("setAthleteStatus", PLACEMENT_ROOTS);
+export const useBulkUpdateAthletes = () => useWrite("bulkUpdateAthletes", PLACEMENT_ROOTS);
+export const useImportAthletes = () => useWrite("importAthletes", PLACEMENT_ROOTS);
+export const useUpsertGuardianLink = () => useWrite("upsertGuardianLink", ATHLETE_ROOTS);
+export const useRemoveGuardianLink = () => useWrite("removeGuardianLink", ATHLETE_ROOTS);
+// The card portrait falls back to the silhouette when photo consent is withdrawn.
+export const useSetConsents = () =>
+  useWrite("setConsents", () => [...ATHLETE_ROOTS(), "playerCard"]);
+export const useSetGuardianPreferences = () => useWrite("setGuardianPreferences", ATHLETE_ROOTS);
+export const useAddDocument = () => useWrite("addDocument", ATHLETE_ROOTS);
+export const useUpdateDocument = () => useWrite("updateDocument", ATHLETE_ROOTS);
+export const useVerifyDocument = () => useWrite("verifyDocument", ATHLETE_ROOTS);
+export const useArchiveDocument = () => useWrite("archiveDocument", ATHLETE_ROOTS);
+export const useDeleteDocument = () => useWrite("deleteDocument", ATHLETE_ROOTS);
+export const useEnrollAthlete = () => useWrite("enrollAthlete", PLACEMENT_ROOTS);
+export const useEndEnrollment = () => useWrite("endEnrollment", PLACEMENT_ROOTS);
+export const useRequestTransfer = () => useWrite("requestTransfer", ATHLETE_ROOTS);
+export const useDecideTransfer = () => useWrite("decideTransfer", ATHLETE_ROOTS);
+export const useCompleteTransfer = () => useWrite("completeTransfer", PLACEMENT_ROOTS);
+
+// --- notification center ---------------------------------------------------------------
+export * from "./notifications";
+export * from "./batched-refresh";
+
+// --- tenancy (TenantProvider data, switchers, structure builder) ------------------------
+export * from "./tenancy";
+
+// --- guardian safety & compliance ----------------------------------------------------
+export * from "./safety";
+
+// --- scheduling (agenda, recurrence, conflicts, ICS feeds, calendar sync) -----------
+export * from "./scheduling";
+
+// --- commerce (wallet, cards, orders, refunds, returns, disputes, cases, tax) ---------
+export * from "./commerce";
+
+// --- wearables (Footbar connections, sessions, team load, suggestions, EPTS) ----------
+export * from "./wearables";
+
+// --- Coach Studio (boards, drills, session plans, lineups, my role) -------------------
+export * from "./studio";
+
+// --- collaboration (spec 047: presence Rooms, Live Boards) -----------------------------
+export * from "./collaboration";
+// --- live tables (record-changed → invalidate the lists that show it) -----------------
+export * from "./live";
+
+// --- audit log (viewer, per-record history, reveal, chain check) ---------------------
+export * from "./audit";
+
+// --- support access + help (spec 046) ------------------------------------------------
+export * from "./support";
+
+// --- front desk (reception, visitors, day passes, approvals inbox) -------------------
+export * from "./front-desk";
+
+// --- M4 enrollment & CRM (leads, trials, registrations, waitlists, offers) -----------
+export * from "./enrollment";
+
+// --- finance ops (expenses, payroll, P&L) ---------------------------------------------
+export * from "./finance";
+
+// --- reports & analytics (attendance analytics, reports, owner snapshot) ----------------
+export * from "./reports";
+
+// --- M11 facilities & bookings (holds, hires, utilisation, public booking) -------------
+export * from "./facilities";
+
+// --- Academorix ID links (cross-academy lookup, requests, family consent) ------------
+export * from "./person-links";
+
+// --- development (performance tests, pathways, scouting, awards) + competition ----------
+export * from "./development";
+export * from "./goals";
+export * from "./assistant";
+export * from "./marketing";
+
+// --- share links (public, expiring snapshots of a card / award / goal) ------------------
+export * from "./shares";
+export * from "./activity";
+export * from "./competition";
+export * from "./messaging";
+export * from "./documents";
+export * from "./files";
+export * from "./search";
+export * from "./medical";
+export * from "./player-card";
+// --- console pages: regions, rosters, trials, private sessions, registers, memberships ----
+export * from "./regions";
+export * from "./rosters";
+export * from "./staff";
+export * from "./trials";
+export * from "./private-sessions";
+export * from "./registers";
+export * from "./memberships";
+export * from "./signup";
+export * from "./access";
+export * from "./config";
+
+// Settings framework (spec 049): effective values per scope, save / reset, the scope switcher.
+export * from "./settings-fw";
+export * from "./academy-admin";
+export * from "./tours-device";
+export * from "./theming";
+export * from "./security";
+export * from "./onboarding";
+
+// Identity (account deletion)
+export * from "./identity";
+export * from "./tours";

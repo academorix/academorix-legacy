@@ -24,7 +24,7 @@ import { APIError } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
-import { retryOnConflict } from "../../lib/retry";
+import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { JourneyRunRow, type JourneyRun } from "./entities";
 import { getOrm } from "./orm";
 

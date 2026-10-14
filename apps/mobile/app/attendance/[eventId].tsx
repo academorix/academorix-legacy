@@ -9,7 +9,7 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, Spinner, useToast } from "heroui-native";
+import { Button, useToast } from "heroui-native";
 import { Lock, TriangleAlert } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
@@ -20,6 +20,7 @@ import { ATTENDANCE } from "@/components/status";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { OfflineBanner } from "@/components/ui/offline-banner";
 import { Pill } from "@/components/ui/pill";
 import { ListSkeleton, QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
@@ -28,6 +29,8 @@ import { dayLabel, timeRange } from "@/lib/format";
 import { localizedSport } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
+import { useQueue, useQueuedMarks } from "@/lib/queue-runtime";
+import { useIsOnline } from "@/lib/connectivity";
 
 type Athletes = Map<string, { firstName: string; lastName: string; photoUrl: string | null }>;
 
@@ -85,12 +88,27 @@ function Register({
   const now = useNow();
   const terms = localizedSport(t, event.sportKey).terminology;
   const kind = event.kind === "match" ? terms.event : terms.training;
+  const online = useIsOnline();
+  const { enqueue } = useQueue();
+  const queuedMarks = useQueuedMarks(event.id);
 
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>(() => toRecord(sheet.marks));
   const [dirty, setDirty] = useState(false);
 
+  // Overlay queued marks on top of server marks
+  const displayedMarks = useMemo(() => {
+    const base = toRecord(sheet.marks);
+    for (const entry of queuedMarks) {
+      if (entry.payload.kind === "attendance.mark") {
+        base[entry.payload.athleteId] = entry.payload.status;
+      }
+    }
+    return base;
+  }, [sheet.marks, queuedMarks]);
+
   const readOnly = sheet.state === "confirmed" || event.status === "cancelled";
   const notOpen = !attendanceOpen(event.startsAt, now);
+  const hasQueued = queuedMarks.length > 0;
 
   const athletes: Athletes = useMemo(() => {
     const m: Athletes = new Map();
@@ -125,6 +143,38 @@ function Register({
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setMarks((prev) => Object.fromEntries(Object.keys(prev).map((k) => [k, "present" as const])));
     setDirty(true);
+  };
+
+  const handleSaveDraft = async () => {
+    if (!online) {
+      // Offline path: enqueue each changed mark
+      const payload: AttendanceMark[] = sheet.marks.map((m) => ({
+        ...m,
+        status: marks[m.athleteId] ?? m.status,
+        method: "manual",
+      }));
+
+      for (const m of payload) {
+        if (marks[m.athleteId] !== undefined) {
+          await enqueue({
+            kind: "attendance.mark",
+            eventId: event.id,
+            athleteId: m.athleteId,
+            status: m.status,
+            method: "manual",
+            note: m.note ?? null,
+          });
+        }
+      }
+
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.show({ variant: "default", label: t("mobile.sync.savedOffline") });
+      setDirty(false);
+      return;
+    }
+
+    // Online path: use saveAttendance
+    submitWith(false);
   };
 
   const submitWith = (submit: boolean) => {
@@ -178,6 +228,7 @@ function Register({
     <View className="flex-1 bg-background">
       <Stack.Screen options={{ title: t("mobile.attendance.registerTitle", { kind }) }} />
       <Screen onRefresh={refetch} contentClassName="pt-4">
+        <OfflineBanner />
         <View className="gap-1 px-1">
           <Text className="font-heading-bold uppercase text-xl text-foreground">{event.title}</Text>
           <Text className="font-body text-sm text-muted">
@@ -272,7 +323,7 @@ function Register({
                     </View>
                     <AttendanceToggle
                       athleteName={name}
-                      value={marks[id] ?? "absent"}
+                      value={displayedMarks[id] ?? "absent"}
                       onChange={(s) => setOne(id, s)}
                       disabled={readOnly || save.isPending}
                     />
@@ -285,9 +336,12 @@ function Register({
 
         {!readOnly ? (
           <View className="gap-3">
+            {!online ? (
+              <Text className="font-body text-sm text-muted">{t("mobile.sync.submitOffline")}</Text>
+            ) : null}
             <Button
               onPress={() => submitWith(true)}
-              isDisabled={save.isPending}
+              isDisabled={save.isPending || !online}
               accessibilityLabel={t("mobile.attendance.submitA11y")}
             >
               {save.isPending && save.variables?.submit ? <ButtonSpinner /> : null}
@@ -297,7 +351,7 @@ function Register({
             </Button>
             <Button
               variant="secondary"
-              onPress={() => submitWith(false)}
+              onPress={handleSaveDraft}
               isDisabled={save.isPending || !dirty}
               accessibilityLabel={t("mobile.attendance.saveDraftA11y")}
             >
@@ -305,6 +359,12 @@ function Register({
                 {t("mobile.attendance.saveDraft")}
               </Button.Label>
             </Button>
+            {hasQueued ? (
+              <Pill
+                label={t("mobile.sync.waiting", { count: queuedMarks.length })}
+                tone="neutral"
+              />
+            ) : null}
           </View>
         ) : null}
       </Screen>

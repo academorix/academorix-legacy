@@ -16,6 +16,7 @@ import { Button, useToast } from "heroui-native";
 import { Award, Camera, ImageIcon, Trophy } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { router } from "expo-router";
 
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -26,7 +27,6 @@ import { useT } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
 import { sportTheme } from "@/lib/sport-theme";
 
-import { AwardSpecialSheet } from "./award-special-sheet";
 import { CardHistory } from "./card-history";
 import { EvolvedMoment } from "./evolved-moment";
 import { PlayerCard, type ExtraBadge } from "./player-card";
@@ -162,7 +162,6 @@ function Loaded({
     return hide ? entries.map((e) => ({ ...e, card: hideCardNumbers(e.card) })) : entries;
   }, [detail.enrollments, enrollment.sportKey, enrollment.id, a.firstName, a.lastName, hide]);
 
-  const [awarding, setAwarding] = useState(false);
   // Awards is its own module (off in production): no "Award card" where it is off.
   const awardsOn = useModuleOn("awards");
   const canAward = x.can.awardSpecial && awardsOn;
@@ -202,7 +201,12 @@ function Loaded({
           <Button
             variant="secondary"
             size="sm"
-            onPress={() => setAwarding(true)}
+            onPress={() =>
+              router.push({
+                pathname: "/player-card/award-special",
+                params: { athleteId: a.id, sportKey: enrollment.sportKey },
+              })
+            }
             accessibilityLabel={t("mobile.playerCard.enrollment.awardA11y", { name: a.firstName })}
           >
             <Icon as={Award} size={16} />
@@ -239,15 +243,6 @@ function Loaded({
         </View>
       ) : null}
       <CardHistory entries={history} />
-      {awarding && canAward ? (
-        <AwardSpecialSheet
-          open
-          onClose={() => setAwarding(false)}
-          athleteId={a.id}
-          firstName={a.firstName}
-          sportKey={enrollment.sportKey}
-        />
-      ) : null}
     </View>
   );
 }

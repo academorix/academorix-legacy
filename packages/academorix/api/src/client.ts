@@ -1,0 +1,1064 @@
+import { consoleRolesWith } from "@academorix/iam";
+import type {
+  AttendanceMark,
+  AttendanceSheet,
+  Athlete,
+  AttributeValues,
+  Announcement,
+  Branch,
+  Enrollment,
+  EventKind,
+  Id,
+  Invoice,
+  InvoiceStatus,
+  Me,
+  Membership,
+  MembershipPlan,
+  PaymentMethod,
+  Persona,
+  Region,
+  Rsvp,
+  RsvpStatus,
+  RsvpSummary,
+  ScheduledEvent,
+  Season,
+  Staff,
+  Team,
+  Tenant,
+  CoachRole,
+  GuardianLink,
+  User,
+  Money,
+  MembershipStatus,
+  Role,
+  SportKey,
+  IsoDate,
+  AgeRule,
+  BranchDraft,
+  Organization,
+  RegistrationState,
+  RegistrationWindow,
+  RolloverItem,
+  SeasonDraft,
+  SeasonStatus,
+  StructureTerminology,
+  Terminology,
+  TenantSport,
+  WindowScope,
+  Capability,
+  AthleteDocument,
+  AthleteDraft,
+  AthleteStatus,
+  AthleteStatusAction,
+  AthleteTransfer,
+  CommunicationPrefs,
+  ConsentKind,
+  DocumentDraft,
+  DocumentStatus,
+  EffectiveConsent,
+  EligibilityResult,
+  EligibilityStatus,
+  EnrollmentEndReason,
+  GuardianIdentity,
+  ImportReport,
+  MedicalClearance,
+  Relationship,
+  SquadRole,
+  TimelineEntry,
+  TransferCarryOver,
+  TransferKind,
+  TransferStatus,
+  AttendanceStatus,
+} from "@academorix/domain";
+import type {
+  CalendarFeedCreated,
+  CalendarFeedList,
+  CalendarFeedView,
+  CalendarSyncPrefs,
+  CalendarSyncState,
+  ScheduleBoard,
+  ScheduleBoardQuery,
+  SessionCancelInput,
+  SessionCreateResult,
+  SessionDraft,
+  SessionDraftPreview,
+  SessionMoveInput,
+  SessionMovePreview,
+  SessionMoveResult,
+} from "./scheduling";
+
+import type { AuditApi } from "./audit";
+import type { EnrollmentApi } from "./enrollment";
+import type { DevelopmentApi } from "./development";
+import type { GoalsApi } from "./goals";
+import type { MarketingApi } from "./marketing";
+import type { CompetitionApi } from "./competition";
+import type { FrontDeskApi } from "./front-desk";
+import type { NotificationsApi } from "./notifications";
+import type { CommerceApi } from "./commerce";
+import type { SafetyApi } from "./safety";
+import type { StudioApi } from "./studio";
+import type { FinanceApi } from "./finance";
+import type { ArchiveApi } from "./archive";
+import type { HouseholdsApi } from "./households";
+import type { SettingsApi } from "./settings";
+import type { SettingsFrameworkApi } from "./settings-fw";
+import type { AcademyAdminApi } from "./academy-admin";
+import type { TenancyApi } from "./tenancy";
+import type { FacilitiesApi } from "./facilities";
+import type { ActivityApi } from "./activity";
+import type { AssistantApi } from "./assistant";
+import type { SupportApi } from "./support";
+import type { PersonLinksApi } from "./person-links";
+import type { MessagingApi } from "./messaging";
+import type { DocumentsApi } from "./documents";
+import type { FilesApi } from "./files";
+import type { SearchApi } from "./search";
+import type { MedicalApi } from "./medical";
+import type { PlayerCardApi } from "./player-card";
+import type { SharesApi } from "./shares";
+import type { WearablesClient } from "./wearables";
+import type { ReportsApi } from "./reports";
+import type { ConsolePagesApi } from "./console-pages";
+import type { SignupApi } from "./signup";
+import type { ConfigApi } from "./config";
+import type { OnboardingApi } from "./onboarding";
+import type { AccessApi } from "./access";
+import type { SecurityApi } from "./security";
+import type { ThemingApi } from "./theming";
+
+/*
+ * Read models are shaped for screens (one request per screen), the way the
+ * Encore endpoints will return them. Tenant and scope are never parameters —
+ * they come from the session on the server.
+ */
+
+export interface TenantContext {
+  tenant: Tenant;
+  regions: readonly Region[];
+  branches: readonly Branch[];
+  seasons: readonly Season[];
+  activeSeasonId: Id<"season"> | null;
+}
+
+export type TeamRef = Pick<Team, "id" | "name" | "sportKey" | "ageGroup" | "level">;
+
+export interface EventSummary {
+  event: ScheduledEvent;
+  team: TeamRef;
+  branchName: string;
+  rsvp: RsvpSummary;
+  /** RSVPs for the caller's own children (family) or self (athlete); empty for coaches. */
+  mine: readonly (Rsvp & {
+    athlete: Pick<Athlete, "id" | "firstName" | "lastName" | "photoUrl">;
+  })[];
+  /** Series the session belongs to — "Weekly · Mon, Wed" (null for one-offs). */
+  recurrence?: { seriesId: Id<"series">; label: string } | null;
+  /** Scheduling conflicts — staff views only (families never see them). */
+  conflicts?: readonly import("@academorix/domain").Conflict[];
+}
+
+export interface RosterEntry {
+  athlete: Athlete;
+  enrollment: Enrollment;
+  age: number;
+  /** Whole percent 0–100 of confirmed sessions attended (present or late); null when none recorded. */
+  attendanceRate: number | null;
+}
+
+export interface EventDetail extends EventSummary {
+  coaches: readonly (Staff & { role: CoachRole })[];
+  /** Full invitation list — present for coaches; for families only their own children. */
+  rsvps: readonly (Rsvp & {
+    athlete: Pick<Athlete, "id" | "firstName" | "lastName" | "photoUrl">;
+  })[];
+  attendance: AttendanceSheet | null;
+  canManage: boolean;
+  lastChasedAt: string | null;
+}
+
+export interface TeamSummary {
+  team: Team;
+  branchName: string;
+  role: CoachRole;
+  athleteCount: number;
+  nextEvent: EventSummary | null;
+}
+
+export interface TeamDetail {
+  team: Team;
+  branchName: string;
+  seasonName: string;
+  coaches: readonly (Staff & { role: CoachRole })[];
+  roster: readonly RosterEntry[];
+  upcoming: readonly EventSummary[];
+  canManage: boolean;
+}
+
+export interface AthleteDetail {
+  athlete: Athlete;
+  age: number;
+  enrollments: readonly (Enrollment & { team: TeamRef })[];
+  /** Primary first, then contact order. */
+  guardians: readonly GuardianView[];
+  attendanceRate: number | null;
+  recent: readonly (EventSummary & { attendance: AttendanceMark["status"] | null })[];
+  canEditAttributes: boolean;
+  // --- M2 ---
+  /** The athlete's effective consents (latest guardian decision per kind). */
+  consents: ConsentSummary;
+  /** Numbers masked. Coaches see these read-only. */
+  documents: readonly DocumentView[];
+  documentAlerts: { expiring: number; expired: number };
+  eligibility: AthleteEligibility;
+  /** What the caller may change on this screen — decided by the server, never recomputed. */
+  can: {
+    /** Guardians: their own consent decisions for this child. */
+    editConsents: boolean;
+    /** Guardians: their own communication preferences for this child. */
+    editPreferences: boolean;
+    /** Guardians and front desk: add a document record (the file arrives with Documents & Media). */
+    addDocument: boolean;
+  };
+}
+
+export interface ChildSummary {
+  athlete: Athlete;
+  age: number;
+  enrollments: readonly (Enrollment & { team: TeamRef })[];
+  membership: (Membership & { plan: MembershipPlan }) | null;
+  /** True when the caller is this membership's payer (D5) — else billing is read-only. */
+  isPayer: boolean;
+  nextEvent: EventSummary | null;
+  attendanceRate: number | null;
+}
+
+/** `GET /family` — the one screen a parent lives on. */
+export interface FamilyOverview {
+  children: readonly ChildSummary[];
+  /** Everyone linked to any of the caller's children, one row per person (M2). */
+  guardians: readonly HouseholdGuardian[];
+  openInvoices: readonly Invoice[];
+  paymentMethods: readonly PaymentMethod[];
+}
+
+export interface CoachToday {
+  today: readonly EventSummary[];
+  upcoming: readonly EventSummary[];
+  /** Past events whose attendance is still draft/not taken. */
+  attendanceDue: readonly EventSummary[];
+  pendingRsvps: number;
+}
+
+export interface EventQuery {
+  view: Persona;
+  from: string;
+  to: string;
+  teamId?: Id<"team">;
+  athleteId?: Id<"athlete">;
+}
+
+export interface DemoAccount {
+  email: string;
+  name: string;
+  description: string;
+  personas: readonly Persona[];
+  /** Present for academy staff who use the web dashboard. */
+  consoleRole?: Role;
+}
+
+export type MembershipAction = "pause" | "resume" | "cancel_at_period_end" | "reactivate";
+
+/** Writes carry an idempotency key; a replay returns the first result. */
+interface Idempotent {
+  idempotencyKey: string;
+}
+
+export interface AcademorixClient
+  extends
+    NotificationsApi,
+    TenancyApi,
+    SettingsApi,
+    SettingsFrameworkApi,
+    AcademyAdminApi,
+    ArchiveApi,
+    HouseholdsApi,
+    SafetyApi,
+    CommerceApi,
+    WearablesClient,
+    StudioApi,
+    AuditApi,
+    FrontDeskApi,
+    EnrollmentApi,
+    DevelopmentApi,
+    GoalsApi,
+    MarketingApi,
+    CompetitionApi,
+    FinanceApi,
+    FacilitiesApi,
+    PersonLinksApi,
+    ReportsApi,
+    MessagingApi,
+    DocumentsApi,
+    FilesApi,
+    SearchApi,
+    MedicalApi,
+    PlayerCardApi,
+    SharesApi,
+    ConsolePagesApi,
+    AssistantApi,
+    ActivityApi,
+    SupportApi,
+    AccessApi,
+    SignupApi,
+    ConfigApi,
+    ThemingApi,
+    SecurityApi,
+    OnboardingApi {
+  // auth
+  signIn(input: { email: string }): Promise<{ token: string }>;
+  signOut(): Promise<void>;
+  setToken(token: string | null): void;
+  me(): Promise<Me>;
+  /** Demo accounts for the fixture adapter; the live adapter returns []. */
+  demoAccounts(): Promise<readonly DemoAccount[]>;
+  /** Request account deletion (App Store guideline 5.1.1(v)). */
+  requestAccountDeletion(input: Idempotent): Promise<void>;
+
+  // tenant
+  tenantContext(): Promise<TenantContext>;
+  announcements(): Promise<readonly Announcement[]>;
+
+  // schedule
+  events(query: EventQuery): Promise<readonly EventSummary[]>;
+  event(id: Id<"event">): Promise<EventDetail>;
+  respondRsvp(
+    input: Idempotent & {
+      eventId: Id<"event">;
+      athleteId: Id<"athlete">;
+      status: RsvpStatus;
+      note?: string;
+    },
+  ): Promise<Rsvp>;
+  chaseRsvps(input: Idempotent & { eventId: Id<"event"> }): Promise<{ chased: number }>;
+  cancelEvent(
+    input: Idempotent & { eventId: Id<"event">; reason: string },
+  ): Promise<ScheduledEvent>;
+
+  // coach
+  coachToday(): Promise<CoachToday>;
+  myTeams(): Promise<readonly TeamSummary[]>;
+  team(id: Id<"team">): Promise<TeamDetail>;
+  athlete(id: Id<"athlete">): Promise<AthleteDetail>;
+  attendance(eventId: Id<"event">): Promise<AttendanceSheet>;
+  saveAttendance(
+    input: Idempotent & {
+      eventId: Id<"event">;
+      marks: readonly AttendanceMark[];
+      version: number;
+      submit: boolean;
+    },
+  ): Promise<AttendanceSheet>;
+  /** One athlete's mark; no version, last write wins. The offline queue's unit. */
+  markAttendance(
+    input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark },
+  ): Promise<AttendanceSheet>;
+  updateAttributes(
+    input: Idempotent & { enrollmentId: Id<"enrollment">; values: AttributeValues },
+  ): Promise<Enrollment>;
+
+  // family
+  family(): Promise<FamilyOverview>;
+  invoices(query?: { status?: InvoiceStatus }): Promise<readonly Invoice[]>;
+  invoice(id: Id<"invoice">): Promise<Invoice>;
+  payInvoice(
+    input: Idempotent & { invoiceId: Id<"invoice">; paymentMethodId: string },
+  ): Promise<Invoice>;
+  updateMembership(
+    input: Idempotent & { membershipId: Id<"membership">; action: MembershipAction },
+  ): Promise<Membership>;
+
+  // console (academy staff: owner / admin / branch_manager / front_desk / finance)
+  adminOverview(): Promise<AdminOverview>;
+  adminAthletes(query?: AdminAthleteQuery): Promise<readonly AdminAthleteRow[]>;
+  adminTeams(): Promise<readonly AdminTeamRow[]>;
+  adminInvoices(query?: { status?: InvoiceStatus }): Promise<readonly AdminInvoiceRow[]>;
+  adminEvents(query: {
+    from: string;
+    to: string;
+    teamId?: Id<"team">;
+    /** Only this kind of session (the console's Matches page asks for `match`). */
+    kind?: EventKind;
+  }): Promise<readonly EventSummary[]>;
+  adminStaff(): Promise<readonly AdminStaffRow[]>;
+
+  // scheduling — agenda board, recurrence, conflict preview, ICS feeds, calendar sync.
+  // Reads: console roles (board) / anyone signed in (feeds, sync). Writes: owner/admin/branch_manager.
+  scheduleBoard(query: ScheduleBoardQuery): Promise<ScheduleBoard>;
+  /** Live conflict check for a drag / resize. No writes. */
+  previewSessionMove(input: SessionMoveInput): Promise<SessionMovePreview>;
+  /** Commits a move / resize; warnings need `acknowledgeWarnings`, blocking conflicts refuse. */
+  moveSession(
+    input: Idempotent & SessionMoveInput & { acknowledgeWarnings: boolean },
+  ): Promise<SessionMoveResult>;
+  cancelSession(input: Idempotent & SessionCancelInput): Promise<SessionMoveResult>;
+  /** Review step of "New session": expands the recurrence and checks every occurrence. */
+  previewSessionDraft(draft: SessionDraft): Promise<SessionDraftPreview>;
+  createSessions(
+    input: Idempotent & SessionDraft & { acknowledgeWarnings: boolean },
+  ): Promise<SessionCreateResult>;
+  calendarFeeds(): Promise<CalendarFeedList>;
+  /** The token is in the returned URL only — it is never readable again. */
+  createCalendarFeed(
+    input: Idempotent & { owner: import("@academorix/domain").FeedOwner },
+  ): Promise<CalendarFeedCreated>;
+  revokeCalendarFeed(input: Idempotent & { feedId: Id<"calendarFeed"> }): Promise<CalendarFeedView>;
+  /** The public ICS endpoint (`GET /feeds/:id/:token.ics`) — no session; the token is the credential. */
+  calendarFeedIcs(input: { feedId: Id<"calendarFeed">; token: string }): Promise<string>;
+  calendarSync(): Promise<CalendarSyncState>;
+  /** Simulated OAuth completion (the live adapter redirects to Google / Microsoft). */
+  connectCalendar(
+    input: Idempotent & {
+      provider: import("@academorix/domain").CalendarProvider;
+      /** Where the browser returns after consent (default `app`). */
+      returnTo?: import("./scheduling").CalendarReturn;
+    },
+  ): Promise<CalendarSyncState>;
+  disconnectCalendar(
+    input: Idempotent & { linkId: Id<"calendarLink"> },
+  ): Promise<CalendarSyncState>;
+  setCalendarSyncPrefs(input: Idempotent & CalendarSyncPrefs): Promise<CalendarSyncState>;
+
+  // console · structure & seasons (M1). Reads: any console role. Writes: owner/admin.
+  adminStructure(): Promise<AdminStructure>;
+  adminSeasons(): Promise<AdminSeasonList>;
+  adminSeason(id: Id<"season">): Promise<AdminSeasonDetail>;
+  adminRolloverPreview(query: {
+    fromSeasonId: Id<"season">;
+    toSeasonId: Id<"season">;
+  }): Promise<RolloverPreview>;
+  adminSports(): Promise<AdminSports>;
+  createSeason(
+    input: Idempotent &
+      Omit<SeasonDraft, "organizationScopeId"> & { organizationScopeId?: Id<"scope"> },
+  ): Promise<Season>;
+  /** Moves a season along UPCOMING → ACTIVE → CLOSED → ARCHIVED; `failed_precondition` otherwise. */
+  updateSeasonStatus(
+    input: Idempotent & { seasonId: Id<"season">; status: SeasonStatus },
+  ): Promise<Season>;
+  /** Creates (no `windowId`) or edits a registration window. */
+  upsertRegistrationWindow(
+    input: Idempotent & {
+      seasonId: Id<"season">;
+      windowId?: Id<"window">;
+      name: string;
+      opensAt: string;
+      closesAt: string;
+      capacity: number | null;
+      scope: WindowScope;
+    },
+  ): Promise<RegistrationWindow>;
+  /** Creates (no `ruleId`) or edits an age rule; `cutoff` defaults to the season's. */
+  upsertAgeRule(
+    input: Idempotent & {
+      seasonId: Id<"season">;
+      ruleId?: Id<"ageRule">;
+      ageGroup: string;
+      cutoff?: IsoDate;
+      minAge: number | null;
+      maxAge: number;
+    },
+  ): Promise<AgeRule>;
+  /** Creates next-season teams from the rollover plan (optionally a subset of it). */
+  rolloverSeason(
+    input: Idempotent & {
+      fromSeasonId: Id<"season">;
+      toSeasonId: Id<"season">;
+      /** Source teams to roll; omitted = every `create` item in the plan. */
+      teamIds?: readonly Id<"team">[];
+    },
+  ): Promise<RolloverResult>;
+  /** `failed_precondition` when disabling a sport that still has active enrollments. */
+  setSportEnabled(
+    input: Idempotent & { sportKey: SportKey; enabled: boolean },
+  ): Promise<TenantSport>;
+  /** Replaces the sport's terminology overrides; `{}` restores the registry wording. */
+  setSportTerminology(
+    input: Idempotent & { sportKey: SportKey; terminology: Partial<Terminology> },
+  ): Promise<TenantSport>;
+  /** Creates (no `scopeId`) or edits a branch. */
+  upsertBranch(input: Idempotent & BranchDraft & { scopeId?: Id<"scope"> }): Promise<Branch>;
+
+  // athletes (M2). Reads: any console role (+ coaches/guardians/self on the mobile reads).
+  // Writes: see ATHLETE_WRITE_ROLES / ATHLETE_STATUS_ROLES / TRANSFER_*_ROLES; guardians may
+  // change their own consents + preferences and add document records for their children.
+  /** Cursor-paginated athlete list (filters as `adminAthletes`). */
+  adminAthletePage(query?: AdminAthleteQuery): Promise<Page<AdminAthleteRow>>;
+  adminAthlete(id: Id<"athlete">): Promise<AdminAthleteDetail>;
+  /** Career timeline, newest first — console, the athlete's coaches, guardians and the athlete. */
+  athleteTimeline(id: Id<"athlete">): Promise<readonly TimelineEntry[]>;
+  /** Transfers across the academy — the approval queue (`status: "open"` = requested + approved). */
+  adminTransfers(query?: {
+    status?: TransferStatus | "open";
+    athleteId?: Id<"athlete">;
+  }): Promise<readonly TransferView[]>;
+  /** Create-flow step "Enrollment": age + documents + medical for a prospective placement. No writes. */
+  adminEligibilityPreview(query: EligibilityPreviewQuery): Promise<EligibilityPreview>;
+  /** Transfer-flow steps "To" / "What carries over": kind, defaults, eligibility and blockers. No writes. */
+  adminTransferPreview(query: {
+    enrollmentId: Id<"enrollment">;
+    toTeamId: Id<"team">;
+    effectiveOn: IsoDate;
+  }): Promise<TransferPreview>;
+  /** Membership plans the create flow can offer (full plan management is M7). */
+  adminPlans(): Promise<readonly MembershipPlan[]>;
+
+  /**
+   * The whole create flow in one atomic write: athlete + guardians (+ consents,
+   * preferences) + document records + optional first enrollment + optional first
+   * membership with its first invoice. `invalid_argument` carries per-field `details`.
+   */
+  createAthlete(
+    input: Idempotent & AthleteDraft & { ageOverride?: boolean },
+  ): Promise<CreateAthleteResult>;
+  updateAthlete(
+    input: Idempotent & {
+      athleteId: Id<"athlete">;
+      patch: Partial<
+        Pick<Athlete, "firstName" | "lastName" | "dateOfBirth" | "gender" | "medicalNotes">
+      >;
+    },
+  ): Promise<Athlete>;
+  /** suspend / reactivate / archive; suspend + archive need a reason. Archive ends active enrollments. */
+  setAthleteStatus(
+    input: Idempotent & { athleteId: Id<"athlete">; action: AthleteStatusAction; reason?: string },
+  ): Promise<Athlete>;
+  /** Applies one action to many athletes; each athlete succeeds or fails on its own. */
+  bulkUpdateAthletes(
+    input: Idempotent & {
+      athleteIds: readonly Id<"athlete">[];
+      action:
+        | { kind: "status"; action: AthleteStatusAction; reason?: string }
+        | { kind: "enroll"; teamId: Id<"team"> };
+    },
+  ): Promise<BulkResult>;
+  /** `dryRun: true` → the validation report only; `false` → creates every valid row. */
+  importAthletes(input: Idempotent & { csv: string; dryRun: boolean }): Promise<ImportResult>;
+  /** Links a guardian (existing user, or a new account by email) or edits an existing link. */
+  upsertGuardianLink(input: Idempotent & GuardianLinkInput): Promise<GuardianView>;
+  /** `failed_precondition` for the last guardian of a minor or a membership payer. */
+  removeGuardianLink(
+    input: Idempotent & { athleteId: Id<"athlete">; userId: Id<"user"> },
+  ): Promise<{ removed: true }>;
+  /** Guardians record their own decision; staff record one on a guardian's behalf (`guardianUserId`). */
+  setConsents(
+    input: Idempotent & {
+      athleteId: Id<"athlete">;
+      consents: Partial<Record<ConsentKind, boolean>>;
+      guardianUserId?: Id<"user">;
+    },
+  ): Promise<GuardianView>;
+  /** Communication channels + language for one guardian ↔ athlete link. */
+  setGuardianPreferences(
+    input: Idempotent & {
+      athleteId: Id<"athlete">;
+      communication: CommunicationPrefs;
+      guardianUserId?: Id<"user">;
+    },
+  ): Promise<GuardianView>;
+  addDocument(
+    input: Idempotent & DocumentDraft & { athleteId: Id<"athlete"> },
+  ): Promise<DocumentView>;
+  /** Editing a verified document clears its verification. */
+  updateDocument(
+    input: Idempotent & Partial<DocumentDraft> & { documentId: Id<"document"> },
+  ): Promise<DocumentView>;
+  verifyDocument(input: Idempotent & { documentId: Id<"document"> }): Promise<DocumentView>;
+  /** Archive keeps the record in the history but out of eligibility, alerts and the review queue. */
+  archiveDocument(
+    input: Idempotent & { documentId: Id<"document">; archived: boolean },
+  ): Promise<DocumentView>;
+  /** Staff, or the guardian who added it until it is verified. */
+  deleteDocument(input: Idempotent & { documentId: Id<"document"> }): Promise<{ deleted: true }>;
+  enrollAthlete(
+    input: Idempotent & {
+      athleteId: Id<"athlete">;
+      teamId: Id<"team">;
+      squadRole?: SquadRole;
+      jerseyNumber?: number | null;
+      startedOn?: IsoDate;
+      /** Owner/admin only: enroll outside the age group (playing up). */
+      ageOverride?: boolean;
+    },
+  ): Promise<Enrollment>;
+  endEnrollment(
+    input: Idempotent & {
+      enrollmentId: Id<"enrollment">;
+      reason: Exclude<EnrollmentEndReason, "transfer">;
+      endedOn?: IsoDate;
+    },
+  ): Promise<Enrollment>;
+  requestTransfer(
+    input: Idempotent & {
+      enrollmentId: Id<"enrollment">;
+      toTeamId: Id<"team">;
+      effectiveOn: IsoDate;
+      reason: string;
+      /** Defaults to `defaultCarryOver(kind)`. */
+      carryOver?: Partial<TransferCarryOver>;
+    },
+  ): Promise<TransferView>;
+  /** approve / reject (note required) / cancel. */
+  decideTransfer(
+    input: Idempotent & {
+      transferId: Id<"transfer">;
+      decision: "approve" | "reject" | "cancel";
+      note?: string;
+    },
+  ): Promise<TransferView>;
+  /** Closes the old enrollment and opens the new one; approved + effective date reached. */
+  completeTransfer(input: Idempotent & { transferId: Id<"transfer"> }): Promise<TransferView>;
+}
+
+// --- console read models --------------------------------------------------------
+
+/**
+ * Roles with the whole academy console (web dashboard). The coach also opens the console,
+ * but only for their teams (`console.access` without `console.workspace`): fixture reads
+ * that serve coaches check `isTeamScopedConsoleRole` explicitly and scope to their teams.
+ */
+export const CONSOLE_ROLES = consoleRolesWith("console.workspace"); // @academorix/iam
+
+export interface AdminOverview {
+  kpis: {
+    activeAthletes: number;
+    activeTeams: number;
+    /** Whole percent 0–100 over confirmed registers in the last 30 days. */
+    attendanceRate30d: number | null;
+    collectedThisMonth: Money;
+    outstanding: Money;
+    overdueCount: number;
+    pendingRsvps: number;
+    trialists: number;
+  };
+  /** Oldest first; 8 weeks. */
+  attendanceByWeek: readonly { weekStart: IsoDate; rate: number | null }[];
+  /** Oldest first; 6 months, `month` is `YYYY-MM`. */
+  revenueByMonth: readonly { month: string; collected: Money; invoiced: Money }[];
+  athletesBySport: readonly { sportKey: SportKey; athletes: number }[];
+  today: readonly EventSummary[];
+  recentPayments: readonly AdminInvoiceRow[];
+}
+
+export interface AdminAthleteQuery {
+  q?: string;
+  teamId?: Id<"team">;
+  membership?: MembershipStatus;
+  // --- M2 filters ---
+  /** Default: everyone but archived athletes. `"all"` includes archived. */
+  status?: AthleteStatus | "all";
+  sportKey?: SportKey;
+  branchScopeId?: Id<"scope">;
+  eligibility?: EligibilityStatus;
+  /** Only athletes with an expiring / expired document (`"any"` = either). */
+  documentAlert?: "expiring" | "expired" | "any";
+  /** `adminAthletePage` only: opaque cursor from the previous page. */
+  cursor?: string;
+  /** `adminAthletePage` only: 1–100, default 50. */
+  limit?: number;
+}
+
+export interface AdminAthleteRow {
+  athlete: Athlete;
+  age: number;
+  teams: readonly TeamRef[];
+  guardians: readonly {
+    name: string;
+    phone: string | null;
+    email: string;
+    isPayer: boolean;
+    // M2
+    userId: Id<"user">;
+    relationship: Relationship;
+    isPrimary: boolean;
+  }[];
+  membershipStatus: MembershipStatus | null;
+  attendanceRate: number | null;
+  // --- M2 ---
+  sports: readonly SportKey[];
+  branches: readonly { scopeId: Id<"scope">; name: string }[];
+  /** Worst eligibility across active placements; null when not placed. */
+  eligibility: EligibilityStatus | null;
+  documentAlerts: { expiring: number; expired: number; missing: number };
+  openTransfer: { id: Id<"transfer">; status: TransferStatus; toTeamName: string } | null;
+  // --- console grid (agent-athletes-console) ---
+  /** Still owed across the athlete's open invoices (issued / part paid / overdue); null when nothing is owed. */
+  balance: Money | null;
+  /** Start date of the last confirmed session the athlete attended (present or late); null if none. */
+  lastAttendedOn: IsoDate | null;
+}
+
+/** A cursor page (lists are cursor-paginated; `limit` ≤ 100). */
+export interface Page<T> {
+  items: readonly T[];
+  nextCursor: string | null;
+  /** Matches across all pages. */
+  total: number;
+}
+
+export interface AdminTeamRow {
+  team: Team;
+  branchName: string;
+  headCoach: string | null;
+  athleteCount: number;
+  attendanceRate: number | null;
+  nextEvent: EventSummary | null;
+}
+
+export interface AdminInvoiceRow extends Invoice {
+  athleteName: string;
+  payerName: string;
+  teamName: string | null;
+}
+
+export interface AdminStaffRow {
+  staff: Staff;
+  email: string;
+  phone: string | null;
+  teams: readonly (TeamRef & { role: CoachRole })[];
+}
+
+// --- console · structure & seasons (M1) ----------------------------------------------
+
+/** Console roles that may change structure, seasons and the sport overlay. */
+export const STRUCTURE_ADMIN_ROLES = consoleRolesWith("structure.edit"); // @academorix/iam
+
+export interface StructureTeam {
+  team: Team;
+  seasonName: string;
+  athleteCount: number;
+  headCoach: string | null;
+}
+
+export interface StructureBranch {
+  branch: Branch;
+  path: string;
+  region: Region;
+  teamCount: number;
+  /** Athletes on the branch's teams in its organization's active season. */
+  athleteCount: number;
+  /** Teams in active and upcoming seasons. */
+  teams: readonly StructureTeam[];
+}
+
+export interface StructureOrganization {
+  organization: Organization;
+  path: string;
+  activeSeason: Pick<Season, "id" | "name"> | null;
+  branchCount: number;
+  teamCount: number;
+  athleteCount: number;
+  branches: readonly StructureBranch[];
+}
+
+/** `GET /admin/structure` — organizations → branches → teams with counts. */
+export interface AdminStructure {
+  tenant: Pick<Tenant, "id" | "name" | "businessType" | "reportingCurrency">;
+  /** Structural labels for the tenant's business type (§4). */
+  terminology: StructureTerminology;
+  regions: readonly (Region & { branchCount: number })[];
+  organizations: readonly StructureOrganization[];
+  canManage: boolean;
+}
+
+export interface SeasonTransitionOption {
+  to: SeasonStatus;
+  /** Null when allowed; otherwise why not (e.g. another season is still active). */
+  blockedReason: string | null;
+}
+
+export interface AdminSeasonRow {
+  season: Season;
+  organizationName: string;
+  teamCount: number;
+  athleteCount: number;
+  windowCount: number;
+  /** The most permissive state across its windows (open > full > scheduled > closed); null = no windows. */
+  registration: RegistrationState | null;
+  transitions: readonly SeasonTransitionOption[];
+}
+
+export interface AdminSeasonList {
+  seasons: readonly AdminSeasonRow[];
+  organizations: readonly Pick<Organization, "scopeId" | "name" | "isDefault">[];
+  canManage: boolean;
+}
+
+export interface AdminSeasonDetail extends AdminSeasonRow {
+  windows: readonly (RegistrationWindow & { state: RegistrationState; scopeLabel: string })[];
+  ageRules: readonly (AgeRule & {
+    /** Athletes on the season's teams of this age group. */
+    athletes: number;
+    /** …of whom are eligible under the rule. */
+    eligible: number;
+  })[];
+  teams: readonly { team: Team; branchName: string; athleteCount: number }[];
+  /** Upcoming seasons of the same organization this season can roll into. */
+  rolloverTargets: readonly Pick<Season, "id" | "name" | "startsOn">[];
+  canManage: boolean;
+}
+
+export interface RolloverPreview {
+  from: Pick<Season, "id" | "name">;
+  to: Pick<Season, "id" | "name">;
+  items: readonly (RolloverItem & { branchName: string; athletes: number })[];
+}
+
+export interface RolloverResult {
+  created: readonly Team[];
+  skipped: readonly RolloverItem[];
+}
+
+export interface AdminSportRow {
+  sportKey: SportKey;
+  name: string;
+  capabilities: readonly Capability[];
+  enabled: boolean;
+  /** Registry wording. */
+  defaults: Terminology;
+  /** The tenant's overrides only. */
+  overrides: Partial<Terminology>;
+  /** What screens show: defaults with overrides applied. */
+  terminology: Terminology;
+  activeEnrollments: number;
+  teamCount: number;
+  branches: readonly string[];
+  /** Why the sport can't be switched off right now, or null. */
+  disableBlockedReason: string | null;
+}
+
+export interface AdminSports {
+  sports: readonly AdminSportRow[];
+  canManage: boolean;
+}
+
+// --- athletes (M2) --------------------------------------------------------------------
+
+/** Console roles that may create and edit athletes, guardians, consents, documents and enrollments. */
+export const ATHLETE_WRITE_ROLES = consoleRolesWith("athletes.create"); // @academorix/iam
+/** Console roles that may suspend, reactivate and archive athletes. */
+export const ATHLETE_STATUS_ROLES = consoleRolesWith("athletes.status"); // @academorix/iam
+/** Console roles that may request a transfer. */
+export const TRANSFER_REQUEST_ROLES = consoleRolesWith("transfers.request"); // @academorix/iam
+/** Console roles that approve, reject and complete transfers (the approval gate, §9.1). */
+export const TRANSFER_APPROVER_ROLES = consoleRolesWith("transfers.approve"); // @academorix/iam
+/** Enrolling outside the age group (playing up) — owner/admin only. */
+export const AGE_OVERRIDE_ROLES = consoleRolesWith("athletes.override_age"); // @academorix/iam
+
+export type GuardianUser = Pick<User, "id" | "firstName" | "lastName" | "phone" | "email">;
+
+export interface GuardianView extends GuardianLink {
+  user: GuardianUser;
+  /** Pays this athlete's live membership (D5). */
+  isPayer: boolean;
+  /** pending_claim | pending_confirmation | active | suspended (spec 052). */
+  linkStatus: string;
+}
+
+export type ConsentSummary = Record<ConsentKind, EffectiveConsent & { byName: string | null }>;
+
+export interface DocumentView extends Omit<AthleteDocument, "number"> {
+  typeLabel: string;
+  /** "•••• 5678" — the full number never leaves the server. */
+  numberMasked: string | null;
+  status: DocumentStatus;
+  /** Days until expiry (negative once expired); null without an expiry. */
+  daysToExpiry: number | null;
+  uploadedByName: string;
+  verifiedByName: string | null;
+  /** When it was archived; null while it counts. */
+  archivedAt: string | null;
+  /** The caller may edit this record (staff; or the guardian who added it, until verified). */
+  canEdit: boolean;
+}
+
+export interface PlacementEligibility {
+  enrollmentId: Id<"enrollment">;
+  team: TeamRef;
+  seasonId: Id<"season">;
+  seasonName: string;
+  result: EligibilityResult;
+}
+
+export interface AthleteEligibility {
+  /** Worst across active placements; null when not placed. */
+  status: EligibilityStatus | null;
+  /** From medical's `medical-status-changed` (people keeps it on the athlete). */
+  medicalClearance: MedicalClearance;
+  placements: readonly PlacementEligibility[];
+}
+
+export interface TransferView extends AthleteTransfer {
+  athleteName: string;
+  fromTeam: TeamRef;
+  toTeam: TeamRef;
+  fromBranchName: string;
+  toBranchName: string;
+  toSeasonName: string;
+  requestedByName: string;
+  decidedByName: string | null;
+  /** The caller may approve / reject it now. */
+  canDecide: boolean;
+  /** The caller may complete it now; else `completeBlockedReason` says why (or null when not theirs to do). */
+  canComplete: boolean;
+  completeBlockedReason: string | null;
+}
+
+export interface StatusActionOption {
+  action: AthleteStatusAction;
+  /** Null when allowed (a reason may still be required — suspend / archive). */
+  blockedReason: string | null;
+  reasonRequired: boolean;
+}
+
+/** `GET /admin/athletes/:id` — the console athlete page. */
+export interface AdminAthleteDetail {
+  athlete: Athlete;
+  age: number;
+  /** The last lifecycle change, if any. */
+  lastStatusChange: {
+    action: AthleteStatusAction;
+    reason: string | null;
+    at: string;
+    byName: string;
+  } | null;
+  statusActions: readonly StatusActionOption[];
+  guardians: readonly GuardianView[];
+  consents: ConsentSummary;
+  documents: readonly DocumentView[];
+  /** Every enrollment, active first then newest; ended ones carry `endReason` / `transferId`. */
+  enrollments: readonly (Enrollment & { team: TeamRef; branchName: string; seasonName: string })[];
+  transfers: readonly TransferView[];
+  timeline: readonly TimelineEntry[];
+  eligibility: AthleteEligibility;
+  attendance: {
+    rate: number | null;
+    recent: readonly {
+      eventId: Id<"event">;
+      title: string;
+      startsAt: string;
+      teamName: string;
+      status: AttendanceStatus | null;
+    }[];
+  };
+  membership: {
+    id: Id<"membership">;
+    status: MembershipStatus;
+    planName: string;
+    payerUserId: Id<"user">;
+    payerName: string;
+  } | null;
+  can: {
+    edit: boolean;
+    changeStatus: boolean;
+    manageGuardians: boolean;
+    manageDocuments: boolean;
+    verifyDocuments: boolean;
+    enroll: boolean;
+    requestTransfer: boolean;
+    decideTransfers: boolean;
+    overrideAge: boolean;
+    /** Owner, admin and the coaches of one of the athlete's teams: record an assessment. */
+    assess: boolean;
+  };
+}
+
+export interface EligibilityPreviewQuery {
+  teamId: Id<"team">;
+  /** A prospective athlete (create flow) … */
+  dateOfBirth?: IsoDate;
+  documents?: readonly Pick<DocumentDraft, "type" | "expiresOn">[];
+  /** … or an existing one (their stored documents are merged with `documents`). */
+  athleteId?: Id<"athlete">;
+}
+
+export interface EligibilityPreview {
+  team: TeamRef & {
+    branchName: string;
+    seasonId: Id<"season">;
+    seasonName: string;
+    capacity: number;
+    enrolled: number;
+  };
+  /** The age group the date of birth falls in for the team's season cut-off. */
+  ageGroupForDob: string;
+  result: EligibilityResult;
+  /** Why enrolling would be refused (full, archived, duplicate, age), or null. Documents/medical never block. */
+  enrollmentBlockedReason: string | null;
+  /** True when the only blocker is age and the caller may override it. */
+  canOverrideAge: boolean;
+}
+
+export interface TransferPreview {
+  kind: TransferKind;
+  from: { team: TeamRef; branchName: string; seasonName: string };
+  to: { team: TeamRef; branchName: string; seasonName: string };
+  /** Defaults for the "What carries over" step (branch moves leave per-branch data behind, D1). */
+  carryOver: TransferCarryOver;
+  eligibility: EligibilityResult;
+  /** Why the request would be refused, or null. */
+  blockedReason: string | null;
+  /** Transfers always need approval by one of these roles. */
+  approverRoles: readonly Role[];
+  canRequest: boolean;
+}
+
+export interface CreateAthleteResult {
+  athlete: Athlete;
+  guardians: readonly GuardianView[];
+  documents: readonly DocumentView[];
+  enrollment: Enrollment | null;
+  membership: Membership | null;
+  /** The first invoice when a membership plan was chosen (issued today, due in 7 days). */
+  invoice: Invoice | null;
+}
+
+export interface BulkResult {
+  updated: readonly Id<"athlete">[];
+  failed: readonly { athleteId: Id<"athlete">; reason: string }[];
+}
+
+export interface ImportResult {
+  report: ImportReport;
+  dryRun: boolean;
+  /** Athletes created (empty on a dry run). */
+  created: readonly Id<"athlete">[];
+}
+
+export interface GuardianLinkInput {
+  athleteId: Id<"athlete">;
+  /** An existing user, or a new guardian (an existing account with the same email is reused). */
+  guardian: GuardianIdentity;
+  relationship: Relationship;
+  isPrimary?: boolean;
+  /** 1 = first contact; the primary always stays 1. */
+  order?: number;
+  custodyNote?: string | null;
+  canPickUp?: boolean;
+  communication?: CommunicationPrefs;
+  consents?: Partial<Record<ConsentKind, boolean>>;
+}
+
+/** One person in the family's household, across all the caller's children. */
+export interface HouseholdGuardian {
+  user: GuardianUser;
+  isYou: boolean;
+  children: readonly {
+    athleteId: Id<"athlete">;
+    firstName: string;
+    relationship: Relationship;
+    isPrimary: boolean;
+    isPayer: boolean;
+    canPickUp: boolean;
+  }[];
+}

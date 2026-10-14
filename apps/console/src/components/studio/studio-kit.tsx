@@ -20,7 +20,7 @@ export function toastError(title: string, e: unknown) {
 }
 
 /*
- * Hand-rolled inputs use the shared field tokens (packages/theming semantic theme): no border, a
+ * Hand-rolled inputs use the shared field tokens (packages/figentra/theming semantic theme): no border, a
  * filled `bg-field` distinct from the page and the card, the field radius, and an accent focus
  * ring — the same look as HeroUI's own fields.
  */

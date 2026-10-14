@@ -13,7 +13,7 @@ TASKLIST 3.12. Which console pages are not wired to a real backend. Audited from
    `useConsoleList("…")`, the `refine/hooks.ts` wrappers) and `useCustom` URLs
    (`refine/schedule-routes.ts`, `CUSTOM` in `refine/data-provider.ts`). Overlay routes in
    the same file as their parent show "same file as …", because hooks are counted per file.
-3. **Endpoint**: hook → `AcademorixClient` method (hook bodies in `packages/api/src/react`)
+3. **Endpoint**: hook → `AcademorixClient` method (hook bodies in `packages/academorix/api/src/react`)
    → `HTTP_ROUTES` (`pnpm api:coverage --json`: 538 http, 8 off, 4 session-only).
 4. **Exists**: each endpoint matched against the `api()` / `api.raw()` declarations in
    `services/**` (method + path, path params normalised). Every endpoint the console reaches is
@@ -23,7 +23,7 @@ TASKLIST 3.12. Which console pages are not wired to a real backend. Audited from
    `INTEGRATION(042/049)` notes mean "storage moves later" and the endpoint still works. Only the
    two listed below change what a user sees.
 6. **Flags**: `apps/console/src/lib/modules.ts` (route → module key) against `MODULE_FLAGS` in
-   `packages/api/src/flags.ts`. **off** = `pilot: false`, so on staging and production the
+   `packages/academorix/api/src/flags.ts`. **off** = `pilot: false`, so on staging and production the
    route shows the "Coming soon" page unless `VITE_MODULES_ON` or the tenant's Member Config
    turns it on.
 
@@ -276,9 +276,9 @@ Settings Service (049). That panel is shared chrome, so it is not counted agains
 
 ## Appendix: client methods the console reaches
 
-Each method once (423), with its endpoint as `packages/api/src/http/routes*.ts` documents it and the `services/` file that declares it.
+Each method once (423), with its endpoint as `packages/academorix/api/src/http/routes*.ts` documents it and the `services/` file that declares it.
 
-| Client method | Endpoint (per `packages/api/src/http/routes*.ts`) | Declared in | Check |
+| Client method | Endpoint (per `packages/academorix/api/src/http/routes*.ts`) | Declared in | Check |
 | --- | --- | --- | --- |
 | `academyPlan` | `GET /tenancy/plan` | `services/platform/tenancy/plans.ts` | wired |
 | `acceptDisputes` | `POST /commerce/admin/disputes/accept` | `services/money/commerce/api-admin.ts` | wired |

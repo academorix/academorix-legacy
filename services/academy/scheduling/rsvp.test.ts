@@ -5,7 +5,7 @@ import { idem } from "../../lib/testing";
 import { at, oneOff, opsWorld, type OpsWorld } from "./test-world";
 
 /*
- * Ported from packages/api/src/fixtures/client.test.ts (scoping, rsvp, adminEvents kind filter),
+ * Ported from packages/academorix/api/src/fixtures/client.test.ts (scoping, rsvp, adminEvents kind filter),
  * against the real scheduling handlers.
  */
 

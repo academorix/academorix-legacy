@@ -19,7 +19,7 @@ import type { IdPool } from "../support/synth";
  * disputes, cases, memberships, membership plans, settings, payment methods + Stripe Connect (demo
  * mode), role matrix, idempotency and tenant isolation. Money is integer minor units.
  *
- * Roles (packages/iam roles.ts): finance.manage = owner/admin/finance; orders.manage, refunds.request,
+ * Roles (packages/figentra/iam roles.ts): finance.manage = owner/admin/finance; orders.manage, refunds.request,
  * returns.manage, cases.manage also front desk; invoices.refund (decide) = owner/admin/finance.
  * Coach, guardian, athlete and medical hold none of the console money permissions.
  *

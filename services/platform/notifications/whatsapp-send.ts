@@ -3,7 +3,7 @@ import { secret } from "encore.dev/config";
 import { error } from "encore.dev/log";
 
 import { envConfig } from "../../lib/env-config";
-import { sha256Hex } from "../../lib/token-crypto";
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import type { SendOutcome } from "./channels";
 import { ProviderError } from "./providers/sms";
 import {

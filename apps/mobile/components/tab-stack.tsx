@@ -57,7 +57,7 @@ export const HOME_SCREEN_OPTIONS: StackOptions = { headerShown: false };
 
 /**
  * Header avatar → profile switcher sheet (roles, academy, sign out), led by the Academorix AI
- * ✨ (coming soon). Every persona header renders this, so the assistant lives in one place.
+ * sparkle button. Every persona header renders this, so the assistant lives in one place.
  */
 export function ProfileButton() {
   const { me } = useSession();

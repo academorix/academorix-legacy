@@ -5,7 +5,7 @@ import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { error } from "encore.dev/log";
 
-import { safeEqual } from "../../lib/token-crypto";
+import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { publishDelivery } from "./core";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { inboundKeyword } from "./events";

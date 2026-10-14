@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, notifications, people, settings } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
-import { sha256Hex } from "../../lib/token-crypto";
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
 import { unsubscribeByToken } from "./api-consent";
 import { dispatchTenant } from "./campaigns";

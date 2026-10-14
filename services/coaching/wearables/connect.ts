@@ -13,7 +13,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { sha256Hex } from "../../lib/token-crypto";
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { allowedForAthlete, athleteAccess, requireForAthlete } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { refusedRaw, type RateLimitRule } from "../../lib/rate-limit";

@@ -4,7 +4,7 @@ import { withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { signStripePayload } from "../../lib/stripe-signature";
+import { signStripePayload } from "@academorix/backend-kit/stripe-signature";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { handleBillingWebhook } from "./billing";
 import { getOrm } from "./orm";

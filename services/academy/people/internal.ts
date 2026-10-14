@@ -3,7 +3,7 @@ import { api, APIError } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { retryOnConflict } from "../../lib/retry";
+import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { loadViewer } from "./access";
 import {
   AthleteRow,

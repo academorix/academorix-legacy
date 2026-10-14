@@ -2,7 +2,7 @@ import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
 import { envConfig, type EnvConfig } from "../../lib/env-config";
-import { keyringFrom, type Keyring } from "../../lib/token-crypto";
+import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 
 /*
  * Footbar configuration. Application secrets — names only, a human sets each value per

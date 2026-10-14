@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rlsState, schemaDrift } from "../../lib/schema-checks";
+import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
 import { getOrm } from "./orm";
 
 describe("tenancy migrations", () => {

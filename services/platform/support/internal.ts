@@ -5,7 +5,7 @@ import { getAuthData } from "~encore/auth";
 
 import type { ActingFor } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
-import { localDevOnly } from "../../lib/dev-only";
+import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { guard } from "../../lib/errors";
 import { recordAudit } from "./audit-publish";
 import {

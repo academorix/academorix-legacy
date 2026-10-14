@@ -113,6 +113,8 @@ export interface BoardCanvasProps {
   onPointer?(p: Point | null): void;
   /** Live Boards: other Coaches' cursors and selections, drawn in their colours. */
   remote?: readonly RemotePeer[];
+  /** Called whenever the zoom scale changes (percent relative to fit). */
+  onZoom?(percent: number): void;
 }
 
 /** Another Coach on a Live Board (spec 047, 4.1). */
@@ -185,6 +187,14 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
       manual.current = false;
       setView(fitViewport(vb, size.w, size.h));
     }, [vb, size]);
+
+    // Report zoom percentage back to parent (for the status bar)
+    useEffect(() => {
+      if (!props.onZoom) return;
+      const fitScale = fitViewport(vb, size.w, size.h).scale;
+      const percent = Math.round((view.scale / fitScale) * 100);
+      props.onZoom(percent);
+    }, [view.scale, vb, size.w, size.h, props.onZoom]);
 
     useImperativeHandle(
       ref,

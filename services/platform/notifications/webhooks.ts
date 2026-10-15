@@ -8,6 +8,7 @@ import { error, warn, info } from "encore.dev/log";
 import { envConfig } from "../../lib/env-config";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { academyOf, publishDelivery } from "./core";
+import { applyProviderStatus } from "./delivery-status";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { inboundKeyword } from "./events";
 import { getOrm } from "./orm";
@@ -78,27 +79,20 @@ export async function handleSmsWebhook(
       if (!dl) return json(200, { ok: true, unknown: true });
       const now = new Date();
       if (parsed.units != null) dl.units = parsed.units;
-      if (parsed.status === "delivered" && dl.status !== "delivered") {
-        dl.status = "delivered";
-        dl.attempts = [...dl.attempts, { at: now.toISOString(), status: "delivered" }];
-      } else if (
-        parsed.status === "failed" &&
-        dl.status !== "failed" &&
-        dl.status !== "delivered"
-      ) {
-        // An undelivered SMS is final: no retry (the provider already tried the network).
-        dl.status = "failed";
-        dl.lastError = `${provider}:undelivered`;
-        dl.nextRetryAt = null;
-        dl.attempts = [
-          ...dl.attempts,
-          { at: now.toISOString(), status: "failed", error: dl.lastError },
-        ];
-      }
-      dl.updatedAt = now;
+      const changed = applyProviderStatus(
+        dl,
+        parsed.status === "delivered"
+          ? "delivered"
+          : parsed.status === "failed"
+            ? "failed"
+            : "sent",
+        `${provider}:undelivered`,
+        now,
+      );
       await em.flush();
       const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
-      if (note)
+      // A redelivered or out-of-order callback changes nothing and publishes nothing.
+      if (changed && note)
         await publishDelivery(
           tenantId,
           dl,

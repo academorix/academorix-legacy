@@ -185,17 +185,6 @@ const HOME: PageDoc = {
     },
     AI_HOME_SECTION,
     {
-      _type: "roiCalculator",
-      _key: "roi",
-      tone: "muted",
-      eyebrow: "Estimate the difference",
-      title: "What would a calmer week be worth?",
-      lede: "Move the sliders to your academy. The maths and its assumptions are right there — nothing hidden, nothing promised.",
-      defaults: { athletes: 250, adminHours: 18, overduePct: 12, monthlyFee: 450 },
-      assumptions: { adminSavedPct: 40, overdueRecoveredPct: 50, hourlyCost: 60, currency: "AED" },
-      note: "Illustrative estimate only — not a quote or a guarantee. Your results depend on how your academy runs today.",
-    },
-    {
       _type: "comparison",
       _key: "compare",
       eyebrow: "Why switch",

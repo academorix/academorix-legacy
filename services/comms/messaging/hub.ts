@@ -77,9 +77,11 @@ export class ThreadHub {
   /** The relay's delivery callback: one notice for `room` (= tenant id). */
   deliver(room: string, _seq: number, e: unknown): void {
     if (!isThreadEvent(e)) return;
-    // The event's room must match the connection's tenant (checked on open)
-    // Note: deliver is only called by the relay with the correct room, so we don't
-    // check tenantId here. But for safety, we ensure the recipientUserIds are valid.
+    // Defense in depth: reject events that carry a mismatched tenantId.
+    // The relay should never deliver these, but we validate anyway.
+    const obj = e as Partial<ThreadEvent> & { tenantId?: unknown };
+    if (obj.tenantId !== undefined && obj.tenantId !== room) return;
+
     const set = this.byTenant.get(room);
     if (!set) return;
     const frame = toFrame(e);
@@ -111,6 +113,9 @@ function toFrame(e: ThreadEvent): MessagingFrame | null {
     threadId: e.threadId,
     at: e.at,
   };
-  if (e.messageId) frame.messageId = e.messageId;
+  // Only include messageId for message events (read events must not have it)
+  if (e.kind === "message" && e.messageId !== undefined) {
+    frame.messageId = e.messageId;
+  }
   return frame;
 }

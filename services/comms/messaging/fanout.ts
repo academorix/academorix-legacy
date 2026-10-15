@@ -19,18 +19,27 @@ import { ThreadHub, type ThreadEvent } from "./hub";
 
 let hubRef: ThreadHub | null = null;
 
+// Helper for publish callback - must be a standalone function to avoid circular reference
+async function publishToTopic(m: RelayMessage): Promise<unknown> {
+  return messagingFanout.publish(m);
+}
+
 export const relay: RoomRelay<ThreadEvent> = new RoomRelay<ThreadEvent>(
   { seq: relaySeq, log: relayLog },
-  (m: RelayMessage) => relay.materialize(m),
+  publishToTopic,
   (room, seq, ev) => hubRef?.deliver(room, seq, ev),
+  Date.now,
+  false, // autoTail: subscription drives materialize(), manual tick after
 );
 
 export const hub = new ThreadHub(relay);
 hubRef = hub;
 
 export const messagingFanoutLog = new Subscription(messagingFanout, "messaging-fanout-log", {
-  handler: (m: { room: string; seq: number; origin: string; payload: string }) =>
-    relay.materialize(m),
+  handler: async (m: { room: string; seq: number; origin: string; payload: string }) => {
+    await relay.materialize(m);
+    await relay.tick();
+  },
 });
 
 /**

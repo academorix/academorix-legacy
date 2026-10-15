@@ -13461,6 +13461,7 @@
   "console.eventRow.vs": "vs {opponent}",
   "console.configGate.newerVersion": "A newer version of the console is available.",
   "console.configGate.reload": "Reload",
+  "console.configGate.retry": "Retry",
   "console.configGate.updateTitle": "Update required",
   "console.configGate.updateBody": "This version of the console is no longer supported. Reload to get the latest one.",
   "console.configGate.maintenanceTitle": "Down for maintenance",

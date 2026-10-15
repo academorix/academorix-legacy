@@ -13458,6 +13458,7 @@
   "console.eventRow.vs": "ضد {opponent}",
   "console.configGate.newerVersion": "يتوفر إصدار أحدث من وحدة التحكم.",
   "console.configGate.reload": "إعادة التحميل",
+  "console.configGate.retry": "إعادة المحاولة",
   "console.configGate.updateTitle": "التحديث مطلوب",
   "console.configGate.updateBody": "لم يعد هذا الإصدار من وحدة التحكم مدعومًا. أعد التحميل للحصول على أحدث إصدار.",
   "console.configGate.maintenanceTitle": "قيد الصيانة",

@@ -138,6 +138,7 @@ function RootStack() {
         <Stack.Screen name="welcome" options={{ headerShown: false, animation: "fade" }} />
         {/* The emailed sign-in link (universal link); signed in, it just goes home. */}
         <Stack.Screen name="magic-link" options={{ headerShown: false, animation: "fade" }} />
+        <Stack.Screen name="phone-sign-in" options={{ headerShown: false }} />
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false, animation: "fade" }} />
           <Stack.Screen

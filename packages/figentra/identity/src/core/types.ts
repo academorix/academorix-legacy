@@ -10,7 +10,7 @@
 export type AuthMethod = "session_cookie" | "bearer" | "jwt" | "api_key";
 
 /** The ways a person can prove who they are at sign-in. */
-export type SignInMethod = "password" | "passkey" | "magic_link" | "social";
+export type SignInMethod = "password" | "passkey" | "magic_link" | "phone" | "social";
 
 /** Social providers the server may enable. Each one's client secret is an application secret. */
 export type SocialProvider = "google" | "apple" | "microsoft";

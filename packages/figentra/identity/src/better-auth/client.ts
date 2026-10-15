@@ -1,6 +1,6 @@
 import { passkeyClient } from "@better-auth/passkey/client";
 import { createAuthClient } from "better-auth/client";
-import { jwtClient, magicLinkClient, twoFactorClient } from "better-auth/client/plugins";
+import { jwtClient, magicLinkClient, phoneNumberClient, twoFactorClient } from "better-auth/client/plugins";
 
 import type { IdentityClient, TokenStore } from "../core/client";
 import { IdentityError, type IdentityErrorCode } from "../core/errors";
@@ -76,6 +76,10 @@ export interface BetterAuthClientLike {
     magicLink(input: { email: string; callbackURL: string }): Result<Loose>;
   };
   magicLink: { verify(input: { query: { token: string } }): Result<Loose> };
+  phoneNumber: {
+    sendOtp(input: { phoneNumber: string }): Result<Loose>;
+    verify(input: { phoneNumber: string; code: string }): Result<Loose>;
+  };
   twoFactor: {
     verifyTotp(input: { code: string; trustDevice?: boolean }): Result<Loose>;
     verifyOtp(input: { code: string; trustDevice?: boolean }): Result<Loose>;
@@ -260,6 +264,15 @@ export function fromBetterAuthClient(
     verifyMagicLink: async ({ token }) =>
       outcome(await unwrap(ba.magicLink.verify({ query: { token } }))),
 
+    async requestPhoneCode({ phoneNumber }) {
+      await unwrap(ba.phoneNumber.sendOtp({ phoneNumber: phoneNumber.trim() }));
+    },
+
+    verifyPhoneCode: async ({ phoneNumber, code }) =>
+      outcome(
+        await unwrap(ba.phoneNumber.verify({ phoneNumber: phoneNumber.trim(), code: code.trim() })),
+      ),
+
     async verify2FA({ factor, code, trustDevice }) {
       const input = { code: code.trim(), trustDevice: trustDevice ?? false };
       const r =
@@ -383,7 +396,7 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions) {
   const bearer = opts.bearer;
   return createAuthClient({
     baseURL: opts.baseURL,
-    plugins: [passkeyClient(), twoFactorClient(), magicLinkClient(), jwtClient()],
+    plugins: [passkeyClient(), twoFactorClient(), magicLinkClient(), phoneNumberClient(), jwtClient()],
     fetchOptions: {
       ...(opts.fetch ? { customFetchImpl: opts.fetch } : {}),
       ...(bearer

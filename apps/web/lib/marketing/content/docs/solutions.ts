@@ -6,8 +6,6 @@
 import type { Cta, SolutionDoc } from "../schema";
 
 const DEMO: Cta = { label: "Book a demo", href: "/demo", variant: "primary" };
-const STATS_NOTE =
-  "Illustrative example figures for a typical academy, not measured results from customers.";
 
 /* ─── Roles ──────────────────────────────────────────────────────────────── */
 
@@ -115,20 +113,6 @@ const ACADEMY_OWNERS: SolutionDoc = {
             "Console staff list showing each person's role, branch scope and permissions",
         },
       ],
-    },
-    {
-      _type: "stats",
-      _key: "numbers",
-      tone: "muted",
-      eyebrow: "Benefits in numbers",
-      title: "What a term could look like",
-      items: [
-        { value: "6h", label: "admin saved per week on invoicing and reminders" },
-        { value: "−40%", label: "fewer invoices over 14 days late" },
-        { value: "92%", label: "of places filled across branches" },
-        { value: "1", label: "console for every branch" },
-      ],
-      note: STATS_NOTE,
     },
     {
       _type: "faq",
@@ -272,20 +256,6 @@ const COACHES: SolutionDoc = {
           mockupLabel: "Session plan for a 60-minute U12 session split into four timed blocks",
         },
       ],
-    },
-    {
-      _type: "stats",
-      _key: "numbers",
-      tone: "muted",
-      eyebrow: "Benefits in numbers",
-      title: "A coach's week, in examples",
-      items: [
-        { value: "30s", label: "to take a register for 16 athletes" },
-        { value: "0", label: "registers retyped after the session" },
-        { value: "3×", label: "more assessments recorded per term" },
-        { value: "15 min", label: "to plan a session from the curriculum" },
-      ],
-      note: STATS_NOTE,
     },
     {
       _type: "faq",
@@ -456,19 +426,6 @@ const PARENTS: SolutionDoc = {
       note: "Academorix is chosen by academies. If yours doesn't use it yet, share this page with them.",
     },
     {
-      _type: "stats",
-      _key: "numbers",
-      eyebrow: "Benefits in numbers",
-      title: "A family's term, in examples",
-      items: [
-        { value: "1", label: "account for every child and every academy" },
-        { value: "1 tap", label: "to reply for a session" },
-        { value: "0", label: "group chats needed for schedule changes" },
-        { value: "AED 0", label: "for families to use the app" },
-      ],
-      note: STATS_NOTE,
-    },
-    {
       _type: "faq",
       _key: "faq",
       eyebrow: "Family questions",
@@ -612,20 +569,6 @@ const ATHLETES: SolutionDoc = {
       ],
     },
     {
-      _type: "stats",
-      _key: "numbers",
-      tone: "muted",
-      eyebrow: "Benefits in numbers",
-      title: "A season, in examples",
-      items: [
-        { value: "4", label: "assessments on your card each season" },
-        { value: "+8", label: "points on your overall rating" },
-        { value: "12", label: "sessions in your longest streak" },
-        { value: "3", label: "goals completed" },
-      ],
-      note: STATS_NOTE,
-    },
-    {
       _type: "faq",
       _key: "faq",
       eyebrow: "Athlete questions",
@@ -759,20 +702,6 @@ const SPORTS_ACADEMIES: SolutionDoc = {
           mockupLabel: "Console trials funnel from requests to attended, offered and enrolled",
         },
       ],
-    },
-    {
-      _type: "stats",
-      _key: "numbers",
-      tone: "muted",
-      eyebrow: "Benefits in numbers",
-      title: "A multi-branch academy, in examples",
-      items: [
-        { value: "3", label: "branches run from one console" },
-        { value: "38%", label: "of trial requests enrolled and paid" },
-        { value: "88%", label: "average attendance across branches" },
-        { value: "1 day", label: "to open a new branch in the system" },
-      ],
-      note: STATS_NOTE,
     },
     {
       _type: "procurement",
@@ -987,20 +916,6 @@ const CLUBS: SolutionDoc = {
       ],
     },
     {
-      _type: "stats",
-      _key: "numbers",
-      tone: "muted",
-      eyebrow: "Benefits in numbers",
-      title: "A club season, in examples",
-      items: [
-        { value: "82%", label: "of members renewed in the first month" },
-        { value: "1 day", label: "earlier squad selection each week" },
-        { value: "0", label: "spreadsheets shared with volunteers" },
-        { value: "12", label: "teams run by volunteer managers" },
-      ],
-      note: STATS_NOTE,
-    },
-    {
       _type: "procurement",
       _key: "procurement",
       eyebrow: "Buying Academorix",
@@ -1206,20 +1121,6 @@ const SCHOOLS: SolutionDoc = {
             "Console cover screen suggesting two qualified coaches for an absent coach's session",
         },
       ],
-    },
-    {
-      _type: "stats",
-      _key: "numbers",
-      tone: "muted",
-      eyebrow: "Benefits in numbers",
-      title: "A term in schools, in examples",
-      items: [
-        { value: "8", label: "schools served from one console" },
-        { value: "0", label: "sessions booked on closure days" },
-        { value: "1", label: "invoice per school per term" },
-        { value: "100%", label: "of coaches on site with valid checks" },
-      ],
-      note: STATS_NOTE,
     },
     {
       _type: "procurement",
@@ -1431,20 +1332,6 @@ const SWIM_SCHOOLS: SolutionDoc = {
       ],
     },
     {
-      _type: "stats",
-      _key: "numbers",
-      tone: "muted",
-      eyebrow: "Benefits in numbers",
-      title: "A swim term, in examples",
-      items: [
-        { value: "4", label: "lanes planned per pool slot" },
-        { value: "1:6", label: "teacher ratio kept on every lane" },
-        { value: "120", label: "PBs recorded in a season" },
-        { value: "−50%", label: "fewer 'when will they move up?' messages" },
-      ],
-      note: STATS_NOTE,
-    },
-    {
       _type: "procurement",
       _key: "procurement",
       eyebrow: "Buying Academorix",
@@ -1643,20 +1530,6 @@ const MULTI_SPORT_CENTRES: SolutionDoc = {
       ],
     },
     {
-      _type: "stats",
-      _key: "numbers",
-      tone: "muted",
-      eyebrow: "Benefits in numbers",
-      title: "A multi-sport term, in examples",
-      items: [
-        { value: "4", label: "sports run from one console" },
-        { value: "0", label: "double-booked venues" },
-        { value: "1", label: "bill per family" },
-        { value: "27%", label: "of families in more than one sport" },
-      ],
-      note: STATS_NOTE,
-    },
-    {
       _type: "procurement",
       _key: "procurement",
       eyebrow: "Buying Academorix",
@@ -1846,20 +1719,6 @@ const GYMS: SolutionDoc = {
             "Family app pass screen: a 10-class pass with four classes left and a QR code for the door",
         },
       ],
-    },
-    {
-      _type: "stats",
-      _key: "numbers",
-      tone: "muted",
-      eyebrow: "Benefits in numbers",
-      title: "A month of classes, in examples",
-      items: [
-        { value: "96%", label: "of class places used" },
-        { value: "70%", label: "of cancelled places refilled from the waitlist" },
-        { value: "3s", label: "to check a pass at the door" },
-        { value: "0", label: "punch cards" },
-      ],
-      note: STATS_NOTE,
     },
     {
       _type: "procurement",

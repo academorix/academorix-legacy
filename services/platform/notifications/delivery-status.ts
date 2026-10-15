@@ -28,6 +28,7 @@ export function applyProviderStatus(
     dl.nextRetryAt = null; // the provider already retried the network
     dl.attempts = [...dl.attempts, { at: at.toISOString(), status, error: dl.lastError }];
   } else {
+    if (cur === "failed" || cur === "bounced") return false; // final: a late callback never revives it
     if ((RANK[cur] ?? 0) >= RANK[status]!) return false;
     dl.lastError = null;
     dl.attempts = [...dl.attempts, { at: at.toISOString(), status }];

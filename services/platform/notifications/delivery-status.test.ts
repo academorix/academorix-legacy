@@ -27,6 +27,18 @@ describe("applyProviderStatus (13.4)", () => {
     expect(applyProviderStatus(d, "failed", "x", new Date())).toBe(false);
     expect(applyProviderStatus(d, "bounced", "resend:hard_bounce", new Date())).toBe(true);
   });
+  it("is idempotent on redelivery and never revives a failed or bounced row", () => {
+    const r = row("sent");
+    expect(applyProviderStatus(r, "delivered", null, new Date())).toBe(true);
+    expect(applyProviderStatus(r, "delivered", null, new Date())).toBe(false);
+    expect(r.attempts).toHaveLength(1);
+    for (const s of ["failed", "bounced"]) {
+      const f = row(s);
+      expect(applyProviderStatus(f, "delivered", null, new Date())).toBe(false);
+      expect(applyProviderStatus(f, "sent", null, new Date())).toBe(false);
+      expect(f.status).toBe(s);
+    }
+  });
   it("leaves skipped rows alone", () => {
     expect(applyProviderStatus(row("skipped"), "delivered", null, new Date())).toBe(false);
   });

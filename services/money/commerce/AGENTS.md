@@ -16,6 +16,10 @@
 - ZATCA Phase 2 lives in `zatca/`: never log or return the OTP, the private key, the CSID
   secret or a signed XML body; views carry stage / environment / expiry only. Local / test talk
   to the offline fake (`zatca/fake-fatoora.ts`); other non-prod environments to ZATCA's sandbox.
+- The invoice PDF (`pdf/`, `GET /commerce/invoices/:id/pdf`) is built in memory per request and
+  never stored. Fonts and wordmarks are generated from the brand kit into `pdf/font-data.ts` /
+  `pdf/logo-data.ts` (OFL in `pdf/OFL.md`); do not hand-edit them. Remaining: e-mail attachment
+  (needs attachment support in notifications) and the ZATCA QR block.
 - Names are never stored here: `names.ts` asks people / identity per request, outside writeOp.
 
 ## PII
@@ -31,6 +35,7 @@
 | Stripe Customer ref per payer (`cus_…`)          | `stripe_customers`                            | internal                   | ids only; created by `createCardSetup`                       |
 | Connect account ref + flags (`acct_…`)           | `connect_accounts`                            | internal                   | ids, capability flags, requirement keys — no bank / KYC data |
 | Destination account + application fee of a charge | `payment_intents.destination_ref`, `application_fee_minor` | internal          | `acct_…` id and an amount; payouts are ledger rows (`po_…` in the memo) |
+| Invoice PDF (payer + athlete names, issuer VAT / CR) | none (rendered per request) | pii | built in memory for the payer, a guardian of the athlete or finance staff; never stored or logged |
 | Invoice payer note, void reason                  | `invoices.notes`, `invoices.void_reason`      | internal / may contain PII | staff-entered free text                                      |
 | ZATCA EGS private key + CSID secret              | `zatca_credentials`                           | secret (sealed AES-256-GCM) | `ZatcaCredentialKey`; never leaves the service unsealed      |
 | Signed / cleared invoice XML (seller + payer-free lines) | `zatca_submissions`                    | internal                   | the tax document ZATCA receives; no payer name on B2C        |

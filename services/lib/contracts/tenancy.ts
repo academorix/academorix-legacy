@@ -98,6 +98,12 @@ export interface BusinessEntityWire {
   vatNumber: string | null;
   crNumber: string | null;
   address: string;
+  bankName?: string | null;
+  bankAccountName?: string | null;
+  /** Masked (`AE07 •••• 1234`); the full IBAN never leaves the service. */
+  ibanMasked?: string | null;
+  /** unverified | pending | verified | rejected */
+  verificationStatus?: string;
   status: string;
   assignedScopeIds: string[];
 }

@@ -43,7 +43,7 @@ export type WhatsAppEvent =
       callbackData: string | null;
       error: string | null;
     }
-  | { kind: "inbound"; from: string; text: string };
+  | { kind: "inbound"; from: string; text: string; providerMessageId?: string };
 
 /** Meta error codes that mean the 24-hour window is closed (send a template instead). */
 export const WINDOW_CLOSED = "whatsapp:131047";
@@ -147,6 +147,7 @@ export const whatsappCloud = {
             }[];
             messages?: {
               from?: string;
+              id?: string;
               type?: string;
               text?: { body?: string };
               button?: { text?: string };
@@ -176,7 +177,12 @@ export const whatsappCloud = {
         for (const m of c.value?.messages ?? []) {
           const text = m.text?.body ?? m.button?.text;
           if (!m.from || text == null) continue;
-          out.push({ kind: "inbound", from: `+${m.from.replace(/^\+/, "")}`, text });
+          out.push({
+            kind: "inbound",
+            from: `+${m.from.replace(/^\+/, "")}`,
+            text,
+            providerMessageId: m.id,
+          });
         }
       }
     return out;

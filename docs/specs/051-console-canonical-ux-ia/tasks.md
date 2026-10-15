@@ -65,7 +65,7 @@ drawer → activity → documents → bulk → import/export → reports → sta
 
 - [ ] 3.1 Studio audit against §70–77 (document model, tools, timeline, collaboration, menus, export, AI) → own task list.
 - [ ] 3.2 Development: Assessments and Progress & skill cards as distinct routes; drills & curriculum outside the Studio (§26–35).
-- [ ] 3.3 Health: Ratios & pickup under the domain (move from `/settings/safeguarding`, redirect); special-category rules from `AGENTS.md` PII table re-checked by `security-tenancy` review.
+- [x] 3.3 Health: Ratios & pickup under the domain (move from `/settings/safeguarding`, redirect); special-category rules from `AGENTS.md` PII table re-checked by `security-tenancy` review. (done — verified 2026-10-15)
 - [ ] 3.4 Competition operations workspace (§44).
 - [ ] 3.5 Canonical routes + redirects (D1) for these domains; Phase 3 gate.
 

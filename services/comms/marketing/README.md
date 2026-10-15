@@ -90,9 +90,9 @@ academy per run.
 
 ## Integration stubs (parallel build)
 
-- `INTEGRATION(049)` — `settings.ts`: `defineSettings` stand-in and the `marketing.*` keys stored
-  in `marketing_settings` until the settings service owns them (`readSettings` /
-  `writeSettings` → `settingOf` / `PUT /settings/values`).
+- Marketing settings (done): the `marketing.*` keys are Setting Values (`settings-definitions.ts`);
+  `settings.ts` reads them with `tenantValuesInternal` and writes through `importLegacyOverrides`.
+  A former `marketing_settings` row is moved on its first read, then deleted.
 - BYO SMS credentials: `notifications/sms-config.ts` `writeSecret` / `readSecret` /
   `secretStatus` over `provider_credentials` → `settings.writeSecret` / `readSecret`.
 

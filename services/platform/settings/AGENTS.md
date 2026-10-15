@@ -14,7 +14,7 @@
 - Writes: check order is fixed (Registry → scope → permission → plan gate → lock → stricter →
   type → rule) so a refusal changes nothing. Every write bumps the row `version` and takes a
   fresh `settings_seq`; a reset leaves a tombstone (`cleared = true`).
-- Platform values are operator-only (`operator.ts`, INTEGRATION(046)). Platform writes are not
+- Platform values are operator-only (`operator.ts`, spec 046's operator flag). Platform writes are not
   sent to the audit service (it is per tenant); `global_history` keeps them.
 
 ## PII

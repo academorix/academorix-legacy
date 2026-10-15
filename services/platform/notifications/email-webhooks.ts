@@ -7,6 +7,7 @@ import { error } from "encore.dev/log";
 
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { publishDelivery } from "./core";
+import { applyProviderStatus } from "./delivery-status";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { inboundKeyword } from "./events";
 import { getOrm } from "./orm";
@@ -138,20 +139,8 @@ export async function handleResendWebhook(
       );
     const dl = await em.findOne(DeliveryRow, { providerRef: emailId, channel: "email" });
     if (!dl) return null;
-    if (kind === "delivered" && dl.status === "sent") {
-      dl.status = "delivered";
-      dl.attempts = [...dl.attempts, { at: at.toISOString(), status: "delivered" }];
-      dl.updatedAt = now;
-    } else if (kind === "bounced" && dl.status !== "bounced") {
-      dl.status = "bounced";
-      dl.lastError = "resend:hard_bounce";
-      dl.nextRetryAt = null;
-      dl.attempts = [
-        ...dl.attempts,
-        { at: at.toISOString(), status: "bounced", error: dl.lastError },
-      ];
-      dl.updatedAt = now;
-    }
+    if (kind === "delivered" || kind === "opened" || kind === "bounced")
+      applyProviderStatus(dl, kind === "opened" ? "read" : kind, "resend:hard_bounce", at, now);
     await em.flush();
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
     if (!note) return null;

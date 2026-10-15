@@ -177,7 +177,7 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 |---|---|---|---|
 | 6.1 | Production region: decide Encore Cloud vs AWS me-central-1 (data residency N2) | P1 | You |
 | 6.2 | GitHub environments `production`/`mobile-production` with reviewers; Turbo remote cache | P2 | You |
-| 6.4 | CI gates: `pnpm audit`, secrets doctor, licence check, Lighthouse/axe as failing gates (now `|| true`), i18n check | P2 | Claude |
+| 6.4 | CI gates: audit, licences, secret-scan and axe are already failing gates (platform `policy_checks` + console `cap-a11y-strict`; no `|| true` left). Done: i18n catalog check wired into console + i18n lint. Left: Lighthouse as a gate (waits for the platform to plan `lighthouse`, see apps/web/figentra.yaml) | P2 | Claude |
 | 6.5 | Load/perf tests (API p95) | P2 | Claude |
 | 6.6 | Confirm WebSockets through Cloudflare; CDN caching for `/config/bootstrap` | P2 | Claude |
 | 6.7 | vitest 3 → 4 | P3 | Claude |

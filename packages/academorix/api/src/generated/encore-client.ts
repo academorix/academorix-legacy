@@ -15167,6 +15167,15 @@ export namespace commerce {
         paidOn: string | null
     }
 
+    /**
+     * An invoice as a file: `content` is the base64 of the PDF (the console saves it, the app shares it).
+     */
+    export interface InvoiceFileWire {
+        filename: string
+        contentType: "application/pdf"
+        content: string
+    }
+
     export interface InvoiceLineWire {
         description: string
         quantity: number
@@ -16105,6 +16114,7 @@ export namespace commerce {
             this.familyInvoices = this.familyInvoices.bind(this)
             this.freezeMembership = this.freezeMembership.bind(this)
             this.invoice = this.invoice.bind(this)
+            this.invoicePdf = this.invoicePdf.bind(this)
             this.invoicingSettings = this.invoicingSettings.bind(this)
             this.issueOneOffInvoice = this.issueOneOffInvoice.bind(this)
             this.issueRefund = this.issueRefund.bind(this)
@@ -16899,6 +16909,24 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/invoices/${encodeURIComponent(id)}`)
             return await resp.json() as InvoiceWire
+        }
+
+        /**
+         * `GET /commerce/invoices/:id/pdf?lang=en|ar` — the invoice as a PDF (brand-kit layout; Arabic is
+         * RTL). Readable by its payer, a guardian of its athlete, and finance staff of its scope; anyone
+         * else gets not_found. Built in memory per request, never stored.
+         */
+        public async invoicePdf(id: string, params: {
+    lang?: string
+}): Promise<InvoiceFileWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                lang: params.lang,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/invoices/${encodeURIComponent(id)}/pdf`, undefined, {query})
+            return await resp.json() as InvoiceFileWire
         }
 
         /**

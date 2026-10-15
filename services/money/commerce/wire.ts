@@ -498,6 +498,13 @@ export interface MembershipsBoardWire {
   can: { manage: boolean };
 }
 
+/** An invoice as a file: `content` is the base64 of the PDF (the console saves it, the app shares it). */
+export interface InvoiceFileWire {
+  filename: string;
+  contentType: "application/pdf";
+  content: string;
+}
+
 export interface AdminInvoiceRowWire extends InvoiceWire {
   athleteName: string;
   payerName: string;

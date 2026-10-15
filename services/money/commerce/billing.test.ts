@@ -354,6 +354,21 @@ describe("the family home (billing half)", () => {
     expect(all.invoices.some((x) => x.id === firstInvoiceId)).toBe(true);
   });
 
+  it("downloads the invoice as a PDF in English and Arabic; another family gets not_found", async () => {
+    for (const lang of ["en", "ar"] as const) {
+      const f = await commerce.invoicePdf({ id: firstInvoiceId, lang }, { authData: W.family });
+      expect(f.contentType).toBe("application/pdf");
+      expect(f.filename).toMatch(new RegExp(`-${lang}\\.pdf$`));
+      expect(Buffer.from(f.content, "base64").subarray(0, 5).toString("latin1")).toBe("%PDF-");
+    }
+    await expect(
+      commerce.invoicePdf({ id: firstInvoiceId }, { authData: W.family2 }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      commerce.invoicePdf({ id: firstInvoiceId, lang: "fr" }, { authData: W.family }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
   it("pays an invoice with no saved card: a PaymentIntent for the device's sheet, settled by the webhook", async () => {
     const r = await commerce.payWithSplit(
       {

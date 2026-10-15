@@ -4,7 +4,7 @@ import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
 import { safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
-import { academyOf, knownTenants, publishDelivery } from "./core";
+import { academyOf, fallbackAfterAsyncFailure, knownTenants, publishDelivery } from "./core";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { getOrm } from "./orm";
 import { whatsappCloud, type WhatsAppCredentials } from "./providers/whatsapp";
@@ -35,10 +35,36 @@ async function applyStatus(
       channel: "whatsapp",
     });
     if (!dl) return;
+    const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
     const at = now.toISOString();
     if ((ev.status === "delivered" || ev.status === "read") && dl.status === "sent") {
       dl.status = "delivered";
       dl.attempts = [...dl.attempts, { at, status: "delivered" }];
+    } else if (
+      ev.status === "failed" &&
+      dl.status === "sent" &&
+      note &&
+      note.category !== "marketing"
+    ) {
+      // Backlog 13.2: "not on WhatsApp" often arrives here, after the send returned `sent`.
+      const out = await fallbackAfterAsyncFailure(
+        em,
+        tenantId,
+        dl,
+        note,
+        now,
+        ev.error ?? "whatsapp:undelivered",
+      );
+      await em.flush();
+      await publishDelivery(
+        tenantId,
+        dl,
+        note,
+        out.status,
+        out.status === "sent" ? null : out.error,
+        now,
+      );
+      return;
     } else if (ev.status === "failed" && dl.status !== "failed") {
       // Meta already retried the network: an undelivered WhatsApp message is final.
       dl.status = "failed";
@@ -48,7 +74,6 @@ async function applyStatus(
     } else if (ev.status === "sent") return;
     dl.updatedAt = now;
     await em.flush();
-    const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
     if (note)
       await publishDelivery(
         tenantId,

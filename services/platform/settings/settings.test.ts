@@ -415,7 +415,7 @@ describe("the scope switcher", () => {
   });
 });
 
-describe("INTEGRATION(042): the first move — override tables → Setting Values", () => {
+describe("spec 042: the first move — override tables → Setting Values", () => {
   it("imports 042 rows idempotently and compares equal per academy per key (9.3)", async () => {
     const rows = [
       { layer: "tenant" as const, tenantId: A.tenantId, key: "modules.athletes", value: false },

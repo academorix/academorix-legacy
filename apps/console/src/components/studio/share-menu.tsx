@@ -1,7 +1,7 @@
 import { useSendBroadcast } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { CircleCheckFill } from "@gravity-ui/icons";
-import { Button, Dropdown, Modal, Tooltip } from "@heroui/react";
+import { Button, Description, Dropdown, Label, Modal } from "@heroui/react";
 import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
@@ -22,6 +22,7 @@ export function ShareMenu({
   shared,
   onSharedChange,
   readOnly,
+  metaDirty,
 }: {
   boardId: Id<"board">;
   title: string;
@@ -30,6 +31,7 @@ export function ShareMenu({
   shared: boolean;
   onSharedChange: (v: boolean) => void;
   readOnly: boolean;
+  metaDirty: boolean;
 }) {
   const t = useT();
   const broadcast = useSendBroadcast();
@@ -107,18 +109,20 @@ export function ShareMenu({
             </Dropdown.Item>
             <Dropdown.Item
               id="send"
-              isDisabled={!teamId}
+              isDisabled={!teamId || !shared || metaDirty}
               textValue={t("console.studio.share.sendToTeam")}
-              onAction={() => teamId && setConfirmOpen(true)}
+              onAction={() => teamId && shared && !metaDirty && setConfirmOpen(true)}
             >
-              {!teamId ? (
-                <Tooltip>
-                  <span>{t("console.studio.share.sendToTeam")}</span>
-                  <Tooltip.Content>{t("console.studio.share.noTeam")}</Tooltip.Content>
-                </Tooltip>
-              ) : (
-                t("console.studio.share.sendToTeam")
-              )}
+              <div className="flex flex-col">
+                <Label>{t("console.studio.share.sendToTeam")}</Label>
+                {!teamId ? (
+                  <Description>{t("console.studio.share.sendDisabled.noTeam")}</Description>
+                ) : !shared ? (
+                  <Description>{t("console.studio.share.sendDisabled.notShared")}</Description>
+                ) : metaDirty ? (
+                  <Description>{t("console.studio.share.sendDisabled.unsaved")}</Description>
+                ) : null}
+              </div>
             </Dropdown.Item>
           </Dropdown.Menu>
         </Dropdown.Popover>
@@ -139,7 +143,7 @@ export function ShareMenu({
                 })}
               </p>
               <div className="mt-3 rounded-lg border border-separator bg-surface-secondary p-3">
-                <pre className="whitespace-pre-wrap text-sm text-foreground" dir="ltr">
+                <pre className="whitespace-pre-wrap text-sm text-foreground" dir="auto">
                   {body}
                 </pre>
               </div>

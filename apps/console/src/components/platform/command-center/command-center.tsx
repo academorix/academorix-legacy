@@ -62,6 +62,8 @@ const ENTITY_ICON: Partial<Record<string, ReactNode>> = {
   guardian: <Persons aria-hidden className="size-4 shrink-0 text-muted" />,
   team: <Cube aria-hidden className="size-4 shrink-0 text-muted" />,
   document: <FileText aria-hidden className="size-4 shrink-0 text-muted" />,
+  invoice: <FileText aria-hidden className="size-4 shrink-0 text-muted" />,
+  order: <FileText aria-hidden className="size-4 shrink-0 text-muted" />,
   branch: <MapPin aria-hidden className="size-4 shrink-0 text-muted" />,
 };
 
@@ -77,6 +79,10 @@ function hitHref(h: SearchHit): string | null {
       return `/people/athletes/${h.athleteId}?tab=documents`;
     case "team":
       return `/teams/rosters?team=${h.id}`;
+    case "invoice":
+      return `/finance/invoices?q=${encodeURIComponent(h.title)}`;
+    case "order":
+      return `/commerce/orders/${h.id}`;
     default:
       return null;
   }
@@ -118,7 +124,11 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   const parsed = useMemo(() => parseQuery(input), [input]);
   const term = useDebounced(parsed.term, 250);
   const searching = parsed.term.length >= MIN_SEARCH_LENGTH;
-  const entities = useEntitySearch(term, isOpen && canOpen("/people/athletes"));
+  const entities = useEntitySearch(
+    term,
+    isOpen &&
+      (canOpen("/people/athletes") || canOpen("/finance/invoices") || canOpen("/commerce/orders")),
+  );
 
   // Recent and Frequent are read when the palette opens (they change on every run).
   const [stamp, setStamp] = useState(0);
@@ -183,7 +193,9 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
     ["guardian", t("console.palette.entity.guardian")],
     ["team", t("console.palette.entity.team")],
     ["document", t("console.palette.entity.document")],
-    // Staff and invoice chips return when those result kinds exist.
+    ["invoice", t("console.palette.entity.invoice")],
+    ["order", t("console.palette.entity.order")],
+    // The staff chip returns when staff results exist.
     ["branch", scopeLabel("branch", { plural: true })],
   ];
 
@@ -195,6 +207,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
       document: t("console.palette.entity.document"),
       staff: t("console.palette.entity.staff"),
       invoice: t("console.palette.entity.invoice"),
+      order: t("console.palette.entity.order"),
       branch: scopeLabel("branch", { plural: true }),
     }),
     [t, scopeLabel],

@@ -37,7 +37,7 @@ import { orderWire } from "./orders";
 import { createRefund, refundView } from "./refunds";
 import { loadSettings, nextNumber } from "./settings";
 import { holds, me, read, today } from "./shared";
-import { chargeDestination } from "./api-connect";
+import { chargeAccount, chargeAccountRef } from "./api-connect";
 import { paymentProvider } from "./stripe";
 import { walletView } from "./wallet";
 import { customerRefOf } from "./stripe-customers";
@@ -170,6 +170,7 @@ export const addPaymentMethod = api(
             userId: a.userID as never,
             provider: "stripe",
             providerRef: req.providerRef,
+            accountRef: await chargeAccountRef(tx.em),
             brand: req.brand,
             last4: req.last4,
             expMonth: req.expMonth,
@@ -461,6 +462,11 @@ export const payWithSplit = api(
             if (!pm) throw APIError.invalidArgument("Unknown payment method");
             if (isCardExpired(methodWire(pm) as never, tx.today))
               throw APIError.failedPrecondition("This card has expired — choose another");
+            // Direct charges: a saved card can only be charged on the account it was saved on.
+            if ((pm.accountRef ?? null) !== (await chargeAccountRef(em)))
+              throw APIError.failedPrecondition(
+                "This card was saved before the academy's payments moved — add it again",
+              );
           }
           if (req.walletMinor > 0) {
             const lots = await grantsRemaining(em, a.userID, inv.currency, tx.today);
@@ -476,7 +482,7 @@ export const payWithSplit = api(
           }
           let intent: PaymentResultWire["paymentIntent"] = null;
           if (card > 0) {
-            const destination = await chargeDestination(em, card);
+            const onAccount = await chargeAccount(em, tx.tenantID, card);
             const row = em.create(PaymentIntentRow, {
               id: newPublicId("paymentIntent"),
               tenantId: tx.tenantID as never,
@@ -488,8 +494,8 @@ export const payWithSplit = api(
               currency: inv.currency,
               status: "creating",
               paymentMethodId: (pm?.id ?? null) as never,
-              destinationRef: destination?.accountRef ?? null,
-              applicationFeeMinor: destination?.applicationFeeMinor ?? 0,
+              accountRef: onAccount?.accountRef ?? null,
+              applicationFeeMinor: onAccount?.applicationFeeMinor ?? 0,
               createdAt: tx.now,
               updatedAt: tx.now,
             });
@@ -499,8 +505,8 @@ export const payWithSplit = api(
               amountMinor: card,
               currency: inv.currency,
               paymentMethodRef: pm?.providerRef ?? null,
-              customerRef: await customerRefOf(em, a.userID),
-              destination,
+              customerRef: await customerRefOf(em, a.userID, onAccount?.accountRef ?? null),
+              onAccount,
               metadata: {
                 tenant_id: tx.tenantID,
                 invoice_id: inv.id,
@@ -521,6 +527,7 @@ export const payWithSplit = api(
               providerRef: created.id,
               clientSecret: created.clientSecret,
               status: created.status,
+              stripeAccountId: onAccount?.accountRef ?? null,
             };
           }
           await em.flush();

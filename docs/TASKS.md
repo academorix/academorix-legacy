@@ -701,7 +701,7 @@ Separate from the Agenda (what happens _inside_ a session). The only link: a pla
 - [x] CI (GitHub Actions): `verify.yml` (affected + pnpm/turbo cache + audit + expo-doctor + bundle budget + changeset status), `preview.yml` (OpenNext + console Worker preview versions, EAS Update `preview`), `release.yml` (changesets PR → landing/console/Studio deploy → EAS Build production behind `mobile-production` approval → EAS Submit). Secrets by name, from Infisical `/ci` via OIDC. `ci/README.md` = GitLab port guide.
 - [x] `apps/web`: `@opennextjs/cloudflare` + `wrangler.jsonc` + `open-next.config.ts` (`build:cf`, `preview:cf`); `apps/mobile/eas.json` profiles + channels; `apps/console` `preview:cf`.
 - [x] Console bundle budget `ci/scripts/console-bundle-budget.mjs`: measured gzip 1372.6 KiB total, 400.7 KiB largest (`ui-kit`); budget +10%.
-- [ ] Open: 34 lint errors (14 `import/no-cycle` in `packages/academorix/api/src/react`), 304 files unformatted, `pnpm audit` high/critical (tar via uniwind-pro, adm-zip via sanity CLI), expo-doctor duplicate `react`, 4 `turbo boundaries` relative-path escapes (studio seed → web, mobile script → brand).
+- [ ] Open (lint and format cleared, re-measured 2026-10-15: `pnpm lint` 0 errors, `format:check` clean): `pnpm audit` high/critical (tar via uniwind-pro, adm-zip via sanity CLI), expo-doctor duplicate `react`, 4 `turbo boundaries` relative-path escapes (studio seed → web, mobile script → brand).
 
 ## Identity — `@academorix/identity` (agent-identity, 2026-09-28)
 
@@ -880,7 +880,7 @@ Follows the evaluation in "Landing: Arabic, forms, page builder". One change; no
 - [x] **Seed** — `translation.metadata` items now carry `language` (internationalized-array v5 shape); `pnpm seed` runs under `jiti` because v6 `sanity exec` (Vite SSR runner) rejects `rrule`'s CJS named exports.
 - [x] **Verify** — studio typecheck + build ✓; web typecheck ✓, `next build` ✓ with Sanity reachable and with `SANITY_DISABLED=1` (118 pages each); `sanity dev` on :3333 boots to the login screen (then stopped); landing dev :3100 `/`, `/ar`, `/pricing` 200. `verify:fast`: all Sanity/landing tasks green; red only in `@academorix/backend` (Encore runtime lib / encore.dev types) and the new untracked `packages/figentra/db` (no inputs) — other agents' work in progress.
 - [ ] 🔒 **Human: migrate translation links** — the 4 `translation.metadata` docs in `production` still key languages by `_key`; until migrated, the Studio's Translations menu does not see the EN↔AR links (the site is unaffected). `cd apps/studio && npx sanity dataset export production && npx sanity migration run translation-metadata-language-field --no-dry-run` (dry run shows 8 patches on 4 docs).
-- [ ] After the first `sanity deploy`: add `deployment.appId` to `sanity.cli.ts` for channel/version pinning.
+- [x] After the first `sanity deploy`: add `deployment.appId` to `sanity.cli.ts` for channel/version pinning. (done — verified 2026-10-15)
 
 ## M9 Front desk — reception, visitors & day passes, approvals (agent-front-desk, 2026-09-28) ✅ on fixtures
 

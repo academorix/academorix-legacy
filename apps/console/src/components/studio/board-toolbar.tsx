@@ -17,6 +17,7 @@ import {
   Pencil,
   Minus,
   Plus,
+  ArrowsOppositeToDots,
   SquareDashed,
 } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
@@ -343,7 +344,7 @@ export function buildToolGroups(
           t: "measure",
           label: tr("console.studio.board.tool.measure"),
           key: "U",
-          icon: <Minus aria-hidden className="size-4" />,
+          icon: <ArrowsOppositeToDots aria-hidden className="size-4" />,
         },
       ],
     },

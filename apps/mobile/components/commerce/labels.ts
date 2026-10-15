@@ -77,6 +77,7 @@ export const LEDGER_KIND_KEY: Record<LedgerTxnKind, AcademorixMessageKey> = {
   desk_payment: "mobile.labels.ledger.deskPayment",
   // Academorix Pay (Connect) postings — on the academy's books, not a family's wallet.
   platform_fee: "mobile.labels.ledger.platformFee",
+  processing_fee: "mobile.labels.ledger.processingFee",
   payout: "mobile.labels.ledger.payout",
   payout_reversed: "mobile.labels.ledger.payoutReversed",
 };

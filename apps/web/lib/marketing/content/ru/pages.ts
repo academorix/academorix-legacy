@@ -95,13 +95,7 @@ export const STRINGS: Record<string, string> = {
   "One thing to work on next": "Одно, над чем работать дальше",
   "A weekly digest, EN or AR": "Еженедельная сводка, EN или AR",
   "Explore Academorix AI": "Узнать об ИИ Academorix",
-  "Estimate the difference": "Оцените разницу",
-  "What would a calmer week be worth?": "Сколько стоила бы спокойная неделя?",
-  "Move the sliders to your academy. The maths and its assumptions are right there — nothing hidden, nothing promised.":
-    "Настройте ползунки под вашу академию. Расчёт и допущения — прямо здесь: ничего не скрыто, ничего не обещано.",
   AED: "AED",
-  "Illustrative estimate only — not a quote or a guarantee. Your results depend on how your academy runs today.":
-    "Только ориентировочная оценка — не коммерческое предложение и не гарантия. Результат зависит от того, как ваша академия работает сегодня.",
   "Why switch": "Почему стоит перейти",
   "Academorix vs the usual toolkit": "Academorix против привычных инструментов",
   "Most academies run on spreadsheets and group chats, or on gym software built for memberships rather than athletes.":

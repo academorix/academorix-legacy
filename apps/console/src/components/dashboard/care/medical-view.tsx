@@ -1,3 +1,4 @@
+import { notify } from "@/components/platform/notify";
 import type { MedicalProfileView, MedicalRosterRow } from "@academorix/api";
 import {
   medicalKeys,
@@ -17,7 +18,6 @@ import {
 } from "@academorix/domain";
 import { Lock, TriangleExclamation } from "@gravity-ui/icons";
 import { Card } from "@heroui/react";
-import { notify } from "@/components/platform/notify";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
@@ -25,6 +25,7 @@ import { useSearchParams } from "react-router";
 import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 
+import { MedicalKpis, type MedicalFilter } from "../analytics/medical-dashboard";
 import { Bound, errorText, Facts, NoAccess } from "../commerce/kit";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import {
@@ -34,7 +35,6 @@ import {
   StackedDrawer,
   useStackedOverlay,
 } from "../drawer";
-import { MedicalKpis, type MedicalFilter } from "../analytics/medical-dashboard";
 import { ALL } from "../filters";
 import { PageShell } from "../layout";
 import { ClearancePill, InjuryPill, useCareCan, useCareLabels } from "./kit";

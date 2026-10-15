@@ -13,8 +13,7 @@ import { useT } from "@/lib/i18n";
 import { useConsoleSession } from "@/lib/console-session";
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
-import { Button, Kbd, Tooltip } from "@heroui/react";
-import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
+import { Button, Kbd, Tabs, Tooltip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -300,12 +299,12 @@ export function CoachStudioShell({
                 selectedKey={activeTab}
                 onSelectionChange={(k) => setActiveTab(k as "props" | "comments")}
               >
-                <TabList aria-label={t("console.studio.shell.panelTabs")}>
-                  <Tab id="props">{t("console.studio.shell.tab.props")}</Tab>
-                  <Tab id="comments">{t("console.studio.shell.tab.comments")}</Tab>
-                </TabList>
-                <TabPanel id="props">{panel}</TabPanel>
-                <TabPanel id="comments">{comments}</TabPanel>
+                <Tabs.List aria-label={t("console.studio.shell.panelTabs")}>
+                  <Tabs.Tab id="props">{t("console.studio.shell.tab.props")}</Tabs.Tab>
+                  <Tabs.Tab id="comments">{t("console.studio.shell.tab.comments")}</Tabs.Tab>
+                </Tabs.List>
+                <Tabs.Panel id="props">{panel}</Tabs.Panel>
+                <Tabs.Panel id="comments">{comments}</Tabs.Panel>
               </Tabs>
             ) : (
               <div className="p-3">{panel}</div>

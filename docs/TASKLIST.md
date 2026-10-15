@@ -10,7 +10,7 @@ code. Update the status in place; add the PR number when something lands.
 **Priority:** P0 launch blocker · P1 before pilot · P2 soon after · P3 later
 
 **Repo:** `figentra/academorix` (remote `origin`) is canonical since 2026-10-10.
-`academorix/academorix` is legacy; its PRs #47–#60 are being merged in via branch
+`academorix/academorix` was the legacy repo (removed 2026-10-14); its PRs #47–#60 were merged in via branch
 `spec-051/integrate`.
 
 ---
@@ -63,11 +63,11 @@ the section each row points to; this table is the gate.
 | L.23 | Staff invites end to end: client contract, console UI (replaces the Users & access `ComingSoonCard`), acceptance (BL 2.4, S.9) | P1 | C | [ ] |
 | L.24 | FCM V1 key (Android push) (M.8; `OWNER-ACTIONS.md` §6) | P1 | Y | [ ] |
 | L.25 | Families-policy SDK check (PostHog, Sentry) for the under-13 audience (M.7) | P1 | C | [ ] |
-| L.26 | Cash payment: console says receipt no. optional, API rejects empty (BL 2.25) | P1 | C | [ ] |
+| L.26 | Cash payment: console says receipt no. optional, API rejects empty (BL 2.25) | P1 | C | [x] (done — verified 2026-10-15) |
 | L.27 | Stale backend tests green in CI (B.1) | P1 | C | [~] |
 | L.28 | No `audit-append` errors on staging / prod (B.2) | P1 | C | [ ] |
 | L.29 | Sentry in the app (M.10; removes `INTEGRATION(error-tracker)` in `mobile/lib/appearance.ts`) | P1 | C | [x] prefs-sync |
-| L.30 | `apple-app-site-association` + `assetlinks.json` served on academorix.com (BL 4.3) | P1 | C | [ ] |
+| L.30 | `apple-app-site-association` + `assetlinks.json` served on academorix.com (BL 4.3) | P1 | C | [x] (done — verified 2026-10-15) |
 | L.31 | Arabic store screenshots re-captured (BL 4.6, M.6) | P1 | C | [ ] |
 | L.32 | Maestro flows green against staging (BL 4.11) | P1 | C | [ ] |
 | L.33 | Device QA: personas, VoiceOver, dynamic type, Arabic / RTL, biometric re-auth (BL 4.12) | P1 | Y + C | [ ] |
@@ -77,7 +77,7 @@ the section each row points to; this table is the gate.
 | L.37 | Security enrolment screens (passkey, TOTP, backup codes) on mobile + console; `/identity/me/security` + factor requirement (BL 2.5, 4.1; replaces the onboarding "coming soon" cards, S.25, S.42) | P1 | C | [x] #50; feat/passkeys-2fa-enrolment: `GET /identity/me/security` (grace from `memberships.factor_grace_started_at`), console `/me/security` banner + codes left, mobile `/security/passkeys` + `/security/two-factor` (react-native-passkey, ADR 0005), AASA on academorix.com; owner: native build + Android cert SHA-256 |
 | L.38 | Sample-data engine real (onboarding "load sample data" creates zero rows today) (BL 2.1, S.66) | P1 | C | [x] #59; front-desk-sample-support |
 | L.39 | Stripe Connect beyond the skeleton + Academorix Pay (BL 2.2, X.55) and Academorix subscription billing or a documented manual process (BL 2.3, S.10) | P1 | C + Y | [~] #48 merged (ADR 0006); code done (ADR 0006, lane billing-connect): destination charges + fee, payouts → ledger, merchant wallet, Stripe Billing subscriptions with trial carry-over / proration / portal / dunning → plan status; left (Y): Stripe live keys, webhook endpoints + signing secrets, portal + retry settings in the Dashboard, fee rate confirmed |
-| L.40 | "Pending legal review" banner on the Arabic legal pages until L.19 (W.2) | P1 | C | [ ] |
+| L.40 | "Pending legal review" banner on the Arabic legal pages until L.19 (W.2) | P1 | C | [x] (done — verified 2026-10-15) |
 
 ---
 
@@ -105,7 +105,7 @@ the section each row points to; this table is the gate.
 | 1.6 | Staging seed errors: "pickup people" and "inbox" internal errors; 4 empty tables (`notifications.provider_credentials`, `studio.board_documents`, …) | P1 | C | [ ] |
 | 1.7 | Prod review academy for Apple/Google (`POST /ops/seed-demo` `{"mode":"review"}`) | P0 | C | [ ] |
 | 1.8 | Landing fonts self-hosted (drop `next/font/google`, like the console's `@fontsource`) so the landing builds anywhere | P2 | C | [ ] |
-| 1.9 | Infisical CI identity: also trust `academorix/academorix`? Only if we ever go back (currently bound to figentra repo only) | P3 | Y | [ ] decide |
+| 1.9 | Infisical CI identity: bound to `figentra/academorix` only (legacy repo removed 2026-10-14) | P3 | Y | [x] decide |
 | 1.10 | `LHCI_GITHUB_APP_TOKEN` missing in Infisical `/ci` (Lighthouse works without it) | P3 | Y | [ ] |
 
 ---
@@ -182,7 +182,7 @@ the section each row points to; this table is the gate.
 | # | Task | P | Owner | Status |
 |---|---|---|---|---|
 | W.1 | Russian landing (`landing-ru` GLM run failed: 12 content files untranslated; 42 dirty files in its worktree) | P2 | C/G | [x] #12 |
-| W.2 | "Pending legal review" banner on the Arabic legal pages | P1 | C | [ ] |
+| W.2 | "Pending legal review" banner on the Arabic legal pages | P1 | C | [x] (done — verified 2026-10-15) |
 | W.3 | Email wordmark as a public PNG of the full wordmark (only the icon PNGs are public today) | P3 | C | [ ] |
 
 ### Backend
@@ -488,7 +488,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | # | Where | What is fake / missing | Done means | P | Owner | Status |
 |---|---|---|---|---|---|---|
 | S.39 | `components/ai/assistant.tsx:93` (`available: !!persona`) + `tab-stack.tsx:68`, `_layout.tsx:599`, `ai/assistant-sheet.tsx:51`, `coach/(today)/index.tsx:302`, `players/[id].tsx:61`, `event/coach-panel.tsx:258`, `coach/assess-sheet.tsx:174`, `athlete/(progress)/progress.tsx:38,43`, `family/(home)/index.tsx:75`, `messages/[id].tsx:186` → `ai/thread-ai-actions.tsx:40` | 11 "Coming soon" AI entry points shown to every signed-in user in production | real engine behind each (BL 2.22, DPO review PENDING #68) — owner decides: engine before launch, or launch without them | P0 | Y decide → C | [x] #58 (Bedrock eu-west-1, EU inference profile); feat/ai-assistant-engine: every entry point runs a real capability (editable AI drafts) |
-| S.40 | `components/ai/assistant.tsx:46,75` (`academorix.ai.notifyMe`) | "notify me" saved on the device only | stored server-side (`services/insights/assistant`) | P2 | C | [ ] |
+| S.40 | `components/ai/assistant.tsx:46,75` (`academorix.ai.notifyMe`) | "notify me" saved on the device only | stored server-side (`services/insights/assistant`) | P2 | C | [x] (done — verified 2026-10-15) |
 | S.41 | `app/coming-soon.tsx`, `lib/modules.ts:16-60`, `_layout.tsx:63-76` | 40+ routes go to "Coming soon" when the module is off | every module on in production (S.1) | P0 | C | [~] unready-pages |
 | S.42 | `app/onboarding.tsx:74,788,803` | `SECURITY_ENROLMENT_READY = false`: passkey + two-step cards disabled "Coming soon" | working `/security/passkeys` + `/security/two-factor` screens (BL 4.1, L.37) | P1 | C | [x] #50; cards open the working screens |
 | S.43 | `app/onboarding.tsx:79-82` | `securityStatus` hard-coded "recommended", no grace date | from the 044 factor-status API | P1 | C | [x] #50; `useMySecurity()` (requirement + grace date) |
@@ -533,7 +533,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.72 | domain — `packages/academorix/domain/src/notifications.ts:115-116` | `CHANNEL_INFO.sms.available: false` static; `notifications/api.ts:310` reports SMS unavailable | derived from SMS verification | P1 | C | [x] #47; feat/notifications-delivery |
 | S.73 | marketing — `settings.ts:17,147,201` | own `marketing_settings` table; keys not in `settings/definitions.ts` | moved into 049 (BL 2.8) | P2 | C | [x] front-desk-sample-support |
 | S.74 | marketing — `api-consent.ts:425` | no Resend webhook: opened / clicked always 0, async bounces never captured | signed Resend webhook publishing `deliveryUpdated` | P1 | C | [x] #47; feat/notifications-delivery |
-| S.75 | marketing — `campaigns.ts:196`, `packages/academorix/domain/src/marketing.ts:563` | `conversions: 0` always | conversion tracking (pairs with S.30) | P2 | C | [ ] |
+| S.75 | marketing — `campaigns.ts:196`, `packages/academorix/domain/src/marketing.ts:563` | `conversions: 0` always | conversion tracking (pairs with S.30) | P2 | C | [x] (done — verified 2026-10-15) |
 | S.76 | commerce — `api-zatca.ts:22-26`, `billing.ts:397-400` | ZATCA Phase 2 not built (QR tags 1-5 only) | CSID onboarding, signing, clearance (BL 2.19) | P1 (KSA) | C + Y VAT no. | [ ] |
 | S.77 | commerce — `webhook.ts:130-315` | no `charge.refunded` / `refund.*` handling: dashboard or async refunds never reach the ledger | refund event handler into the ledger | P0 | C | [~] #62 merged; left: failed refund doesn't move the order back or issue a ZATCA debit note; no family notice for a failed refund; feat/commerce-refunds |
 | S.78 | commerce — `internal.ts:453` | credit-expiry idempotency key includes `newPublicId(…)`: a replayed cron run double-expires | key on day + tenant | P1 | C | [x] #62 (dunning key fixed too); feat/commerce-refunds |
@@ -550,7 +550,7 @@ no pricing TODO left in `apps/web` / `apps/studio`; no lorem ipsum; landing form
 | S.89 | test plumbing in prod modules — setters in `calendar-sync/config.ts:103`, `wearables/config.ts:80`, `wearables/access.ts:51`, `person-registry/registry.ts:67`, `notifications/providers/sms.ts:99`; `*/test-world.ts` (9), `people/testing.ts`, `settings/test-fixtures.ts`, `calendar-sync/test-recordings.ts` bundled | test-only code ships in services | guarded to test or excluded from the build | P2 | G | [x] #64 |
 | S.90 | packages — `flags.ts:56-61` (staff note), `flags.ts:95-100` (safeguarding "stay on the fixture"), `wearables.ts:209`, `client.ts:874`, `documents.ts:4`, `packages/academorix/domain/src/athletes.ts:312,479`, `ids.ts:110`; `services/platform/identity/settings.ts:11-12` | stale "no backend / placeholder / until M11" comments on wired code | comments corrected when S.1 flips the flags (BL 2.26) | P3 | G | [x] #64 |
 | S.91 | assistant — `services/insights/assistant/*` | records interest only; no engine | engine (BL 2.22) per S.39 / S.36 decision | P1 | Y decide → C | [x] #58; `services/platform/ai` engine + capabilities in `services/insights/assistant` (docs/adr/0007-ai-engine.md) |
-| S.92 | tests — `tests/e2e/journeys/05-trial-expiry.spec.ts:51` (`test.fixme`) | trial-expiry journey skipped: no local-only expire-trial hook | `POST /dev/expire-trial` (local only, tenant from AuthData) + test green (BL 2.26) | P1 | C | [ ] |
+| S.92 | tests — `tests/e2e/journeys/05-trial-expiry.spec.ts:51` (`test.fixme`) | trial-expiry journey skipped: no local-only expire-trial hook | `POST /dev/expire-trial` (local only, tenant from AuthData) + test green (BL 2.26) | P1 | C | [x] (done — verified 2026-10-15) |
 | S.93 | API e2e findings (`docs/audits/api-findings-2026-10-10.md`) | 36 × 5xx (structure 17, commerce 6, facilities 5 …), 3 isolation (attendance athlete read, audit admin mask, identity), 74 wrong status, 2 schema gaps | zero findings on re-run (L.1) | P0 | C | [~] #60 merged; #35 #36 #37 #57 merged; household-balance visibility waits for the owner; `/webhooks/stripe` 503 without a secret (by design) |
 | S.94 | `INTEGRATION(042/043/044/045/049/051)` seams not covered above — `packages/academorix/api/src/theming.ts:4,7`, `react/theming.tsx:10`, `react/onboarding.tsx:466`, `tenancy/events.ts:218`, `identity/appearance.ts:21-22`, `domain/src/onboarding.ts:240`, `console/appearance/appearance-editor.tsx:18`, `mobile/components/appearance/appearance-editor.tsx:16` | stand-ins until 042 / 049 / 045 land | 049 settings migration (BL 2.8) + 042 member config; `rg 'INTEGRATION\('` returns nothing (§7 emptied) | P1 | C | [ ] |
 

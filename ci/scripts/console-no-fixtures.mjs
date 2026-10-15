@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// NOT wired into CI yet (post-launch): no job builds the console and runs this.
+// Chained onto `pnpm --filter @academorix/console build`, so the CI `build` check fails on any fixture marker.
 // Console bundle fixture check. Run after `pnpm --filter @academorix/console build`.
 //
 //   node ci/scripts/console-no-fixtures.mjs [--dist <dir>]...

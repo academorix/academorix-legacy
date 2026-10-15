@@ -1,15 +1,18 @@
+"use client";
+
 import { CtaLink } from "@/components/marketing/cta-link";
 import { Display, Eyebrow } from "@/components/marketing/display";
 import { MarkedTitle } from "@/components/marketing/sections/shell";
 import { SpeedBar } from "@/components/marketing/speed-bar";
-import { localePath, type Locale } from "@/lib/i18n/locale";
-import { getSiteSettings } from "@/lib/marketing/content";
+import { localePath } from "@/lib/i18n/locale";
 
+import { useSiteCopy } from "./site-copy";
 import { SpotIllustration } from "./spot-illustration";
 
-/** The 404 page for a locale; every word is `siteSettings.notFound`. */
-export async function NotFoundPage({ locale }: { locale: Locale }) {
-  const { notFound } = await getSiteSettings(locale);
+/** The 404 page; the locale and every word come from the surrounding layout's `siteSettings.notFound`. */
+export function NotFoundPage() {
+  const { locale, settings } = useSiteCopy();
+  const { notFound } = settings;
   return (
     <section
       aria-labelledby="not-found-heading"

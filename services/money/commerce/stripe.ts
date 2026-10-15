@@ -124,6 +124,14 @@ export interface PaymentProvider {
   retrieveAccount(ref: string): Promise<ConnectAccountState>;
   /** Recent payouts of the connected account to its bank. */
   listPayouts(accountRef: string, limit: number): Promise<ConnectPayout[]>;
+  /** Text evidence for a dispute (`evidence[…]`); `submit` sends it to the bank (final). */
+  submitDisputeEvidence(p: {
+    disputeRef: string;
+    accountRef: string | null;
+    evidence: Record<string, string>;
+    submit: boolean;
+    idempotencyKey: string;
+  }): Promise<{ status: string }>;
 }
 
 export interface ChargeAccount {
@@ -210,6 +218,9 @@ export const fakeProvider: PaymentProvider = {
   },
   async listPayouts() {
     return [];
+  },
+  async submitDisputeEvidence(p) {
+    return { status: p.submit ? "under_review" : "needs_response" };
   },
 };
 
@@ -395,6 +406,15 @@ export function stripeProvider(key: string): PaymentProvider {
         arrivalDate: new Date(x.arrival_date * 1000).toISOString().slice(0, 10),
         createdAt: new Date(x.created * 1000).toISOString(),
       }));
+    },
+    async submitDisputeEvidence(p) {
+      const d = await call<{ status: string }>(
+        `disputes/${encodeURIComponent(p.disputeRef)}`,
+        form({ evidence: p.evidence, submit: p.submit ? true : undefined }),
+        p.idempotencyKey,
+        p.accountRef,
+      );
+      return { status: d.status };
     },
     async processingFee(p) {
       const pi = await get<{

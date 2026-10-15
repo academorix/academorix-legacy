@@ -6,7 +6,9 @@ import {
   zatcaAmount,
   creditNoteSplit,
   refundDecisionBlocker,
+  platformFeeEntries,
   refundEntries,
+  refundedApplicationFee,
   refundNeedsApproval,
   refundableMinor,
   statusAfterRefund,
@@ -337,6 +339,7 @@ export async function processRefund(
         { invoiceNumber: inv.number, reason: cn.reason },
       )) as never;
   }
+  // Refunded by the academy itself (its Stripe Dashboard): Stripe keeps our application fee then.
   if (r.destination === "card" && providerRef) r.providerRef = providerRef;
   else if (r.destination === "card") {
     const pi = await em.findOne(
@@ -348,11 +351,21 @@ export async function processRefund(
       const re = await paymentProvider().refund({
         paymentIntentRef: pi.providerRef,
         amountMinor: r.amountMinor,
-        // A destination charge is refunded out of the academy's connected account, not ours.
-        reverseTransfer: !!pi.destinationRef,
+        // A direct charge is refunded on the academy's account, with Academorix's fee given back.
+        accountRef: pi.accountRef ?? null,
         metadata: { tenant_id: tx.tenantID, refund_id: r.id, invoice_id: inv.id },
         idempotencyKey: `${tx.tenantID}:refund:${r.id}`,
       });
+      const feeBack = refundedApplicationFee(pi.applicationFeeMinor, pi.amountMinor, r.amountMinor);
+      if (pi.accountRef && feeBack > 0)
+        await post(em, {
+          kind: "platform_fee",
+          memo: `Academorix Pay fee refunded · ${inv.number}`,
+          entries: platformFeeEntries(-feeBack, r.currency),
+          ref: { invoiceId: inv.id, refundId: r.id },
+          key: `platform_fee_refund:${r.id}`,
+          at: tx.now,
+        });
       r.providerRef = re.id;
       await em.execute(
         `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at) VALUES (?, ?, 'refund', now())
@@ -576,6 +589,24 @@ async function failRefund(tx: Tx, r: Refund): Promise<"applied" | "ignored"> {
     : null;
   const inv = cn ? await em.findOne(InvoiceRow, { id: cn.invoiceId as never }) : null;
   if (!cn || !inv) return "ignored";
+  // Stripe gave no money back, so it took none of Academorix's fee back either: re-book it.
+  const feeBack = await em.execute<{ s: string | null }[]>(
+    `SELECT SUM(e.amount_minor)::text AS s FROM ledger_entries e
+       JOIN ledger_transactions t ON t.id = e.txn_id
+      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND t.idempotency_key = ? AND e.account = 'platform_fees'`,
+    [`platform_fee_refund:${r.id}`],
+  );
+  const feeBackMinor = -Number(feeBack[0]?.s ?? 0);
+  if (feeBackMinor > 0)
+    await post(em, {
+      kind: "platform_fee",
+      memo: `Academorix Pay fee · refund failed · ${cn.number}`,
+      entries: platformFeeEntries(feeBackMinor, r.currency),
+      ref: { invoiceId: inv.id, refundId: r.id },
+      key: `platform_fee_refund_failed:${r.id}`,
+      at: tx.now,
+    });
   // The reversal keeps the refund's kind so every derived refunded figure nets back to zero.
   await post(em, {
     kind: "refund_to_card",

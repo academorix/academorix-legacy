@@ -5,6 +5,11 @@ MOBILE-RELEASE, AI, ANALYTICS, EMAILS, TESTING), every service/app/package READM
 042–049 (requirements, design, worktree tasks), code markers (`INTEGRATION(…)`, stubs, "coming soon",
 flags, skipped tests), `/Users/akouta/Projects/sales`, `brand-kits`, and the live environments.
 
+> **Single source of open work.** This file is the one complete task list. `TASKLIST.md`, `TASKS.md`, `STATUS.md`,
+> `LAUNCH-PLAN.md`, `PENDING-TASKS.md` and the spec checklists are history or detail: open items found there are folded
+> in (section 15). `.agents/specs/001–041` belong to other products (Stackra/Vellum), are not Academorix work, and are
+> ignored here; see 10.7.
+
 **This file supersedes** LAUNCH-PLAN §5 checkboxes and PENDING-TASKS as the working list; those stay as
 background. Tick items here.
 
@@ -81,6 +86,7 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 2.25 | ✅ Cash payment: console says receipt no. optional, API rejects empty — **done 2026-10-15** (PR #129) | P1 | done |
 | 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `settings/operator.ts:4`, `packages/academorix/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | GLM |
 | 2.27 | Sign-up and other public rate limits are best-effort: their counters live in the `academorix` cache cluster (evictionPolicy allkeys-lru), so memory pressure can evict a counter and reset the count (seen as a flaky `tenancy/signup.test.ts` in CI). Decide: move strict limits to Postgres or a no-eviction cluster | P2 | Claude |
+| 2.28 | ✅ Academorix Pay on direct charges, academy pays Stripe fees, application fee tiered by plan (Starter 1.5%, Pro 1%, Business 0.75%, Enterprise = Business's, trial = Pro, read-only / unknown = Starter; owner decision 2026-10-15) — ADR 0006; **done 2026-10-15** | P1 | done |
 
 ## 3. Console
 
@@ -99,7 +105,7 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 3.11 | `adminHouseholds` API (Families page is N+1) | P2 | Claude |
 | 3.12 | Set `VITE_POSTHOG_KEY` | P2 | You |
 | 3.13 | Tauri desktop app — expanded into §3D below | P2 | — |
-| 3.14 | Workspace hosts: decide `.app` vs `.com`; wildcard DNS | P2 | You |
+| 3.14 | Workspace hosts: decide `.app` vs `.com`; wildcard DNS (see 15.22-15.23) | P2 | You |
 
 ### 3D. Desktop app (Tauri 2) — full-fledged
 
@@ -206,6 +212,7 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 16. Maps provider for production
 17. Founding offer: written expiry date; referral reward (1 month free?)
 18. Help centre host (`help.academorix.com`?)
+19. Academorix Pay checks before go-live (BL 2.28, ADR 0006): Stripe's UAE card processing rates for the academy-facing copy; Saudi Arabia and Bahrain connected-account support with these `controller` settings (full Dashboard, Stripe-owned losses); mada (KSA) and Benefit (Bahrain) through Stripe; (the marketing / legal pages and the charge now share the per-plan `payFeeBps`)
 
 ## 9. Sales & marketing
 
@@ -281,7 +288,7 @@ work or a decision.
 | 12.6 | Business entity: IBAN/bank, legal document upload, verification status | P2 | Claude |
 | 12.7 | Branding: favicon, PDF and portal branding; remove hex from the branding preview | P2 | GLM (after 12.6) |
 | 12.8 | Integrations app directory (cards, install, configure, permissions) and capability unlock in the domain (e.g. Unifonic → SMS provider) | P2 | Claude |
-| 12.9 | Settings groups missing: Wallets, Referrals (Developer Tools is settings-lane brief 20) | P2 | Claude |
+| 12.9 | Settings groups missing: Wallets, Referrals (Developer Tools is settings-lane brief 20) (see 15.25) | P2 | Claude |
 | 12.10 | Security: login history, security events, trusted devices | P2 | Claude |
 | 12.11 | Coach Studio: wire the operation layer (`commitBatch`, batch audit), formation as a first-class object (X.79), board comments slot (X.76) | P2 | Claude |
 | 12.12 | Studio AI: tool definitions on `platform/ai` + proposal → preview → apply/reject UI (X.82) | P3 | Claude |
@@ -293,7 +300,7 @@ work or a decision.
 | 12.18 | Reports overview page + exports history | P2 | GLM |
 | 12.19 | Campaign workflow: explicit validation and analytics stages | P2 | GLM (comms lane) |
 | 12.20 | Status semantics: eligibility and attention as separate dimensions | P3 | Claude |
-| 12.21 | Forms: schema → renderer pipeline; ComboBox for searchable selectors | P3 | Claude |
+| 12.21 | Forms: schema → renderer pipeline; ComboBox for searchable selectors (see 15.24) | P3 | Claude |
 | 12.22 | Remaining kit cleanup: hex colours (~10 files), dark-mode surface hierarchy, shared skeleton/optimistic primitive, table → card fallback, bundle budget | P3 | GLM |
 | 12.23 | Package structure for domains/UI primitives (`packages/domains/*`, tables/drawers/dashboards) — with ADR 0010 Wave C | P3 | Claude |
 
@@ -364,3 +371,86 @@ first; core changes (workflows, extension API) only agreed with Encore upstream.
 3. encore-compose ships (CI agent, with 14.22) → `defineEndpoint` + registry (14.17) with structure Wave C.
 4. Hooks + Refine generation from the registry (14.1–14.8).
 5. Outbox consolidation (14.18), event versioning (14.20), then publishing (14.10–14.14).
+## 15. Found in the 2026-10-15 inventory
+
+Open items found by sweeping every other task list, the specs and the unmerged branches against this file and the code. Sources are paths under `docs/` unless noted. Lane rows below hold finished-but-unmerged work; the work is GLM-written.
+
+| # | Task | P | Owner | Source |
+|---|---|---|---|---|
+| 15.1 | Prod review academy for Apple/Google: run `POST /ops/seed-demo` mode `review`, set demo login, `apple.review.phone` (`store.config.json:88` is empty) and the Play review sign-in | P0 | You (phone, password) + Claude (run) | TASKLIST L.3/1.7:33,106; store/CHECKLIST.md:19-26; OWNER-ACTIONS §7 |
+| 15.2 | Landing: 13 integrations marked "planned" on solutions pages and 10 "Benefits in numbers" blocks with invented figures — build and list, or remove / replace with measured pilot numbers (`apps/web/lib/marketing/content/docs/solutions.ts`; 9.11 covers case studies only) | P1 | You (decide) + Claude | TASKLIST S.56, S.57:512-513 |
+| 15.3 | Families-policy SDK check (PostHog, Sentry) for an under-13 audience; gates the Play target-audience form | P1 | You + Claude | TASKLIST L.25/M.7:65,175; mobile-release.md 6.3 #9 |
+| 15.4 | Mobile release route + credits: choose EAS cloud workflows vs scripted local pipeline, restore EAS credits, add CI check that `app.json` version == `store.config.json` `apple.version` and a runtimeVersion policy | P1 | You (decide) + Claude | runbooks/mobile-release.md 6.3 #11-13; launch-week B4 |
+| 15.5 | Family invites, client slice 1: web `/join/:token` + universal link, mobile accept screen with "This isn't me" (backend done in `services/academy/people/invites.ts`; 2.4 is staff invites only) | P1 | Claude | TASKLIST 4.3-4.4:206-207 (L.22:62); specs/052-athlete-invite/plan.md |
+| 15.6 | Family invites, client slice 2: family checklist per child (4.4) and adult-athlete `athlete_self` path (4.5) | P1 | Claude | TASKLIST 4.4-4.5:207-208; specs/052-athlete-invite/plan.md |
+| 15.7 | Family invites, console slice: "Families to chase" widget + resend / revoke / paper-mode UI (4.6) | P1 | Claude | TASKLIST 4.6:209; specs/052-athlete-invite/plan.md |
+| 15.8 | Walkthrough stories (spec 053), mobile half: player (story slide, `use-tab-story`, a11y mode) and push primer after a story; flag `walkthroughs` is still dev-only | P2 | Claude | specs/053-walkthrough-stories/tasks.md:109-249; TASKLIST 5.x:224-226 |
+| 15.9 | Walkthrough stories (spec 053), content: EN/AR/RU copy for 24+14 stories, illustrations, a11y + perf gates, turn the flag on | P2 | Claude + You (copy review, translators) | specs/053-walkthrough-stories/tasks.md:109-249 |
+| 15.10 | Mobile staff mode (spec 054) waves 0-1: `staff` persona + `STAFF_MODE_ROLE_KEYS` (`identity/me.ts`), staff tabs (Today / Athletes / Incidents / Inbox); owner decisions OD-1..OD-12 (spec 054) first | P1 (v1.1) | Claude + You (decisions) | specs/054-mobile-staff-mode/tasks.md:32-244; TASKLIST 5.7, 5.14 |
+| 15.11 | Mobile staff mode (spec 054) waves 2-3: desk check-in with offline queue lanes + `observedAt`, pickup scan, take payment | P1 (v1.1) | Claude | specs/054-mobile-staff-mode/tasks.md:32-244 |
+| 15.12 | Mobile staff mode (spec 054) wave 4: approvals / expenses / clearance, staff push, Check-in Pass, store readiness | P1 (v1.1) | Claude | specs/054-mobile-staff-mode/tasks.md:32-244 |
+| 15.13 | Mobile E2E gate (spec 050) part 1: `check-route-inventory` + `check-i18n-literals` scanners, seed fixes (names, titles, ratings, progress), testIDs | P1 | Claude / GLM | specs/050-mobile-e2e/tasks.md:38-491 |
+| 15.14 | Mobile E2E gate (spec 050) part 2: `mobile-contract` Playwright project, J1-J6 run + screenshot baselines, `e2e` EAS workflow gating `production.yml`, `docs/DEVICE-CHECKLIST.md` (4.11/4.12 only say "Maestro green" / "device QA") | P1 | Claude + You (devices) | specs/050-mobile-e2e/tasks.md:38-491 |
+| 15.15 | Mobile K-fixes (spec 050): list virtualisation, image caching, privacy cover on special-category screens, deep-link resume after sign-in, unregister push device on sign-out (14.2, 16.4, 16.7, 16.8, 16.11-16.13) | P1 | Claude | specs/050-mobile-e2e/tasks.md:345,399,414,419,434-449 |
+| 15.16 | Session entitlements + pricing (spec 058) Phase 1a: price book, unit lots, funding engine (E.1-E.33, commerce side; migrations end at `8_zatca_phase2`) | P2 (v1.1) | Claude + You (SOW confirmations) | specs/058-session-entitlements-billing/tasks.md; TASKLIST §12:698 |
+| 15.17 | Session entitlements + pricing (spec 058) Phase 1b: session bookings, extras, PAYG, deferred revenue | P2 (v1.1) | Claude | specs/058-session-entitlements-billing/tasks.md |
+| 15.18 | Session entitlements + pricing (spec 058) Phase 1c: mobile wallet + booking sheet, console Pricing / Entitlements / Exceptions; Phase 2 (E.34-41) and 3 (E.42-44) follow | P2 (v1.1) | Claude | specs/058-session-entitlements-billing/tasks.md |
+| 15.19 | App icons + academy branding (spec 057) part 1: alternate app icons, `appIcon` setting key, icon art | P2 (v1.1) | Claude + You (icon art) | specs/057-app-icons-branding-persona-settings/tasks.md; TASKLIST §11:686 |
+| 15.20 | App icons + academy branding (spec 057) part 2: `brandingFor` on email / push / PDF (overlaps 11.14, 11.15, 12.7) | P2 (v1.1) | Claude | specs/057-app-icons-branding-persona-settings/tasks.md |
+| 15.21 | App icons + academy branding (spec 057) part 3: persona settings, first-run, MVP recommendations (V.1-V.47) | P2 (v1.1) | Claude + You (decisions) | specs/057-app-icons-branding-persona-settings/tasks.md |
+| 15.22 | Tenant website `apps/sites`: subdomain / custom-domain resolution, menus, sections, SEO (3.14 is only the host decision) | P2 | Claude | TASKLIST X.69:661, S.12:458; STATUS.md:255 |
+| 15.23 | Tenant CMS pages (policies, terms) and finish custom-domain serving: host -> tenant lookup + TLS via Cloudflare for SaaS (`workspace-host.ts` parses only `<slug>.CONSOLE_APEX`) | P2 | Claude + You (Cloudflare token) | TASKLIST X.70:662 |
+| 15.24 | Document templates editor (Tiptap, variables, branding, versions, preview, publish) on the existing versioned-template backend in `services/care/documents` | P2 | Claude | TASKLIST X.68:660 |
+| 15.25 | Referral programme: dashboard, rewards, mobile invite flow, landing join (owner decision: 1 month free both sides; 12.9 lists only the settings group) | P2 | Claude | TASKLIST X.59:646; OWNER-ACTIONS §16 #10 |
+| 15.26 | Realtime: `record-changed` publishers for tenancy, people/athletes, scheduling, attendance (spec 051 X.42) | P2 | Claude | TASKLIST 3.10:141, X.42:619 |
+| 15.27 | Staging seed errors: "pickup people" and "inbox" internal errors; 4 empty tables (`notifications.provider_credentials`, `studio.board_documents`, ...); prerequisite for 0.8 | P1 | Claude | TASKLIST 1.6:105 |
+| 15.28 | Audit health: confirm no `audit-append` errors on staging/prod after #52/#54 | P1 | Claude | TASKLIST B.2:193 |
+| 15.29 | Extend the `catalog-coverage` guard to permissions + flags | P3 | Claude | TASKLIST B.3:194 |
+| 15.30 | File uploads everywhere: wire the remaining surfaces to `useFileUpload` + `FileDropzone` (19 planned, 10 files use it) | P2 | Claude | TASKLIST 3.3:134, X.28, X.66 |
+| 15.31 | Public `brand-assets` bucket so the academy logo works before sign-in and in emails (owner accepted 2026-10-11); confirm 3.3 (signed URLs, PR #128) has not superseded it | P2 | Claude | TASKLIST 3.4:135; OWNER-ACTIONS §16 #2 |
+| 15.32 | Landing fonts self-hosted (drop `next/font/google` in `apps/web/components/site/fonts.ts`) so the landing builds offline | P2 | GLM | TASKLIST 1.8:107 |
+| 15.33 | Mobile press latency (HeroUI `Button` taps late in simulator) + audit other `BottomSheet` uses on pushed screens (same portal bug as reason sheets) | P2 | Claude | TASKS.md:104-105 |
+| 15.34 | Player-card follow-ups: `AdminAthleteDetail.can.assess` from the server, past-season enrollments on `AthleteDetail`, `AthleteCardPanel` in the athlete drawer, Footbar deltas pre-fill `suggested`, card-as-image | P3 | Claude | TASKS.md:574-579; PENDING-TASKS #38 |
+| 15.35 | Dedicated `lead-received` email template (landing leads reuse `announcement`) + a shared rate limit for landing forms (check 1.8) | P2 | Claude | TASKS.md:777 |
+| 15.36 | Per-user server flags for dismissals (onboarding checklist, academy-notice) instead of per-browser localStorage | P2 | Claude | TASKLIST S.28:474 |
+| 15.37 | Console nav items still `partial`, delivery-log retry disabled reason, `refetch: () => {}` in awards / pathways (3.5 covers only the read-only nav items) | P3 | Claude / GLM | TASKLIST S.4, S.20, S.21:450,466-467 |
+| 15.38 | Resend webhook secret + signature-verified endpoint for bounce / complaint suppression (13.4 covers the status model only) | P1 | Claude + You (secret) | EMAILS.md:125-136 #3 |
+| 15.39 | `secrets-doctor` compares against `encore secret list` per env; provider smoke tests after each staging deploy; Apple client-secret JWT generated in code (no 6-month expiry) | P3 | Claude | runbooks/integrations-and-secrets.md "Automate later" |
+| 15.40 | Spec 051 leftovers: Check-in and credentials page under Attendance, Studio audit task list (3.1), Competition ops workspace (3.4), mobile parity review (6.5), `check-platform` error mode with empty allow-list (6.6), Phase 1 gate sign-off (1.17) | P2 | Claude + You | specs/051-console-canonical-ux-ia/tasks.md:47,61,66,69,88-89 |
+| 15.41 | Spec 055 academy community (feed, stories, live streaming): idea only, no spec dir yet — write the spec before any build | P3 | Claude | TASKLIST 5.15:232 |
+| 15.42 | Staff head-coach-only console role: `consoleRoleOf` returns `coach` only for the `coach` grant, so head-coach-only staff get no console role | P2 | Claude | TASKS.md:1336; `services/platform/identity/me.ts:64` |
+| 15.43 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/comms-documents-cms` (`.claude/worktrees/lane-comms-documents-cms`): 13 unpushed commits + 3 uncommitted files (messaging fanout/hub/realtime.test); messaging stream, typing/presence, mentions search, client hooks, console + mobile UI, notification templates, announcement translations, email blocks renderer; 78 files, +6884 (split). Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
+| 15.44 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/settings-control-plane`: 10 unpushed commits; member theme selectors, locale digits, UI dismissals, workspace wildcard routes + by-host client, Cloudflare custom hostnames, settings hero standard, invoicing entity move; 45 files (overlaps 15.23, 15.36). Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
+| 15.45 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/console-structure-development`: 11 unpushed commits + 4 uncommitted files (facility-drawer, i18n en/ar/ru); structure read tree, branch page shell, staff/notes tabs, facility history, teams season drawer, region edit drawer + `PATCH /tenancy/regions/:id`; 34 files. Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
+| 15.46 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/backend-privacy-realtime`: 2 unpushed commits (wiring tests for files + front desk) + uncommitted `iam/api.ts` and untracked `iam/wiring.test.ts` (failed brief 27-wiring-iam, finish or redo); 4 files. Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
+| 15.47 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/console-kit-adoption`: 1 commit, no upstream (tables sortable by default, 2 files). Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
+| 15.48 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. Local branch `wip/marketing-template-versions`: stray lane brief 13 work found in the main checkout (migration `5_template_versions.up.sql`, `template-versions.test.ts`, wire / entities / api-library, generated client). Never commit the untracked `apps/mobile/build-*.ipa`. Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
+
+## 16. UAE PASS sign-in and verified identity (owner request 2026-10-15)
+
+UAE PASS is the national digital identity (OAuth 2.0 / OIDC; staging `stg-id.uaepass.ae`, production `id.uaepass.ae`, `/idshub/authorize|token|userinfo|logout`). Login returns verified profile attributes (`fullnameEN`/`fullnameAR`, `firstnameEN`…, `nationalityEN`/`AR`, `gender`, `mobile`, `email`, `idn` = Emirates ID number, `userType` = SOP1/2/3, `uuid`/`spuuid`). SOP1 = only mobile + email verified (no `idn`); SOP2/3 = Emirates ID verified. Trade-licence / company data is **not** in the login profile — it needs UAE PASS corporate accounts / Data & Document Sharing (private entities only) or another registry (16.7). Docs: https://docs.uaepass.ae (Attributes List, Web Integration, Mobile SDK, Buttons Guidelines).
+
+| # | Item | Priority | Owner |
+|---|---|---|---|
+| 16.1 | **Onboarding with UAE PASS** (private entity): register on the UAE PASS Developer Portal with the trade licence; submit the Authentication questionnaire (+ Data Sharing if 16.7 goes that way), user-journey diagram and UI wireframes (Claude drafts them from 16.2); receive staging credentials; sign the SPA. Phases: Initiation → Development → Assessment → Go-live | P1 | You (Claude drafts the documents) |
+| 16.2 | **ADR: UAE PASS in identity** — placement `services/platform/identity` (product-agnostic: any Figentra product in the UAE needs it); which personas may use it (guardians, adult athletes, coaches, staff, owners — minors never sign in); SOP policy (SOP1 = login only, "verified" needs SOP2+); account linking (match on verified email/mobile only after the signed-in user confirms; never auto-merge); `idn` handling (special PII: encrypted at rest + salted hash for dedupe, never logged, never sent to clients, masked last 4); verified-name source of truth vs. user-edited names; consent text EN/AR; audit events; retention; PII table rows | P1 | Claude |
+| 16.3 | **Backend: UAE PASS OIDC provider** via Better Auth generic OAuth (state, exact redirect URI, back-channel token with Basic auth, userinfo mapping → person verified attributes); `secret("UaePassClientId")`/`secret("UaePassClientSecret")` declared, values set by the owner per environment; logout propagates to `/idshub/logout`; tests with a fake IdP | P1 | Claude |
+| 16.4 | **Console + web: "Sign in with UAE PASS"** button per the UAE PASS Buttons Guidelines (official assets, EN/AR); link/unlink in Settings → Security; "Verified with UAE PASS" badge; sign-out also signs out of UAE PASS | P1 | Claude |
+| 16.5 | **Mobile: UAE PASS app-to-app** — `acr_values` `…mobileondevice` when the UAE PASS app is installed (iOS `LSApplicationQueriesSchemes` `uaepass`/`uaepassstg`, Android package `ae.uaepass.mainapp[.stg]`), own URI scheme callback, web fallback (`…authentication:level:low`); Expo config plugin; needs a new store build | P1 | Claude |
+| 16.6 | **Verified identity in the product**: verified badge on guardian/staff profiles and the Figentra ID; prefill EN/AR names from UAE PASS; staff onboarding can require a verified identity (academy setting); safeguarding/credential checks can show "identity verified" (never the `idn`) | P2 | Claude |
+| 16.7 | **Academy KYB (trade licence)** (superseded by section 17): research and pick the source — UAE PASS corporate account / Data & Document Sharing vs. the emirate's economic-department or Ministry of Economy registry; prefill and verify the academy's legal name, licence number and expiry in Settings → Business entity (also helps Stripe onboarding and ZATCA/VAT data) | P2 | Claude (research) + You (access) |
+| 16.8 | **UAE PASS assessment and go-live**: staging assessment with video recordings of every scenario (checklist from UAE PASS), Go-Live form, production credentials set as secrets, production assessment, service-desk contact recorded in OWNER-ACTIONS | P1 | You + Claude |
+
+## 17. Identity verification — KYC + KYB (owner request 2026-10-15)
+
+Plan: `docs/plans/identity-verification-kyc-kyb.md` (provider-neutral orchestration; Didit KYC + Didit KYB as first POC; Veriff as comparison). **Adapted to our architecture:** an Encore service `services/platform/verification` (product-agnostic; not NestJS — ADR-0090), secrets via `secret()` (not Doppler), MikroORM + `withTenant`/RLS FORCE, versioned events on `encore.dev/pubsub`, signed raw webhooks via `api.raw`. UAE PASS (section 16) covers verified identity for UAE residents at sign-in; this section covers document/selfie KYC where UAE PASS isn't available and business KYB (supersedes the research in 16.7).
+
+| # | Item | Priority | Owner |
+|---|---|---|---|
+| 17.1 | **Phase 0 decisions**: launch countries + ID types; which roles need document KYC (proposal: coaches/staff working with children, tenant admins; guardians only when policy requires; athletes via guardian, no child biometrics); when KYB is required (proposal: before Academorix Pay / payouts, not at trial); AML off by default | P1 | You (decide) + Claude (drafts) |
+| 17.2 | **Vendor due diligence**: Didit written answers — UAE mainland + free-zone + KSA KYB coverage matrix and live tests, document support (Emirates ID, GCC IDs, passports), EU-default processing vs residency, DPA, deletion, pricing after 1 Nov 2026; Veriff scorecard | P1 | You (contract) + Claude (questions + scorecard) |
+| 17.3 | **ADR + domain contract**: `verification` service placement, provider-neutral `IndividualVerificationProvider` / `BusinessVerificationProvider`, normalized statuses + reason codes, policy versioning, events, PII table (no raw IDs/selfies stored; registration numbers restricted) | P1 | Claude |
+| 17.4 | **Backend MVP**: cases, attempts, evidence references, consent records, policy engine, Didit KYC + KYB adapters, signed idempotent webhooks, KYB parent/linked-person aggregation, retention/deletion jobs, audit, isolation tests | P1 | Claude |
+| 17.5 | **Manual review console** (platform operators): queue, reason codes, least-privilege reviewer role with MFA, audited decisions, appeal/resubmit | P2 | Claude |
+| 17.6 | **Product workflows**: coach/staff onboarding check, guardian step-up, academy KYB before Pay activation (feeds Stripe onboarding + Settings → Business entity), verified badges; "verified business" never grants admin rights | P2 | Claude |
+| 17.7 | **Pilot + launch gate**: live UAE (and KSA if in scope) tests, security review of webhooks/tenant isolation/reviewer console, deletion + incident drills, cost dashboard, feature flag + kill switch per provider | P2 | You + Claude |

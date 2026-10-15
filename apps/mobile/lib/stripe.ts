@@ -1,4 +1,4 @@
-import { initPaymentSheet, presentPaymentSheet } from "@stripe/stripe-react-native";
+import { initPaymentSheet, initStripe, presentPaymentSheet } from "@stripe/stripe-react-native";
 
 /*
  * Card payments through Stripe's PaymentSheet, TEST MODE ONLY.
@@ -59,10 +59,31 @@ async function present(
   return { ok: true };
 }
 
+/**
+ * Academorix Pay uses direct charges: the intent lives ON the academy's connected account, so the
+ * SDK is pointed at that account (`stripeAccountId`, from the server's answer — never chosen here)
+ * before each sheet; null / absent is the platform account.
+ */
+export interface SheetAccount {
+  publishableKey: string;
+  stripeAccountId?: string | null;
+}
+
+const pointSdkAt = (a: SheetAccount) =>
+  initStripe({
+    publishableKey: a.publishableKey,
+    stripeAccountId: a.stripeAccountId ?? undefined,
+    urlScheme: "academorix",
+  });
+
 /** Confirm a PaymentIntent (the card part of a payment) in Stripe's sheet. */
-export const payWithSheet = async (paymentIntentClientSecret: string) =>
-  present(await initPaymentSheet({ ...BASE, paymentIntentClientSecret }));
+export async function payWithSheet(paymentIntentClientSecret: string, account: SheetAccount) {
+  await pointSdkAt(account);
+  return present(await initPaymentSheet({ ...BASE, paymentIntentClientSecret }));
+}
 
 /** Save a card: confirm a SetupIntent in Stripe's sheet. */
-export const saveCardWithSheet = async (setupIntentClientSecret: string) =>
-  present(await initPaymentSheet({ ...BASE, setupIntentClientSecret }));
+export async function saveCardWithSheet(setupIntentClientSecret: string, account: SheetAccount) {
+  await pointSdkAt(account);
+  return present(await initPaymentSheet({ ...BASE, setupIntentClientSecret }));
+}

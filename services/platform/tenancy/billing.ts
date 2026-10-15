@@ -479,7 +479,8 @@ export async function handleBillingWebhook(
       eventAt,
     });
     const root = await em.execute<{ path: string }[]>(
-      `SELECT path::text AS path FROM scopes WHERE nlevel(path) = 1 LIMIT 1`,
+      `SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND nlevel(path) = 1 LIMIT 1`,
+      [fromPublicId("tenant", tenantId)],
     );
     return {
       outcome: "applied" as const,

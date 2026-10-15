@@ -229,3 +229,21 @@ export interface TenantUpdatedV1 {
 export const tenantUpdated = new Topic<TenantUpdatedV1>("tenant-updated", {
   deliveryGuarantee: "at-least-once",
 });
+
+// --- tenant erasure (docs/policies/tenant-erasure.md) ------------------------------------------
+
+/**
+ * `tenancy.tenant-erasure-requested` v1: the 30-day closing grace is over. Every service deletes,
+ * anonymises or seals its own data for `tenantId`. Published once per academy by the closure sweep.
+ */
+export interface TenantErasureRequestedV1 {
+  version: 1;
+  tenantId: string;
+  requestedAt: string;
+  occurredAt: string;
+}
+
+export const tenantErasureRequested = new Topic<TenantErasureRequestedV1>(
+  "tenant-erasure-requested",
+  { deliveryGuarantee: "at-least-once" },
+);

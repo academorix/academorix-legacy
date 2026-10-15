@@ -257,8 +257,13 @@ export const planState = api(
   { expose: false, method: "POST", path: "/internal/tenancy/plan-state" },
   async (req: { tenantId: string }): Promise<{ readOnly: boolean }> =>
     guard(async () => {
-      const s = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) => planOf(em));
-      return { readOnly: s?.status === "read_only" };
+      const orm = await getOrm();
+      const s = await withTenant(orm, { tenantID: req.tenantId }, (em) => planOf(em));
+      // A closing academy (docs/policies/tenant-erasure.md) is read-only for its 30-day grace.
+      const t = await withGlobal(orm, (em) =>
+        em.findOne(TenantRow, { id: req.tenantId as never }, { fields: ["status"] }),
+      );
+      return { readOnly: s?.status === "read_only" || t?.status === "closing" };
     }),
 );
 

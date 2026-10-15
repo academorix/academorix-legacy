@@ -184,3 +184,43 @@ describe("commerce isolation", () => {
     await expect(orm.em.fork().find(InvoiceRow, {})).rejects.toThrow(/tenant/);
   });
 });
+
+describe("commerce search", () => {
+  it("finds an order by number for permitted staff only, never across tenants", async () => {
+    const A = await makeWorld("cs-a");
+    const B = await makeWorld("cs-b");
+    const p = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "event",
+        name: "Search gala",
+        description: "",
+        priceMinor: 1_000,
+        currency: "AED",
+        returnWindowDays: null,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: A.owner },
+    );
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: A.family.userID,
+        scopeId: A.dubai.id,
+        lines: [{ productId: p.id, quantity: 1 }],
+        submit: true,
+      },
+      { authData: A.owner },
+    );
+    const q = o.number;
+    const hits = (await commerce.searchCommerce({ q }, { authData: A.owner })).items;
+    expect(hits.some((h) => h.kind === "order" && h.id === o.id)).toBe(true);
+    expect((await commerce.searchCommerce({ q }, { authData: B.owner })).items).toEqual([]);
+    expect((await commerce.searchCommerce({ q }, { authData: A.family })).items).toEqual([]);
+    await expect(commerce.searchCommerce({ q: "a" }, { authData: A.owner })).rejects.toMatchObject({
+      code: "invalid_argument",
+    });
+  }, 120_000);
+});

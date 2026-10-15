@@ -14889,6 +14889,17 @@ export namespace commerce {
         summary: string
     }
 
+    export interface CommerceSearchHitWire {
+        kind: "invoice" | "order"
+        id: string
+        /**
+         * The invoice / order number.
+         */
+        title: string
+
+        subtitle: string | null
+    }
+
     export interface CommerceSettingsWire {
         currency: string
         refundApprovalThreshold: Money
@@ -16117,6 +16128,7 @@ export namespace commerce {
             this.requestReturn = this.requestReturn.bind(this)
             this.resolutionCase = this.resolutionCase.bind(this)
             this.savedPaymentMethods = this.savedPaymentMethods.bind(this)
+            this.searchCommerce = this.searchCommerce.bind(this)
             this.seedCommerce = this.seedCommerce.bind(this)
             this.setAutopay = this.setAutopay.bind(this)
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
@@ -17459,6 +17471,28 @@ export namespace commerce {
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/payment-methods`)
             return await resp.json() as {
     methods: SavedPaymentMethodWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/search?q=` — up to `limit` (1–10, default 5) hits per kind; empty without either permission.
+         */
+        public async searchCommerce(params: {
+    q: string
+    limit?: number
+}): Promise<{
+    items: CommerceSearchHitWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+                q:     params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/search`, undefined, {query})
+            return await resp.json() as {
+    items: CommerceSearchHitWire[]
 }
         }
 

@@ -318,6 +318,8 @@ Not built yet; the demo-world generator is shaped for it:
 
 ## Manual deploy (Actions down)
 
+The full procedure, smoke test and deploy log: `docs/runbooks/ci-fallback.md`.
+
 Used on 2026-10-14 to put staging on `1166b6a` while GitHub Actions failed at startup (org billing).
 
 **Backend (Encore Cloud dashboard; the owner clicks).** academorix-xt52 → Environments → staging →

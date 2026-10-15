@@ -398,6 +398,7 @@
   "console.palette.entity.document": "Документы",
   "console.palette.entity.staff": "Персонал",
   "console.palette.entity.invoice": "Счета",
+  "console.palette.entity.order": "Заказы",
   "console.palette.entity.switchBranch": "Переключить консоль на «{name}»",
   "console.palette.page.athlete": "Спортсмен · {name}",
   "console.palette.athlete.edit": "Редактировать спортсмена",

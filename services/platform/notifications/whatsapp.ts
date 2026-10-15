@@ -4,7 +4,7 @@ import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
 import { safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
-import { academyOf, knownTenants, publishDelivery } from "./core";
+import { academyOf, fallbackAfterAsyncFailure, knownTenants, publishDelivery } from "./core";
 import { applyProviderStatus } from "./delivery-status";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { getOrm } from "./orm";
@@ -37,6 +37,28 @@ async function applyStatus(
     });
     if (!dl) return;
     if (ev.status === "sent") return;
+    const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
+    if (ev.status === "failed" && dl.status === "sent" && note && note.category !== "marketing") {
+      // Backlog 13.2: "not on WhatsApp" often arrives here, after the send returned `sent`.
+      const out = await fallbackAfterAsyncFailure(
+        em,
+        tenantId,
+        dl,
+        note,
+        now,
+        ev.error ?? "whatsapp:undelivered",
+      );
+      await em.flush();
+      await publishDelivery(
+        tenantId,
+        dl,
+        note,
+        out.status,
+        out.status === "sent" ? null : out.error,
+        now,
+      );
+      return;
+    }
     const changed = applyProviderStatus(
       dl,
       ev.status as "delivered" | "read" | "failed",
@@ -44,7 +66,6 @@ async function applyStatus(
       now,
     );
     await em.flush();
-    const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
     if (changed && note)
       await publishDelivery(
         tenantId,

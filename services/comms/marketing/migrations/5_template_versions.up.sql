@@ -24,7 +24,8 @@ CREATE POLICY tenant_isolation ON template_versions
   USING (template_id IN (SELECT id FROM templates WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid));
 
 CREATE POLICY template_versions_migration_bypass ON template_versions
-  USING (current_setting('app.bypass_rls', true) = 'on');
+  USING (current_setting('app.bypass_rls', true) = 'on')
+  WITH CHECK (current_setting('app.bypass_rls', true) = 'on');
 
 -- Append-only trigger: prevent UPDATE and DELETE on template_versions
 CREATE OR REPLACE FUNCTION enforce_append_only_template_versions()
@@ -43,10 +44,12 @@ CREATE TRIGGER template_versions_append_only
   BEFORE UPDATE OR DELETE ON template_versions
   FOR EACH ROW EXECUTE FUNCTION enforce_append_only_template_versions();
 
--- Backfill existing templates to version 1
+-- Backfill existing templates to version 1 (FORCE RLS: needs the bypass clause)
+SELECT set_config('app.bypass_rls', 'on', false);
 INSERT INTO template_versions (template_id, version, name, channels, content, updated_by, updated_at)
 SELECT id, 1, name, channels, content, updated_by, updated_at
 FROM templates;
+SELECT set_config('app.bypass_rls', '', false);
 
 -- Drop DEFAULT from templates.version after backfill (entity expects no default)
 ALTER TABLE templates ALTER COLUMN version DROP DEFAULT;

@@ -180,7 +180,7 @@ body {
 }
 
 /*
- * Bidi (TASKS.md → RTL rules). Content that is inherently left-to-right keeps its own order
+ * Bidi (docs/standards/console-conventions.md → RTL rules). Content that is inherently left-to-right keeps its own order
  * inside Arabic: keyboard shortcuts (⌘K, not K⌘), phone numbers (digit groups would otherwise
  * run right-to-left), emails and URLs — in inputs and in links. `unicode-bidi: isolate` keeps
  * each one from reordering the Arabic sentence around it. Labels, placeholders' fields and

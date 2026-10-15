@@ -35,7 +35,7 @@ ignoredBuiltDependencies:
   - uniwind-pro
 
 # Security overrides for `pnpm audit` findings in transitive build tooling (owner-approved 2026-09-29).
-# Not overridden, recorded in STATUS.md: decode-uri-component (query-string 7 needs the CJS 0.2
+# Not overridden: decode-uri-component (query-string 7 needs the CJS 0.2
 # line; no patched CJS release) and vitest 3 (dev-only; fixed in 4.1.11, a major upgrade).
 overrides:
   tar@<7.5.21: ^7.5.21

@@ -1,5 +1,7 @@
 # Delegation (law)
 
+> **Update 2026-10-15:** all work runs on Claude models only; nothing is routed to GLM or Bedrock stewards any more. The rules below are kept for the review and routing discipline, not for GLM.
+
 Decision: [ADR-0001](adr/0001-delegation-to-opencode.md). This page is the law every session on this
 repository follows when work is handed to a model other than Claude.
 

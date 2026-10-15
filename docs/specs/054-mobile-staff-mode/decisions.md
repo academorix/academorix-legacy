@@ -1,6 +1,6 @@
 # Spec 054 — Owner decisions
 
-The owner's 2026-10-10 scope (`docs/TASKLIST.md` §4b, item 5.7) is fixed. These are the questions
+The owner's 2026-10-10 scope (the retired TASKLIST §4b (git history; open rows are in `REMAINING-TASKS.md` section 15), item 5.7) is fixed. These are the questions
 it leaves open. Each has a recommendation; the waves in tasks.md say which ones they wait on.
 Record the answer in the **Decision** column with the date. A change to an answered row goes
 through design.md first.

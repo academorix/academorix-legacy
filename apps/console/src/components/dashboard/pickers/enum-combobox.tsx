@@ -9,7 +9,7 @@ import { ALL, SEARCH_THRESHOLD, type PickerFieldProps, type PickerOption } from 
  * `allLabel` the first option is "All …" (id `all`) — the filter convention — and picking
  * nothing falls back to it. Single choice, or `multiple` for chips.
  *
- * Rule (TASKS.md "Console conventions"): ≤ 5 mutually exclusive *view* options → ViewSegment;
+ * Rule (docs/standards/console-conventions.md "Console conventions"): ≤ 5 mutually exclusive *view* options → ViewSegment;
  * an entity or > 7 options → EntityCombobox / a searchable combobox; everything else → this.
  */
 

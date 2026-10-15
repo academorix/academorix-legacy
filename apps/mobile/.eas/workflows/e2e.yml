@@ -1,0 +1,34 @@
+# Mobile E2E gate (spec 050 tasks 11.1-11.2): build the `e2e` profile (iOS simulator, staging API)
+# and run the Maestro journeys J1-J6 on it. production.yml refuses to build unless the latest run of
+# this workflow on the commit succeeded. Run: `eas workflow:run .eas/workflows/e2e.yml` (apps/mobile).
+# Persona e-mails and DEMO_PASSWORD come from the EAS `preview` environment (secrets, set by a
+# human, task 11.5); nothing is written here.
+# Unvalidated: `workflow:validate` and a dispatch run are a human step. Open question 1 (iPad
+# simulator + `-e` variables in the `maestro` job) is unresolved, so only the default iPhone runs.
+name: Mobile E2E
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build_ios:
+    name: Build iOS simulator (e2e)
+    type: build
+    params:
+      platform: ios
+      profile: e2e
+
+  journeys:
+    name: Maestro journeys J1-J6 (iPhone)
+    needs: [build_ios]
+    type: maestro
+    environment: preview
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      flow_path:
+        - .maestro/journeys/family-home-payments.yaml
+        - .maestro/journeys/family-safety-pickup-code.yaml
+        - .maestro/journeys/coach-session-safety.yaml
+        - .maestro/journeys/athlete-progress-goals.yaml
+        - .maestro/journeys/session-isolation.yaml
+        - .maestro/journeys/locale-arabic-rtl.yaml

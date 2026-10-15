@@ -250,7 +250,7 @@ function ExportsHistory() {
   const q = useAuditLogPages({ action: "report.exported", limit: 25 });
   if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data) return <RowsSkeleton rows={4} />;
-  const events = q.data.pages.flatMap((p) => p.events);
+  const events = q.data.pages.flatMap((p) => p.items);
   return (
     <Panel
       bodyClassName="px-0 pb-0"

@@ -371,6 +371,67 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         },
       ],
     },
+    wallets: {
+      id: "wallets",
+      title: t("console.settings.specs.wallets.title"),
+      description: t("console.settings.specs.wallets.description"),
+      defaults: () => ({ topUp: true, minTopUp: 1000, lowBalance: 0 }),
+      cards: [
+        {
+          id: "rules",
+          title: t("console.settings.specs.wallets.rulesTitle"),
+          fields: () => [
+            toggle(
+              "topUp",
+              t("console.settings.specs.wallets.topUp"),
+              t("console.settings.specs.wallets.topUpHelp"),
+            ),
+            num("minTopUp", t("console.settings.specs.wallets.minTopUp")),
+            num(
+              "lowBalance",
+              t("console.settings.specs.wallets.lowBalance"),
+              0,
+              t("console.settings.specs.wallets.lowBalanceHelp"),
+            ),
+          ],
+        },
+        {
+          id: "merchant",
+          title: t("console.settings.specs.wallets.balances"),
+          flush: true,
+          render: () => <MerchantWalletRows />,
+        },
+      ],
+    },
+    referrals: {
+      id: "referrals",
+      title: t("console.settings.specs.referrals.title"),
+      description: t("console.settings.specs.referrals.description"),
+      defaults: () => ({ enabled: false, months: 1, qualify: "first_payment" }),
+      cards: [
+        {
+          id: "programme",
+          title: t("console.settings.specs.referrals.programTitle"),
+          fields: () => [
+            toggle(
+              "enabled",
+              t("console.settings.specs.referrals.enabled"),
+              t("console.settings.specs.referrals.enabledHelp"),
+            ),
+            num(
+              "months",
+              t("console.settings.specs.referrals.months"),
+              1,
+              t("console.settings.specs.referrals.monthsHelp"),
+            ),
+            pick("qualify", t("console.settings.specs.referrals.qualify"), [
+              ["first_payment", t("console.settings.specs.referrals.onFirstPayment")],
+              ["registration", t("console.settings.specs.referrals.onRegistration")],
+            ]),
+          ],
+        },
+      ],
+    },
     invoicing: {
       id: "invoicing",
       title: t("console.settings.specs.invoicing.title"),

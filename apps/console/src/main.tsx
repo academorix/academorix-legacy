@@ -28,10 +28,12 @@ import { RouterProvider } from "react-router";
 import { Providers } from "./app/providers";
 import { prefetchRoute, router } from "./app/router";
 import { installBackend } from "./lib/api";
+import { initErrorReporting } from "./lib/error-reporting";
 import { installIdentity } from "./lib/identity";
 
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
 function boot() {
+  initErrorReporting();
   installBackend();
   installIdentity();
   createRoot(document.getElementById("root")!).render(

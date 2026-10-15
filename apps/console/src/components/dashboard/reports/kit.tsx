@@ -36,6 +36,8 @@ export function useReportsCan() {
     view: roleCan(role, "reports.view"),
     finance: roleCan(role, "reports.finance"),
     export: roleCan(role, "reports.export"),
+    /** The exports history reads the audit log. */
+    history: roleCan(role, "audit.view"),
   };
 }
 

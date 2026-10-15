@@ -13,7 +13,8 @@ import type {
   SiteSettingsDoc,
 } from "./content";
 import { getPage, getSiteSettings, pathOf } from "./content";
-import { SITE_NAME, SITE_URL, absoluteUrl } from "./site";
+import { mobileAppLd } from "./ld";
+import { SITE_NAME, SITE_URL, STORE_URLS, absoluteUrl } from "./site";
 import { BRAND_GROUND, manifestPath, siteIcons } from "./web-app";
 
 /** A Sanity share image as Open Graph image metadata (1200×630, hotspot-aware). */
@@ -188,4 +189,16 @@ export async function softwareLd(settings: SiteSettingsDoc, locale: Locale) {
     description: stegaClean(settings.seoDefaults.softwareDescription),
     offers: await pricingOffers(locale),
   };
+}
+
+/** Home page: the web SoftwareApplication plus the MobileApplication (store listings once set). */
+export async function homeLd(settings: SiteSettingsDoc, locale: Locale) {
+  return [
+    await softwareLd(settings, locale),
+    mobileAppLd({
+      name: SITE_NAME,
+      description: stegaClean(settings.seoDefaults.softwareDescription),
+      stores: [STORE_URLS.appStore, STORE_URLS.googlePlay],
+    }),
+  ];
 }

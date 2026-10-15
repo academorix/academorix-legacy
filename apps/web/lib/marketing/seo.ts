@@ -13,6 +13,7 @@ import type {
   SiteSettingsDoc,
 } from "./content";
 import { getPage, getSiteSettings, pathOf } from "./content";
+import { defineShareMeta } from "./share-meta";
 import { SITE_NAME, SITE_URL, absoluteUrl } from "./site";
 import { BRAND_GROUND, manifestPath, siteIcons } from "./web-app";
 
@@ -75,30 +76,18 @@ export function pathMetadata(
   opts?: { absoluteTitle?: boolean; locale?: Locale; type?: "website" | "article" },
 ): Metadata {
   const locale = opts?.locale ?? "en";
-  const url = absoluteUrl(localePath(base, locale));
   const title = stegaClean(seo.title);
-  const description = stegaClean(seo.description);
-  const image = shareImage(seo.ogImage);
   return {
     title: opts?.absoluteTitle ? { absolute: title } : title,
-    description,
-    alternates: { canonical: url, languages: languageAlternates(base) },
-    openGraph: {
+    ...defineShareMeta({
+      path: base,
+      locale,
       title,
-      description,
-      url,
-      siteName: SITE_NAME,
-      type: opts?.type ?? "website",
-      locale: LOCALE_META[locale].ogLocale,
-      alternateLocale: LOCALES.filter((l) => l !== locale).map((l) => LOCALE_META[l].ogLocale),
-      ...(image ? { images: [image] } : {}),
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      ...(image ? { images: [image.url] } : {}),
-    },
+      description: stegaClean(seo.description),
+      image: shareImage(seo.ogImage),
+      type: opts?.type,
+      alternates: true,
+    }),
     robots: seo.noIndex ? { index: false, follow: true } : undefined,
   };
 }

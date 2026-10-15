@@ -12702,6 +12702,7 @@
   "setting.tours.autoplay.description": "Короткие вводные истории при первом открытии каждого раздела.",
   "setting.tours.seen": "Просмотренные обзоры",
   "setting.tables.layouts": "Макеты таблиц",
+  "setting.tables.sharedViews": "Общие представления таблиц",
   "story.console.overview.s1.title": "Вся академия на одной странице",
   "story.console.overview.s1.body": "Сегодняшние занятия, посещаемость, платежи к оплате и уведомления собраны вместе.",
   "story.console.overview.s2.title": "Показатели с переходом",

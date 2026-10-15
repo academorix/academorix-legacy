@@ -193,3 +193,40 @@ export function validateTableLayouts(value: unknown): string | null {
 
   return null;
 }
+
+/** Academy-wide shared views for one table, and the one every member opens by default. */
+export interface SharedTableViews {
+  views: TableView[];
+  defaultViewId?: string;
+}
+
+export interface SharedTableViewsValue {
+  v: 1;
+  tables: Record<string, SharedTableViews>;
+}
+
+export const EMPTY_SHARED_TABLE_VIEWS = { v: 1, tables: {} } as const;
+
+/** Shape check for the tenant-scoped `tables.sharedViews` setting (spec 051 6.3). */
+export function validateSharedTableViews(value: unknown): string | null {
+  if (!isPlainObject(value) || value.v !== 1 || !isPlainObject(value.tables))
+    return "must be { v: 1, tables }";
+  const entries = Object.entries(value.tables);
+  if (entries.length > TABLES_MAX_ENTRIES) return "has too many tables";
+  for (const [tableId, t] of entries) {
+    if (!isPlainObject(t)) return `table "${tableId}" must be an object`;
+    for (const key of Object.keys(t))
+      if (key !== "views" && key !== "defaultViewId") return `has an unknown field "${key}"`;
+    if (!Array.isArray(t.views)) return `table "${tableId}" views must be an array`;
+    // Same per-view rules as personal views.
+    const err = validateTableLayouts({ v: 1, tables: { [tableId]: { views: t.views } } });
+    if (err) return err;
+    if (
+      t.defaultViewId !== undefined &&
+      (typeof t.defaultViewId !== "string" ||
+        !t.views.some((x) => (x as { id?: unknown }).id === t.defaultViewId))
+    )
+      return `table "${tableId}" defaultViewId must name one of its views`;
+  }
+  return null;
+}

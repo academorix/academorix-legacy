@@ -1,5 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_TABLE_LAYOUTS, validateTableLayouts } from "./table-layouts";
+import {
+  EMPTY_SHARED_TABLE_VIEWS,
+  EMPTY_TABLE_LAYOUTS,
+  validateSharedTableViews,
+  validateTableLayouts,
+} from "./table-layouts";
+
+describe("validateSharedTableViews", () => {
+  const view = { id: "view:late", label: "Late", filters: { status: "late" } };
+  it("accepts empty and a table with a default view", () => {
+    expect(validateSharedTableViews(EMPTY_SHARED_TABLE_VIEWS)).toBeNull();
+    expect(
+      validateSharedTableViews({ v: 1, tables: { t: { views: [view], defaultViewId: view.id } } }),
+    ).toBeNull();
+  });
+  it("rejects a default that is not a shared view, bad views and bad versions", () => {
+    expect(
+      validateSharedTableViews({ v: 1, tables: { t: { views: [view], defaultViewId: "x" } } }),
+    ).toMatch(/defaultViewId/);
+    expect(
+      validateSharedTableViews({ v: 1, tables: { t: { views: [{ id: "a" }] } } }),
+    ).not.toBeNull();
+    expect(validateSharedTableViews({ v: 2, tables: {} })).not.toBeNull();
+  });
+});
 
 describe("validateTableLayouts", () => {
   it("accepts the empty value", () => {

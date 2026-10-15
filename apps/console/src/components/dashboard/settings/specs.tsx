@@ -281,12 +281,28 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
             {
               id: "stripe",
               label: "Stripe", // i18n-ignore: product name
+              description: t("console.settings.specs.integrations.stripeUnlocks"),
               value: () => t("console.settings.specs.integrations.stripeValue"),
               to: "/settings/payments",
             },
             {
+              id: "sms",
+              label: "Unifonic / Twilio", // i18n-ignore: product names
+              description: t("console.settings.specs.integrations.smsUnlocks"),
+              value: () => t("console.settings.specs.integrations.smsValue"),
+              to: "/marketing/settings",
+            },
+            {
+              id: "calendar",
+              label: t("console.settings.specs.integrations.calendarLabel"),
+              description: t("console.settings.specs.integrations.calendarUnlocks"),
+              value: () => t("console.settings.specs.integrations.calendarValue"),
+              to: "/settings/calendar",
+            },
+            {
               id: "footbar",
               label: "Footbar", // i18n-ignore: product name
+              description: t("console.settings.specs.integrations.footbarUnlocks"),
               value: () => t("console.settings.specs.integrations.footbarValue"),
               to: "/settings/integrations/footbar",
             },

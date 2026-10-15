@@ -37,16 +37,15 @@ async function applyStatus(
     });
     if (!dl) return;
     if (ev.status === "sent") return;
-    applyProviderStatus(
+    const changed = applyProviderStatus(
       dl,
       ev.status as "delivered" | "read" | "failed",
       ev.error ?? "whatsapp:undelivered",
       now,
     );
-    dl.updatedAt = now;
     await em.flush();
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
-    if (note)
+    if (changed && note)
       await publishDelivery(
         tenantId,
         dl,

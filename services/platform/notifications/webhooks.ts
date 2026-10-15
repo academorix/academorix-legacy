@@ -79,7 +79,7 @@ export async function handleSmsWebhook(
       if (!dl) return json(200, { ok: true, unknown: true });
       const now = new Date();
       if (parsed.units != null) dl.units = parsed.units;
-      applyProviderStatus(
+      const changed = applyProviderStatus(
         dl,
         parsed.status === "delivered"
           ? "delivered"
@@ -89,10 +89,10 @@ export async function handleSmsWebhook(
         `${provider}:undelivered`,
         now,
       );
-      dl.updatedAt = now;
       await em.flush();
       const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
-      if (note)
+      // A redelivered or out-of-order callback changes nothing and publishes nothing.
+      if (changed && note)
         await publishDelivery(
           tenantId,
           dl,

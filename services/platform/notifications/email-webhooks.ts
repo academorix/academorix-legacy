@@ -139,12 +139,14 @@ export async function handleResendWebhook(
       );
     const dl = await em.findOne(DeliveryRow, { providerRef: emailId, channel: "email" });
     if (!dl) return null;
-    if (kind === "delivered" || kind === "opened" || kind === "bounced")
+    const changed =
+      (kind === "delivered" || kind === "opened" || kind === "bounced") &&
       applyProviderStatus(dl, kind === "opened" ? "read" : kind, "resend:hard_bounce", at, now);
     await em.flush();
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
     if (!note) return null;
     if (kind === "complained") return note.category === "marketing" ? dl.recipientUserId : null;
+    if (!changed) return null;
     await publishDelivery(
       tenantId,
       dl,

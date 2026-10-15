@@ -427,6 +427,8 @@ export const PaymentMethodRow = defineEntity({
     userId: publicIdRef("user"),
     provider: p.text(),
     providerRef: p.text(),
+    /** The Stripe account the card is saved on (`acct_…`); null = the platform account. */
+    accountRef: p.text().nullable(),
     brand: p.text(),
     last4: p.text().nullable(),
     expMonth: p.integer().nullable(),
@@ -453,9 +455,9 @@ export const PaymentIntentRow = defineEntity({
     currency: p.text(),
     status: p.text(),
     paymentMethodId: publicIdRef("paymentMethod").nullable(),
-    /** Academorix Pay: the connected account the charge landed on (`acct_…`); null = platform. */
-    destinationRef: p.text().nullable(),
-    /** Academorix's application fee on a destination charge (0 on the platform account). */
+    /** Academorix Pay: the connected account the direct charge was made ON (`acct_…`); null = platform. */
+    accountRef: p.text().nullable(),
+    /** Academorix's `application_fee_amount` on a direct charge (0 on the platform account). */
     applicationFeeMinor: minor().default(0),
     createdAt: ts(),
     updatedAt: ts(),

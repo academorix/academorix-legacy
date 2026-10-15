@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { getOrm } from "./orm";
 import { signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
@@ -352,6 +352,32 @@ describe("the family home (billing half)", () => {
     ).rejects.toMatchObject({ code: "not_found" });
     const all = await commerce.familyInvoices({}, { authData: W.family });
     expect(all.invoices.some((x) => x.id === firstInvoiceId)).toBe(true);
+  });
+
+  it("downloads the invoice as a PDF in English and Arabic; another family gets not_found", async () => {
+    for (const lang of ["en", "ar"] as const) {
+      const f = await commerce.invoicePdf({ id: firstInvoiceId, lang }, { authData: W.family });
+      expect(f.contentType).toBe("application/pdf");
+      expect(f.filename).toMatch(new RegExp(`-${lang}\\.pdf$`));
+      expect(Buffer.from(f.content, "base64").subarray(0, 5).toString("latin1")).toBe("%PDF-");
+    }
+    await expect(
+      commerce.invoicePdf({ id: firstInvoiceId }, { authData: W.family2 }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    // finance.manage branch: staff holding it over the invoice's scope may download; outside it, not_found.
+    const staff = await commerce.invoicePdf({ id: firstInvoiceId }, { authData: W.finance });
+    expect(staff.contentType).toBe("application/pdf");
+    const elsewhere = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("finance", W.riyadh.path)],
+      name: "Rana Finance",
+    });
+    await expect(
+      commerce.invoicePdf({ id: firstInvoiceId }, { authData: elsewhere }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      commerce.invoicePdf({ id: firstInvoiceId, lang: "fr" }, { authData: W.family }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 
   it("pays an invoice with no saved card: a PaymentIntent for the device's sheet, settled by the webhook", async () => {

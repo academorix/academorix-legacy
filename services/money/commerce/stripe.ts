@@ -13,7 +13,13 @@ import { secret } from "encore.dev/config";
  *   StripeSecretKey      the API key; outside production only a TEST key (sk_test_ / rk_test_) is accepted
  *   StripeWebhookSecret  the endpoint's signing secret (whsec_…)
  *   StripeConnectWebhookSecret  the Connect endpoint's signing secret (whsec_…, events on
- *                        connected accounts: `account.updated`)
+ *                        connected accounts: `account.updated`, payouts, and — with direct
+ *                        charges — the academy's PaymentIntents, SetupIntents, refunds, disputes)
+ *
+ * Academorix Pay uses DIRECT charges (ADR 0006): every object of an academy's card payment
+ * (Customer, SetupIntent, PaymentIntent, Refund) is created ON its connected account with the
+ * `Stripe-Account` header; Academorix takes `application_fee_amount`, Stripe takes its processing
+ * fee from the academy (`controller.fees.payer = account`).
  * With no StripeSecretKey in local / test, a fake provider answers (deterministic pi_fake_… ids)
  * so `encore run` and `encore test` need no key; elsewhere card payments are refused.
  */
@@ -48,25 +54,28 @@ export interface PaymentProvider {
     amountMinor: number;
     currency: string;
     paymentMethodRef: string | null;
-    /** The payer's Stripe Customer (`cus_…`): required to charge a saved card off-session. */
+    /** The payer's Stripe Customer (`cus_…`, on the same account): needed to charge a saved card off-session. */
     customerRef?: string | null;
     /**
-     * Academorix Pay (D6): a destination charge — the money lands on the academy's connected
-     * account (`acct_…`) less Academorix's `application_fee_amount`. Null: the platform account.
+     * Academorix Pay: a direct charge ON the academy's connected account (`Stripe-Account`) with
+     * Academorix's `application_fee_amount`. Null: the platform account (non-production only).
      */
-    destination?: ChargeDestination | null;
+    onAccount?: ChargeAccount | null;
     metadata: Record<string, string>;
     idempotencyKey: string;
   }): Promise<CreatedIntent>;
-  /** A Stripe Customer for a payer (ids + metadata only; no name / email is sent). */
-  createCustomer(p: { metadata: Record<string, string>; idempotencyKey: string }): Promise<{
-    id: string;
-  }>;
+  /** A Stripe Customer for a payer on `accountRef` (null: platform); ids + metadata only. */
+  createCustomer(p: {
+    accountRef: string | null;
+    metadata: Record<string, string>;
+    idempotencyKey: string;
+  }): Promise<{ id: string }>;
   /**
    * A SetupIntent the device's card sheet confirms to save a card for later (off-session) use.
    * The card number never reaches us; the sheet talks to Stripe with the client secret.
    */
   createSetupIntent(p: {
+    accountRef: string | null;
     customerRef: string;
     metadata: Record<string, string>;
     idempotencyKey: string;
@@ -74,16 +83,33 @@ export interface PaymentProvider {
   refund(p: {
     paymentIntentRef: string;
     amountMinor: number;
-    /** A destination charge: pull the refund back from the connected account (`reverse_transfer`). */
-    reverseTransfer?: boolean;
+    /**
+     * A direct charge is refunded ON the connected account it was made on, with
+     * `refund_application_fee` (all of the fee on a full refund, a proportional part on a partial).
+     */
+    accountRef: string | null;
     metadata: Record<string, string>;
     idempotencyKey: string;
   }): Promise<{ id: string; status: string }>;
   /** Card display details of a saved PaymentMethod (brand, last 4, expiry — never the number). */
-  retrievePaymentMethod(ref: string): Promise<CardDetails>;
+  retrievePaymentMethod(ref: string, accountRef: string | null): Promise<CardDetails>;
+  /**
+   * Stripe's own processing fee on a succeeded direct charge, from its balance transaction
+   * (`fee_details` other than the application fee); null when Stripe has none to show yet.
+   */
+  processingFee(p: {
+    accountRef: string;
+    paymentIntentRef: string;
+    amountMinor: number;
+    currency: string;
+  }): Promise<{ feeMinor: number; currency: string } | null>;
 
   // --- Connect (the academy's own Stripe account; test mode until the platform is approved) ---
-  /** An Express connected account for the academy (metadata: our tenant id). */
+  /**
+   * The academy's connected account (metadata: our tenant id): the academy pays Stripe's fees,
+   * Stripe carries negative-balance losses, the academy uses the full Stripe Dashboard, Stripe's
+   * hosted onboarding collects requirements (ADR 0006).
+   */
   createConnectAccount(p: {
     country: string;
     metadata: Record<string, string>;
@@ -100,7 +126,7 @@ export interface PaymentProvider {
   listPayouts(accountRef: string, limit: number): Promise<ConnectPayout[]>;
 }
 
-export interface ChargeDestination {
+export interface ChargeAccount {
   accountRef: string;
   applicationFeeMinor: number;
 }
@@ -155,6 +181,13 @@ export const fakeProvider: PaymentProvider = {
   },
   async retrievePaymentMethod() {
     return { brand: "visa", last4: "4242", expMonth: 12, expYear: 2034 };
+  },
+  async processingFee(p) {
+    // A stand-in for Stripe's card rate (2.9 % + 1.00, integer half-up) so wallet tests reconcile.
+    return {
+      feeMinor: Math.floor((p.amountMinor * 290 + 5_000) / 10_000) + 100,
+      currency: p.currency,
+    };
   },
   async createConnectAccount(p) {
     return { id: fakeId("acct", p.idempotencyKey) };
@@ -211,8 +244,9 @@ export function accountState(a: {
   };
 }
 
-function stripeProvider(key: string): PaymentProvider {
-  async function get<T>(path: string, stripeAccount?: string): Promise<T> {
+/** The REST provider (exported for request-shape tests with a stubbed fetch; no network). */
+export function stripeProvider(key: string): PaymentProvider {
+  async function get<T>(path: string, stripeAccount?: string | null): Promise<T> {
     const r = await fetch(`https://api.stripe.com/v1/${path}`, {
       headers: {
         authorization: `Bearer ${key}`,
@@ -223,13 +257,19 @@ function stripeProvider(key: string): PaymentProvider {
     if (!r.ok) throw APIError.unavailable(`card provider: ${json.error?.code ?? r.status}`);
     return json;
   }
-  async function call<T>(path: string, body: string, idempotencyKey: string): Promise<T> {
+  async function call<T>(
+    path: string,
+    body: string,
+    idempotencyKey: string,
+    stripeAccount?: string | null,
+  ): Promise<T> {
     const r = await fetch(`https://api.stripe.com/v1/${path}`, {
       method: "POST",
       headers: {
         authorization: `Bearer ${key}`,
         "content-type": "application/x-www-form-urlencoded",
         "idempotency-key": idempotencyKey,
+        ...(stripeAccount ? { "stripe-account": stripeAccount } : {}),
       },
       body,
     });
@@ -250,11 +290,11 @@ function stripeProvider(key: string): PaymentProvider {
           confirm: p.paymentMethodRef ? true : undefined,
           off_session: p.paymentMethodRef ? true : undefined,
           "automatic_payment_methods[enabled]": p.paymentMethodRef ? undefined : true,
-          "transfer_data[destination]": p.destination?.accountRef,
-          application_fee_amount: p.destination?.applicationFeeMinor,
+          application_fee_amount: p.onAccount?.applicationFeeMinor || undefined,
           metadata: p.metadata,
         }),
         p.idempotencyKey,
+        p.onAccount?.accountRef,
       );
       return { id: pi.id, clientSecret: pi.client_secret, status: pi.status };
     },
@@ -264,10 +304,11 @@ function stripeProvider(key: string): PaymentProvider {
         form({
           payment_intent: p.paymentIntentRef,
           amount: p.amountMinor,
-          reverse_transfer: p.reverseTransfer || undefined,
+          refund_application_fee: p.accountRef ? true : undefined,
           metadata: p.metadata,
         }),
         p.idempotencyKey,
+        p.accountRef,
       );
       return { id: re.id, status: re.status };
     },
@@ -276,6 +317,7 @@ function stripeProvider(key: string): PaymentProvider {
         "customers",
         form({ metadata: p.metadata }),
         p.idempotencyKey,
+        p.accountRef,
       );
       return { id: c.id };
     },
@@ -289,6 +331,7 @@ function stripeProvider(key: string): PaymentProvider {
           metadata: p.metadata,
         }),
         p.idempotencyKey,
+        p.accountRef,
       );
       return { id: si.id, clientSecret: si.client_secret, status: si.status };
     },
@@ -296,8 +339,12 @@ function stripeProvider(key: string): PaymentProvider {
       const a = await call<{ id: string }>(
         "accounts",
         form({
-          type: "express",
           country: p.country,
+          // https://docs.stripe.com/api/accounts/create#create_account-controller (no legacy `type`)
+          "controller[fees][payer]": "account",
+          "controller[losses][payments]": "stripe",
+          "controller[requirement_collection]": "stripe",
+          "controller[stripe_dashboard][type]": "full",
           "capabilities[card_payments][requested]": true,
           "capabilities[transfers][requested]": true,
           metadata: p.metadata,
@@ -349,18 +396,29 @@ function stripeProvider(key: string): PaymentProvider {
         createdAt: new Date(x.created * 1000).toISOString(),
       }));
     },
-    async retrievePaymentMethod(ref) {
-      const r = await fetch(
-        `https://api.stripe.com/v1/payment_methods/${encodeURIComponent(ref)}`,
-        {
-          headers: { authorization: `Bearer ${key}` },
-        },
+    async processingFee(p) {
+      const pi = await get<{
+        latest_charge?: {
+          balance_transaction?: {
+            currency: string;
+            fee_details?: { amount: number; type: string }[];
+          } | null;
+        } | null;
+      }>(
+        `payment_intents/${encodeURIComponent(p.paymentIntentRef)}?expand[]=latest_charge.balance_transaction`,
+        p.accountRef,
       );
-      const pm = (await r.json()) as {
+      const bt = pi.latest_charge?.balance_transaction;
+      if (!bt) return null;
+      const feeMinor = (bt.fee_details ?? [])
+        .filter((f) => f.type !== "application_fee")
+        .reduce((s, f) => s + f.amount, 0);
+      return { feeMinor, currency: bt.currency.toUpperCase() };
+    },
+    async retrievePaymentMethod(ref, accountRef) {
+      const pm = await get<{
         card?: { brand?: string; last4?: string; exp_month?: number; exp_year?: number };
-        error?: { code?: string };
-      };
-      if (!r.ok) throw APIError.unavailable(`card provider: ${pm.error?.code ?? r.status}`);
+      }>(`payment_methods/${encodeURIComponent(ref)}`, accountRef ?? undefined);
       return {
         brand: pm.card?.brand ?? "visa",
         last4: pm.card?.last4 ?? null,
@@ -370,6 +428,8 @@ function stripeProvider(key: string): PaymentProvider {
     },
   };
 }
+
+export { isProduction };
 
 /** The configured provider. Never a live key outside production. */
 export function paymentProvider(): PaymentProvider {

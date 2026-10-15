@@ -41,7 +41,7 @@ The journeys are coded in `@academorix/domain` (`onboarding.ts`). The clients ru
 - **Starting a run.**
   - `start` returns the existing run when there is one.
   - A run created `not_started` auto-opens before the home screen.
-  - Sign-up starts both journeys for the founder. Spec 044's invite acceptance starts the personal journey for invited staff (INTEGRATION(044)).
+  - Sign-up starts both journeys for the founder. Accepting a staff invite (`iam.acceptStaffInvite`) starts the personal journey for the invitee.
   - Accounts that never get a run (seeded demo accounts, for example) are not interrupted. They can start from Settings.
 - **Drafts are newest-wins by `updatedAt`.** Times ahead of the server clock by more than a minute are clamped.
 - **"Finish later"** keeps the run `in_progress` and sets `deferredAt`, so it stops auto-opening. The next step the member finishes clears it.

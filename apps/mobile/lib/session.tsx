@@ -31,6 +31,7 @@ import { clearFirstRun } from "./first-run-store";
 import { clearToursStore } from "./tours-store";
 import { resetPerUserState } from "./session-reset";
 import { clearBiometricUnlock } from "./biometric-keys";
+import { push } from "./push";
 
 const PERSONA_KEY = "academorix.persona";
 
@@ -239,6 +240,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // Face ID unlock was this person's choice; whoever signs in next opts in themselves.
     await clearBiometricUnlock();
     storyGate.reset();
+    // Stop pushes to this device for the person leaving (spec 050, 14.2); needs the session, so first.
+    // shortcut: an offline failure is dropped, not queued; upgrade with the offline queue (14.x).
+    await push
+      .getToken()
+      .then((t) => (t ? api.unregisterPushDevice({ token: t }) : undefined))
+      .catch(() => undefined);
     // The server session and the SecureStore token end even if the request fails (offline).
     await identity.signOut().catch(() => undefined);
     await store.del(PERSONA_KEY);

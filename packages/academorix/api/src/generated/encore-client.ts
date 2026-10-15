@@ -21429,6 +21429,7 @@ export namespace notifications {
             this.notifications = this.notifications.bind(this)
             this.previewAudience = this.previewAudience.bind(this)
             this.registerPushDevice = this.registerPushDevice.bind(this)
+            this.unregisterPushDevice = this.unregisterPushDevice.bind(this)
             this.resendWebhook = this.resendWebhook.bind(this)
             this.retryDelivery = this.retryDelivery.bind(this)
             this.seedCompetition = this.seedCompetition.bind(this)
@@ -21633,6 +21634,20 @@ export namespace notifications {
     byPersona: { [key: string]: number }
     description: string
     sample: string[]
+}
+        }
+
+        /**
+         * `DELETE /notifications/push-devices/:token` — revoke the caller's push device (sign-out,
+         * spec 050 14.2). Owner-scoped: another user's token is a silent no-op. Naturally idempotent.
+         */
+        public async unregisterPushDevice(token: string): Promise<{
+    devices: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/notifications/push-devices/${encodeURIComponent(token)}`)
+            return await resp.json() as {
+    devices: number
 }
         }
 

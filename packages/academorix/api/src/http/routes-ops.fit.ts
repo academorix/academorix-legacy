@@ -70,6 +70,8 @@ export const OPS_ROUTE_SERVES = {
     >(true),
   registerPushDevice:
     fits<Serves<Wire<"notifications", "registerPushDevice">, Out<"registerPushDevice">>>(true),
+  unregisterPushDevice:
+    fits<Serves<Wire<"notifications", "unregisterPushDevice">, Out<"unregisterPushDevice">>>(true),
   adminNotificationSettings:
     fits<
       Serves<Wire<"notifications", "adminNotificationSettings">, Out<"adminNotificationSettings">>

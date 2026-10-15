@@ -484,6 +484,32 @@ export const registerPushDevice = api(
     }),
 );
 
+/**
+ * `DELETE /notifications/push-devices/:token` — revoke the caller's push device (sign-out,
+ * spec 050 14.2). Owner-scoped: another user's token is a silent no-op. Naturally idempotent.
+ */
+export const unregisterPushDevice = api(
+  { expose: true, auth: true, method: "DELETE", path: "/notifications/push-devices/:token" },
+  async (req: { token: string }): Promise<{ devices: number }> =>
+    guard(async () => {
+      const a = me();
+      return read(a, async (em) => {
+        const row = await em.findOne(PushDeviceRow, {
+          token: req.token,
+          userId: a.userID as never,
+          revokedAt: null,
+        });
+        if (row) {
+          row.revokedAt = new Date();
+          await em.flush();
+        }
+        return {
+          devices: await em.count(PushDeviceRow, { userId: a.userID as never, revokedAt: null }),
+        };
+      });
+    }),
+);
+
 // --- academy defaults (console) --------------------------------------------------------------------------
 
 export interface NotificationTemplateWire {

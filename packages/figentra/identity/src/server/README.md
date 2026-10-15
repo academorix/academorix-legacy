@@ -2,7 +2,7 @@
 
 This directory holds a **typed sketch** (`defineAuthServerConfig`, `ACADEMORIX_AUTH_SERVER` in
 `index.ts`). It does not run Better Auth and does not import `better-auth`. The server itself is
-the backend `identity` service (STATUS.md §2, Stage 4).
+the backend `identity` service.
 
 ## What the service will do
 

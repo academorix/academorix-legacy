@@ -104,4 +104,4 @@ never linked to a verified local account; new UAE PASS users are not asked to cr
 7. Profile / Settings → Security showing "Verified with UAE PASS" and Unlink.
 8. Sign-out.
 
-Backlog: `docs/BACKLOG.md` section 16 (16.1 onboarding, 16.2 ADR, 16.3–16.5 build, 16.8 assessment).
+Backlog: `REMAINING-TASKS.md` section 16 (16.1 onboarding, 16.2 ADR, 16.3–16.5 build, 16.8 assessment).

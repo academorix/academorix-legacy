@@ -398,6 +398,7 @@
   "console.palette.entity.document": "المستندات",
   "console.palette.entity.staff": "الموظفون",
   "console.palette.entity.invoice": "الفواتير",
+  "console.palette.entity.order": "الطلبات",
   "console.palette.entity.switchBranch": "تبديل عرض المنصة إلى {name}",
   "console.palette.page.athlete": "اللاعب · {name}",
   "console.palette.athlete.edit": "تعديل اللاعب",

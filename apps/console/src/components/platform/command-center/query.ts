@@ -11,6 +11,7 @@ export type EntityKind =
   | "document"
   | "staff"
   | "invoice"
+  | "order"
   | "branch";
 
 export const KIND_PREFIX: Record<EntityKind, string> = {
@@ -20,6 +21,7 @@ export const KIND_PREFIX: Record<EntityKind, string> = {
   document: "@doc",
   staff: "@staff",
   invoice: "@invoice",
+  order: "@order",
   branch: "@branch",
 };
 
@@ -31,6 +33,7 @@ const KIND_WORDS: Record<string, EntityKind> = {
   document: "document",
   staff: "staff",
   invoice: "invoice",
+  order: "order",
   branch: "branch",
 };
 

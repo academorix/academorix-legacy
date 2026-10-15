@@ -27,6 +27,7 @@ the backend `identity` service (STATUS.md §2, Stage 4).
 | `passkey` (`@better-auth/passkey`) | WebAuthn on web, platform passkeys on iOS / Android.                                       |
 | `twoFactor`                        | TOTP, email OTP and backup codes.                                                          |
 | `magicLink`                        | Single use, 15 minutes, sent with Resend.                                                  |
+| `phoneNumber`                      | Phone sign-in and verification; Twilio Verify sends the code (WhatsApp, SMS fallback). |
 | `apiKey`                           | API keys bound to a tenant, for integrations.                                              |
 | `sso` (later)                      | SAML / OIDC for large academy groups.                                                      |
 

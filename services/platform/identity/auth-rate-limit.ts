@@ -70,6 +70,8 @@ export const AUTH_EMAIL_LIMITS: Record<string, RateLimitRule> = {
   "/forget-password": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
   "/send-verification-email": { bucket: "auth-verify-email", max: 5, windowMs: FIFTEEN_MIN },
   // Twilio Verify rate-limits too; this stops us paying for a flood of sends to one number.
+  // Password sign-in by number: the per-address cap on /sign-in/email must not be bypassable.
+  "/sign-in/phone-number": { bucket: "auth-signin-phone", max: 10, windowMs: FIFTEEN_MIN },
   "/phone-number/send-otp": { bucket: "auth-phone-send", max: 5, windowMs: FIFTEEN_MIN },
   "/phone-number/verify": { bucket: "auth-phone-verify", max: 10, windowMs: FIFTEEN_MIN },
 };

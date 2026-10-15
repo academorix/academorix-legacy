@@ -3,6 +3,7 @@ import { passkey } from "@better-auth/passkey";
 import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 import { toPublicId, uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
+import { getSessionFromCtx } from "better-auth/api";
 import { bearer, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
 import { info } from "encore.dev/log";
 import pg from "pg";
@@ -299,7 +300,18 @@ function create() {
         ? [
             phoneNumber({
               phoneNumberValidator: isE164,
-              sendOTP: async ({ phoneNumber: to }) => startPhoneCode(to),
+              // Unknown number and no session: nothing to sign in or attach to, so don't pay for
+              // a code (verify would 500) and still answer "sent", leaking nothing about accounts.
+              sendOTP: async ({ phoneNumber: to }, ctx) => {
+                if (ctx) {
+                  const known = await ctx.context.adapter.findOne({
+                    model: "user",
+                    where: [{ field: "phoneNumber", value: to }],
+                  });
+                  if (!known && !(await getSessionFromCtx(ctx))) return;
+                }
+                await startPhoneCode(to);
+              },
               verifyOTP: async ({ phoneNumber: to, code }) => checkPhoneCode(to, code),
             }),
           ]

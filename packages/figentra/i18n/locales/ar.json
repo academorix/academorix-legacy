@@ -12969,7 +12969,7 @@
   "console.facilities.facilityDrawer.selectDaysToCopyTo": "اختر الأيام للنسخ إليها",
   "console.facilities.facilityDrawer.apply": "تطبيق",
   "console.facilities.facilityDrawer.applyMondayToWeekdays": "تطبيق الاثنين على أيام الأسبوع",
-  "console.facilities.facilityDrawer.applyMondayToAllDays": "تطبيق الاثنين على جميع الأيام",
+  "console.facilities.facilityDrawer.applyMondayToAll": "تطبيق الاثنين على جميع الأيام",
   "console.facilities.facilityDrawer.firstOpenDay": "أول يوم مفتوح",
   "console.facilities.globalIdLinks.2WhatYouDLike": "2 · ما تودّ الاطلاع عليه ولماذا",
   "console.facilities.globalIdLinks.noMatchForThatId": "لا توجد نتيجة مطابقة لهذا المعرّف وتاريخ الميلاد",

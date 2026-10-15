@@ -418,7 +418,7 @@ export function FacilityDrawer({
                   }
                 }}
               >
-                {t("console.facilities.facilityDrawer.applyMondayToAllDays")}
+                {t("console.facilities.facilityDrawer.applyMondayToAll")}
               </Button>
             </div>
           ) : null}

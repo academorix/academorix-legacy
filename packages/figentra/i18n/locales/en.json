@@ -12969,7 +12969,7 @@
   "console.facilities.facilityDrawer.selectDaysToCopyTo": "Select days to copy to",
   "console.facilities.facilityDrawer.apply": "Apply",
   "console.facilities.facilityDrawer.applyMondayToWeekdays": "Apply Monday to weekdays",
-  "console.facilities.facilityDrawer.applyMondayToAllDays": "Apply Monday to all days",
+  "console.facilities.facilityDrawer.applyMondayToAll": "Apply Monday to every day",
   "console.facilities.facilityDrawer.firstOpenDay": "first open day",
   "console.facilities.globalIdLinks.2WhatYouDLike": "2 · What you'd like to see, and why",
   "console.facilities.globalIdLinks.noMatchForThatId": "No match for that ID and date of birth",

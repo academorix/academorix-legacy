@@ -12969,7 +12969,7 @@
   "console.facilities.facilityDrawer.selectDaysToCopyTo": "Выберите дни для копирования",
   "console.facilities.facilityDrawer.apply": "Применить",
   "console.facilities.facilityDrawer.applyMondayToWeekdays": "Применить понедельник к будням",
-  "console.facilities.facilityDrawer.applyMondayToAllDays": "Применить понедельник ко всем дням",
+  "console.facilities.facilityDrawer.applyMondayToAll": "Применить понедельник ко всем дням",
   "console.facilities.facilityDrawer.firstOpenDay": "первый открытый день",
   "console.facilities.globalIdLinks.2WhatYouDLike": "2 · Что вы хотите увидеть и зачем",
   "console.facilities.globalIdLinks.noMatchForThatId": "Нет совпадений по этому ID и дате рождения",

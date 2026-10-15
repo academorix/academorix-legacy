@@ -1,9 +1,11 @@
-import { ACADEMORIX_PAY_FEE_BPS, academorixPayFee, isSignupCountry } from "@academorix/domain";
+import { academorixPayFee, isSignupCountry, payFeeBpsFor } from "@academorix/domain";
 import { fromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 
+import { tenancy } from "~encore/clients";
 import { guard } from "../../lib/errors";
+import { authAs } from "../../lib/synthetic-auth";
 import { resolveIssuer } from "./issuer";
 import { tenantRoot, userActor, writeOp } from "./op";
 import { me, read, staff } from "./shared";
@@ -135,13 +137,27 @@ export async function chargeAccountRef(em: EntityManager): Promise<string | null
   return null;
 }
 
+/**
+ * The Academorix Pay fee rate (bps) of an academy: its plan's `payFeeBps` (`payFeeBpsFor`), read
+ * from tenancy (`planLimits`, the call people / iam / settings already make). No plan record is
+ * the Starter rate; a trial is Pro's; read-only is Starter's.
+ */
+export async function payFeeBps(tenantID: string): Promise<number> {
+  // A failed call is not an unknown plan: let it fail the payment rather than guess a rate.
+  const p = await tenancy.planLimits({ authData: authAs({ tenantID, name: "Commerce" }) });
+  return payFeeBpsFor(p.plan, p.status);
+}
+
 /** Academorix Pay: the direct charge of `amountMinor` — the academy's account and Academorix's fee. */
 export async function chargeAccount(
   em: EntityManager,
+  tenantID: string,
   amountMinor: number,
 ): Promise<ChargeAccount | null> {
   const accountRef = await chargeAccountRef(em);
-  return accountRef ? { accountRef, applicationFeeMinor: academorixPayFee(amountMinor) } : null;
+  return accountRef
+    ? { accountRef, applicationFeeMinor: academorixPayFee(amountMinor, await payFeeBps(tenantID)) }
+    : null;
 }
 
 /** Only our own app origins (https, or http on localhost for `encore run`) — never an open redirect. */
@@ -357,6 +373,6 @@ export const connectBalance = api(
         }
         by.set(r.currency, b);
       }
-      return { balances: [...by.values()], feeBps: ACADEMORIX_PAY_FEE_BPS };
+      return { balances: [...by.values()], feeBps: await payFeeBps(a.tenantID) };
     }),
 );

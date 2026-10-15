@@ -86,7 +86,7 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 2.25 | ✅ Cash payment: console says receipt no. optional, API rejects empty — **done 2026-10-15** (PR #129) | P1 | done |
 | 2.26 | Stale comments to fix: `front-desk/reception.ts:38`, `settings/operator.ts:4`, `packages/academorix/api/src/wearables.ts:209`, `flags.ts` staff note; un-`fixme` the trial-expiry e2e (hook exists) | P2 | GLM |
 | 2.27 | Sign-up and other public rate limits are best-effort: their counters live in the `academorix` cache cluster (evictionPolicy allkeys-lru), so memory pressure can evict a counter and reset the count (seen as a flaky `tenancy/signup.test.ts` in CI). Decide: move strict limits to Postgres or a no-eviction cluster | P2 | Claude |
-| 2.28 | ✅ Academorix Pay on direct charges, academy pays Stripe fees, 1.5% application fee (owner decision 2026-10-15) — ADR 0006; **done 2026-10-15** | P1 | done |
+| 2.28 | ✅ Academorix Pay on direct charges, academy pays Stripe fees, application fee tiered by plan (Starter 1.5%, Pro 1%, Business 0.75%, Enterprise = Business's, trial = Pro, read-only / unknown = Starter; owner decision 2026-10-15) — ADR 0006; **done 2026-10-15** | P1 | done |
 
 ## 3. Console
 
@@ -212,7 +212,7 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 16. Maps provider for production
 17. Founding offer: written expiry date; referral reward (1 month free?)
 18. Help centre host (`help.academorix.com`?)
-19. Academorix Pay checks before go-live (BL 2.28, ADR 0006): Stripe's UAE card processing rates for the academy-facing copy; Saudi Arabia and Bahrain connected-account support with these `controller` settings (full Dashboard, Stripe-owned losses); mada (KSA) and Benefit (Bahrain) through Stripe; and the marketing / legal pages, which still quote per-plan fees (1.5 % Starter, 1 % Pro, 0.75 % Business) while the code charges one 1.5 % rate
+19. Academorix Pay checks before go-live (BL 2.28, ADR 0006): Stripe's UAE card processing rates for the academy-facing copy; Saudi Arabia and Bahrain connected-account support with these `controller` settings (full Dashboard, Stripe-owned losses); mada (KSA) and Benefit (Bahrain) through Stripe; (the marketing / legal pages and the charge now share the per-plan `payFeeBps`)
 
 ## 9. Sales & marketing
 

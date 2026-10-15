@@ -229,14 +229,12 @@ export const cardPaymentEntries = (
 ];
 
 /**
- * Academorix Pay's application fee, in basis points of each card payment taken on an academy's
- * connected account (direct charge `application_fee_amount`; Stripe's own fee is the academy's,
- * on top). 150 bps = 1.5 % (owner decision 2026-10-15).
+ * Academorix Pay's application fee on a card payment of `amountMinor` taken on an academy's
+ * connected account (direct charge `application_fee_amount`; Stripe's own fee is the academy's, on
+ * top). `bps` is the academy's plan rate (`payFeeBpsFor`, academy-plans.ts); rounded half up,
+ * never above the payment.
  */
-export const ACADEMORIX_PAY_FEE_BPS = 150;
-
-/** The application fee on a card payment of `amountMinor` (rounded half up, never above it). */
-export function academorixPayFee(amountMinor: number, bps = ACADEMORIX_PAY_FEE_BPS): number {
+export function academorixPayFee(amountMinor: number, bps: number): number {
   assertMinor(amountMinor);
   return Math.min(amountMinor, Math.floor((amountMinor * bps + 5_000) / 10_000));
 }

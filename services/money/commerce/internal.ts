@@ -370,7 +370,7 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
               ),
             });
           else if (step.action === "retry" && card) {
-            const onAccount = await chargeAccount(em, due);
+            const onAccount = await chargeAccount(em, tx.tenantID, due);
             const created = await paymentProvider().createPaymentIntent({
               amountMinor: due,
               currency: inv.currency,

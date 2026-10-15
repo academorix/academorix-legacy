@@ -735,13 +735,38 @@ describe("ZATCA", () => {
 });
 
 describe("Academorix Pay ledger (D6)", () => {
-  it("the application fee is 1% rounded half up, never above the payment", async () => {
+  it("the application fee is the plan's bps rounded half up, never above the payment", async () => {
     const { academorixPayFee } = await import("./ledger");
-    expect(academorixPayFee(10_000)).toBe(100);
-    expect(academorixPayFee(150)).toBe(2); // 1.5 → 2
-    expect(academorixPayFee(149)).toBe(1);
-    expect(academorixPayFee(0)).toBe(0);
+    expect(academorixPayFee(10_000, 150)).toBe(150);
+    expect(academorixPayFee(18_900, 150)).toBe(284); // 283.5 → 284
+    expect(academorixPayFee(18_900, 100)).toBe(189);
+    expect(academorixPayFee(18_900, 75)).toBe(142); // 141.75 → 142
+    expect(academorixPayFee(100, 150)).toBe(2); // 1.5 → 2
+    expect(academorixPayFee(99, 150)).toBe(1); // 1.485 → 1
+    expect(academorixPayFee(0, 150)).toBe(0);
     expect(academorixPayFee(1, 20_000)).toBe(1);
+  });
+
+  it("the fee rate follows the plan: trial = Pro, read-only / unknown / none = Starter", async () => {
+    const { payFeeBpsFor } = await import("../academy-plans");
+    expect(payFeeBpsFor("starter", "active")).toBe(150);
+    expect(payFeeBpsFor("pro", "active")).toBe(100);
+    expect(payFeeBpsFor("business", "active")).toBe(75);
+    expect(payFeeBpsFor("enterprise", "active")).toBe(75); // "custom" on the pages → Business's
+    expect(payFeeBpsFor("pro", "trialing")).toBe(100);
+    expect(payFeeBpsFor("starter", "trialing")).toBe(100);
+    expect(payFeeBpsFor("business", "read_only")).toBe(150);
+    expect(payFeeBpsFor("mystery", "active")).toBe(150);
+    expect(payFeeBpsFor(null, null)).toBe(150);
+  });
+
+  it("a refund gives back all of the application fee when full, a proportional part when partial", async () => {
+    const { refundedApplicationFee } = await import("./ledger");
+    expect(refundedApplicationFee(284, 18_900, 18_900)).toBe(284);
+    expect(refundedApplicationFee(284, 18_900, 9_450)).toBe(142);
+    expect(refundedApplicationFee(284, 18_900, 100)).toBe(1); // 1.50… → 1 (down)
+    expect(refundedApplicationFee(0, 18_900, 18_900)).toBe(0);
+    expect(() => refundedApplicationFee(1.5, 100, 100)).toThrow();
   });
 
   it("fee and payout transactions balance and move only the Stripe balance (cash)", async () => {

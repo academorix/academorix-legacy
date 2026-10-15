@@ -13,6 +13,14 @@ const microsoftClientSecret = secret("MicrosoftClientSecret");
 /** Better Auth Infrastructure (dashboard) project key. Empty = the dashboard plugin is off. */
 const betterAuthApiKey = secret("BetterAuthApiKey");
 /**
+ * Twilio Verify (backlog 13.3): phone sign-in / verification OTPs. The account credentials are the
+ * same secrets notifications declares (Encore secrets are app-wide by name); the Verify service
+ * SID is new. Any of the three empty = phone sign-in is off.
+ */
+const twilioAccountSid = secret("TwilioAccountSid");
+const twilioAuthToken = secret("TwilioAuthToken");
+const twilioVerifyServiceSid = secret("TwilioVerifyServiceSid");
+/**
  * The shared password of the demo-world accounts (identity/demo-accounts.ts), used only where
  * the seed policy allows demo data (local, development, staging). Production holds a throw-away
  * value only so Encore deploys; nothing reads it there. Never logged, returned or stored in a file.
@@ -65,4 +73,14 @@ export function dashApiKey(): string | undefined {
 export function demoAccountPassword(): string | undefined {
   const v = read(demoAccountPasswordSecret);
   return v && v.length >= 12 && v.length <= 128 ? v : undefined;
+}
+
+/** Twilio Verify credentials, or undefined when any of the three secrets is unset. */
+export function twilioVerify():
+  | { accountSid: string; authToken: string; serviceSid: string }
+  | undefined {
+  const accountSid = read(twilioAccountSid);
+  const authToken = read(twilioAuthToken);
+  const serviceSid = read(twilioVerifyServiceSid);
+  return accountSid && authToken && serviceSid ? { accountSid, authToken, serviceSid } : undefined;
 }

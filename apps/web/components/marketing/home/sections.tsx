@@ -9,7 +9,6 @@ import type {
   DayTimelineSection,
   HomeSection,
   PersonaHeroSection,
-  RoiCalculatorSection,
   RtlDemoSection,
   SportGridSection,
   SportSwitcherSection,
@@ -26,7 +25,6 @@ import { SportGrid } from "../sport-grid";
 import { AcademyCharts } from "./academy-charts";
 import { DayTimeline } from "./day-timeline";
 import { PersonaHero } from "./persona-hero";
-import { RoiCalculator } from "./roi-calculator";
 import { RtlDemo } from "./rtl-demo";
 import { SportSwitcher, type SwitcherItem } from "./sport-switcher";
 
@@ -103,14 +101,6 @@ function AcademyChartsBlock({ section }: SectionProps<AcademyChartsSection>) {
   );
 }
 
-function RoiBlock({ section }: SectionProps<RoiCalculatorSection>) {
-  return (
-    <SectionShell section={section}>
-      <RoiCalculator section={section} />
-    </SectionShell>
-  );
-}
-
 function RtlBlock({ section }: SectionProps<RtlDemoSection>) {
   return (
     <SectionShell section={section}>
@@ -171,6 +161,5 @@ export const HOME_SECTIONS: SectionRenderers<HomeSection> = {
   sportSwitcher: SportSwitcherBlock,
   sportGrid: SportGridBlock,
   academyCharts: AcademyChartsBlock,
-  roiCalculator: RoiBlock,
   rtlDemo: RtlBlock,
 };

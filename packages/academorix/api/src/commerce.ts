@@ -257,6 +257,11 @@ export interface PaymentResult {
     providerRef: string;
     clientSecret: string | null;
     status: string;
+    /**
+     * The academy's Stripe account the intent was created ON (direct charge); the device's SDK
+     * confirms with it. Null: the platform account. Optional for older backends.
+     */
+    stripeAccountId?: string | null;
   } | null;
 }
 
@@ -270,6 +275,8 @@ export interface CardSetupIntent {
   setupIntentRef: string;
   clientSecret: string;
   customerRef: string;
+  /** The Stripe account the SetupIntent (and the saved card) lives ON; null: the platform. */
+  stripeAccountId?: string | null;
 }
 
 /** The academy's Stripe Connect account (onboarding skeleton; test mode until approved). */
@@ -298,10 +305,14 @@ export interface ConnectPayout {
 /** Academorix Pay merchant wallet (D6): the academy's Stripe balance derived from the ledger. */
 export interface MerchantBalance {
   currency: string;
-  /** Collected − fees − refunds − payouts. */
+  /** Net: collected − Academorix's fee − Stripe's fee − refunds − payouts. */
   balanceMinor: number;
+  /** Gross card payments. */
   collectedMinor: number;
+  /** Academorix Pay's fee (1.5 %), net of fees given back with refunds. */
   feesMinor: number;
+  /** Stripe's processing fees — the academy is the seller and pays them. */
+  stripeFeesMinor: number;
   refundedMinor: number;
   paidOutMinor: number;
 }

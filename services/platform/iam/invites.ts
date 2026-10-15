@@ -6,7 +6,7 @@ import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { identity, notifications, tenancy } from "~encore/clients";
+import { identity, notifications, onboarding, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, caller, requirePermission, tenantCaller } from "../../lib/authz";
@@ -482,6 +482,14 @@ export const acceptStaffInvite = api(
               { authData: withRole },
             )
             .catch((e) => warn("staff record not created", { error: String(e) }));
+          // Their personal journey (spec 045), so the console opens it on first entry. Start is
+          // idempotent per member; a failure must not undo the accepted invite.
+          await onboarding
+            .startOnboardingRun(
+              { journey: "personal", idempotencyKey: `invite-accept:${inv.id}` },
+              { authData: withRole },
+            )
+            .catch((e) => warn("personal onboarding not started", { error: String(e) }));
           return { tenantId, role: inv.role, active: joined.active };
         },
       );

@@ -127,6 +127,12 @@ export interface AcademyPlanDefinition {
   monthlyPriceMinor: number;
   /** True when the price is a starting point agreed with sales (Enterprise). */
   priceFrom: boolean;
+  /**
+   * Academorix Pay's application fee on each card payment, in basis points (150 = 1.5 %). The
+   * pricing page and the charge both read this. Enterprise's published rate is "agreed in the
+   * Order Form" (custom), so until a contract says otherwise it is charged at Business's rate.
+   */
+  payFeeBps: number;
 }
 
 export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition>> = {
@@ -136,6 +142,7 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     limits: { athletes: 50, athletesHardCap: false, branches: 1, staffLogins: 3 },
     monthlyPriceMinor: 24_900,
     priceFrom: false,
+    payFeeBps: 150,
   },
   pro: {
     id: "pro",
@@ -143,6 +150,7 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     limits: { athletes: 200, athletesHardCap: false, branches: 2, staffLogins: 10 },
     monthlyPriceMinor: 44_900,
     priceFrom: false,
+    payFeeBps: 100,
   },
   business: {
     id: "business",
@@ -150,6 +158,7 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     limits: { athletes: 750, athletesHardCap: false, branches: 5, staffLogins: null },
     monthlyPriceMinor: 79_900,
     priceFrom: false,
+    payFeeBps: 75,
   },
   enterprise: {
     id: "enterprise",
@@ -157,8 +166,19 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     limits: { athletes: null, athletesHardCap: false, branches: null, staffLogins: null },
     monthlyPriceMinor: 250_000,
     priceFrom: true,
+    payFeeBps: 75,
   },
 };
+
+/**
+ * The Academorix Pay fee (bps) for an academy in `plan` with `status`: a trial pays Pro's rate;
+ * a read-only or unknown plan, or no plan record, pays Starter's.
+ */
+export function payFeeBpsFor(plan: string | null, status: string | null): number {
+  if (status === "trialing") return ACADEMY_PLANS[TRIAL_PLAN].payFeeBps;
+  if (status === "read_only" || !isAcademyPlanId(plan)) return ACADEMY_PLANS.starter.payFeeBps;
+  return ACADEMY_PLANS[plan].payFeeBps;
+}
 
 /** The monthly price of a plan. */
 export function academyPlanMonthlyPrice(plan: AcademyPlanId): Money {

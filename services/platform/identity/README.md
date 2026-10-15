@@ -34,7 +34,8 @@ inside a granted path.
 
 Secrets (names only): `BetterAuthSecret` (required outside local/test), `GoogleClientSecret`,
 `AppleClientSecret`, `MicrosoftClientSecret` (optional; a provider is enabled only when its
-secret and its `*_CLIENT_ID` are set).
+secret and its `*_CLIENT_ID` are set), `TwilioAccountSid`, `TwilioAuthToken`,
+`TwilioVerifyServiceSid` (phone sign-in is off unless all three are set).
 
 **Sign-up emails** (`mailer.ts`): Better Auth's verification (24 h, `autoSignInAfterVerification`)
 and magic-link (15 min) emails go through notifications' internal `sendTransactionalEmail` (Resend,

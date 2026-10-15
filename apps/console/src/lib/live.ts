@@ -1,6 +1,7 @@
 import { createHttpClient, createRealtime } from "@academorix/api/http";
 import { createWebIdentityClient } from "@academorix/identity/web";
 
+import { desktopToken, isDesktop, storeDesktopToken } from "./desktop-auth";
 import { API_MODE } from "./config";
 import { maintenanceBlock } from "./remote-config";
 import { readSupportToken } from "./support-session";
@@ -33,7 +34,10 @@ export function createLive() {
       baseURL,
       auth: readSupportToken()
         ? { kind: "bearer", token: () => Promise.resolve(readSupportToken()) }
-        : { kind: "cookie" },
+        : isDesktop()
+          ? // Desktop shell: the keychain token, not a cookie (lib/desktop-auth.ts, 3D.4).
+            { kind: "bearer", token: desktopToken, onToken: storeDesktopToken }
+          : { kind: "cookie" },
       scopePath: () => activeScope.path(),
       localDevelopment,
       // Maintenance (spec 042): only the config calls go out until the platform is back.

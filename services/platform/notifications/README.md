@@ -121,3 +121,7 @@ authentication failure pauses it and tells the admin who set it up.
   confirmation (Twilio answers its own English keywords itself).
 - Each SMS delivery records `provider`, `account_model`, `units` (segments) and a SHA-256 of the
   number (`to_hash`, for STOP matching) — never the number.
+
+## WhatsApp template catalogue (13.5)
+
+`whatsapp-templates.ts` mirrors Meta's template list (name x language x approval status) into the global `whatsapp_templates` table hourly. Needs `envConfig().whatsapp.businessAccountId` (owner fills the WABA id in `services/lib/env-config.ts`) and the existing `WhatsAppAccessToken`; otherwise it is a no-op. `readiness()` answers whether a kind's template is usable per language. Console display and per-module templates: 13.8.

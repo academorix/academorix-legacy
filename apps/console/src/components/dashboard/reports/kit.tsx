@@ -17,6 +17,7 @@ import { Link } from "react-router";
 
 import { SummaryTable } from "@/components/platform/summary-table";
 
+import { saveFile } from "@/lib/save-file";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
@@ -248,12 +249,7 @@ export function ChartWithTable({
 export function downloadCsv(x: ReportExport) {
   // BOM so Excel opens UTF-8 (Arabic names) correctly.
   const blob = new Blob(["﻿", x.csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = x.filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveFile(x.filename, blob);
 }
 
 export function ExportButtons({

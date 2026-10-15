@@ -18,12 +18,15 @@ import {
 } from "@heroui/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { clsx } from "clsx";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import React from "react";
 
 import { ColumnCustomizer } from "@/components/platform";
+import { usePageCommands } from "@/components/platform/command-center/registry";
+import type { Command } from "@/components/platform/command-center/registry";
+import { filterCommandSpecs } from "@/components/platform/command-center/filter-commands";
 
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "../filters";
-import { availableIn } from "../nav";
 import { EnumCombobox } from "../pickers";
 import { EmptyState as PlatformEmptyState } from "@/components/platform/empty-state";
 import { type PictogramName } from "../pictogram";
@@ -34,20 +37,28 @@ import { BulkActionBar } from "./bulk-action-bar";
 import { ConfirmDialog } from "./confirm-dialog";
 import { downloadCsv, toCsv, withDisplayIdColumn } from "./csv";
 import type { BulkAction, ConfirmSpec, ResourceColumn, ResourceFilter, RowAction } from "./types";
+import { visibleRowActions } from "./row-actions-visibility";
 import type { Resource } from "./use-resource";
+import { shouldVirtualize, ROW_HEIGHT } from "./virtualize";
 import {
   DEFAULT_PAGE_SIZE,
   PAGE_SIZES,
+  deleteView,
   orderColumns,
   pageRange,
   pageWindow,
   readMemory,
   reorderColumn,
+  sameState,
+  saveView,
+  viewFromState,
   writeMemory,
   type PageSize,
   type TableMemory,
+  type TableViewState,
 } from "./table-memory";
 import { useIsDesktopTable, useMediaQuery } from "./use-media-query";
+import { SavedViewsMenu, type ViewOption } from "./saved-views-menu";
 
 type Direction = "ascending" | "descending";
 type Cell = string | number | null | undefined;
@@ -196,10 +207,98 @@ export function ResourceTable<T extends object>({
   const [confirm, setConfirm] = useState<{ spec: ConfirmSpec; run: () => unknown } | null>(null);
 
   const primary = columns.find((c) => c.isPrimary) ?? columns[0]!;
-  const titleOf = (row: T) => String(primary.value?.(row) ?? "");
+  const titleOf = useCallback((row: T) => String(primary.value?.(row) ?? ""), [primary]);
 
   const filterValue = (f: ResourceFilter<T>) => f.value ?? local[f.id] ?? ALL;
   const activeFilters = filters.filter((f) => filterValue(f) !== ALL);
+
+  // Saved views: build default state (all filters at ALL, empty search, initial sort, default hidden)
+  const defaultHidden = columns.filter((c) => c.defaultHidden).map((c) => c.id);
+  const defaultState: TableViewState = useMemo(
+    () => ({
+      filters: Object.fromEntries(filters.map((f) => [f.id, ALL])),
+      search: "",
+      sort: initialSort,
+      hidden: defaultHidden,
+    }),
+    [filters, initialSort, defaultHidden],
+  );
+
+  // Current state from filter values, text, sort, hidden
+  const currentState = (): TableViewState => ({
+    filters: Object.fromEntries(filters.map((f) => [f.id, filterValue(f)])),
+    search: text.trim(),
+    sort,
+    hidden: [...hidden],
+  });
+
+  // Build view options: built-in "All" + personal views from memory
+  const viewOptions: ViewOption[] = useMemo(
+    () => [
+      {
+        id: "__all",
+        label: t("console.table.viewsAll", { plural: resource.plural }),
+        group: "builtIn",
+      },
+      ...(mem.views ?? []).map((v) => ({
+        id: v.id,
+        label: v.label,
+        group: "personal" as const,
+        deletable: true,
+      })),
+    ],
+    [t, resource.plural, mem.views],
+  );
+
+  // Determine active view: "__all" if current state matches default, first personal view that matches, or null
+  const activeViewId: string | null = useMemo(() => {
+    const curr = currentState();
+    if (sameState(curr, defaultState, ALL)) return "__all";
+    const personalMatch = (mem.views ?? []).find((v) => sameState(curr, v, ALL));
+    return personalMatch?.id ?? null;
+  }, [defaultState, mem.views, filters, local, text, sort, hidden]);
+
+  const canSaveView = activeViewId === null;
+
+  // Apply a view: set each filter value, search, sort, and hidden
+  const applyView = (viewId: string) => {
+    if (viewId === "__all") {
+      // Apply default state
+      for (const f of filters) {
+        if (f.onChange) f.onChange(ALL);
+        else setLocal((s) => ({ ...s, [f.id]: ALL }));
+      }
+      setText("");
+      setSort(initialSort);
+      remember({ hidden: defaultHidden });
+    } else {
+      const v = (mem.views ?? []).find((x) => x.id === viewId);
+      if (!v) return;
+      for (const f of filters) {
+        const val = v.filters[f.id] ?? ALL;
+        if (f.onChange) f.onChange(val);
+        else setLocal((s) => ({ ...s, [f.id]: val }));
+      }
+      setText(v.search ?? "");
+      setSort(v.sort);
+      remember({ hidden: v.hidden });
+    }
+  };
+
+  // Save current state as a new view
+  const saveCurrentView = (name: string) => {
+    const state = currentState();
+    const view = viewFromState(name, state);
+    remember({ views: saveView(mem.views ?? [], view) });
+    notify.success(t("console.table.viewSaved", { name }));
+  };
+
+  // Delete a personal view
+  const deletePersonalView = (id: string) => {
+    const view = (mem.views ?? []).find((v) => v.id === id);
+    remember({ views: deleteView(mem.views ?? [], id) });
+    if (view) notify.info(t("console.table.viewDeleted", { name: view.label }));
+  };
 
   // filter → search → sort
   const view = useMemo(() => {
@@ -241,28 +340,118 @@ export function ResourceTable<T extends object>({
   const visible = columns.filter((c) => !hidden.has(c.id));
   const hasRowMenu = rowActions.length > 0;
 
-  const exportRows = async (list: readonly T[], suffix = "") => {
-    let cols: readonly ResourceColumn<T>[] = visible;
-    if (displayId) {
-      try {
-        const refs = await loadRefs(list.flatMap((r) => displayId(r) ?? []));
-        cols = withDisplayIdColumn(visible, refs, displayId);
-      } catch (e) {
-        // The file still downloads, without the ID column; the toast says why.
-        notify.apiError(e);
+  const exportRows = useCallback(
+    async (list: readonly T[], suffix = "") => {
+      let cols: readonly ResourceColumn<T>[] = visible;
+      if (displayId) {
+        try {
+          const refs = await loadRefs(list.flatMap((r) => displayId(r) ?? []));
+          cols = withDisplayIdColumn(visible, refs, displayId);
+        } catch (e) {
+          // The file still downloads, without the ID column; the toast says why.
+          notify.apiError(e);
+        }
       }
-    }
-    downloadCsv(`${csvFilename}${suffix}`, toCsv(cols, list));
-  };
+      downloadCsv(`${csvFilename}${suffix}`, toCsv(cols, list));
+    },
+    [visible, displayId, loadRefs, csvFilename],
+  );
 
-  const perform = (spec: ConfirmSpec | undefined, run: () => unknown) =>
-    spec ? setConfirm({ spec, run }) : void run();
+  const perform = useCallback(
+    (spec: ConfirmSpec | undefined, run: () => unknown) =>
+      spec ? setConfirm({ spec, run }) : void run(),
+    [],
+  );
 
-  const clearAll = () => {
+  const grid: DataGridColumn<T>[] = useMemo(
+    () =>
+      visible.map((c) => ({
+        id: c.id,
+        header: c.header,
+        isRowHeader: c === primary,
+        allowsSorting: Boolean(c.sortable && c.value),
+        align: c.align,
+        width: mem.widths?.[c.id] ?? c.width,
+        minWidth: c.minWidth ?? 80,
+        allowsResizing: true,
+        cellClassName: c.align === "end" ? "type-data" : undefined,
+        cell: (row) => bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
+      })),
+    [visible, primary, mem.widths, t],
+  );
+  const actionsColumn: DataGridColumn<T> | null = useMemo(
+    () =>
+      hasRowMenu
+        ? {
+            id: "__actions",
+            header: <span className="sr-only">{t("console.table.actions")}</span>,
+            width: 56,
+            minWidth: 56,
+            align: "end",
+            cell: (row: T) => (
+              <RowMenu actions={rowActions} row={row} title={titleOf(row)} onRun={perform} />
+            ),
+          }
+        : null,
+    [hasRowMenu, rowActions, titleOf, perform, t],
+  );
+  const columnsWithActions = useMemo(
+    () => (actionsColumn ? [...grid, actionsColumn] : grid),
+    [grid, actionsColumn],
+  );
+
+  const onSelectRow = useCallback((rowId: string, on: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(rowId);
+      else next.delete(rowId);
+      return next;
+    });
+  }, []);
+
+  const clearAll = useCallback(() => {
     setText("");
     setLocal({});
     for (const f of filters) if (f.onChange) f.onChange(ALL);
-  };
+  }, [filters]);
+
+  // --- command center filter commands --------------------------------------------
+  const filterCommands = useMemo(() => {
+    if (filters.length === 0) return [];
+
+    const activeFilterValues = Object.fromEntries(filters.map((f) => [f.id, filterValue(f)]));
+
+    const specs = filterCommandSpecs(filters, activeFilterValues, ALL);
+
+    const commands: Command[] = specs.map((spec) => ({
+      id: `${tableId}:${spec.id}`,
+      title: t("console.palette.filterBy", { filter: spec.filterLabel, value: spec.optionLabel }),
+      group: "page",
+      icon: <Funnel aria-hidden className="size-4 shrink-0 text-muted" />,
+      run: () => {
+        const f = filters.find((x) => x.id === spec.filterId);
+        if (f) {
+          if (f.onChange) f.onChange(spec.optionId);
+          else setLocal((s) => ({ ...s, [f.id]: spec.optionId }));
+        }
+      },
+    }));
+
+    // Add "Clear all filters" command when filters are active
+    if (activeFilters.length > 0) {
+      commands.push({
+        id: `${tableId}:filter.clear`,
+        title: t("console.palette.filterClear"),
+        group: "page",
+        icon: <Funnel aria-hidden className="size-4 shrink-0 text-muted" />,
+        run: clearAll,
+      });
+    }
+
+    return commands;
+  }, [filters, activeFilters.length, local, clearAll, t, tableId]);
+
+  usePageCommands(t("console.palette.filterThisPage"), filterCommands);
 
   const emptyNode: ReactNode =
     rows && rows.length === 0 && activeFilters.length === 0 && !q ? (
@@ -294,38 +483,18 @@ export function ResourceTable<T extends object>({
   } else if (!desktop && view.length === 0) {
     body = emptyNode;
   } else if (desktop) {
-    const grid: DataGridColumn<T>[] = visible.map((c) => ({
-      id: c.id,
-      header: c.header,
-      isRowHeader: c === primary,
-      allowsSorting: Boolean(c.sortable && c.value),
-      align: c.align,
-      width: mem.widths?.[c.id] ?? c.width,
-      minWidth: c.minWidth ?? 80,
-      allowsResizing: true,
-      cellClassName: c.align === "end" ? "type-data" : undefined,
-      cell: (row) => bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
-    }));
-    if (hasRowMenu)
-      grid.push({
-        id: "__actions",
-        header: <span className="sr-only">{t("console.table.actions")}</span>,
-        width: 56,
-        minWidth: 56,
-        align: "end",
-        cell: (row) => (
-          <RowMenu actions={rowActions} row={row} title={titleOf(row)} onRun={perform} />
-        ),
-      });
+    const virtualized = shouldVirtualize(pageRows.length);
+    // shortcut: rows must be one line while virtualised, extend the grid with measured heights if a table needs wrapped cells at 100 rows per page.
     body = (
       <DataGrid<T>
         aria-label={onView ? t("console.table.gridLabelPress", { label: ariaLabel }) : ariaLabel}
         className={clsx(
           compact && "[&_td]:py-1.5 [&_th]:py-1.5",
           query.isFetching && "opacity-70 transition-opacity",
+          virtualized && "[&_td]:truncate [&_td]:whitespace-nowrap",
         )}
         allowsColumnResize
-        columns={grid}
+        columns={columnsWithActions}
         contentClassName="min-w-[720px] [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-[2]"
         data={pageRows}
         footer={
@@ -347,6 +516,9 @@ export function ResourceTable<T extends object>({
         sortDescriptor={sort}
         variant="secondary"
         renderEmptyState={() => emptyNode}
+        virtualized={virtualized}
+        rowHeight={compact ? ROW_HEIGHT.compact : ROW_HEIGHT.comfortable}
+        headingHeight={40}
         onColumnResizeEnd={(w) => {
           const widths: Record<string, number> = { ...mem.widths };
           for (const [id, size] of w) if (typeof size === "number") widths[String(id)] = size;
@@ -411,15 +583,11 @@ export function ResourceTable<T extends object>({
                 isSelected={selected.has(id)}
                 primary={primary}
                 row={row}
+                rowId={id}
                 selectable={selectable}
                 title={titleOf(row)}
                 onRun={perform}
-                onSelect={(on) => {
-                  const next = new Set(selected);
-                  if (on) next.add(id);
-                  else next.delete(id);
-                  setSelected(next);
-                }}
+                onSelect={onSelectRow}
                 onView={onView}
               />
             );
@@ -442,6 +610,14 @@ export function ResourceTable<T extends object>({
   return (
     <Card className={clsx("min-w-0 gap-0 p-0", selected.size > 0 && "mb-24")}>
       <div className="flex flex-wrap items-end gap-3 p-4" role="search">
+        <SavedViewsMenu
+          activeId={activeViewId}
+          canSave={canSaveView}
+          views={viewOptions}
+          onApply={applyView}
+          onDelete={deletePersonalView}
+          onSave={saveCurrentView}
+        />
         {search !== false ? (
           <SearchFilter
             label={t("console.table.search")}
@@ -507,68 +683,66 @@ export function ResourceTable<T extends object>({
           </div>
         ) : null}
         <div className="ms-auto flex items-center gap-1">
+          <ColumnCustomizer
+            columns={columns.map((c) => ({
+              id: c.id,
+              label: c.header,
+              defaultLabel: declared.find((d) => d.id === c.id)?.header ?? c.header,
+              visible: !hidden.has(c.id),
+              locked: Boolean(c.isPrimary) || c.hideable === false,
+              renamable: c.renamable !== false && Boolean(c.header),
+              name: mem.names?.[c.id] ?? "",
+            }))}
+            isCustomized={Boolean(mem.hidden || mem.order || mem.names || mem.widths)}
+            onReorder={(id, over) =>
+              remember({
+                order: reorderColumn(
+                  columns.map((c) => c.id),
+                  id,
+                  over,
+                ),
+              })
+            }
+            onRename={(id, label) => {
+              const names = { ...mem.names };
+              if (label.trim()) names[id] = label;
+              else delete names[id];
+              remember({ names });
+            }}
+            onReset={() => {
+              remember({
+                hidden: undefined,
+                order: undefined,
+                names: undefined,
+                widths: undefined,
+              });
+            }}
+            onToggle={(id) => {
+              const next = new Set(hidden);
+              if (next.has(id)) next.delete(id);
+              else next.add(id);
+              remember({ hidden: [...next] });
+            }}
+          />
           {desktop ? (
-            <>
-              <ColumnCustomizer
-                columns={columns.map((c) => ({
-                  id: c.id,
-                  label: c.header,
-                  defaultLabel: declared.find((d) => d.id === c.id)?.header ?? c.header,
-                  visible: !hidden.has(c.id),
-                  locked: Boolean(c.isPrimary) || c.hideable === false,
-                  renamable: c.renamable !== false && Boolean(c.header),
-                  name: mem.names?.[c.id] ?? "",
-                }))}
-                isCustomized={Boolean(mem.hidden || mem.order || mem.names || mem.widths)}
-                onReorder={(id, over) =>
-                  remember({
-                    order: reorderColumn(
-                      columns.map((c) => c.id),
-                      id,
-                      over,
-                    ),
-                  })
-                }
-                onRename={(id, label) => {
-                  const names = { ...mem.names };
-                  if (label.trim()) names[id] = label;
-                  else delete names[id];
-                  remember({ names });
-                }}
-                onReset={() => {
-                  remember({
-                    hidden: undefined,
-                    order: undefined,
-                    names: undefined,
-                    widths: undefined,
-                  });
-                }}
-                onToggle={(id) => {
-                  const next = new Set(hidden);
-                  if (next.has(id)) next.delete(id);
-                  else next.add(id);
-                  remember({ hidden: [...next] });
-                }}
-              />
-              <Button
-                isIconOnly
-                aria-label={t("console.table.densityNext", {
-                  density: compact
-                    ? t("setting.option.density.comfortable")
-                    : t("setting.option.density.compact"),
-                })}
-                aria-pressed={compact}
-                size="sm"
-                variant="ghost"
-                onPress={() => setCompact((c) => !c)}
-              >
-                {compact ? (
-                  <Bars aria-hidden className="size-4" />
-                ) : (
-                  <LayoutRows3 aria-hidden className="size-4" />
-                )}
-              </Button>
-            </>
+            <Button
+              isIconOnly
+              aria-label={t("console.table.densityNext", {
+                density: compact
+                  ? t("setting.option.density.comfortable")
+                  : t("setting.option.density.compact"),
+              })}
+              aria-pressed={compact}
+              size="sm"
+              variant="ghost"
+              onPress={() => setCompact((c) => !c)}
+            >
+              {compact ? (
+                <Bars aria-hidden className="size-4" />
+              ) : (
+                <LayoutRows3 aria-hidden className="size-4" />
+              )}
+            </Button>
           ) : null}
           <Button
             isDisabled={view.length === 0}
@@ -763,10 +937,11 @@ function RowMenu<T>({
   onRun: (spec: ConfirmSpec | undefined, run: () => unknown) => void;
 }) {
   const t = useT();
-  const gated = actions.filter((a) => !a.onAction).map((a) => a.id);
+  const shown = visibleRowActions(actions, row);
+  if (shown.length === 0) return null;
   // Dangerous actions sit in their own section, below a divider, never next to "Edit".
-  const safe = actions.filter((a) => a.tone !== "danger");
-  const danger = actions.filter((a) => a.tone === "danger");
+  const safe = shown.filter((a) => a.tone !== "danger");
+  const danger = shown.filter((a) => a.tone === "danger");
   const item = (a: RowAction<T>) => (
     <Dropdown.Item
       key={a.id}
@@ -775,12 +950,7 @@ function RowMenu<T>({
       variant={a.tone === "danger" ? "danger" : undefined}
     >
       {a.icon ? <span className="flex size-4 shrink-0 items-center">{a.icon}</span> : null}
-      <div className="flex flex-col">
-        <Label>{a.label}</Label>
-        {!a.onAction && a.availableIn ? (
-          <Description>{availableIn(a.availableIn)}</Description>
-        ) : null}
-      </div>
+      <Label>{a.label}</Label>
     </Dropdown.Item>
   );
   return (
@@ -796,10 +966,9 @@ function RowMenu<T>({
       <Dropdown.Popover className="min-w-[220px]" placement="bottom end">
         <Dropdown.Menu
           aria-label={t("console.table.actionsFor", { title })}
-          disabledKeys={gated}
           onAction={(key) => {
-            const a = actions.find((x) => x.id === key);
-            if (a?.onAction) onRun(a.confirm?.(row), () => a.onAction!(row));
+            const a = shown.find((x) => x.id === key);
+            if (a) onRun(a.confirm?.(row), () => a.onAction(row));
           }}
         >
           <Dropdown.Section>{safe.map(item)}</Dropdown.Section>
@@ -811,8 +980,9 @@ function RowMenu<T>({
   );
 }
 
-function CardRow<T>({
+const CardRow = React.memo(function CardRow<T>({
   row,
+  rowId,
   title,
   primary,
   columns,
@@ -824,13 +994,14 @@ function CardRow<T>({
   onRun,
 }: {
   row: T;
+  rowId: string;
   title: string;
   primary: ResourceColumn<T>;
   columns: readonly ResourceColumn<T>[];
   actions: readonly RowAction<T>[];
   selectable: boolean;
   isSelected: boolean;
-  onSelect: (on: boolean) => void;
+  onSelect: (id: string, on: boolean) => void;
   onView?: (row: T) => void;
   onRun: (spec: ConfirmSpec | undefined, run: () => unknown) => void;
 }) {
@@ -839,6 +1010,7 @@ function CardRow<T>({
   const subtitle = columns.filter((c) => c.card === "subtitle");
   const status = columns.find((c) => c.card === "status");
   const fields = columns.filter((c) => c.card === "field").slice(0, 3);
+  const handleSelect = useCallback((on: boolean) => onSelect(rowId, on), [rowId, onSelect]);
   const content = (
     <>
       <span className="block min-w-0 font-semibold">{render(primary)}</span>
@@ -860,14 +1032,20 @@ function CardRow<T>({
     </>
   );
   return (
-    <li className={clsx("flex items-start gap-3 px-4 py-3", isSelected && "bg-surface-secondary")}>
+    <li
+      className={clsx(
+        "flex items-start gap-3 px-4 py-3",
+        isSelected && "bg-surface-secondary",
+        "[content-visibility:auto] [contain-intrinsic-size:auto_76px]",
+      )}
+    >
       {selectable ? (
         <Checkbox
           aria-label={t("console.table.select", { title })}
           variant="secondary"
           className="mt-0.5 min-h-6 min-w-6"
           isSelected={isSelected}
-          onChange={onSelect}
+          onChange={handleSelect}
         >
           <Checkbox.Content>
             <Checkbox.Control>
@@ -889,13 +1067,25 @@ function CardRow<T>({
       )}
       <div className="flex shrink-0 flex-col items-end gap-2">
         {status ? render(status) : null}
-        {actions.length ? (
+        {visibleRowActions(actions, row).length ? (
           <RowMenu actions={actions} row={row} title={title} onRun={onRun} />
         ) : null}
       </div>
     </li>
   );
-}
+}) as <T>(props: {
+  row: T;
+  rowId: string;
+  title: string;
+  primary: ResourceColumn<T>;
+  columns: readonly ResourceColumn<T>[];
+  actions: readonly RowAction<T>[];
+  selectable: boolean;
+  isSelected: boolean;
+  onSelect: (id: string, on: boolean) => void;
+  onView?: (row: T) => void;
+  onRun: (spec: ConfirmSpec | undefined, run: () => unknown) => void;
+}) => React.JSX.Element;
 
 function LoadingRows({ desktop }: { desktop: boolean }) {
   const t = useT();

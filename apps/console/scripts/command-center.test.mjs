@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import { bumpFrequent, topFrequent } from "../src/components/platform/command-center/recents.ts";
 import { commandManifest, runCommand } from "../src/components/platform/command-center/registry.ts";
+import { parseQuery } from "../src/components/platform/command-center/query.ts";
 
 const ran = [];
 const commands = [
@@ -54,4 +55,34 @@ test("frequent counts ids, keeps the most used, and lists those run at least twi
   let many = {};
   for (let i = 0; i < 80; i++) many = bumpFrequent(many, `id.${i}`);
   assert.equal(Object.keys(many).length, 60);
+});
+
+test("parseQuery parses @staff jo", () => {
+  const result = parseQuery("@staff jo");
+  assert.deepEqual(result, { kind: "staff", term: "jo" });
+});
+
+test("a partial prefix @ath matches athlete", () => {
+  const result = parseQuery("@ath");
+  assert.deepEqual(result, { kind: "athlete", term: "" });
+});
+
+test("@doc and @document both mean document", () => {
+  assert.deepEqual(parseQuery("@doc test"), { kind: "document", term: "test" });
+  assert.deepEqual(parseQuery("@document test"), { kind: "document", term: "test" });
+});
+
+test("an unknown @word is plain text", () => {
+  const result = parseQuery("@unknown search");
+  assert.deepEqual(result, { kind: null, term: "@unknown search" });
+});
+
+test("no prefix returns the trimmed term", () => {
+  const result = parseQuery("  plain search  ");
+  assert.deepEqual(result, { kind: null, term: "plain search" });
+});
+
+test("@s alone is ambiguous and plain text", () => {
+  const result = parseQuery("@s");
+  assert.deepEqual(result, { kind: null, term: "@s" });
 });

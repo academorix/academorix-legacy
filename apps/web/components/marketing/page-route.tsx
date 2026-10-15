@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { TranslationNotice } from "@/components/site/translation-notice";
-import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locale";
 import {
   getAll,
   getPage,
@@ -36,12 +36,11 @@ export function LocalizedDocPage({ doc, locale }: { doc: AnyDoc; locale: Locale 
 }
 
 /**
- * Route exports for a single `page` document served at a fixed path. Each locale's route file
- * is a two-liner over this (`app/(en)/pricing/page.tsx`, `app/ar/pricing/page.tsx`).
+ * Route exports for a single `page` document served at a fixed path.
+ * Reads locale from route params (dynamic `[locale]` segment).
  */
 export function pageRoute(
   slug: string,
-  locale: Locale = DEFAULT_LOCALE,
   opts: {
     absoluteTitle?: boolean;
     jsonLd?: (
@@ -50,12 +49,17 @@ export function pageRoute(
     ) => Record<string, unknown> | Promise<Record<string, unknown>>;
   } = {},
 ) {
+  type Params = { params: Promise<{ locale: string }> };
   return {
-    async generateMetadata(): Promise<Metadata> {
+    async generateMetadata({ params }: Params): Promise<Metadata> {
+      const { locale } = await params;
+      if (!isLocale(locale)) notFound();
       const doc = await getPage("page", slug, locale);
       return doc ? docMetadata(doc, { locale, absoluteTitle: opts.absoluteTitle }) : {};
     },
-    async Page() {
+    async Page({ params }: Params) {
+      const { locale } = await params;
+      if (!isLocale(locale)) notFound();
       const doc = await getPage("page", slug, locale);
       if (!doc) notFound();
       const settings = opts.jsonLd ? await getSiteSettings(locale) : null;
@@ -71,18 +75,24 @@ export function pageRoute(
 }
 
 /** Route exports for `/<base>/[slug]` over every document of a type. */
-export function collectionRoute(type: Exclude<DocType, "page">, locale: Locale = DEFAULT_LOCALE) {
-  type Params = { params: Promise<{ slug: string }> };
+export function collectionRoute(type: Exclude<DocType, "page">) {
+  type Params = { params: Promise<{ locale: string; slug: string }> };
   return {
-    async generateStaticParams() {
+    async generateStaticParams({ params }: { params: { locale: string; slug: string } }) {
+      const { locale } = params;
+      if (!isLocale(locale)) return [];
       return (await getAll(type, locale)).map((d) => ({ slug: d.slug }));
     },
     async generateMetadata({ params }: Params): Promise<Metadata> {
-      const doc = await getPage(type, (await params).slug, locale);
+      const { locale, slug } = await params;
+      if (!isLocale(locale)) notFound();
+      const doc = await getPage(type, slug, locale);
       return doc ? docMetadata(doc, { locale }) : {};
     },
     async Page({ params }: Params) {
-      const doc = await getPage(type, (await params).slug, locale);
+      const { locale, slug } = await params;
+      if (!isLocale(locale)) notFound();
+      const doc = await getPage(type, slug, locale);
       if (!doc) notFound();
       return <LocalizedDocPage doc={doc} locale={locale} />;
     },

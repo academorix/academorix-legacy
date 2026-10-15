@@ -570,6 +570,14 @@ export const adminPickupEvents = api(
       } catch {
         throw APIError.invalidArgument("invalid cursor");
       }
+      if (cursor) {
+        try {
+          if (Number.isNaN(Date.parse(String(cursor.k)))) throw new Error("bad k");
+          fromPublicId("pickupEvent", cursor.id);
+        } catch {
+          throw APIError.invalidArgument("invalid cursor");
+        }
+      }
       const from = req.from ? parseIsoDate(req.from, "from") : null;
       const to = req.to ? parseIsoDate(req.to, "to") : null;
       const athleteId = req.athleteId ? fromPublicId("athlete", req.athleteId) : null;
@@ -587,6 +595,7 @@ export const adminPickupEvents = api(
           athlete: InferEntity<typeof AthleteRow> | null;
         }> = [];
         let batchCursor = cursor;
+        let more = false; // the last scanned batch had rows beyond the page size
         const maxBatches = 10;
         for (let batch = 0; batch < maxBatches && out.length < limit; batch++) {
           const conditions: string[] = [];
@@ -620,11 +629,11 @@ export const adminPickupEvents = api(
           if (rows.length === 0) break;
           const batchKids = await athletesById(
             em,
-            rows.map((r) => r.athlete_id),
+            rows.map((r) => toPublicId("athlete", r.athlete_id)),
           );
           for (const row of rows) {
             if (out.length >= limit) break;
-            const kid = batchKids.get(row.athlete_id) ?? null;
+            const kid = batchKids.get(toPublicId("athlete", row.athlete_id)) ?? null;
             if (consoleCovers(a, kid?.scopePath ?? null)) {
               // scopePath filter: keep rows whose athlete's scopePath is within the given path
               if (scopePath && kid && !isWithin(kid.scopePath, scopePath)) continue;
@@ -635,7 +644,8 @@ export const adminPickupEvents = api(
           const lastRow = rows[rows.length - 1];
           if (lastRow) {
             const atDate = typeof lastRow.at === "string" ? new Date(lastRow.at) : lastRow.at;
-            batchCursor = { k: atDate.toISOString(), id: lastRow.id };
+            batchCursor = { k: atDate.toISOString(), id: toPublicId("pickupEvent", lastRow.id) };
+            more = rows.length > limit;
           }
           if (rows.length <= limit) break; // no more rows
         }
@@ -665,7 +675,11 @@ export const adminPickupEvents = api(
         return {
           events,
           nextCursor:
-            out.length === limit && last ? encodeCursor({ k: last.at, id: last.id }) : null,
+            out.length === limit && last
+              ? encodeCursor({ k: last.at, id: last.id })
+              : more && batchCursor
+                ? encodeCursor({ k: batchCursor.k, id: batchCursor.id })
+                : null,
         };
       });
     }),

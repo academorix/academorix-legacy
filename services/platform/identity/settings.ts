@@ -1,5 +1,10 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
-import { EMPTY_TOURS, validateToursValue } from "@academorix/domain";
+import {
+  EMPTY_TABLE_LAYOUTS,
+  EMPTY_TOURS,
+  validateTableLayouts,
+  validateToursValue,
+} from "@academorix/domain";
 import { checkAcademySecurityValues } from "@academorix/identity";
 import { defineSettings } from "@academorix/settings";
 
@@ -346,5 +351,20 @@ export default defineSettings("identity", {
     order: 2,
     ui: { customPage: "tours" },
     surfaces: ["console", "mobile"],
+  },
+  // Spec 056: table layouts (page size, columns, views) per person, across devices.
+  "tables.layouts": {
+    type: "json",
+    default: EMPTY_TABLE_LAYOUTS,
+    scopes: ["user"],
+    permission: {},
+    validate: validateTableLayouts,
+    sensitivity: "public",
+    i18n: { label: "setting.tables.layouts" },
+    page: "appearance",
+    group: "tables",
+    order: 3,
+    ui: { customPage: "tables" },
+    surfaces: ["console"],
   },
 });

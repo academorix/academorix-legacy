@@ -13,6 +13,7 @@ export type CommandGroup = "page" | "create" | "navigate" | "settings" | "action
 export interface CommandShortcut {
   /** ⌘ on macOS, Ctrl elsewhere (HeroUI `Kbd.Abbr` picks the glyph). */
   mod?: boolean;
+  shift?: boolean;
   key: string;
 }
 

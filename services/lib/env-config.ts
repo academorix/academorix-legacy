@@ -92,12 +92,12 @@ export interface EnvConfig {
 
 /**
  * Google sign-in OAuth client ids (public), per environment: staging from GCP project
- * academorix-staging ("Academorix Sign-in (staging)"), production from project academorix (not
- * created yet). Pair: secret `GoogleClientSecret` (set per environment).
+ * academorix-staging ("Academorix Sign-in (staging)"), production from project academorix
+ * ("Academorix Sign-in (production)", 2026-10-14). Pair: secret `GoogleClientSecret` (set per environment).
  */
 const GOOGLE_SIGN_IN_CLIENT_ID = {
   staging: "689451457252-jhves0lc8uu512jfdtf73n1lck1iq1ul.apps.googleusercontent.com",
-  production: "79045770069-i5h8e6vvmjcogr8rfaumaas7mumhpcqr.apps.googleusercontent.com",
+  production: "526761810384-4mj3c8hu95t0hav056dv2imd3f2d1jn9.apps.googleusercontent.com",
 } as const;
 /**
  * The Android app's release signing certificate SHA-256 fingerprint (public: EAS → Credentials →

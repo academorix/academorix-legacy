@@ -301,11 +301,20 @@ export function FinanceView() {
   // `/finance/invoices?payer=<userId>` — "All invoices" from a guardian opens the list for that payer.
   const [params, setParams] = useSearchParams();
   const payer = params.get("payer");
+  // `?q=<invoice number>` — an invoice hit from the command center.
+  const q = params.get("q")?.trim().toLowerCase();
   const list = useMemo(() => {
-    if (!payer) return everyInvoice;
-    const ids = payer.split(",");
-    return { ...everyInvoice, data: everyInvoice.data?.filter((i) => ids.includes(i.payerUserId)) };
-  }, [everyInvoice, payer]);
+    if (!payer && !q) return everyInvoice;
+    const ids = payer?.split(",");
+    return {
+      ...everyInvoice,
+      data: everyInvoice.data?.filter(
+        (i) =>
+          (!ids || ids.includes(i.payerUserId)) &&
+          (!q || String(i.number).toLowerCase().includes(q)),
+      ),
+    };
+  }, [everyInvoice, payer, q]);
   const invoices = useResource<AdminInvoiceRow>({
     noun: "invoice",
     plural: "invoices",

@@ -12,6 +12,7 @@ import type {
   BoardNote,
   BoardToken,
   BoardZone,
+  ElementPatch,
 } from "./schema";
 import type { Point } from "./surfaces";
 
@@ -34,6 +35,8 @@ export type BoardCommand =
   | { type: "update"; id: string; patch: Readonly<Record<string, unknown>> }
   /** Set (or clear, with null) keyframe positions for elements in one frame. */
   | { type: "frame_positions"; frameId: string; positions: Readonly<Record<string, Point | null>> }
+  /** Set (or clear, with null) keyframe patches for elements in one frame. */
+  | { type: "frame_patch"; frameId: string; patches: Readonly<Record<string, ElementPatch | null>> }
   /** Replace the whole board (formation applied, template loaded, frames edited…). */
   | { type: "replace"; content: BoardContent };
 
@@ -85,12 +88,26 @@ export function applyCommand(
     case "remove": {
       const ids = new Set(cmd.ids);
       const removed = allTagged(b).filter((e) => ids.has(e.id));
-      const frames = b.frames.map((f) => ({
-        ...f,
-        positions: Object.fromEntries(Object.entries(f.positions).filter(([id]) => !ids.has(id))),
-      }));
+      const frames = b.frames.map((f) => {
+        const positions = Object.fromEntries(
+          Object.entries(f.positions).filter(([id]) => !ids.has(id)),
+        );
+        const patches = f.patches
+          ? Object.fromEntries(Object.entries(f.patches).filter(([id]) => !ids.has(id)))
+          : undefined;
+        return {
+          ...f,
+          positions,
+          patches: patches && Object.keys(patches).length > 0 ? patches : undefined,
+        };
+      });
       const framesChanged = frames.some(
-        (f, i) => Object.keys(f.positions).length !== Object.keys(b.frames[i]!.positions).length,
+        (f, i) =>
+          Object.keys(f.positions).length !== Object.keys(b.frames[i]!.positions).length ||
+          !!b.frames[i]!.patches !== !!f.patches ||
+          (b.frames[i]!.patches &&
+            f.patches &&
+            Object.keys(b.frames[i]!.patches!).length !== Object.keys(f.patches).length),
       );
       const content: BoardContent = {
         ...b,
@@ -159,6 +176,29 @@ export function applyCommand(
       return {
         content,
         inverse: { type: "frame_positions", frameId: cmd.frameId, positions: prev },
+      };
+    }
+    case "frame_patch": {
+      const frame = b.frames.find((f) => f.id === cmd.frameId);
+      if (!frame) return { content: b, inverse: { type: "replace", content: b } };
+      const prev: Record<string, ElementPatch | null> = {};
+      const patches = frame.patches ? { ...frame.patches } : {};
+      for (const [id, p] of Object.entries(cmd.patches)) {
+        prev[id] = frame.patches?.[id] ?? null;
+        if (p) patches[id] = p;
+        else delete patches[id];
+      }
+      const content = {
+        ...b,
+        frames: b.frames.map((f) =>
+          f.id === cmd.frameId
+            ? { ...f, patches: Object.keys(patches).length > 0 ? patches : undefined }
+            : f,
+        ),
+      };
+      return {
+        content,
+        inverse: { type: "frame_patch", frameId: cmd.frameId, patches: prev },
       };
     }
     case "replace":

@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { compareCatalogs, findHardcodedStrings, usedKeys } from "../src/check/check.ts";
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");
-const root = join(pkg, "..", "..");
+const root = join(pkg, "..", "..", "..");
 const config = JSON.parse(readFileSync(join(pkg, "check.config.json"), "utf8"));
 const readJson = (p) => JSON.parse(readFileSync(join(pkg, p), "utf8"));
 

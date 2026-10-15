@@ -504,14 +504,101 @@ export async function emailFor(
   }
 }
 
-async function attempt(
+type FallbackRow = Pick<
+  DeliveryE,
+  "channel" | "attempts" | "provider" | "accountModel" | "toHash" | "units"
+>;
+
+/**
+ * Backlog 13.2: a WhatsApp send that fails or bounces (no WhatsApp on the number) falls back to
+ * SMS, then email — transactional only (a marketing fallback would skip that channel's consent).
+ * Runs in order until one is sent; the first success ends the chain, so one message is charged
+ * once. Each failed hop is a line in the delivery log's attempts, tagged with its channel, and the
+ * row's channel always names the hop that last ran (so SMS receipts and STOP replies find it).
+ */
+export async function withFallback(
+  dl: FallbackRow,
+  category: string,
+  now: Date,
+  run: (channel: string) => Promise<SendOutcome>,
+): Promise<SendOutcome> {
+  const out = await run(dl.channel);
+  if (dl.channel !== "whatsapp" || category === "marketing") return out;
+  return continueFallback(dl, now, run, out);
+}
+
+/** The SMS → email hops after a failed WhatsApp outcome (also used by the async status webhook). */
+async function continueFallback(
+  dl: FallbackRow,
+  now: Date,
+  run: (channel: string) => Promise<SendOutcome>,
+  first: SendOutcome,
+): Promise<SendOutcome> {
+  let out = first;
+  let from = dl.channel;
+  for (const next of ["sms", "email"]) {
+    // WhatsApp itself only falls back on failed/bounced; a hop that is merely unconfigured (skipped) moves on.
+    if (out.status === "sent" || (out.status === "skipped" && from === "whatsapp")) break;
+    dl.attempts = [
+      ...dl.attempts,
+      { at: now.toISOString(), status: out.status, error: `${from}: ${out.error}` },
+    ];
+    // The previous hop's provider facts must not describe the next channel's send.
+    dl.channel = next;
+    dl.provider = null;
+    dl.accountModel = null;
+    dl.toHash = null;
+    dl.units = null;
+    out = await run(next);
+    from = next;
+  }
+  return out;
+}
+
+/**
+ * Meta reported "not on WhatsApp" (or another undeliverable error) after the send returned
+ * `sent`: run the SMS → email chain for that delivery now. Only for a transactional delivery
+ * still `sent`; the caller keeps the final-failure path otherwise.
+ */
+export async function fallbackAfterAsyncFailure(
+  em: EntityManager,
+  tenantId: string,
+  dl: DeliveryE,
+  n: NotificationE,
+  now: Date,
+  reason: string,
+): Promise<SendOutcome> {
+  dl.status = "queued"; // failed → queued is the retry transition dispatchDue uses
+  let out: SendOutcome;
+  try {
+    out = await continueFallback(
+      dl,
+      now,
+      (channel) => attemptOn(channel, em, tenantId, dl, n, now),
+      {
+        status: "failed",
+        error: reason,
+      },
+    );
+  } catch (e) {
+    out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
+  }
+  applyOutcome(dl, out, now);
+  return out;
+}
+
+const attempt = (em: EntityManager, tenantId: string, dl: DeliveryE, n: NotificationE, now: Date) =>
+  withFallback(dl, n.category, now, (channel) => attemptOn(channel, em, tenantId, dl, n, now));
+
+async function attemptOn(
+  channel: string,
   em: EntityManager,
   tenantId: string,
   dl: DeliveryE,
   n: NotificationE,
   now: Date,
 ): Promise<SendOutcome> {
-  if (dl.channel === "push") {
+  if (channel === "push") {
     const devices = await em.find(PushDeviceRow, {
       userId: dl.recipientUserId as never,
       revokedAt: null,
@@ -525,7 +612,7 @@ async function attempt(
     for (const x of devices) if (out.deadTokens.includes(x.token)) x.revokedAt = now;
     return out;
   }
-  if (dl.channel === "email") {
+  if (channel === "email") {
     const academy = await academyOf(tenantId);
     const c = await emailRecipient(tenantId, dl.recipientUserId, academy);
     if (!c)
@@ -552,8 +639,8 @@ async function attempt(
       tags: { tenant: tenantId, delivery: dl.id },
     });
   }
-  if (dl.channel === "sms") return attemptSms(em, tenantId, dl, n.body, dl.id);
-  if (dl.channel === "whatsapp") return attemptWhatsApp(em, tenantId, dl, n.body);
+  if (channel === "sms") return attemptSms(em, tenantId, dl, n.body, dl.id);
+  if (channel === "whatsapp") return attemptWhatsApp(em, tenantId, dl, n.body);
   return { status: "sent", providerRef: n.id };
 }
 

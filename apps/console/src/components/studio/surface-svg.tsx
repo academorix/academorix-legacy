@@ -3,6 +3,7 @@ import {
   surface as surfaceOf,
   visibleArrows,
   type BoardContent,
+  type ElementPatch,
   type Point,
 } from "@academorix/domain";
 import { clsx } from "clsx";
@@ -57,6 +58,7 @@ export function SurfaceSvg({
   className,
   keyframe,
   showNames = false,
+  patches,
 }: {
   content: BoardContent;
   /** Override positions (playback). */
@@ -67,6 +69,8 @@ export function SurfaceSvg({
   /** Show arrows up to this keyframe (default: all). */
   keyframe?: number;
   showNames?: boolean;
+  /** Per-element patches at the current step (visibility, zone size, note text). */
+  patches?: ReadonlyMap<string, ElementPatch>;
 }) {
   const s = surfaceOf(content.surfaceId);
   const paint = GROUND_PAINT[s.ground];
@@ -114,36 +118,49 @@ export function SurfaceSvg({
         />
       ))}
       {content.zones
-        .filter((z) => !hidden.has(z.layerId))
-        .map((z) =>
-          z.shape === "rect" ? (
+        .filter((z) => {
+          if (hidden.has(z.layerId)) return false;
+          const patch = patches?.get(z.id);
+          return patch?.visible !== false;
+        })
+        .map((z) => {
+          const patch = patches?.get(z.id);
+          const zx = patch?.x ?? z.x;
+          const zy = patch?.y ?? z.y;
+          const zw = patch?.w ?? z.w;
+          const zh = patch?.h ?? z.h;
+          return z.shape === "rect" ? (
             <rect
               key={z.id}
               fill={ZONE_PAINT[z.tone]}
               fillOpacity={0.22}
-              height={z.h}
+              height={zh}
               stroke={ZONE_PAINT[z.tone]}
               strokeWidth={0.12}
-              width={z.w}
-              x={z.x}
-              y={z.y}
+              width={zw}
+              x={zx}
+              y={zy}
             />
           ) : (
             <ellipse
               key={z.id}
-              cx={z.x + z.w / 2}
-              cy={z.y + z.h / 2}
+              cx={zx + zw / 2}
+              cy={zy + zh / 2}
               fill={ZONE_PAINT[z.tone]}
               fillOpacity={0.22}
-              rx={z.w / 2}
-              ry={z.h / 2}
+              rx={zw / 2}
+              ry={zh / 2}
               stroke={ZONE_PAINT[z.tone]}
               strokeWidth={0.12}
             />
-          ),
-        )}
+          );
+        })}
       {content.equipment
-        .filter((e) => !hidden.has(e.layerId))
+        .filter((e) => {
+          if (hidden.has(e.layerId)) return false;
+          const patch = patches?.get(e.id);
+          return patch?.visible !== false;
+        })
         .map((e) => {
           const p = pos(e.id, e);
           const c = EQUIPMENT_PAINT[e.kind];
@@ -172,23 +189,76 @@ export function SurfaceSvg({
       {arrows.map((a) => {
         const paintA = ARROW_PAINT[a.type];
         const pts = a.type === "dribble" ? wavyPoints(a.points, 0.35, 1.2) : [...a.points];
+        const style = a.style ?? "arrow";
+        const isFreehand = style === "freehand";
+        const isLine = style === "line";
+
+        // For freehand, create a smooth path through all points
+        const freehandPath =
+          isFreehand && pts.length > 2
+            ? pts.length === 4
+              ? // For exactly 2 points (4 coords), just draw a line
+                `M ${pts[0]} ${pts[1]} L ${pts[2]} ${pts[3]}`
+              : pts.length === 6
+                ? // For 3 points, use a single quadratic curve
+                  `M ${pts[0]} ${pts[1]} Q ${pts[2]} ${pts[3]} ${pts[4]} ${pts[5]}`
+                : // For 4+ points, build smooth curve through midpoints
+                  (() => {
+                    const parts: string[] = [`M ${pts[0]} ${pts[1]}`];
+                    // Process pairs of points, creating quadratic curves through midpoints
+                    for (let i = 2; i < pts.length - 2; i += 2) {
+                      const x0 = pts[i - 2];
+                      const y0 = pts[i - 1];
+                      const x1 = pts[i];
+                      const y1 = pts[i + 1];
+                      const x2 = pts[i + 2];
+                      const y2 = pts[i + 3];
+                      // Quadratic curve with current point as control, ending at the midpoint
+                      parts.push(`Q ${x1} ${y1} ${(x1 + x2) / 2} ${(y1 + y2) / 2}`);
+                    }
+                    // Final line to last point
+                    parts.push(`L ${pts[pts.length - 2]} ${pts[pts.length - 1]}`);
+                    return parts.join(" ");
+                  })()
+            : null;
+
         return (
           <g key={a.id}>
-            <polyline
-              fill="none"
-              points={pts.join(" ")}
-              stroke={paintA.color}
-              strokeDasharray={paintA.dash?.join(" ")}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={paintA.width}
-            />
-            <polygon fill={paintA.color} points={arrowHead(a.points, 0.9).join(" ")} />
+            {isFreehand && freehandPath ? (
+              <path
+                d={freehandPath}
+                fill="none"
+                stroke={paintA.color}
+                strokeDasharray={paintA.dash?.join(" ")}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={paintA.width}
+              />
+            ) : (
+              <>
+                <polyline
+                  fill="none"
+                  points={pts.join(" ")}
+                  stroke={paintA.color}
+                  strokeDasharray={paintA.dash?.join(" ")}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={paintA.width}
+                />
+                {!isLine && (
+                  <polygon fill={paintA.color} points={arrowHead(a.points, 0.9).join(" ")} />
+                )}
+              </>
+            )}
           </g>
         );
       })}
       {content.tokens
-        .filter((t) => !hidden.has(t.layerId))
+        .filter((t) => {
+          if (hidden.has(t.layerId)) return false;
+          const patch = patches?.get(t.id);
+          return patch?.visible !== false;
+        })
         .map((t) => {
           const p = pos(t.id, t);
           const tp = TOKEN_PAINT[t.kind];
@@ -250,23 +320,63 @@ export function SurfaceSvg({
           );
         })}
       {content.notes
-        .filter((n) => !hidden.has(n.layerId))
-        .map((n) => (
-          <text
-            key={n.id}
-            fill="#ffffff"
-            fontFamily="Barlow, sans-serif"
-            fontSize={r * 0.8}
-            fontWeight={600}
-            paintOrder="stroke"
-            stroke="rgba(0,0,0,0.6)"
-            strokeWidth={0.12}
-            x={n.x}
-            y={n.y}
-          >
-            {n.text}
-          </text>
-        ))}
+        .filter((n) => {
+          if (hidden.has(n.layerId)) return false;
+          const patch = patches?.get(n.id);
+          return patch?.visible !== false;
+        })
+        .map((n) => {
+          const patch = patches?.get(n.id);
+          const nx = patch?.x ?? n.x;
+          const ny = patch?.y ?? n.y;
+          const ntext = patch?.text ?? n.text;
+
+          if (n.style === "marker") {
+            // Marker: filled circle with label
+            const markerRadius = r * 0.7;
+            return (
+              <g key={n.id}>
+                <circle
+                  cx={nx}
+                  cy={ny}
+                  fill="#c6f432"
+                  r={markerRadius}
+                  stroke="#141612"
+                  strokeWidth={0.08}
+                />
+                <text
+                  dominantBaseline="central"
+                  fill="#141612"
+                  fontFamily="Barlow Condensed, Barlow, sans-serif"
+                  fontSize={markerRadius * 0.9}
+                  fontWeight={800}
+                  textAnchor="middle"
+                  x={nx}
+                  y={ny}
+                >
+                  {ntext}
+                </text>
+              </g>
+            );
+          }
+
+          return (
+            <text
+              key={n.id}
+              fill="#ffffff"
+              fontFamily="Barlow, sans-serif"
+              fontSize={r * 0.8}
+              fontWeight={600}
+              paintOrder="stroke"
+              stroke="rgba(0,0,0,0.6)"
+              strokeWidth={0.12}
+              x={nx}
+              y={ny}
+            >
+              {ntext}
+            </text>
+          );
+        })}
     </svg>
   );
 }

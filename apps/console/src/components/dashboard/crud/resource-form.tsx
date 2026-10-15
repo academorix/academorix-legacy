@@ -7,7 +7,6 @@ import { useEffect, useMemo, useState } from "react";
 import { mapFieldErrors, takeFieldErrors } from "@/components/platform/errors";
 import { useT } from "@/lib/i18n";
 import { WithFieldHelp } from "../help/field-help";
-import { availableIn, type ModuleId } from "../nav";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { EnumCombobox, TeamCombobox } from "../pickers";
 import { ScopeField } from "../tenancy/scope-picker";
@@ -63,9 +62,7 @@ export const sameValue = (a: FieldValue, b: FieldValue) =>
 /**
  * Page-local edit form in a md drawer (a bottom sheet below 900px), built from a coded
  * field list. Inline validation on blur and on submit, focus moves to the first error,
- * and closing with unsaved changes asks first (the drawer layer's guard). Without
- * `onSubmit` the form is a preview: fields work, saving is gated with "Available in M#".
- * Creates use CreateFlow (flows/) instead.
+ * and closing with unsaved changes asks first (the drawer layer's guard).
  */
 export function ResourceForm<V extends FormValues>({
   isOpen,
@@ -76,7 +73,6 @@ export function ResourceForm<V extends FormValues>({
   initialValues,
   onSubmit,
   submitLabel,
-  module,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -85,9 +81,8 @@ export function ResourceForm<V extends FormValues>({
   fields: readonly FormField<V>[];
   initialValues: V;
   /** Resolve true to close (the kit's `useResource` handlers already toast). */
-  onSubmit?: (values: V) => Promise<boolean>;
+  onSubmit: (values: V) => Promise<boolean>;
   submitLabel?: string;
-  module: ModuleId;
 }) {
   const [values, setValues] = useState<V>(initialValues);
   const [touched, setTouched] = useState<Set<string>>(new Set());
@@ -141,7 +136,6 @@ export function ResourceForm<V extends FormValues>({
       focusField(first.name);
       return;
     }
-    if (!onSubmit) return;
     setBusy(true);
     try {
       if (await onSubmit(values)) onOpenChange(false);
@@ -170,19 +164,10 @@ export function ResourceForm<V extends FormValues>({
       onOpenChange={(o) => !o && onOpenChange(false)}
     >
       <ResourceDrawer
-        primary={
-          onSubmit
-            ? { label: submitLabel ?? t("console.form.save"), form: formId, isPending: busy }
-            : { label: submitLabel ?? t("console.form.save"), module }
-        }
+        primary={{ label: submitLabel ?? t("console.form.save"), form: formId, isPending: busy }}
         subtitle={subtitle}
         title={title}
       >
-        {!onSubmit ? (
-          <p className="type-small mb-4 rounded-md bg-surface-secondary px-3 py-2 text-muted">
-            Preview of the fields — saving is {availableIn(module).toLowerCase()}.
-          </p>
-        ) : null}
         {/* The layer asks "Discard unsaved changes?" on close while this form is dirty. */}
         <OverlayForm
           className="grid grid-cols-1 gap-4 sm:grid-cols-2"

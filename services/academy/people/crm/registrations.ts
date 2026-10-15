@@ -43,6 +43,7 @@ import {
   type RegistrationEntity,
   type TeamRef,
 } from "../entities";
+import { registrationDecided, type RegistrationDecidedV1 } from "../events";
 import { getOrm } from "../orm";
 import { limitPublic } from "../rate-limit";
 import type {
@@ -738,6 +739,25 @@ export const decideRegistration = api(
             return { r, before, view: (await registrationViews(em, [r], a))[0]! };
           });
           await fx.run();
+          const decided = (
+            { accept: "accepted", waitlist: "waitlisted", decline: "declined" } as Record<
+              string,
+              RegistrationDecidedV1["decision"]
+            >
+          )[decision];
+          const guardianUserId = r.guardian.userId as string | null | undefined;
+          if (decided && guardianUserId)
+            await registrationDecided.publish({
+              version: 1,
+              dedupeKey: `registration.${decided}:${r.id}:${r.decidedAt?.toISOString()}`,
+              tenantId: a.tenantID,
+              registrationId: r.id,
+              decision: decided,
+              teamName: view.resultTeamName,
+              guardianUserId,
+              childFirstName: r.child.firstName,
+              occurredAt: new Date().toISOString(),
+            });
           await recordAudit(a, a.tenantID, {
             action: "registration.decided",
             scopePath: r.scopePath,

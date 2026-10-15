@@ -14,7 +14,7 @@
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
     "build:cf": "opennextjs-cloudflare build",
     "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "test": "node --test scripts/content-boundary.test.mjs scripts/og-coverage.test.mjs scripts/arabic-shape.test.mjs scripts/og-assets.test.mjs && node --experimental-transform-types --no-warnings=ExperimentalWarning --test scripts/locale-parity.test.mjs scripts/forms-rate-limit.test.mjs"
+    "test": "node --test scripts/content-boundary.test.mjs scripts/og-coverage.test.mjs scripts/arabic-shape.test.mjs scripts/og-assets.test.mjs scripts/route-urls.test.mjs scripts/join-route.test.mjs && node --experimental-transform-types --no-warnings=ExperimentalWarning --test scripts/locale-parity.test.mjs scripts/forms-rate-limit.test.mjs"
   },
   "dependencies": {
     "@academorix/analytics": "workspace:^",
@@ -58,7 +58,7 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "^1.20.6",
+    "@opennextjs/cloudflare": "^1.20.11",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "20.19.43",
     "@types/react": "19.3.0",
@@ -67,6 +67,6 @@
     "tailwind-variants": "3.3.1",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
-    "wrangler": "^4.143.0"
+    "wrangler": "^4.151.0"
   }
 }

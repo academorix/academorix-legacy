@@ -165,7 +165,7 @@ describe("live publish", () => {
       },
       { authData: w.frontDesk },
     );
-    // commerce also announces the invoice, so count only the day_pass notices
+    // Only this service's notices: selling a pass also makes commerce announce the invoice.
     const calls = publishSpy.mock.calls.map((c) => c[0]).filter((c) => c.resource === "day_pass");
     expect(calls).toHaveLength(2);
     expect(calls[0]).toMatchObject({

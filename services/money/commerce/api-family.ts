@@ -482,7 +482,7 @@ export const payWithSplit = api(
           }
           let intent: PaymentResultWire["paymentIntent"] = null;
           if (card > 0) {
-            const onAccount = await chargeAccount(em, card);
+            const onAccount = await chargeAccount(em, tx.tenantID, card);
             const row = em.create(PaymentIntentRow, {
               id: newPublicId("paymentIntent"),
               tenantId: tx.tenantID as never,

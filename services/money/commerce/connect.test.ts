@@ -1,9 +1,10 @@
 import { withGlobal, withTenant } from "@academorix/db";
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce } from "~encore/clients";
+import { commerce, tenancy } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
+import { payFeeBps } from "./api-connect";
 import { getOrm } from "./orm";
 import { signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
@@ -343,5 +344,24 @@ describe("Academorix Pay: direct charges, fees, refunds, payouts, merchant walle
         data: { object: { id: "po_unknown", object: "payout", amount: 100, currency: "aed" } },
       }),
     ).toMatchObject({ outcome: "unknown_tenant" });
+  });
+
+  it("the application fee follows the academy's plan: trial = Pro, no plan = Starter", async () => {
+    const C = await makeWorld("cnp");
+    const set = (plan: string, status?: "trialing" | "active") =>
+      tenancy.setAcademyPlan({ plan, status }, { authData: C.owner });
+    expect(await payFeeBps(C.tenantId)).toBe(150); // no plan record
+    for (const [plan, bps] of [
+      ["starter", 150],
+      ["pro", 100],
+      ["business", 75],
+      ["enterprise", 75], // pages say "agreed in the Order Form" → Business's rate
+    ] as const) {
+      await set(plan);
+      expect(await payFeeBps(C.tenantId)).toBe(bps);
+      expect((await commerce.connectBalance({ authData: C.finance })).feeBps).toBe(bps);
+    }
+    await set("starter", "trialing"); // a trial runs on Pro
+    expect(await payFeeBps(C.tenantId)).toBe(100);
   });
 });

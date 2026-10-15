@@ -4,7 +4,7 @@ import {
   useConnectStatus,
   useStartConnectOnboarding,
 } from "@academorix/api/react";
-import { ACADEMORIX_PAY_FEE_BPS, formatMoney, money } from "@academorix/domain";
+import { ACADEMY_PLANS, formatMoney, money } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
 import { Button, Link } from "@heroui/react";
 
@@ -43,7 +43,7 @@ export function StripeConnectRows() {
   const t = useT();
   const status = useConnectStatus();
   const start = useStartConnectOnboarding();
-  const fee = useFeeLabel(ACADEMORIX_PAY_FEE_BPS);
+  const fee = useFeeLabel(useConnectBalance().data?.feeBps ?? ACADEMY_PLANS.starter.payFeeBps);
 
   if (status.isPending)
     return (
@@ -154,7 +154,7 @@ export function StripeConnectRows() {
 export function MerchantWalletRows() {
   const { t, locale } = useI18n();
   const balance = useConnectBalance();
-  const fee = useFeeLabel(balance.data?.feeBps ?? ACADEMORIX_PAY_FEE_BPS);
+  const fee = useFeeLabel(balance.data?.feeBps ?? ACADEMY_PLANS.starter.payFeeBps);
   if (balance.isPending)
     return (
       <div className="p-4">

@@ -20,8 +20,13 @@ and no new dependency is introduced.
    academy's connected account has `charges_enabled`, every card payment (family checkout, dunning
    retries) is a [direct charge](https://docs.stripe.com/connect/direct-charges) created ON that
    account with the `Stripe-Account` header, carrying Academorix's fee
-   `application_fee_amount = ACADEMORIX_PAY_FEE_BPS` of the amount (**150 bps = 1.5 %**, rounded half
-   up; `@academorix/domain`). No `transfer_data`. The academy is the seller (merchant of record): its
+   `application_fee_amount` = the academy's **plan rate** of the amount, rounded half up
+   (**tiered by plan**, `payFeeBps` on each plan in `ACADEMY_PLANS`, `@academorix/domain`: Starter
+   150 bps = 1.5 %, Pro 100 = 1 %, Business 75 = 0.75 %, Enterprise 75 until a contract says
+   otherwise; a trial pays Pro's rate; a read-only academy, an unknown plan or no plan record pays
+   Starter's). Commerce reads the plan from tenancy (`tenancy.planLimits`, the call settings /
+   people / iam already make) when it creates the charge; the published pricing and legal pages
+   read the same numbers. No `transfer_data`. The academy is the seller (merchant of record): its
    name is on the family's statement, it handles VAT / ZATCA, refunds and disputes, and Stripe takes
    its processing fee from the academy's balance. Before the account is active, card payments use the
    platform account **outside production only**; production refuses them (and the Member Config

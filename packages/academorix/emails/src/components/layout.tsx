@@ -20,6 +20,7 @@ import type { EmailPalette } from "@academorix/theming/email";
 import { frameCopy, type EmailLocale } from "../i18n";
 import { color, font, radius } from "../tokens";
 import { DARK_HOOK, DARK_MODE_CSS, solidBackground } from "./dark-mode";
+import { jsonLd } from "./markup";
 
 export interface Academy {
   name: string;
@@ -51,6 +52,8 @@ export interface LayoutProps {
   mandatoryReason?: string | null;
   /** A small coloured label above the heading ("Safeguarding", "Payment failed"). */
   eyebrow?: { label: string; tone: Tone };
+  /** schema.org email markup (`emailMarkup()`), rendered as JSON-LD in the head. */
+  markup?: object | null;
   children: ReactNode;
 }
 
@@ -102,6 +105,7 @@ export function Layout({
   preferencesUrl,
   mandatoryReason,
   eyebrow,
+  markup,
   children,
 }: LayoutProps) {
   const rtl = locale === "ar";
@@ -125,6 +129,9 @@ export function Layout({
         <meta name="supported-color-schemes" content="light only" />
         {/* Static CSS from tokens (no user input): locks the scheme, undoes Outlook's recolouring. */}
         <style dangerouslySetInnerHTML={{ __html: DARK_MODE_CSS }} />
+        {markup ? (
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(markup) }} />
+        ) : null}
       </Head>
       <Preview>{preview}</Preview>
       <Body

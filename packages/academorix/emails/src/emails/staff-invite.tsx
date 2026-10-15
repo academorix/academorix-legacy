@@ -1,5 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
+import { emailMarkup } from "../components/markup";
 import { bilingual, type EmailLocale } from "../i18n";
 
 export type StaffInviteRole = "coach" | "head_coach" | "front_desk";
@@ -87,6 +88,7 @@ export default function StaffInviteEmail(p: StaffInviteEmailProps) {
       locale={p.locale}
       mandatoryReason={t.reason(p)}
       eyebrow={{ label: t.eyebrow, tone: "neutral" }}
+      markup={emailMarkup(t.preview(p), { type: "ViewAction", name: t.cta, url: p.acceptUrl })}
     >
       <Title>{t.title(p.academy.name)}</Title>
       <Paragraph>{t.greeting(p.inviteeFirstName)}</Paragraph>

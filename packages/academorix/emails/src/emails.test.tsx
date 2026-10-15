@@ -213,3 +213,25 @@ describe("one-time-code", () => {
     expect(otpSmsBody("482913").split("\n").pop()).toBe("@academorix.com #482913");
   });
 });
+
+describe("email markup (BL 11.12)", () => {
+  const withMarkup: EmailTemplateName[] = [
+    "payment-due",
+    "session-change",
+    "document-request",
+    "family-invite",
+    "staff-invite",
+  ];
+  for (const name of withMarkup) {
+    it(`${name} carries a ViewAction in the html, not the text`, async () => {
+      const out = await renderEmail(name, preview(name) as never);
+      const m = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(out.html);
+      expect(m, "json-ld missing").not.toBeNull();
+      const data = JSON.parse(m![1]!);
+      expect(data["@type"]).toBe("EmailMessage");
+      expect(data.potentialAction["@type"]).toBe("ViewAction");
+      expect(data.potentialAction.url).toMatch(/^https:\/\//);
+      expect(out.text).not.toContain("EmailMessage");
+    });
+  }
+});

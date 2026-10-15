@@ -1,5 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
+import { emailMarkup } from "../components/markup";
 import { bilingual, type EmailLocale } from "../i18n";
 
 export interface PaymentDueEmailProps {
@@ -68,6 +69,7 @@ export default function PaymentDueEmail(p: PaymentDueEmailProps) {
       locale={p.locale}
       preferencesUrl={p.preferencesUrl}
       eyebrow={{ label: t.eyebrow, tone: "neutral" }}
+      markup={emailMarkup(t.preview(p), { type: "ViewAction", name: t.cta(p.amount), url: p.payUrl })}
     >
       <Title>{t.title(p.invoiceNumber)}</Title>
       <Paragraph>{t.body(p)}</Paragraph>

@@ -5,6 +5,11 @@ MOBILE-RELEASE, AI, ANALYTICS, EMAILS, TESTING), every service/app/package READM
 042–049 (requirements, design, worktree tasks), code markers (`INTEGRATION(…)`, stubs, "coming soon",
 flags, skipped tests), `/Users/akouta/Projects/sales`, `brand-kits`, and the live environments.
 
+> **Single source of open work.** This file is the one complete task list. `TASKLIST.md`, `TASKS.md`, `STATUS.md`,
+> `LAUNCH-PLAN.md`, `PENDING-TASKS.md` and the spec checklists are history or detail: open items found there are folded
+> in (section 15). `.agents/specs/001–041` belong to other products (Stackra/Vellum), are not Academorix work, and are
+> ignored here; see 10.7.
+
 **This file supersedes** LAUNCH-PLAN §5 checkboxes and PENDING-TASKS as the working list; those stay as
 background. Tick items here.
 
@@ -99,7 +104,7 @@ mechanical work, reviewed by Claude) · **3rd** (lawyer, DPO, printer, Apple…)
 | 3.11 | `adminHouseholds` API (Families page is N+1) | P2 | Claude |
 | 3.12 | Set `VITE_POSTHOG_KEY` | P2 | You |
 | 3.13 | Tauri desktop app — expanded into §3D below | P2 | — |
-| 3.14 | Workspace hosts: decide `.app` vs `.com`; wildcard DNS | P2 | You |
+| 3.14 | Workspace hosts: decide `.app` vs `.com`; wildcard DNS (see 15.22-15.23) | P2 | You |
 
 ### 3D. Desktop app (Tauri 2) — full-fledged
 
@@ -281,7 +286,7 @@ work or a decision.
 | 12.6 | Business entity: IBAN/bank, legal document upload, verification status | P2 | Claude |
 | 12.7 | Branding: favicon, PDF and portal branding; remove hex from the branding preview | P2 | GLM (after 12.6) |
 | 12.8 | Integrations app directory (cards, install, configure, permissions) and capability unlock in the domain (e.g. Unifonic → SMS provider) | P2 | Claude |
-| 12.9 | Settings groups missing: Wallets, Referrals (Developer Tools is settings-lane brief 20) | P2 | Claude |
+| 12.9 | Settings groups missing: Wallets, Referrals (Developer Tools is settings-lane brief 20) (see 15.25) | P2 | Claude |
 | 12.10 | Security: login history, security events, trusted devices | P2 | Claude |
 | 12.11 | Coach Studio: wire the operation layer (`commitBatch`, batch audit), formation as a first-class object (X.79), board comments slot (X.76) | P2 | Claude |
 | 12.12 | Studio AI: tool definitions on `platform/ai` + proposal → preview → apply/reject UI (X.82) | P3 | Claude |
@@ -293,7 +298,7 @@ work or a decision.
 | 12.18 | Reports overview page + exports history | P2 | GLM |
 | 12.19 | Campaign workflow: explicit validation and analytics stages | P2 | GLM (comms lane) |
 | 12.20 | Status semantics: eligibility and attention as separate dimensions | P3 | Claude |
-| 12.21 | Forms: schema → renderer pipeline; ComboBox for searchable selectors | P3 | Claude |
+| 12.21 | Forms: schema → renderer pipeline; ComboBox for searchable selectors (see 15.24) | P3 | Claude |
 | 12.22 | Remaining kit cleanup: hex colours (~10 files), dark-mode surface hierarchy, shared skeleton/optimistic primitive, table → card fallback, bundle budget | P3 | GLM |
 | 12.23 | Package structure for domains/UI primitives (`packages/domains/*`, tables/drawers/dashboards) — with ADR 0010 Wave C | P3 | Claude |
 
@@ -364,3 +369,57 @@ first; core changes (workflows, extension API) only agreed with Encore upstream.
 3. encore-compose ships (CI agent, with 14.22) → `defineEndpoint` + registry (14.17) with structure Wave C.
 4. Hooks + Refine generation from the registry (14.1–14.8).
 5. Outbox consolidation (14.18), event versioning (14.20), then publishing (14.10–14.14).
+## 15. Found in the 2026-10-15 inventory
+
+Open items found by sweeping every other task list, the specs and the unmerged branches against this file and the code. Sources are paths under `docs/` unless noted. Lane rows below hold finished-but-unmerged work; the work is GLM-written.
+
+| # | Task | P | Owner | Source |
+|---|---|---|---|---|
+| 15.1 | Prod review academy for Apple/Google: run `POST /ops/seed-demo` mode `review`, set demo login, `apple.review.phone` (`store.config.json:88` is empty) and the Play review sign-in | P0 | You (phone, password) + Claude (run) | TASKLIST L.3/1.7:33,106; store/CHECKLIST.md:19-26; OWNER-ACTIONS §7 |
+| 15.2 | Landing: 13 integrations marked "planned" on solutions pages and 10 "Benefits in numbers" blocks with invented figures — build and list, or remove / replace with measured pilot numbers (`apps/web/lib/marketing/content/docs/solutions.ts`; 9.11 covers case studies only) | P1 | You (decide) + Claude | TASKLIST S.56, S.57:512-513 |
+| 15.3 | Families-policy SDK check (PostHog, Sentry) for an under-13 audience; gates the Play target-audience form | P1 | You + Claude | TASKLIST L.25/M.7:65,175; mobile-release.md 6.3 #9 |
+| 15.4 | Mobile release route + credits: choose EAS cloud workflows vs scripted local pipeline, restore EAS credits, add CI check that `app.json` version == `store.config.json` `apple.version` and a runtimeVersion policy | P1 | You (decide) + Claude | runbooks/mobile-release.md 6.3 #11-13; launch-week B4 |
+| 15.5 | Family invites, client slice 1: web `/join/:token` + universal link, mobile accept screen with "This isn't me" (backend done in `services/academy/people/invites.ts`; 2.4 is staff invites only) | P1 | Claude | TASKLIST 4.3-4.4:206-207 (L.22:62); specs/052-athlete-invite/plan.md |
+| 15.6 | Family invites, client slice 2: family checklist per child (4.4) and adult-athlete `athlete_self` path (4.5) | P1 | Claude | TASKLIST 4.4-4.5:207-208; specs/052-athlete-invite/plan.md |
+| 15.7 | Family invites, console slice: "Families to chase" widget + resend / revoke / paper-mode UI (4.6) | P1 | Claude | TASKLIST 4.6:209; specs/052-athlete-invite/plan.md |
+| 15.8 | Walkthrough stories (spec 053), mobile half: player (story slide, `use-tab-story`, a11y mode) and push primer after a story; flag `walkthroughs` is still dev-only | P2 | Claude | specs/053-walkthrough-stories/tasks.md:109-249; TASKLIST 5.x:224-226 |
+| 15.9 | Walkthrough stories (spec 053), content: EN/AR/RU copy for 24+14 stories, illustrations, a11y + perf gates, turn the flag on | P2 | Claude + You (copy review, translators) | specs/053-walkthrough-stories/tasks.md:109-249 |
+| 15.10 | Mobile staff mode (spec 054) waves 0-1: `staff` persona + `STAFF_MODE_ROLE_KEYS` (`identity/me.ts`), staff tabs (Today / Athletes / Incidents / Inbox); owner decisions OD-1..OD-12 (spec 054) first | P1 (v1.1) | Claude + You (decisions) | specs/054-mobile-staff-mode/tasks.md:32-244; TASKLIST 5.7, 5.14 |
+| 15.11 | Mobile staff mode (spec 054) waves 2-3: desk check-in with offline queue lanes + `observedAt`, pickup scan, take payment | P1 (v1.1) | Claude | specs/054-mobile-staff-mode/tasks.md:32-244 |
+| 15.12 | Mobile staff mode (spec 054) wave 4: approvals / expenses / clearance, staff push, Check-in Pass, store readiness | P1 (v1.1) | Claude | specs/054-mobile-staff-mode/tasks.md:32-244 |
+| 15.13 | Mobile E2E gate (spec 050) part 1: `check-route-inventory` + `check-i18n-literals` scanners, seed fixes (names, titles, ratings, progress), testIDs | P1 | Claude / GLM | specs/050-mobile-e2e/tasks.md:38-491 |
+| 15.14 | Mobile E2E gate (spec 050) part 2: `mobile-contract` Playwright project, J1-J6 run + screenshot baselines, `e2e` EAS workflow gating `production.yml`, `docs/DEVICE-CHECKLIST.md` (4.11/4.12 only say "Maestro green" / "device QA") | P1 | Claude + You (devices) | specs/050-mobile-e2e/tasks.md:38-491 |
+| 15.15 | Mobile K-fixes (spec 050): list virtualisation, image caching, privacy cover on special-category screens, deep-link resume after sign-in, unregister push device on sign-out (14.2, 16.4, 16.7, 16.8, 16.11-16.13) | P1 | Claude | specs/050-mobile-e2e/tasks.md:345,399,414,419,434-449 |
+| 15.16 | Session entitlements + pricing (spec 058) Phase 1a: price book, unit lots, funding engine (E.1-E.33, commerce side; migrations end at `8_zatca_phase2`) | P2 (v1.1) | Claude + You (SOW confirmations) | specs/058-session-entitlements-billing/tasks.md; TASKLIST §12:698 |
+| 15.17 | Session entitlements + pricing (spec 058) Phase 1b: session bookings, extras, PAYG, deferred revenue | P2 (v1.1) | Claude | specs/058-session-entitlements-billing/tasks.md |
+| 15.18 | Session entitlements + pricing (spec 058) Phase 1c: mobile wallet + booking sheet, console Pricing / Entitlements / Exceptions; Phase 2 (E.34-41) and 3 (E.42-44) follow | P2 (v1.1) | Claude | specs/058-session-entitlements-billing/tasks.md |
+| 15.19 | App icons + academy branding (spec 057) part 1: alternate app icons, `appIcon` setting key, icon art | P2 (v1.1) | Claude + You (icon art) | specs/057-app-icons-branding-persona-settings/tasks.md; TASKLIST §11:686 |
+| 15.20 | App icons + academy branding (spec 057) part 2: `brandingFor` on email / push / PDF (overlaps 11.14, 11.15, 12.7) | P2 (v1.1) | Claude | specs/057-app-icons-branding-persona-settings/tasks.md |
+| 15.21 | App icons + academy branding (spec 057) part 3: persona settings, first-run, MVP recommendations (V.1-V.47) | P2 (v1.1) | Claude + You (decisions) | specs/057-app-icons-branding-persona-settings/tasks.md |
+| 15.22 | Tenant website `apps/sites`: subdomain / custom-domain resolution, menus, sections, SEO (3.14 is only the host decision) | P2 | Claude | TASKLIST X.69:661, S.12:458; STATUS.md:255 |
+| 15.23 | Tenant CMS pages (policies, terms) and finish custom-domain serving: host -> tenant lookup + TLS via Cloudflare for SaaS (`workspace-host.ts` parses only `<slug>.CONSOLE_APEX`) | P2 | Claude + You (Cloudflare token) | TASKLIST X.70:662 |
+| 15.24 | Document templates editor (Tiptap, variables, branding, versions, preview, publish) on the existing versioned-template backend in `services/care/documents` | P2 | Claude | TASKLIST X.68:660 |
+| 15.25 | Referral programme: dashboard, rewards, mobile invite flow, landing join (owner decision: 1 month free both sides; 12.9 lists only the settings group) | P2 | Claude | TASKLIST X.59:646; OWNER-ACTIONS §16 #10 |
+| 15.26 | Realtime: `record-changed` publishers for tenancy, people/athletes, scheduling, attendance (spec 051 X.42) | P2 | Claude | TASKLIST 3.10:141, X.42:619 |
+| 15.27 | Staging seed errors: "pickup people" and "inbox" internal errors; 4 empty tables (`notifications.provider_credentials`, `studio.board_documents`, ...); prerequisite for 0.8 | P1 | Claude | TASKLIST 1.6:105 |
+| 15.28 | Audit health: confirm no `audit-append` errors on staging/prod after #52/#54 | P1 | Claude | TASKLIST B.2:193 |
+| 15.29 | Extend the `catalog-coverage` guard to permissions + flags | P3 | Claude | TASKLIST B.3:194 |
+| 15.30 | File uploads everywhere: wire the remaining surfaces to `useFileUpload` + `FileDropzone` (19 planned, 10 files use it) | P2 | Claude | TASKLIST 3.3:134, X.28, X.66 |
+| 15.31 | Public `brand-assets` bucket so the academy logo works before sign-in and in emails (owner accepted 2026-10-11); confirm 3.3 (signed URLs, PR #128) has not superseded it | P2 | Claude | TASKLIST 3.4:135; OWNER-ACTIONS §16 #2 |
+| 15.32 | Landing fonts self-hosted (drop `next/font/google` in `apps/web/components/site/fonts.ts`) so the landing builds offline | P2 | GLM | TASKLIST 1.8:107 |
+| 15.33 | Mobile press latency (HeroUI `Button` taps late in simulator) + audit other `BottomSheet` uses on pushed screens (same portal bug as reason sheets) | P2 | Claude | TASKS.md:104-105 |
+| 15.34 | Player-card follow-ups: `AdminAthleteDetail.can.assess` from the server, past-season enrollments on `AthleteDetail`, `AthleteCardPanel` in the athlete drawer, Footbar deltas pre-fill `suggested`, card-as-image | P3 | Claude | TASKS.md:574-579; PENDING-TASKS #38 |
+| 15.35 | Dedicated `lead-received` email template (landing leads reuse `announcement`) + a shared rate limit for landing forms (check 1.8) | P2 | Claude | TASKS.md:777 |
+| 15.36 | Per-user server flags for dismissals (onboarding checklist, academy-notice) instead of per-browser localStorage | P2 | Claude | TASKLIST S.28:474 |
+| 15.37 | Console nav items still `partial`, delivery-log retry disabled reason, `refetch: () => {}` in awards / pathways (3.5 covers only the read-only nav items) | P3 | Claude / GLM | TASKLIST S.4, S.20, S.21:450,466-467 |
+| 15.38 | Resend webhook secret + signature-verified endpoint for bounce / complaint suppression (13.4 covers the status model only) | P1 | Claude + You (secret) | EMAILS.md:125-136 #3 |
+| 15.39 | `secrets-doctor` compares against `encore secret list` per env; provider smoke tests after each staging deploy; Apple client-secret JWT generated in code (no 6-month expiry) | P3 | Claude | runbooks/integrations-and-secrets.md "Automate later" |
+| 15.40 | Spec 051 leftovers: Check-in and credentials page under Attendance, Studio audit task list (3.1), Competition ops workspace (3.4), mobile parity review (6.5), `check-platform` error mode with empty allow-list (6.6), Phase 1 gate sign-off (1.17) | P2 | Claude + You | specs/051-console-canonical-ux-ia/tasks.md:47,61,66,69,88-89 |
+| 15.41 | Spec 055 academy community (feed, stories, live streaming): idea only, no spec dir yet — write the spec before any build | P3 | Claude | TASKLIST 5.15:232 |
+| 15.42 | Staff head-coach-only console role: `consoleRoleOf` returns `coach` only for the `coach` grant, so head-coach-only staff get no console role | P2 | Claude | TASKS.md:1336; `services/platform/identity/me.ts:64` |
+| 15.43 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/comms-documents-cms` (`.claude/worktrees/lane-comms-documents-cms`): 13 unpushed commits + 3 uncommitted files (messaging fanout/hub/realtime.test); messaging stream, typing/presence, mentions search, client hooks, console + mobile UI, notification templates, announcement translations, email blocks renderer; 78 files, +6884 (split). Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
+| 15.44 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/settings-control-plane`: 10 unpushed commits; member theme selectors, locale digits, UI dismissals, workspace wildcard routes + by-host client, Cloudflare custom hostnames, settings hero standard, invoicing entity move; 45 files (overlaps 15.23, 15.36). Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
+| 15.45 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/console-structure-development`: 11 unpushed commits + 4 uncommitted files (facility-drawer, i18n en/ar/ru); structure read tree, branch page shell, staff/notes tabs, facility history, teams season drawer, region edit drawer + `PATCH /tenancy/regions/:id`; 34 files. Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
+| 15.46 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/backend-privacy-realtime`: 2 unpushed commits (wiring tests for files + front desk) + uncommitted `iam/api.ts` and untracked `iam/wiring.test.ts` (failed brief 27-wiring-iam, finish or redo); 4 files. Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
+| 15.47 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. `feat/console-kit-adoption`: 1 commit, no upstream (tables sortable by default, 2 files). Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |
+| 15.48 | **Land lane.** Land via review: GLM-written and unreviewed, so review it hard. Local branch `wip/marketing-template-versions`: stray lane brief 13 work found in the main checkout (migration `5_template_versions.up.sql`, `template-versions.test.ts`, wire / entities / api-library, generated client). Never commit the untracked `apps/mobile/build-*.ipa`. Commit any uncommitted worktree files on the branch, merge origin/main, run `.agents/bin/worktree-deps.sh`, run the checks, push and open a PR; split into several PRs if over ~1500 lines. | P1 | Claude | Branch inventory 2026-10-15 |

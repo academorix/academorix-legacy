@@ -15,7 +15,9 @@
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
     "doctor": "npx --yes expo-doctor@1.20.4",
     "check:android-permissions": "node scripts/check-android-permissions.mjs",
-    "postinstall": "node scripts/uniwind-pro-install.mjs"
+    "postinstall": "node scripts/uniwind-pro-install.mjs",
+    "inventory": "node scripts/check-route-inventory.mjs",
+    "i18n:literals": "node scripts/check-i18n-literals.mjs"
   },
   "dependencies": {
     "@academorix/analytics": "workspace:^",

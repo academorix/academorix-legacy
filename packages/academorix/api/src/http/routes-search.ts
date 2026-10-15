@@ -9,7 +9,8 @@ export const SEARCH_ROUTES: HttpRoutes = {
     endpoint: "GET /people/search",
     impl: (c) => async (q, limit) => {
       const [people, commerce] = await Promise.all([
-        c.enc.people.search({ q, limit }),
+        // Finance-only staff lack athletes.view: the people call may be denied without blanking commerce hits.
+        c.enc.people.search({ q, limit }).catch(() => ({ items: [] })),
         // Invoices and orders are a bonus: a commerce outage must not blank the people hits.
         c.enc.commerce.searchCommerce({ q, limit }).catch(() => ({ items: [] })),
       ]);

@@ -124,7 +124,11 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   const parsed = useMemo(() => parseQuery(input), [input]);
   const term = useDebounced(parsed.term, 250);
   const searching = parsed.term.length >= MIN_SEARCH_LENGTH;
-  const entities = useEntitySearch(term, isOpen && canOpen("/people/athletes"));
+  const entities = useEntitySearch(
+    term,
+    isOpen &&
+      (canOpen("/people/athletes") || canOpen("/finance/invoices") || canOpen("/commerce/orders")),
+  );
 
   // Recent and Frequent are read when the palette opens (they change on every run).
   const [stamp, setStamp] = useState(0);

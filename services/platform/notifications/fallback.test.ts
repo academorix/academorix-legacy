@@ -9,7 +9,14 @@ const sent: SendOutcome = { status: "sent", providerRef: "p1" };
 const bounced: SendOutcome = { status: "bounced", error: "no whatsapp" };
 
 async function run(channel: string, category: string, results: Record<string, SendOutcome>) {
-  const dl = { channel, attempts: [] as { at: string; status: string; error?: string }[] };
+  const dl = {
+    channel,
+    attempts: [] as { at: string; status: string; error?: string }[],
+    provider: "whatsapp_cloud" as string | null,
+    accountModel: "managed" as string | null,
+    toHash: "h" as string | null,
+    units: null as number | null,
+  };
   const tried: string[] = [];
   const out = await withFallback(dl as never, category, now, async (c) => {
     tried.push(c);
@@ -25,6 +32,8 @@ describe("withFallback", () => {
     expect(r.out).toEqual(sent);
     expect(r.dl.attempts).toHaveLength(1);
     expect(r.dl.attempts[0]).toMatchObject({ status: "bounced", error: "whatsapp: no whatsapp" });
+    // The row names the channel that actually sent, so SMS receipts and STOP replies match it.
+    expect(r.dl.channel).toBe("sms");
   });
 
   it("sms failing or unconfigured falls through to email", async () => {
@@ -34,6 +43,12 @@ describe("withFallback", () => {
     });
     expect(r.tried).toEqual(["whatsapp", "sms", "email"]);
     expect(r.dl.attempts).toHaveLength(2);
+    expect(r.dl).toMatchObject({
+      channel: "email",
+      provider: null,
+      accountModel: null,
+      toHash: null,
+    });
   });
 
   it("no fallback for marketing, other channels, or a skipped whatsapp", async () => {

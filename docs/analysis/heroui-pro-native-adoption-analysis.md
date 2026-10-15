@@ -626,10 +626,9 @@ Before merging each phase:
 
 1. **Review this analysis** with the team
 2. **Prioritize Phase 1** components (MorphButton is highest impact)
-3. **Create brief** for Phase 1 implementation under `docs/briefs/`
-4. **Run delegate loop** with `MODEL=glm-5` to implement
-5. **Test thoroughly** on both iOS and Android
-6. **Repeat for Phase 2-4**
+3. **Implement Phase 1** with Sonnet
+4. **Test thoroughly** on both iOS and Android
+5. **Repeat for Phase 2-4**
 
 ---
 

@@ -4,7 +4,7 @@ import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 import { toPublicId, uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
 import { getSessionFromCtx } from "better-auth/api";
-import { bearer, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
+import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
 import { info } from "encore.dev/log";
 import pg from "pg";
 
@@ -14,7 +14,8 @@ import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
 import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
-import { authSecret, dashApiKey, isLocal, socialSecrets, twilioVerify } from "./secrets";
+import { authSecret, dashApiKey, isLocal, socialSecrets, twilioVerify, uaePassCredentials } from "./secrets";
+import { uaePassOAuth } from "./uae-pass";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
@@ -316,6 +317,11 @@ function create() {
             }),
           ]
         : []),
+      // UAE PASS sign-in (backlog 16.3): on only where both UaePass secrets are set.
+      ...(() => {
+        const uaePass = uaePassOAuth(uaePassCredentials());
+        return uaePass ? [genericOAuth({ config: [uaePass] })] : [];
+      })(),
       // Better Auth dashboard (users, sessions, activity at dash.better-auth.com) — only where
       // the BetterAuthApiKey secret is set; it shares auth data with Better Auth Infrastructure.
       ...(dashKey ? [dash({ apiKey: dashKey })] : []),

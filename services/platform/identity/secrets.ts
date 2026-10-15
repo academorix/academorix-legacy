@@ -10,6 +10,8 @@ const betterAuthSecret = secret("BetterAuthSecret");
 const googleClientSecret = secret("GoogleClientSecret");
 const appleClientSecret = secret("AppleClientSecret");
 const microsoftClientSecret = secret("MicrosoftClientSecret");
+const uaePassClientId = secret("UaePassClientId");
+const uaePassClientSecret = secret("UaePassClientSecret");
 /** Better Auth Infrastructure (dashboard) project key. Empty = the dashboard plugin is off. */
 const betterAuthApiKey = secret("BetterAuthApiKey");
 /**
@@ -83,4 +85,9 @@ export function twilioVerify():
   const authToken = read(twilioAuthToken);
   const serviceSid = read(twilioVerifyServiceSid);
   return accountSid && authToken && serviceSid ? { accountSid, authToken, serviceSid } : undefined;
+}
+
+/** UAE PASS credentials (backlog 16.3); a human sets both per environment. Unset = provider off. */
+export function uaePassCredentials(): { clientId?: string; clientSecret?: string } {
+  return { clientId: read(uaePassClientId), clientSecret: read(uaePassClientSecret) };
 }

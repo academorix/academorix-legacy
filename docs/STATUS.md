@@ -7,8 +7,8 @@
 As of 2026-09-28. This file is the roll-up. `PENDING-TASKS.md` holds the open items, and `TASKS.md` holds each agent's delivery log.
 
 > **FINAL VERIFICATION (2026-09-30)**: See `FINAL_VERIFICATION_REPORT.md` for comprehensive test results.
-> **Current Status**: 🟡 Production-ready for demos · Backend TypeScript needs fixing before deployment.
-> **Test Results**: ✅ 1,356 tests passing (100% pass rate) · ❌ 400+ backend TypeScript errors blocking deployment.
+> **Current Status**: 🟡 Production-ready for demos 
+> **Test Results**: ✅ 1,356 tests passing (100% pass rate) · ✅ backend `tsc --noEmit` clean (0 errors, re-measured 2026-10-15); `oxlint` 0 errors (~800 warnings), `oxfmt --check` clean.
 
 Legend: ✅ done and verified · 🟡 built on fixtures / partially verified · ⬜ not started · 🔒 needs a human (account, secret, decision).
 
@@ -209,7 +209,7 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
 
 ### Platform
 
-- [x] Repo tooling: oxlint + oxfmt + lefthook + changesets; `verify` = fmt + lint + typecheck + test + build (`verify:fast` = typecheck + test). Repo-wide `pnpm format` pass still pending (lead, after agents finish); 34 lint errors open
+- [x] Repo tooling: oxlint + oxfmt + lefthook + changesets; `verify` = fmt + lint + typecheck + test + build (`verify:fast` = typecheck + test). Re-measured 2026-10-15: `pnpm format:check` clean, `oxlint` 0 errors (~800 warnings, mostly react hook-dependency and no-shadow rules)
 - [~] CI pipeline (§6) + Turbo remote cache — GitHub Actions written (`verify` / `preview` / `release`, `ci/README.md` for GitLab); waits on 🔒 host choice + vault OIDC wiring
 - [ ] `packages/figentra/identity`, `packages/figentra/iam`, `packages/figentra/audit` (§2)
   - [x] `packages/figentra/iam` — catalog, roles, scoped grants, `check`/`explain`, Refine + React adapters, console parity, Users & access page (agent-iam, 2026-09-28)

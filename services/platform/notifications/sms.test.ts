@@ -4,11 +4,14 @@ import { marketing, notifications, people } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
-import { sendDigests } from "./core";
+import { dispatchDue, sendDigests } from "./core";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { getOrm } from "./orm";
 import { setProviderFetchForTests, type WebhookRequest } from "./providers/sms";
 import { twilio, twilioSignature } from "./providers/twilio";
+import { whatsappSignature } from "./providers/whatsapp";
+import { handleWhatsAppWebhook } from "./whatsapp";
+import { setWhatsAppForTests } from "./whatsapp-send";
 import { unifonic, unifonicSignature } from "./providers/unifonic";
 import { handleSmsWebhook } from "./webhooks";
 
@@ -318,6 +321,129 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     expect(v.channels.find((c) => c.channel === "sms")?.available).toBe(true);
     const admin = await notifications.adminNotificationSettings({ authData: W.owner });
     expect(admin.channels.find((c) => c.channel === "sms")?.available).toBe(true);
+  });
+
+  /** A transactional WhatsApp delivery for `guardian`, queued for dispatch. */
+  async function seedWhatsApp() {
+    const nid = newPublicId("notification");
+    const did = newPublicId("delivery");
+    const at = new Date();
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+      em.create(NotificationRow, {
+        id: nid as never,
+        tenantId: W.tenantId as never,
+        recipientUserId: guardian as never,
+        category: "attendance",
+        kind: "session_changed",
+        title: "Session moved",
+        body: "Training moved to 6pm",
+        athleteId: null,
+        data: {},
+        deepLink: null,
+        actions: [],
+        mandatory: false,
+        inInbox: true,
+        dedupeKey: `fb:${nid}`,
+        createdAt: at,
+      });
+      await em.flush();
+      em.create(DeliveryRow, {
+        id: did as never,
+        tenantId: W.tenantId as never,
+        notificationId: nid as never,
+        recipientUserId: guardian as never,
+        channel: "whatsapp",
+        mode: "instant",
+        status: "queued",
+        attempts: [],
+        providerRef: null,
+        sendAt: at,
+        nextRetryAt: null,
+        lastError: null,
+        createdAt: at,
+        updatedAt: at,
+      });
+      await em.flush();
+    });
+    return did;
+  }
+  const rowOf = async (id: string) =>
+    withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOneOrFail(DeliveryRow, { id: id as never }),
+    );
+  const WA = {
+    accessToken: "wa-test-token",
+    appSecret: "wa-test-app-secret",
+    phoneNumberId: "1055",
+  };
+  const metaFails = (c: Call) =>
+    c.url.includes("graph.facebook.com")
+      ? new Response(JSON.stringify({ error: { code: 131026 } }), { status: 400 })
+      : twilioOk(c);
+
+  it("falls back from WhatsApp to SMS: the row ends on sms with the SMS ref, one sent attempt (13.2)", async () => {
+    setWhatsAppForTests(WA);
+    fake();
+    answer = metaFails;
+    const id = await seedWhatsApp();
+    await dispatchDue(W.tenantId, { deliveryId: id });
+    const dl = await rowOf(id);
+    expect(dl).toMatchObject({ channel: "sms", status: "sent", provider: "twilio", units: 2 });
+    expect(dl.providerRef).toMatch(/^SM\d+abc$/);
+    expect(dl.toHash).toHaveLength(64);
+    expect(dl.attempts.filter((a) => a.status === "sent")).toHaveLength(1);
+    expect(dl.attempts.filter((a) => a.status === "bounced")).toHaveLength(1);
+    expect(calls.filter((c) => c.url.includes("graph.facebook.com"))).toHaveLength(1);
+    // The SMS status callback now finds the row by (providerRef, channel = sms).
+    const body = new URLSearchParams({ MessageSid: dl.providerRef!, MessageStatus: "delivered" });
+    const r = await handleSmsWebhook("twilio", W.tenantId, {
+      url: WEBHOOK_URL,
+      headers: { "x-twilio-signature": twilioSignature(TOKEN, WEBHOOK_URL, body) },
+      rawBody: body.toString(),
+    });
+    expect(r.status).toBe(200);
+    expect((await rowOf(id)).status).toBe("delivered");
+  });
+
+  it("an asynchronous 'not on WhatsApp' status falls back to SMS too (13.2)", async () => {
+    setWhatsAppForTests(WA);
+    fake();
+    answer = (c) =>
+      c.url.includes("graph.facebook.com")
+        ? new Response(JSON.stringify({ messages: [{ id: "wamid.async1" }] }), { status: 200 })
+        : twilioOk(c);
+    const id = await seedWhatsApp();
+    await dispatchDue(W.tenantId, { deliveryId: id });
+    expect(await rowOf(id)).toMatchObject({ channel: "whatsapp", status: "sent" });
+    const rawBody = JSON.stringify({
+      entry: [
+        {
+          changes: [
+            {
+              value: {
+                statuses: [
+                  {
+                    id: "wamid.async1",
+                    status: "failed",
+                    errors: [{ code: 131026 }],
+                    biz_opaque_callback_data: `${W.tenantId}:${id}`,
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const hook = await handleWhatsAppWebhook({
+      headers: { "x-hub-signature-256": `sha256=${whatsappSignature(WA.appSecret, rawBody)}` },
+      rawBody,
+    });
+    expect(hook.status).toBe(200);
+    const dl = await rowOf(id);
+    expect(dl).toMatchObject({ channel: "sms", status: "sent", provider: "twilio" });
+    expect(dl.providerRef).toMatch(/^SM\d+abc$/);
+    expect(dl.attempts.some((a) => a.error?.startsWith("whatsapp: whatsapp:131026"))).toBe(true);
   });
 
   it("sends a due SMS digest through the provider, one text for the batch (S.70)", async () => {

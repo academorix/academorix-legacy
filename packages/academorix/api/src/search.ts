@@ -1,11 +1,12 @@
 import type { Id } from "@academorix/domain";
 
 /*
- * Command-center entity search (`GET /people/search`, services/academy/people/search.ts). The server
+ * Command-center entity search (`GET /people/search`, services/academy/people/search.ts, plus invoices and orders from
+ * `GET /commerce/search`, services/money/commerce/search.ts). The server
  * answers only what the caller may already see in the console lists; branches and settings are
  * searched client-side from the nav and the scope tree.
  */
-export type SearchHitKind = "athlete" | "guardian" | "team" | "document";
+export type SearchHitKind = "athlete" | "guardian" | "team" | "document" | "invoice" | "order";
 
 export interface SearchHit {
   kind: SearchHitKind;

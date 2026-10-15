@@ -398,6 +398,7 @@
   "console.palette.entity.document": "Documents",
   "console.palette.entity.staff": "Staff",
   "console.palette.entity.invoice": "Invoices",
+  "console.palette.entity.order": "Orders",
   "console.palette.entity.switchBranch": "Switch the console view to {name}",
   "console.palette.page.athlete": "Athlete · {name}",
   "console.palette.athlete.edit": "Edit athlete",

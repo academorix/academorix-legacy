@@ -112,6 +112,14 @@ export interface AccountAcademyWire {
   brandColor: string;
 }
 
+/** One organization in the switcher (`GET /me/organizations`). */
+export interface OrganizationWire {
+  id: string;
+  name: string;
+  role: "owner" | "admin" | "viewer";
+  academies: AccountAcademyWire[];
+}
+
 // --- academy theme (spec 043) --------------------------------------------------------------
 
 /** The Tenant Theme Input on the wire (@academorix/theming TenantThemeInput, unions widened). */

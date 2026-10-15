@@ -12,6 +12,18 @@ export const AccountRow = defineEntity({
   },
 });
 
+/** A user's role in an account (organization). Global registry; user ids are identity's. */
+export const AccountMemberRow = defineEntity({
+  name: "AccountMemberRow",
+  tableName: "account_members",
+  properties: {
+    accountId: publicIdPk("account"),
+    userId: p.text().primary(),
+    role: p.text(), // owner | admin | viewer
+    createdAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
 /** One academy — the isolation boundary. Global registry: its own id IS the tenant id. */
 export const TenantRow = defineEntity({
   name: "TenantRow",

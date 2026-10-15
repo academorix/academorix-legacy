@@ -21,7 +21,7 @@ import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
-import { TenantPlanRow, TenantRow } from "./entities";
+import { AccountMemberRow, TenantPlanRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { getOrm } from "./orm";
 import { newTrial, planView, type AcademyPlanWire } from "./plans";
@@ -178,6 +178,16 @@ async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<Crea
 
   const orm = await getOrm();
   const now = new Date();
+  // The founder owns the new organization (it is theirs alone: accountId was null above).
+  await withGlobal(orm, async (em) => {
+    em.create(AccountMemberRow, {
+      accountId: t.accountId as never,
+      userId: a.userID,
+      role: "owner",
+      createdAt: now,
+    });
+    await em.flush();
+  });
   const branch = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
     if (!(await em.findOne(TenantPlanRow, {})))
       em.create(TenantPlanRow, {

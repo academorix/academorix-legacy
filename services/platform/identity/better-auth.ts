@@ -3,7 +3,7 @@ import { passkey } from "@better-auth/passkey";
 import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 import { toPublicId, uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
-import { bearer, jwt, magicLink, twoFactor } from "better-auth/plugins";
+import { bearer, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
 import { info } from "encore.dev/log";
 import pg from "pg";
 
@@ -13,7 +13,8 @@ import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
 import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
-import { authSecret, dashApiKey, isLocal, socialSecrets } from "./secrets";
+import { authSecret, dashApiKey, isLocal, socialSecrets, twilioVerify } from "./secrets";
+import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { noteSignIn } from "./sign-in-alert";
@@ -289,6 +290,20 @@ function create() {
           });
         },
       }),
+      // Phone sign-in / verification for families on mobile (backlog 13.3). Twilio Verify issues,
+      // rate-limits and checks the code (WhatsApp copy-code, SMS fallback), so Better Auth's own
+      // code is unused. Off without the Verify secrets. No sign-up on verify: an account exists
+      // first, and a signed-in user attaches a number with `updatePhoneNumber`. Staff keep
+      // password/passkey + TOTP: a phone sign-in records no second factor (second-factor.ts).
+      ...(twilioVerify()
+        ? [
+            phoneNumber({
+              phoneNumberValidator: isE164,
+              sendOTP: async ({ phoneNumber: to }) => startPhoneCode(to),
+              verifyOTP: async ({ phoneNumber: to, code }) => checkPhoneCode(to, code),
+            }),
+          ]
+        : []),
       // Better Auth dashboard (users, sessions, activity at dash.better-auth.com) — only where
       // the BetterAuthApiKey secret is set; it shares auth data with Better Auth Infrastructure.
       ...(dashKey ? [dash({ apiKey: dashKey })] : []),

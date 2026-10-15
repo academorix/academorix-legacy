@@ -25,6 +25,12 @@ export const CONSOLE_AVAILABLE = CONSOLE_ORIGIN !== undefined;
 /** The academy console. Sign in lives there; the demo request while it isn't available. */
 export const CONSOLE_URL = CONSOLE_ORIGIN ?? "/demo";
 
+/**
+ * Only the production origin is indexable: staging and PR previews (any other
+ * `NEXT_PUBLIC_SITE_URL`) answer `noindex` in robots.txt and in every page's meta robots.
+ */
+export const INDEXABLE = /^https:\/\/(www\.)?academorix\.com$/.test(SITE_URL);
+
 export const SITE_NAME = "Academorix";
 
 /** An https store listing URL from the build environment, else `undefined`. */

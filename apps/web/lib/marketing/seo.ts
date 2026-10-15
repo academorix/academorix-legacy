@@ -13,7 +13,7 @@ import type {
   SiteSettingsDoc,
 } from "./content";
 import { getPage, getSiteSettings, pathOf } from "./content";
-import { SITE_NAME, SITE_URL, absoluteUrl } from "./site";
+import { INDEXABLE, SITE_NAME, SITE_URL, absoluteUrl } from "./site";
 import { BRAND_GROUND, manifestPath, siteIcons } from "./web-app";
 
 /** A Sanity share image as Open Graph image metadata (1200×630, hotspot-aware). */
@@ -47,6 +47,7 @@ export async function siteMetadata(locale: Locale): Promise<Metadata> {
     icons: siteIcons,
     manifest: manifestPath(locale),
     applicationName: SITE_NAME,
+    ...(INDEXABLE ? {} : { robots: { index: false, follow: false } }),
   };
 }
 
@@ -99,7 +100,11 @@ export function pathMetadata(
       description,
       ...(image ? { images: [image.url] } : {}),
     },
-    robots: seo.noIndex ? { index: false, follow: true } : undefined,
+    robots: !INDEXABLE
+      ? { index: false, follow: false }
+      : seo.noIndex
+        ? { index: false, follow: true }
+        : undefined,
   };
 }
 

@@ -81,4 +81,19 @@ describe("messaging isolation", () => {
     await expect(em.find(MessageRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(ThreadRow, {})).rejects.toThrow(/filter 'tenant'/);
   });
+
+  it("stream: B's connection on T2 hears nothing when A publishes to T1", async () => {
+    // Import the setup function from realtime.test.ts
+    const { setup } = await import("./realtime.test");
+    const { hub, inbox, connect } = setup();
+    await connect("b", { tenantID: B.tenantId, userID: B.guardian.userID });
+    await hub.publish(A.tenantId, {
+      kind: "message",
+      threadId: threadA,
+      messageId: messageA,
+      recipientUserIds: [A.guardian.userID],
+      at: new Date().toISOString(),
+    });
+    expect(inbox.get("b")).toHaveLength(0);
+  });
 });

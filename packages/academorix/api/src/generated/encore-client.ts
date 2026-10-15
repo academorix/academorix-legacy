@@ -13375,6 +13375,17 @@ export namespace messaging {
         reportCount: number
     }
 
+    export interface MessagingFrame {
+        /**
+         * `hello` on connect, `message` or `read` per thread event, `ping` as a keep-alive.
+         */
+        t: "hello" | "message" | "read" | "ping"
+
+        threadId?: string
+        messageId?: string
+        at?: string
+    }
+
     export interface ThreadDetailWire {
         messages: MessageWire[]
         notice: string | null
@@ -13449,6 +13460,7 @@ export namespace messaging {
             this.sendBroadcast = this.sendBroadcast.bind(this)
             this.sendMessage = this.sendMessage.bind(this)
             this.startThread = this.startThread.bind(this)
+            this.stream = this.stream.bind(this)
         }
 
         /**
@@ -13668,6 +13680,16 @@ export namespace messaging {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/messages/threads`, JSON.stringify(body), {headers})
             return await resp.json() as ThreadDetailWire
+        }
+
+        /**
+         * The messaging stream: `hello`, then a `message` or `read` frame (ids only) for each
+         * committed write in the caller's tenant where the caller is a thread member, and `ping`
+         * every 25 s. Auth is the session (cookie on the console's same-site WebSocket, bearer on
+         * mobile); the tenant and user are AuthData's — the client sends nothing.
+         */
+        public async stream(): Promise<StreamIn<MessagingFrame>> {
+            return await this.baseClient.createStreamIn(`/messaging/stream`)
         }
     }
 }

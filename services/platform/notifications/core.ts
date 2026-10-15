@@ -504,14 +504,46 @@ export async function emailFor(
   }
 }
 
-async function attempt(
+/**
+ * Backlog 13.2: a WhatsApp send that fails or bounces (no WhatsApp on the number) falls back to
+ * SMS, then email — transactional only (a marketing fallback would skip that channel's consent).
+ * Runs in order until one is sent; the first success ends the chain, so one message is charged
+ * once. Each failed hop is a line in the delivery log's attempts, tagged with its channel.
+ */
+export async function withFallback(
+  dl: Pick<DeliveryE, "channel" | "attempts">,
+  category: string,
+  now: Date,
+  run: (channel: string) => Promise<SendOutcome>,
+): Promise<SendOutcome> {
+  let out = await run(dl.channel);
+  if (dl.channel !== "whatsapp" || category === "marketing") return out;
+  let from = dl.channel;
+  for (const next of ["sms", "email"]) {
+    // WhatsApp itself only falls back on failed/bounced; a hop that is merely unconfigured (skipped) moves on.
+    if (out.status === "sent" || (out.status === "skipped" && from === "whatsapp")) break;
+    dl.attempts = [
+      ...dl.attempts,
+      { at: now.toISOString(), status: out.status, error: `${from}: ${out.error}` },
+    ];
+    out = await run(next);
+    from = next;
+  }
+  return out;
+}
+
+const attempt = (em: EntityManager, tenantId: string, dl: DeliveryE, n: NotificationE, now: Date) =>
+  withFallback(dl, n.category, now, (channel) => attemptOn(channel, em, tenantId, dl, n, now));
+
+async function attemptOn(
+  channel: string,
   em: EntityManager,
   tenantId: string,
   dl: DeliveryE,
   n: NotificationE,
   now: Date,
 ): Promise<SendOutcome> {
-  if (dl.channel === "push") {
+  if (channel === "push") {
     const devices = await em.find(PushDeviceRow, {
       userId: dl.recipientUserId as never,
       revokedAt: null,
@@ -525,7 +557,7 @@ async function attempt(
     for (const x of devices) if (out.deadTokens.includes(x.token)) x.revokedAt = now;
     return out;
   }
-  if (dl.channel === "email") {
+  if (channel === "email") {
     const academy = await academyOf(tenantId);
     const c = await emailRecipient(tenantId, dl.recipientUserId, academy);
     if (!c)
@@ -552,8 +584,8 @@ async function attempt(
       tags: { tenant: tenantId, delivery: dl.id },
     });
   }
-  if (dl.channel === "sms") return attemptSms(em, tenantId, dl, n.body, dl.id);
-  if (dl.channel === "whatsapp") return attemptWhatsApp(em, tenantId, dl, n.body);
+  if (channel === "sms") return attemptSms(em, tenantId, dl, n.body, dl.id);
+  if (channel === "whatsapp") return attemptWhatsApp(em, tenantId, dl, n.body);
   return { status: "sent", providerRef: n.id };
 }
 

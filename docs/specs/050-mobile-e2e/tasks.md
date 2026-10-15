@@ -381,7 +381,7 @@ does not exist.
       _Requirements: 16.1_
 
 - [ ] 16. Offline, push, biometrics, links, performance
-  - [ ] 16.1 Banner: NetInfo distinguishes device offline from API unreachable ("Can't reach Academorix right now", BACKLOG 0.5); cached screens stay readable.
+  - [x] 16.1 Banner: NetInfo distinguishes device offline from API unreachable ("Can't reach Academorix right now", BACKLOG 0.5); cached screens stay readable. (done — verified 2026-10-15)
     - Owner: Claude · Files: `components/config-gate.tsx`, `lib/remote-config.ts`
     - Acceptance: airplane mode → "You're offline"; API down, Wi-Fi on → "Can't reach Academorix".
     - Verify: unit test; Device Checklist M6.
@@ -421,7 +421,7 @@ does not exist.
     - Acceptance: `academorix://invoices/<id>` opened signed out → sign in → invoice.
     - Verify: Maestro `deep-link-resume.yaml` (new, small); unit test.
       _Requirements: 18.3_
-  - [ ] 16.9 Serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` from `apps/web` exactly as `docs/MOBILE-RELEASE.md` step 8 (JSON, no redirect).
+  - [x] 16.9 Serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` from `apps/web` exactly as `docs/MOBILE-RELEASE.md` step 8 (JSON, no redirect). (done — verified 2026-10-15)
     - Owner: Claude · Files: `apps/web/public/.well-known/*` or a route handler, `apps/web` headers config
     - Acceptance: `curl -sI https://academorix.com/.well-known/apple-app-site-association` → 200 `application/json`.
     - Verify: curl after deploy; Apple's AASA validator.

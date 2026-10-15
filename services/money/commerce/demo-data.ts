@@ -130,7 +130,7 @@ export const seedDemoCardPayment = api(
         await em.execute(
           `INSERT INTO stripe_customers (tenant_id, user_id, customer_ref, created_at)
            VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now())
-           ON CONFLICT (tenant_id, user_id) DO NOTHING`,
+           ON CONFLICT (tenant_id, user_id, account_ref) DO NOTHING`,
           [fromPublicId("user", inv.payerUserId), customerRef],
         );
         const paymentIntentRef = demoRef("pi", req.tenantId, inv.id);
@@ -157,7 +157,7 @@ export const seedDemoCardPayment = api(
             currency: inv.currency,
             status: "succeeded",
             paymentMethodId: null,
-            destinationRef: null,
+            accountRef: null,
             applicationFeeMinor: 0,
             createdAt: tx.now,
             updatedAt: tx.now,

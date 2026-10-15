@@ -99,7 +99,7 @@ Set in staging and prod; **not** in local/development (by design).
 Staging uses **test mode** keys, prod **live mode** keys — never mix.
 1. dashboard.stripe.com → Developers → API keys → **Secret key** (prefer a **restricted key** with only the
    resources the services use) → `StripeSecretKey`.
-2. Connect → enable Connect (platform profile, destination charges + `application_fee_amount`); confirm country
+2. Connect → enable Connect (platform profile; funds flow: sellers collect directly — direct charges + `application_fee_amount`; onboarding hosted by Stripe; sellers use the full Stripe Dashboard; Stripe owns loss liability; the account pays Stripe's fees — ADR 0006); confirm country
    support for the academies' countries (UAE/KSA/Bahrain) — BACKLOG decision.
 3. Developers → Webhooks → three endpoints, each gives its own signing secret:
    - `{API}/webhooks/stripe` — account events (payment_intent.*, charge.*, refund.*) → `StripeWebhookSecret`

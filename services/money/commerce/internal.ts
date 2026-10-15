@@ -29,7 +29,8 @@ import { getOrm } from "./orm";
 import { walkInPayerOf } from "./walk-in";
 import { knownTenants } from "./outbox";
 import { loadSettings } from "./settings";
-import { chargeDestination } from "./api-connect";
+import { chargeAccount, chargeAccountRef } from "./api-connect";
+import { customerRefOf } from "./stripe-customers";
 import { paymentProvider } from "./stripe";
 import { planWire } from "./views";
 import { expireCredit } from "./wallet";
@@ -331,11 +332,17 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
             if (m && m.status === "active") m.status = "past_due";
           }
         }
-        const card = await em.findOne(PaymentMethodRow, {
-          userId: inv.payerUserId as never,
-          autopay: true,
-          removedAt: null,
-        });
+        // Direct charges: only a card saved on the account the retry is charged on can be used.
+        const onAccountRef = await chargeAccountRef(em).catch(() => undefined);
+        const card =
+          onAccountRef === undefined
+            ? null
+            : await em.findOne(PaymentMethodRow, {
+                userId: inv.payerUserId as never,
+                autopay: true,
+                removedAt: null,
+                accountRef: onAccountRef,
+              });
         const dueSteps = dunningSchedule(inv.dueOn, s.dunning, !!card).filter((x) => x.on <= day);
         const latest = dueSteps.at(-1);
         for (const step of dueSteps) {
@@ -363,12 +370,13 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
               ),
             });
           else if (step.action === "retry" && card) {
-            const destination = await chargeDestination(em, due);
+            const onAccount = await chargeAccount(em, due);
             const created = await paymentProvider().createPaymentIntent({
               amountMinor: due,
               currency: inv.currency,
               paymentMethodRef: card.providerRef,
-              destination,
+              customerRef: await customerRefOf(em, inv.payerUserId, onAccount?.accountRef ?? null),
+              onAccount,
               metadata: {
                 tenant_id: tenantId,
                 invoice_id: inv.id,
@@ -387,8 +395,8 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
               currency: inv.currency,
               status: created.status,
               paymentMethodId: card.id as never,
-              destinationRef: destination?.accountRef ?? null,
-              applicationFeeMinor: destination?.applicationFeeMinor ?? 0,
+              accountRef: onAccount?.accountRef ?? null,
+              applicationFeeMinor: onAccount?.applicationFeeMinor ?? 0,
               createdAt: tx.now,
               updatedAt: tx.now,
             });

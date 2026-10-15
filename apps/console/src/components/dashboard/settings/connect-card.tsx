@@ -4,9 +4,9 @@ import {
   useConnectStatus,
   useStartConnectOnboarding,
 } from "@academorix/api/react";
-import { formatMoney, money } from "@academorix/domain";
+import { ACADEMORIX_PAY_FEE_BPS, formatMoney, money } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Button, Link } from "@heroui/react";
 
 import { notify } from "@/components/platform/notify";
 import { StatusChip } from "@/components/platform/status";
@@ -21,16 +21,29 @@ import { SettingsRow, SettingsRows } from "./kit";
  * (`POST /commerce/admin/connect/onboarding`, which creates the connected account on first use).
  * Both need `finance.manage`; the server answers who may.
  *
- * Academorix Pay (D6): once the account takes charges, card payments are destination charges on
- * it less Academorix's fee. `MerchantWalletRows` is the merchant wallet — the ledger's view of the
- * Stripe balance (`GET …/connect/balance`, never a stored number); `PayoutRows` lists the
- * account's payouts to the academy's bank, read from Stripe (`GET …/connect/payouts`).
+ * Academorix Pay (D6, ADR 0006): once the account takes charges, card payments are DIRECT charges
+ * on it — the academy is the seller, pays Stripe's processing fee and handles VAT, refunds and
+ * disputes — and Academorix keeps its application fee. The account uses the full Stripe Dashboard
+ * (no Express login link exists for it), so "Open Stripe Dashboard" is a plain link there.
+ * `MerchantWalletRows` is the merchant wallet — the ledger's view of the Stripe balance
+ * (`GET …/connect/balance`, never a stored number); `PayoutRows` lists the account's payouts to
+ * the academy's bank, read from Stripe (`GET …/connect/payouts`).
  */
+
+const STRIPE_DASHBOARD = "https://dashboard.stripe.com";
+
+const useFeeLabel = (bps: number) => {
+  const { locale } = useI18n();
+  return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 }).format(
+    bps / 10_000,
+  );
+};
 
 export function StripeConnectRows() {
   const t = useT();
   const status = useConnectStatus();
   const start = useStartConnectOnboarding();
+  const fee = useFeeLabel(ACADEMORIX_PAY_FEE_BPS);
 
   if (status.isPending)
     return (
@@ -103,6 +116,10 @@ export function StripeConnectRows() {
         }
       />
       <SettingsRow
+        description={t("console.settings.connect.sellerBody", { fee })}
+        label={t("console.settings.connect.sellerTitle")}
+      />
+      <SettingsRow
         label={t("console.settings.connect.charges")}
         value={
           s.chargesEnabled ? t("console.settings.connect.on") : t("console.settings.connect.off")
@@ -114,6 +131,22 @@ export function StripeConnectRows() {
           s.payoutsEnabled ? t("console.settings.connect.on") : t("console.settings.connect.off")
         }
       />
+      {s.connected ? (
+        <SettingsRow
+          description={t("console.settings.connect.dashboardHint")}
+          label="Stripe" // i18n-ignore: product name
+          trailing={
+            <Link
+              className="shrink-0 text-sm"
+              href={STRIPE_DASHBOARD}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              {t("console.settings.connect.dashboard")}
+            </Link>
+          }
+        />
+      ) : null}
     </SettingsRows>
   );
 }
@@ -121,6 +154,7 @@ export function StripeConnectRows() {
 export function MerchantWalletRows() {
   const { t, locale } = useI18n();
   const balance = useConnectBalance();
+  const fee = useFeeLabel(balance.data?.feeBps ?? ACADEMORIX_PAY_FEE_BPS);
   if (balance.isPending)
     return (
       <div className="p-4">
@@ -129,10 +163,7 @@ export function MerchantWalletRows() {
     );
   if (balance.isError)
     return <ErrorNote error={balance.error} onRetry={() => void balance.refetch()} />;
-  const { balances, feeBps } = balance.data;
-  const fee = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 }).format(
-    feeBps / 10_000,
-  );
+  const { balances } = balance.data;
   if (!balances.length)
     return (
       <p className="type-small px-4 py-4 text-muted sm:px-5">
@@ -148,6 +179,7 @@ export function MerchantWalletRows() {
           description={t("console.settings.connect.walletBreakdown", {
             collected: m(b.collectedMinor, b.currency),
             fees: m(b.feesMinor, b.currency),
+            stripeFees: m(b.stripeFeesMinor, b.currency),
             refunded: m(b.refundedMinor, b.currency),
             paidOut: m(b.paidOutMinor, b.currency),
             fee,

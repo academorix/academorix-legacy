@@ -167,6 +167,32 @@ describe("commerce isolation", () => {
     expect(Number(bare[0]!.n)).toBe(0);
   });
 
+  it("direct charges: one Stripe Customer per payer × account, from A's own account row only", async () => {
+    const orm = await getOrm();
+    // A's connected account takes charges (as the signed account.updated would leave it).
+    await withTenant(orm, A.owner, (em) =>
+      em.execute(
+        `INSERT INTO connect_accounts (tenant_id, account_ref, country, charges_enabled,
+           payouts_enabled, details_submitted, currently_due, created_at, updated_at)
+         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'acct_isoA0001', 'AE',
+           true, true, true, '{}', now(), now())`,
+      ),
+    );
+    const a = await commerce.createCardSetup({ idempotencyKey: idem() }, { authData: A.family });
+    expect(a.stripeAccountId).toBe("acct_isoA0001");
+    const b = await commerce.createCardSetup({ idempotencyKey: idem() }, { authData: B.family });
+    expect(b.stripeAccountId).toBeNull();
+    expect(b.customerRef).not.toBe(a.customerRef);
+    const refs = (w: World) =>
+      withTenant(orm, w.owner, (em) =>
+        em.execute<{ account_ref: string }[]>(
+          `SELECT account_ref FROM stripe_customers ORDER BY account_ref`,
+        ),
+      );
+    expect((await refs(A)).map((r) => r.account_ref)).toEqual(["", "acct_isoA0001"]);
+    expect((await refs(B)).map((r) => r.account_ref)).toEqual([""]);
+  });
+
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const orm = await getOrm();
     const n = await withGlobal(orm, (em) =>

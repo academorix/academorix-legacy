@@ -735,13 +735,24 @@ describe("ZATCA", () => {
 });
 
 describe("Academorix Pay ledger (D6)", () => {
-  it("the application fee is 1% rounded half up, never above the payment", async () => {
-    const { academorixPayFee } = await import("./ledger");
-    expect(academorixPayFee(10_000)).toBe(100);
-    expect(academorixPayFee(150)).toBe(2); // 1.5 → 2
-    expect(academorixPayFee(149)).toBe(1);
+  it("the application fee is 1.5% (150 bps) rounded half up, never above the payment", async () => {
+    const { ACADEMORIX_PAY_FEE_BPS, academorixPayFee } = await import("./ledger");
+    expect(ACADEMORIX_PAY_FEE_BPS).toBe(150);
+    expect(academorixPayFee(10_000)).toBe(150);
+    expect(academorixPayFee(18_900)).toBe(284); // 283.5 → 284
+    expect(academorixPayFee(100)).toBe(2); // 1.5 → 2
+    expect(academorixPayFee(99)).toBe(1); // 1.485 → 1
     expect(academorixPayFee(0)).toBe(0);
     expect(academorixPayFee(1, 20_000)).toBe(1);
+  });
+
+  it("a refund gives back all of the application fee when full, a proportional part when partial", async () => {
+    const { refundedApplicationFee } = await import("./ledger");
+    expect(refundedApplicationFee(284, 18_900, 18_900)).toBe(284);
+    expect(refundedApplicationFee(284, 18_900, 9_450)).toBe(142);
+    expect(refundedApplicationFee(284, 18_900, 100)).toBe(1); // 1.50… → 1 (down)
+    expect(refundedApplicationFee(0, 18_900, 18_900)).toBe(0);
+    expect(() => refundedApplicationFee(1.5, 100, 100)).toThrow();
   });
 
   it("fee and payout transactions balance and move only the Stripe balance (cash)", async () => {

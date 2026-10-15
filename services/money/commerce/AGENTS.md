@@ -6,6 +6,10 @@
   unique posting key; stage audit + events with `tx.audit` / `tx.emit` (outbox), never publish
   directly from a handler.
 - Refund / expense / payroll approvals are four-eyes; the domain's `*Blocker` functions decide.
+- Academorix Pay is DIRECT charges (ADR 0006): every Stripe object of a family payment is created
+  ON the academy's connected account (`Stripe-Account`), taken from its `connect_accounts` row —
+  never from request input. A Connect event (`event.account`) only touches the academy owning that
+  account, and only intents we created on it; never trust its metadata `tenant_id`.
 - Stripe payloads are untrusted until `verifyStripeSignature` passes. Never log a webhook body,
   a client secret or a card reference beyond `pm_…` / last4.
 - The ZATCA certificate / CSID and every provider key are application secrets (`secret()`), set
@@ -32,9 +36,9 @@
 | Case notes, return / refund notes                | `cases.notes`, `returns.note`, `refunds.note` | internal / may contain PII | internal case notes never reach the family                   |
 | Business entity VAT / CR numbers (via tenancy)   | `invoices.zatca`                              | public on the invoice      | masked in settings views                                     |
 | Stripe event ids                                 | `stripe_events`                               | none                       | ids + type only; no payload stored                           |
-| Stripe Customer ref per payer (`cus_…`)          | `stripe_customers`                            | internal                   | ids only; created by `createCardSetup`                       |
+| Stripe Customer ref per payer × Stripe account (`cus_…`) | `stripe_customers`                     | internal                   | ids only; created by `createCardSetup` on the academy's account |
 | Connect account ref + flags (`acct_…`)           | `connect_accounts`                            | internal                   | ids, capability flags, requirement keys — no bank / KYC data |
-| Destination account + application fee of a charge | `payment_intents.destination_ref`, `application_fee_minor` | internal          | `acct_…` id and an amount; payouts are ledger rows (`po_…` in the memo) |
+| Connected account + application fee of a direct charge | `payment_intents.account_ref`, `application_fee_minor`, `payment_methods.account_ref` | internal | `acct_…` id and an amount; returned to the payer's device as `stripeAccountId` (the SDK needs it); payouts are ledger rows (`po_…` in the memo) |
 | Invoice PDF (payer + athlete names, issuer VAT / CR) | none (rendered per request) | pii | built in memory for the payer, a guardian of the athlete or finance staff; never stored or logged |
 | Invoice payer note, void reason                  | `invoices.notes`, `invoices.void_reason`      | internal / may contain PII | staff-entered free text                                      |
 | ZATCA EGS private key + CSID secret              | `zatca_credentials`                           | secret (sealed AES-256-GCM) | `ZatcaCredentialKey`; never leaves the service unsealed      |

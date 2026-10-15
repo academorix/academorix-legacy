@@ -275,7 +275,7 @@ export const ONBOARDING_QUIET_HOURS = { enabled: true, start: "21:00", end: "07:
 /**
  * Colour presets, identified by their neutral Product Names (spec 043 §8.6: Sky, Mint, Lavender,
  * Coral, Cobalt, Indigo, Crimson, Tangerine, Emerald, Ink). `academy` is the identity preset (the
- * academy's own colours). INTEGRATION(043): the token files and swatch images come from
+ * academy's own colours). The token files and swatch images come from
  * `@academorix/theming/presets`; the hex here is only the swatch dot beside the text label.
  */
 export const COLOUR_PRESETS = [

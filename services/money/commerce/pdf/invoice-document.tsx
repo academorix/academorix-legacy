@@ -209,7 +209,14 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
     <Document title={`${t.invoice} ${data.number}`} language={lang} creator="Academorix">
       <Page
         size="A4"
-        style={{ backgroundColor: C.paper, color: C.ink, fontFamily: body, fontSize: 9.5 }}
+        style={{
+          backgroundColor: C.paper,
+          color: C.ink,
+          fontFamily: body,
+          fontSize: 9.5,
+          paddingTop: 36,
+          paddingBottom: 80,
+        }}
       >
         <View
           style={{
@@ -218,6 +225,7 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
             borderBottomWidth: 4,
             borderBottomColor: C.volt,
             paddingVertical: 28,
+            marginTop: -36,
             paddingHorizontal: 45,
             flexDirection: row,
             alignItems: "center",

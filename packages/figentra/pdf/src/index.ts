@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 export { Document, G, Page, Path, Polygon, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 export { PdfTable, type PdfColumn } from "./table";
 
-/** One font face. `data` is the raw font file (woff2 / ttf / otf); `family` is the name styles refer to. */
+/** One font face. `data` is the raw font file (woff / ttf / otf); `family` is the name styles refer to. */
 export interface FontFace {
   family: string;
   data: Uint8Array;
@@ -24,7 +24,7 @@ export function registerFonts(faces: readonly FontFace[]): void {
     Font.register({
       family: f.family,
       // react-pdf takes a path or a URL; a data URL carries the bytes with no filesystem access.
-      src: `data:font/woff2;base64,${Buffer.from(f.data).toString("base64")}`,
+      src: `data:application/octet-stream;base64,${Buffer.from(f.data).toString("base64")}`,
       fontWeight: f.weight ?? 400,
       fontStyle: f.style ?? "normal",
     });

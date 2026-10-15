@@ -47,4 +47,19 @@ describe("renderInvoicePdf", () => {
         writeFileSync(`${process.env.PREVIEW_DIR}/invoice-${lang}.pdf`, bytes);
     }
   }, 30_000);
+
+  it("wraps a 40-line invoice onto a second page", async () => {
+    const lines = Array.from({ length: 40 }, (_, i) => ({
+      description: `Session pack ${i + 1} · Swimming · Level 2`,
+      quantity: 1,
+      unitMinor: 10000,
+      totalMinor: 10000,
+    }));
+    const bytes = await renderInvoicePdf({ ...data, lines }, "en");
+    const pages =
+      Buffer.from(bytes)
+        .toString("latin1")
+        .match(/\/Type\s*\/Page\b/g) ?? [];
+    expect(pages.length).toBeGreaterThanOrEqual(2);
+  }, 30_000);
 });

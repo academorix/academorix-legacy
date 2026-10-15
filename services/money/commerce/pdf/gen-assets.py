@@ -1,9 +1,14 @@
+"""Regenerate font-data.ts and logo-data.ts from the Academorix brand kit.
+
+Usage: python3 gen-assets.py <kit-dir> <out>/font-data.ts   (needs: pip install fonttools brotli)
+<kit-dir> is the brand-kits/academorix checkout (a separate repo). Logos are written next to <out>.
+"""
 import base64, re, sys, io
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
-K = '/Users/akouta/Projects/.old/brand-kits/academorix'
+K = sys.argv[1]
 F = K + '/fonts/files/'
-OUT = sys.argv[1]
+OUT = sys.argv[2]
 fonts = [
  ("tajawal-latin-400", "Iura6YBj_oCad4k1nzGBC5xLhLE"),
  ("tajawal-arabic-400", "Iura6YBj_oCad4k1nzSBC5xLhLFw4Q"),

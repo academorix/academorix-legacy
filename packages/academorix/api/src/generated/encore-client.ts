@@ -14838,13 +14838,17 @@ export namespace commerce {
     }
 
     /**
-     * A SetupIntent for the device's card sheet (Stripe test mode until Connect is approved).
+     * A SetupIntent for the device's card sheet, on the academy's connected account once it is active.
      */
     export interface CardSetupWire {
         provider: "stripe" | "fake"
         setupIntentRef: string
         clientSecret: string
         customerRef: string
+        /**
+         * The Stripe account the SetupIntent (and the saved card) lives ON; null: the platform.
+         */
+        stripeAccountId: string | null
     }
 
     export interface CaseOutWire {
@@ -15167,6 +15171,15 @@ export namespace commerce {
         paidOn: string | null
     }
 
+    /**
+     * An invoice as a file: `content` is the base64 of the PDF (the console saves it, the app shares it).
+     */
+    export interface InvoiceFileWire {
+        filename: string
+        contentType: "application/pdf"
+        content: string
+    }
+
     export interface InvoiceLineWire {
         description: string
         quantity: number
@@ -15406,19 +15419,25 @@ export namespace commerce {
     export interface MerchantBalanceWire {
         currency: string
         /**
-         * The academy's Stripe balance as the ledger knows it (`cash`): collected − fees − refunds − payouts.
+         * The academy's Stripe balance as the ledger knows it (`cash`, net): collected − Academorix's
+         * fee − Stripe's fee − refunds − payouts.
          */
         balanceMinor: number
 
         /**
-         * Card payments collected.
+         * Card payments collected (gross).
          */
         collectedMinor: number
 
         /**
-         * Academorix Pay application fees.
+         * Academorix Pay application fees (net of fees refunded with card refunds).
          */
         feesMinor: number
+
+        /**
+         * Stripe's processing fees, from each charge's balance transaction (the academy pays them).
+         */
+        stripeFeesMinor: number
 
         /**
          * Refunded to cards.
@@ -16105,6 +16124,7 @@ export namespace commerce {
             this.familyInvoices = this.familyInvoices.bind(this)
             this.freezeMembership = this.freezeMembership.bind(this)
             this.invoice = this.invoice.bind(this)
+            this.invoicePdf = this.invoicePdf.bind(this)
             this.invoicingSettings = this.invoicingSettings.bind(this)
             this.issueOneOffInvoice = this.issueOneOffInvoice.bind(this)
             this.issueRefund = this.issueRefund.bind(this)
@@ -16902,6 +16922,24 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/invoices/:id/pdf?lang=en|ar` — the invoice as a PDF (brand-kit layout; Arabic is
+         * RTL). Readable by its payer, a guardian of its athlete, and finance staff of its scope; anyone
+         * else gets not_found. Built in memory per request, never stored.
+         */
+        public async invoicePdf(id: string, params: {
+    lang?: string
+}): Promise<InvoiceFileWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                lang: params.lang,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/invoices/${encodeURIComponent(id)}/pdf`, undefined, {query})
+            return await resp.json() as InvoiceFileWire
+        }
+
+        /**
          * `GET /commerce/admin/invoicing` — Settings › Invoicing & tax: each business entity (tenancy;
          * tax numbers masked there) with its regime and ZATCA profile (here), the entity each
          * organization / branch invoices through, and the numbering. Console staff with
@@ -17105,6 +17143,11 @@ export namespace commerce {
         providerRef: string
         clientSecret: string | null
         status: string
+        /**
+         * The academy's connected account the intent was created ON (direct charge): the device's
+         * Stripe SDK must be initialised with it to confirm. Null: the platform account.
+         */
+        stripeAccountId: string | null
     } | null
 
     order: OrderRowOutWire | null
@@ -17137,6 +17180,11 @@ export namespace commerce {
         providerRef: string
         clientSecret: string | null
         status: string
+        /**
+         * The academy's connected account the intent was created ON (direct charge): the device's
+         * Stripe SDK must be initialised with it to confirm. Null: the platform account.
+         */
+        stripeAccountId: string | null
     } | null
 
     order: OrderRowOutWire | null
@@ -17601,9 +17649,11 @@ export namespace commerce {
         }
 
         /**
-         * `POST /webhooks/stripe/connect` — PUBLIC (Stripe → us): events on connected accounts
-         * (`account.updated`, `payout.paid`, `payout.failed`), signed with `StripeConnectWebhookSecret`; same verification, dedupe and
-         * handling as the platform endpoint.
+         * `POST /webhooks/stripe/connect` — PUBLIC (Stripe → us): events on connected accounts, signed
+         * with `StripeConnectWebhookSecret` — `account.updated`, `payout.*`, and with direct charges the
+         * academy's `payment_intent.*`, `setup_intent.succeeded`, `refund.*` / `charge.refunded` and
+         * `charge.dispute.*`. Same verification, dedupe and handling as the platform endpoint; the tenant
+         * is the owner of `event.account`.
          */
         public async stripeConnectWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/webhooks/stripe/connect`, body, options)

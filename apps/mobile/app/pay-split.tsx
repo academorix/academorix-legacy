@@ -41,7 +41,7 @@ const NEW_CARD = "__new";
  */
 export default function PaySplit() {
   const { t } = useI18n();
-  const cardPayments = useCardPayments().state;
+  const { state: cardPayments, key: publishableKey } = useCardPayments();
   const params = useLocalSearchParams<{ orderId?: string; invoiceId?: string }>();
   const target = params.orderId
     ? { orderId: params.orderId as OrderId }
@@ -143,7 +143,10 @@ export default function PaySplit() {
       const secret = r.paymentIntent?.clientSecret;
       if (secret && cardPayments === "ready") {
         setSheetBusy(true);
-        const done = await payWithSheet(secret);
+        const done = await payWithSheet(secret, {
+          publishableKey,
+          stripeAccountId: r.paymentIntent?.stripeAccountId,
+        });
         setSheetBusy(false);
         if (!done.ok) {
           if (!done.cancelled)
